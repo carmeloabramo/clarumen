@@ -5,9 +5,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sqlalchemy import select as _select  # noqa: F401  (ensure imported)
+
 from app.db import get_db
 from app.models.profile import Profile
 from app.models.strategy import MasterCV, PositioningDoc, PromptTemplate
+from app.services import llm, rate_limit
 from app.services.crypto import encrypt
 from app.services.seed import DEFAULT_CV_TITLES, DEFAULT_POSITIONING, DEFAULT_PROMPTS
 from app.services.session import COOKIE_NAME, encode
@@ -87,3 +90,41 @@ def select_profile(
 def logout(response: Response) -> dict:
     response.delete_cookie(COOKIE_NAME)
     return {"ok": True}
+
+
+class SeedFromCVBody(BaseModel):
+    raw_cv_text: str = Field(min_length=50)
+
+
+@router.post("/{profile_id}/seed-from-cv")
+def seed_from_cv(
+    profile_id: UUID, body: SeedFromCVBody, db: Session = Depends(get_db)
+) -> dict:
+    """Split a pasted CV into 3 master variants. Called from the create-profile wizard."""
+    p = db.get(Profile, profile_id)
+    if not p:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    if not p.llm_api_key_encrypted:
+        raise HTTPException(status_code=400, detail="Profile has no API key configured")
+    rate_limit.check(profile_id)
+    try:
+        variants = llm.split_cv_into_variants(db, profile_id, body.raw_cv_text)
+    except llm.LLMError as e:
+        raise HTTPException(status_code=502, detail=f"Split failed: {e}") from e
+    for variant, content in variants.items():
+        row = db.execute(
+            select(MasterCV).where(MasterCV.profile_id == profile_id, MasterCV.variant == variant)
+        ).scalar_one_or_none()
+        if row:
+            row.content_md = content
+        else:
+            db.add(
+                MasterCV(
+                    profile_id=profile_id,
+                    variant=variant,
+                    title=DEFAULT_CV_TITLES.get(variant, variant),
+                    content_md=content,
+                )
+            )
+    db.commit()
+    return {"ok": True, "variants": list(variants.keys())}

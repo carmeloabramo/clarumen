@@ -34,6 +34,7 @@ services:
       DB_URL: ${DB_URL}
       APP_SECRET: ${APP_SECRET}
       BASE_URL: ${BASE_URL}
+      PDF_DIR: /data/pdfs
     volumes:
       - ./data/pdfs:/data/pdfs
     depends_on:

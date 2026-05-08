@@ -1,0 +1,77 @@
+@page {
+  size: A4;
+  margin: 18mm 16mm;
+}
+
+body {
+  font-family: "Source Sans 3", "Source Sans Pro", Helvetica, Arial, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.4;
+  color: #1a1a1a;
+  margin: 0;
+}
+
+.cv h1 {
+  font-family: "Source Serif Pro", "Source Serif 4", Georgia, serif;
+  font-size: 22pt;
+  font-weight: 700;
+  margin: 0 0 2mm 0;
+  color: #111;
+}
+
+.cv h2 {
+  font-family: "Source Serif Pro", "Source Serif 4", Georgia, serif;
+  font-size: 13pt;
+  font-weight: 700;
+  margin: 6mm 0 2mm 0;
+  border-bottom: 0.5pt solid #333;
+  padding-bottom: 1mm;
+  text-transform: uppercase;
+  letter-spacing: 0.4pt;
+}
+
+.cv h3 {
+  font-size: 11pt;
+  font-weight: 700;
+  margin: 4mm 0 0.5mm 0;
+}
+
+.cv h4 {
+  font-size: 10pt;
+  font-weight: 600;
+  margin: 1mm 0 1mm 0;
+  color: #444;
+}
+
+.cv p {
+  margin: 1mm 0;
+}
+
+.cv ul {
+  margin: 1mm 0 2mm 0;
+  padding-left: 5mm;
+}
+
+.cv li {
+  margin: 0.6mm 0;
+}
+
+.cv a {
+  color: #1a1a1a;
+  text-decoration: none;
+}
+
+.cv strong {
+  font-weight: 700;
+}
+
+.cv em {
+  font-style: italic;
+  color: #555;
+}
+
+.cv hr {
+  border: none;
+  border-top: 0.5pt solid #ccc;
+  margin: 4mm 0;
+}

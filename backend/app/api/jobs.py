@@ -7,10 +7,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from fastapi.responses import FileResponse
+
 from app.api.deps import current_profile_id
 from app.db import get_db
 from app.models.job import Job, JobEvent
-from app.services import llm, rate_limit
+from app.schemas.assessment import Assessment, ValidationError, render_markdown
+from app.services import llm, pdf, rate_limit
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -216,3 +219,148 @@ def delete_job(
     db.delete(j)
     db.commit()
     return {"ok": True}
+
+
+# --- Assessment / Tailor / Interview prep / PDF -----------------------
+
+
+def _job_for_profile(db: Session, job_id: UUID, pid: UUID) -> Job:
+    j = db.get(Job, job_id)
+    if not j or j.profile_id != pid:
+        raise HTTPException(status_code=404, detail="Not found")
+    return j
+
+
+@router.post("/{job_id}/assess", response_model=JobDetailOut)
+def assess(
+    job_id: UUID,
+    pid: UUID = Depends(current_profile_id),
+    db: Session = Depends(get_db),
+) -> JobDetailOut:
+    rate_limit.check(pid)
+    j = _job_for_profile(db, job_id, pid)
+    try:
+        raw = llm.assess_job(db, pid, j.raw_text)
+    except llm.LLMError as e:
+        raise HTTPException(status_code=502, detail=f"Assess failed: {e}") from e
+    try:
+        parsed = Assessment.model_validate(raw)
+    except ValidationError as e:
+        raise HTTPException(status_code=502, detail=f"Assessment schema invalid: {e}") from e
+
+    j.assessment_json = parsed.model_dump()
+    j.assessment_md = render_markdown(parsed)
+    j.fit_score = parsed.overall.fit_score
+    j.tier = parsed.overall.tier
+    j.cv_variant_used = parsed.overall.recommended_cv_variant
+    db.add(JobEvent(job_id=j.id, event_type="assessed",
+                    payload_json={"fit_score": j.fit_score, "tier": j.tier}))
+    db.commit()
+    db.refresh(j)
+    return JobDetailOut.from_model(j)
+
+
+class TailorBody(BaseModel):
+    variant: str
+
+
+class TailorResp(BaseModel):
+    markdown: str
+
+
+@router.post("/{job_id}/tailor", response_model=TailorResp)
+def tailor(
+    job_id: UUID,
+    body: TailorBody,
+    pid: UUID = Depends(current_profile_id),
+    db: Session = Depends(get_db),
+) -> TailorResp:
+    rate_limit.check(pid)
+    j = _job_for_profile(db, job_id, pid)
+    try:
+        md = llm.tailor_cv(db, pid, j.raw_text, body.variant)
+    except llm.LLMError as e:
+        raise HTTPException(status_code=502, detail=f"Tailor failed: {e}") from e
+    j.tailored_cv_md = md.strip()
+    j.cv_variant_used = body.variant
+    db.add(JobEvent(job_id=j.id, event_type="tailored", payload_json={"variant": body.variant}))
+    db.commit()
+    return TailorResp(markdown=j.tailored_cv_md)
+
+
+class TailoredCVUpdate(BaseModel):
+    markdown: str
+
+
+@router.put("/{job_id}/tailored-cv")
+def update_tailored_cv(
+    job_id: UUID,
+    body: TailoredCVUpdate,
+    pid: UUID = Depends(current_profile_id),
+    db: Session = Depends(get_db),
+) -> dict:
+    j = _job_for_profile(db, job_id, pid)
+    j.tailored_cv_md = body.markdown
+    db.commit()
+    return {"ok": True}
+
+
+class RenderPdfBody(BaseModel):
+    template_key: str = "modern_minimalist"
+
+
+@router.post("/{job_id}/render-pdf")
+def render_pdf(
+    job_id: UUID,
+    body: RenderPdfBody,
+    pid: UUID = Depends(current_profile_id),
+    db: Session = Depends(get_db),
+) -> dict:
+    j = _job_for_profile(db, job_id, pid)
+    if not j.tailored_cv_md.strip():
+        raise HTTPException(status_code=400, detail="No tailored CV markdown to render")
+    try:
+        path = pdf.render_cv(
+            profile_id=pid,
+            job_id=j.id,
+            markdown=j.tailored_cv_md,
+            template_key=body.template_key,
+        )
+    except pdf.PDFError as e:
+        raise HTTPException(status_code=500, detail=f"PDF render failed: {e}") from e
+    j.tailored_cv_pdf_path = path
+    db.add(JobEvent(job_id=j.id, event_type="pdf_rendered",
+                    payload_json={"template": body.template_key}))
+    db.commit()
+    return {"ok": True, "path": path}
+
+
+@router.get("/{job_id}/cv.pdf")
+def serve_pdf(
+    job_id: UUID,
+    pid: UUID = Depends(current_profile_id),
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    j = _job_for_profile(db, job_id, pid)
+    if not j.tailored_cv_pdf_path:
+        raise HTTPException(status_code=404, detail="No PDF rendered yet")
+    return FileResponse(j.tailored_cv_pdf_path, media_type="application/pdf")
+
+
+@router.post("/{job_id}/interview-prep", response_model=JobDetailOut)
+def gen_interview_prep(
+    job_id: UUID,
+    pid: UUID = Depends(current_profile_id),
+    db: Session = Depends(get_db),
+) -> JobDetailOut:
+    rate_limit.check(pid)
+    j = _job_for_profile(db, job_id, pid)
+    try:
+        md = llm.interview_prep(db, pid, j.raw_text, j.assessment_md or "")
+    except llm.LLMError as e:
+        raise HTTPException(status_code=502, detail=f"Interview prep failed: {e}") from e
+    j.interview_prep_md = md.strip()
+    db.add(JobEvent(job_id=j.id, event_type="interview_prep_generated", payload_json=None))
+    db.commit()
+    db.refresh(j)
+    return JobDetailOut.from_model(j)

@@ -1,0 +1,76 @@
+@page {
+  size: A4;
+  margin: 16mm 14mm;
+}
+
+body {
+  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.45;
+  color: #18181b;
+  margin: 0;
+}
+
+.cv h1 {
+  font-size: 24pt;
+  font-weight: 700;
+  letter-spacing: -0.4pt;
+  margin: 0 0 1mm 0;
+  color: #0f172a;
+}
+
+.cv h2 {
+  font-size: 11pt;
+  font-weight: 600;
+  margin: 6mm 0 2mm 0;
+  text-transform: uppercase;
+  letter-spacing: 1pt;
+  color: #2563eb;
+}
+
+.cv h3 {
+  font-size: 11pt;
+  font-weight: 600;
+  margin: 4mm 0 0.5mm 0;
+  color: #0f172a;
+}
+
+.cv h4 {
+  font-size: 9.5pt;
+  font-weight: 500;
+  color: #475569;
+  margin: 0.5mm 0 1mm 0;
+}
+
+.cv p {
+  margin: 1mm 0;
+}
+
+.cv ul {
+  margin: 1mm 0 2mm 0;
+  padding-left: 4.5mm;
+}
+
+.cv li {
+  margin: 0.6mm 0;
+}
+
+.cv a {
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.cv strong {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.cv em {
+  color: #64748b;
+}
+
+.cv hr {
+  border: none;
+  border-top: 0.4pt solid #cbd5e1;
+  margin: 3mm 0;
+}
