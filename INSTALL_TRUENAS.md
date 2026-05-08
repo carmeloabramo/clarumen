@@ -1,44 +1,44 @@
 # Installation guide — TrueNAS Scale 24.10 (Electric Eel)
 
-Install Job Applier as a Custom App on TrueNAS Scale 24.10. Persistent storage on a ZFS dataset, lifecycle managed via the Apps UI.
+Install Job Applier as a Custom App on TrueNAS Scale 24.10. Persistent storage on ZFS datasets, lifecycle managed via the Apps UI. Backups handled externally via ZFS snapshots + rsync tasks.
 
-The app needs three custom images (api, web, backup). TrueNAS Custom App YAML doesn't accept `build:` directives, so you build the images **once** via SSH, then drive everything from the UI. Upgrades are: `git pull` + rebuild + restart-from-UI.
+Container images (`api`, `web`) are published to GHCR by GitHub Actions on every push to `main` and on tagged releases. The TrueNAS Custom App pulls them by tag — no SSH, no local build. Upgrades are: change the tag in the UI (or just restart if you track `:latest`).
 
 ---
 
 ## 1. Prerequisites
 
 - TrueNAS Scale 24.10 ("Electric Eel") or later.
-- Pool with free space (budget 2-5 GB for a couple of years of use).
+- Two pools (recommended): an SSD pool for the database, an HDD pool for generated PDFs. A single pool also works.
 - Anthropic API key (entered later, per profile, inside the app — not in this YAML).
-- A way to access the box outside the LAN: **Tailscale** (recommended), or a reverse proxy with auth (Authelia / Authentik / Cloudflare Access). **Do not expose port 8080 directly to the internet** — the app has no built-in auth.
+- A reverse proxy for any non-LAN exposure. **Do not expose the web port directly to the internet** — the app has no built-in auth.
 
 ---
 
-## 2. Create the dataset
+## 2. Create the datasets
 
-Storage → Datasets → create under your pool, e.g. `tank/apps/job-applier`:
+Storage → Datasets. Create one dataset on each pool:
+
+| Dataset | Pool | Purpose |
+|---|---|---|
+| `tank/apps/job-applier/postgres` | tank | Postgres data dir — random I/O, latency-sensitive |
+| `tank/apps/job-applier/pdfs` | tank | Generated CV PDFs — cold, sequential |
+
+Settings for each:
 
 | Field | Value |
 |---|---|
-| Name | `apps/job-applier` |
 | Dataset Preset | Generic |
 | ACL Type | `POSIX` |
 | Case Sensitivity | Sensitive |
 
-Then create three child datasets (or just subdirs — datasets give finer snapshot control):
-
-- `tank/apps/job-applier/postgres`
-- `tank/apps/job-applier/pdfs`
-- `tank/apps/job-applier/backups`
-
-Optional: enable periodic snapshots on `tank/apps/job-applier` (e.g. daily, retain 14 days) for point-in-time recovery on top of the app's own pg_dump backups.
+Enable periodic ZFS snapshots on both datasets (Data Protection → Periodic Snapshot Tasks). A daily schedule with 14-day retention is a sensible default. Snapshots are also the safe source for off-box rsync (see §10).
 
 ---
 
 ## 3. Set permissions (UI)
 
-For each of the four datasets you just created (`job-applier` and its three children), set ownership via the UI:
+For each dataset, set ownership via the UI:
 
 Datasets → select the dataset → **Permissions** card → **Edit**:
 
@@ -47,41 +47,16 @@ Datasets → select the dataset → **Permissions** card → **Edit**:
 | Owner | `apps` (UID 568) |
 | Owner group | `apps` (GID 568) |
 | Apply Owner / Apply Group | both checked |
-| Access Mode | `0755` for `pdfs` and `backups`; `0700` for `postgres` |
+| Access Mode | `0700` for `postgres`; `0755` for `pdfs` |
 | Apply permissions recursively | checked |
-
-Save. Repeat for each child dataset. (If you used subdirectories instead of child datasets, set permissions only on the parent and check "Apply recursively" — that propagates to subdirs.)
 
 **Heads-up about the `postgres/` directory:** the `postgres:16-alpine` image runs its entrypoint as root, then automatically chowns the data dir to UID 70 (its built-in `postgres` user) before dropping privileges. After the first start, the directory will show owner `70:70`, not `apps:apps` — that's expected and correct. Leave it alone afterwards. The 568 you set in the UI is just so the host filesystem has a sensible default before Postgres takes over.
 
-`pdfs/` and `backups/` stay `apps:apps` (568) — both the API and backup containers run as root inside their containers and can write to those dirs regardless.
+`pdfs/` stays `apps:apps` (568) — the API container runs as root inside the container and can write regardless.
 
 ---
 
-## 4. Build the three custom images (one-time SSH step)
-
-This is the only command-line step. Everything else is in the UI.
-
-```bash
-mkdir -p /root && cd /root
-git clone https://github.com/wealthyparrot/job-applier.git
-cd job-applier
-sh scripts/build-images.sh
-```
-
-The script tags three local images: `jobapplier/api:latest`, `jobapplier/web:latest`, `jobapplier/backup:latest`. The Custom App YAML in step 6 references these tags.
-
-Verify:
-
-```bash
-docker images | grep ^jobapplier/
-```
-
-You should see three rows.
-
----
-
-## 5. Generate secrets
+## 4. Generate secrets
 
 Two values you'll paste into the Custom App YAML:
 
@@ -97,97 +72,46 @@ Save both somewhere safe (password manager). Rotating `APP_SECRET` later invalid
 
 ---
 
-## 6. Install the Custom App
+## 5. Install the Custom App
 
 Apps → **Discover Apps** → **Custom App** → **"Install via YAML"** (or **Custom App → YAML**, depending on TrueNAS UI version).
 
 | Field | Value |
 |---|---|
 | Application Name | `job-applier` |
-| YAML | paste the block below |
-
-```yaml
-services:
-  db:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: jobapplier
-      POSTGRES_PASSWORD: CHANGE_ME_strong_random
-      POSTGRES_DB: jobapplier
-    volumes:
-      - /mnt/tank/apps/job-applier/postgres:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U jobapplier -d jobapplier"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  migrate:
-    image: jobapplier/api:latest
-    environment:
-      DB_URL: postgresql+psycopg://jobapplier:CHANGE_ME_strong_random@db:5432/jobapplier
-      APP_SECRET: CHANGE_ME_32_byte_hex
-      BASE_URL: http://truenas.local:8080
-    command: ["alembic", "upgrade", "head"]
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: "no"
-
-  api:
-    image: jobapplier/api:latest
-    environment:
-      DB_URL: postgresql+psycopg://jobapplier:CHANGE_ME_strong_random@db:5432/jobapplier
-      APP_SECRET: CHANGE_ME_32_byte_hex
-      BASE_URL: http://truenas.local:8080
-      PDF_DIR: /data/pdfs
-    volumes:
-      - /mnt/tank/apps/job-applier/pdfs:/data/pdfs
-    depends_on:
-      db:
-        condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
-    restart: unless-stopped
-
-  web:
-    image: jobapplier/web:latest
-    ports:
-      - "8080:80"
-    depends_on:
-      - api
-    restart: unless-stopped
-
-  backup:
-    image: jobapplier/backup:latest
-    environment:
-      POSTGRES_HOST: db
-      POSTGRES_USER: jobapplier
-      POSTGRES_PASSWORD: CHANGE_ME_strong_random
-      POSTGRES_DB: jobapplier
-    volumes:
-      - /mnt/tank/apps/job-applier/pdfs:/data/pdfs:ro
-      - /mnt/tank/apps/job-applier/backups:/backups
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: unless-stopped
-```
+| YAML | paste the contents of `truenas-app.yaml` |
 
 Before clicking Install, edit the YAML in the textarea to substitute the placeholders:
 
-- `CHANGE_ME_strong_random` → the Postgres password from step 5 (appears in **4 places** — `db.environment`, `migrate.environment.DB_URL`, `api.environment.DB_URL`, `backup.environment`). All four must match.
-- `CHANGE_ME_32_byte_hex` → the APP_SECRET from step 5 (appears in 2 places — `migrate` and `api`).
-- `BASE_URL` → your reverse-proxy URL or Tailscale hostname (e.g. `https://jobs.yourdomain.tld` or `http://truenas:8080`).
-- Volume host paths → adjust if your dataset isn't at `/mnt/tank/apps/job-applier`.
-- Port `8080:80` → change the host port if 8080 is taken.
+- `CHANGE_ME_strong_random` → the Postgres password from step 4 (appears in **3 places** — `db.environment`, `migrate.environment.DB_URL`, `api.environment.DB_URL`). All three must match.
+- `CHANGE_ME_32_byte_hex` → the APP_SECRET from step 4 (appears in 2 places — `migrate` and `api`).
+- `BASE_URL` → reverse-proxy URL (e.g. `https://jobs.yourdomain.tld`) or `http://<truenas-ip>:<port>` for LAN access.
+- Image references default to `ghcr.io/wealthyparrot/job-applier-{api,web}:latest`. Pin a release by replacing `:latest` with `:vX.Y.Z`. Change the owner if you forked the repo.
 
-Click **Install**. TrueNAS pulls `postgres:16-alpine`, uses your local `jobapplier/*` images, runs `migrate` once, then starts the rest.
+### Map the volumes via the UI
+
+In the Custom App install screen, scroll to the **Storage** section. For each volume the YAML declares, override the host path to the dataset you actually created:
+
+| Container path | Map to |
+|---|---|
+| `/var/lib/postgresql/data` | `/mnt/tank/apps/job-applier/postgres` |
+| `/data/pdfs` | `/mnt/tank/apps/job-applier/pdfs` |
+
+### Choose the web port
+
+Default host port is `8080`. To change it, set an environment variable in the Custom App's **Environment** section:
+
+| Name | Value |
+|---|---|
+| `WEB_PORT` | `8090` (or whatever you prefer) |
+
+The YAML uses `${WEB_PORT:-8080}:80`, so leaving it unset gives you 8080.
+
+Click **Install**. TrueNAS pulls `postgres:16-alpine` and the two `ghcr.io/wealthyparrot/job-applier-*` images, runs `migrate` once, then starts the rest.
 
 ---
 
-## 7. Verify
+## 6. Verify
 
 In Apps → `job-applier` → look at the containers tab. You should see:
 
@@ -197,38 +121,29 @@ In Apps → `job-applier` → look at the containers tab. You should see:
 | `migrate` | exited 0 (one-shot, expected) |
 | `api` | running |
 | `web` | running |
-| `backup` | running |
 
-From the TrueNAS shell:
+From the TrueNAS shell (replace `8080` with your `WEB_PORT` if you changed it):
 
 ```bash
 curl -s http://localhost:8080/api/health
 # expect: {"status":"ok","db":"ok"}
 ```
 
-If `api` is restarting, click into it → Logs. Most common cause: password mismatch between `db` and `api`/`migrate`/`backup` env vars.
+If `api` is restarting, click into it → Logs. Most common cause: password mismatch between `db` and `api`/`migrate` env vars.
 
 ---
 
-## 8. Expose the app safely
+## 7. Expose the app
 
-Pick one. **Do not** punch port 8080 through your router to the internet.
+LAN-only is the simplest path: reach `http://<truenas-ip>:<WEB_PORT>` from inside your network.
 
-### Option A — Tailscale (simplest)
+For external access, put your own reverse proxy (nginx / Traefik / Caddy) in front of the web port, with HTTPS and an auth layer (Authelia, Authentik, oauth2-proxy, Cloudflare Access). Upstream is `127.0.0.1:<WEB_PORT>` if the proxy runs on the same TrueNAS box, or the box's LAN IP otherwise.
 
-Install Tailscale on TrueNAS (Apps → Tailscale chart) and on your devices. Reach the app at `http://truenas:8080` over the Tailscale network. No public exposure, no proxy needed.
-
-### Option B — Reverse proxy with auth
-
-Put nginx/Traefik/Caddy in front of `localhost:8080` with HTTPS (Let's Encrypt) and auth (Authelia, Authentik, oauth2-proxy, Cloudflare Access). If you already run a reverse proxy on the box, just add an upstream pointing at `127.0.0.1:8080` and gate it behind your existing auth layer.
-
-### Option C — LAN only
-
-Reach via `http://truenas.local:8080` from inside your LAN. Make sure your router doesn't forward 8080 to WAN.
+**Do not** forward the web port through your router to the internet without an auth layer in front.
 
 ---
 
-## 9. First-run flow
+## 8. First-run flow
 
 Open the app URL in your browser:
 
@@ -242,75 +157,45 @@ Open the app URL in your browser:
 
 ---
 
-## 10. Backups
+## 9. Backups (ZFS snapshots + rsync)
 
-The `backup` container runs nightly at **03:15 UTC** (cron inside the container):
+There is no in-app backup container. Use TrueNAS's native facilities:
 
-- `pg_dump` of the entire DB → `${DATA_ROOT}/backups/db-YYYYMMDD-HHMMSS.sql.gz`
-- `tar.gz` of `${DATA_ROOT}/pdfs` → `${DATA_ROOT}/backups/pdfs-YYYYMMDD-HHMMSS.tar.gz`
-- 14-day retention — older files auto-deleted.
+1. **Periodic Snapshot Tasks** on `tank/apps/job-applier/postgres` and `tank/apps/job-applier/pdfs` (set up in §2). Snapshots are atomic and crash-consistent — safe to take while Postgres is running.
+2. **Rsync Tasks** (Data Protection → Rsync Tasks) to push to an off-box target. Source the rsync from a snapshot path, not the live dataset, so the copy is consistent:
+   - Snapshot path looks like `/mnt/tank/apps/job-applier/postgres/.zfs/snapshot/<snapshot-name>/`
+   - Or use **Replication Tasks** (ZFS send/receive) if the destination is another TrueNAS or a host with ZFS — that's strictly better than rsync for ZFS-to-ZFS.
 
-Verify a backup ran:
+### Restore from a snapshot
 
-```bash
-ls -lh /mnt/tank/apps/job-applier/backups/
-docker logs $(docker ps -qf name=backup)
-```
+In-place rollback: Datasets → select dataset → Snapshots → choose one → **Rollback**. Stop the app first.
 
-Force a run now (from the TrueNAS shell):
-
-```bash
-docker exec $(docker ps -qf name=backup) /usr/local/bin/backup.sh
-```
-
-### Restore
-
-From the TrueNAS shell:
-
-```bash
-gunzip -c /mnt/tank/apps/job-applier/backups/db-20260508-031500.sql.gz \
-  | docker exec -i $(docker ps -qf name=db) psql -U jobapplier -d jobapplier
-```
-
-PDFs: `tar -xzf /mnt/tank/apps/job-applier/backups/pdfs-*.tar.gz -C /mnt/tank/apps/job-applier/`.
-
-### Off-box backups
-
-The `backups/` directory is on the same pool as live data — fine for app-level recovery, useless if the pool dies. Add one:
-
-- TrueNAS replication task → second TrueNAS box.
-- TrueNAS Cloud Sync → S3 / Backblaze B2 / rclone-supported target, scheduled after 03:15 UTC.
-- ZFS send/receive to an offsite host.
+File-level: copy from `/.zfs/snapshot/<name>/` back into the live dataset, again with the app stopped.
 
 ---
 
-## 11. Updates
+## 10. Updates
 
-```bash
-cd /root/job-applier
-git pull
-sh scripts/build-images.sh   # rebuilds with same `latest` tags
-```
+GitHub Actions builds and pushes new images to GHCR on every push to `main` (tagged `:latest`) and on `vX.Y.Z` tags (tagged with the semver).
 
-Then in the Apps UI: `job-applier` → **Stop**, then **Start** (or **Restart**). It picks up the rebuilt images. `migrate` runs first; if it fails, `api` won't start — check the `migrate` container logs in the UI.
+To upgrade in place:
 
-If a major version of the schema is introduced and you want a safety net first, take a manual backup before restarting:
+- **Tracking `:latest`** — Apps → `job-applier` → **Stop**, then **Start**. TrueNAS re-pulls and runs `migrate` first; if migration fails, `api` won't start (check `migrate` logs).
+- **Pinning a version** — Apps → `job-applier` → **Edit** → bump the image tags in the YAML (e.g. `:v0.2.0` → `:v0.3.0`) → Save → Restart.
 
-```bash
-docker exec $(docker ps -qf name=backup) /usr/local/bin/backup.sh
-```
+If a major schema change is landing and you want a safety net, take a manual ZFS snapshot of the postgres dataset before restarting.
 
 ---
 
-## 12. Troubleshooting
+## 11. Troubleshooting
 
 ### `api` container restarting in a loop
 
-Almost always: password mismatch between `db` and the other services. Stop the app, edit the YAML in the UI (Apps → job-applier → Edit), make sure the Postgres password is identical in all four `environment:` blocks, save, restart.
+Almost always: password mismatch between `db` and the other services. Stop the app, edit the YAML in the UI (Apps → job-applier → Edit), make sure the Postgres password is identical in all three `environment:` blocks, save, restart.
 
 ### Postgres won't start: "could not write lock file" / permission denied
 
-`postgres/` directory was created with the wrong owner *and* something is preventing the entrypoint's chown. Stop the app, then:
+The `postgres/` directory was created with the wrong owner *and* something is preventing the entrypoint's chown. Stop the app, then:
 
 ```bash
 chown -R 70:70 /mnt/tank/apps/job-applier/postgres
@@ -327,9 +212,9 @@ Profile was created without pasting `sk-ant-...`. There is no in-app key edit ye
 
 The api image installs `fonts-inter`, `fonts-source-sans-3`, `fonts-source-serif-pro`. If those packages drift on Debian and the `docker build` failed at apt-install, the image won't have built. Edit `backend/Dockerfile` to substitute available font names, or remove the font lines (CV will render with default fonts).
 
-### Port 8080 already in use
+### Web port already in use
 
-Edit the YAML in the UI: change `8080:80` to e.g. `8090:80`. Restart.
+Set `WEB_PORT` in the Custom App's Environment section (e.g. `8090`) and restart.
 
 ### Resetting everything
 
@@ -338,34 +223,32 @@ In the UI: Apps → job-applier → **Delete**. Confirm. Then on the host:
 ```bash
 rm -rf /mnt/tank/apps/job-applier/postgres/*
 rm -rf /mnt/tank/apps/job-applier/pdfs/*
-# leave backups/ unless you really want a fresh start
 ```
 
 Reinstall via the YAML.
 
 ---
 
-## 13. Resource sizing
+## 12. Resource sizing
 
 | Resource | Steady state |
 |---|---|
-| RAM | ~400 MB (Postgres ~150, API ~150, web ~30, backup idle ~20) |
+| RAM | ~350 MB (Postgres ~150, API ~150, web ~30) |
 | CPU | Idle. LLM calls are network-bound. |
-| Disk | <100 MB DB after 100 jobs; PDFs ~200 KB each; backups ~10-20 MB/night |
+| Disk | <100 MB DB after 100 jobs; PDFs ~200 KB each |
 
 You don't need CPU/memory limits.
 
 ---
 
-## 14. SSH-only alternative
+## 13. SSH-only alternative
 
 If you'd rather skip the Apps UI entirely and run pure docker-compose, see the README quickstart and the `docker-compose.yml` + `docker-compose.truenas.yml` files. The YAML method in this guide is just a UI-friendly wrapper around the same containers.
 
 ---
 
-## 15. What I deliberately left out
+## 14. What I deliberately left out
 
-- **HTTPS termination inside the stack** — your reverse proxy / Tailscale handles this; bundling certbot would be redundant.
-- **Built-in auth** — out of scope for v1. Use the reverse-proxy auth layer or Tailscale.
-- **Off-box backup automation** — TrueNAS replication / Cloud Sync are better than a hand-rolled rclone script.
-- **Image registry (GHCR/Docker Hub)** — not used; images stay local. If you maintain multiple TrueNAS boxes or want CI to publish images, pushing to GHCR is a small change to `scripts/build-images.sh`.
+- **HTTPS termination inside the stack** — your reverse proxy handles this; bundling certbot would be redundant.
+- **Built-in auth** — out of scope for v1. Use the reverse-proxy auth layer.
+- **In-app backup container** — TrueNAS ZFS snapshots + rsync/replication tasks are strictly better than a hand-rolled `pg_dump` cron.

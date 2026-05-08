@@ -41,11 +41,10 @@ Alpha. All planned v1 features (M0-M6) are implemented and the code is internall
 
 See [`INSTALL_TRUENAS.md`](INSTALL_TRUENAS.md) for the full guide. Short version:
 
-1. Create a dataset (`tank/apps/job-applier` with `postgres`, `pdfs`, `backups` children).
-2. Set permissions in the UI (Owner: apps, mode 755 / 700 for postgres).
-3. SSH in once: `git clone` and `sh scripts/build-images.sh` to build the three custom images locally.
-4. Apps → Custom App → Install via YAML → paste the YAML from `INSTALL_TRUENAS.md`, edit placeholders, install.
-5. Put it behind Tailscale or a reverse proxy with auth.
+1. Create datasets: `tank/apps/job-applier/postgres` and `tank/apps/job-applier/pdfs` (single pool also fine).
+2. Set permissions in the UI (Owner: apps, mode 700 for postgres / 755 for pdfs).
+3. Apps → Custom App → Install via YAML → paste `truenas-app.yaml`, edit placeholders, map volumes via the UI, set `WEB_PORT` if you want a non-default port, install. Images are pulled from GHCR — no SSH build step.
+4. LAN access works out of the box. For external access, put your own reverse proxy with auth in front.
 
 ### Generic Docker host
 
@@ -77,7 +76,7 @@ The app has **no built-in user authentication**. The profile picker is convenien
 **Do not expose to the public internet.** Two acceptable deployment shapes:
 
 - Behind a reverse proxy with auth (Authelia, Authentik, oauth2-proxy, Cloudflare Access).
-- On a private network only (Tailscale, VPN, LAN-only).
+- On a private network only (VPN, LAN-only).
 
 API keys are encrypted at rest with a key derived from `APP_SECRET`. Rotating `APP_SECRET` invalidates all stored keys — you'd re-enter them per profile after rotation.
 
@@ -105,8 +104,7 @@ job-applier/
   frontend/       React + Vite + TS
     src/pages/    ProfilePicker, CreateProfile, KanbanBoard, JobDetail, StrategyLibrary
     src/components/  Layout, AddJobModal, AssessmentView, TailoringView, ...
-  backup/         nightly pg_dump + pdfs tar
-  scripts/        build-images.sh, restore.sh
+  .github/workflows/build-images.yml   CI: build + push api/web to GHCR
   docker-compose.yml
   docker-compose.truenas.yml
   truenas-app.yaml          ready-to-paste Custom App YAML
@@ -115,7 +113,7 @@ job-applier/
 
 ## Backups
 
-The `backup` service runs nightly (03:15 UTC) inside the stack: `pg_dump` + `tar.gz` of PDFs, 14-day retention. Restore via `scripts/restore.sh`. For off-box durability, layer TrueNAS replication or Cloud Sync on top of the backups dir.
+Use TrueNAS-native facilities: periodic ZFS snapshots on the `postgres` and `pdfs` datasets, plus an Rsync Task or Replication Task to push them off-box. Snapshots are crash-consistent so they're safe to take while Postgres is running. See `INSTALL_TRUENAS.md` §10.
 
 ## Roadmap
 
