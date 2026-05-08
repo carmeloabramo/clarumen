@@ -1,0 +1,62 @@
+from datetime import datetime
+from uuid import UUID, uuid4
+
+from sqlalchemy import ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db import Base
+
+
+class Job(Base):
+    __tablename__ = "jobs"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    profile_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False
+    )
+
+    title: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    company: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    location: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    source_url: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    raw_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    normalized_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+
+    comp_min: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    comp_max: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
+
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="to_assess")
+    energy_rating: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    fit_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tier: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    cv_variant_used: Mapped[str | None] = mapped_column(String(40), nullable=True)
+
+    tailored_cv_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    tailored_cv_pdf_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    assessment_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    assessment_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    interview_prep_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
+
+    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+    applied_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    rejected_at: Mapped[datetime | None] = mapped_column(nullable=True)
+
+
+class JobEvent(Base):
+    __tablename__ = "job_events"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    job_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False
+    )
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    payload_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)

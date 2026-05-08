@@ -1,0 +1,254 @@
+"""LLM service: Anthropic client + task-specific helpers."""
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any
+from uuid import UUID
+
+from anthropic import Anthropic
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.profile import Profile
+from app.models.strategy import Achievement, MasterCV, PositioningDoc, PromptTemplate
+from app.services.crypto import decrypt
+
+log = logging.getLogger(__name__)
+
+MODEL = "claude-opus-4-7"
+
+# Task-to-thinking-budget map (tokens). None = no extended thinking.
+EFFORT: dict[str, int | None] = {
+    "normalize_ad": None,
+    "tailor": 4_000,
+    "assess": 12_000,
+    "interview_prep": 6_000,
+    "split_cv": 2_000,
+}
+
+
+class LLMError(Exception):
+    pass
+
+
+def _client(db: Session, profile_id: UUID) -> Anthropic:
+    p = db.get(Profile, profile_id)
+    if not p or not p.llm_api_key_encrypted:
+        raise LLMError("Profile has no API key configured")
+    return Anthropic(api_key=decrypt(p.llm_api_key_encrypted))
+
+
+def _prompt(db: Session, profile_id: UUID, kind: str) -> str:
+    row = db.execute(
+        select(PromptTemplate).where(
+            PromptTemplate.profile_id == profile_id, PromptTemplate.kind == kind
+        )
+    ).scalar_one_or_none()
+    if not row:
+        raise LLMError(f"Prompt template '{kind}' not found")
+    return row.content
+
+
+def _strategy_context(db: Session, profile_id: UUID) -> str:
+    """Concat all strategy assets into a single string used as cached system block."""
+    cvs = (
+        db.execute(select(MasterCV).where(MasterCV.profile_id == profile_id).order_by(MasterCV.variant))
+        .scalars()
+        .all()
+    )
+    achievements = (
+        db.execute(select(Achievement).where(Achievement.profile_id == profile_id))
+        .scalars()
+        .all()
+    )
+    positioning = db.execute(
+        select(PositioningDoc).where(PositioningDoc.profile_id == profile_id)
+    ).scalar_one_or_none()
+
+    parts: list[str] = ["# Candidate strategy library", ""]
+    parts.append("## Master CVs")
+    for cv in cvs:
+        parts.append(f"\n### Variant: {cv.variant} — {cv.title}\n{cv.content_md or '(empty)'}")
+    parts.append("\n## Achievement library")
+    if not achievements:
+        parts.append("(empty)")
+    for a in achievements:
+        parts.append(
+            f"\n### Theme: {a.theme}\n"
+            f"**Situation:** {a.situation}\n"
+            f"**Action:** {a.action}\n"
+            f"**Impact:** {a.impact}\n"
+            f"**Bullets:**\n{a.bullets_md}"
+        )
+    parts.append("\n## Positioning")
+    parts.append(positioning.content_md if positioning else "(empty)")
+    return "\n".join(parts)
+
+
+def _call(
+    client: Anthropic,
+    *,
+    system_blocks: list[dict[str, Any]],
+    user_text: str,
+    max_tokens: int = 8000,
+    thinking_budget: int | None = None,
+) -> str:
+    kwargs: dict[str, Any] = {
+        "model": MODEL,
+        "max_tokens": max_tokens,
+        "system": system_blocks,
+        "messages": [{"role": "user", "content": user_text}],
+    }
+    if thinking_budget:
+        kwargs["thinking"] = {"type": "enabled", "budget_tokens": thinking_budget}
+    msg = client.messages.create(**kwargs)
+    out_parts: list[str] = []
+    for block in msg.content:
+        if getattr(block, "type", None) == "text":
+            out_parts.append(block.text)
+    if not out_parts:
+        raise LLMError("Empty response from model")
+    return "".join(out_parts)
+
+
+def _extract_json(text: str) -> dict:
+    """Strip code fences and parse JSON. Raise LLMError on parse failure."""
+    t = text.strip()
+    if t.startswith("```"):
+        t = t.strip("`")
+        if t.startswith("json\n"):
+            t = t[5:]
+        elif "\n" in t:
+            t = t.split("\n", 1)[1]
+        if t.endswith("```"):
+            t = t[:-3]
+    start = t.find("{")
+    end = t.rfind("}")
+    if start == -1 or end == -1:
+        raise LLMError("No JSON object in response")
+    try:
+        return json.loads(t[start : end + 1])
+    except json.JSONDecodeError as e:
+        raise LLMError(f"Invalid JSON: {e}") from e
+
+
+# --- Public API ---------------------------------------------------------
+
+
+def normalize_ad(db: Session, profile_id: UUID, raw_text: str) -> dict:
+    client = _client(db, profile_id)
+    prompt = _prompt(db, profile_id, "normalize_ad")
+    system = [{"type": "text", "text": prompt}]
+    out = _call(
+        client,
+        system_blocks=system,
+        user_text=raw_text,
+        max_tokens=2000,
+        thinking_budget=EFFORT["normalize_ad"],
+    )
+    return _extract_json(out)
+
+
+def assess_job(db: Session, profile_id: UUID, job_text: str) -> dict:
+    client = _client(db, profile_id)
+    prompt = _prompt(db, profile_id, "assessment")
+    strategy = _strategy_context(db, profile_id)
+    system = [
+        {"type": "text", "text": prompt},
+        {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
+    ]
+    out = _call(
+        client,
+        system_blocks=system,
+        user_text=f"# Job ad\n\n{job_text}",
+        max_tokens=8000,
+        thinking_budget=EFFORT["assess"],
+    )
+    try:
+        return _extract_json(out)
+    except LLMError:
+        # Single retry with stricter instruction
+        out2 = _call(
+            client,
+            system_blocks=system,
+            user_text=(
+                f"# Job ad\n\n{job_text}\n\n"
+                "Return ONLY a single valid JSON object matching the schema. No prose."
+            ),
+            max_tokens=8000,
+            thinking_budget=EFFORT["assess"],
+        )
+        return _extract_json(out2)
+
+
+def tailor_cv(db: Session, profile_id: UUID, job_text: str, variant: str) -> str:
+    client = _client(db, profile_id)
+    prompt = _prompt(db, profile_id, "tailoring")
+    cv = db.execute(
+        select(MasterCV).where(MasterCV.profile_id == profile_id, MasterCV.variant == variant)
+    ).scalar_one_or_none()
+    if not cv:
+        raise LLMError(f"Master CV variant '{variant}' not found")
+    strategy = _strategy_context(db, profile_id)
+    system = [
+        {"type": "text", "text": prompt},
+        {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
+    ]
+    user = f"# Selected baseline CV (variant: {variant})\n\n{cv.content_md}\n\n# Job ad\n\n{job_text}"
+    return _call(
+        client,
+        system_blocks=system,
+        user_text=user,
+        max_tokens=6000,
+        thinking_budget=EFFORT["tailor"],
+    )
+
+
+def interview_prep(db: Session, profile_id: UUID, job_text: str, assessment_md: str) -> str:
+    client = _client(db, profile_id)
+    prompt = _prompt(db, profile_id, "interview_prep")
+    strategy = _strategy_context(db, profile_id)
+    system = [
+        {"type": "text", "text": prompt},
+        {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
+    ]
+    user = f"# Job ad\n\n{job_text}\n\n# Assessment\n\n{assessment_md}"
+    return _call(
+        client,
+        system_blocks=system,
+        user_text=user,
+        max_tokens=4000,
+        thinking_budget=EFFORT["interview_prep"],
+    )
+
+
+def split_cv_into_variants(db: Session, profile_id: UUID, raw_cv_text: str) -> dict[str, str]:
+    """Take a pasted CV and produce 3 variants: transformation, systems, product."""
+    client = _client(db, profile_id)
+    system = [
+        {
+            "type": "text",
+            "text": (
+                "You are restructuring a candidate's existing CV into three master variants. "
+                "Output ONLY JSON with three keys: 'transformation', 'systems', 'product'. "
+                "Each value is a Markdown CV optimised for that career direction. "
+                "Stay truthful — re-emphasise content, do not invent. "
+                "Keep ATS-friendly structure (single column, real headings)."
+            ),
+        }
+    ]
+    out = _call(
+        client,
+        system_blocks=system,
+        user_text=f"# Source CV\n\n{raw_cv_text}",
+        max_tokens=12000,
+        thinking_budget=EFFORT["split_cv"],
+    )
+    data = _extract_json(out)
+    return {
+        "transformation": str(data.get("transformation", "")),
+        "systems": str(data.get("systems", "")),
+        "product": str(data.get("product", "")),
+    }
