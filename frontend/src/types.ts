@@ -1,0 +1,93 @@
+export type Profile = {
+  id: string
+  name: string
+  avatar: string
+  has_api_key: boolean
+}
+
+export type MasterCV = {
+  id: string
+  variant: 'transformation' | 'systems' | 'product'
+  title: string
+  content_md: string
+}
+
+export type Achievement = {
+  id: string
+  theme: string
+  situation: string
+  action: string
+  impact: string
+  bullets_md: string
+}
+
+export type Positioning = { content_md: string }
+
+export type Prompt = {
+  kind: 'normalize_ad' | 'assessment' | 'tailoring' | 'interview_prep'
+  content: string
+}
+
+export type JobStatus = 'to_assess' | 'applied' | 'interview' | 'offer' | 'rejected'
+
+export type Job = {
+  id: string
+  title: string
+  company: string
+  location: string
+  source_url: string
+  status: JobStatus
+  comp_min: number | null
+  comp_max: number | null
+  currency: string | null
+  fit_score: number | null
+  tier: 'A' | 'B' | 'C' | null
+  cv_variant_used: string | null
+  energy_rating: number | null
+  notes: string
+  created_at: string
+  applied_at: string | null
+}
+
+export type JobDetail = Job & {
+  raw_text: string
+  normalized_json: Record<string, unknown> | null
+  assessment_json: AssessmentResult | null
+  assessment_md: string
+  tailored_cv_md: string
+  tailored_cv_pdf_path: string | null
+  interview_prep_md: string
+}
+
+export type AssessmentEvidence = {
+  source: string
+  quote: string
+  talking_point: string
+}
+
+export type AssessmentMatch = {
+  requirement: string
+  strength: 'strong' | 'moderate' | 'weak'
+  evidence: AssessmentEvidence[]
+}
+
+export type AssessmentGap = {
+  requirement: string
+  severity: 'blocker' | 'soft' | 'nice_to_have'
+  what_is_missing: string
+  mitigation: string
+}
+
+export type AssessmentResult = {
+  overall: {
+    fit_score: number
+    tier: 'A' | 'B' | 'C'
+    recommended_cv_variant: 'transformation' | 'systems' | 'product'
+    apply_recommendation: 'apply' | 'skip' | 'stretch'
+    rationale: string
+  }
+  matches: AssessmentMatch[]
+  gaps: AssessmentGap[]
+  hidden_signals: string[]
+  energy_alignment: 'high' | 'medium' | 'low'
+}

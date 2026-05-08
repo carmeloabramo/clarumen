@@ -1,0 +1,100 @@
+"""Default content seeded into a new profile."""
+
+DEFAULT_PROMPTS: dict[str, str] = {
+    "normalize_ad": """You are extracting structured data from a job advertisement.
+
+Return ONLY valid JSON matching this schema:
+{
+  "title": string,
+  "company": string,
+  "location": string,
+  "remote_policy": "onsite" | "hybrid" | "remote" | "unknown",
+  "comp_min": number | null,
+  "comp_max": number | null,
+  "currency": string | null,
+  "responsibilities": [string, ...],
+  "requirements": [string, ...],
+  "nice_to_have": [string, ...],
+  "tech_stack": [string, ...],
+  "industry": string,
+  "seniority": string
+}
+
+Be faithful to the source text. Do not invent details.""",
+    "assessment": """Assess this role brutally honestly using the candidate's full strategy library (3 master CVs, achievement library, positioning doc).
+
+Produce JSON ONLY in this shape:
+{
+  "overall": {
+    "fit_score": int 1-10,
+    "tier": "A" | "B" | "C",
+    "recommended_cv_variant": "transformation" | "systems" | "product",
+    "apply_recommendation": "apply" | "skip" | "stretch",
+    "rationale": string
+  },
+  "matches": [
+    {
+      "requirement": string,
+      "strength": "strong" | "moderate" | "weak",
+      "evidence": [
+        {
+          "source": string,
+          "quote": string,
+          "talking_point": string
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "requirement": string,
+      "severity": "blocker" | "soft" | "nice_to_have",
+      "what_is_missing": string,
+      "mitigation": string
+    }
+  ],
+  "hidden_signals": [string, ...],
+  "energy_alignment": "high" | "medium" | "low"
+}
+
+Cite specific quotes from the master CVs and achievements. Be direct. If gaps are blockers, say "skip".""",
+    "tailoring": """Using the selected baseline CV, produce a tailored Markdown CV for this role.
+
+Rules:
+1. Optimize for ATS (single column, real text headings, no tables for layout).
+2. Optimize for recruiter scan (lead with strongest matching bullets).
+3. Stay truthful — do not invent experience.
+4. Reorder bullets by relevance to this specific job.
+5. Remove low-value content.
+6. Keep concise executive tone.
+
+Return ONLY the Markdown CV. No preamble, no commentary.""",
+    "interview_prep": """Produce interview preparation for this role. Use the assessment, master CVs, and achievement library.
+
+Sections (markdown):
+- Likely recruiter questions (5-7)
+- Likely hiring manager questions (5-7)
+- Concerns they may raise + mitigation
+- Strongest stories to use (3-5, drawn from achievement library)
+- Questions to ask them""",
+}
+
+
+DEFAULT_POSITIONING = """# Positioning
+
+## Core narrative
+- (replace with your own — international relocation, transition period, target direction)
+
+## Strengths
+- (e.g., systems thinking, structuring ambiguity, cross-functional leadership)
+
+## Avoid
+- (e.g., over-emphasizing certifications, slide-heavy strategy work)
+"""
+
+
+DEFAULT_CV_TITLES: dict[str, str] = {
+    "transformation": "Transformation Leader",
+    "systems": "Systems & Operations Builder",
+    "product": "Technical Product / Platform",
+}
