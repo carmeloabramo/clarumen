@@ -13,8 +13,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libcairo2 \
         libgdk-pixbuf-2.0-0 \
         fonts-inter \
-        fonts-source-sans-3 \
-        fonts-source-serif-pro \
+        fonts-dejavu \
+        fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
