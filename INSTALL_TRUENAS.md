@@ -1,29 +1,29 @@
 # Installation guide — TrueNAS Scale 24.10 (Electric Eel)
 
-Target: install Job Applier as a Custom App via Docker Compose, with persistent storage on a ZFS dataset and the right permissions so containers can read/write their volumes without root.
+Install Job Applier as a Custom App on TrueNAS Scale 24.10. Persistent storage on a ZFS dataset, lifecycle managed via the Apps UI.
 
-TrueNAS Scale 24.10 runs Docker natively (replacing k3s). Custom Apps accept a docker-compose stack. This guide deploys via the **shell** (cleaner for compose stacks pulled from git); the same compose file also works in the **Apps → Custom App → YAML** UI.
+The app needs three custom images (api, web, backup). TrueNAS Custom App YAML doesn't accept `build:` directives, so you build the images **once** via SSH, then drive everything from the UI. Upgrades are: `git pull` + rebuild + restart-from-UI.
 
 ---
 
 ## 1. Prerequisites
 
 - TrueNAS Scale 24.10 ("Electric Eel") or later.
-- Pool with free space (Postgres + PDFs + backups; budget 2-5 GB for a couple of years of use).
-- Anthropic API key per profile.
-- A way to access the box outside the LAN (Tailscale or reverse proxy with auth) — **do not expose port 8080 directly**.
+- Pool with free space (budget 2-5 GB for a couple of years of use).
+- Anthropic API key (entered later, per profile, inside the app — not in this YAML).
+- A way to access the box outside the LAN: **Tailscale** (recommended), or a reverse proxy with auth (Authelia / Authentik / Cloudflare Access). **Do not expose port 8080 directly to the internet** — the app has no built-in auth.
 
 ---
 
 ## 2. Create the dataset
 
-In **Storage → Datasets**, create a new dataset under your pool:
+Storage → Datasets → create under your pool, e.g. `tank/apps/job-applier`:
 
 | Field | Value |
 |---|---|
-| Name | `apps/job-applier` (under pool, e.g. `tank/apps/job-applier`) |
+| Name | `apps/job-applier` |
 | Dataset Preset | Generic |
-| ACL Type | `POSIX` (simpler than NFSv4 for app data) |
+| ACL Type | `POSIX` |
 | Case Sensitivity | Sensitive |
 
 Then create three child datasets (or just subdirs — datasets give finer snapshot control):
@@ -32,263 +32,266 @@ Then create three child datasets (or just subdirs — datasets give finer snapsh
 - `tank/apps/job-applier/pdfs`
 - `tank/apps/job-applier/backups`
 
-Optional but recommended: enable **periodic snapshots** on `tank/apps/job-applier` (e.g. daily, retain 14 days) — gives you point-in-time recovery on top of the app's own pg_dump backups.
+Optional: enable periodic snapshots on `tank/apps/job-applier` (e.g. daily, retain 14 days) for point-in-time recovery on top of the app's own pg_dump backups.
 
 ---
 
-## 3. Set permissions on the dataset
+## 3. Set permissions
 
-The containers each run as different UIDs. The Postgres image we use (`postgres:16-alpine`) runs as **UID 70 / GID 70** (`postgres` user). The API container runs as root by default, which can write anywhere — so only `postgres/` is sensitive.
-
-From the TrueNAS shell (System Settings → Shell), or via SSH as root:
+In the TrueNAS shell (System Settings → Shell), or via SSH as root:
 
 ```bash
 DATA_ROOT=/mnt/tank/apps/job-applier   # change to your pool
-
-# Postgres needs UID 70 ownership
-chown -R 70:70 "$DATA_ROOT/postgres"
-chmod 700 "$DATA_ROOT/postgres"
-
-# pdfs and backups: writable by the app (running as root in container)
-# If you later harden the API container to run as non-root, change UID accordingly.
-chown -R root:root "$DATA_ROOT/pdfs" "$DATA_ROOT/backups"
+chown -R 568:568 "$DATA_ROOT"
 chmod 755 "$DATA_ROOT/pdfs" "$DATA_ROOT/backups"
+chmod 700 "$DATA_ROOT/postgres"
 ```
 
-If you set ACL Type to NFSv4 instead of POSIX, use `setfacl` or the TrueNAS UI ACL editor to grant `apps` (UID 568) or root full control over each subdir. POSIX is simpler.
+**Heads-up about the `postgres/` directory:** the `postgres:16-alpine` image runs its entrypoint as root, then *automatically chowns the data dir to UID 70 (its built-in `postgres` user)* before dropping privileges. So after the first start, `ls -ln postgres/` will show `70 70` — that's expected and fine. The 568 you set is a starting point; Postgres takes it over. Leave it alone after that.
+
+The `pdfs/` and `backups/` directories stay 568:568 — both the API and backup containers in this stack run as root in their containers and write to them without issue.
 
 ---
 
-## 4. Get the code onto the box
+## 4. Build the three custom images (one-time SSH step)
 
-Clone the repo to a non-pool location like `/root/job-applier` (compose files don't need to live on the dataset; only data does):
+This is the only command-line step. Everything else is in the UI.
 
 ```bash
-mkdir -p /root
-cd /root
+mkdir -p /root && cd /root
 git clone https://github.com/wealthyparrot/job-applier.git
 cd job-applier
+sh scripts/build-images.sh
 ```
 
-If you don't want to install git, you can also `wget` a release tarball or upload the repo via SMB.
+The script tags three local images: `jobapplier/api:latest`, `jobapplier/web:latest`, `jobapplier/backup:latest`. The Custom App YAML in step 6 references these tags.
+
+Verify:
+
+```bash
+docker images | grep ^jobapplier/
+```
+
+You should see three rows.
 
 ---
 
-## 5. Configure environment
+## 5. Generate secrets
+
+Two values you'll paste into the Custom App YAML:
 
 ```bash
-cp .env.example .env
-nano .env
-```
+# Postgres password (any strong string)
+openssl rand -base64 24
 
-Required changes:
-
-| Variable | Value |
-|---|---|
-| `POSTGRES_PASSWORD` | Strong random string (NOT the default) |
-| `DB_URL` | Update to match the password: `postgresql+psycopg://jobapplier:<password>@db:5432/jobapplier` |
-| `APP_SECRET` | 32-byte random hex — generate with `openssl rand -hex 32` |
-| `BASE_URL` | The URL you'll reach the app on (e.g. `https://jobs.yourdomain.tld` or `http://truenas.local:8080`) |
-| `WEB_PORT` | `8080` (or change if you have a port collision) |
-| `DATA_ROOT` | Uncomment and set to `/mnt/tank/apps/job-applier` (or wherever the dataset is) |
-
-Generate a secret:
-
-```bash
+# APP_SECRET — used to encrypt API keys at rest and sign session cookies
 openssl rand -hex 32
 ```
 
-Verify the file:
-
-```bash
-cat .env | grep -E '^(APP_SECRET|POSTGRES_PASSWORD|DATA_ROOT|DB_URL)='
-```
-
-**Never commit `.env`.** It is in `.gitignore`.
+Save both somewhere safe (password manager). Rotating `APP_SECRET` later invalidates all stored API keys, and you'd have to re-enter them per profile.
 
 ---
 
-## 6. Start the stack
+## 6. Install the Custom App
 
-Use both compose files: the base + the TrueNAS overlay (which redirects volumes to `$DATA_ROOT`):
+Apps → **Discover Apps** → **Custom App** → **"Install via YAML"** (or **Custom App → YAML**, depending on TrueNAS UI version).
 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.truenas.yml up -d --build
-```
-
-First build takes 5-10 minutes (downloads Python image with WeasyPrint deps + node modules + builds frontend).
-
-Verify everything is up:
-
-```bash
-docker compose ps
-docker compose logs --tail=50 api
-curl -s http://localhost:8080/api/health
-# expect: {"status":"ok","db":"ok"}
-```
-
-You should see five containers:
-
-| Service | State |
+| Field | Value |
 |---|---|
-| `db` | running (healthy) |
-| `migrate` | exited (0) — one-shot, expected |
+| Application Name | `job-applier` |
+| YAML | paste contents of [`truenas-app.yaml`](truenas-app.yaml) from the repo |
+
+Before clicking Install, edit the YAML in the textarea to substitute the placeholders:
+
+- `CHANGE_ME_strong_random` → the Postgres password from step 5 (appears in **4 places** — `db.environment`, `migrate.environment.DB_URL`, `api.environment.DB_URL`, `backup.environment`). All four must match.
+- `CHANGE_ME_32_byte_hex` → the APP_SECRET from step 5 (appears in 2 places — `migrate` and `api`).
+- `BASE_URL` → your reverse-proxy URL or Tailscale hostname (e.g. `https://jobs.yourdomain.tld` or `http://truenas:8080`).
+- Volume host paths → adjust if your dataset isn't at `/mnt/tank/apps/job-applier`.
+- Port `8080:80` → change the host port if 8080 is taken.
+
+Click **Install**. TrueNAS pulls `postgres:16-alpine`, uses your local `jobapplier/*` images, runs `migrate` once, then starts the rest.
+
+---
+
+## 7. Verify
+
+In Apps → `job-applier` → look at the containers tab. You should see:
+
+| Container | State |
+|---|---|
+| `db` | running (healthy after ~10s) |
+| `migrate` | exited 0 (one-shot, expected) |
 | `api` | running |
 | `web` | running |
 | `backup` | running |
 
+From the TrueNAS shell:
+
+```bash
+curl -s http://localhost:8080/api/health
+# expect: {"status":"ok","db":"ok"}
+```
+
+If `api` is restarting, click into it → Logs. Most common cause: password mismatch between `db` and `api`/`migrate`/`backup` env vars.
+
 ---
 
-## 7. Expose the app safely
+## 8. Expose the app safely
 
-**Do not** punch port 8080 through your firewall. The app has no auth beyond a profile picker — anyone who reaches it can use any profile.
-
-Pick one:
+Pick one. **Do not** punch port 8080 through your router to the internet.
 
 ### Option A — Tailscale (simplest)
 
-Install Tailscale on the TrueNAS box (Apps → Tailscale, official chart) and on your devices. Reach the app via the Tailscale hostname: `http://truenas:8080`. No port forwarding, no public exposure.
+Install Tailscale on TrueNAS (Apps → Tailscale chart) and on your devices. Reach the app at `http://truenas:8080` over the Tailscale network. No public exposure, no proxy needed.
 
-### Option B — Reverse proxy with auth (more flexible)
+### Option B — Reverse proxy with auth
 
-Use Authelia, Authentik, oauth2-proxy, or Cloudflare Access in front of an nginx/Traefik that proxies to `http://localhost:8080`. Add HTTPS via Let's Encrypt. Authenticate with your existing identity provider.
-
-If you already run a reverse proxy on the TrueNAS box, just add an upstream for `http://localhost:8080` and gate it behind your auth layer.
+Put nginx/Traefik/Caddy in front of `localhost:8080` with HTTPS (Let's Encrypt) and auth (Authelia, Authentik, oauth2-proxy, Cloudflare Access). If you already run a reverse proxy on the box, just add an upstream pointing at `127.0.0.1:8080` and gate it behind your existing auth layer.
 
 ### Option C — LAN only
 
-If the app stays on your LAN, just access via `http://truenas.local:8080`. Make sure your router doesn't forward port 8080 to the WAN.
+Reach via `http://truenas.local:8080` from inside your LAN. Make sure your router doesn't forward 8080 to WAN.
 
 ---
 
-## 8. First-run check
+## 9. First-run flow
 
-Browse to your chosen URL. You should see the profile picker.
+Open the app URL in your browser:
 
-1. **Create new profile** → name, avatar, paste Anthropic API key.
-2. *(Optional)* paste your current CV — the wizard derives 3 master variants. ~30 seconds.
-3. Edit master CVs / achievements / positioning / prompts under **Strategy** as needed.
-4. **Board** → **+ Add job** → paste a job ad. ~10 seconds to normalize.
-5. Open the card → **Assess** → ~30 seconds → match/gap views populate.
-6. **Tailor CV** → choose variant + template → render PDF.
+1. **Create new profile** — name, avatar, paste your Anthropic API key (`sk-ant-...`).
+2. *(Optional)* paste your existing CV — the wizard splits it into 3 master variants. ~30s.
+3. Edit the Strategy library: master CVs / achievements / positioning / prompt templates.
+4. **Board** → **+ Add job** → paste a job ad text. Source URL is optional. ~10s for normalization.
+5. Open the card → **Assess** → ~30s → match/gap views populate.
+6. **Tailor CV** → choose variant + template → render PDF → preview + download.
 7. **Interview prep** → generate.
 
 ---
 
-## 9. Backups
+## 10. Backups
 
 The `backup` container runs nightly at **03:15 UTC** (cron inside the container):
 
 - `pg_dump` of the entire DB → `${DATA_ROOT}/backups/db-YYYYMMDD-HHMMSS.sql.gz`
 - `tar.gz` of `${DATA_ROOT}/pdfs` → `${DATA_ROOT}/backups/pdfs-YYYYMMDD-HHMMSS.tar.gz`
-- 14-day retention (older files auto-deleted)
+- 14-day retention — older files auto-deleted.
 
-Verify it ran:
+Verify a backup ran:
 
 ```bash
 ls -lh /mnt/tank/apps/job-applier/backups/
-docker compose logs backup
+docker logs $(docker ps -qf name=backup)
 ```
 
-To force a run now:
+Force a run now (from the TrueNAS shell):
 
 ```bash
-docker compose exec backup /usr/local/bin/backup.sh
+docker exec $(docker ps -qf name=backup) /usr/local/bin/backup.sh
 ```
 
 ### Restore
 
+From the TrueNAS shell:
+
 ```bash
-cd /root/job-applier
-./scripts/restore.sh /mnt/tank/apps/job-applier/backups/db-20260508-031500.sql.gz
+gunzip -c /mnt/tank/apps/job-applier/backups/db-20260508-031500.sql.gz \
+  | docker exec -i $(docker ps -qf name=db) psql -U jobapplier -d jobapplier
 ```
 
-The script gunzips and pipes into `psql` inside the running `db` container.
-
-For PDFs: `tar -xzf pdfs-*.tar.gz -C /mnt/tank/apps/job-applier/`.
+PDFs: `tar -xzf /mnt/tank/apps/job-applier/backups/pdfs-*.tar.gz -C /mnt/tank/apps/job-applier/`.
 
 ### Off-box backups
 
-The `backups/` directory is on the same pool as live data — fine for app-level recovery, but useless if the pool dies. Add one of:
+The `backups/` directory is on the same pool as live data — fine for app-level recovery, useless if the pool dies. Add one:
 
-- TrueNAS replication task to a second box.
-- TrueNAS Cloud Sync task to S3 / Backblaze B2 / rclone-supported target, scheduled after the nightly backup.
+- TrueNAS replication task → second TrueNAS box.
+- TrueNAS Cloud Sync → S3 / Backblaze B2 / rclone-supported target, scheduled after 03:15 UTC.
 - ZFS send/receive to an offsite host.
 
 ---
 
-## 10. Updates
+## 11. Updates
 
 ```bash
 cd /root/job-applier
 git pull
-docker compose -f docker-compose.yml -f docker-compose.truenas.yml up -d --build
+sh scripts/build-images.sh   # rebuilds with same `latest` tags
 ```
 
-`migrate` runs automatically before `api` starts. If a migration fails, `api` won't start — check `docker compose logs migrate`.
+Then in the Apps UI: `job-applier` → **Stop**, then **Start** (or **Restart**). It picks up the rebuilt images. `migrate` runs first; if it fails, `api` won't start — check the `migrate` container logs in the UI.
+
+If a major version of the schema is introduced and you want a safety net first, take a manual backup before restarting:
+
+```bash
+docker exec $(docker ps -qf name=backup) /usr/local/bin/backup.sh
+```
 
 ---
 
-## 11. Troubleshooting
+## 12. Troubleshooting
+
+### `api` container restarting in a loop
+
+Almost always: password mismatch between `db` and the other services. Stop the app, edit the YAML in the UI (Apps → job-applier → Edit), make sure the Postgres password is identical in all four `environment:` blocks, save, restart.
 
 ### Postgres won't start: "could not write lock file" / permission denied
 
-`postgres/` directory not owned by UID 70. Fix:
+`postgres/` directory was created with the wrong owner *and* something is preventing the entrypoint's chown. Stop the app, then:
 
 ```bash
-docker compose down
 chown -R 70:70 /mnt/tank/apps/job-applier/postgres
 chmod 700 /mnt/tank/apps/job-applier/postgres
-docker compose up -d
 ```
 
-### API container exits with `LLMError: Profile has no API key`
+Restart the app.
 
-Profile was created without an API key. Edit the profile (re-create it for now — there is no in-app key edit yet) and supply `sk-ant-...`.
+### "Profile has no API key" when running assessment
 
-### PDFs don't render: WeasyPrint font errors
+Profile was created without pasting `sk-ant-...`. There is no in-app key edit yet — recreate the profile (data isolation per profile, so other profiles are unaffected; the empty one is just dropped).
 
-The Python container installs `fonts-inter`, `fonts-source-sans-3`, `fonts-source-serif-pro`. If the build failed on font packages (Debian package names sometimes drift), edit `backend/Dockerfile` to substitute available font packages, or remove the font lines and rely on default fallbacks (CV will still render, just with system fonts).
+### PDFs don't render (WeasyPrint font errors)
 
-### "address already in use" on port 8080
+The api image installs `fonts-inter`, `fonts-source-sans-3`, `fonts-source-serif-pro`. If those packages drift on Debian and the `docker build` failed at apt-install, the image won't have built. Edit `backend/Dockerfile` to substitute available font names, or remove the font lines (CV will render with default fonts).
 
-Change `WEB_PORT` in `.env` and restart:
+### Port 8080 already in use
 
-```bash
-docker compose down
-# edit .env
-docker compose up -d
-```
+Edit the YAML in the UI: change `8080:80` to e.g. `8090:80`. Restart.
 
 ### Resetting everything
 
+In the UI: Apps → job-applier → **Delete**. Confirm. Then on the host:
+
 ```bash
-docker compose down -v   # also removes named volumes (none in this setup, safe)
-# data on the dataset survives — to wipe it too:
 rm -rf /mnt/tank/apps/job-applier/postgres/*
 rm -rf /mnt/tank/apps/job-applier/pdfs/*
-docker compose up -d --build
+# leave backups/ unless you really want a fresh start
 ```
+
+Reinstall via the YAML.
 
 ---
 
-## 12. Resource sizing
-
-This is a single-user / family app. Realistic footprint:
+## 13. Resource sizing
 
 | Resource | Steady state |
 |---|---|
 | RAM | ~400 MB (Postgres ~150, API ~150, web ~30, backup idle ~20) |
-| CPU | Idle. Spikes for LLM calls are network-bound, not CPU-bound. |
-| Disk | <100 MB DB after 100 jobs; PDFs ~200 KB each; backups grow ~10-20 MB/night |
+| CPU | Idle. LLM calls are network-bound. |
+| Disk | <100 MB DB after 100 jobs; PDFs ~200 KB each; backups ~10-20 MB/night |
 
-You don't need to set CPU/memory limits. If you want to anyway, add `deploy.resources.limits` to each service in `docker-compose.truenas.yml`.
+You don't need CPU/memory limits.
 
 ---
 
-## 13. What I deliberately did not include
+## 14. SSH-only alternative
 
-- **HTTPS termination inside the stack.** Your reverse proxy / Tailscale already handles this; bundling certbot would be redundant.
-- **Built-in auth.** Out of scope for v1. Use the reverse-proxy auth layer.
-- **Off-box backup automation.** Use TrueNAS replication or Cloud Sync — those are better tools than a hand-rolled rclone script.
-- **TrueNAS Custom App YAML wrapper.** The plain compose stack is more portable and easier to debug. The Apps UI accepts compose YAML if you prefer that surface — paste `docker-compose.yml` + the overrides from `docker-compose.truenas.yml`.
+If you'd rather skip the Apps UI entirely and run pure docker-compose, see the README quickstart and the `docker-compose.yml` + `docker-compose.truenas.yml` files. The YAML method in this guide is just a UI-friendly wrapper around the same containers.
+
+---
+
+## 15. What I deliberately left out
+
+- **HTTPS termination inside the stack** — your reverse proxy / Tailscale handles this; bundling certbot would be redundant.
+- **Built-in auth** — out of scope for v1. Use the reverse-proxy auth layer or Tailscale.
+- **Off-box backup automation** — TrueNAS replication / Cloud Sync are better than a hand-rolled rclone script.
+- **Image registry (GHCR/Docker Hub)** — not used; images stay local. If you maintain multiple TrueNAS boxes or want CI to publish images, pushing to GHCR is a small change to `scripts/build-images.sh`.
