@@ -36,20 +36,25 @@ Optional: enable periodic snapshots on `tank/apps/job-applier` (e.g. daily, reta
 
 ---
 
-## 3. Set permissions
+## 3. Set permissions (UI)
 
-In the TrueNAS shell (System Settings → Shell), or via SSH as root:
+For each of the four datasets you just created (`job-applier` and its three children), set ownership via the UI:
 
-```bash
-DATA_ROOT=/mnt/tank/apps/job-applier   # change to your pool
-chown -R 568:568 "$DATA_ROOT"
-chmod 755 "$DATA_ROOT/pdfs" "$DATA_ROOT/backups"
-chmod 700 "$DATA_ROOT/postgres"
-```
+Datasets → select the dataset → **Permissions** card → **Edit**:
 
-**Heads-up about the `postgres/` directory:** the `postgres:16-alpine` image runs its entrypoint as root, then *automatically chowns the data dir to UID 70 (its built-in `postgres` user)* before dropping privileges. So after the first start, `ls -ln postgres/` will show `70 70` — that's expected and fine. The 568 you set is a starting point; Postgres takes it over. Leave it alone after that.
+| Field | Value |
+|---|---|
+| Owner | `apps` (UID 568) |
+| Owner group | `apps` (GID 568) |
+| Apply Owner / Apply Group | both checked |
+| Access Mode | `0755` for `pdfs` and `backups`; `0700` for `postgres` |
+| Apply permissions recursively | checked |
 
-The `pdfs/` and `backups/` directories stay 568:568 — both the API and backup containers in this stack run as root in their containers and write to them without issue.
+Save. Repeat for each child dataset. (If you used subdirectories instead of child datasets, set permissions only on the parent and check "Apply recursively" — that propagates to subdirs.)
+
+**Heads-up about the `postgres/` directory:** the `postgres:16-alpine` image runs its entrypoint as root, then automatically chowns the data dir to UID 70 (its built-in `postgres` user) before dropping privileges. After the first start, the directory will show owner `70:70`, not `apps:apps` — that's expected and correct. Leave it alone afterwards. The 568 you set in the UI is just so the host filesystem has a sensible default before Postgres takes over.
+
+`pdfs/` and `backups/` stay `apps:apps` (568) — both the API and backup containers run as root inside their containers and can write to those dirs regardless.
 
 ---
 
