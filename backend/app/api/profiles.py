@@ -5,8 +5,6 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from sqlalchemy import select as _select  # noqa: F401  (ensure imported)
-
 from app.db import get_db
 from app.models.profile import Profile
 from app.models.strategy import MasterCV, PositioningDoc, PromptTemplate

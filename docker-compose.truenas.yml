@@ -1,0 +1,23 @@
+# TrueNAS Scale 24.10 overlay.
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.truenas.yml up -d --build
+#
+# Prerequisites: create a dataset, e.g. tank/apps/job-applier with subdirs:
+#   /mnt/tank/apps/job-applier/postgres
+#   /mnt/tank/apps/job-applier/pdfs
+#   /mnt/tank/apps/job-applier/backups
+# Then update DATA_ROOT in .env to point at it (or override below).
+
+services:
+  db:
+    volumes:
+      - ${DATA_ROOT:-/mnt/tank/apps/job-applier}/postgres:/var/lib/postgresql/data
+
+  api:
+    volumes:
+      - ${DATA_ROOT:-/mnt/tank/apps/job-applier}/pdfs:/data/pdfs
+
+  backup:
+    volumes:
+      - ${DATA_ROOT:-/mnt/tank/apps/job-applier}/pdfs:/data/pdfs:ro
+      - ${DATA_ROOT:-/mnt/tank/apps/job-applier}/backups:/backups

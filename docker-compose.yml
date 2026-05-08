@@ -52,3 +52,19 @@ services:
     depends_on:
       - api
     restart: unless-stopped
+
+  backup:
+    build:
+      context: ./backup
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - ./data/pdfs:/data/pdfs:ro
+      - ./data/backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
