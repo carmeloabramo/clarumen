@@ -27,6 +27,11 @@ backups/
 .vscode/
 .idea/
 .claude/
+
+# Private working notes — kept locally but not published
+specs.md
+implementation_plan.md
+truenas-app.yaml
 *.swp
 .DS_Store
 Thumbs.db

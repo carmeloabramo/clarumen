@@ -1,78 +1,96 @@
 # Job Applier
 
-Self-hosted, multi-profile web app to track and apply to jobs. Captures a job ad, runs LLM-powered fit assessment and CV tailoring, and tracks each opportunity through a kanban funnel.
+A self-hosted job-hunting workbench. Paste a job ad, get a brutal-honest fit assessment grounded in your own master CVs and achievement library, generate a tailored ATS-friendly CV PDF, and track every opportunity through a kanban funnel.
 
-See `specs.md` for the full specification and `implementation_plan.md` for the phased build plan.
+Built to run on TrueNAS Scale 24.10 (or any Docker host). Single-user / family scale. Multi-profile, no passwords. LLM calls go through your own Anthropic API key.
 
-## Stack
+## What it does
 
-- Backend: FastAPI (Python 3.12) + SQLAlchemy 2.0 + Alembic
-- Frontend: React + Vite + TypeScript + Tailwind, drag-drop via `@dnd-kit`
-- DB: Postgres 16
-- LLM: Anthropic Claude (Opus 4.7) — API key per profile, encrypted at rest
-- PDF: WeasyPrint with two CSS templates
-- Deploy: docker-compose, target TrueNAS Scale 24.10
+- **Capture** — paste a job ad URL + raw text. The LLM extracts title, company, requirements, comp, etc. into a structured record.
+- **Assess** — grades the role 1-10 against your master CVs, achievement library, and positioning doc. Two views:
+  - *Match view* — per-requirement evidence, with quotes from your CV/achievements and ready-to-use interview talking points.
+  - *Gap view* — per-requirement misses with severity (blocker / soft / nice-to-have) and mitigation suggestions.
+- **Tailor** — generates a markdown CV optimized for the role, renders to a clean ATS-friendly PDF in one of two templates (Classic Executive or Modern Minimalist).
+- **Interview prep** — likely recruiter and hiring-manager questions, concerns and mitigations, suggested stories drawn from your achievement library.
+- **Track** — kanban board: To Assess → Applied → Interview → Offer, plus Rejected. Notes and energy rating per card.
 
-## Quickstart (local dev)
+## Who this is for
+
+People who:
+
+- run a home server (TrueNAS Scale, Synology with Docker, a Linux VPS, Unraid, etc.)
+- are actively job-hunting and want to cut per-application time without sending the same generic CV everywhere
+- have an Anthropic API key (or are willing to get one — typical cost is single-digit dollars per month for active hunting)
+- understand that "self-hosted" means the security model is "behind your VPN or reverse-proxy with auth" — there is no built-in login
+
+If you want a hosted SaaS, this is not it.
+
+## Status
+
+Alpha. All planned v1 features (M0-M6) are implemented and the code is internally consistent, but the LLM and PDF pipelines have not been smoke-tested end-to-end by the author yet. Expect rough edges; file issues. Not recommended for production use beyond a personal job hunt.
+
+## Requirements
+
+- Docker host (Linux, ideally — WeasyPrint needs Cairo and Pango). TrueNAS Scale 24.10 is the primary target.
+- ~500 MB RAM, negligible CPU.
+- An Anthropic API key per profile. Sign up at https://console.anthropic.com.
+
+## Install
+
+### TrueNAS Scale 24.10
+
+See [`INSTALL_TRUENAS.md`](INSTALL_TRUENAS.md) for the full guide. Short version:
+
+1. Create a dataset (`tank/apps/job-applier` with `postgres`, `pdfs`, `backups` children).
+2. Set permissions in the UI (Owner: apps, mode 755 / 700 for postgres).
+3. SSH in once: `git clone` and `sh scripts/build-images.sh` to build the three custom images locally.
+4. Apps → Custom App → Install via YAML → paste the YAML from `INSTALL_TRUENAS.md`, edit placeholders, install.
+5. Put it behind Tailscale or a reverse proxy with auth.
+
+### Generic Docker host
 
 ```bash
+git clone https://github.com/wealthyparrot/job-applier.git
+cd job-applier
 cp .env.example .env
-# Set APP_SECRET to a 32-byte random hex (PowerShell):
-#   -join ((1..32) | %{ '{0:x2}' -f (Get-Random -Max 256) })
-# Or (bash): python -c "import secrets; print(secrets.token_hex(32))"
-
+# edit .env: set APP_SECRET (`openssl rand -hex 32`) and POSTGRES_PASSWORD
 docker compose up --build -d
 ```
 
-Open http://localhost:8080. Health: http://localhost:8080/api/health.
+Open http://localhost:8080.
 
-First run:
-1. Click "Create new profile" — name, avatar, paste your Anthropic API key.
-2. Optionally paste your existing CV — the wizard splits it into 3 master variants.
-3. Edit the strategy library: master CVs, achievement library, positioning doc, prompt templates.
-4. Add a job from the board, then run Assess → Tailor → Render PDF.
+## First-run flow
 
-## Deploy on TrueNAS Scale 24.10
-
-1. Create a dataset, e.g. `tank/apps/job-applier`, with subdirectories:
-   - `postgres/` `pdfs/` `backups/`
-2. Clone the repo onto the TrueNAS box (Apps → Custom App → Compose, or via SSH).
-3. Copy `.env.example` → `.env`. Set `APP_SECRET`, `POSTGRES_PASSWORD`, `DATA_ROOT=/mnt/tank/apps/job-applier`.
-4. Start with the TrueNAS overlay:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.truenas.yml up -d --build
-```
-
-5. Reverse-proxy on the TrueNAS host or your existing nginx/Traefik to expose 8080 with TLS + auth.
-
-### Backups
-
-`backup` service runs nightly at 03:15 UTC: `pg_dump` + `tar` of `/data/pdfs` into `/data/backups/` (or `${DATA_ROOT}/backups/` on TrueNAS). Retention: 14 days.
-
-Restore:
-```bash
-./scripts/restore.sh data/backups/db-20260508-031500.sql.gz
-```
-
-### Upgrade
-
-```bash
-git pull
-docker compose up -d --build
-```
-
-Migrations run automatically via the `migrate` service before the API starts.
+1. **Create profile** — name, avatar emoji, paste your Anthropic API key (encrypted at rest with AES-GCM).
+2. *(Optional)* paste your current CV — the wizard splits it into three master variants (transformation, systems & operations, technical product/platform). ~30 seconds.
+3. Edit your **Strategy library**: master CVs, achievements (situation/action/impact/bullets), positioning doc, prompt templates.
+4. **Board** → **+ Add job** → paste an ad. ~10s for normalization.
+5. Click the card → **Assess** (~30s) → review match/gap views, copy talking points.
+6. **Tailor CV** → pick variant + template → **Render PDF** → preview and download.
+7. **Interview prep** → generate.
+8. Drag the card across the funnel as you progress.
 
 ## Security
 
-The app has **no built-in user authentication** beyond a profile picker. Profiles are not password-protected — anyone reaching the URL can pick any profile.
+The app has **no built-in user authentication**. The profile picker is convenience, not security — anyone reaching the URL can pick any profile.
 
-**Do not expose to the public internet.** Mitigations:
-- Reverse-proxy with auth: Authelia, Authentik, oauth2-proxy.
-- Or restrict access to a private network: Tailscale, VPN, or a TrueNAS-only VLAN.
+**Do not expose to the public internet.** Two acceptable deployment shapes:
 
-API keys (Anthropic) are encrypted at rest with AES-GCM using a key derived from `APP_SECRET`. Rotating `APP_SECRET` invalidates all stored keys — re-enter them per profile after rotation.
+- Behind a reverse proxy with auth (Authelia, Authentik, oauth2-proxy, Cloudflare Access).
+- On a private network only (Tailscale, VPN, LAN-only).
+
+API keys are encrypted at rest with a key derived from `APP_SECRET`. Rotating `APP_SECRET` invalidates all stored keys — you'd re-enter them per profile after rotation.
+
+Per-profile rate limit: 10 LLM calls/minute. Sane default to prevent runaway cost from bugs.
+
+## Stack
+
+- **Backend** — FastAPI (Python 3.12), SQLAlchemy 2.0, Alembic
+- **Frontend** — React + Vite + TypeScript + Tailwind, `@dnd-kit` for kanban drag-drop, `@uiw/react-md-editor` for inline editing
+- **Database** — Postgres 16
+- **LLM** — Anthropic Claude Opus 4.7 with prompt caching for strategy assets and adaptive thinking budgets per task
+- **PDF** — WeasyPrint with two ATS-friendly CSS templates
+- **Deploy** — docker-compose, primary target TrueNAS Scale 24.10
 
 ## Project layout
 
@@ -88,18 +106,31 @@ job-applier/
     src/pages/    ProfilePicker, CreateProfile, KanbanBoard, JobDetail, StrategyLibrary
     src/components/  Layout, AddJobModal, AssessmentView, TailoringView, ...
   backup/         nightly pg_dump + pdfs tar
-  scripts/        restore.sh
-  data/           local persistent volumes (gitignored)
+  scripts/        build-images.sh, restore.sh
   docker-compose.yml
   docker-compose.truenas.yml
-  specs.md        full spec
-  implementation_plan.md   phased plan
+  truenas-app.yaml          ready-to-paste Custom App YAML
+  INSTALL_TRUENAS.md        step-by-step TrueNAS install
 ```
 
-## Status
+## Backups
 
-All milestones M0-M6 implemented. Run-time verification of the LLM and PDF pipelines requires a real Anthropic API key and a Linux Docker host (WeasyPrint relies on system fonts/cairo).
+The `backup` service runs nightly (03:15 UTC) inside the stack: `pg_dump` + `tar.gz` of PDFs, 14-day retention. Restore via `scripts/restore.sh`. For off-box durability, layer TrueNAS replication or Cloud Sync on top of the backups dir.
 
 ## Roadmap
 
-See `specs.md` §13. Notable v1.x candidates: token cost tracking, biweekly review dashboard, browser extension for one-click capture, optional Playwright scraping for non-LinkedIn sources.
+Likely v1.x candidates:
+
+- Token cost tracking per profile
+- Biweekly review dashboard (response rate, conversion by tier, energy histogram)
+- Browser extension or bookmarklet for one-click capture
+- Optional Playwright-based scraping for non-LinkedIn sources
+- DOCX export
+
+## Contributing
+
+Issues and PRs welcome, but be aware this is hobby-scale. No CLA, no roadmap commitments.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).

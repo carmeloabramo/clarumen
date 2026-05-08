@@ -104,7 +104,76 @@ Apps → **Discover Apps** → **Custom App** → **"Install via YAML"** (or **C
 | Field | Value |
 |---|---|
 | Application Name | `job-applier` |
-| YAML | paste contents of [`truenas-app.yaml`](truenas-app.yaml) from the repo |
+| YAML | paste the block below |
+
+```yaml
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jobapplier
+      POSTGRES_PASSWORD: CHANGE_ME_strong_random
+      POSTGRES_DB: jobapplier
+    volumes:
+      - /mnt/tank/apps/job-applier/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobapplier -d jobapplier"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    image: jobapplier/api:latest
+    environment:
+      DB_URL: postgresql+psycopg://jobapplier:CHANGE_ME_strong_random@db:5432/jobapplier
+      APP_SECRET: CHANGE_ME_32_byte_hex
+      BASE_URL: http://truenas.local:8080
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: jobapplier/api:latest
+    environment:
+      DB_URL: postgresql+psycopg://jobapplier:CHANGE_ME_strong_random@db:5432/jobapplier
+      APP_SECRET: CHANGE_ME_32_byte_hex
+      BASE_URL: http://truenas.local:8080
+      PDF_DIR: /data/pdfs
+    volumes:
+      - /mnt/tank/apps/job-applier/pdfs:/data/pdfs
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    image: jobapplier/web:latest
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  backup:
+    image: jobapplier/backup:latest
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_USER: jobapplier
+      POSTGRES_PASSWORD: CHANGE_ME_strong_random
+      POSTGRES_DB: jobapplier
+    volumes:
+      - /mnt/tank/apps/job-applier/pdfs:/data/pdfs:ro
+      - /mnt/tank/apps/job-applier/backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+```
 
 Before clicking Install, edit the YAML in the textarea to substitute the placeholders:
 
