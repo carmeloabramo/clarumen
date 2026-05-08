@@ -224,16 +224,25 @@ def interview_prep(db: Session, profile_id: UUID, job_text: str, assessment_md: 
     )
 
 
-def split_cv_into_variants(db: Session, profile_id: UUID, raw_cv_text: str) -> dict[str, str]:
-    """Take a pasted CV and produce 3 variants: transformation, systems, product."""
+def split_cv_into_variants(db: Session, profile_id: UUID, raw_cv_text: str) -> list[dict[str, str]]:
+    """Take a pasted CV and produce 1-3 themed variants. Each variant has a self-generated title.
+
+    Returns a list of {"title": str, "content_md": str} entries (1-3 items).
+    """
     client = _client(db, profile_id)
     system = [
         {
             "type": "text",
             "text": (
-                "You are restructuring a candidate's existing CV into three master variants. "
-                "Output ONLY JSON with three keys: 'transformation', 'systems', 'product'. "
-                "Each value is a Markdown CV optimised for that career direction. "
+                "You are restructuring a candidate's existing CV into up to 3 themed master variants. "
+                "Each variant should re-emphasise different strengths suitable for a distinct role family "
+                "(e.g. transformation leadership, systems & operations, technical product, etc. — pick "
+                "what genuinely fits this candidate's history). "
+                "Return ONLY a JSON object with shape: "
+                '{"variants": [{"title": "...", "content_md": "..."}, ...]} '
+                "with 1, 2, or 3 entries. "
+                "Each title is a short label (4 words max). "
+                "Each content_md is a complete Markdown CV optimised for that direction. "
                 "Stay truthful — re-emphasise content, do not invent. "
                 "Keep ATS-friendly structure (single column, real headings)."
             ),
@@ -247,8 +256,17 @@ def split_cv_into_variants(db: Session, profile_id: UUID, raw_cv_text: str) -> d
         thinking_budget=EFFORT["split_cv"],
     )
     data = _extract_json(out)
-    return {
-        "transformation": str(data.get("transformation", "")),
-        "systems": str(data.get("systems", "")),
-        "product": str(data.get("product", "")),
-    }
+    raw = data.get("variants", [])
+    if not isinstance(raw, list):
+        raise LLMError("Expected 'variants' to be a list")
+    out_list: list[dict[str, str]] = []
+    for v in raw[:3]:
+        if not isinstance(v, dict):
+            continue
+        title = str(v.get("title", "")).strip()[:200]
+        content = str(v.get("content_md", "")).strip()
+        if content:
+            out_list.append({"title": title or "Variant", "content_md": content})
+    if not out_list:
+        raise LLMError("LLM returned no variants")
+    return out_list

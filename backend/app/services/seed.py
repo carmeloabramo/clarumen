@@ -21,14 +21,16 @@ Return ONLY valid JSON matching this schema:
 }
 
 Be faithful to the source text. Do not invent details.""",
-    "assessment": """Assess this role brutally honestly using the candidate's full strategy library (3 master CVs, achievement library, positioning doc).
+    "assessment": """Assess this role brutally honestly using the candidate's full strategy library (up to 3 master CVs, achievement library, positioning doc).
+
+The candidate has up to 3 CV slots: slot_1, slot_2, slot_3. Each slot may have a user-defined title and content; some slots may be empty. Pick whichever non-empty slot best fits the role.
 
 Produce JSON ONLY in this shape:
 {
   "overall": {
     "fit_score": int 1-10,
     "tier": "A" | "B" | "C",
-    "recommended_cv_variant": "transformation" | "systems" | "product",
+    "recommended_cv_slot": "slot_1" | "slot_2" | "slot_3",
     "apply_recommendation": "apply" | "skip" | "stretch",
     "rationale": string
   },
@@ -93,8 +95,10 @@ DEFAULT_POSITIONING = """# Positioning
 """
 
 
+CV_SLOTS: tuple[str, str, str] = ("slot_1", "slot_2", "slot_3")
+
 DEFAULT_CV_TITLES: dict[str, str] = {
-    "transformation": "Transformation Leader",
-    "systems": "Systems & Operations Builder",
-    "product": "Technical Product / Platform",
+    "slot_1": "Variant 1",
+    "slot_2": "Variant 2",
+    "slot_3": "Variant 3",
 }

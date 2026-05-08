@@ -252,7 +252,7 @@ def assess(
     j.assessment_md = render_markdown(parsed)
     j.fit_score = parsed.overall.fit_score
     j.tier = parsed.overall.tier
-    j.cv_variant_used = parsed.overall.recommended_cv_variant
+    j.cv_variant_used = parsed.overall.recommended_cv_slot
     db.add(JobEvent(job_id=j.id, event_type="assessed",
                     payload_json={"fit_score": j.fit_score, "tier": j.tier}))
     db.commit()

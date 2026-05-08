@@ -1,24 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { JobDetail } from '../types'
+import { CV_SLOTS, CVSlot, JobDetail, MasterCV } from '../types'
 
-type Variant = 'transformation' | 'systems' | 'product'
 type Template = 'classic_executive' | 'modern_minimalist'
-
-const TEMPLATE_FOR_VARIANT: Record<Variant, Template> = {
-  transformation: 'classic_executive',
-  systems: 'modern_minimalist',
-  product: 'modern_minimalist',
-}
 
 type Props = { job: JobDetail; onChange: () => void }
 
 export default function TailoringView({ job, onChange }: Props) {
-  const [variant, setVariant] = useState<Variant>(
-    (job.cv_variant_used as Variant) ||
-      ((job.assessment_json?.overall.recommended_cv_variant as Variant) ?? 'transformation')
+  const [cvs, setCvs] = useState<MasterCV[]>([])
+  const [variant, setVariant] = useState<CVSlot>(
+    (job.cv_variant_used as CVSlot) ||
+      ((job.assessment_json?.overall.recommended_cv_slot as CVSlot) ?? 'slot_1')
   )
-  const [template, setTemplate] = useState<Template>(TEMPLATE_FOR_VARIANT[variant])
+  const [template, setTemplate] = useState<Template>('classic_executive')
+
+  useEffect(() => {
+    api.get<MasterCV[]>('/strategy/master-cvs').then(setCvs)
+  }, [])
+
+  const availableSlots = CV_SLOTS.filter((s) => cvs.find((c) => c.variant === s)?.content_md?.trim())
   const [md, setMd] = useState(job.tailored_cv_md)
   const [pdfUrl, setPdfUrl] = useState<string | null>(
     job.tailored_cv_pdf_path ? `/api/jobs/${job.id}/cv.pdf?t=${Date.now()}` : null
@@ -61,12 +61,18 @@ export default function TailoringView({ job, onChange }: Props) {
       <div className="flex items-center gap-3 mb-3">
         <select
           value={variant}
-          onChange={(e) => { const v = e.target.value as Variant; setVariant(v); setTemplate(TEMPLATE_FOR_VARIANT[v]) }}
+          onChange={(e) => setVariant(e.target.value as CVSlot)}
           className="border border-neutral-300 rounded px-2 py-1 text-sm"
         >
-          <option value="transformation">Transformation</option>
-          <option value="systems">Systems & Operations</option>
-          <option value="product">Technical Product / Platform</option>
+          {(availableSlots.length ? availableSlots : CV_SLOTS).map((s) => {
+            const cv = cvs.find((c) => c.variant === s)
+            const label = cv?.title?.trim() || s.replace('_', ' ')
+            return (
+              <option key={s} value={s}>
+                {label}
+              </option>
+            )
+          })}
         </select>
         <select
           value={template}

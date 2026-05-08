@@ -81,7 +81,7 @@ export default function CreateProfile() {
             value={pasteCv}
             onChange={(e) => setPasteCv(e.target.value)}
             rows={6}
-            placeholder="Paste any-format CV text. We will derive 3 master variants (transformation, systems, product)."
+            placeholder="Paste any-format CV text. We will derive up to 3 themed variants and you can rename or rewrite them anytime."
             className="w-full border border-neutral-300 rounded px-3 py-2 text-sm"
           />
         </div>

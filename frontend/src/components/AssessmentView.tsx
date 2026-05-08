@@ -54,7 +54,7 @@ export default function AssessmentView({ job, onChange }: Props) {
       <div className="bg-white border border-neutral-200 rounded p-4 flex items-start justify-between">
         <div>
           <div className="text-3xl font-semibold">{a.overall.fit_score} / 10</div>
-          <div className="text-sm">Tier {a.overall.tier} · {a.overall.apply_recommendation.toUpperCase()} · CV: {a.overall.recommended_cv_variant}</div>
+          <div className="text-sm">Tier {a.overall.tier} · {a.overall.apply_recommendation.toUpperCase()} · CV: {a.overall.recommended_cv_slot}</div>
           <div className="text-sm text-neutral-700 mt-2 max-w-xl">{a.overall.rationale}</div>
           {a.hidden_signals.length > 0 && (
             <div className="text-xs text-neutral-500 mt-2">

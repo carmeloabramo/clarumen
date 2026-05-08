@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Achievement, MasterCV, Positioning, Prompt } from '../types'
+import { Achievement, CV_SLOTS, CVSlot, MasterCV, Positioning, Prompt } from '../types'
 import MarkdownField from '../components/MarkdownField'
 
 type Tab = 'cvs' | 'achievements' | 'positioning' | 'prompts'
@@ -40,7 +40,8 @@ export default function StrategyLibrary() {
 
 function MasterCVs() {
   const [cvs, setCvs] = useState<MasterCV[]>([])
-  const [active, setActive] = useState<string>('transformation')
+  const [active, setActive] = useState<CVSlot>('slot_1')
+  const [titleDraft, setTitleDraft] = useState<string>('')
 
   useEffect(() => {
     api.get<MasterCV[]>('/strategy/master-cvs').then(setCvs)
@@ -48,29 +49,59 @@ function MasterCVs() {
 
   const cv = cvs.find((c) => c.variant === active)
 
-  const save = async (md: string) => {
+  useEffect(() => {
+    setTitleDraft(cv?.title ?? '')
+  }, [cv?.id, cv?.title])
+
+  const saveContent = async (md: string) => {
     if (!cv) return
     const next = await api.put<MasterCV>(`/strategy/master-cvs/${cv.variant}`, { content_md: md })
+    setCvs((prev) => prev.map((c) => (c.variant === next.variant ? next : c)))
+  }
+
+  const saveTitle = async () => {
+    if (!cv || titleDraft === cv.title) return
+    const next = await api.put<MasterCV>(`/strategy/master-cvs/${cv.variant}`, { title: titleDraft })
     setCvs((prev) => prev.map((c) => (c.variant === next.variant ? next : c)))
   }
 
   return (
     <div>
       <div className="flex gap-2 mb-4">
-        {(['transformation', 'systems', 'product'] as const).map((v) => (
-          <button
-            key={v}
-            onClick={() => setActive(v)}
-            className={`px-3 py-1 rounded text-sm ${
-              active === v ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-700'
-            }`}
-          >
-            {cvs.find((c) => c.variant === v)?.title || v}
-          </button>
-        ))}
+        {CV_SLOTS.map((slot) => {
+          const slotCv = cvs.find((c) => c.variant === slot)
+          const label = slotCv?.title?.trim() || slot.replace('_', ' ')
+          const empty = !slotCv?.content_md?.trim()
+          return (
+            <button
+              key={slot}
+              onClick={() => setActive(slot)}
+              className={`px-3 py-1 rounded text-sm ${
+                active === slot ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-700'
+              } ${empty ? 'italic opacity-70' : ''}`}
+              title={empty ? 'Empty slot' : undefined}
+            >
+              {label}
+              {empty && ' ·'}
+            </button>
+          )
+        })}
       </div>
       {cv ? (
-        <MarkdownField value={cv.content_md} onSave={save} height={500} />
+        <>
+          <div className="mb-3">
+            <label className="block text-xs uppercase tracking-wide text-neutral-500 mb-1">Slot title</label>
+            <input
+              value={titleDraft}
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={saveTitle}
+              maxLength={200}
+              placeholder="Name this CV variant"
+              className="w-full border border-neutral-300 rounded px-2 py-1 text-sm"
+            />
+          </div>
+          <MarkdownField value={cv.content_md} onSave={saveContent} height={500} />
+        </>
       ) : (
         <div className="text-neutral-500 text-sm">Loading…</div>
       )}

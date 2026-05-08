@@ -5,9 +5,13 @@ export type Profile = {
   has_api_key: boolean
 }
 
+export type CVSlot = 'slot_1' | 'slot_2' | 'slot_3'
+
+export const CV_SLOTS: readonly CVSlot[] = ['slot_1', 'slot_2', 'slot_3'] as const
+
 export type MasterCV = {
   id: string
-  variant: 'transformation' | 'systems' | 'product'
+  variant: CVSlot
   title: string
   content_md: string
 }
@@ -82,7 +86,7 @@ export type AssessmentResult = {
   overall: {
     fit_score: number
     tier: 'A' | 'B' | 'C'
-    recommended_cv_variant: 'transformation' | 'systems' | 'product'
+    recommended_cv_slot: CVSlot
     apply_recommendation: 'apply' | 'skip' | 'stretch'
     rationale: string
   }

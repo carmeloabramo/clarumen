@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, ValidationError
 Strength = Literal["strong", "moderate", "weak"]
 Severity = Literal["blocker", "soft", "nice_to_have"]
 Tier = Literal["A", "B", "C"]
-CVVariant = Literal["transformation", "systems", "product"]
+CVSlot = Literal["slot_1", "slot_2", "slot_3"]
 ApplyRec = Literal["apply", "skip", "stretch"]
 Energy = Literal["high", "medium", "low"]
 
@@ -34,7 +34,7 @@ class Gap(BaseModel):
 class Overall(BaseModel):
     fit_score: int = Field(ge=1, le=10)
     tier: Tier
-    recommended_cv_variant: CVVariant
+    recommended_cv_slot: CVSlot
     apply_recommendation: ApplyRec
     rationale: str
 
@@ -51,7 +51,7 @@ def render_markdown(a: Assessment) -> str:
     lines: list[str] = []
     lines.append(f"# Assessment: {a.overall.fit_score}/10 — Tier {a.overall.tier}")
     lines.append(f"**Recommendation:** {a.overall.apply_recommendation.upper()}")
-    lines.append(f"**CV variant:** {a.overall.recommended_cv_variant}")
+    lines.append(f"**CV slot:** {a.overall.recommended_cv_slot}")
     lines.append(f"**Energy alignment:** {a.energy_alignment}")
     lines.append("")
     lines.append(a.overall.rationale)

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import current_profile_id
 from app.db import get_db
 from app.models.strategy import Achievement, MasterCV, PositioningDoc, PromptTemplate
+from app.services.seed import CV_SLOTS
 
 router = APIRouter(prefix="/strategy", tags=["strategy"])
 
@@ -73,18 +74,20 @@ def list_master_cvs(
     ]
 
 
-@router.put("/master-cvs/{variant}", response_model=MasterCVOut)
+@router.put("/master-cvs/{slot}", response_model=MasterCVOut)
 def update_master_cv(
-    variant: str,
+    slot: str,
     body: MasterCVUpdate,
     pid: UUID = Depends(current_profile_id),
     db: Session = Depends(get_db),
 ) -> MasterCVOut:
+    if slot not in CV_SLOTS:
+        raise HTTPException(status_code=400, detail=f"Invalid slot, must be one of {CV_SLOTS}")
     row = db.execute(
-        select(MasterCV).where(MasterCV.profile_id == pid, MasterCV.variant == variant)
+        select(MasterCV).where(MasterCV.profile_id == pid, MasterCV.variant == slot)
     ).scalar_one_or_none()
     if not row:
-        raise HTTPException(status_code=404, detail="Variant not found")
+        raise HTTPException(status_code=404, detail="Slot not found")
     if body.title is not None:
         row.title = body.title
     if body.content_md is not None:

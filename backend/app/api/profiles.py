@@ -10,7 +10,7 @@ from app.models.profile import Profile
 from app.models.strategy import MasterCV, PositioningDoc, PromptTemplate
 from app.services import llm, rate_limit
 from app.services.crypto import encrypt
-from app.services.seed import DEFAULT_CV_TITLES, DEFAULT_POSITIONING, DEFAULT_PROMPTS
+from app.services.seed import CV_SLOTS, DEFAULT_CV_TITLES, DEFAULT_POSITIONING, DEFAULT_PROMPTS
 from app.services.session import COOKIE_NAME, encode
 
 router = APIRouter(prefix="/profiles", tags=["profiles"])
@@ -56,8 +56,8 @@ def create_profile(body: ProfileCreate, db: Session = Depends(get_db)) -> Profil
     db.add(p)
     db.flush()
 
-    for variant, title in DEFAULT_CV_TITLES.items():
-        db.add(MasterCV(profile_id=p.id, variant=variant, title=title, content_md=""))
+    for slot in CV_SLOTS:
+        db.add(MasterCV(profile_id=p.id, variant=slot, title=DEFAULT_CV_TITLES[slot], content_md=""))
     db.add(PositioningDoc(profile_id=p.id, content_md=DEFAULT_POSITIONING))
     for kind, content in DEFAULT_PROMPTS.items():
         db.add(PromptTemplate(profile_id=p.id, kind=kind, content=content))
@@ -98,7 +98,11 @@ class SeedFromCVBody(BaseModel):
 def seed_from_cv(
     profile_id: UUID, body: SeedFromCVBody, db: Session = Depends(get_db)
 ) -> dict:
-    """Split a pasted CV into 3 master variants. Called from the create-profile wizard."""
+    """Split a pasted CV into up to 3 master variants. Called from the create-profile wizard.
+
+    The LLM picks themes that fit the candidate; the result fills slots slot_1, slot_2, slot_3
+    in order. Slots that the LLM didn't produce are left empty.
+    """
     p = db.get(Profile, profile_id)
     if not p:
         raise HTTPException(status_code=404, detail="Profile not found")
@@ -109,20 +113,24 @@ def seed_from_cv(
         variants = llm.split_cv_into_variants(db, profile_id, body.raw_cv_text)
     except llm.LLMError as e:
         raise HTTPException(status_code=502, detail=f"Split failed: {e}") from e
-    for variant, content in variants.items():
+
+    filled: list[str] = []
+    for slot, variant in zip(CV_SLOTS, variants, strict=False):
         row = db.execute(
-            select(MasterCV).where(MasterCV.profile_id == profile_id, MasterCV.variant == variant)
+            select(MasterCV).where(MasterCV.profile_id == profile_id, MasterCV.variant == slot)
         ).scalar_one_or_none()
         if row:
-            row.content_md = content
+            row.title = variant["title"] or row.title
+            row.content_md = variant["content_md"]
         else:
             db.add(
                 MasterCV(
                     profile_id=profile_id,
-                    variant=variant,
-                    title=DEFAULT_CV_TITLES.get(variant, variant),
-                    content_md=content,
+                    variant=slot,
+                    title=variant["title"] or DEFAULT_CV_TITLES[slot],
+                    content_md=variant["content_md"],
                 )
             )
+        filled.append(slot)
     db.commit()
-    return {"ok": True, "variants": list(variants.keys())}
+    return {"ok": True, "filled_slots": filled}
