@@ -24,18 +24,17 @@ class MasterCV(Base):
     )
 
 
-class Achievement(Base):
-    __tablename__ = "achievements"
+class AchievementDoc(Base):
+    __tablename__ = "achievement_docs"
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     profile_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False
+        PG_UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
     )
-    theme: Mapped[str] = mapped_column(String(120), nullable=False, default="")
-    situation: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    action: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    impact: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    bullets_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    content_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False
     )

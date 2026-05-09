@@ -16,14 +16,7 @@ export type MasterCV = {
   content_md: string
 }
 
-export type Achievement = {
-  id: string
-  theme: string
-  situation: string
-  action: string
-  impact: string
-  bullets_md: string
-}
+export type Achievements = { content_md: string }
 
 export type Positioning = { content_md: string }
 

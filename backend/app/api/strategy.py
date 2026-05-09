@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import current_profile_id
 from app.db import get_db
-from app.models.strategy import Achievement, MasterCV, PositioningDoc, PromptTemplate
+from app.models.strategy import AchievementDoc, MasterCV, PositioningDoc, PromptTemplate
 from app.services.seed import CV_SLOTS
 
 router = APIRouter(prefix="/strategy", tags=["strategy"])
@@ -25,21 +25,8 @@ class MasterCVUpdate(BaseModel):
     content_md: str | None = None
 
 
-class AchievementOut(BaseModel):
-    id: UUID
-    theme: str
-    situation: str
-    action: str
-    impact: str
-    bullets_md: str
-
-
-class AchievementUpsert(BaseModel):
-    theme: str = ""
-    situation: str = ""
-    action: str = ""
-    impact: str = ""
-    bullets_md: str = ""
+class AchievementsOut(BaseModel):
+    content_md: str
 
 
 class PositioningOut(BaseModel):
@@ -97,88 +84,32 @@ def update_master_cv(
     return MasterCVOut(id=row.id, variant=row.variant, title=row.title, content_md=row.content_md)
 
 
-@router.get("/achievements", response_model=list[AchievementOut])
-def list_achievements(
+@router.get("/achievements", response_model=AchievementsOut)
+def get_achievements(
     pid: UUID = Depends(current_profile_id), db: Session = Depends(get_db)
-) -> list[AchievementOut]:
-    rows = (
-        db.execute(
-            select(Achievement)
-            .where(Achievement.profile_id == pid)
-            .order_by(Achievement.updated_at.desc())
-        )
-        .scalars()
-        .all()
-    )
-    return [
-        AchievementOut(
-            id=r.id,
-            theme=r.theme,
-            situation=r.situation,
-            action=r.action,
-            impact=r.impact,
-            bullets_md=r.bullets_md,
-        )
-        for r in rows
-    ]
+) -> AchievementsOut:
+    row = db.execute(
+        select(AchievementDoc).where(AchievementDoc.profile_id == pid)
+    ).scalar_one_or_none()
+    return AchievementsOut(content_md=row.content_md if row else "")
 
 
-@router.post("/achievements", response_model=AchievementOut)
-def create_achievement(
-    body: AchievementUpsert,
+@router.put("/achievements", response_model=AchievementsOut)
+def update_achievements(
+    body: TextUpdate,
     pid: UUID = Depends(current_profile_id),
     db: Session = Depends(get_db),
-) -> AchievementOut:
-    a = Achievement(profile_id=pid, **body.model_dump())
-    db.add(a)
+) -> AchievementsOut:
+    row = db.execute(
+        select(AchievementDoc).where(AchievementDoc.profile_id == pid)
+    ).scalar_one_or_none()
+    if not row:
+        row = AchievementDoc(profile_id=pid, content_md=body.content_md)
+        db.add(row)
+    else:
+        row.content_md = body.content_md
     db.commit()
-    db.refresh(a)
-    return AchievementOut(
-        id=a.id,
-        theme=a.theme,
-        situation=a.situation,
-        action=a.action,
-        impact=a.impact,
-        bullets_md=a.bullets_md,
-    )
-
-
-@router.put("/achievements/{achievement_id}", response_model=AchievementOut)
-def update_achievement(
-    achievement_id: UUID,
-    body: AchievementUpsert,
-    pid: UUID = Depends(current_profile_id),
-    db: Session = Depends(get_db),
-) -> AchievementOut:
-    a = db.get(Achievement, achievement_id)
-    if not a or a.profile_id != pid:
-        raise HTTPException(status_code=404, detail="Not found")
-    for k, v in body.model_dump().items():
-        setattr(a, k, v)
-    db.commit()
-    db.refresh(a)
-    return AchievementOut(
-        id=a.id,
-        theme=a.theme,
-        situation=a.situation,
-        action=a.action,
-        impact=a.impact,
-        bullets_md=a.bullets_md,
-    )
-
-
-@router.delete("/achievements/{achievement_id}")
-def delete_achievement(
-    achievement_id: UUID,
-    pid: UUID = Depends(current_profile_id),
-    db: Session = Depends(get_db),
-) -> dict:
-    a = db.get(Achievement, achievement_id)
-    if not a or a.profile_id != pid:
-        raise HTTPException(status_code=404, detail="Not found")
-    db.delete(a)
-    db.commit()
-    return {"ok": True}
+    return AchievementsOut(content_md=row.content_md)
 
 
 @router.get("/positioning", response_model=PositioningOut)

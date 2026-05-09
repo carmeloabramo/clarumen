@@ -82,6 +82,27 @@ Sections (markdown):
 }
 
 
+DEFAULT_ACHIEVEMENTS = """# Achievement library
+
+Use this doc as your evidence vault. Add one section per achievement using
+Situation / Action / Impact, plus reusable bullets the LLM can quote when
+tailoring CVs and assessing roles.
+
+---
+
+## (theme — e.g., "Scaled engineering org from 5 to 30")
+
+**Situation:** ...
+
+**Action:** ...
+
+**Impact:** ...
+
+- (reusable bullet)
+- (reusable bullet)
+"""
+
+
 DEFAULT_POSITIONING = """# Positioning
 
 ## Core narrative

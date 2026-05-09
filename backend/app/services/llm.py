@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.profile import Profile
-from app.models.strategy import Achievement, MasterCV, PositioningDoc, PromptTemplate
+from app.models.strategy import AchievementDoc, MasterCV, PositioningDoc, PromptTemplate
 from app.services.crypto import decrypt
 
 log = logging.getLogger(__name__)
@@ -58,11 +58,9 @@ def _strategy_context(db: Session, profile_id: UUID) -> str:
         .scalars()
         .all()
     )
-    achievements = (
-        db.execute(select(Achievement).where(Achievement.profile_id == profile_id))
-        .scalars()
-        .all()
-    )
+    achievements = db.execute(
+        select(AchievementDoc).where(AchievementDoc.profile_id == profile_id)
+    ).scalar_one_or_none()
     positioning = db.execute(
         select(PositioningDoc).where(PositioningDoc.profile_id == profile_id)
     ).scalar_one_or_none()
@@ -72,16 +70,7 @@ def _strategy_context(db: Session, profile_id: UUID) -> str:
     for cv in cvs:
         parts.append(f"\n### Variant: {cv.variant} — {cv.title}\n{cv.content_md or '(empty)'}")
     parts.append("\n## Achievement library")
-    if not achievements:
-        parts.append("(empty)")
-    for a in achievements:
-        parts.append(
-            f"\n### Theme: {a.theme}\n"
-            f"**Situation:** {a.situation}\n"
-            f"**Action:** {a.action}\n"
-            f"**Impact:** {a.impact}\n"
-            f"**Bullets:**\n{a.bullets_md}"
-        )
+    parts.append((achievements.content_md if achievements else "").strip() or "(empty)")
     parts.append("\n## Positioning")
     parts.append(positioning.content_md if positioning else "(empty)")
     return "\n".join(parts)

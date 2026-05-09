@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Achievement, CV_SLOTS, CVSlot, MasterCV, Positioning, Prompt } from '../types'
+import { Achievements, CV_SLOTS, CVSlot, MasterCV, Positioning, Prompt } from '../types'
 import MarkdownField from '../components/MarkdownField'
 
 type Tab = 'cvs' | 'achievements' | 'positioning' | 'prompts'
@@ -31,7 +31,7 @@ export default function StrategyLibrary() {
       </div>
 
       {tab === 'cvs' && <MasterCVs />}
-      {tab === 'achievements' && <Achievements />}
+      {tab === 'achievements' && <AchievementsTab />}
       {tab === 'positioning' && <PositioningTab />}
       {tab === 'prompts' && <Prompts />}
     </div>
@@ -109,111 +109,15 @@ function MasterCVs() {
   )
 }
 
-function Achievements() {
-  const [items, setItems] = useState<Achievement[]>([])
-  const [editing, setEditing] = useState<Achievement | null>(null)
-
-  const reload = () => api.get<Achievement[]>('/strategy/achievements').then(setItems)
-  useEffect(() => { reload() }, [])
-
-  const save = async () => {
-    if (!editing) return
-    if (editing.id) {
-      await api.put(`/strategy/achievements/${editing.id}`, editing)
-    } else {
-      await api.post('/strategy/achievements', editing)
-    }
-    setEditing(null)
-    reload()
+function AchievementsTab() {
+  const [doc, setDoc] = useState<Achievements | null>(null)
+  useEffect(() => { api.get<Achievements>('/strategy/achievements').then(setDoc) }, [])
+  const save = async (md: string) => {
+    const next = await api.put<Achievements>('/strategy/achievements', { content_md: md })
+    setDoc(next)
   }
-
-  const remove = async (id: string) => {
-    if (!confirm('Delete this achievement?')) return
-    await api.delete(`/strategy/achievements/${id}`)
-    reload()
-  }
-
-  if (editing) {
-    return (
-      <div className="space-y-3 bg-white border border-neutral-200 rounded p-4">
-        <Field label="Theme">
-          <input
-            value={editing.theme}
-            onChange={(e) => setEditing({ ...editing, theme: e.target.value })}
-            className="w-full border border-neutral-300 rounded px-2 py-1"
-          />
-        </Field>
-        <Field label="Situation">
-          <textarea
-            value={editing.situation}
-            onChange={(e) => setEditing({ ...editing, situation: e.target.value })}
-            rows={2}
-            className="w-full border border-neutral-300 rounded px-2 py-1 text-sm"
-          />
-        </Field>
-        <Field label="Action">
-          <textarea
-            value={editing.action}
-            onChange={(e) => setEditing({ ...editing, action: e.target.value })}
-            rows={2}
-            className="w-full border border-neutral-300 rounded px-2 py-1 text-sm"
-          />
-        </Field>
-        <Field label="Impact">
-          <textarea
-            value={editing.impact}
-            onChange={(e) => setEditing({ ...editing, impact: e.target.value })}
-            rows={2}
-            className="w-full border border-neutral-300 rounded px-2 py-1 text-sm"
-          />
-        </Field>
-        <Field label="Reusable bullets (markdown)">
-          <textarea
-            value={editing.bullets_md}
-            onChange={(e) => setEditing({ ...editing, bullets_md: e.target.value })}
-            rows={4}
-            className="w-full border border-neutral-300 rounded px-2 py-1 text-sm font-mono"
-          />
-        </Field>
-        <div className="flex gap-2 justify-end">
-          <button onClick={() => setEditing(null)} className="text-sm px-3 py-1">Cancel</button>
-          <button onClick={save} className="bg-neutral-900 text-white rounded px-3 py-1 text-sm">Save</button>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div>
-      <button
-        onClick={() =>
-          setEditing({ id: '', theme: '', situation: '', action: '', impact: '', bullets_md: '' })
-        }
-        className="bg-neutral-900 text-white rounded px-3 py-1 text-sm mb-4"
-      >
-        + Add achievement
-      </button>
-      <div className="space-y-2">
-        {items.map((a) => (
-          <div key={a.id} className="bg-white border border-neutral-200 rounded p-3">
-            <div className="flex justify-between items-start">
-              <div>
-                <div className="font-medium">{a.theme || '(no theme)'}</div>
-                <div className="text-sm text-neutral-600 line-clamp-2">{a.impact}</div>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => setEditing(a)} className="text-sm text-neutral-600 hover:text-neutral-900">Edit</button>
-                <button onClick={() => remove(a.id)} className="text-sm text-red-600 hover:text-red-700">Delete</button>
-              </div>
-            </div>
-          </div>
-        ))}
-        {items.length === 0 && (
-          <div className="text-sm text-neutral-500">No achievements yet. Add some to fuel assessment evidence.</div>
-        )}
-      </div>
-    </div>
-  )
+  if (!doc) return <div className="text-neutral-500 text-sm">Loading…</div>
+  return <MarkdownField value={doc.content_md} onSave={save} height={500} />
 }
 
 function PositioningTab() {
@@ -262,11 +166,3 @@ function Prompts() {
   )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <div className="text-xs uppercase tracking-wide text-neutral-500 mb-1">{label}</div>
-      {children}
-    </div>
-  )
-}

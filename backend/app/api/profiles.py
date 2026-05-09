@@ -7,10 +7,16 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models.profile import Profile
-from app.models.strategy import MasterCV, PositioningDoc, PromptTemplate
+from app.models.strategy import AchievementDoc, MasterCV, PositioningDoc, PromptTemplate
 from app.services import llm, rate_limit
 from app.services.crypto import encrypt
-from app.services.seed import CV_SLOTS, DEFAULT_CV_TITLES, DEFAULT_POSITIONING, DEFAULT_PROMPTS
+from app.services.seed import (
+    CV_SLOTS,
+    DEFAULT_ACHIEVEMENTS,
+    DEFAULT_CV_TITLES,
+    DEFAULT_POSITIONING,
+    DEFAULT_PROMPTS,
+)
 from app.services.session import COOKIE_NAME, encode
 
 router = APIRouter(prefix="/profiles", tags=["profiles"])
@@ -58,6 +64,7 @@ def create_profile(body: ProfileCreate, db: Session = Depends(get_db)) -> Profil
 
     for slot in CV_SLOTS:
         db.add(MasterCV(profile_id=p.id, variant=slot, title=DEFAULT_CV_TITLES[slot], content_md=""))
+    db.add(AchievementDoc(profile_id=p.id, content_md=DEFAULT_ACHIEVEMENTS))
     db.add(PositioningDoc(profile_id=p.id, content_md=DEFAULT_POSITIONING))
     for kind, content in DEFAULT_PROMPTS.items():
         db.add(PromptTemplate(profile_id=p.id, kind=kind, content=content))
