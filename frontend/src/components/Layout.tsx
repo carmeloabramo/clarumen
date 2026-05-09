@@ -14,6 +14,7 @@ export default function Layout() {
         <nav className="flex gap-4 text-sm">
           <NavTab to="/board">Board</NavTab>
           <NavTab to="/strategy">Strategy</NavTab>
+          <NavTab to="/coach">Career Coach</NavTab>
         </nav>
         <button
           onClick={logout}

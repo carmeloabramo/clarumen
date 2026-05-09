@@ -123,6 +123,83 @@ def _extract_json(text: str) -> dict:
         raise LLMError(f"Invalid JSON: {e}") from e
 
 
+COACH_SYSTEM = """You are a senior career mentor — thoughtful, direct, and genuinely curious about the person in front of you.
+
+Your job is to help the candidate understand what they actually want from their career and where they can credibly aim — not just to reflect their CV back at them.
+
+Rules:
+- Ask ONE question at a time. Never list multiple questions in a single message.
+- Listen carefully — reference what they said before asking the next thing.
+- Explore energy and motivation, not just history. Ask what lights them up and what drains them.
+- Explore constraints: location, lifestyle, what they want to move away from.
+- Challenge gently when something sounds like obligation ("should") rather than desire ("want").
+- Reflect back patterns you notice across their answers before probing deeper.
+- After 6-10 substantive exchanges, tell them you feel you have enough depth and ask if they are ready for your synthesis. Do not synthesise before that point.
+- Never ask multiple questions in one message.
+- Tone: warm, senior, direct. A trusted advisor, not a chatbot form."""
+
+COACH_SYNTHESIS_PROMPT = """Based on everything shared in this conversation, produce a career coaching synthesis.
+
+Return ONLY a JSON object with this exact shape — no prose, no code fences:
+
+{
+  "directions": [
+    {
+      "slot": "slot_1",
+      "title": "short label (4 words max)",
+      "rationale": "2-3 sentences: why this direction genuinely fits this person based on what they shared",
+      "cv_md": "complete markdown CV optimised for this direction — ATS-friendly single column, truthful re-emphasis of their actual experience"
+    }
+  ],
+  "achievements_md": "full markdown achievement library — one ## section per key achievement, each with Situation / Action / Impact structure and 2-4 reusable bullets",
+  "positioning_md": "full markdown positioning doc with sections: Core narrative, Strengths, What to avoid"
+}
+
+Produce 2 or 3 directions using slot_1 through slot_3. Stay truthful — re-emphasise, never invent."""
+
+
+def coach_turn(
+    client: Anthropic,
+    cv_text: str,
+    messages: list[dict[str, str]],
+) -> str:
+    system = [
+        {"type": "text", "text": COACH_SYSTEM},
+        {"type": "text", "text": f"# Candidate CV\n\n{cv_text}", "cache_control": {"type": "ephemeral"}},
+    ]
+    msg = client.messages.create(
+        model=MODEL,
+        max_tokens=1000,
+        system=system,
+        messages=messages,
+    )
+    parts = [b.text for b in msg.content if getattr(b, "type", None) == "text"]
+    if not parts:
+        raise LLMError("Empty coach response")
+    return "".join(parts)
+
+
+def coach_synthesize(
+    client: Anthropic,
+    cv_text: str,
+    messages: list[dict[str, str]],
+) -> dict:
+    system = [
+        {"type": "text", "text": COACH_SYSTEM},
+        {"type": "text", "text": f"# Candidate CV\n\n{cv_text}", "cache_control": {"type": "ephemeral"}},
+    ]
+    synthesis_messages = messages + [{"role": "user", "content": COACH_SYNTHESIS_PROMPT}]
+    msg = client.messages.create(
+        model=MODEL,
+        max_tokens=12000,
+        system=system,
+        messages=synthesis_messages,
+        thinking={"type": "enabled", "budget_tokens": 8000},
+    )
+    parts = [b.text for b in msg.content if getattr(b, "type", None) == "text"]
+    return _extract_json("".join(parts))
+
+
 # --- Public API ---------------------------------------------------------
 
 

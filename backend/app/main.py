@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.coach import router as coach_router
 from app.api.health import router as health_router
 from app.api.jobs import router as jobs_router
 from app.api.profiles import router as profiles_router
@@ -16,6 +17,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(coach_router, prefix="/api")
 app.include_router(health_router, prefix="/api")
 app.include_router(profiles_router, prefix="/api")
 app.include_router(strategy_router, prefix="/api")
