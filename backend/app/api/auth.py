@@ -1,10 +1,9 @@
 """Magic-link email authentication endpoints."""
 
-import os
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
 
@@ -22,8 +21,15 @@ from app.services.session import (
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-_SECURE = os.environ.get("COOKIE_SECURE", "true").lower() == "true"
 _TOKEN_TTL_MINUTES = 15
+
+
+def _is_secure(request: Request) -> bool:
+    """Detect HTTPS from X-Forwarded-Proto (nginx) or request scheme."""
+    fwd = request.headers.get("x-forwarded-proto", "").lower()
+    if fwd:
+        return fwd == "https"
+    return request.url.scheme == "https"
 
 
 class RequestBody(BaseModel):
@@ -64,7 +70,12 @@ def request_magic_link(body: RequestBody, db: Session = Depends(get_db)) -> dict
 
 
 @router.get("/verify")
-def verify_magic_link(token: str, response: Response, db: Session = Depends(get_db)) -> dict:
+def verify_magic_link(
+    token: str,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> dict:
     h = hash_token(token)
     now = datetime.now(timezone.utc)
 
@@ -83,12 +94,13 @@ def verify_magic_link(token: str, response: Response, db: Session = Depends(get_
     row.used_at = now
     db.commit()
 
+    secure = _is_secure(request)
     cookie_val = encode_account(str(row.account_id))
     response.set_cookie(
         key=COOKIE_NAME,
         value=cookie_val,
         httponly=True,
-        secure=_SECURE,
+        secure=secure,
         samesite="lax",
         max_age=60 * 60 * 24 * 30,
     )
@@ -96,9 +108,10 @@ def verify_magic_link(token: str, response: Response, db: Session = Depends(get_
 
 
 @router.post("/logout")
-def logout(response: Response) -> dict:
-    response.delete_cookie(key=COOKIE_NAME, httponly=True, secure=_SECURE, samesite="lax")
-    response.delete_cookie(key=PROFILE_COOKIE_NAME, httponly=True, secure=_SECURE, samesite="lax")
+def logout(request: Request, response: Response) -> dict:
+    secure = _is_secure(request)
+    response.delete_cookie(key=COOKIE_NAME, httponly=True, secure=secure, samesite="lax")
+    response.delete_cookie(key=PROFILE_COOKIE_NAME, httponly=True, secure=secure, samesite="lax")
     return {"ok": True}
 
 

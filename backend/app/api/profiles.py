@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -145,9 +145,17 @@ def create_profile(
     return ProfileOut.from_model(p)
 
 
+def _is_secure(request: Request) -> bool:
+    fwd = request.headers.get("x-forwarded-proto", "").lower()
+    if fwd:
+        return fwd == "https"
+    return request.url.scheme == "https"
+
+
 @router.post("/select")
 def select_profile(
     body: SelectProfileBody,
+    request: Request,
     response: Response,
     account_id: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
@@ -157,22 +165,20 @@ def select_profile(
         raise HTTPException(status_code=404, detail="Profile not found")
     if p.account_id != account_id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Profile does not belong to account")
-    _secure = os.environ.get("COOKIE_SECURE", "true").lower() == "true"
     response.set_cookie(
         key=PROFILE_COOKIE_NAME,
         value=encode_profile(str(p.id)),
         httponly=True,
         samesite="lax",
-        secure=_secure,
+        secure=_is_secure(request),
         max_age=60 * 60 * 8,
     )
     return {"ok": True, "profile_id": str(p.id)}
 
 
 @router.post("/logout")
-def logout(response: Response) -> dict:
-    _secure = os.environ.get("COOKIE_SECURE", "true").lower() == "true"
-    response.delete_cookie(key=PROFILE_COOKIE_NAME, httponly=True, secure=_secure, samesite="lax")
+def logout(request: Request, response: Response) -> dict:
+    response.delete_cookie(key=PROFILE_COOKIE_NAME, httponly=True, secure=_is_secure(request), samesite="lax")
     return {"ok": True}
 
 
@@ -333,6 +339,7 @@ class DeleteProfileBody(BaseModel):
 def delete_profile(
     profile_id: UUID,
     body: DeleteProfileBody,
+    request: Request,
     response: Response,
     _: UUID = Depends(require_self),
     db: Session = Depends(get_db),
@@ -348,5 +355,4 @@ def delete_profile(
 
     shutil.rmtree(PDF_DIR / str(profile_id), ignore_errors=True)
 
-    _secure = os.environ.get("COOKIE_SECURE", "true").lower() == "true"
-    response.delete_cookie(key=PROFILE_COOKIE_NAME, httponly=True, secure=_secure, samesite="lax")
+    response.delete_cookie(key=PROFILE_COOKIE_NAME, httponly=True, secure=_is_secure(request), samesite="lax")
