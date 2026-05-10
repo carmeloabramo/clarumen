@@ -2,29 +2,9 @@ export type Profile = {
   id: string
   name: string
   avatar: string
-  has_api_key: boolean
-  llm_provider: string
-  llm_model: string
+  is_admin: boolean
+  subscription_status: 'active' | 'inactive'
   intent_path: 'optimizer' | 'searcher' | ''
-}
-
-export const PROVIDERS: Record<string, { label: string; models: string[] }> = {
-  anthropic: {
-    label: 'Anthropic',
-    models: ['claude-opus-4-7', 'claude-sonnet-4-6', 'claude-haiku-4-5-20251001'],
-  },
-  openai: {
-    label: 'OpenAI',
-    models: ['gpt-4o', 'gpt-4o-mini'],
-  },
-}
-
-export const MODEL_LABELS: Record<string, string> = {
-  'claude-opus-4-7': 'Claude Opus 4.7',
-  'claude-sonnet-4-6': 'Claude Sonnet 4.6',
-  'claude-haiku-4-5-20251001': 'Claude Haiku 4.5',
-  'gpt-4o': 'GPT-4o',
-  'gpt-4o-mini': 'GPT-4o mini',
 }
 
 export type CVSlot = 'slot_1' | 'slot_2' | 'slot_3'
@@ -52,11 +32,6 @@ export type PersonalityResult = {
   test_kind: TestKind
   scores: Record<string, number>
   taken_at: string
-}
-
-export type Prompt = {
-  kind: 'normalize_ad' | 'assessment' | 'tailoring' | 'interview_prep'
-  content: string
 }
 
 export type JobStatus = 'to_assess' | 'applied' | 'interview' | 'offer' | 'rejected'

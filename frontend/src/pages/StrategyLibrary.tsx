@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Achievements, CV_SLOTS, CVSlot, LinkedIn, MasterCV, Positioning, Prompt } from '../types'
+import { Achievements, CV_SLOTS, CVSlot, LinkedIn, MasterCV, Positioning } from '../types'
 import MarkdownField from '../components/MarkdownField'
 
-type Tab = 'cvs' | 'achievements' | 'positioning' | 'linkedin' | 'prompts'
+type Tab = 'cvs' | 'achievements' | 'positioning' | 'linkedin'
 
 export default function StrategyLibrary() {
   const [tab, setTab] = useState<Tab>('cvs')
@@ -17,7 +17,6 @@ export default function StrategyLibrary() {
           ['achievements', 'Achievements'],
           ['positioning', 'Positioning'],
           ['linkedin', 'LinkedIn'],
-          ['prompts', 'Prompts'],
         ] as [Tab, string][]).map(([k, label]) => (
           <button
             key={k}
@@ -35,7 +34,6 @@ export default function StrategyLibrary() {
       {tab === 'achievements' && <AchievementsTab />}
       {tab === 'positioning' && <PositioningTab />}
       {tab === 'linkedin' && <LinkedInTab />}
-      {tab === 'prompts' && <Prompts />}
     </div>
   )
 }
@@ -204,38 +202,4 @@ function LinkedInTab() {
   )
 }
 
-function Prompts() {
-  const [prompts, setPrompts] = useState<Prompt[]>([])
-  const [active, setActive] = useState<string>('assessment')
-
-  useEffect(() => { api.get<Prompt[]>('/strategy/prompts').then(setPrompts) }, [])
-
-  const current = prompts.find((p) => p.kind === active)
-  const save = async (content: string) => {
-    if (!current) return
-    const next = await api.put<Prompt>(`/strategy/prompts/${current.kind}`, { content })
-    setPrompts((prev) => prev.map((p) => (p.kind === next.kind ? next : p)))
-  }
-
-  return (
-    <div>
-      <div className="flex gap-2 mb-4">
-        {prompts.map((p) => (
-          <button
-            key={p.kind}
-            onClick={() => setActive(p.kind)}
-            className={`px-3 py-1 rounded text-sm ${
-              active === p.kind ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-700'
-            }`}
-          >
-            {p.kind}
-          </button>
-        ))}
-      </div>
-      {current && (
-        <MarkdownField value={current.content} onSave={save} height={400} />
-      )}
-    </div>
-  )
-}
 

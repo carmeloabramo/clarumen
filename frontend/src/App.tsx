@@ -9,6 +9,12 @@ import CareerBase from './pages/CareerBase'
 import CareerCoach from './pages/CareerCoach'
 import PersonalityTests from './pages/PersonalityTests'
 import Settings from './pages/Settings'
+import Billing from './pages/Billing'
+import AdminLayout from './pages/admin/AdminLayout'
+import AdminUsage from './pages/admin/AdminUsage'
+import AdminPrompts from './pages/admin/AdminPrompts'
+import AdminProfiles from './pages/admin/AdminProfiles'
+import AdminHealth from './pages/admin/AdminHealth'
 import Layout from './components/Layout'
 import { ToastProvider } from './components/Toast'
 
@@ -28,6 +34,13 @@ export default function App() {
           <Route path="/coach" element={<CareerCoach />} />
           <Route path="/personality" element={<PersonalityTests />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/billing" element={<Billing />} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminUsage />} />
+            <Route path="prompts" element={<AdminPrompts />} />
+            <Route path="profiles" element={<AdminProfiles />} />
+            <Route path="health" element={<AdminHealth />} />
+          </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

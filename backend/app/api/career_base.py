@@ -6,11 +6,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import current_profile_id
+from app.agents import LLMError
+from app.agents import enrich as enrich_agent
+from app.api.deps import current_profile_id, require_active_subscription
 from app.db import get_db
 from app.models.strategy import CareerBaseDoc
-from app.services import llm, rate_limit
-from app.services.llm import LLMError
+from app.services import rate_limit
 
 router = APIRouter(prefix="/career-base", tags=["career-base"])
 
@@ -102,14 +103,14 @@ def _extract_text_from_file(filename: str, data: bytes) -> str:
 async def import_from_file(
     file: UploadFile = File(...),
     pid: UUID = Depends(current_profile_id),
+    _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> CareerBaseOut:
     rate_limit.check(pid)
     data = await file.read()
     raw_text = _extract_text_from_file(file.filename or "", data)
-    ctx = llm._context(db, pid)
     try:
-        content_md = llm.clean_career_base(ctx, raw_text)
+        content_md = enrich_agent.clean_career_base(db, pid, raw_text)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
     return CareerBaseOut(content_md=content_md)
@@ -119,12 +120,12 @@ async def import_from_file(
 def import_from_text(
     body: RawTextIn,
     pid: UUID = Depends(current_profile_id),
+    _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> CareerBaseOut:
     rate_limit.check(pid)
-    ctx = llm._context(db, pid)
     try:
-        content_md = llm.clean_career_base(ctx, body.raw_text)
+        content_md = enrich_agent.clean_career_base(db, pid, body.raw_text)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
     return CareerBaseOut(content_md=content_md)
@@ -134,12 +135,12 @@ def import_from_text(
 def enrich_turn(
     body: EnrichTurnIn,
     pid: UUID = Depends(current_profile_id),
+    _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> dict:
-    ctx = llm._context(db, pid)
     messages = [m.model_dump() for m in body.messages]
     try:
-        reply = llm.enrich_turn(ctx, body.career_base_md, messages)
+        reply = enrich_agent.enrich_turn(db, pid, body.career_base_md, messages)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
     return {"content": reply}
@@ -149,13 +150,13 @@ def enrich_turn(
 def enrich_apply(
     body: EnrichApplyIn,
     pid: UUID = Depends(current_profile_id),
+    _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> CareerBaseOut:
     rate_limit.check(pid)
-    ctx = llm._context(db, pid)
     messages = [m.model_dump() for m in body.messages]
     try:
-        content_md = llm.enrich_apply(ctx, body.career_base_md, messages)
+        content_md = enrich_agent.enrich_apply(db, pid, body.career_base_md, messages)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
     return CareerBaseOut(content_md=content_md)

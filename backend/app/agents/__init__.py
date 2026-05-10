@@ -1,0 +1,218 @@
+"""Shared agent infrastructure: platform-key LLM calls with per-call usage logging."""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import time
+from typing import Any
+from uuid import UUID
+
+import httpx
+from anthropic import Anthropic, APIConnectionError, RateLimitError
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.strategy import (
+    AchievementDoc,
+    CareerBaseDoc,
+    MasterCV,
+    PersonalityResult,
+    PositioningDoc,
+    PromptTemplate,
+)
+
+log = logging.getLogger(__name__)
+
+_PROMPT_CACHE: dict[str, tuple[str, float]] = {}
+_PROMPT_TTL = 60.0
+
+
+class LLMError(Exception):
+    pass
+
+
+def _api_key() -> str:
+    key = os.environ.get("ANTHROPIC_API_KEY", "")
+    if not key:
+        raise LLMError("ANTHROPIC_API_KEY not configured")
+    return key
+
+
+def _default_model() -> str:
+    return os.environ.get("LLM_MODEL", "claude-opus-4-7")
+
+
+def _prompt(db: Session, kind: str) -> str:
+    now = time.monotonic()
+    hit = _PROMPT_CACHE.get(kind)
+    if hit and now - hit[1] < _PROMPT_TTL:
+        return hit[0]
+    row = db.execute(select(PromptTemplate).where(PromptTemplate.kind == kind)).scalar_one_or_none()
+    if not row:
+        raise LLMError(f"Prompt template '{kind}' not found")
+    _PROMPT_CACHE[kind] = (row.content, now)
+    return row.content
+
+
+def _strategy_context(db: Session, profile_id: UUID) -> str:
+    career_base = db.execute(
+        select(CareerBaseDoc).where(CareerBaseDoc.profile_id == profile_id)
+    ).scalar_one_or_none()
+    cvs = (
+        db.execute(select(MasterCV).where(MasterCV.profile_id == profile_id).order_by(MasterCV.variant))
+        .scalars()
+        .all()
+    )
+    achievements = db.execute(
+        select(AchievementDoc).where(AchievementDoc.profile_id == profile_id)
+    ).scalar_one_or_none()
+    positioning = db.execute(
+        select(PositioningDoc).where(PositioningDoc.profile_id == profile_id)
+    ).scalar_one_or_none()
+    personality = (
+        db.execute(select(PersonalityResult).where(PersonalityResult.profile_id == profile_id))
+        .scalars()
+        .all()
+    )
+
+    parts: list[str] = ["# Candidate strategy library", ""]
+    parts.append("## Career Base (full career history)")
+    parts.append(
+        (career_base.content_md if career_base else "").strip()
+        or "(empty — candidate has not filled in their career history yet)"
+    )
+    parts.append("\n## Master CVs")
+    for cv in cvs:
+        parts.append(f"\n### Variant: {cv.variant} — {cv.title}\n{cv.content_md or '(empty)'}")
+    parts.append("\n## Achievement library")
+    parts.append((achievements.content_md if achievements else "").strip() or "(empty)")
+    parts.append("\n## Positioning")
+    parts.append(positioning.content_md if positioning else "(empty)")
+    if personality:
+        parts.append("\n## Personality profile")
+        for r in personality:
+            s = r.scores
+            if r.test_kind == "big5":
+                parts.append(
+                    f"Big Five (OCEAN): Openness {s.get('O', 0):.0f}%, "
+                    f"Conscientiousness {s.get('C', 0):.0f}%, "
+                    f"Extraversion {s.get('E', 0):.0f}%, "
+                    f"Agreeableness {s.get('A', 0):.0f}%, "
+                    f"Neuroticism {s.get('N', 0):.0f}%"
+                )
+            elif r.test_kind == "riasec":
+                top3 = sorted(s.items(), key=lambda x: x[1], reverse=True)[:3]
+                code = "".join(k for k, _ in top3)
+                detail = ", ".join(f"{k}: {v:.0f}%" for k, v in top3)
+                parts.append(f"Career interests (RIASEC): {code} — {detail}")
+    return "\n".join(parts)
+
+
+def _extract_json(text: str) -> dict:
+    t = text.strip()
+    if t.startswith("```"):
+        t = t.strip("`")
+        if t.startswith("json\n"):
+            t = t[5:]
+        elif "\n" in t:
+            t = t.split("\n", 1)[1]
+        if t.endswith("```"):
+            t = t[:-3]
+    start = t.find("{")
+    end = t.rfind("}")
+    if start == -1 or end == -1:
+        raise LLMError("No JSON object in response")
+    try:
+        return json.loads(t[start : end + 1])
+    except json.JSONDecodeError as e:
+        raise LLMError(f"Invalid JSON: {e}") from e
+
+
+def _record_usage(
+    profile_id: UUID,
+    agent: str,
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    latency_ms: int,
+    ok: bool,
+) -> None:
+    from app.agents.pricing import cost_cents
+    from app.db import SessionLocal
+    from app.models.usage import LLMUsage
+
+    session = SessionLocal()
+    try:
+        session.add(
+            LLMUsage(
+                profile_id=profile_id,
+                agent=agent,
+                model=model,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                cost_cents=cost_cents(model, input_tokens, output_tokens),
+                latency_ms=latency_ms,
+                ok=ok,
+            )
+        )
+        session.commit()
+    except Exception:
+        log.warning("Failed to record LLM usage", exc_info=True)
+        session.rollback()
+    finally:
+        session.close()
+
+
+def call(
+    agent_name: str,
+    db: Session,
+    profile_id: UUID,
+    *,
+    system_blocks: list[dict[str, Any]],
+    user_text: str | None = None,
+    messages: list[dict[str, str]] | None = None,
+    max_tokens: int = 8000,
+    thinking_budget: int | None = None,
+) -> str:
+    if user_text is None and messages is None:
+        raise ValueError("Either user_text or messages must be provided")
+
+    model = _default_model()
+    client = Anthropic(
+        api_key=_api_key(),
+        timeout=httpx.Timeout(connect=10.0, read=120.0, write=30.0, pool=5.0),
+    )
+    msgs = messages if messages is not None else [{"role": "user", "content": user_text}]
+    kwargs: dict[str, Any] = {
+        "model": model,
+        "max_tokens": max_tokens,
+        "system": system_blocks,
+        "messages": msgs,
+    }
+    if thinking_budget:
+        kwargs["thinking"] = {"type": "enabled", "budget_tokens": thinking_budget}
+
+    t0 = time.monotonic()
+    last_exc: Exception | None = None
+    for attempt in range(2):
+        try:
+            msg = client.messages.create(**kwargs)
+            latency_ms = int((time.monotonic() - t0) * 1000)
+            out_parts = [block.text for block in msg.content if getattr(block, "type", None) == "text"]
+            if not out_parts:
+                raise LLMError("Empty response from model")
+            text = "".join(out_parts)
+            _record_usage(profile_id, agent_name, model, msg.usage.input_tokens, msg.usage.output_tokens, latency_ms, True)
+            return text
+        except (APIConnectionError, RateLimitError) as exc:
+            last_exc = exc
+            if attempt == 0:
+                time.sleep(2)
+        except LLMError:
+            raise
+
+    latency_ms = int((time.monotonic() - t0) * 1000)
+    _record_usage(profile_id, agent_name, model, 0, 0, latency_ms, False)
+    raise LLMError(f"LLM unavailable after retry: {last_exc}") from last_exc

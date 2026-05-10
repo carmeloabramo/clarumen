@@ -14,16 +14,14 @@ from app.api.deps import current_profile_id, require_self
 from app.db import get_db
 from app.models.job import Job
 from app.models.profile import Profile
-from app.models.strategy import AchievementDoc, CareerBaseDoc, LinkedInDoc, MasterCV, PersonalityResult, PositioningDoc, PromptTemplate
-from app.services import llm, rate_limit
-from app.services.crypto import decrypt, encrypt
+from app.models.strategy import AchievementDoc, CareerBaseDoc, LinkedInDoc, MasterCV, PersonalityResult, PositioningDoc
+from app.services import rate_limit
 from app.services.pdf import PDF_DIR
 from app.services.seed import (
     CV_SLOTS,
     DEFAULT_ACHIEVEMENTS,
     DEFAULT_CV_TITLES,
     DEFAULT_POSITIONING,
-    DEFAULT_PROMPTS,
 )
 from app.services.session import COOKIE_NAME, encode
 
@@ -44,9 +42,8 @@ class ProfileOut(BaseModel):
     id: UUID
     name: str
     avatar: str
-    has_api_key: bool
-    llm_provider: str
-    llm_model: str
+    is_admin: bool
+    subscription_status: str
     intent_path: str
 
     @classmethod
@@ -55,9 +52,8 @@ class ProfileOut(BaseModel):
             id=p.id,
             name=p.name,
             avatar=p.avatar,
-            has_api_key=bool(p.llm_api_key_encrypted),
-            llm_provider=p.llm_provider or "anthropic",
-            llm_model=p.llm_model or "claude-opus-4-7",
+            is_admin=p.is_admin,
+            subscription_status=p.subscription_status,
             intent_path=p.intent_path or "",
         )
 
@@ -65,15 +61,11 @@ class ProfileOut(BaseModel):
 class ProfileUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
     avatar: str | None = Field(default=None, max_length=8)
-    api_key: str | None = Field(default=None, max_length=300)
-    llm_provider: str | None = Field(default=None, max_length=20)
-    llm_model: str | None = Field(default=None, max_length=100)
 
 
 class ProfileCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     avatar: str = Field(default="", max_length=8)
-    api_key: str = Field(default="", max_length=300)
 
 
 class SelectProfileBody(BaseModel):
@@ -106,12 +98,6 @@ def update_profile(
         p.name = body.name
     if body.avatar is not None:
         p.avatar = body.avatar
-    if body.api_key is not None:
-        p.llm_api_key_encrypted = encrypt(body.api_key) if body.api_key else None
-    if body.llm_provider is not None:
-        p.llm_provider = body.llm_provider
-    if body.llm_model is not None:
-        p.llm_model = body.llm_model
     db.commit()
     db.refresh(p)
     return ProfileOut.from_model(p)
@@ -128,11 +114,7 @@ def create_profile(body: ProfileCreate, db: Session = Depends(get_db)) -> Profil
     existing = db.execute(select(Profile).where(Profile.name == body.name)).scalar_one_or_none()
     if existing:
         raise HTTPException(status_code=409, detail="Profile name already exists")
-    p = Profile(
-        name=body.name,
-        avatar=body.avatar,
-        llm_api_key_encrypted=encrypt(body.api_key) if body.api_key else None,
-    )
+    p = Profile(name=body.name, avatar=body.avatar)
     db.add(p)
     db.flush()
 
@@ -142,8 +124,6 @@ def create_profile(body: ProfileCreate, db: Session = Depends(get_db)) -> Profil
     db.add(AchievementDoc(profile_id=p.id, content_md=DEFAULT_ACHIEVEMENTS))
     db.add(PositioningDoc(profile_id=p.id, content_md=DEFAULT_POSITIONING))
     db.add(LinkedInDoc(profile_id=p.id, content_md=""))
-    for kind, content in DEFAULT_PROMPTS.items():
-        db.add(PromptTemplate(profile_id=p.id, kind=kind, content=content))
 
     db.commit()
     db.refresh(p)
@@ -186,15 +166,15 @@ def seed_from_cv(
     The LLM picks themes that fit the candidate; the result fills slots slot_1, slot_2, slot_3
     in order. Slots that the LLM didn't produce are left empty.
     """
+    from app.agents import cv_splitter
+    from app.agents import LLMError
     p = db.get(Profile, profile_id)
     if not p:
         raise HTTPException(status_code=404, detail="Profile not found")
-    if not p.llm_api_key_encrypted:
-        raise HTTPException(status_code=400, detail="Profile has no API key configured")
     rate_limit.check(profile_id)
     try:
-        variants = llm.split_cv_into_variants(db, profile_id, body.raw_cv_text)
-    except llm.LLMError as e:
+        variants = cv_splitter.split_cv_into_variants(db, profile_id, body.raw_cv_text)
+    except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Split failed: {e}") from e
 
     filled: list[str] = []
@@ -227,17 +207,11 @@ class ClassifyIntentBody(BaseModel):
 def classify_intent(
     profile_id: UUID, body: ClassifyIntentBody, db: Session = Depends(get_db)
 ) -> dict:
+    from app.agents import classifier
     p = db.get(Profile, profile_id)
     if not p:
         raise HTTPException(status_code=404, detail="Profile not found")
-    if not p.llm_api_key_encrypted:
-        raise HTTPException(status_code=400, detail="Profile has no API key configured")
-    ctx = llm.LLMContext(
-        provider=p.llm_provider or "anthropic",
-        model=p.llm_model or "claude-opus-4-7",
-        api_key=decrypt(p.llm_api_key_encrypted),
-    )
-    return llm.classify_intent(ctx, body.answer.strip())
+    return classifier.classify_intent(db, profile_id, body.answer.strip())
 
 
 class UpdateIntentBody(BaseModel):
@@ -275,7 +249,6 @@ def export_profile(
     positioning = db.execute(select(PositioningDoc).where(PositioningDoc.profile_id == profile_id)).scalar_one_or_none()
     linkedin = db.execute(select(LinkedInDoc).where(LinkedInDoc.profile_id == profile_id)).scalar_one_or_none()
     personality = db.execute(select(PersonalityResult).where(PersonalityResult.profile_id == profile_id)).scalars().all()
-    prompts = db.execute(select(PromptTemplate).where(PromptTemplate.profile_id == profile_id)).scalars().all()
     jobs = db.execute(select(Job).where(Job.profile_id == profile_id).order_by(Job.created_at)).scalars().all()
 
     data = {
@@ -294,7 +267,6 @@ def export_profile(
         "positioning": {"content_md": positioning.content_md if positioning else ""},
         "linkedin": {"content_md": linkedin.content_md if linkedin else ""},
         "personality_results": [{"test_kind": r.test_kind, "scores": r.scores, "taken_at": r.taken_at} for r in personality],
-        "prompt_templates": [{"kind": t.kind, "content": t.content} for t in prompts],
         "jobs": [
             {
                 "id": j.id, "title": j.title, "company": j.company, "location": j.location,

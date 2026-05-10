@@ -9,11 +9,13 @@ from sqlalchemy.orm import Session
 
 from fastapi.responses import FileResponse
 
-from app.api.deps import current_profile_id
+from app.agents import LLMError
+from app.agents import assessor, interview, normalizer, tailoring
+from app.api.deps import current_profile_id, require_active_subscription
 from app.db import get_db
 from app.models.job import Job, JobEvent
 from app.schemas.assessment import Assessment, ValidationError, render_markdown
-from app.services import llm, pdf, rate_limit
+from app.services import pdf, rate_limit
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -120,12 +122,13 @@ def list_jobs(
 def create_job(
     body: JobCreate,
     pid: UUID = Depends(current_profile_id),
+    _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     rate_limit.check(pid)
     try:
-        normalized = llm.normalize_ad(db, pid, body.raw_text)
-    except llm.LLMError as e:
+        normalized = normalizer.normalize_ad(db, pid, body.raw_text)
+    except LLMError as e:
         raise HTTPException(status_code=502, detail=f"LLM normalize failed: {e}") from e
 
     job = Job(
@@ -235,13 +238,14 @@ def _job_for_profile(db: Session, job_id: UUID, pid: UUID) -> Job:
 def assess(
     job_id: UUID,
     pid: UUID = Depends(current_profile_id),
+    _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     rate_limit.check(pid)
     j = _job_for_profile(db, job_id, pid)
     try:
-        raw = llm.assess_job(db, pid, j.raw_text)
-    except llm.LLMError as e:
+        raw = assessor.assess_job(db, pid, j.raw_text)
+    except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Assess failed: {e}") from e
     try:
         parsed = Assessment.model_validate(raw)
@@ -273,13 +277,14 @@ def tailor(
     job_id: UUID,
     body: TailorBody,
     pid: UUID = Depends(current_profile_id),
+    _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> TailorResp:
     rate_limit.check(pid)
     j = _job_for_profile(db, job_id, pid)
     try:
-        md = llm.tailor_cv(db, pid, j.raw_text, body.variant)
-    except llm.LLMError as e:
+        md = tailoring.tailor_cv(db, pid, j.raw_text, body.variant)
+    except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Tailor failed: {e}") from e
     j.tailored_cv_md = md.strip()
     j.cv_variant_used = body.variant
@@ -351,13 +356,14 @@ def serve_pdf(
 def gen_interview_prep(
     job_id: UUID,
     pid: UUID = Depends(current_profile_id),
+    _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     rate_limit.check(pid)
     j = _job_for_profile(db, job_id, pid)
     try:
-        md = llm.interview_prep(db, pid, j.raw_text, j.assessment_md or "")
-    except llm.LLMError as e:
+        md = interview.interview_prep(db, pid, j.raw_text, j.assessment_md or "")
+    except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Interview prep failed: {e}") from e
     j.interview_prep_md = md.strip()
     db.add(JobEvent(job_id=j.id, event_type="interview_prep_generated", payload_json=None))

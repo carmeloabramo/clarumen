@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import LargeBinary, String, Text, func
+from sqlalchemy import Boolean, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -14,9 +14,8 @@ class Profile(Base):
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
     avatar: Mapped[str] = mapped_column(String(8), nullable=False, default="")
-    llm_api_key_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
-    llm_provider: Mapped[str] = mapped_column(String(20), nullable=False, default="anthropic")
-    llm_model: Mapped[str] = mapped_column(String(100), nullable=False, default="claude-opus-4-7")
+    is_admin: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    subscription_status: Mapped[str] = mapped_column(String(20), nullable=False, default="active", server_default="active")
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
     intent_answer: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
     intent_path: Mapped[str] = mapped_column(String(16), nullable=False, default="", server_default="")

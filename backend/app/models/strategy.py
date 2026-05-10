@@ -106,12 +106,9 @@ class PersonalityResult(Base):
 
 class PromptTemplate(Base):
     __tablename__ = "prompt_templates"
-    __table_args__ = (UniqueConstraint("profile_id", "kind", name="uq_prompt_kind"),)
+    __table_args__ = (UniqueConstraint("kind", name="uq_prompt_kind_global"),)
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
-    profile_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False
-    )
     kind: Mapped[str] = mapped_column(String(40), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False, default="")
     updated_at: Mapped[datetime] = mapped_column(

@@ -38,9 +38,6 @@ export default function ProfilePicker() {
             >
               <div className="text-3xl mb-2">{p.avatar || '👤'}</div>
               <div className="font-medium">{p.name}</div>
-              {!p.has_api_key && (
-                <div className="text-xs text-amber-600 mt-1">No API key set</div>
-              )}
             </button>
           ))}
           <Link

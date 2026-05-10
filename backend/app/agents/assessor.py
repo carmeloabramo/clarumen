@@ -1,0 +1,34 @@
+from uuid import UUID
+
+from sqlalchemy.orm import Session
+
+from app.agents import LLMError, _extract_json, _prompt, _strategy_context, call
+
+_THINKING_BUDGET = 12_000
+
+
+def assess_job(db: Session, profile_id: UUID, job_text: str) -> dict:
+    prompt = _prompt(db, "assessment")
+    strategy = _strategy_context(db, profile_id)
+    system = [
+        {"type": "text", "text": prompt},
+        {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
+    ]
+    out = call(
+        "assessor", db, profile_id,
+        system_blocks=system,
+        user_text=f"# Job ad\n\n{job_text}",
+        max_tokens=8000,
+        thinking_budget=_THINKING_BUDGET,
+    )
+    try:
+        return _extract_json(out)
+    except LLMError:
+        out2 = call(
+            "assessor", db, profile_id,
+            system_blocks=system,
+            user_text=f"# Job ad\n\n{job_text}\n\nReturn ONLY a single valid JSON object matching the schema. No prose.",
+            max_tokens=8000,
+            thinking_budget=_THINKING_BUDGET,
+        )
+        return _extract_json(out2)

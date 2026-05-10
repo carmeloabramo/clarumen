@@ -1,0 +1,217 @@
+import os
+from datetime import datetime, timedelta, timezone
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.api.deps import require_admin
+from app.db import get_db
+from app.models.profile import Profile
+from app.models.strategy import PromptTemplate
+from app.models.usage import LLMUsage
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+# ── Prompts ──────────────────────────────────────────────────────────────────
+
+
+class PromptOut(BaseModel):
+    kind: str
+    content: str
+    updated_at: datetime
+
+
+class PromptUpdate(BaseModel):
+    content: str
+
+
+@router.get("/prompts", response_model=list[PromptOut])
+def list_prompts(
+    _: UUID = Depends(require_admin), db: Session = Depends(get_db)
+) -> list[PromptOut]:
+    rows = db.execute(select(PromptTemplate).order_by(PromptTemplate.kind)).scalars().all()
+    return [PromptOut(kind=r.kind, content=r.content, updated_at=r.updated_at) for r in rows]
+
+
+@router.put("/prompts/{kind}", response_model=PromptOut)
+def upsert_prompt(
+    kind: str,
+    body: PromptUpdate,
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> PromptOut:
+    from app.agents import _PROMPT_CACHE
+    row = db.execute(select(PromptTemplate).where(PromptTemplate.kind == kind)).scalar_one_or_none()
+    if row:
+        row.content = body.content
+    else:
+        row = PromptTemplate(kind=kind, content=body.content)
+        db.add(row)
+    db.commit()
+    db.refresh(row)
+    _PROMPT_CACHE.pop(kind, None)
+    return PromptOut(kind=row.kind, content=row.content, updated_at=row.updated_at)
+
+
+# ── Profiles ─────────────────────────────────────────────────────────────────
+
+
+class AdminProfileOut(BaseModel):
+    id: UUID
+    name: str
+    avatar: str
+    is_admin: bool
+    subscription_status: str
+    created_at: datetime
+
+
+class AdminProfileUpdate(BaseModel):
+    is_admin: bool | None = None
+    subscription_status: str | None = Field(default=None, pattern="^(active|inactive)$")
+
+
+@router.get("/profiles", response_model=list[AdminProfileOut])
+def list_profiles(
+    _: UUID = Depends(require_admin), db: Session = Depends(get_db)
+) -> list[AdminProfileOut]:
+    rows = db.execute(select(Profile).order_by(Profile.created_at)).scalars().all()
+    return [
+        AdminProfileOut(
+            id=p.id, name=p.name, avatar=p.avatar,
+            is_admin=p.is_admin, subscription_status=p.subscription_status,
+            created_at=p.created_at,
+        )
+        for p in rows
+    ]
+
+
+@router.patch("/profiles/{profile_id}", response_model=AdminProfileOut)
+def update_profile(
+    profile_id: UUID,
+    body: AdminProfileUpdate,
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> AdminProfileOut:
+    p = db.get(Profile, profile_id)
+    if not p:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    if body.is_admin is not None:
+        p.is_admin = body.is_admin
+    if body.subscription_status is not None:
+        p.subscription_status = body.subscription_status
+    db.commit()
+    db.refresh(p)
+    return AdminProfileOut(
+        id=p.id, name=p.name, avatar=p.avatar,
+        is_admin=p.is_admin, subscription_status=p.subscription_status,
+        created_at=p.created_at,
+    )
+
+
+# ── Usage ─────────────────────────────────────────────────────────────────────
+
+
+class UsageRow(BaseModel):
+    id: UUID
+    profile_id: UUID
+    agent: str
+    model: str
+    input_tokens: int
+    output_tokens: int
+    cost_cents: int
+    latency_ms: int
+    ok: bool
+    created_at: datetime
+
+
+@router.get("/usage/summary")
+def usage_summary(
+    days: int = 30,
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict:
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    rows = db.execute(select(LLMUsage).where(LLMUsage.created_at >= since)).scalars().all()
+
+    totals = {
+        "calls": len(rows),
+        "input_tokens": sum(r.input_tokens for r in rows),
+        "output_tokens": sum(r.output_tokens for r in rows),
+        "cost_cents": sum(r.cost_cents for r in rows),
+    }
+
+    by_agent: dict[str, dict] = {}
+    for r in rows:
+        a = r.agent
+        if a not in by_agent:
+            by_agent[a] = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_cents": 0}
+        by_agent[a]["calls"] += 1
+        by_agent[a]["input_tokens"] += r.input_tokens
+        by_agent[a]["output_tokens"] += r.output_tokens
+        by_agent[a]["cost_cents"] += r.cost_cents
+
+    by_day: dict[str, dict] = {}
+    for r in rows:
+        day = r.created_at.strftime("%Y-%m-%d")
+        if day not in by_day:
+            by_day[day] = {"calls": 0, "cost_cents": 0}
+        by_day[day]["calls"] += 1
+        by_day[day]["cost_cents"] += r.cost_cents
+
+    return {"period_days": days, "totals": totals, "by_agent": by_agent, "by_day": by_day}
+
+
+@router.get("/usage", response_model=list[UsageRow])
+def list_usage(
+    profile_id: UUID | None = None,
+    agent: str | None = None,
+    since: datetime | None = None,
+    limit: int = 100,
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> list[UsageRow]:
+    stmt = select(LLMUsage).order_by(LLMUsage.created_at.desc()).limit(min(limit, 1000))
+    if profile_id:
+        stmt = stmt.where(LLMUsage.profile_id == profile_id)
+    if agent:
+        stmt = stmt.where(LLMUsage.agent == agent)
+    if since:
+        stmt = stmt.where(LLMUsage.created_at >= since)
+    rows = db.execute(stmt).scalars().all()
+    return [
+        UsageRow(
+            id=r.id, profile_id=r.profile_id, agent=r.agent, model=r.model,
+            input_tokens=r.input_tokens, output_tokens=r.output_tokens,
+            cost_cents=r.cost_cents, latency_ms=r.latency_ms, ok=r.ok,
+            created_at=r.created_at,
+        )
+        for r in rows
+    ]
+
+
+# ── Health ────────────────────────────────────────────────────────────────────
+
+
+@router.get("/health")
+def admin_health(
+    _: UUID = Depends(require_admin), db: Session = Depends(get_db)
+) -> dict:
+    api_key_set = bool(os.environ.get("ANTHROPIC_API_KEY"))
+    model = os.environ.get("LLM_MODEL", "claude-opus-4-7")
+    last_ok = db.execute(
+        select(LLMUsage.created_at)
+        .where(LLMUsage.ok == True)  # noqa: E712
+        .order_by(LLMUsage.created_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    prompt_count = db.execute(select(func.count()).select_from(PromptTemplate)).scalar()
+    return {
+        "api_key_configured": api_key_set,
+        "default_model": model,
+        "prompt_kinds_loaded": prompt_count,
+        "last_successful_call": last_ok.isoformat() if last_ok else None,
+    }

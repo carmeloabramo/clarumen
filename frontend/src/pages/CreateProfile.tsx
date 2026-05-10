@@ -6,7 +6,6 @@ import { Profile } from '../types'
 export default function CreateProfile() {
   const [name, setName] = useState('')
   const [avatar, setAvatar] = useState('👤')
-  const [apiKey, setApiKey] = useState('')
   const [pasteCv, setPasteCv] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -17,11 +16,7 @@ export default function CreateProfile() {
     setBusy(true)
     setError(null)
     try {
-      const profile = await api.post<Profile>('/profiles', {
-        name,
-        avatar,
-        api_key: apiKey,
-      })
+      const profile = await api.post<Profile>('/profiles', { name, avatar })
       await api.post('/profiles/select', { profile_id: profile.id })
       if (pasteCv.trim()) {
         try {
@@ -61,18 +56,6 @@ export default function CreateProfile() {
             maxLength={8}
             className="w-full border border-neutral-300 rounded px-3 py-2"
           />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-1">Anthropic API key</label>
-          <input
-            type="password"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder="sk-ant-..."
-            className="w-full border border-neutral-300 rounded px-3 py-2"
-          />
-          <p className="text-xs text-neutral-500 mt-1">Encrypted at rest. Required for assessment, tailoring, interview prep.</p>
         </div>
 
         <div>

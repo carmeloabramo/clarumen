@@ -5,11 +5,12 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import current_profile_id
+from app.agents import LLMError
+from app.agents import linkedin as linkedin_agent
+from app.api.deps import current_profile_id, require_active_subscription
 from app.db import get_db
-from app.models.strategy import AchievementDoc, LinkedInDoc, MasterCV, PositioningDoc, PromptTemplate
-from app.services import llm, rate_limit
-from app.services.llm import LLMError
+from app.models.strategy import AchievementDoc, LinkedInDoc, MasterCV, PositioningDoc
+from app.services import rate_limit
 from app.services.seed import CV_SLOTS
 
 router = APIRouter(prefix="/strategy", tags=["strategy"])
@@ -35,21 +36,12 @@ class PositioningOut(BaseModel):
     content_md: str
 
 
-class PromptOut(BaseModel):
-    kind: str
-    content: str
-
-
 class LinkedInOut(BaseModel):
     content_md: str
 
 
 class TextUpdate(BaseModel):
     content_md: str
-
-
-class PromptUpdate(BaseModel):
-    content: str
 
 
 @router.get("/linkedin", response_model=LinkedInOut)
@@ -78,11 +70,13 @@ def update_linkedin(
 
 @router.post("/linkedin/generate", response_model=LinkedInOut)
 def generate_linkedin(
-    pid: UUID = Depends(current_profile_id), db: Session = Depends(get_db)
+    pid: UUID = Depends(current_profile_id),
+    _sub: UUID = Depends(require_active_subscription),
+    db: Session = Depends(get_db),
 ) -> LinkedInOut:
     rate_limit.check(pid)
     try:
-        content_md = llm.generate_linkedin(db, pid)
+        content_md = linkedin_agent.generate_linkedin(db, pid)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
     row = db.execute(select(LinkedInDoc).where(LinkedInDoc.profile_id == pid)).scalar_one_or_none()
@@ -189,36 +183,3 @@ def update_positioning(
     return PositioningOut(content_md=row.content_md)
 
 
-@router.get("/prompts", response_model=list[PromptOut])
-def list_prompts(
-    pid: UUID = Depends(current_profile_id), db: Session = Depends(get_db)
-) -> list[PromptOut]:
-    rows = (
-        db.execute(
-            select(PromptTemplate)
-            .where(PromptTemplate.profile_id == pid)
-            .order_by(PromptTemplate.kind)
-        )
-        .scalars()
-        .all()
-    )
-    return [PromptOut(kind=r.kind, content=r.content) for r in rows]
-
-
-@router.put("/prompts/{kind}", response_model=PromptOut)
-def update_prompt(
-    kind: str,
-    body: PromptUpdate,
-    pid: UUID = Depends(current_profile_id),
-    db: Session = Depends(get_db),
-) -> PromptOut:
-    row = db.execute(
-        select(PromptTemplate).where(
-            PromptTemplate.profile_id == pid, PromptTemplate.kind == kind
-        )
-    ).scalar_one_or_none()
-    if not row:
-        raise HTTPException(status_code=404, detail="Prompt kind not found")
-    row.content = body.content
-    db.commit()
-    return PromptOut(kind=row.kind, content=row.content)
