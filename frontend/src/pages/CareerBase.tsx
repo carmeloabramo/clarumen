@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import TipTapEditor from '../components/TipTapEditor'
 import type { CareerBase as CareerBaseType } from '../types'
@@ -8,7 +8,9 @@ type Tab = 'edit' | 'import' | 'enrich'
 type Message = { role: 'user' | 'assistant'; content: string }
 
 export default function CareerBase() {
-  const [tab, setTab] = useState<Tab>('edit')
+  const [searchParams] = useSearchParams()
+  const initialTab = searchParams.get('tab') === 'import' ? 'import' : 'edit'
+  const [tab, setTab] = useState<Tab>(initialTab)
   const [doc, setDoc] = useState<CareerBaseType | null>(null)
   const [editorKey, setEditorKey] = useState(0)
   const [loading, setLoading] = useState(true)

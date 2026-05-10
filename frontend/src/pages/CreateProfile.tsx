@@ -31,7 +31,7 @@ export default function CreateProfile() {
           console.warn('Seed from CV failed:', (e as Error).message)
         }
       }
-      nav('/strategy')
+      nav('/onboarding')
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)

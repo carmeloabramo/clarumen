@@ -18,6 +18,8 @@ class Profile(Base):
     llm_provider: Mapped[str] = mapped_column(String(20), nullable=False, default="anthropic")
     llm_model: Mapped[str] = mapped_column(String(100), nullable=False, default="claude-opus-4-7")
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    intent_answer: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    intent_path: Mapped[str] = mapped_column(String(16), nullable=False, default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False

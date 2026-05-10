@@ -10,7 +10,7 @@ from app.db import get_db
 from app.models.profile import Profile
 from app.models.strategy import AchievementDoc, CareerBaseDoc, LinkedInDoc, MasterCV, PositioningDoc, PromptTemplate
 from app.services import llm, rate_limit
-from app.services.crypto import encrypt
+from app.services.crypto import decrypt, encrypt
 from app.services.seed import (
     CV_SLOTS,
     DEFAULT_ACHIEVEMENTS,
@@ -30,6 +30,7 @@ class ProfileOut(BaseModel):
     has_api_key: bool
     llm_provider: str
     llm_model: str
+    intent_path: str
 
     @classmethod
     def from_model(cls, p: Profile) -> "ProfileOut":
@@ -40,6 +41,7 @@ class ProfileOut(BaseModel):
             has_api_key=bool(p.llm_api_key_encrypted),
             llm_provider=p.llm_provider or "anthropic",
             llm_model=p.llm_model or "claude-opus-4-7",
+            intent_path=p.intent_path or "",
         )
 
 
@@ -198,3 +200,43 @@ def seed_from_cv(
         filled.append(slot)
     db.commit()
     return {"ok": True, "filled_slots": filled}
+
+
+class ClassifyIntentBody(BaseModel):
+    answer: str = Field(min_length=1, max_length=2000)
+
+
+@router.post("/{profile_id}/classify-intent")
+def classify_intent(
+    profile_id: UUID, body: ClassifyIntentBody, db: Session = Depends(get_db)
+) -> dict:
+    p = db.get(Profile, profile_id)
+    if not p:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    if not p.llm_api_key_encrypted:
+        raise HTTPException(status_code=400, detail="Profile has no API key configured")
+    ctx = llm.LLMContext(
+        provider=p.llm_provider or "anthropic",
+        model=p.llm_model or "claude-opus-4-7",
+        api_key=decrypt(p.llm_api_key_encrypted),
+    )
+    return llm.classify_intent(ctx, body.answer.strip())
+
+
+class UpdateIntentBody(BaseModel):
+    answer: str = Field(min_length=1, max_length=2000)
+    path: str = Field(pattern="^(optimizer|searcher)$")
+
+
+@router.patch("/{profile_id}/intent", response_model=ProfileOut)
+def update_intent(
+    profile_id: UUID, body: UpdateIntentBody, db: Session = Depends(get_db)
+) -> ProfileOut:
+    p = db.get(Profile, profile_id)
+    if not p:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    p.intent_answer = body.answer.strip()
+    p.intent_path = body.path
+    db.commit()
+    db.refresh(p)
+    return ProfileOut.from_model(p)

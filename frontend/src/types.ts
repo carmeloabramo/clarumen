@@ -5,6 +5,7 @@ export type Profile = {
   has_api_key: boolean
   llm_provider: string
   llm_model: string
+  intent_path: 'optimizer' | 'searcher' | ''
 }
 
 export const PROVIDERS: Record<string, { label: string; models: string[] }> = {

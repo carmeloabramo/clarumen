@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import ProfilePicker from './pages/ProfilePicker'
 import CreateProfile from './pages/CreateProfile'
+import Onboarding from './pages/Onboarding'
 import StrategyLibrary from './pages/StrategyLibrary'
 import KanbanBoard from './pages/KanbanBoard'
 import JobDetail from './pages/JobDetail'
@@ -18,6 +19,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<ProfilePicker />} />
         <Route path="/profiles/new" element={<CreateProfile />} />
+        <Route path="/onboarding" element={<Onboarding />} />
         <Route element={<Layout />}>
           <Route path="/board" element={<KanbanBoard />} />
           <Route path="/jobs/:id" element={<JobDetail />} />
