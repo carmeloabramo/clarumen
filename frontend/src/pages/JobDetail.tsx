@@ -6,7 +6,7 @@ import AssessmentView from '../components/AssessmentView'
 import TailoringView from '../components/TailoringView'
 import InterviewPrepView from '../components/InterviewPrepView'
 
-type Tab = 'overview' | 'assessment' | 'tailor' | 'prep' | 'raw'
+type Tab = 'overview' | 'assessment' | 'tailor' | 'prep' | 'raw' | 'structured'
 
 export default function JobDetail() {
   const { id } = useParams<{ id: string }>()
@@ -52,6 +52,7 @@ export default function JobDetail() {
           ['tailor', 'Tailor CV'],
           ['prep', 'Interview prep'],
           ['raw', 'Raw ad'],
+          ['structured', 'Structured'],
         ] as [Tab, string][]).map(([k, label]) => (
           <button
             key={k}
@@ -74,6 +75,55 @@ export default function JobDetail() {
           {job.raw_text}
         </pre>
       )}
+      {tab === 'structured' && <StructuredView job={job} />}
+    </div>
+  )
+}
+
+type NormalizedJob = {
+  remote_policy?: string
+  industry?: string
+  seniority?: string
+  responsibilities?: string[]
+  requirements?: string[]
+  nice_to_have?: string[]
+  tech_stack?: string[]
+}
+
+function StructuredView({ job }: { job: JobDetailT }) {
+  const n = job.normalized_json as NormalizedJob | null
+  if (!n) return <div className="text-neutral-500 text-sm">No structured data available for this job.</div>
+
+  const Section = ({ title, items }: { title: string; items?: string[] }) => {
+    if (!items?.length) return null
+    return (
+      <div>
+        <h3 className="text-xs uppercase tracking-wide text-neutral-500 font-medium mb-2">{title}</h3>
+        <ul className="space-y-1">
+          {items.map((item, i) => (
+            <li key={i} className="text-sm text-neutral-800 flex gap-2">
+              <span className="text-neutral-400 select-none">–</span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white border border-neutral-200 rounded p-4 flex gap-6 text-sm">
+        {n.seniority && <div><span className="text-neutral-500">Seniority:</span> {n.seniority}</div>}
+        {n.industry && <div><span className="text-neutral-500">Industry:</span> {n.industry}</div>}
+        {n.remote_policy && <div><span className="text-neutral-500">Remote:</span> {n.remote_policy}</div>}
+      </div>
+      <div className="bg-white border border-neutral-200 rounded p-4 space-y-5">
+        <Section title="Responsibilities" items={n.responsibilities} />
+        <Section title="Requirements" items={n.requirements} />
+        <Section title="Nice to have" items={n.nice_to_have} />
+        <Section title="Tech stack" items={n.tech_stack} />
+      </div>
     </div>
   )
 }

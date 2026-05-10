@@ -32,6 +32,7 @@ backups/
 specs.md
 implementation_plan.md
 truenas-app.yaml
+INSTALL_LOCAL.md
 *.swp
 .DS_Store
 Thumbs.db
