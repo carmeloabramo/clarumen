@@ -18,6 +18,14 @@ export const PROVIDERS: Record<string, { label: string; models: string[] }> = {
   },
 }
 
+export const MODEL_LABELS: Record<string, string> = {
+  'claude-opus-4-7': 'Claude Opus 4.7',
+  'claude-sonnet-4-6': 'Claude Sonnet 4.6',
+  'claude-haiku-4-5-20251001': 'Claude Haiku 4.5',
+  'gpt-4o': 'GPT-4o',
+  'gpt-4o-mini': 'GPT-4o mini',
+}
+
 export type CVSlot = 'slot_1' | 'slot_2' | 'slot_3'
 
 export const CV_SLOTS: readonly CVSlot[] = ['slot_1', 'slot_2', 'slot_3'] as const

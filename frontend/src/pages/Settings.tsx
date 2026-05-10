@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Profile, PROVIDERS } from '../types'
+import { MODEL_LABELS, Profile, PROVIDERS } from '../types'
 
 export default function Settings() {
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -97,7 +97,7 @@ export default function Settings() {
             className="w-full border border-neutral-300 rounded px-3 py-2 text-sm bg-white"
           >
             {availableModels.map((m) => (
-              <option key={m} value={m}>{m}</option>
+              <option key={m} value={m}>{MODEL_LABELS[m] ?? m}</option>
             ))}
           </select>
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import type { PersonalityResult, TestKind } from '../types'
 
@@ -213,6 +213,8 @@ function Quiz({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const [activeQ, setActiveQ] = useState(0)
+
   const pageStart = page * PAGE_SIZE
   const pageEnd = Math.min(pageStart + PAGE_SIZE, total)
   const pageQs = test.questions.slice(pageStart, pageEnd)
@@ -222,8 +224,27 @@ function Quiz({
 
   const goTo = (p: number) => {
     setPage(p)
+    setActiveQ(0)
     window.scrollTo(0, 0)
   }
+
+  const answerActive = useCallback((val: number) => {
+    const gi = pageStart + activeQ
+    setAnswers((prev) => ({ ...prev, [gi]: val }))
+    setActiveQ((q) => Math.min(q + 1, pageQs.length - 1))
+  }, [activeQ, pageStart, pageQs.length])
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return
+      const n = Number(e.key)
+      if (n >= 1 && n <= 5) { e.preventDefault(); answerActive(n) }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); setActiveQ((q) => Math.min(q + 1, pageQs.length - 1)) }
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); setActiveQ((q) => Math.max(q - 1, 0)) }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [answerActive, pageQs.length])
 
   const handleSubmit = async () => {
     const scores = test.score(answers)
@@ -263,12 +284,21 @@ function Quiz({
         </p>
       </div>
 
+      <p className="text-xs text-neutral-400 mb-3">Tip: press 1–5 to answer, arrow keys to move between questions</p>
+
       <div className="space-y-4">
         {pageQs.map((q, idx) => {
           const gi = pageStart + idx
           const text = q[0]
+          const isActive = idx === activeQ
           return (
-            <div key={gi} className="border border-neutral-200 rounded p-4">
+            <div
+              key={gi}
+              onClick={() => setActiveQ(idx)}
+              className={`border rounded p-4 cursor-pointer transition-colors ${
+                isActive ? 'border-neutral-400 bg-neutral-50' : 'border-neutral-200'
+              }`}
+            >
               <p className="text-sm text-neutral-800 mb-3">
                 <span className="text-neutral-400 text-xs mr-2">{gi + 1}.</span>
                 {text}
@@ -277,7 +307,7 @@ function Quiz({
                 {test.scale.map((label, vi) => (
                   <button
                     key={vi}
-                    onClick={() => setAnswers((prev) => ({ ...prev, [gi]: vi + 1 }))}
+                    onClick={(e) => { e.stopPropagation(); setActiveQ(idx); setAnswers((prev) => ({ ...prev, [gi]: vi + 1 })); setActiveQ((q) => Math.min(q + 1, pageQs.length - 1)) }}
                     className={`px-1 py-2 text-xs rounded border text-center leading-tight transition-colors ${
                       answers[gi] === vi + 1
                         ? 'bg-neutral-900 text-white border-neutral-900'
@@ -375,6 +405,7 @@ export default function PersonalityTests() {
   }
 
   const handleReset = async (kind: string) => {
+    if (!confirm('Reset this test result? This cannot be undone.')) return
     setResetting(kind)
     try {
       await api.delete(`/personality/results/${kind}`)

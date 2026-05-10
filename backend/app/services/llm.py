@@ -8,7 +8,10 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from anthropic import Anthropic
+import httpx
+import time
+
+from anthropic import Anthropic, APIConnectionError, RateLimitError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -140,7 +143,10 @@ def _call_anthropic(
     max_tokens: int,
     thinking_budget: int | None,
 ) -> str:
-    client = Anthropic(api_key=ctx.api_key)
+    client = Anthropic(
+        api_key=ctx.api_key,
+        timeout=httpx.Timeout(connect=10.0, read=120.0, write=30.0, pool=5.0),
+    )
     kwargs: dict[str, Any] = {
         "model": ctx.model,
         "max_tokens": max_tokens,
@@ -149,11 +155,18 @@ def _call_anthropic(
     }
     if thinking_budget:
         kwargs["thinking"] = {"type": "enabled", "budget_tokens": thinking_budget}
-    msg = client.messages.create(**kwargs)
-    out_parts = [block.text for block in msg.content if getattr(block, "type", None) == "text"]
-    if not out_parts:
-        raise LLMError("Empty response from model")
-    return "".join(out_parts)
+    for attempt in range(2):
+        try:
+            msg = client.messages.create(**kwargs)
+            out_parts = [block.text for block in msg.content if getattr(block, "type", None) == "text"]
+            if not out_parts:
+                raise LLMError("Empty response from model")
+            return "".join(out_parts)
+        except (APIConnectionError, RateLimitError) as exc:
+            if attempt == 1:
+                raise LLMError(f"LLM unavailable after retry: {exc}") from exc
+            time.sleep(2)
+    raise LLMError("unreachable")
 
 
 def _call_openai(
@@ -164,23 +177,33 @@ def _call_openai(
     max_tokens: int,
 ) -> str:
     try:
-        from openai import OpenAI
+        from openai import OpenAI, APIConnectionError as OAIConnErr, RateLimitError as OAIRateErr
     except ImportError as e:
         raise LLMError("openai package not installed") from e
-    client = OpenAI(api_key=ctx.api_key)
-    system_text = _system_blocks_to_text(system_blocks)
-    resp = client.chat.completions.create(
-        model=ctx.model,
-        max_tokens=max_tokens,
-        messages=[
-            {"role": "system", "content": system_text},
-            {"role": "user", "content": user_text},
-        ],
+    client = OpenAI(
+        api_key=ctx.api_key,
+        timeout=httpx.Timeout(connect=10.0, read=120.0, write=30.0, pool=5.0),
     )
-    content = resp.choices[0].message.content
-    if not content:
-        raise LLMError("Empty response from model")
-    return content
+    system_text = _system_blocks_to_text(system_blocks)
+    for attempt in range(2):
+        try:
+            resp = client.chat.completions.create(
+                model=ctx.model,
+                max_tokens=max_tokens,
+                messages=[
+                    {"role": "system", "content": system_text},
+                    {"role": "user", "content": user_text},
+                ],
+            )
+            content = resp.choices[0].message.content
+            if not content:
+                raise LLMError("Empty response from model")
+            return content
+        except (OAIConnErr, OAIRateErr) as exc:
+            if attempt == 1:
+                raise LLMError(f"LLM unavailable after retry: {exc}") from exc
+            time.sleep(2)
+    raise LLMError("unreachable")
 
 
 def _call(

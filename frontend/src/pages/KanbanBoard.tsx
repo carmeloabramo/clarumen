@@ -25,6 +25,8 @@ export default function KanbanBoard() {
   const [jobs, setJobs] = useState<Job[]>([])
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const [hiddenCols, setHiddenCols] = useState<Set<JobStatus>>(new Set())
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
   const reload = () => api.get<Job[]>('/jobs').then(setJobs).catch((e) => setError(e.message))
@@ -46,9 +48,24 @@ export default function KanbanBoard() {
     }
   }
 
+  const toggleCol = (id: JobStatus) => {
+    setHiddenCols((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id); else next.add(id)
+      return next
+    })
+  }
+
+  const q = search.toLowerCase()
+  const filteredJobs = jobs.filter((j) =>
+    !q || `${j.title} ${j.company}`.toLowerCase().includes(q)
+  )
+
+  const visibleCols = COLUMNS.filter((c) => !hiddenCols.has(c.id))
+
   return (
     <div className="p-6">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-3">
         <h1 className="text-2xl font-semibold">Board</h1>
         <button
           onClick={() => setAdding(true)}
@@ -57,15 +74,52 @@ export default function KanbanBoard() {
           + Add job
         </button>
       </div>
-      {error && <div className="text-red-600 text-sm mb-3">{error}</div>}
 
-      <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-        <div className="grid grid-cols-5 gap-4">
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by title or company…"
+          className="border border-neutral-300 rounded px-3 py-1.5 text-sm w-56"
+        />
+        <div className="flex gap-1 flex-wrap">
           {COLUMNS.map((col) => (
-            <Column key={col.id} id={col.id} label={col.label} jobs={jobs.filter((j) => j.status === col.id)} />
+            <button
+              key={col.id}
+              onClick={() => toggleCol(col.id)}
+              className={`px-2.5 py-1 rounded text-xs border ${
+                hiddenCols.has(col.id)
+                  ? 'border-neutral-200 text-neutral-400 bg-neutral-50'
+                  : 'border-neutral-400 text-neutral-700 bg-white'
+              }`}
+            >
+              {col.label}
+            </button>
           ))}
         </div>
-      </DndContext>
+      </div>
+
+      {error && <div className="text-red-600 text-sm mb-3">{error}</div>}
+
+      {jobs.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-24 text-center">
+          <p className="text-neutral-500 text-sm mb-3">No jobs yet. Add your first one to get started.</p>
+          <button
+            onClick={() => setAdding(true)}
+            className="bg-neutral-900 text-white rounded px-4 py-2 text-sm"
+          >
+            + Add job
+          </button>
+        </div>
+      ) : (
+        <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+          <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${visibleCols.length}, minmax(0, 1fr))` }}>
+            {visibleCols.map((col) => (
+              <Column key={col.id} id={col.id} label={col.label} jobs={filteredJobs.filter((j) => j.status === col.id)} />
+            ))}
+          </div>
+        </DndContext>
+      )}
 
       {adding && (
         <AddJobModal
@@ -109,7 +163,7 @@ function Card({ job }: { job: Job }) {
       style={style}
       {...listeners}
       {...attributes}
-      onDoubleClick={() => nav(`/jobs/${job.id}`)}
+      onClick={() => nav(`/jobs/${job.id}`)}
       className={`bg-white border border-neutral-200 rounded p-3 cursor-grab text-sm ${
         isDragging ? 'opacity-50' : ''
       } ${job.status === 'rejected' ? 'opacity-60' : ''}`}
@@ -129,12 +183,6 @@ function Card({ job }: { job: Job }) {
           }`}>Tier {job.tier}</span>
         )}
       </div>
-      <button
-        onClick={(e) => { e.stopPropagation(); nav(`/jobs/${job.id}`) }}
-        className="text-xs text-neutral-500 hover:text-neutral-900 mt-2"
-      >
-        Open →
-      </button>
     </div>
   )
 }

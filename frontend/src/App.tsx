@@ -9,9 +9,11 @@ import CareerCoach from './pages/CareerCoach'
 import PersonalityTests from './pages/PersonalityTests'
 import Settings from './pages/Settings'
 import Layout from './components/Layout'
+import { ToastProvider } from './components/Toast'
 
 export default function App() {
   return (
+    <ToastProvider>
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<ProfilePicker />} />
@@ -28,5 +30,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
+    </ToastProvider>
   )
 }

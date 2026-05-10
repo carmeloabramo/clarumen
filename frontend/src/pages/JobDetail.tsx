@@ -128,6 +128,23 @@ function StructuredView({ job }: { job: JobDetailT }) {
   )
 }
 
+function StarRating({ value, onChange }: { value: number | ''; onChange: (v: number | '') => void }) {
+  return (
+    <div className="flex gap-0.5">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          onClick={() => onChange(value === n ? '' : n)}
+          className={`text-2xl leading-none ${value !== '' && n <= value ? 'text-amber-400' : 'text-neutral-300'} hover:text-amber-300 transition-colors`}
+        >
+          ★
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) {
   const [notes, setNotes] = useState(job.notes)
   const [energy, setEnergy] = useState<number | ''>(job.energy_rating ?? '')
@@ -153,13 +170,8 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
       </div>
       <div className="bg-white border border-neutral-200 rounded p-4 space-y-3">
         <div>
-          <label className="block text-xs uppercase tracking-wide text-neutral-500 mb-1">Energy rating (1-5)</label>
-          <input
-            type="number" min={1} max={5}
-            value={energy}
-            onChange={(e) => setEnergy(e.target.value === '' ? '' : Number(e.target.value))}
-            className="w-24 border border-neutral-300 rounded px-2 py-1 text-sm"
-          />
+          <label className="block text-xs uppercase tracking-wide text-neutral-500 mb-1">Energy rating</label>
+          <StarRating value={energy} onChange={setEnergy} />
         </div>
         <div>
           <label className="block text-xs uppercase tracking-wide text-neutral-500 mb-1">Notes</label>

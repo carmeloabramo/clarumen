@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 
 type Props = {
@@ -11,6 +11,29 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+
+  useEffect(() => {
+    formRef.current?.querySelector<HTMLElement>('input')?.focus()
+
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { onClose(); return }
+      if (e.key === 'Tab') {
+        const el = formRef.current
+        if (!el) return
+        const focusable = el.querySelectorAll<HTMLElement>('input,textarea,button:not([disabled])')
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault(); last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus()
+        }
+      }
+    }
+    document.addEventListener('keydown', handleKey)
+    return () => document.removeEventListener('keydown', handleKey)
+  }, [onClose])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -28,6 +51,7 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={onClose}>
       <form
+        ref={formRef}
         onClick={(e) => e.stopPropagation()}
         onSubmit={submit}
         className="bg-white rounded-lg shadow-lg max-w-2xl w-full p-6 space-y-4"

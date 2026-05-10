@@ -1,5 +1,6 @@
 import MDEditor from '@uiw/react-md-editor'
 import { useEffect, useState } from 'react'
+import { useToast } from './Toast'
 
 type Props = {
   value: string
@@ -12,6 +13,7 @@ export default function MarkdownField({ value, onSave, height = 300 }: Props) {
   const [draft, setDraft] = useState(value)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
+  const { showToast } = useToast()
 
   useEffect(() => {
     setDraft(value)
@@ -29,6 +31,7 @@ export default function MarkdownField({ value, onSave, height = 300 }: Props) {
     try {
       await onSave(draft)
       setDirty(false)
+      showToast('Saved')
     } finally {
       setSaving(false)
     }

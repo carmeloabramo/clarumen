@@ -102,6 +102,11 @@ function MasterCVs() {
               className="w-full border border-neutral-300 rounded px-2 py-1 text-sm"
             />
           </div>
+          {!cv.content_md?.trim() && (
+            <p className="text-sm text-neutral-400 mb-3">
+              This slot is empty. Run the <a href="/coach" className="underline">Career Coach</a> to generate a draft, or write your CV below.
+            </p>
+          )}
           <MarkdownField value={cv.content_md} onSave={saveContent} height={500} />
         </>
       ) : (
@@ -119,7 +124,16 @@ function AchievementsTab() {
     setDoc(next)
   }
   if (!doc) return <div className="text-neutral-500 text-sm">Loading…</div>
-  return <MarkdownField value={doc.content_md} onSave={save} height={500} />
+  return (
+    <>
+      {!doc.content_md?.trim() && (
+        <p className="text-sm text-neutral-400 mb-3">
+          Your achievement library is empty. Run the <a href="/coach" className="underline">Career Coach</a> to extract achievements from your Career Base.
+        </p>
+      )}
+      <MarkdownField value={doc.content_md} onSave={save} height={500} />
+    </>
+  )
 }
 
 function PositioningTab() {
@@ -130,7 +144,16 @@ function PositioningTab() {
     setDoc(next)
   }
   if (!doc) return <div className="text-neutral-500 text-sm">Loading…</div>
-  return <MarkdownField value={doc.content_md} onSave={save} height={400} />
+  return (
+    <>
+      {!doc.content_md?.trim() && (
+        <p className="text-sm text-neutral-400 mb-3">
+          Your positioning statement is empty. Run the <a href="/coach" className="underline">Career Coach</a> to generate one from your Career Base and strategy.
+        </p>
+      )}
+      <MarkdownField value={doc.content_md} onSave={save} height={400} />
+    </>
+  )
 }
 
 function LinkedInTab() {

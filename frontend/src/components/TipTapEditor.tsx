@@ -2,6 +2,7 @@ import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { Markdown } from 'tiptap-markdown'
 import { useEffect, useRef, useState } from 'react'
+import { useToast } from './Toast'
 
 interface Props {
   initialValue: string
@@ -11,7 +12,7 @@ interface Props {
 
 export default function TipTapEditor({ initialValue, onSave, resetKey }: Props) {
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const { showToast } = useToast()
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const editor = useEditor(
@@ -43,12 +44,9 @@ export default function TipTapEditor({ initialValue, onSave, resetKey }: Props) 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const md = (editor.storage as any).markdown.getMarkdown() as string
     setSaving(true)
-    setSaved(false)
     try {
       await onSave(md)
-      setSaved(true)
-      if (savedTimer.current) clearTimeout(savedTimer.current)
-      savedTimer.current = setTimeout(() => setSaved(false), 2500)
+      showToast('Saved')
     } finally {
       setSaving(false)
     }
@@ -74,7 +72,7 @@ export default function TipTapEditor({ initialValue, onSave, resetKey }: Props) 
           disabled={saving}
           className="px-3 py-1 text-sm bg-neutral-900 text-white rounded disabled:opacity-50 hover:bg-neutral-700 transition-colors"
         >
-          {saving ? 'Saving…' : saved ? 'Saved' : 'Save'}
+          {saving ? 'Saving…' : 'Save'}
         </button>
       </div>
 

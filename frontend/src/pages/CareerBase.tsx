@@ -87,6 +87,7 @@ export default function CareerBase() {
           careerBaseMd={doc?.content_md ?? ''}
           onLoad={loadIntoEditor}
           isEmpty={isEmpty}
+          onSwitchToImport={() => setTab('import')}
         />
       )}
     </div>
@@ -225,10 +226,12 @@ function EnrichPanel({
   careerBaseMd,
   onLoad,
   isEmpty,
+  onSwitchToImport,
 }: {
   careerBaseMd: string
   onLoad: (md: string) => void
   isEmpty: boolean
+  onSwitchToImport: () => void
 }) {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
@@ -244,7 +247,7 @@ function EnrichPanel({
   if (isEmpty) {
     return (
       <div className="max-w-2xl text-sm text-neutral-500">
-        Your Career Base is empty. <button onClick={() => {}} className="underline">Add your career history first</button> — the Enrich session works by asking targeted questions about specific roles and projects in your Career Base.
+        Your Career Base is empty. <button onClick={onSwitchToImport} className="underline">Add your career history first</button> — the Enrich session works by asking targeted questions about specific roles and projects in your Career Base.
         {' '}<Link to="/career-base" className="underline" onClick={() => document.querySelector<HTMLButtonElement>('[data-tab="import"]')?.click()}>Go to Import.</Link>
       </div>
     )
