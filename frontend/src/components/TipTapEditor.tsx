@@ -13,7 +13,6 @@ interface Props {
 export default function TipTapEditor({ initialValue, onSave, resetKey }: Props) {
   const [saving, setSaving] = useState(false)
   const { showToast } = useToast()
-  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const editor = useEditor(
     {
