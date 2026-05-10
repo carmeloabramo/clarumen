@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import time
+import uuid as _uuid_mod
 from typing import Any
 from uuid import UUID
 
@@ -138,6 +139,7 @@ def _record_usage(
     output_tokens: int,
     latency_ms: int,
     ok: bool,
+    request_id: str | None = None,
 ) -> None:
     from app.agents.pricing import cost_cents
     from app.db import SessionLocal
@@ -155,6 +157,7 @@ def _record_usage(
                 cost_cents=cost_cents(model, input_tokens, output_tokens),
                 latency_ms=latency_ms,
                 ok=ok,
+                request_id=request_id,
             )
         )
         session.commit()
@@ -179,6 +182,10 @@ def call(
     if user_text is None and messages is None:
         raise ValueError("Either user_text or messages must be provided")
 
+    from app.services import budget as _budget
+    _budget.check(db, profile_id)
+
+    request_id = str(_uuid_mod.uuid4())[:8]
     model = _default_model()
     client = Anthropic(
         api_key=_api_key(),
@@ -194,6 +201,7 @@ def call(
     if thinking_budget:
         kwargs["thinking"] = {"type": "enabled", "budget_tokens": thinking_budget}
 
+    log.info("llm.call agent=%s profile=%s request_id=%s", agent_name, profile_id, request_id)
     t0 = time.monotonic()
     last_exc: Exception | None = None
     for attempt in range(2):
@@ -204,7 +212,11 @@ def call(
             if not out_parts:
                 raise LLMError("Empty response from model")
             text = "".join(out_parts)
-            _record_usage(profile_id, agent_name, model, msg.usage.input_tokens, msg.usage.output_tokens, latency_ms, True)
+            _record_usage(
+                profile_id, agent_name, model,
+                msg.usage.input_tokens, msg.usage.output_tokens,
+                latency_ms, True, request_id,
+            )
             return text
         except (APIConnectionError, RateLimitError) as exc:
             last_exc = exc
@@ -214,5 +226,5 @@ def call(
             raise
 
     latency_ms = int((time.monotonic() - t0) * 1000)
-    _record_usage(profile_id, agent_name, model, 0, 0, latency_ms, False)
+    _record_usage(profile_id, agent_name, model, 0, 0, latency_ms, False, request_id)
     raise LLMError(f"LLM unavailable after retry: {last_exc}") from last_exc

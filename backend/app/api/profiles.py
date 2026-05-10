@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import shutil
 from datetime import datetime, timezone
@@ -84,7 +85,10 @@ def get_current_profile(
 
 @router.patch("/{profile_id}", response_model=ProfileOut)
 def update_profile(
-    profile_id: UUID, body: ProfileUpdate, db: Session = Depends(get_db)
+    profile_id: UUID,
+    body: ProfileUpdate,
+    _: UUID = Depends(require_self),
+    db: Session = Depends(get_db),
 ) -> ProfileOut:
     p = db.get(Profile, profile_id)
     if not p:
@@ -142,6 +146,7 @@ def select_profile(
         value=encode(str(p.id)),
         httponly=True,
         samesite="lax",
+        secure=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
         max_age=60 * 60 * 24 * 30,
     )
     return {"ok": True, "profile_id": str(p.id)}
@@ -159,7 +164,10 @@ class SeedFromCVBody(BaseModel):
 
 @router.post("/{profile_id}/seed-from-cv")
 def seed_from_cv(
-    profile_id: UUID, body: SeedFromCVBody, db: Session = Depends(get_db)
+    profile_id: UUID,
+    body: SeedFromCVBody,
+    _: UUID = Depends(require_self),
+    db: Session = Depends(get_db),
 ) -> dict:
     """Split a pasted CV into up to 3 master variants. Called from the create-profile wizard.
 
@@ -205,7 +213,10 @@ class ClassifyIntentBody(BaseModel):
 
 @router.post("/{profile_id}/classify-intent")
 def classify_intent(
-    profile_id: UUID, body: ClassifyIntentBody, db: Session = Depends(get_db)
+    profile_id: UUID,
+    body: ClassifyIntentBody,
+    _: UUID = Depends(require_self),
+    db: Session = Depends(get_db),
 ) -> dict:
     from app.agents import classifier
     p = db.get(Profile, profile_id)
@@ -221,7 +232,10 @@ class UpdateIntentBody(BaseModel):
 
 @router.patch("/{profile_id}/intent", response_model=ProfileOut)
 def update_intent(
-    profile_id: UUID, body: UpdateIntentBody, db: Session = Depends(get_db)
+    profile_id: UUID,
+    body: UpdateIntentBody,
+    _: UUID = Depends(require_self),
+    db: Session = Depends(get_db),
 ) -> ProfileOut:
     p = db.get(Profile, profile_id)
     if not p:
@@ -257,7 +271,6 @@ def export_profile(
         "note": "Tailored CV PDFs are derived artefacts and not included; the markdown source is preserved in each job entry.",
         "profile": {
             "id": p.id, "name": p.name, "avatar": p.avatar,
-            "llm_provider": p.llm_provider, "llm_model": p.llm_model,
             "intent_answer": p.intent_answer, "intent_path": p.intent_path,
             "created_at": p.created_at, "updated_at": p.updated_at,
         },

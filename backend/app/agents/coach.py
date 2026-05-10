@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.agents import LLMError, _extract_json, _strategy_context, call
+from app.agents.safety import check_distress, crisis_message
 
 COACH_SYSTEM = """You are a senior career mentor — thoughtful, direct, and genuinely curious about the person in front of you.
 
@@ -40,6 +41,10 @@ Produce 2 or 3 directions using slot_1 through slot_3. Stay truthful — re-emph
 
 
 def coach_turn(db: Session, profile_id: UUID, messages: list[dict[str, str]]) -> str:
+    last_user = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
+    if check_distress(last_user):
+        return crisis_message(country_hint="NL")
+
     strategy = _strategy_context(db, profile_id)
     system = [
         {"type": "text", "text": COACH_SYSTEM},
