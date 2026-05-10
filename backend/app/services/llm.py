@@ -1,9 +1,10 @@
-"""LLM service: Anthropic client + task-specific helpers."""
+"""LLM service: multi-provider (Anthropic, OpenAI) + task-specific helpers."""
 
 from __future__ import annotations
 
 import json
 import logging
+from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
@@ -17,9 +18,18 @@ from app.services.crypto import decrypt
 
 log = logging.getLogger(__name__)
 
-MODEL = "claude-opus-4-7"
+PROVIDERS: dict[str, dict[str, Any]] = {
+    "anthropic": {
+        "models": ["claude-opus-4-7", "claude-sonnet-4-6", "claude-haiku-4-5-20251001"],
+        "default_model": "claude-opus-4-7",
+    },
+    "openai": {
+        "models": ["gpt-4o", "gpt-4o-mini"],
+        "default_model": "gpt-4o",
+    },
+}
 
-# Task-to-thinking-budget map (tokens). None = no extended thinking.
+# Task-to-thinking-budget map (tokens). None = no extended thinking. Anthropic only.
 EFFORT: dict[str, int | None] = {
     "normalize_ad": None,
     "tailor": 4_000,
@@ -33,11 +43,21 @@ class LLMError(Exception):
     pass
 
 
-def _client(db: Session, profile_id: UUID) -> Anthropic:
+@dataclass
+class LLMContext:
+    provider: str
+    model: str
+    api_key: str
+
+
+def _context(db: Session, profile_id: UUID) -> LLMContext:
     p = db.get(Profile, profile_id)
     if not p or not p.llm_api_key_encrypted:
         raise LLMError("Profile has no API key configured")
-    return Anthropic(api_key=decrypt(p.llm_api_key_encrypted))
+    provider = p.llm_provider or "anthropic"
+    default_model = PROVIDERS.get(provider, PROVIDERS["anthropic"])["default_model"]
+    model = p.llm_model or default_model
+    return LLMContext(provider=provider, model=model, api_key=decrypt(p.llm_api_key_encrypted))
 
 
 def _prompt(db: Session, profile_id: UUID, kind: str) -> str:
@@ -76,16 +96,22 @@ def _strategy_context(db: Session, profile_id: UUID) -> str:
     return "\n".join(parts)
 
 
-def _call(
-    client: Anthropic,
+def _system_blocks_to_text(system_blocks: list[dict[str, Any]]) -> str:
+    """Flatten Anthropic-style system blocks to a plain string for OpenAI."""
+    return "\n\n".join(b.get("text", "") for b in system_blocks if b.get("type") == "text")
+
+
+def _call_anthropic(
+    ctx: LLMContext,
     *,
     system_blocks: list[dict[str, Any]],
     user_text: str,
-    max_tokens: int = 8000,
-    thinking_budget: int | None = None,
+    max_tokens: int,
+    thinking_budget: int | None,
 ) -> str:
+    client = Anthropic(api_key=ctx.api_key)
     kwargs: dict[str, Any] = {
-        "model": MODEL,
+        "model": ctx.model,
         "max_tokens": max_tokens,
         "system": system_blocks,
         "messages": [{"role": "user", "content": user_text}],
@@ -93,13 +119,56 @@ def _call(
     if thinking_budget:
         kwargs["thinking"] = {"type": "enabled", "budget_tokens": thinking_budget}
     msg = client.messages.create(**kwargs)
-    out_parts: list[str] = []
-    for block in msg.content:
-        if getattr(block, "type", None) == "text":
-            out_parts.append(block.text)
+    out_parts = [block.text for block in msg.content if getattr(block, "type", None) == "text"]
     if not out_parts:
         raise LLMError("Empty response from model")
     return "".join(out_parts)
+
+
+def _call_openai(
+    ctx: LLMContext,
+    *,
+    system_blocks: list[dict[str, Any]],
+    user_text: str,
+    max_tokens: int,
+) -> str:
+    try:
+        from openai import OpenAI
+    except ImportError as e:
+        raise LLMError("openai package not installed") from e
+    client = OpenAI(api_key=ctx.api_key)
+    system_text = _system_blocks_to_text(system_blocks)
+    resp = client.chat.completions.create(
+        model=ctx.model,
+        max_tokens=max_tokens,
+        messages=[
+            {"role": "system", "content": system_text},
+            {"role": "user", "content": user_text},
+        ],
+    )
+    content = resp.choices[0].message.content
+    if not content:
+        raise LLMError("Empty response from model")
+    return content
+
+
+def _call(
+    ctx: LLMContext,
+    *,
+    system_blocks: list[dict[str, Any]],
+    user_text: str,
+    max_tokens: int = 8000,
+    thinking_budget: int | None = None,
+) -> str:
+    if ctx.provider == "openai":
+        return _call_openai(ctx, system_blocks=system_blocks, user_text=user_text, max_tokens=max_tokens)
+    return _call_anthropic(
+        ctx,
+        system_blocks=system_blocks,
+        user_text=user_text,
+        max_tokens=max_tokens,
+        thinking_budget=thinking_budget,
+    )
 
 
 def _extract_json(text: str) -> dict:
@@ -158,17 +227,31 @@ Return ONLY a JSON object with this exact shape — no prose, no code fences:
 Produce 2 or 3 directions using slot_1 through slot_3. Stay truthful — re-emphasise, never invent."""
 
 
-def coach_turn(
-    client: Anthropic,
-    cv_text: str,
-    messages: list[dict[str, str]],
-) -> str:
+def coach_turn(ctx: LLMContext, cv_text: str, messages: list[dict[str, str]]) -> str:
+    if ctx.provider == "openai":
+        try:
+            from openai import OpenAI
+        except ImportError as e:
+            raise LLMError("openai package not installed") from e
+        client = OpenAI(api_key=ctx.api_key)
+        system_text = f"{COACH_SYSTEM}\n\n# Candidate CV\n\n{cv_text}"
+        resp = client.chat.completions.create(
+            model=ctx.model,
+            max_tokens=1000,
+            messages=[{"role": "system", "content": system_text}] + messages,  # type: ignore[arg-type]
+        )
+        content = resp.choices[0].message.content
+        if not content:
+            raise LLMError("Empty coach response")
+        return content
+
+    client = Anthropic(api_key=ctx.api_key)
     system = [
         {"type": "text", "text": COACH_SYSTEM},
         {"type": "text", "text": f"# Candidate CV\n\n{cv_text}", "cache_control": {"type": "ephemeral"}},
     ]
     msg = client.messages.create(
-        model=MODEL,
+        model=ctx.model,
         max_tokens=1000,
         system=system,
         messages=messages,
@@ -179,18 +262,33 @@ def coach_turn(
     return "".join(parts)
 
 
-def coach_synthesize(
-    client: Anthropic,
-    cv_text: str,
-    messages: list[dict[str, str]],
-) -> dict:
+def coach_synthesize(ctx: LLMContext, cv_text: str, messages: list[dict[str, str]]) -> dict:
+    synthesis_messages = messages + [{"role": "user", "content": COACH_SYNTHESIS_PROMPT}]
+
+    if ctx.provider == "openai":
+        try:
+            from openai import OpenAI
+        except ImportError as e:
+            raise LLMError("openai package not installed") from e
+        client = OpenAI(api_key=ctx.api_key)
+        system_text = f"{COACH_SYSTEM}\n\n# Candidate CV\n\n{cv_text}"
+        resp = client.chat.completions.create(
+            model=ctx.model,
+            max_tokens=12000,
+            messages=[{"role": "system", "content": system_text}] + synthesis_messages,  # type: ignore[arg-type]
+        )
+        content = resp.choices[0].message.content
+        if not content:
+            raise LLMError("Empty synthesis response")
+        return _extract_json(content)
+
+    client = Anthropic(api_key=ctx.api_key)
     system = [
         {"type": "text", "text": COACH_SYSTEM},
         {"type": "text", "text": f"# Candidate CV\n\n{cv_text}", "cache_control": {"type": "ephemeral"}},
     ]
-    synthesis_messages = messages + [{"role": "user", "content": COACH_SYNTHESIS_PROMPT}]
     msg = client.messages.create(
-        model=MODEL,
+        model=ctx.model,
         max_tokens=12000,
         system=system,
         messages=synthesis_messages,
@@ -204,45 +302,29 @@ def coach_synthesize(
 
 
 def normalize_ad(db: Session, profile_id: UUID, raw_text: str) -> dict:
-    client = _client(db, profile_id)
+    ctx = _context(db, profile_id)
     prompt = _prompt(db, profile_id, "normalize_ad")
     system = [{"type": "text", "text": prompt}]
-    out = _call(
-        client,
-        system_blocks=system,
-        user_text=raw_text,
-        max_tokens=2000,
-        thinking_budget=EFFORT["normalize_ad"],
-    )
+    out = _call(ctx, system_blocks=system, user_text=raw_text, max_tokens=2000, thinking_budget=EFFORT["normalize_ad"])
     return _extract_json(out)
 
 
 def assess_job(db: Session, profile_id: UUID, job_text: str) -> dict:
-    client = _client(db, profile_id)
+    ctx = _context(db, profile_id)
     prompt = _prompt(db, profile_id, "assessment")
     strategy = _strategy_context(db, profile_id)
     system = [
         {"type": "text", "text": prompt},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
-    out = _call(
-        client,
-        system_blocks=system,
-        user_text=f"# Job ad\n\n{job_text}",
-        max_tokens=8000,
-        thinking_budget=EFFORT["assess"],
-    )
+    out = _call(ctx, system_blocks=system, user_text=f"# Job ad\n\n{job_text}", max_tokens=8000, thinking_budget=EFFORT["assess"])
     try:
         return _extract_json(out)
     except LLMError:
-        # Single retry with stricter instruction
         out2 = _call(
-            client,
+            ctx,
             system_blocks=system,
-            user_text=(
-                f"# Job ad\n\n{job_text}\n\n"
-                "Return ONLY a single valid JSON object matching the schema. No prose."
-            ),
+            user_text=(f"# Job ad\n\n{job_text}\n\nReturn ONLY a single valid JSON object matching the schema. No prose."),
             max_tokens=8000,
             thinking_budget=EFFORT["assess"],
         )
@@ -250,7 +332,7 @@ def assess_job(db: Session, profile_id: UUID, job_text: str) -> dict:
 
 
 def tailor_cv(db: Session, profile_id: UUID, job_text: str, variant: str) -> str:
-    client = _client(db, profile_id)
+    ctx = _context(db, profile_id)
     prompt = _prompt(db, profile_id, "tailoring")
     cv = db.execute(
         select(MasterCV).where(MasterCV.profile_id == profile_id, MasterCV.variant == variant)
@@ -263,17 +345,11 @@ def tailor_cv(db: Session, profile_id: UUID, job_text: str, variant: str) -> str
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
     user = f"# Selected baseline CV (variant: {variant})\n\n{cv.content_md}\n\n# Job ad\n\n{job_text}"
-    return _call(
-        client,
-        system_blocks=system,
-        user_text=user,
-        max_tokens=6000,
-        thinking_budget=EFFORT["tailor"],
-    )
+    return _call(ctx, system_blocks=system, user_text=user, max_tokens=6000, thinking_budget=EFFORT["tailor"])
 
 
 def interview_prep(db: Session, profile_id: UUID, job_text: str, assessment_md: str) -> str:
-    client = _client(db, profile_id)
+    ctx = _context(db, profile_id)
     prompt = _prompt(db, profile_id, "interview_prep")
     strategy = _strategy_context(db, profile_id)
     system = [
@@ -281,21 +357,11 @@ def interview_prep(db: Session, profile_id: UUID, job_text: str, assessment_md: 
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
     user = f"# Job ad\n\n{job_text}\n\n# Assessment\n\n{assessment_md}"
-    return _call(
-        client,
-        system_blocks=system,
-        user_text=user,
-        max_tokens=4000,
-        thinking_budget=EFFORT["interview_prep"],
-    )
+    return _call(ctx, system_blocks=system, user_text=user, max_tokens=4000, thinking_budget=EFFORT["interview_prep"])
 
 
 def split_cv_into_variants(db: Session, profile_id: UUID, raw_cv_text: str) -> list[dict[str, str]]:
-    """Take a pasted CV and produce 1-3 themed variants. Each variant has a self-generated title.
-
-    Returns a list of {"title": str, "content_md": str} entries (1-3 items).
-    """
-    client = _client(db, profile_id)
+    ctx = _context(db, profile_id)
     system = [
         {
             "type": "text",
@@ -314,13 +380,7 @@ def split_cv_into_variants(db: Session, profile_id: UUID, raw_cv_text: str) -> l
             ),
         }
     ]
-    out = _call(
-        client,
-        system_blocks=system,
-        user_text=f"# Source CV\n\n{raw_cv_text}",
-        max_tokens=12000,
-        thinking_budget=EFFORT["split_cv"],
-    )
+    out = _call(ctx, system_blocks=system, user_text=f"# Source CV\n\n{raw_cv_text}", max_tokens=12000, thinking_budget=EFFORT["split_cv"])
     data = _extract_json(out)
     raw = data.get("variants", [])
     if not isinstance(raw, list):

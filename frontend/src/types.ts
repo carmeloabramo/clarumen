@@ -3,6 +3,19 @@ export type Profile = {
   name: string
   avatar: string
   has_api_key: boolean
+  llm_provider: string
+  llm_model: string
+}
+
+export const PROVIDERS: Record<string, { label: string; models: string[] }> = {
+  anthropic: {
+    label: 'Anthropic',
+    models: ['claude-opus-4-7', 'claude-sonnet-4-6', 'claude-haiku-4-5-20251001'],
+  },
+  openai: {
+    label: 'OpenAI',
+    models: ['gpt-4o', 'gpt-4o-mini'],
+  },
 }
 
 export type CVSlot = 'slot_1' | 'slot_2' | 'slot_3'

@@ -16,6 +16,7 @@ class Profile(Base):
     avatar: Mapped[str] = mapped_column(String(8), nullable=False, default="")
     llm_api_key_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     llm_provider: Mapped[str] = mapped_column(String(20), nullable=False, default="anthropic")
+    llm_model: Mapped[str] = mapped_column(String(100), nullable=False, default="claude-opus-4-7")
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(

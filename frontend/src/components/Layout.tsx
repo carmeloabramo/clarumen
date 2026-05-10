@@ -15,6 +15,7 @@ export default function Layout() {
           <NavTab to="/board">Board</NavTab>
           <NavTab to="/strategy">Strategy</NavTab>
           <NavTab to="/coach">Career Coach</NavTab>
+          <NavTab to="/settings">Settings</NavTab>
         </nav>
         <button
           onClick={logout}

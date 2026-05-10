@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.deps import current_profile_id
 from app.db import get_db
 from app.models.profile import Profile
 from app.models.strategy import AchievementDoc, MasterCV, PositioningDoc, PromptTemplate
@@ -27,10 +28,27 @@ class ProfileOut(BaseModel):
     name: str
     avatar: str
     has_api_key: bool
+    llm_provider: str
+    llm_model: str
 
     @classmethod
     def from_model(cls, p: Profile) -> "ProfileOut":
-        return cls(id=p.id, name=p.name, avatar=p.avatar, has_api_key=bool(p.llm_api_key_encrypted))
+        return cls(
+            id=p.id,
+            name=p.name,
+            avatar=p.avatar,
+            has_api_key=bool(p.llm_api_key_encrypted),
+            llm_provider=p.llm_provider or "anthropic",
+            llm_model=p.llm_model or "claude-opus-4-7",
+        )
+
+
+class ProfileUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    avatar: str | None = Field(default=None, max_length=8)
+    api_key: str | None = Field(default=None, max_length=300)
+    llm_provider: str | None = Field(default=None, max_length=20)
+    llm_model: str | None = Field(default=None, max_length=100)
 
 
 class ProfileCreate(BaseModel):
@@ -41,6 +59,43 @@ class ProfileCreate(BaseModel):
 
 class SelectProfileBody(BaseModel):
     profile_id: UUID
+
+
+@router.get("/me", response_model=ProfileOut)
+def get_current_profile(
+    pid: UUID = Depends(current_profile_id), db: Session = Depends(get_db)
+) -> ProfileOut:
+    p = db.get(Profile, pid)
+    if not p:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    return ProfileOut.from_model(p)
+
+
+@router.patch("/{profile_id}", response_model=ProfileOut)
+def update_profile(
+    profile_id: UUID, body: ProfileUpdate, db: Session = Depends(get_db)
+) -> ProfileOut:
+    p = db.get(Profile, profile_id)
+    if not p:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    if body.name is not None:
+        conflict = db.execute(
+            select(Profile).where(Profile.name == body.name, Profile.id != profile_id)
+        ).scalar_one_or_none()
+        if conflict:
+            raise HTTPException(status_code=409, detail="Profile name already exists")
+        p.name = body.name
+    if body.avatar is not None:
+        p.avatar = body.avatar
+    if body.api_key is not None:
+        p.llm_api_key_encrypted = encrypt(body.api_key) if body.api_key else None
+    if body.llm_provider is not None:
+        p.llm_provider = body.llm_provider
+    if body.llm_model is not None:
+        p.llm_model = body.llm_model
+    db.commit()
+    db.refresh(p)
+    return ProfileOut.from_model(p)
 
 
 @router.get("", response_model=list[ProfileOut])
