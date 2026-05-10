@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.profile import Profile
-from app.models.strategy import AchievementDoc, LinkedInDoc, MasterCV, PersonalityResult, PositioningDoc, PromptTemplate
+from app.models.strategy import AchievementDoc, CareerBaseDoc, LinkedInDoc, MasterCV, PersonalityResult, PositioningDoc, PromptTemplate
 from app.services.crypto import decrypt
 
 log = logging.getLogger(__name__)
@@ -73,6 +73,9 @@ def _prompt(db: Session, profile_id: UUID, kind: str) -> str:
 
 def _strategy_context(db: Session, profile_id: UUID) -> str:
     """Concat all strategy assets into a single string used as cached system block."""
+    career_base = db.execute(
+        select(CareerBaseDoc).where(CareerBaseDoc.profile_id == profile_id)
+    ).scalar_one_or_none()
     cvs = (
         db.execute(select(MasterCV).where(MasterCV.profile_id == profile_id).order_by(MasterCV.variant))
         .scalars()
@@ -91,7 +94,11 @@ def _strategy_context(db: Session, profile_id: UUID) -> str:
     )
 
     parts: list[str] = ["# Candidate strategy library", ""]
-    parts.append("## Master CVs")
+
+    parts.append("## Career Base (full career history)")
+    parts.append((career_base.content_md if career_base else "").strip() or "(empty — candidate has not filled in their career history yet)")
+
+    parts.append("\n## Master CVs")
     for cv in cvs:
         parts.append(f"\n### Variant: {cv.variant} — {cv.title}\n{cv.content_md or '(empty)'}")
     parts.append("\n## Achievement library")
@@ -216,9 +223,51 @@ def _extract_json(text: str) -> dict:
         raise LLMError(f"Invalid JSON: {e}") from e
 
 
+CAREER_BASE_CLEAN_SYSTEM = """You are restructuring a candidate's career history into a well-organised markdown document.
+
+Rules — CRITICAL:
+- Restructure, reformat, and reword for clarity ONLY
+- NEVER add facts, metrics, responsibilities, or achievements not present in the source text
+- NEVER embellish or inflate any descriptions
+- If something is vague or unclear, preserve the vagueness and mark it with [?] so the user can fill it in later
+- Do not add a summary, objective, or profile section unless one already exists in the source
+- Output format:
+  - One ## section per employer (most recent first)
+  - ### for role title if multiple roles at the same employer
+  - Each role: job title, dates (if available), then bullet points for responsibilities and achievements
+- Return ONLY the markdown, no explanations, no code fences"""
+
+ENRICH_SYSTEM = """You are a career historian helping a professional articulate their work experience in rich detail.
+
+You have the candidate's Career Base document in your context. Your job is to identify areas lacking specificity and ask targeted questions one at a time to extract richer, more concrete content. You are NOT providing career advice — you are extracting facts.
+
+Focus on:
+- Specific numbers and metrics (team size, budget, revenue impact, system scale, user numbers)
+- Business context (why did this project exist? what problem did it solve for the company?)
+- Personal vs team contribution (what specifically did YOU do, decide, or own?)
+- Before/after comparisons (what measurably changed because of your work?)
+- Technical depth (what tools, methods, or approaches did you use and why?)
+- Scope and timeline
+
+Rules:
+- Ask ONE question at a time
+- Reference specific roles, projects, or companies from their Career Base by name
+- If they give a vague answer, probe gently for one more specific detail
+- After 8-12 substantive exchanges, tell them you have enough and offer to apply the gathered information to their Career Base
+- Tone: warm, curious, conversational — like a colleague helping you prep for an interview"""
+
+ENRICH_APPLY_PROMPT = """Based on the enrichment interview above, produce an updated version of the Career Base document.
+
+Rules — CRITICAL:
+- Only incorporate facts explicitly stated in the interview conversation
+- NEVER invent, embellish, or assume anything not directly said
+- Preserve the existing structure exactly — only enrich individual entries with the new detail
+- Add specific metrics, context, and detail where the conversation provided them
+- Return ONLY the updated Career Base markdown, no explanations or preamble, no code fences"""
+
 COACH_SYSTEM = """You are a senior career mentor — thoughtful, direct, and genuinely curious about the person in front of you.
 
-Your job is to help the candidate understand what they actually want from their career and where they can credibly aim — not just to reflect their CV back at them.
+You have the candidate's full career history and strategy library in your context. Your job is to help them understand what they actually want from their career and where they can credibly aim — not just to reflect their history back at them.
 
 Rules:
 - Ask ONE question at a time. Never list multiple questions in a single message.
@@ -251,14 +300,15 @@ Return ONLY a JSON object with this exact shape — no prose, no code fences:
 Produce 2 or 3 directions using slot_1 through slot_3. Stay truthful — re-emphasise, never invent."""
 
 
-def coach_turn(ctx: LLMContext, cv_text: str, messages: list[dict[str, str]]) -> str:
+def coach_turn(ctx: LLMContext, db: Session, profile_id: UUID, messages: list[dict[str, str]]) -> str:
+    strategy = _strategy_context(db, profile_id)
     if ctx.provider == "openai":
         try:
             from openai import OpenAI
         except ImportError as e:
             raise LLMError("openai package not installed") from e
         client = OpenAI(api_key=ctx.api_key)
-        system_text = f"{COACH_SYSTEM}\n\n# Candidate CV\n\n{cv_text}"
+        system_text = f"{COACH_SYSTEM}\n\n{strategy}"
         resp = client.chat.completions.create(
             model=ctx.model,
             max_tokens=1000,
@@ -272,7 +322,7 @@ def coach_turn(ctx: LLMContext, cv_text: str, messages: list[dict[str, str]]) ->
     client = Anthropic(api_key=ctx.api_key)
     system = [
         {"type": "text", "text": COACH_SYSTEM},
-        {"type": "text", "text": f"# Candidate CV\n\n{cv_text}", "cache_control": {"type": "ephemeral"}},
+        {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
     msg = client.messages.create(
         model=ctx.model,
@@ -286,7 +336,8 @@ def coach_turn(ctx: LLMContext, cv_text: str, messages: list[dict[str, str]]) ->
     return "".join(parts)
 
 
-def coach_synthesize(ctx: LLMContext, cv_text: str, messages: list[dict[str, str]]) -> dict:
+def coach_synthesize(ctx: LLMContext, db: Session, profile_id: UUID, messages: list[dict[str, str]]) -> dict:
+    strategy = _strategy_context(db, profile_id)
     synthesis_messages = messages + [{"role": "user", "content": COACH_SYNTHESIS_PROMPT}]
 
     if ctx.provider == "openai":
@@ -295,7 +346,7 @@ def coach_synthesize(ctx: LLMContext, cv_text: str, messages: list[dict[str, str
         except ImportError as e:
             raise LLMError("openai package not installed") from e
         client = OpenAI(api_key=ctx.api_key)
-        system_text = f"{COACH_SYSTEM}\n\n# Candidate CV\n\n{cv_text}"
+        system_text = f"{COACH_SYSTEM}\n\n{strategy}"
         resp = client.chat.completions.create(
             model=ctx.model,
             max_tokens=12000,
@@ -309,7 +360,7 @@ def coach_synthesize(ctx: LLMContext, cv_text: str, messages: list[dict[str, str
     client = Anthropic(api_key=ctx.api_key)
     system = [
         {"type": "text", "text": COACH_SYSTEM},
-        {"type": "text", "text": f"# Candidate CV\n\n{cv_text}", "cache_control": {"type": "ephemeral"}},
+        {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
     msg = client.messages.create(
         model=ctx.model,
@@ -436,6 +487,83 @@ def generate_linkedin(db: Session, profile_id: UUID) -> str:
         lines += [f"- {s}" for s in skills]
 
     return "\n".join(lines)
+
+
+def clean_career_base(ctx: LLMContext, raw_text: str) -> str:
+    system = [{"type": "text", "text": CAREER_BASE_CLEAN_SYSTEM}]
+    return _call(ctx, system_blocks=system, user_text=raw_text, max_tokens=6000)
+
+
+def enrich_turn(ctx: LLMContext, career_base_md: str, messages: list[dict[str, str]]) -> str:
+    if ctx.provider == "openai":
+        try:
+            from openai import OpenAI
+        except ImportError as e:
+            raise LLMError("openai package not installed") from e
+        client = OpenAI(api_key=ctx.api_key)
+        system_text = f"{ENRICH_SYSTEM}\n\n# Career Base\n\n{career_base_md}"
+        resp = client.chat.completions.create(
+            model=ctx.model,
+            max_tokens=800,
+            messages=[{"role": "system", "content": system_text}] + messages,  # type: ignore[arg-type]
+        )
+        content = resp.choices[0].message.content
+        if not content:
+            raise LLMError("Empty enrich response")
+        return content
+
+    client = Anthropic(api_key=ctx.api_key)
+    system = [
+        {"type": "text", "text": ENRICH_SYSTEM},
+        {"type": "text", "text": f"# Career Base\n\n{career_base_md}", "cache_control": {"type": "ephemeral"}},
+    ]
+    msg = client.messages.create(
+        model=ctx.model,
+        max_tokens=800,
+        system=system,
+        messages=messages,
+    )
+    parts = [b.text for b in msg.content if getattr(b, "type", None) == "text"]
+    if not parts:
+        raise LLMError("Empty enrich response")
+    return "".join(parts)
+
+
+def enrich_apply(ctx: LLMContext, career_base_md: str, messages: list[dict[str, str]]) -> str:
+    apply_messages = messages + [{"role": "user", "content": ENRICH_APPLY_PROMPT}]
+    if ctx.provider == "openai":
+        try:
+            from openai import OpenAI
+        except ImportError as e:
+            raise LLMError("openai package not installed") from e
+        client = OpenAI(api_key=ctx.api_key)
+        system_text = f"{ENRICH_SYSTEM}\n\n# Career Base\n\n{career_base_md}"
+        resp = client.chat.completions.create(
+            model=ctx.model,
+            max_tokens=6000,
+            messages=[{"role": "system", "content": system_text}] + apply_messages,  # type: ignore[arg-type]
+        )
+        content = resp.choices[0].message.content
+        if not content:
+            raise LLMError("Empty enrich apply response")
+        return content
+
+    client = Anthropic(api_key=ctx.api_key)
+    system = [
+        {"type": "text", "text": ENRICH_SYSTEM},
+        {"type": "text", "text": f"# Career Base\n\n{career_base_md}", "cache_control": {"type": "ephemeral"}},
+    ]
+    msg = client.messages.create(
+        model=ctx.model,
+        max_tokens=6000,
+        system=system,
+        messages=apply_messages,
+        thinking={"type": "enabled", "budget_tokens": 4000},
+    )
+    parts = [b.text for b in msg.content if getattr(b, "type", None) == "text"]
+    if not parts:
+        raise LLMError("Empty enrich apply response")
+    return "".join(parts)
 
 
 def split_cv_into_variants(db: Session, profile_id: UUID, raw_cv_text: str) -> list[dict[str, str]]:

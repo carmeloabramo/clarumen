@@ -13,6 +13,7 @@ export default function Layout() {
         <Link to="/board" className="font-semibold text-lg">Job Applier</Link>
         <nav className="flex gap-4 text-sm">
           <NavTab to="/board">Board</NavTab>
+          <NavTab to="/career-base">Career Base</NavTab>
           <NavTab to="/strategy">Strategy</NavTab>
           <NavTab to="/coach">Career Coach</NavTab>
           <NavTab to="/personality">Personality</NavTab>

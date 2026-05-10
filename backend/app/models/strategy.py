@@ -73,6 +73,22 @@ class LinkedInDoc(Base):
     )
 
 
+class CareerBaseDoc(Base):
+    __tablename__ = "career_base_docs"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    profile_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+    )
+    content_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    updated_at: Mapped[datetime] = mapped_column(
+        server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
 class PersonalityResult(Base):
     __tablename__ = "personality_results"
     __table_args__ = (UniqueConstraint("profile_id", "test_kind", name="uq_personality_result"),)

@@ -29,6 +29,8 @@ export type MasterCV = {
   content_md: string
 }
 
+export type CareerBase = { content_md: string }
+
 export type Achievements = { content_md: string }
 
 export type Positioning = { content_md: string }

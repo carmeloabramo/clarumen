@@ -18,7 +18,6 @@ class MessageIn(BaseModel):
 
 
 class CoachRequest(BaseModel):
-    cv_text: str
     messages: list[MessageIn]
     synthesize: bool = False
 
@@ -39,9 +38,9 @@ def coach_message(
     messages = [m.model_dump() for m in body.messages]
     try:
         if body.synthesize:
-            result = llm.coach_synthesize(ctx, body.cv_text, messages)
+            result = llm.coach_synthesize(ctx, db, pid, messages)
             return CoachResponse(is_synthesis=True, synthesis=result)
-        reply = llm.coach_turn(ctx, body.cv_text, messages)
+        reply = llm.coach_turn(ctx, db, pid, messages)
         return CoachResponse(content=reply)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import MarkdownField from '../components/MarkdownField'
+import type { CareerBase } from '../types'
 
-type Phase = 'input' | 'chat' | 'synthesis'
+type Phase = 'ready' | 'chat' | 'synthesis'
 
 type Message = { role: 'user' | 'assistant'; content: string }
 
@@ -29,8 +30,8 @@ type CoachResponse = {
 type Drafts = Record<string, string>
 
 export default function CareerCoach() {
-  const [phase, setPhase] = useState<Phase>('input')
-  const [cvText, setCvText] = useState('')
+  const [phase, setPhase] = useState<Phase>('ready')
+  const [careerBase, setCareerBase] = useState<CareerBase | null>(null)
   const [notes, setNotes] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
@@ -44,6 +45,10 @@ export default function CareerCoach() {
   const navigate = useNavigate()
 
   useEffect(() => {
+    api.get<CareerBase>('/career-base').then(setCareerBase)
+  }, [])
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading])
 
@@ -55,7 +60,6 @@ export default function CareerCoach() {
     setLoading(true)
     try {
       const res = await api.post<CoachResponse>('/coach/message', {
-        cv_text: cvText,
         messages: next,
         synthesize,
       })
@@ -81,10 +85,9 @@ export default function CareerCoach() {
   }
 
   const startSession = () => {
-    if (!cvText.trim()) return
     const opening = notes.trim()
-      ? `Here is my CV:\n\n${cvText}\n\nAdditional context: ${notes}`
-      : `Here is my CV:\n\n${cvText}`
+      ? `I'd like to work on my career strategy. Additional context: ${notes}`
+      : `I'd like to work on my career strategy.`
     setPhase('chat')
     send(opening)
   }
@@ -112,30 +115,29 @@ export default function CareerCoach() {
     }
   }
 
-  if (phase === 'input') {
+  const careerBaseEmpty = !careerBase?.content_md?.trim()
+
+  if (phase === 'ready') {
     return (
       <div className="p-6 max-w-3xl mx-auto">
         <h1 className="text-2xl font-semibold mb-1">Career Coach</h1>
         <p className="text-sm text-neutral-500 mb-6">
-          Paste your CV to start a guided coaching session. The coach will ask questions
-          one at a time to understand what you actually want, then build your strategy library.
+          A guided coaching session to understand what you want from your career and build your strategy library.
+          The coach reads your Career Base automatically.
         </p>
+
+        {careerBaseEmpty && (
+          <div className="mb-5 rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            Your Career Base is empty — the coach will have limited context.{' '}
+            <Link to="/career-base" className="underline font-medium">Add your career history first</Link>{' '}
+            for a much better session.
+          </div>
+        )}
+
         <div className="space-y-4">
           <div>
             <label className="block text-xs uppercase tracking-wide text-neutral-500 mb-1">
-              Your CV (markdown or plain text)
-            </label>
-            <textarea
-              value={cvText}
-              onChange={(e) => setCvText(e.target.value)}
-              rows={16}
-              placeholder="Paste your CV here…"
-              className="w-full border border-neutral-300 rounded px-3 py-2 text-sm font-mono resize-y"
-            />
-          </div>
-          <div>
-            <label className="block text-xs uppercase tracking-wide text-neutral-500 mb-1">
-              Anything else you want the coach to know? (optional)
+              Anything specific you want to focus on? (optional)
             </label>
             <textarea
               value={notes}
@@ -147,8 +149,7 @@ export default function CareerCoach() {
           </div>
           <button
             onClick={startSession}
-            disabled={!cvText.trim()}
-            className="bg-neutral-900 text-white rounded px-4 py-2 text-sm disabled:opacity-40"
+            className="bg-neutral-900 text-white rounded px-4 py-2 text-sm hover:bg-neutral-700"
           >
             Start coaching session
           </button>
