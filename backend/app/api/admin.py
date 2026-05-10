@@ -4,13 +4,22 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
 from app.db import get_db
+from app.models.job import Job
 from app.models.profile import Profile
-from app.models.strategy import PromptTemplate
+from app.models.strategy import (
+    AchievementDoc,
+    CareerBaseDoc,
+    LinkedInDoc,
+    MasterCV,
+    PersonalityResult,
+    PositioningDoc,
+    PromptTemplate,
+)
 from app.models.usage import LLMUsage
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -67,6 +76,10 @@ class AdminProfileOut(BaseModel):
     is_admin: bool
     subscription_status: str
     created_at: datetime
+    llm_calls_30d: int = 0
+    llm_cost_cents_30d: int = 0
+    jobs_total: int = 0
+    last_active_at: datetime | None = None
 
 
 class AdminProfileUpdate(BaseModel):
@@ -78,14 +91,42 @@ class AdminProfileUpdate(BaseModel):
 def list_profiles(
     _: UUID = Depends(require_admin), db: Session = Depends(get_db)
 ) -> list[AdminProfileOut]:
-    rows = db.execute(select(Profile).order_by(Profile.created_at)).scalars().all()
+    profiles = db.execute(select(Profile).order_by(Profile.created_at)).scalars().all()
+
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+    usage_30d: dict[UUID, tuple[int, int]] = {
+        pid: (calls, cost)
+        for pid, calls, cost in db.execute(
+            select(
+                LLMUsage.profile_id,
+                func.count().label("calls"),
+                func.coalesce(func.sum(LLMUsage.cost_cents), 0).label("cost"),
+            )
+            .where(LLMUsage.created_at >= since)
+            .group_by(LLMUsage.profile_id)
+        ).all()
+    }
+    jobs_totals: dict[UUID, int] = dict(
+        db.execute(select(Job.profile_id, func.count()).group_by(Job.profile_id)).all()
+    )
+    last_active: dict[UUID, datetime] = dict(
+        db.execute(
+            select(LLMUsage.profile_id, func.max(LLMUsage.created_at))
+            .group_by(LLMUsage.profile_id)
+        ).all()
+    )
+
     return [
         AdminProfileOut(
             id=p.id, name=p.name, avatar=p.avatar,
             is_admin=p.is_admin, subscription_status=p.subscription_status,
             created_at=p.created_at,
+            llm_calls_30d=usage_30d.get(p.id, (0, 0))[0],
+            llm_cost_cents_30d=usage_30d.get(p.id, (0, 0))[1],
+            jobs_total=jobs_totals.get(p.id, 0),
+            last_active_at=last_active.get(p.id),
         )
-        for p in rows
+        for p in profiles
     ]
 
 
@@ -191,6 +232,109 @@ def list_usage(
         )
         for r in rows
     ]
+
+
+# ── Profile metrics ───────────────────────────────────────────────────────────
+
+
+@router.get("/profiles/{profile_id}/metrics")
+def profile_metrics(
+    profile_id: UUID,
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict:
+    p = db.get(Profile, profile_id)
+    if not p:
+        raise HTTPException(status_code=404, detail="Profile not found")
+
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+
+    # LLM all-time
+    usage_rows = db.execute(
+        select(LLMUsage).where(LLMUsage.profile_id == profile_id)
+    ).scalars().all()
+    total_calls = len(usage_rows)
+    total_input = sum(r.input_tokens for r in usage_rows)
+    total_output = sum(r.output_tokens for r in usage_rows)
+    total_cost = sum(r.cost_cents for r in usage_rows)
+    ok_count = sum(1 for r in usage_rows if r.ok)
+    success_rate = round(ok_count / total_calls, 3) if total_calls else 0.0
+    last_call_at = max((r.created_at for r in usage_rows), default=None)
+
+    # LLM 30d
+    usage_30d = [r for r in usage_rows if r.created_at >= since]
+    calls_30d = len(usage_30d)
+    cost_30d = sum(r.cost_cents for r in usage_30d)
+
+    # By-agent
+    agent_map: dict[str, dict] = {}
+    for r in usage_rows:
+        if r.agent not in agent_map:
+            agent_map[r.agent] = {"agent": r.agent, "calls": 0, "cost_cents": 0}
+        agent_map[r.agent]["calls"] += 1
+        agent_map[r.agent]["cost_cents"] += r.cost_cents
+    by_agent = sorted(agent_map.values(), key=lambda x: x["calls"], reverse=True)
+
+    # Jobs funnel
+    job_rows = db.execute(
+        select(Job).where(Job.profile_id == profile_id)
+    ).scalars().all()
+    jobs_applied = sum(1 for j in job_rows if j.applied_at is not None)
+    jobs_rejected = sum(1 for j in job_rows if j.rejected_at is not None)
+    last_job_at = max((j.updated_at for j in job_rows), default=None)
+
+    # Documents
+    def _updated(model: type, unique: bool = True) -> datetime | None:
+        row = db.execute(
+            select(model).where(model.profile_id == profile_id)  # type: ignore[attr-defined]
+        ).scalars().first()
+        return row.updated_at if row else None
+
+    cv_rows = db.execute(
+        select(MasterCV).where(MasterCV.profile_id == profile_id)
+    ).scalars().all()
+
+    # Personality
+    personality_rows = db.execute(
+        select(PersonalityResult).where(PersonalityResult.profile_id == profile_id)
+    ).scalars().all()
+
+    def _iso(dt: datetime | None) -> str | None:
+        return dt.isoformat() if dt else None
+
+    cv_last = max((r.updated_at for r in cv_rows), default=None)
+
+    return {
+        "llm": {
+            "total_calls": total_calls,
+            "total_input_tokens": total_input,
+            "total_output_tokens": total_output,
+            "total_cost_cents": total_cost,
+            "success_rate": success_rate,
+            "calls_30d": calls_30d,
+            "cost_cents_30d": cost_30d,
+            "by_agent": by_agent,
+            "last_call_at": _iso(last_call_at),
+        },
+        "jobs": {
+            "total": len(job_rows),
+            "applied": jobs_applied,
+            "rejected": jobs_rejected,
+            "last_event_at": _iso(last_job_at),
+        },
+        "documents": {
+            "career_base_updated_at": _iso(_updated(CareerBaseDoc)),
+            "achievements_updated_at": _iso(_updated(AchievementDoc)),
+            "positioning_updated_at": _iso(_updated(PositioningDoc)),
+            "linkedin_updated_at": _iso(_updated(LinkedInDoc)),
+            "master_cv_count": len(cv_rows),
+            "master_cv_last_updated_at": _iso(cv_last),
+        },
+        "personality": [
+            {"kind": r.test_kind, "taken_at": _iso(r.taken_at)}
+            for r in personality_rows
+        ],
+    }
 
 
 # ── Health ────────────────────────────────────────────────────────────────────
