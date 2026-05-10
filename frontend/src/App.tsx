@@ -5,6 +5,7 @@ import StrategyLibrary from './pages/StrategyLibrary'
 import KanbanBoard from './pages/KanbanBoard'
 import JobDetail from './pages/JobDetail'
 import CareerCoach from './pages/CareerCoach'
+import PersonalityTests from './pages/PersonalityTests'
 import Settings from './pages/Settings'
 import Layout from './components/Layout'
 
@@ -19,6 +20,7 @@ export default function App() {
           <Route path="/jobs/:id" element={<JobDetail />} />
           <Route path="/strategy" element={<StrategyLibrary />} />
           <Route path="/coach" element={<CareerCoach />} />
+          <Route path="/personality" element={<PersonalityTests />} />
           <Route path="/settings" element={<Settings />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
