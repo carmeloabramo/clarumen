@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Achievements, CV_SLOTS, CVSlot, MasterCV, Positioning, Prompt } from '../types'
+import { Achievements, CV_SLOTS, CVSlot, LinkedIn, MasterCV, Positioning, Prompt } from '../types'
 import MarkdownField from '../components/MarkdownField'
 
-type Tab = 'cvs' | 'achievements' | 'positioning' | 'prompts'
+type Tab = 'cvs' | 'achievements' | 'positioning' | 'linkedin' | 'prompts'
 
 export default function StrategyLibrary() {
   const [tab, setTab] = useState<Tab>('cvs')
@@ -16,6 +16,7 @@ export default function StrategyLibrary() {
           ['cvs', 'Master CVs'],
           ['achievements', 'Achievements'],
           ['positioning', 'Positioning'],
+          ['linkedin', 'LinkedIn'],
           ['prompts', 'Prompts'],
         ] as [Tab, string][]).map(([k, label]) => (
           <button
@@ -33,6 +34,7 @@ export default function StrategyLibrary() {
       {tab === 'cvs' && <MasterCVs />}
       {tab === 'achievements' && <AchievementsTab />}
       {tab === 'positioning' && <PositioningTab />}
+      {tab === 'linkedin' && <LinkedInTab />}
       {tab === 'prompts' && <Prompts />}
     </div>
   )
@@ -129,6 +131,54 @@ function PositioningTab() {
   }
   if (!doc) return <div className="text-neutral-500 text-sm">Loading…</div>
   return <MarkdownField value={doc.content_md} onSave={save} height={400} />
+}
+
+function LinkedInTab() {
+  const [doc, setDoc] = useState<LinkedIn | null>(null)
+  const [generating, setGenerating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => { api.get<LinkedIn>('/strategy/linkedin').then(setDoc) }, [])
+
+  const save = async (md: string) => {
+    const next = await api.put<LinkedIn>('/strategy/linkedin', { content_md: md })
+    setDoc(next)
+  }
+
+  const generate = async () => {
+    setGenerating(true)
+    setError(null)
+    try {
+      const next = await api.post<LinkedIn>('/strategy/linkedin/generate')
+      setDoc(next)
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Generation failed')
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  if (!doc) return <div className="text-neutral-500 text-sm">Loading…</div>
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-4">
+        <p className="text-sm text-neutral-500">
+          Generates headline, about, experience blurbs, and skills from your strategy library.
+          Edit freely after generation.
+        </p>
+        <button
+          onClick={generate}
+          disabled={generating}
+          className="ml-4 shrink-0 bg-neutral-900 text-white rounded px-3 py-1.5 text-sm hover:bg-neutral-700 disabled:opacity-50"
+        >
+          {generating ? 'Generating…' : doc.content_md ? 'Regenerate' : 'Generate'}
+        </button>
+      </div>
+      {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
+      <MarkdownField value={doc.content_md} onSave={save} height={600} />
+    </div>
+  )
 }
 
 function Prompts() {

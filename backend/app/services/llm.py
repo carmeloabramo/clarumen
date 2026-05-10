@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.profile import Profile
-from app.models.strategy import AchievementDoc, MasterCV, PositioningDoc, PromptTemplate
+from app.models.strategy import AchievementDoc, LinkedInDoc, MasterCV, PositioningDoc, PromptTemplate
 from app.services.crypto import decrypt
 
 log = logging.getLogger(__name__)
@@ -358,6 +358,60 @@ def interview_prep(db: Session, profile_id: UUID, job_text: str, assessment_md: 
     ]
     user = f"# Job ad\n\n{job_text}\n\n# Assessment\n\n{assessment_md}"
     return _call(ctx, system_blocks=system, user_text=user, max_tokens=4000, thinking_budget=EFFORT["interview_prep"])
+
+
+LINKEDIN_SYSTEM = """You are writing LinkedIn profile content for a candidate based on their strategy library.
+
+Generate content for four sections. Return ONLY a JSON object with this exact shape — no prose, no code fences:
+
+{
+  "headline": "string — max 220 chars, punchy positioning statement",
+  "about": "string — max 2600 chars, first-person narrative bio. Hook in first line. Cover expertise, track record, what drives them, what they are looking for.",
+  "experience": [
+    {
+      "company": "string",
+      "title": "string",
+      "blurb": "string — 2-4 sentences, narrative style, written for LinkedIn readers not ATS. Focus on scope, impact, and what made this role distinctive."
+    }
+  ],
+  "skills": ["string", ...]
+}
+
+Rules:
+- Stay truthful — re-emphasise, never invent.
+- First-person for About. Third-person-optional for experience blurbs.
+- Skills: 10-15 items, ranked by relevance to positioning. Mix hard and soft.
+- Headline: lead with value, not job title."""
+
+
+def generate_linkedin(db: Session, profile_id: UUID) -> str:
+    ctx = _context(db, profile_id)
+    strategy = _strategy_context(db, profile_id)
+    system = [
+        {"type": "text", "text": LINKEDIN_SYSTEM},
+        {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
+    ]
+    out = _call(ctx, system_blocks=system, user_text="Generate LinkedIn profile content based on the strategy library above.", max_tokens=4000)
+    data = _extract_json(out)
+
+    lines: list[str] = ["# LinkedIn Profile", ""]
+
+    headline = data.get("headline", "")
+    lines += ["## Headline", "", headline, ""]
+
+    about = data.get("about", "")
+    lines += ["## About", "", about, ""]
+
+    lines.append("## Experience")
+    for exp in data.get("experience", []):
+        lines += ["", f"### {exp.get('title', '')} at {exp.get('company', '')}", "", exp.get("blurb", "")]
+
+    skills = data.get("skills", [])
+    if skills:
+        lines += ["", "## Skills", ""]
+        lines += [f"- {s}" for s in skills]
+
+    return "\n".join(lines)
 
 
 def split_cv_into_variants(db: Session, profile_id: UUID, raw_cv_text: str) -> list[dict[str, str]]:

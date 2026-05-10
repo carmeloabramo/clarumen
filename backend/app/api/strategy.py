@@ -7,7 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import current_profile_id
 from app.db import get_db
-from app.models.strategy import AchievementDoc, MasterCV, PositioningDoc, PromptTemplate
+from app.models.strategy import AchievementDoc, LinkedInDoc, MasterCV, PositioningDoc, PromptTemplate
+from app.services import llm, rate_limit
+from app.services.llm import LLMError
 from app.services.seed import CV_SLOTS
 
 router = APIRouter(prefix="/strategy", tags=["strategy"])
@@ -38,12 +40,59 @@ class PromptOut(BaseModel):
     content: str
 
 
+class LinkedInOut(BaseModel):
+    content_md: str
+
+
 class TextUpdate(BaseModel):
     content_md: str
 
 
 class PromptUpdate(BaseModel):
     content: str
+
+
+@router.get("/linkedin", response_model=LinkedInOut)
+def get_linkedin(
+    pid: UUID = Depends(current_profile_id), db: Session = Depends(get_db)
+) -> LinkedInOut:
+    row = db.execute(select(LinkedInDoc).where(LinkedInDoc.profile_id == pid)).scalar_one_or_none()
+    return LinkedInOut(content_md=row.content_md if row else "")
+
+
+@router.put("/linkedin", response_model=LinkedInOut)
+def update_linkedin(
+    body: TextUpdate,
+    pid: UUID = Depends(current_profile_id),
+    db: Session = Depends(get_db),
+) -> LinkedInOut:
+    row = db.execute(select(LinkedInDoc).where(LinkedInDoc.profile_id == pid)).scalar_one_or_none()
+    if not row:
+        row = LinkedInDoc(profile_id=pid, content_md=body.content_md)
+        db.add(row)
+    else:
+        row.content_md = body.content_md
+    db.commit()
+    return LinkedInOut(content_md=row.content_md)
+
+
+@router.post("/linkedin/generate", response_model=LinkedInOut)
+def generate_linkedin(
+    pid: UUID = Depends(current_profile_id), db: Session = Depends(get_db)
+) -> LinkedInOut:
+    rate_limit.check(pid)
+    try:
+        content_md = llm.generate_linkedin(db, pid)
+    except LLMError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    row = db.execute(select(LinkedInDoc).where(LinkedInDoc.profile_id == pid)).scalar_one_or_none()
+    if not row:
+        row = LinkedInDoc(profile_id=pid, content_md=content_md)
+        db.add(row)
+    else:
+        row.content_md = content_md
+    db.commit()
+    return LinkedInOut(content_md=row.content_md)
 
 
 @router.get("/master-cvs", response_model=list[MasterCVOut])

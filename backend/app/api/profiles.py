@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import current_profile_id
 from app.db import get_db
 from app.models.profile import Profile
-from app.models.strategy import AchievementDoc, MasterCV, PositioningDoc, PromptTemplate
+from app.models.strategy import AchievementDoc, LinkedInDoc, MasterCV, PositioningDoc, PromptTemplate
 from app.services import llm, rate_limit
 from app.services.crypto import encrypt
 from app.services.seed import (
@@ -121,6 +121,7 @@ def create_profile(body: ProfileCreate, db: Session = Depends(get_db)) -> Profil
         db.add(MasterCV(profile_id=p.id, variant=slot, title=DEFAULT_CV_TITLES[slot], content_md=""))
     db.add(AchievementDoc(profile_id=p.id, content_md=DEFAULT_ACHIEVEMENTS))
     db.add(PositioningDoc(profile_id=p.id, content_md=DEFAULT_POSITIONING))
+    db.add(LinkedInDoc(profile_id=p.id, content_md=""))
     for kind, content in DEFAULT_PROMPTS.items():
         db.add(PromptTemplate(profile_id=p.id, kind=kind, content=content))
 

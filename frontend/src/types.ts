@@ -33,6 +33,8 @@ export type Achievements = { content_md: string }
 
 export type Positioning = { content_md: string }
 
+export type LinkedIn = { content_md: string }
+
 export type Prompt = {
   kind: 'normalize_ad' | 'assessment' | 'tailoring' | 'interview_prep'
   content: string
