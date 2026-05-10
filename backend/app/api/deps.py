@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from fastapi import Cookie, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, status
 
 from app.services.session import COOKIE_NAME, decode
 
@@ -19,3 +19,12 @@ def current_profile_id(session: str | None = Cookie(default=None, alias=COOKIE_N
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid profile id"
         ) from e
+
+
+def require_self(
+    profile_id: UUID,
+    current: UUID = Depends(current_profile_id),
+) -> UUID:
+    if profile_id != current:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+    return profile_id
