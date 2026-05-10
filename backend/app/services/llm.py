@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.profile import Profile
-from app.models.strategy import AchievementDoc, LinkedInDoc, MasterCV, PositioningDoc, PromptTemplate
+from app.models.strategy import AchievementDoc, LinkedInDoc, MasterCV, PersonalityResult, PositioningDoc, PromptTemplate
 from app.services.crypto import decrypt
 
 log = logging.getLogger(__name__)
@@ -84,6 +84,11 @@ def _strategy_context(db: Session, profile_id: UUID) -> str:
     positioning = db.execute(
         select(PositioningDoc).where(PositioningDoc.profile_id == profile_id)
     ).scalar_one_or_none()
+    personality = (
+        db.execute(select(PersonalityResult).where(PersonalityResult.profile_id == profile_id))
+        .scalars()
+        .all()
+    )
 
     parts: list[str] = ["# Candidate strategy library", ""]
     parts.append("## Master CVs")
@@ -93,6 +98,25 @@ def _strategy_context(db: Session, profile_id: UUID) -> str:
     parts.append((achievements.content_md if achievements else "").strip() or "(empty)")
     parts.append("\n## Positioning")
     parts.append(positioning.content_md if positioning else "(empty)")
+
+    if personality:
+        parts.append("\n## Personality profile")
+        for r in personality:
+            s = r.scores
+            if r.test_kind == "big5":
+                parts.append(
+                    f"Big Five (OCEAN): Openness {s.get('O', 0):.0f}%, "
+                    f"Conscientiousness {s.get('C', 0):.0f}%, "
+                    f"Extraversion {s.get('E', 0):.0f}%, "
+                    f"Agreeableness {s.get('A', 0):.0f}%, "
+                    f"Neuroticism {s.get('N', 0):.0f}%"
+                )
+            elif r.test_kind == "riasec":
+                top3 = sorted(s.items(), key=lambda x: x[1], reverse=True)[:3]
+                code = "".join(k for k, _ in top3)
+                detail = ", ".join(f"{k}: {v:.0f}%" for k, v in top3)
+                parts.append(f"Career interests (RIASEC): {code} — {detail}")
+
     return "\n".join(parts)
 
 

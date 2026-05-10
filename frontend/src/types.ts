@@ -35,6 +35,14 @@ export type Positioning = { content_md: string }
 
 export type LinkedIn = { content_md: string }
 
+export type TestKind = 'big5' | 'riasec'
+
+export type PersonalityResult = {
+  test_kind: TestKind
+  scores: Record<string, number>
+  taken_at: string
+}
+
 export type Prompt = {
   kind: 'normalize_ad' | 'assessment' | 'tailoring' | 'interview_prep'
   content: string
