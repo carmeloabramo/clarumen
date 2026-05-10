@@ -23,6 +23,7 @@ export default function AdminLayout() {
           ['/admin', 'Usage'],
           ['/admin/prompts', 'Prompts'],
           ['/admin/profiles', 'Profiles'],
+          ['/admin/settings', 'Settings'],
           ['/admin/health', 'Health'],
         ] as [string, string][]).map(([to, label]) => (
           <NavLink

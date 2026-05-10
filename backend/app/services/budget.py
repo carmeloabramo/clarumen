@@ -1,6 +1,7 @@
 """LLM spend circuit breaker — checked before every agent call."""
 import logging
 import os
+import time
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
@@ -9,14 +10,40 @@ from sqlalchemy.orm import Session
 
 log = logging.getLogger(__name__)
 
-# 0 = no limit. Set in docker-compose environment.
-_PROFILE_DAILY_CENTS = int(os.environ.get("LLM_PROFILE_DAILY_BUDGET_CENTS", "0"))
-_GLOBAL_DAILY_CENTS = int(os.environ.get("LLM_DAILY_BUDGET_CENTS", "0"))
+# Env-var fallbacks (used when DB row is 0 / table not yet seeded).
+_ENV_PROFILE_CENTS = int(os.environ.get("LLM_PROFILE_DAILY_BUDGET_CENTS", "0"))
+_ENV_GLOBAL_CENTS = int(os.environ.get("LLM_DAILY_BUDGET_CENTS", "0"))
+
+# Cache DB config for 60s so we don't hit the DB on every single LLM call.
+_cfg_cache: tuple[int, int, float] | None = None  # (global, profile, fetched_at)
+_CFG_TTL = 60.0
+
+
+def _load_config(db: Session) -> tuple[int, int]:
+    """Return (global_daily_cents, profile_daily_cents), preferring DB over env vars."""
+    global _cfg_cache
+    now = time.monotonic()
+    if _cfg_cache and now - _cfg_cache[2] < _CFG_TTL:
+        return _cfg_cache[0], _cfg_cache[1]
+
+    from app.models.platform import PlatformConfig
+    row = db.get(PlatformConfig, 1)
+    g = (row.global_daily_budget_cents if row else 0) or _ENV_GLOBAL_CENTS
+    p = (row.profile_daily_budget_cents if row else 0) or _ENV_PROFILE_CENTS
+    _cfg_cache = (g, p, now)
+    return g, p
+
+
+def bust_cache() -> None:
+    """Call after admin updates config so next call reloads immediately."""
+    global _cfg_cache
+    _cfg_cache = None
 
 
 def check(db: Session, profile_id: UUID) -> None:
     """Raise LLMError if the per-profile or global daily budget is exceeded."""
-    if _PROFILE_DAILY_CENTS <= 0 and _GLOBAL_DAILY_CENTS <= 0:
+    global_cents, profile_cents = _load_config(db)
+    if global_cents <= 0 and profile_cents <= 0:
         return
 
     from app.agents import LLMError
@@ -24,24 +51,24 @@ def check(db: Session, profile_id: UUID) -> None:
 
     since = datetime.now(timezone.utc) - timedelta(days=1)
 
-    if _PROFILE_DAILY_CENTS > 0:
+    if profile_cents > 0:
         spent: int = db.execute(
             select(func.coalesce(func.sum(LLMUsage.cost_cents), 0))
             .where(LLMUsage.profile_id == profile_id, LLMUsage.created_at >= since)
         ).scalar() or 0
-        if spent >= _PROFILE_DAILY_CENTS:
+        if spent >= profile_cents:
             raise LLMError(
                 f"Daily LLM budget reached for this account "
-                f"(${spent / 100:.2f} of ${_PROFILE_DAILY_CENTS / 100:.2f} used today). "
+                f"(${spent / 100:.2f} of ${profile_cents / 100:.2f} used today). "
                 "Try again tomorrow."
             )
 
-    if _GLOBAL_DAILY_CENTS > 0:
+    if global_cents > 0:
         total: int = db.execute(
             select(func.coalesce(func.sum(LLMUsage.cost_cents), 0))
             .where(LLMUsage.created_at >= since)
         ).scalar() or 0
-        if total >= _GLOBAL_DAILY_CENTS:
+        if total >= global_cents:
             log.error("Global daily LLM budget hit: %d cents spent", total)
             raise LLMError(
                 "Platform LLM budget reached for today. Please try again tomorrow."

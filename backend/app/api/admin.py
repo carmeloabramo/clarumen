@@ -11,6 +11,7 @@ from app.api.deps import require_admin
 from app.db import get_db
 from app.models.job import Job
 from app.models.profile import Profile
+from app.models.platform import PlatformConfig
 from app.models.strategy import (
     AchievementDoc,
     CareerBaseDoc,
@@ -335,6 +336,60 @@ def profile_metrics(
             for r in personality_rows
         ],
     }
+
+
+# ── Platform settings ─────────────────────────────────────────────────────────
+
+
+class PlatformConfigOut(BaseModel):
+    global_daily_budget_cents: int
+    profile_daily_budget_cents: int
+    updated_at: datetime
+
+
+class PlatformConfigUpdate(BaseModel):
+    global_daily_budget_cents: int = Field(ge=0)
+    profile_daily_budget_cents: int = Field(ge=0)
+
+
+@router.get("/settings", response_model=PlatformConfigOut)
+def get_settings(
+    _: UUID = Depends(require_admin), db: Session = Depends(get_db)
+) -> PlatformConfigOut:
+    row = db.get(PlatformConfig, 1)
+    if not row:
+        row = PlatformConfig(id=1, global_daily_budget_cents=0, profile_daily_budget_cents=0)
+        db.add(row)
+        db.commit()
+        db.refresh(row)
+    return PlatformConfigOut(
+        global_daily_budget_cents=row.global_daily_budget_cents,
+        profile_daily_budget_cents=row.profile_daily_budget_cents,
+        updated_at=row.updated_at,
+    )
+
+
+@router.put("/settings", response_model=PlatformConfigOut)
+def update_settings(
+    body: PlatformConfigUpdate,
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> PlatformConfigOut:
+    from app.services import budget as _budget
+    row = db.get(PlatformConfig, 1)
+    if not row:
+        row = PlatformConfig(id=1)
+        db.add(row)
+    row.global_daily_budget_cents = body.global_daily_budget_cents
+    row.profile_daily_budget_cents = body.profile_daily_budget_cents
+    db.commit()
+    db.refresh(row)
+    _budget.bust_cache()
+    return PlatformConfigOut(
+        global_daily_budget_cents=row.global_daily_budget_cents,
+        profile_daily_budget_cents=row.profile_daily_budget_cents,
+        updated_at=row.updated_at,
+    )
 
 
 # ── Health ────────────────────────────────────────────────────────────────────

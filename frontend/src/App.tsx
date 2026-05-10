@@ -15,6 +15,7 @@ import AdminUsage from './pages/admin/AdminUsage'
 import AdminPrompts from './pages/admin/AdminPrompts'
 import AdminProfiles from './pages/admin/AdminProfiles'
 import AdminHealth from './pages/admin/AdminHealth'
+import AdminSettings from './pages/admin/AdminSettings'
 import Layout from './components/Layout'
 import { ToastProvider } from './components/Toast'
 
@@ -39,6 +40,7 @@ export default function App() {
             <Route index element={<AdminUsage />} />
             <Route path="prompts" element={<AdminPrompts />} />
             <Route path="profiles" element={<AdminProfiles />} />
+            <Route path="settings" element={<AdminSettings />} />
             <Route path="health" element={<AdminHealth />} />
           </Route>
         </Route>
