@@ -12,8 +12,8 @@ export default function Layout() {
   }, [])
 
   const logout = async () => {
-    await api.post('/profiles/logout')
-    nav('/')
+    await api.post('/auth/logout')
+    nav('/', { replace: true })
   }
 
   return (
@@ -39,7 +39,7 @@ export default function Layout() {
           onClick={logout}
           className="ml-auto text-sm text-neutral-500 hover:text-neutral-900"
         >
-          Switch profile
+          Sign out
         </button>
       </header>
       <main className="flex-1 overflow-auto">

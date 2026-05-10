@@ -1,4 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import Login from './pages/Login'
+import VerifyMagicLink from './pages/VerifyMagicLink'
 import ProfilePicker from './pages/ProfilePicker'
 import CreateProfile from './pages/CreateProfile'
 import Onboarding from './pages/Onboarding'
@@ -17,6 +19,7 @@ import AdminProfiles from './pages/admin/AdminProfiles'
 import AdminHealth from './pages/admin/AdminHealth'
 import AdminSettings from './pages/admin/AdminSettings'
 import Layout from './components/Layout'
+import RequireAccount from './components/RequireAccount'
 import { ToastProvider } from './components/Toast'
 
 export default function App() {
@@ -24,26 +27,36 @@ export default function App() {
     <ToastProvider>
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<ProfilePicker />} />
-        <Route path="/profiles/new" element={<CreateProfile />} />
-        <Route path="/onboarding" element={<Onboarding />} />
-        <Route element={<Layout />}>
-          <Route path="/board" element={<KanbanBoard />} />
-          <Route path="/jobs/:id" element={<JobDetail />} />
-          <Route path="/career-base" element={<CareerBase />} />
-          <Route path="/strategy" element={<StrategyLibrary />} />
-          <Route path="/coach" element={<CareerCoach />} />
-          <Route path="/personality" element={<PersonalityTests />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/billing" element={<Billing />} />
-          <Route path="/admin" element={<AdminLayout />}>
-            <Route index element={<AdminUsage />} />
-            <Route path="prompts" element={<AdminPrompts />} />
-            <Route path="profiles" element={<AdminProfiles />} />
-            <Route path="settings" element={<AdminSettings />} />
-            <Route path="health" element={<AdminHealth />} />
+        {/* Public */}
+        <Route path="/" element={<Login />} />
+        <Route path="/verify" element={<VerifyMagicLink />} />
+
+        {/* Requires account session */}
+        <Route element={<RequireAccount />}>
+          <Route path="/select-profile" element={<ProfilePicker />} />
+          <Route path="/profiles/new" element={<CreateProfile />} />
+          <Route path="/onboarding" element={<Onboarding />} />
+
+          {/* Requires active profile session */}
+          <Route element={<Layout />}>
+            <Route path="/board" element={<KanbanBoard />} />
+            <Route path="/jobs/:id" element={<JobDetail />} />
+            <Route path="/career-base" element={<CareerBase />} />
+            <Route path="/strategy" element={<StrategyLibrary />} />
+            <Route path="/coach" element={<CareerCoach />} />
+            <Route path="/personality" element={<PersonalityTests />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/billing" element={<Billing />} />
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<AdminUsage />} />
+              <Route path="prompts" element={<AdminPrompts />} />
+              <Route path="profiles" element={<AdminProfiles />} />
+              <Route path="settings" element={<AdminSettings />} />
+              <Route path="health" element={<AdminHealth />} />
+            </Route>
           </Route>
         </Route>
+
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

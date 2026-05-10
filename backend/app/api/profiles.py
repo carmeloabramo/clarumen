@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import current_profile_id, require_self
+from app.api.deps import current_account_id, current_profile_id, require_self
 from app.db import get_db
 from app.models.job import Job
 from app.models.profile import Profile
@@ -24,7 +24,7 @@ from app.services.seed import (
     DEFAULT_CV_TITLES,
     DEFAULT_POSITIONING,
 )
-from app.services.session import COOKIE_NAME, encode
+from app.services.session import COOKIE_NAME, PROFILE_COOKIE_NAME, encode_profile
 
 
 def _json_serial(obj: object) -> object:
@@ -108,17 +108,28 @@ def update_profile(
 
 
 @router.get("", response_model=list[ProfileOut])
-def list_profiles(db: Session = Depends(get_db)) -> list[ProfileOut]:
-    rows = db.execute(select(Profile).order_by(Profile.created_at)).scalars().all()
+def list_profiles(
+    account_id: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> list[ProfileOut]:
+    rows = (
+        db.execute(select(Profile).where(Profile.account_id == account_id).order_by(Profile.created_at))
+        .scalars()
+        .all()
+    )
     return [ProfileOut.from_model(p) for p in rows]
 
 
 @router.post("", response_model=ProfileOut, status_code=status.HTTP_201_CREATED)
-def create_profile(body: ProfileCreate, db: Session = Depends(get_db)) -> ProfileOut:
+def create_profile(
+    body: ProfileCreate,
+    account_id: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> ProfileOut:
     existing = db.execute(select(Profile).where(Profile.name == body.name)).scalar_one_or_none()
     if existing:
         raise HTTPException(status_code=409, detail="Profile name already exists")
-    p = Profile(name=body.name, avatar=body.avatar)
+    p = Profile(name=body.name, avatar=body.avatar, account_id=account_id)
     db.add(p)
     db.flush()
 
@@ -136,25 +147,32 @@ def create_profile(body: ProfileCreate, db: Session = Depends(get_db)) -> Profil
 
 @router.post("/select")
 def select_profile(
-    body: SelectProfileBody, response: Response, db: Session = Depends(get_db)
+    body: SelectProfileBody,
+    response: Response,
+    account_id: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
 ) -> dict:
     p = db.get(Profile, body.profile_id)
     if not p:
         raise HTTPException(status_code=404, detail="Profile not found")
+    if p.account_id != account_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Profile does not belong to account")
+    _secure = os.environ.get("COOKIE_SECURE", "true").lower() == "true"
     response.set_cookie(
-        key=COOKIE_NAME,
-        value=encode(str(p.id)),
+        key=PROFILE_COOKIE_NAME,
+        value=encode_profile(str(p.id)),
         httponly=True,
         samesite="lax",
-        secure=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
-        max_age=60 * 60 * 24 * 30,
+        secure=_secure,
+        max_age=60 * 60 * 8,
     )
     return {"ok": True, "profile_id": str(p.id)}
 
 
 @router.post("/logout")
 def logout(response: Response) -> dict:
-    response.delete_cookie(COOKIE_NAME)
+    _secure = os.environ.get("COOKIE_SECURE", "true").lower() == "true"
+    response.delete_cookie(key=PROFILE_COOKIE_NAME, httponly=True, secure=_secure, samesite="lax")
     return {"ok": True}
 
 
@@ -328,8 +346,7 @@ def delete_profile(
     db.delete(p)
     db.commit()
 
-    # Best-effort: remove per-profile PDF directory. DB cascade handles row deletion.
-    # Revisit for audit trail when admin-managed mode is added.
     shutil.rmtree(PDF_DIR / str(profile_id), ignore_errors=True)
 
-    response.delete_cookie(COOKIE_NAME)
+    _secure = os.environ.get("COOKIE_SECURE", "true").lower() == "true"
+    response.delete_cookie(key=PROFILE_COOKIE_NAME, httponly=True, secure=_secure, samesite="lax")

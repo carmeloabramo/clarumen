@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 import { api } from '../api'
 import { Profile } from '../types'
 
+type AccountCtx = { account: { id: string; email: string } }
+
 export default function ProfilePicker() {
+  const { account } = useOutletContext<AccountCtx>()
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [error, setError] = useState<string | null>(null)
   const nav = useNavigate()
@@ -21,15 +24,27 @@ export default function ProfilePicker() {
     }
   }
 
+  const logout = async () => {
+    await api.post('/auth/logout')
+    nav('/', { replace: true })
+  }
+
   return (
     <div className="min-h-full flex items-center justify-center p-8">
       <div className="max-w-2xl w-full">
-        <h1 className="text-3xl font-semibold mb-6 text-center">Job Applier</h1>
-        <p className="text-neutral-500 text-center mb-8">Select a profile to continue</p>
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-2xl font-semibold">Select profile</h1>
+          <div className="flex items-center gap-4 text-sm text-neutral-500">
+            <span>{account.email}</span>
+            <button onClick={logout} className="hover:text-neutral-900 underline">
+              Sign out
+            </button>
+          </div>
+        </div>
 
-        {error && <div className="text-red-600 text-sm mb-4 text-center">{error}</div>}
+        {error && <div className="text-red-600 text-sm mb-4">{error}</div>}
 
-        <div className="grid grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-2 gap-4">
           {profiles.map((p) => (
             <button
               key={p.id}
