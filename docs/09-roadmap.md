@@ -52,7 +52,7 @@ Improve the user-facing experience and align the product with the Clarumen ident
 
 The compounding layer. The longer a user engages, the better the advice.
 
-- [ ] Personality assessments integrated into all LLM context
+- [x] Personality assessments integrated into all LLM context (Big5, RIASEC, Schwartz PVQ-21, Spector WLCS; rendered in shared agent context with interpretive guidance)
 - [ ] Career decision log (which roles pursued, outcomes)
 - [ ] Improved assessment with historical context ("you applied to similar roles in the past...")
 - [ ] Biweekly review dashboard (response rate, conversion by tier, energy histogram)
