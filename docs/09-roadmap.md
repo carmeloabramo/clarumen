@@ -47,6 +47,12 @@ Before opening the password gate.
 - [ ] Tremor for dashboard surfaces (KPI cards, charts) — used by the future biweekly review dashboard and admin analytics
 - [ ] Product analytics via PostHog Cloud EU — funnel (landing → signup → first profile → first job → first coach session → second visit), cohort retention, feature flags. GDPR-clean, DPA available.
 - [ ] Revenue analytics: rely on Stripe's built-in dashboard (MRR, churn, ARPU) once billing ships in Phase 2
+- [ ] Multi-language support (EN + IT + ES + FR) via `react-i18next`
+  - `accounts.preferred_language` selected at signup, editable in Settings
+  - Translated magic-link emails (Resend)
+  - LLM agents read `preferred_language` and respond in that language (coaching, assessments)
+  - Single canonical Career Base / Master CV — Claude translates per target job language at tailoring time
+  - `jobs.detected_language` auto-detected on ingest; tailored CV defaults to job language (overrideable)
 
 ## Pre-launch checklist (before removing password gate)
 
@@ -66,6 +72,7 @@ The compounding layer. The longer a user engages, the better the advice.
 - [ ] Improved assessment with historical context ("you applied to similar roles in the past...")
 - [ ] Biweekly review dashboard (response rate, conversion by tier, energy histogram)
 - [ ] Token usage and cost tracking per profile (visible to user)
+- [ ] Admin "Impersonate user" feature — temporary session-swap from AdminProfiles with a clear banner. Lets admin test billing/subscription flows that bypass admin privileges. Interim workaround: sign up a separate test account via Gmail `+` aliasing.
 - [ ] LLM model audit: assess which operations need a frontier model vs. a cheaper/faster one (e.g. classification, CV splitting, job scoring) and route accordingly
 
 ## Phase 3 — Reach (planned)
