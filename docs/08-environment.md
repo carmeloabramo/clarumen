@@ -30,6 +30,16 @@ All variables are set in `.env` (local dev) or in the docker-compose env block (
 | `SENTRY_DSN` | _(unset)_ | If set and `sentry-sdk[fastapi]` is installed, enables Sentry error tracking. |
 | `DATA_ROOT` | _(unset)_ | Used by `docker-compose.nas.yml` only. Path prefix for NAS dataset mounts (e.g. `/mnt/tank/apps/clarumen`). |
 
+## Frontend build-time variables (GitHub Actions secrets)
+
+These are passed as Docker build args during CI and baked into the compiled JS bundle. They are **not** runtime env vars — setting them in docker-compose has no effect.
+
+| Secret name | Default | Description |
+|-------------|---------|-------------|
+| `VITE_SITE_PASSWORD` | _(unset — gate disabled)_ | If set, the entire frontend is gated behind a password screen. Correct entry is stored in `localStorage` so the user is not prompted on every visit. Delete the secret and push to open public access. |
+
+To add or update: **GitHub repo → Settings → Secrets and variables → Actions → New repository secret**. A push to `main` triggers a rebuild with the new value baked in.
+
 ## Security notes
 
 - Never commit `.env` to git. It is gitignored by default.

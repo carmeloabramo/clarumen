@@ -39,6 +39,15 @@ Improve the user-facing experience and align the product with the Clarumen ident
   - Backend `GET /profiles/me/home-summary` endpoint (single fetch, no new schema)
 - [ ] Improved career coach UX (session persistence, resume after refresh, typing indicator)
 
+## Pre-launch checklist (before removing password gate)
+
+- [ ] Rotate any API keys exposed during development (Anthropic, Resend)
+- [ ] DB rename: `jobapplier` → `clarumen` (planned NAS downtime — see Phase 1 note)
+- [ ] Verify magic-link emails arrive From "Clarumen &lt;noreply@example.com&gt;" on a fresh account
+- [ ] Walk the full signup → onboarding → home flow on a clean browser
+- [ ] Confirm `/billing` mailto CTA goes to the right address
+- [ ] Remove `VITE_SITE_PASSWORD` GitHub Actions secret and push → public access open
+
 ## Phase 2 — Career Intelligence (planned)
 
 The compounding layer. The longer a user engages, the better the advice.
