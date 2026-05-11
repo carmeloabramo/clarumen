@@ -18,7 +18,7 @@ export default function ProfilePicker() {
   const select = async (id: string) => {
     try {
       await api.post('/profiles/select', { profile_id: id })
-      nav('/board')
+      nav('/home')
     } catch (e) {
       setError((e as Error).message)
     }

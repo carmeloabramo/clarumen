@@ -25,7 +25,7 @@ export default function Onboarding() {
   useEffect(() => {
     api.get<Profile>('/profiles/me').then((p) => {
       if (p.intent_path) {
-        nav('/board', { replace: true })
+        nav('/home', { replace: true })
       } else {
         setProfileId(p.id)
         textareaRef.current?.focus()

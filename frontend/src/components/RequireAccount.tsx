@@ -21,6 +21,6 @@ export default function RequireAccount() {
   }, [])
 
   if (account === undefined) return <div className="p-6 text-neutral-400 text-sm">Loading…</div>
-  if (account === null) return <Navigate to="/" replace />
+  if (account === null) return <Navigate to="/login" replace />
   return <Outlet context={{ account }} />
 }

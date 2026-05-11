@@ -1,9 +1,14 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, ApiError } from '../api'
 
 type Stage = 'form' | 'sent' | 'error'
 
-export default function Login() {
+type Props = {
+  mode?: 'login' | 'signup'
+}
+
+export default function Login({ mode = 'login' }: Props) {
   const [email, setEmail] = useState('')
   const [stage, setStage] = useState<Stage>('form')
   const [errorMsg, setErrorMsg] = useState('')
@@ -21,16 +26,24 @@ export default function Login() {
     }
   }
 
+  const isSignup = mode === 'signup'
+
   return (
     <div className="min-h-full flex items-center justify-center p-8">
       <div className="max-w-sm w-full">
         <div className="text-center mb-8">
-          <span className="text-2xl font-semibold text-brand-800">Clarumen</span>
+          <Link to="/" className="text-2xl font-semibold text-brand-800 hover:text-brand-900">
+            Clarumen
+          </Link>
         </div>
 
-        <h1 className="text-xl font-semibold mb-2 text-center">Sign in</h1>
+        <h1 className="text-xl font-semibold mb-2 text-center">
+          {isSignup ? 'Create your account' : 'Welcome back'}
+        </h1>
         <p className="text-neutral-500 text-sm text-center mb-8">
-          Enter your email to receive a one-time sign-in link.
+          {isSignup
+            ? 'No password needed. We email you a sign-in link.'
+            : 'Enter your email to receive a one-time sign-in link.'}
         </p>
 
         {stage === 'sent' ? (
@@ -72,8 +85,20 @@ export default function Login() {
               type="submit"
               className="w-full bg-brand-700 text-white text-sm rounded px-4 py-2 hover:bg-brand-800 transition-colors"
             >
-              Send sign-in link
+              {isSignup ? 'Send sign-in link' : 'Send sign-in link'}
             </button>
+
+            <p className="text-xs text-neutral-400 text-center pt-1">
+              {isSignup ? (
+                <>Already have an account?{' '}
+                  <Link to="/login" className="text-brand-700 hover:text-brand-900">Sign in</Link>
+                </>
+              ) : (
+                <>Don't have an account?{' '}
+                  <Link to="/signup" className="text-brand-700 hover:text-brand-900">Start free</Link>
+                </>
+              )}
+            </p>
           </form>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import Landing from './pages/Landing'
 import Login from './pages/Login'
 import VerifyMagicLink from './pages/VerifyMagicLink'
 import ProfilePicker from './pages/ProfilePicker'
@@ -12,6 +13,7 @@ import CareerCoach from './pages/CareerCoach'
 import PersonalityTests from './pages/PersonalityTests'
 import Settings from './pages/Settings'
 import Billing from './pages/Billing'
+import Home from './pages/Home'
 import AdminLayout from './pages/admin/AdminLayout'
 import AdminUsage from './pages/admin/AdminUsage'
 import AdminPrompts from './pages/admin/AdminPrompts'
@@ -28,7 +30,9 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         {/* Public */}
-        <Route path="/" element={<Login />} />
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login mode="login" />} />
+        <Route path="/signup" element={<Login mode="signup" />} />
         <Route path="/verify" element={<VerifyMagicLink />} />
 
         {/* Requires account session */}
@@ -39,6 +43,7 @@ export default function App() {
 
           {/* Requires active profile session */}
           <Route element={<Layout />}>
+            <Route path="/home" element={<Home />} />
             <Route path="/board" element={<KanbanBoard />} />
             <Route path="/jobs/:id" element={<JobDetail />} />
             <Route path="/career-base" element={<CareerBase />} />
