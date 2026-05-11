@@ -22,10 +22,12 @@ import AdminHealth from './pages/admin/AdminHealth'
 import AdminSettings from './pages/admin/AdminSettings'
 import Layout from './components/Layout'
 import RequireAccount from './components/RequireAccount'
+import PasswordGate from './components/PasswordGate'
 import { ToastProvider } from './components/Toast'
 
 export default function App() {
   return (
+    <PasswordGate>
     <ToastProvider>
     <BrowserRouter>
       <Routes>
@@ -66,5 +68,6 @@ export default function App() {
       </Routes>
     </BrowserRouter>
     </ToastProvider>
+    </PasswordGate>
   )
 }
