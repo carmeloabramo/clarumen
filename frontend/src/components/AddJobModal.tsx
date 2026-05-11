@@ -83,7 +83,7 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
           <button
             type="submit"
             disabled={busy || text.length < 10}
-            className="bg-neutral-900 text-white rounded px-4 py-2 text-sm disabled:opacity-50"
+            className="bg-brand-700 text-white rounded px-4 py-2 text-sm disabled:opacity-50 hover:bg-brand-800 transition-colors"
           >
             {busy ? 'Importing…' : 'Add'}
           </button>

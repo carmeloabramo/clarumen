@@ -27,7 +27,7 @@ export default function AssessmentView({ job, onChange }: Props) {
     return (
       <div className="bg-white border border-neutral-200 rounded p-6 text-center">
         <p className="text-neutral-600 mb-4">No assessment yet. The model will use all 3 master CVs, the achievement library, and your positioning doc to score this role.</p>
-        <button onClick={run} disabled={busy} className="bg-neutral-900 text-white rounded px-4 py-2 text-sm disabled:opacity-50">
+        <button onClick={run} disabled={busy} className="bg-brand-700 text-white rounded px-4 py-2 text-sm disabled:opacity-50 hover:bg-brand-800 transition-colors">
           {busy ? 'Assessing… (~30s)' : 'Run assessment'}
         </button>
         {error && <div className="text-red-600 text-sm mt-3">{error}</div>}
@@ -64,7 +64,7 @@ export default function AssessmentView({ job, onChange }: Props) {
         </div>
         <div className="flex gap-2">
           <button onClick={copyTalkingPoints} className="text-sm bg-neutral-100 rounded px-3 py-1">Copy talking points</button>
-          <button onClick={run} disabled={busy} className="text-sm bg-neutral-900 text-white rounded px-3 py-1 disabled:opacity-50">
+          <button onClick={run} disabled={busy} className="text-sm bg-brand-700 text-white rounded px-3 py-1 disabled:opacity-50 hover:bg-brand-800 transition-colors">
             {busy ? 'Re-running…' : 'Re-assess'}
           </button>
         </div>

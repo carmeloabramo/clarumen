@@ -27,7 +27,7 @@ export default function VerifyMagicLink() {
         <div className="max-w-sm w-full text-center space-y-4">
           <p className="text-red-600 font-medium">Sign-in failed</p>
           <p className="text-neutral-500 text-sm">{error}</p>
-          <a href="/" className="text-sm text-neutral-700 underline hover:text-neutral-900">
+          <a href="/" className="text-sm text-brand-700 hover:text-brand-900 underline">
             Back to sign in
           </a>
         </div>

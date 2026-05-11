@@ -91,7 +91,7 @@ export default function Settings() {
 
         <button
           onClick={save}
-          className="bg-neutral-900 text-white rounded px-4 py-2 text-sm hover:bg-neutral-700"
+          className="bg-brand-700 text-white rounded px-4 py-2 text-sm hover:bg-brand-800 transition-colors"
         >
           {saved ? 'Saved' : 'Save changes'}
         </button>

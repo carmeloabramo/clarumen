@@ -76,7 +76,7 @@ export default function CreateProfile() {
           <button
             type="submit"
             disabled={busy}
-            className="bg-neutral-900 text-white rounded px-4 py-2 text-sm disabled:opacity-50"
+            className="bg-brand-700 text-white rounded px-4 py-2 text-sm disabled:opacity-50 hover:bg-brand-800 transition-colors"
           >
             {busy ? 'Creating…' : 'Create profile'}
           </button>

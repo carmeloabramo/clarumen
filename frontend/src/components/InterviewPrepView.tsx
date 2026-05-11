@@ -24,7 +24,7 @@ export default function InterviewPrepView({ job, onChange }: Props) {
     <div>
       <div className="flex justify-between items-center mb-3">
         <p className="text-sm text-neutral-600">Generates likely questions, concerns, and stories drawn from your achievement library.</p>
-        <button onClick={run} disabled={busy} className="bg-neutral-900 text-white rounded px-3 py-1 text-sm disabled:opacity-50">
+        <button onClick={run} disabled={busy} className="bg-brand-700 text-white rounded px-3 py-1 text-sm disabled:opacity-50 hover:bg-brand-800 transition-colors">
           {busy ? 'Generating…' : job.interview_prep_md ? 'Regenerate' : 'Generate'}
         </button>
       </div>

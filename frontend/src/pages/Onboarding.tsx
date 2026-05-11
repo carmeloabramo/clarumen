@@ -16,12 +16,12 @@ export default function Onboarding() {
   const [step, setStep] = useState<Step>('ask')
   const [answer, setAnswer] = useState('')
   const [suggestedPath, setSuggestedPath] = useState<Path | null>(null)
+  const [classifyFailed, setClassifyFailed] = useState(false)
   const [classifying, setClassifying] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [profileId, setProfileId] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  // Load current profile; redirect if intent already set
   useEffect(() => {
     api.get<Profile>('/profiles/me').then((p) => {
       if (p.intent_path) {
@@ -37,6 +37,7 @@ export default function Onboarding() {
     if (!profileId) return
     setClassifying(true)
     setError(null)
+    setClassifyFailed(false)
     try {
       const res = await api.post<{ path: string; rationale: string }>(
         `/profiles/${profileId}/classify-intent`,
@@ -44,9 +45,11 @@ export default function Onboarding() {
       )
       const path = res.path === 'optimizer' || res.path === 'searcher' ? res.path : null
       setSuggestedPath(path)
+      if (!path) setClassifyFailed(true)
       setStep('confirm')
     } catch {
       setSuggestedPath(null)
+      setClassifyFailed(true)
       setStep('confirm')
     } finally {
       setClassifying(false)
@@ -77,7 +80,7 @@ export default function Onboarding() {
       <div className="w-full max-w-[580px]">
 
         {step === 'ask' && (
-          <>
+          <div className="fade-in">
             <h1 className="text-2xl font-semibold text-neutral-900 mb-3 leading-snug">
               What's going on with your career right now?
             </h1>
@@ -91,22 +94,22 @@ export default function Onboarding() {
               maxLength={2000}
               rows={4}
               placeholder="e.g. I want to move into product management and need a stronger CV for that direction…"
-              className="w-full border border-neutral-300 rounded-lg px-4 py-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent"
+              className="w-full border border-neutral-300 rounded-lg px-4 py-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
             />
             <div className="mt-4 flex justify-end">
               <button
                 onClick={classify}
                 disabled={answer.trim().length < 10 || classifying}
-                className="bg-neutral-900 text-white rounded px-5 py-2.5 text-sm disabled:opacity-40 hover:bg-neutral-700 transition-colors"
+                className="bg-brand-700 text-white rounded px-5 py-2.5 text-sm disabled:opacity-40 hover:bg-brand-800 transition-colors"
               >
-                {classifying ? 'Reading…' : 'Continue'}
+                {classifying ? 'Reading what you wrote…' : 'Continue'}
               </button>
             </div>
-          </>
+          </div>
         )}
 
         {step === 'confirm' && (
-          <>
+          <div className="fade-in">
             <button
               onClick={() => setStep('ask')}
               className="text-sm text-neutral-400 hover:text-neutral-700 mb-8 flex items-center gap-1"
@@ -114,7 +117,7 @@ export default function Onboarding() {
               ← Back
             </button>
 
-            {suggestedPath ? (
+            {suggestedPath && !classifyFailed ? (
               <>
                 <p className="text-base text-neutral-700 mb-8 leading-relaxed">
                   {suggestedPath === 'optimizer' ? OPTIMIZER_SUMMARY : SEARCHER_SUMMARY}
@@ -123,10 +126,10 @@ export default function Onboarding() {
                 <div className="flex flex-col gap-3">
                   <button
                     onClick={() => confirm(suggestedPath)}
-                    className="w-full bg-neutral-900 text-white rounded px-5 py-3 text-sm text-left hover:bg-neutral-700 transition-colors"
+                    className="w-full bg-brand-700 text-white rounded px-5 py-3 text-sm text-left hover:bg-brand-800 transition-colors"
                   >
                     Yes, that's right
-                    <span className="block text-xs text-neutral-400 mt-0.5 font-normal">
+                    <span className="block text-xs text-brand-200 mt-0.5 font-normal">
                       {suggestedPath === 'optimizer'
                         ? 'Start with your Career Base'
                         : 'Start a coaching session'}
@@ -149,6 +152,11 @@ export default function Onboarding() {
               </>
             ) : (
               <>
+                {classifyFailed && (
+                  <p className="text-sm text-neutral-500 mb-6">
+                    We couldn't read your answer automatically — pick a starting path below.
+                  </p>
+                )}
                 <p className="text-base text-neutral-700 mb-8 leading-relaxed">
                   Where would you like to start?
                 </p>
@@ -176,7 +184,7 @@ export default function Onboarding() {
             )}
 
             {error && <p className="text-sm text-red-600 mt-4">{error}</p>}
-          </>
+          </div>
         )}
 
         {step === 'saving' && (

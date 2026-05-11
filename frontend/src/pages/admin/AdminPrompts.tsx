@@ -47,7 +47,7 @@ export default function AdminPrompts() {
             key={p.kind}
             onClick={() => selectPrompt(p.kind)}
             className={`px-3 py-1 rounded text-sm font-mono ${
-              active === p.kind ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-700'
+              active === p.kind ? 'bg-brand-700 text-white' : 'bg-neutral-100 text-neutral-700'
             }`}
           >
             {p.kind}
@@ -67,7 +67,7 @@ export default function AdminPrompts() {
             <button
               onClick={save}
               disabled={saving}
-              className="bg-neutral-900 text-white rounded px-4 py-2 text-sm hover:bg-neutral-700 disabled:opacity-50"
+              className="bg-brand-700 text-white rounded px-4 py-2 text-sm hover:bg-brand-800 disabled:opacity-50 transition-colors"
             >
               {saving ? 'Saving…' : 'Save prompt'}
             </button>

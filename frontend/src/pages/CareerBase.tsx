@@ -63,7 +63,7 @@ export default function CareerBase() {
             key={t}
             onClick={() => setTab(t)}
             className={`px-3 py-2 text-sm border-b-2 -mb-px capitalize ${
-              tab === t ? 'border-neutral-900 text-neutral-900' : 'border-transparent text-neutral-500'
+              tab === t ? 'border-brand-700 text-brand-800' : 'border-transparent text-neutral-500'
             }`}
           >
             {t === 'edit' ? 'Edit' : t === 'import' ? 'Import' : 'Enrich'}
@@ -163,7 +163,7 @@ function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
             key={m}
             onClick={() => setMode(m)}
             className={`px-3 py-1.5 text-sm rounded border ${
-              mode === m ? 'bg-neutral-900 text-white border-neutral-900' : 'border-neutral-300 text-neutral-600'
+              mode === m ? 'bg-brand-700 text-white border-brand-700' : 'border-neutral-300 text-neutral-600'
             }`}
           >
             {m === 'file' ? 'Upload file' : 'Paste text'}
@@ -204,7 +204,7 @@ function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
           <button
             onClick={processPaste}
             disabled={!pasteText.trim() || processing}
-            className="bg-neutral-900 text-white rounded px-4 py-2 text-sm disabled:opacity-40 hover:bg-neutral-700"
+            className="bg-brand-700 text-white rounded px-4 py-2 text-sm disabled:opacity-40 hover:bg-brand-800 transition-colors"
           >
             {processing ? 'Processing…' : 'Clean and review'}
           </button>
@@ -306,7 +306,7 @@ function EnrichPanel({
             <div
               className={`max-w-[75%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap ${
                 m.role === 'user'
-                  ? 'bg-neutral-900 text-white'
+                  ? 'bg-brand-700 text-white'
                   : 'bg-white border border-neutral-200 text-neutral-900'
               }`}
             >
@@ -330,7 +330,7 @@ function EnrichPanel({
           <button
             onClick={() => send('Let\'s start — review my Career Base and ask me your first question.')}
             disabled={loading}
-            className="w-full mb-3 bg-neutral-900 text-white rounded px-4 py-2.5 text-sm disabled:opacity-40 hover:bg-neutral-700"
+            className="w-full mb-3 bg-brand-700 text-white rounded px-4 py-2.5 text-sm disabled:opacity-40 hover:bg-brand-800 transition-colors"
           >
             Start enrichment session
           </button>
@@ -356,7 +356,7 @@ function EnrichPanel({
               <button
                 onClick={() => input.trim() && send(input.trim())}
                 disabled={loading || !input.trim()}
-                className="bg-neutral-900 text-white rounded px-3 py-2 text-sm disabled:opacity-40 whitespace-nowrap"
+                className="bg-brand-700 text-white rounded px-3 py-2 text-sm disabled:opacity-40 whitespace-nowrap hover:bg-brand-800 transition-colors"
               >
                 Send
               </button>

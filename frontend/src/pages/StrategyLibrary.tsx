@@ -22,7 +22,7 @@ export default function StrategyLibrary() {
             key={k}
             onClick={() => setTab(k)}
             className={`px-3 py-2 text-sm border-b-2 -mb-px ${
-              tab === k ? 'border-neutral-900 text-neutral-900' : 'border-transparent text-neutral-500'
+              tab === k ? 'border-brand-700 text-brand-800' : 'border-transparent text-neutral-500'
             }`}
           >
             {label}
@@ -77,7 +77,7 @@ function MasterCVs() {
               key={slot}
               onClick={() => setActive(slot)}
               className={`px-3 py-1 rounded text-sm ${
-                active === slot ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-700'
+                active === slot ? 'bg-brand-700 text-white' : 'bg-neutral-100 text-neutral-700'
               } ${empty ? 'italic opacity-70' : ''}`}
               title={empty ? 'Empty slot' : undefined}
             >
@@ -191,7 +191,7 @@ function LinkedInTab() {
         <button
           onClick={generate}
           disabled={generating}
-          className="ml-4 shrink-0 bg-neutral-900 text-white rounded px-3 py-1.5 text-sm hover:bg-neutral-700 disabled:opacity-50"
+          className="ml-4 shrink-0 bg-brand-700 text-white rounded px-3 py-1.5 text-sm hover:bg-brand-800 disabled:opacity-50 transition-colors"
         >
           {generating ? 'Generating…' : doc.content_md ? 'Regenerate' : 'Generate'}
         </button>

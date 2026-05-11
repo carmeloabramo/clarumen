@@ -85,7 +85,7 @@ export default function TailoringView({ job, onChange }: Props) {
         <button
           onClick={tailor}
           disabled={busy !== null}
-          className="bg-neutral-900 text-white rounded px-3 py-1 text-sm disabled:opacity-50"
+          className="bg-brand-700 text-white rounded px-3 py-1 text-sm disabled:opacity-50 hover:bg-brand-800 transition-colors"
         >
           {busy === 'tailor' ? 'Tailoring…' : md ? 'Re-tailor' : 'Tailor CV'}
         </button>

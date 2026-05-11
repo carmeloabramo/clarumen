@@ -182,7 +182,7 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
             className="w-full border border-neutral-300 rounded px-2 py-1 text-sm"
           />
         </div>
-        <button onClick={save} className="bg-neutral-900 text-white rounded px-3 py-1 text-sm">Save</button>
+        <button onClick={save} className="bg-brand-700 text-white rounded px-3 py-1 text-sm hover:bg-brand-800 transition-colors">Save</button>
       </div>
     </div>
   )

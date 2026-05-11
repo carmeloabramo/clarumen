@@ -69,7 +69,7 @@ export default function TipTapEditor({ initialValue, onSave, resetKey }: Props) 
         <button
           onClick={handleSave}
           disabled={saving}
-          className="px-3 py-1 text-sm bg-neutral-900 text-white rounded disabled:opacity-50 hover:bg-neutral-700 transition-colors"
+          className="px-3 py-1 text-sm bg-brand-700 text-white rounded disabled:opacity-50 hover:bg-brand-800 transition-colors"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>

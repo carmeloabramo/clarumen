@@ -68,7 +68,7 @@ export default function AdminSettings() {
                 placeholder="0 = unlimited"
                 value={globalVal}
                 onChange={(e) => setGlobalVal(e.target.value)}
-                className="border border-neutral-300 rounded px-3 py-1.5 text-sm w-36 focus:outline-none focus:ring-1 focus:ring-neutral-400"
+                className="border border-neutral-300 rounded px-3 py-1.5 text-sm w-36 focus:outline-none focus:ring-1 focus:ring-brand-500"
               />
               <span className="text-xs text-neutral-400">per day</span>
             </div>
@@ -87,7 +87,7 @@ export default function AdminSettings() {
                 placeholder="0 = unlimited"
                 value={profileVal}
                 onChange={(e) => setProfileVal(e.target.value)}
-                className="border border-neutral-300 rounded px-3 py-1.5 text-sm w-36 focus:outline-none focus:ring-1 focus:ring-neutral-400"
+                className="border border-neutral-300 rounded px-3 py-1.5 text-sm w-36 focus:outline-none focus:ring-1 focus:ring-brand-500"
               />
               <span className="text-xs text-neutral-400">per day</span>
             </div>
@@ -103,7 +103,7 @@ export default function AdminSettings() {
         <button
           onClick={save}
           disabled={saving}
-          className="px-4 py-1.5 bg-neutral-900 text-white text-sm rounded hover:bg-neutral-700 disabled:opacity-50"
+          className="px-4 py-1.5 bg-brand-700 text-white text-sm rounded hover:bg-brand-800 disabled:opacity-50 transition-colors"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>

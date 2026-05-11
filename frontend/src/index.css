@@ -8,6 +8,17 @@ html, body, #root {
 
 body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background-color: #fafafa;
+  background-color: #fafaf9;
   color: #111;
+}
+
+@layer utilities {
+  .fade-in {
+    animation: fadeIn 0.18s ease-out;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }

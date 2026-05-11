@@ -149,7 +149,7 @@ export default function CareerCoach() {
           </div>
           <button
             onClick={startSession}
-            className="bg-neutral-900 text-white rounded px-4 py-2 text-sm hover:bg-neutral-700"
+            className="bg-brand-700 text-white rounded px-4 py-2 text-sm hover:bg-brand-800 transition-colors"
           >
             Start coaching session
           </button>
@@ -167,7 +167,7 @@ export default function CareerCoach() {
               <div
                 className={`max-w-[75%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap ${
                   m.role === 'user'
-                    ? 'bg-neutral-900 text-white'
+                    ? 'bg-brand-700 text-white'
                     : 'bg-white border border-neutral-200 text-neutral-900'
                 }`}
               >
@@ -208,7 +208,7 @@ export default function CareerCoach() {
               <button
                 onClick={() => input.trim() && send(input.trim())}
                 disabled={loading || !input.trim()}
-                className="bg-neutral-900 text-white rounded px-3 py-2 text-sm disabled:opacity-40 whitespace-nowrap"
+                className="bg-brand-700 text-white rounded px-3 py-2 text-sm disabled:opacity-40 whitespace-nowrap hover:bg-brand-800 transition-colors"
               >
                 Send
               </button>
@@ -245,7 +245,7 @@ export default function CareerCoach() {
         <button
           onClick={saveToLibrary}
           disabled={saving}
-          className="bg-neutral-900 text-white rounded px-4 py-2 text-sm disabled:opacity-40"
+          className="bg-brand-700 text-white rounded px-4 py-2 text-sm disabled:opacity-40 hover:bg-brand-800 transition-colors"
         >
           {saving ? 'Saving…' : 'Save to strategy library'}
         </button>
@@ -274,7 +274,7 @@ export default function CareerCoach() {
               onClick={() => setActiveSlot(d.slot)}
               className={`px-3 py-1 rounded text-sm ${
                 activeSlot === d.slot
-                  ? 'bg-neutral-900 text-white'
+                  ? 'bg-brand-700 text-white'
                   : 'bg-neutral-100 text-neutral-700'
               }`}
             >
@@ -320,7 +320,7 @@ export default function CareerCoach() {
         <button
           onClick={saveToLibrary}
           disabled={saving}
-          className="bg-neutral-900 text-white rounded px-4 py-2 text-sm disabled:opacity-40"
+          className="bg-brand-700 text-white rounded px-4 py-2 text-sm disabled:opacity-40 hover:bg-brand-800 transition-colors"
         >
           {saving ? 'Saving…' : 'Save to strategy library'}
         </button>

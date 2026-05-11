@@ -24,7 +24,11 @@ export default function Login() {
   return (
     <div className="min-h-full flex items-center justify-center p-8">
       <div className="max-w-sm w-full">
-        <h1 className="text-2xl font-semibold mb-2 text-center">Sign in</h1>
+        <div className="text-center mb-8">
+          <span className="text-2xl font-semibold text-brand-800">Clarumen</span>
+        </div>
+
+        <h1 className="text-xl font-semibold mb-2 text-center">Sign in</h1>
         <p className="text-neutral-500 text-sm text-center mb-8">
           Enter your email to receive a one-time sign-in link.
         </p>
@@ -37,7 +41,7 @@ export default function Login() {
             </p>
             <button
               onClick={() => { setStage('form'); setEmail('') }}
-              className="text-sm text-neutral-500 hover:text-neutral-900 underline"
+              className="text-sm text-brand-700 hover:text-brand-900 underline"
             >
               Use a different email
             </button>
@@ -56,7 +60,7 @@ export default function Login() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full border border-neutral-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-400"
+                className="w-full border border-neutral-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
               />
             </div>
 
@@ -66,7 +70,7 @@ export default function Login() {
 
             <button
               type="submit"
-              className="w-full bg-neutral-900 text-white text-sm rounded px-4 py-2 hover:bg-neutral-700"
+              className="w-full bg-brand-700 text-white text-sm rounded px-4 py-2 hover:bg-brand-800 transition-colors"
             >
               Send sign-in link
             </button>

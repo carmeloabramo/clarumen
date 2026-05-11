@@ -45,7 +45,7 @@ export default function AdminUsage() {
           <button
             key={d}
             onClick={() => setDays(d)}
-            className={`px-3 py-1 rounded text-sm ${days === d ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-700'}`}
+            className={`px-3 py-1 rounded text-sm ${days === d ? 'bg-brand-700 text-white' : 'bg-neutral-100 text-neutral-700'}`}
           >
             {d}d
           </button>

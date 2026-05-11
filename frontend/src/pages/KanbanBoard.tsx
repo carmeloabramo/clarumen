@@ -69,7 +69,7 @@ export default function KanbanBoard() {
         <h1 className="text-2xl font-semibold">Board</h1>
         <button
           onClick={() => setAdding(true)}
-          className="bg-neutral-900 text-white rounded px-4 py-2 text-sm"
+          className="bg-brand-700 text-white rounded px-4 py-2 text-sm hover:bg-brand-800 transition-colors"
         >
           + Add job
         </button>
@@ -106,7 +106,7 @@ export default function KanbanBoard() {
           <p className="text-neutral-500 text-sm mb-3">No jobs yet. Add your first one to get started.</p>
           <button
             onClick={() => setAdding(true)}
-            className="bg-neutral-900 text-white rounded px-4 py-2 text-sm"
+            className="bg-brand-700 text-white rounded px-4 py-2 text-sm hover:bg-brand-800 transition-colors"
           >
             + Add job
           </button>

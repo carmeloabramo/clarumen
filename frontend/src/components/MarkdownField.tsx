@@ -45,7 +45,7 @@ export default function MarkdownField({ value, onSave, height = 300 }: Props) {
         <button
           onClick={save}
           disabled={!dirty || saving}
-          className="bg-neutral-900 text-white rounded px-3 py-1 disabled:opacity-50"
+          className="bg-brand-700 text-white rounded px-3 py-1 disabled:opacity-50 hover:bg-brand-800 transition-colors"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>

@@ -275,7 +275,7 @@ function Quiz({
         </div>
         <div className="h-1.5 bg-neutral-200 rounded overflow-hidden">
           <div
-            className="h-1.5 bg-neutral-900 rounded transition-all duration-300"
+            className="h-1.5 bg-brand-600 rounded transition-all duration-300"
             style={{ width: `${(answeredCount / total) * 100}%` }}
           />
         </div>
@@ -310,7 +310,7 @@ function Quiz({
                     onClick={(e) => { e.stopPropagation(); setActiveQ(idx); setAnswers((prev) => ({ ...prev, [gi]: vi + 1 })); setActiveQ((q) => Math.min(q + 1, pageQs.length - 1)) }}
                     className={`px-1 py-2 text-xs rounded border text-center leading-tight transition-colors ${
                       answers[gi] === vi + 1
-                        ? 'bg-neutral-900 text-white border-neutral-900'
+                        ? 'bg-brand-700 text-white border-brand-700'
                         : 'border-neutral-200 text-neutral-600 hover:border-neutral-400'
                     }`}
                   >
@@ -336,7 +336,7 @@ function Quiz({
           <button
             onClick={() => goTo(page + 1)}
             disabled={!pageAnswered}
-            className="px-4 py-2 text-sm bg-neutral-900 text-white rounded disabled:opacity-40 hover:bg-neutral-700"
+            className="px-4 py-2 text-sm bg-brand-700 text-white rounded disabled:opacity-40 hover:bg-brand-800 transition-colors"
           >
             Next
           </button>
@@ -344,7 +344,7 @@ function Quiz({
           <button
             onClick={handleSubmit}
             disabled={!allAnswered || submitting}
-            className="px-4 py-2 text-sm bg-neutral-900 text-white rounded disabled:opacity-40 hover:bg-neutral-700"
+            className="px-4 py-2 text-sm bg-brand-700 text-white rounded disabled:opacity-40 hover:bg-brand-800 transition-colors"
           >
             {submitting ? 'Saving…' : 'Submit'}
           </button>
@@ -457,7 +457,7 @@ export default function PersonalityTests() {
                 <div className="flex flex-col items-end gap-2 shrink-0">
                   <button
                     onClick={() => { setActiveTest(test); window.scrollTo(0, 0) }}
-                    className="px-3 py-1.5 text-sm bg-neutral-900 text-white rounded hover:bg-neutral-700"
+                    className="px-3 py-1.5 text-sm bg-brand-700 text-white rounded hover:bg-brand-800 transition-colors"
                   >
                     {result ? 'Retake' : 'Take test'}
                   </button>
