@@ -72,6 +72,17 @@ The compounding layer. The longer a user engages, the better the advice.
 - [ ] Waitlist and onboarding flow for external users
 - [ ] Team/coach mode: career advisor can view and annotate a user's profile
 
+## Cloud migration (when moving off NAS)
+
+Target architecture documented in `docs/11-cloud-architecture.md`. Stack: Vercel (frontend) + Fly.io (API) + Supabase (Postgres + Storage), all EU region.
+
+- [ ] Account deletion endpoint (GDPR right to erasure)
+- [ ] Privacy policy and terms of service pages
+- [ ] DPA with Anthropic
+- [ ] PDF storage: swap `PDF_DIR` file writes for Supabase Storage client (`backend/app/services/pdf.py`)
+- [ ] Add `fly deploy` step to CI after API image push
+- [ ] DNS cutover: Cloudflare → Fly.io + Vercel
+
 ## Known gaps (not on roadmap yet)
 
 - No automated tests (backend pytest, frontend Playwright e2e)
