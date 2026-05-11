@@ -15,6 +15,7 @@ from app.api.deps import current_account_id, current_profile_id, require_self
 from app.db import get_db
 from app.models.job import Job
 from app.models.profile import Profile
+from app.models.coach_session import CoachSession
 from app.models.strategy import AchievementDoc, CareerBaseDoc, LinkedInDoc, MasterCV, PersonalityResult, PositioningDoc
 from app.services import rate_limit
 from app.services.pdf import PDF_DIR
@@ -101,6 +102,13 @@ def get_home_summary(
         .all()
     )
 
+    open_session = db.execute(
+        select(CoachSession)
+        .where(CoachSession.profile_id == pid, CoachSession.status == "open")
+        .order_by(CoachSession.created_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+
     career_base_filled = bool(career_base and career_base.content_md.strip())
     cvs_with_content = sum(1 for c in cvs if c.content_md.strip())
 
@@ -127,7 +135,7 @@ def get_home_summary(
             "achievements": 1 if (achievements and achievements.content_md.strip()) else 0,
             "positioning": 1 if (positioning and positioning.content_md.strip()) else 0,
         },
-        "open_coach_session_id": None,
+        "open_coach_session_id": str(open_session.id) if open_session else None,
         "jobs_by_tier": jobs_by_tier,
         "recent_activity": recent_activity,
     }
