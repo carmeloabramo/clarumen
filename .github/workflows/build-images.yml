@@ -18,10 +18,8 @@ jobs:
         include:
           - name: api
             context: ./backend
-            build_args: ""
           - name: web
             context: ./frontend
-            build_args: "VITE_SITE_PASSWORD=${{ secrets.VITE_SITE_PASSWORD }}"
     steps:
       - uses: actions/checkout@v4
 
@@ -49,6 +47,6 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: ${{ matrix.build_args }}
+          build-args: ${{ matrix.name == 'web' && format('VITE_SITE_PASSWORD={0}', secrets.VITE_SITE_PASSWORD) || '' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
