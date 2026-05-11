@@ -74,14 +74,19 @@ The compounding layer. The longer a user engages, the better the advice.
 
 ## Cloud migration (when moving off NAS)
 
-Target architecture documented in `docs/11-cloud-architecture.md`. Stack: Vercel (frontend) + Fly.io (API) + Supabase (Postgres + Storage), all EU region.
+Target architecture in `docs/11-cloud-architecture.md`. Stack: Vercel (frontend) + Fly.io fra (API) + Supabase eu-central-1 (Postgres + Storage) + AWS Bedrock eu-central-1 (Claude) + AWS KMS (data-key envelope).
 
-- [ ] Account deletion endpoint (GDPR right to erasure)
-- [ ] Privacy policy and terms of service pages
-- [ ] DPA with Anthropic
-- [ ] PDF storage: swap `PDF_DIR` file writes for Supabase Storage client (`backend/app/services/pdf.py`)
-- [ ] Add `fly deploy` step to CI after API image push
-- [ ] DNS cutover: Cloudflare → Fly.io + Vercel
+Full pre-migration checklist in `docs/12-cloud-migration-checklist.md` — derived from multi-specialist architecture review. Critical items:
+
+- [ ] Split `APP_SECRET` → `SESSION_SECRET` + KMS-wrapped `DATA_ENCRYPTION_KEY`
+- [ ] Bedrock SDK swap (fixes EU residency for LLM calls)
+- [ ] Sessions table + cookie revocation
+- [ ] PgBouncer-aware SQLAlchemy config
+- [ ] Schema migration 0016 (indexes, CASCADE, coach_messages split, name constraint)
+- [ ] Account deletion endpoint (GDPR Art. 17)
+- [ ] Rate limiting on auth + LLM-cost endpoints
+- [ ] Staging environment + CI deploy stage
+- [ ] DPIA (GDPR Art. 35) + DPAs with all processors
 
 ## Known gaps (not on roadmap yet)
 
