@@ -37,7 +37,16 @@ Improve the user-facing experience and align the product with the Clarumen ident
   - Next-action hero card computed from state: career base, open coach session, intent path, jobs count
   - Status grid (Career Base, master CVs, jobs tracked, Tier A count) + recent activity feed
   - Backend `GET /profiles/me/home-summary` endpoint (single fetch, no new schema)
-- [ ] Improved career coach UX (session persistence, resume after refresh, typing indicator)
+- [x] Improved career coach UX (session persistence, resume after refresh, typing indicator)
+
+## Phase 1.5 — Visual lift + product analytics (near-term)
+
+Before opening the password gate.
+
+- [ ] Visual refresh with shadcn/ui (primitives: Button, Input, Dialog, Dropdown, Tabs, Toast, Card, Command palette). Brand palette stays — mapped to shadcn CSS variables. Per-page polish, not big-bang.
+- [ ] Tremor for dashboard surfaces (KPI cards, charts) — used by the future biweekly review dashboard and admin analytics
+- [ ] Product analytics via PostHog Cloud EU — funnel (landing → signup → first profile → first job → first coach session → second visit), cohort retention, feature flags. GDPR-clean, DPA available.
+- [ ] Revenue analytics: rely on Stripe's built-in dashboard (MRR, churn, ARPU) once billing ships in Phase 2
 
 ## Pre-launch checklist (before removing password gate)
 
