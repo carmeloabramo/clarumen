@@ -57,6 +57,7 @@ The compounding layer. The longer a user engages, the better the advice.
 - [ ] Improved assessment with historical context ("you applied to similar roles in the past...")
 - [ ] Biweekly review dashboard (response rate, conversion by tier, energy histogram)
 - [ ] Token usage and cost tracking per profile (visible to user)
+- [ ] LLM model audit: assess which operations need a frontier model vs. a cheaper/faster one (e.g. classification, CV splitting, job scoring) and route accordingly
 
 ## Phase 3 — Reach (planned)
 
