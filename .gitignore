@@ -36,3 +36,8 @@ INSTALL_LOCAL.md
 *.swp
 .DS_Store
 Thumbs.db
+
+# Personal content — not part of the product
+cv.md
+chat.txt
+strategy/

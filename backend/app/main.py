@@ -35,7 +35,7 @@ if _SENTRY_DSN:
         log.warning("SENTRY_DSN set but sentry-sdk not installed — skipping")
 
 # ── App ───────────────────────────────────────────────────────────────────────
-app = FastAPI(title="Job Applier API", version="0.1.0")
+app = FastAPI(title="Clarumen API", version="0.1.0")
 
 _ALLOWED_ORIGINS = [
     o.strip()
@@ -76,4 +76,4 @@ app.include_router(jobs_router, prefix="/api")
 
 @app.get("/")
 def root() -> dict:
-    return {"name": "job-applier", "status": "ok"}
+    return {"name": "clarumen", "status": "ok"}

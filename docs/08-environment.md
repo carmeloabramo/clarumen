@@ -1,0 +1,38 @@
+# Environment Variables
+
+All variables are set in `.env` (local dev) or in the docker-compose env block (production). Copy `.env.example` to get started.
+
+## Required
+
+| Variable | Example | Description |
+|----------|---------|-------------|
+| `APP_SECRET` | `openssl rand -hex 32` | Signs session cookies and encrypts API keys at rest (AES-GCM). **Rotating this invalidates all sessions and stored API keys.** |
+| `DB_URL` | `postgresql+psycopg://user:pass@db:5432/clarumen` | SQLAlchemy connection string for Postgres. |
+| `RESEND_API_KEY` | `re_abc123…` | Resend API key for sending magic-link emails. Get one at resend.com. |
+| `BASE_URL` | `https://jobs.yourdomain.com` | Public base URL. Used to construct magic-link hrefs in emails. Must be accessible from the user's browser. |
+
+## Postgres (used by `db` container)
+
+| Variable | Example | Description |
+|----------|---------|-------------|
+| `POSTGRES_USER` | `clarumen` | Postgres superuser name. Must match `DB_URL`. |
+| `POSTGRES_PASSWORD` | `changeme` | Postgres password. Must match `DB_URL`. |
+| `POSTGRES_DB` | `clarumen` | Database name. Must match `DB_URL`. |
+| `POSTGRES_HOST` | `db` | Hostname. `db` inside Docker network. |
+| `POSTGRES_PORT` | `5432` | Default Postgres port. |
+
+## Optional
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `WEB_PORT` | `8080` | Host port the `web` container binds to. Change if 8080 is taken. |
+| `CORS_ORIGINS` | `http://localhost:5173,http://localhost:8080` | Comma-separated list of allowed CORS origins. Add your production domain. |
+| `SENTRY_DSN` | _(unset)_ | If set and `sentry-sdk[fastapi]` is installed, enables Sentry error tracking. |
+| `DATA_ROOT` | _(unset)_ | Used by `docker-compose.nas.yml` only. Path prefix for NAS dataset mounts (e.g. `/mnt/tank/apps/clarumen`). |
+
+## Security notes
+
+- Never commit `.env` to git. It is gitignored by default.
+- `APP_SECRET` should be a random 32-byte hex string. Generate with `openssl rand -hex 32`.
+- `RESEND_API_KEY` is sensitive — rotate it if exposed. Keep it out of docker-compose YAML files that are committed to git; pass it via a secret manager or `.env` file on the host.
+- `POSTGRES_PASSWORD` should be a strong random string in production. The default in `.env.example` is intentionally weak — change it.

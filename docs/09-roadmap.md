@@ -1,0 +1,57 @@
+# Roadmap
+
+## Phase 0 — Foundation (complete)
+
+Infrastructure, auth, and core data model. Nothing visible to end users yet.
+
+- [x] Docker-compose stack: `api`, `web`, `db`, `migrate`
+- [x] FastAPI skeleton, Alembic migrations (0001–0014)
+- [x] Profile-based data isolation
+- [x] AES-GCM encryption for Anthropic API keys at rest
+- [x] Magic-link email authentication (Resend)
+- [x] Two-cookie session model (account + profile)
+- [x] HTTPS auto-detection for cookie `Secure` flag
+- [x] TrueNAS / NAS deployment configs
+- [x] Cloudflare DNS + proxy setup
+- [x] CI: GitHub Actions builds and pushes images to GHCR on push to `main`
+
+## Phase 1 — UX + Rebrand (current)
+
+Improve the user-facing experience and align the product with the Clarumen identity.
+
+- [ ] Rename "Job Applier" → "Clarumen" throughout the codebase and UI
+- [ ] Redesign onboarding flow (first interaction: open question, not CV upload)
+- [ ] Optimizer vs Searcher routing on onboarding
+- [ ] Improved career coach UX
+- [ ] UI polish: consistent design language, typography, spacing
+- [ ] Billing page (Stripe integration scaffold)
+
+## Phase 2 — Career Intelligence (planned)
+
+The compounding layer. The longer a user engages, the better the advice.
+
+- [ ] Personality assessments integrated into all LLM context
+- [ ] Career decision log (which roles pursued, outcomes)
+- [ ] Improved assessment with historical context ("you applied to similar roles in the past...")
+- [ ] Biweekly review dashboard (response rate, conversion by tier, energy histogram)
+- [ ] Token usage and cost tracking per profile (visible to user)
+
+## Phase 3 — Reach (planned)
+
+- [ ] Chrome extension / bookmarklet for one-click job capture
+- [ ] LinkedIn summary generator
+- [ ] DOCX export
+- [ ] Optional: Playwright-based scraping for URL-only ingestion
+
+## Phase 4 — Platform (future)
+
+- [ ] Multi-tenant SaaS mode with subscription billing
+- [ ] Waitlist and onboarding flow for external users
+- [ ] Team/coach mode: career advisor can view and annotate a user's profile
+
+## Known gaps (not on roadmap yet)
+
+- No automated tests (backend pytest, frontend Playwright e2e)
+- No structured logging / observability beyond basic FastAPI logs
+- No artifact versioning (tailored CVs overwrite each other)
+- No async LLM queue (synchronous calls are fine at personal scale; will need rethinking at SaaS scale)

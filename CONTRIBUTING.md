@@ -1,0 +1,78 @@
+# Contributing
+
+## Prerequisites
+
+- Docker + Docker Compose
+- Python 3.12 (for local backend dev without Docker)
+- Node 20+ (for local frontend dev without Docker)
+
+## First-time setup
+
+```bash
+git clone https://github.com/wealthyparrot/clarumen.git
+cd clarumen
+cp .env.example .env
+# Fill in APP_SECRET, RESEND_API_KEY, BASE_URL (see docs/08-environment.md)
+docker compose up --build -d
+```
+
+The app runs at http://localhost:8080. Migrations run automatically on startup.
+
+## Development workflow
+
+### Backend changes
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+uvicorn app.main:app --reload --port 8000
+```
+
+Swagger UI at http://localhost:8000/docs.
+
+### Frontend changes
+
+```bash
+cd frontend
+npm install
+npm run dev   # Vite dev server at http://localhost:5173
+```
+
+Vite proxies `/api/*` to `http://localhost:8000`.
+
+### Database migrations
+
+```bash
+cd backend
+alembic revision --autogenerate -m "describe_change"
+# Review the generated file in alembic/versions/
+alembic upgrade head
+```
+
+## Code style
+
+See [`docs/10-conventions.md`](docs/10-conventions.md) for naming, formatting, and git commit format.
+
+Run linters before committing:
+```bash
+# Backend
+ruff check backend/ && ruff format backend/
+
+# Frontend
+cd frontend && npm run lint
+```
+
+## Submitting changes
+
+1. Branch from `main`: `git checkout -b feat/my-change`
+2. Make changes, commit with conventional commit messages
+3. Open a pull request against `main`
+4. CI will build the Docker images — check it passes before requesting review
+
+## Architecture guidance
+
+Before adding a feature, read:
+- [`docs/01-architecture.md`](docs/01-architecture.md) — understand the system shape
+- [`docs/03-backend.md`](docs/03-backend.md) or [`docs/04-frontend.md`](docs/04-frontend.md) — understand where new code belongs
+- [`docs/05-agents.md`](docs/05-agents.md) — if the feature involves an LLM call

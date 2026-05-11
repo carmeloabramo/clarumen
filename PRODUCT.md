@@ -52,6 +52,7 @@ Coaching a Searcher on CV formatting before they have clarity actively hurts the
 Users rarely fail because their CV lacks keywords.
 
 They fail because:
+
 - they apply to the wrong roles
 - they cannot articulate their value
 - they have outdated professional identities
@@ -66,16 +67,19 @@ Keyword optimisation and ATS matching address none of these. They are finishing 
 ## The Three Product Pillars
 
 ### 1. Self-Understanding
+
 Who are you professionally?
 
 Strengths, motivations, energy patterns, work style, values, personality. This is the foundation. Nothing downstream is accurate without it.
 
 ### 2. Strategic Direction
+
 Where should you realistically go next?
 
 Career transitions, promotion strategy, role targeting, market positioning, skill gaps. This is where the coaching layer lives.
 
 ### 3. Positioning and Execution
+
 How do you communicate your value?
 
 CV optimisation, LinkedIn, interview preparation, narrative building, application tailoring. This is where Optimizers spend most of their time. It is also the output stage for Searchers who have done the upstream work.
@@ -87,6 +91,7 @@ CV optimisation, LinkedIn, interview preparation, narrative building, applicatio
 The long-term differentiation is not any single feature. It is what the system accumulates.
 
 Over time, the platform builds a structured model of the user:
+
 - their history (Career Base)
 - their direction (Strategy Library: CVs, positioning, achievements)
 - their personality (assessments)
@@ -113,6 +118,7 @@ Instead, the first meaningful interaction is a single open question:
 Free text. No structure. Low friction. This signals the product's character — it is interested in the person, not the document — and it gives the system something real to work with.
 
 From there, the system routes:
+
 - Optimizer path: Career Base → Strategy Library → tailoring tools
 - Searcher path: Career Coach first → strategy builds from there
 
@@ -125,6 +131,7 @@ The CV upload comes after the user has stated their situation, framed as providi
 The product should feel like a trusted career strategist: intelligent, calm, direct, and grounded.
 
 **Feel:**
+
 - Intelligent
 - Calm
 - Strategic
@@ -134,6 +141,7 @@ The product should feel like a trusted career strategist: intelligent, calm, dir
 - Nuanced
 
 **Do not feel like:**
+
 - Motivational fluff
 - Hustle culture
 - "Dream job" hype

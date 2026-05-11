@@ -25,7 +25,7 @@ export default function Layout() {
         </div>
       )}
       <header className="bg-white border-b border-neutral-200 px-6 py-3 flex items-center gap-6">
-        <Link to="/board" className="font-semibold text-lg">Job Applier</Link>
+        <Link to="/board" className="font-semibold text-lg">Clarumen</Link>
         <nav className="flex gap-4 text-sm">
           <NavTab to="/board">Board</NavTab>
           <NavTab to="/career-base">Career Base</NavTab>
