@@ -93,21 +93,57 @@ def _strategy_context(db: Session, profile_id: UUID) -> str:
     parts.append(positioning.content_md if positioning else "(empty)")
     if personality:
         parts.append("\n## Personality profile")
-        for r in personality:
-            s = r.scores
-            if r.test_kind == "big5":
-                parts.append(
-                    f"Big Five (OCEAN): Openness {s.get('O', 0):.0f}%, "
-                    f"Conscientiousness {s.get('C', 0):.0f}%, "
-                    f"Extraversion {s.get('E', 0):.0f}%, "
-                    f"Agreeableness {s.get('A', 0):.0f}%, "
-                    f"Neuroticism {s.get('N', 0):.0f}%"
-                )
-            elif r.test_kind == "riasec":
-                top3 = sorted(s.items(), key=lambda x: x[1], reverse=True)[:3]
-                code = "".join(k for k, _ in top3)
-                detail = ", ".join(f"{k}: {v:.0f}%" for k, v in top3)
-                parts.append(f"Career interests (RIASEC): {code} — {detail}")
+        parts.append(
+            "Reading guide: use these as background, not labels. "
+            "High Openness → exploration-friendly framings land better. "
+            "High Conscientiousness → structured, step-by-step advice is preferred. "
+            "High Extraversion → comfortable with people-facing or public roles. "
+            "Top Schwartz values signal what makes work feel meaningful — surface them when weighing trade-offs. "
+            "High external WLCS → this person may underweight their own agency; anchor advice to actions they directly control."
+        )
+        by_kind = {r.test_kind: r.scores for r in personality}
+        if "big5" in by_kind:
+            s = by_kind["big5"]
+            parts.append(
+                f"Big Five (OCEAN): Openness {s.get('O', 0):.0f}%, "
+                f"Conscientiousness {s.get('C', 0):.0f}%, "
+                f"Extraversion {s.get('E', 0):.0f}%, "
+                f"Agreeableness {s.get('A', 0):.0f}%, "
+                f"Neuroticism {s.get('N', 0):.0f}%"
+            )
+        if "riasec" in by_kind:
+            s = by_kind["riasec"]
+            top3 = sorted(s.items(), key=lambda x: x[1], reverse=True)[:3]
+            code = "".join(k for k, _ in top3)
+            detail = ", ".join(f"{k}: {v:.0f}%" for k, v in top3)
+            parts.append(f"Career interests (RIASEC): {code} — {detail}")
+        if "schwartz" in by_kind:
+            s = by_kind["schwartz"]
+            value_names = {
+                "ach": "Achievement", "ben": "Benevolence", "con": "Conformity",
+                "hed": "Hedonism", "pow": "Power", "sec": "Security",
+                "sd": "Self-direction", "sti": "Stimulation", "tra": "Tradition", "uni": "Universalism",
+            }
+            ranked = sorted(s.items(), key=lambda x: x[1], reverse=True)
+            top3 = [(value_names.get(k, k), v) for k, v in ranked[:3]]
+            low2 = [(value_names.get(k, k), v) for k, v in ranked[-2:]]
+            parts.append(
+                "Personal values (Schwartz PVQ-21): "
+                f"highest — {', '.join(f'{n} ({v:.0f}%)' for n, v in top3)}; "
+                f"lowest — {', '.join(f'{n} ({v:.0f}%)' for n, v in low2)}"
+            )
+        if "wlcs" in by_kind:
+            s = by_kind["wlcs"]
+            ext = s.get("external", 50)
+            if ext < 33:
+                label = "strongly internal"
+            elif ext < 50:
+                label = "moderately internal"
+            elif ext < 67:
+                label = "moderately external"
+            else:
+                label = "strongly external"
+            parts.append(f"Work Locus of Control (Spector WLCS): {ext:.0f}/100 — {label}")
     return "\n".join(parts)
 
 
