@@ -15,7 +15,7 @@ Infrastructure, auth, and core data model. Nothing visible to end users yet.
 - [x] Cloudflare DNS + proxy setup
 - [x] CI: GitHub Actions builds and pushes images to GHCR on push to `main`
 
-## Phase 1 — UX + Rebrand (in progress)
+## Phase 1 — UX + Rebrand (complete)
 
 Improve the user-facing experience and align the product with the Clarumen identity.
 
@@ -29,6 +29,14 @@ Improve the user-facing experience and align the product with the Clarumen ident
   - `tailwind.config.js` brand scale, Login wordmark, active nav, focus rings, all CTAs
   - Onboarding: fade transitions, explicit classify-failure fallback message
 - [x] Billing page (pricing card, feature list, status pill, FAQ — mailto CTA; Stripe in Phase 2)
+- [x] Marketing landing page (`/`) with hero, Optimizer/Searcher problem framing, how-it-works, pricing, FAQ
+  - `/login` and `/signup` as separate routes (same magic-link flow, tailored copy)
+  - `src/content/marketing.ts` shared source for features and FAQ (Landing + Billing stay in sync)
+- [x] User home (`/home`) — adaptive dashboard replacing `/board` as post-auth landing
+  - Greeting strip with intent path pill (Optimizer / Searcher)
+  - Next-action hero card computed from state: career base, open coach session, intent path, jobs count
+  - Status grid (Career Base, master CVs, jobs tracked, Tier A count) + recent activity feed
+  - Backend `GET /profiles/me/home-summary` endpoint (single fetch, no new schema)
 - [ ] Improved career coach UX (session persistence, resume after refresh, typing indicator)
 
 ## Phase 2 — Career Intelligence (planned)
