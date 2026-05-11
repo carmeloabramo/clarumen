@@ -21,16 +21,33 @@ type Synthesis = {
   positioning_md: string
 }
 
-type CoachResponse = {
-  content: string
-  is_synthesis: boolean
+type CoachSession = {
+  id: string
+  phase: Phase
+  focus_notes: string
+  messages: Message[]
   synthesis: Synthesis | null
+  status: string
+  created_at: string
+  updated_at: string
 }
 
 type Drafts = Record<string, string>
 
+function relativeTime(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime()
+  const mins = Math.floor(diff / 60000)
+  if (mins < 2) return 'just now'
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  return `${Math.floor(hrs / 24)}d ago`
+}
+
 export default function CareerCoach() {
   const [phase, setPhase] = useState<Phase>('ready')
+  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [resumedAt, setResumedAt] = useState<string | null>(null)
   const [careerBase, setCareerBase] = useState<CareerBase | null>(null)
   const [notes, setNotes] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
@@ -45,38 +62,47 @@ export default function CareerCoach() {
   const navigate = useNavigate()
 
   useEffect(() => {
-    api.get<CareerBase>('/career-base').then(setCareerBase)
+    api.get<CareerBase>('/career-base').then(setCareerBase).catch(() => null)
+
+    api.get<CoachSession>('/coach/sessions/current')
+      .then((session) => {
+        setSessionId(session.id)
+        setNotes(session.focus_notes)
+        setMessages(session.messages)
+        setResumedAt(session.updated_at)
+        if (session.phase === 'synthesis' && session.synthesis) {
+          hydrateSynthesis(session.synthesis)
+          setPhase('synthesis')
+        } else {
+          setPhase('chat')
+        }
+      })
+      .catch(() => null) // 404 = no open session → stay in 'ready'
   }, [])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading])
 
-  const send = async (userContent: string, synthesize = false) => {
+  function hydrateSynthesis(s: Synthesis) {
+    setSynthesis(s)
+    const d: Drafts = {
+      achievements_md: s.achievements_md,
+      positioning_md: s.positioning_md,
+    }
+    for (const dir of s.directions) d[dir.slot] = dir.cv_md
+    setDrafts(d)
+    setActiveSlot(s.directions[0]?.slot ?? 'slot_1')
+  }
+
+  const sendMessage = async (sid: string, content: string) => {
     setError(null)
-    const next: Message[] = [...messages, { role: 'user', content: userContent }]
-    setMessages(next)
+    setMessages((prev) => [...prev, { role: 'user', content }])
     setInput('')
     setLoading(true)
     try {
-      const res = await api.post<CoachResponse>('/coach/message', {
-        messages: next,
-        synthesize,
-      })
-      if (res.is_synthesis && res.synthesis) {
-        const s = res.synthesis
-        setSynthesis(s)
-        const d: Drafts = {
-          achievements_md: s.achievements_md,
-          positioning_md: s.positioning_md,
-        }
-        for (const dir of s.directions) d[dir.slot] = dir.cv_md
-        setDrafts(d)
-        setActiveSlot(s.directions[0]?.slot ?? 'slot_1')
-        setPhase('synthesis')
-      } else {
-        setMessages([...next, { role: 'assistant', content: res.content }])
-      }
+      const session = await api.post<CoachSession>(`/coach/sessions/${sid}/message`, { content })
+      setMessages(session.messages)
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Something went wrong')
     } finally {
@@ -84,12 +110,57 @@ export default function CareerCoach() {
     }
   }
 
-  const startSession = () => {
-    const opening = notes.trim()
-      ? `I'd like to work on my career strategy. Additional context: ${notes}`
-      : `I'd like to work on my career strategy.`
-    setPhase('chat')
-    send(opening)
+  const startSession = async () => {
+    setError(null)
+    setLoading(true)
+    try {
+      const session = await api.post<CoachSession>('/coach/sessions', { focus_notes: notes })
+      setSessionId(session.id)
+      setResumedAt(null)
+      setPhase('chat')
+      const opening = notes.trim()
+        ? `I'd like to work on my career strategy. Additional context: ${notes}`
+        : `I'd like to work on my career strategy.`
+      await sendMessage(session.id, opening)
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to start session')
+      setLoading(false)
+    }
+  }
+
+  const synthesize = async () => {
+    if (!sessionId) return
+    setError(null)
+    setLoading(true)
+    try {
+      const session = await api.post<CoachSession>(`/coach/sessions/${sessionId}/synthesize`, {})
+      if (session.synthesis) {
+        hydrateSynthesis(session.synthesis)
+        setPhase('synthesis')
+      }
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Synthesis failed')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const startFresh = async () => {
+    const inChat = phase === 'chat' && messages.length > 0
+    if (inChat) {
+      if (!window.confirm('End this session and start over?')) return
+    }
+    if (sessionId) {
+      await api.post(`/coach/sessions/${sessionId}/close`, {}).catch(() => null)
+    }
+    setSessionId(null)
+    setResumedAt(null)
+    setMessages([])
+    setNotes('')
+    setSynthesis(null)
+    setDrafts({})
+    setError(null)
+    setPhase('ready')
   }
 
   const saveToLibrary = async () => {
@@ -149,10 +220,12 @@ export default function CareerCoach() {
           </div>
           <button
             onClick={startSession}
-            className="bg-brand-700 text-white rounded px-4 py-2 text-sm hover:bg-brand-800 transition-colors"
+            disabled={loading}
+            className="bg-brand-700 text-white rounded px-4 py-2 text-sm hover:bg-brand-800 transition-colors disabled:opacity-40"
           >
-            Start coaching session
+            {loading ? 'Starting…' : 'Start coaching session'}
           </button>
+          {error && <div className="text-sm text-red-600">{error}</div>}
         </div>
       </div>
     )
@@ -161,6 +234,11 @@ export default function CareerCoach() {
   if (phase === 'chat') {
     return (
       <div className="flex flex-col h-[calc(100vh-57px)]">
+        {resumedAt && (
+          <div className="text-xs text-neutral-400 text-center py-1 border-b border-neutral-100 bg-neutral-50">
+            Resumed from {relativeTime(resumedAt)}
+          </div>
+        )}
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 max-w-3xl mx-auto w-full">
           {messages.map((m, i) => (
             <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -177,8 +255,12 @@ export default function CareerCoach() {
           ))}
           {loading && (
             <div className="flex justify-start">
-              <div className="bg-white border border-neutral-200 rounded-lg px-4 py-3 text-sm text-neutral-400">
-                Thinking…
+              <div className="bg-white border border-neutral-200 rounded-lg px-4 py-3">
+                <span className="flex gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:0ms]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:150ms]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:300ms]" />
+                </span>
               </div>
             </div>
           )}
@@ -194,9 +276,9 @@ export default function CareerCoach() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !loading) {
+                if (e.key === 'Enter' && !e.shiftKey && !loading && sessionId) {
                   e.preventDefault()
-                  if (input.trim()) send(input.trim())
+                  if (input.trim()) sendMessage(sessionId, input.trim())
                 }
               }}
               rows={2}
@@ -206,19 +288,26 @@ export default function CareerCoach() {
             />
             <div className="flex flex-col gap-2">
               <button
-                onClick={() => input.trim() && send(input.trim())}
-                disabled={loading || !input.trim()}
+                onClick={() => sessionId && input.trim() && sendMessage(sessionId, input.trim())}
+                disabled={loading || !input.trim() || !sessionId}
                 className="bg-brand-700 text-white rounded px-3 py-2 text-sm disabled:opacity-40 whitespace-nowrap hover:bg-brand-800 transition-colors"
               >
                 Send
               </button>
               <button
-                onClick={() => send(input.trim() || 'I am ready for the synthesis.', true)}
+                onClick={synthesize}
                 disabled={loading || messages.length < 4}
                 className="border border-neutral-300 rounded px-3 py-2 text-xs text-neutral-600 disabled:opacity-40 whitespace-nowrap"
                 title="Generate directions, CV drafts, achievements and positioning"
               >
                 Synthesise
+              </button>
+              <button
+                onClick={startFresh}
+                disabled={loading}
+                className="border border-neutral-300 rounded px-3 py-2 text-xs text-neutral-500 disabled:opacity-40 whitespace-nowrap hover:text-neutral-800"
+              >
+                Start fresh
               </button>
             </div>
           </div>
@@ -242,18 +331,25 @@ export default function CareerCoach() {
             Edit the drafts below, then save to your strategy library.
           </p>
         </div>
-        <button
-          onClick={saveToLibrary}
-          disabled={saving}
-          className="bg-brand-700 text-white rounded px-4 py-2 text-sm disabled:opacity-40 hover:bg-brand-800 transition-colors"
-        >
-          {saving ? 'Saving…' : 'Save to strategy library'}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={startFresh}
+            className="border border-neutral-300 rounded px-3 py-2 text-sm text-neutral-500 hover:text-neutral-800"
+          >
+            Start fresh
+          </button>
+          <button
+            onClick={saveToLibrary}
+            disabled={saving}
+            className="bg-brand-700 text-white rounded px-4 py-2 text-sm disabled:opacity-40 hover:bg-brand-800 transition-colors"
+          >
+            {saving ? 'Saving…' : 'Save to strategy library'}
+          </button>
+        </div>
       </div>
 
       {error && <div className="text-sm text-red-600">{error}</div>}
 
-      {/* Directions rationale */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {synthesis.directions.map((d) => (
           <div key={d.slot} className="border border-neutral-200 rounded p-4">
@@ -264,7 +360,6 @@ export default function CareerCoach() {
         ))}
       </div>
 
-      {/* CV slot editors */}
       <div>
         <h2 className="text-base font-semibold mb-3">Master CVs</h2>
         <div className="flex gap-2 mb-4">
@@ -287,16 +382,13 @@ export default function CareerCoach() {
             <MarkdownField
               key={d.slot}
               value={drafts[d.slot] ?? ''}
-              onSave={(md) => {
-                setDrafts((prev) => ({ ...prev, [d.slot]: md }))
-              }}
+              onSave={(md) => setDrafts((prev) => ({ ...prev, [d.slot]: md }))}
               height={500}
             />
           ) : null
         )}
       </div>
 
-      {/* Achievements */}
       <div>
         <h2 className="text-base font-semibold mb-3">Achievement library</h2>
         <MarkdownField
@@ -306,7 +398,6 @@ export default function CareerCoach() {
         />
       </div>
 
-      {/* Positioning */}
       <div>
         <h2 className="text-base font-semibold mb-3">Positioning</h2>
         <MarkdownField
