@@ -323,7 +323,7 @@ def export_profile(
     content = json.dumps(data, default=_json_serial, indent=2, ensure_ascii=False)
     slug = re.sub(r"[^\w\-]", "_", p.name.lower())
     date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    filename = f"job-applier-export-{slug}-{date_str}.json"
+    filename = f"clarumen-export-{slug}-{date_str}.json"
     return Response(
         content=content,
         media_type="application/json",

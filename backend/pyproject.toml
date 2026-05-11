@@ -1,7 +1,7 @@
 [project]
-name = "job-applier-backend"
+name = "clarumen-backend"
 version = "0.1.0"
-description = "Job Applier backend"
+description = "Clarumen backend"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",

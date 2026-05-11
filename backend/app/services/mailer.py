@@ -9,7 +9,7 @@ from app.config import settings
 log = logging.getLogger(__name__)
 
 _RESEND_URL = "https://api.resend.com/emails"
-_FROM = "Job Applier <noreply@example.com>"
+_FROM = "Clarumen <noreply@example.com>"
 
 
 def send_magic_link(email: str, token: str, base_url: str) -> None:
