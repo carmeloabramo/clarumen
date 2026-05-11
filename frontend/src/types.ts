@@ -26,7 +26,7 @@ export type Positioning = { content_md: string }
 
 export type LinkedIn = { content_md: string }
 
-export type TestKind = 'big5' | 'riasec'
+export type TestKind = 'big5' | 'riasec' | 'schwartz' | 'wlcs'
 
 export type PersonalityResult = {
   test_kind: TestKind

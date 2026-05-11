@@ -62,6 +62,54 @@ const BIG5_QUESTIONS: [string, string, boolean][] = [
   ["Am full of ideas.", "O", false],
 ]
 
+// Schwartz PVQ-21 — Schwartz (2001); freely available for research and commercial use
+// Each portrait describes a person; respondent rates how similar to themselves (1–6)
+// [portrait text, value dimension key]
+const SCHWARTZ_QUESTIONS: [string, string][] = [
+  ["Thinking up new ideas and being creative is important to him. He likes to do things in his own original way.", "sd"],
+  ["It's important to him to be rich. He wants to have a lot of money and expensive things.", "pow"],
+  ["He thinks it's important that every person in the world be treated equally. He wants justice for everybody, even people he doesn't know.", "uni"],
+  ["It's important to him to show his abilities. He wants people to admire what he does.", "ach"],
+  ["It's important to him to live in secure surroundings. He avoids anything that might endanger his safety.", "sec"],
+  ["He likes surprises and is always looking for new things to do. He thinks it is important to do lots of different things in life.", "sti"],
+  ["He believes that people should do what they're told. He thinks people should follow rules at all times, even when no-one is watching.", "con"],
+  ["It's important to him to listen to people who are different from him. Even when he disagrees with them, he still wants to understand them.", "uni"],
+  ["It's important to him to be humble and modest. He tries not to draw attention to himself.", "tra"],
+  ["Having a good time is important to him. He likes to 'spoil' himself.", "hed"],
+  ["It's important to him to make his own decisions about what he does. He likes to be free to plan and to choose his activities for himself.", "sd"],
+  ["It's very important to him to help the people around him. He wants to care for their well-being.", "ben"],
+  ["Being very successful is important to him. He likes to impress other people.", "ach"],
+  ["It is important to him that his country be safe. He thinks the state must be on watch against threats from within and without.", "sec"],
+  ["He looks for adventure and likes to take risks. He wants to have an exciting life.", "sti"],
+  ["It is important to him always to behave properly. He wants to avoid doing anything people would say is wrong.", "con"],
+  ["It's important to him to be in charge and tell others what to do. He wants people to do what he says.", "pow"],
+  ["It's important to him to be loyal to his friends. He wants to devote himself to people close to him.", "ben"],
+  ["He strongly believes that people should care for nature. Looking after the environment is important to him.", "uni"],
+  ["Tradition is important to him. He tries to follow the customs handed down by his religion or his family.", "tra"],
+  ["He seeks every chance he can to have fun. It is important to him to do things that give him pleasure.", "hed"],
+]
+
+// Spector WLCS-16 — Spector (1988); free for all uses per Spector's site
+// [item text, 'E' (external) or 'I' (internal, reverse-scored for external calc)]
+const WLCS_QUESTIONS: [string, string][] = [
+  ["A job is what you make of it.", "I"],
+  ["On most jobs, people can pretty much accomplish whatever they set out to accomplish.", "I"],
+  ["If you know what you want out of a job, you can find a job that gives it to you.", "I"],
+  ["If employees are unhappy with a decision made by their boss, they should do something about it.", "I"],
+  ["Getting the job you want is mostly a matter of luck.", "E"],
+  ["Making money is primarily a matter of good fortune.", "E"],
+  ["Most people are capable of doing their jobs well if they make the effort.", "I"],
+  ["In order to get a really good job, you need to have family members or friends in the right places.", "E"],
+  ["Promotions are usually a matter of good fortune.", "E"],
+  ["When it comes to landing a really good job, who you know is more important than what you know.", "E"],
+  ["Promotions are given to employees who perform well on the job.", "I"],
+  ["To make a lot of money you have to know the right people.", "E"],
+  ["It takes a lot of luck to be an outstanding employee on most jobs.", "E"],
+  ["People who perform their jobs well generally get rewarded for it.", "I"],
+  ["Most employees have more influence on their supervisors than they think they do.", "I"],
+  ["The main difference between people who make a lot of money and people who make a little money is luck.", "E"],
+]
+
 // Holland Codes (RIASEC) — public domain framework
 // [text, dimension (R/I/A/S/E/C)]
 const RIASEC_QUESTIONS: [string, string][] = [
@@ -111,6 +159,8 @@ const RIASEC_QUESTIONS: [string, string][] = [
 
 const BIG5_SCALE = ["Very Inaccurate", "Moderately Inaccurate", "Neutral", "Moderately Accurate", "Very Accurate"]
 const RIASEC_SCALE = ["Not at all", "Slightly", "Moderately", "Quite a bit", "Very much"]
+const SCHWARTZ_SCALE = ["Not like me at all", "Not like me", "A little like me", "Somewhat like me", "Like me", "Very much like me"]
+const WLCS_SCALE = ["Disagree very much", "Disagree moderately", "Disagree slightly", "Agree slightly", "Agree moderately", "Agree very much"]
 
 const BIG5_LABELS: Record<string, string> = {
   O: "Openness",
@@ -118,6 +168,16 @@ const BIG5_LABELS: Record<string, string> = {
   E: "Extraversion",
   A: "Agreeableness",
   N: "Neuroticism",
+}
+
+const SCHWARTZ_LABELS: Record<string, string> = {
+  ach: "Achievement", ben: "Benevolence", con: "Conformity", hed: "Hedonism",
+  pow: "Power", sec: "Security", sd: "Self-direction", sti: "Stimulation",
+  tra: "Tradition", uni: "Universalism",
+}
+
+const WLCS_LABELS: Record<string, string> = {
+  external: "External locus (luck/connections drive outcomes)",
 }
 
 const RIASEC_LABELS: Record<string, string> = {
@@ -156,6 +216,43 @@ function scoreRiasec(answers: Record<number, number>): Record<string, number> {
   return scores
 }
 
+// PVQ-21 item index → value dimension key
+const SCHWARTZ_DIM_MAP: [string, number[]][] = [
+  ['sd',  [0, 10]],
+  ['pow', [1, 16]],
+  ['uni', [2, 7, 18]],
+  ['ach', [3, 12]],
+  ['sec', [4, 13]],
+  ['sti', [5, 14]],
+  ['con', [6, 15]],
+  ['ben', [11, 17]],
+  ['tra', [8, 19]],
+  ['hed', [9, 20]],
+]
+
+function scoreSchwartz(answers: Record<number, number>): Record<string, number> {
+  const scores: Record<string, number> = {}
+  for (const [dim, indices] of SCHWARTZ_DIM_MAP) {
+    const avg = indices.reduce((acc, i) => acc + (answers[i] ?? 3), 0) / indices.length
+    // 1–6 scale → 0–100
+    scores[dim] = Math.round(((avg - 1) / 5) * 100)
+  }
+  return scores
+}
+
+// WLCS internal items (0-indexed) — reverse-scored when computing external total
+const WLCS_INTERNAL = new Set([0, 1, 2, 3, 6, 10, 13, 14])
+
+function scoreWLCS(answers: Record<number, number>): Record<string, number> {
+  let sum = 0
+  for (let i = 0; i < 16; i++) {
+    const raw = answers[i] ?? 3
+    sum += WLCS_INTERNAL.has(i) ? (7 - raw) : raw
+  }
+  // Range 16 (fully internal) – 96 (fully external) → 0–100
+  return { external: Math.round(((sum - 16) / 80) * 100) }
+}
+
 type TestDef = {
   kind: TestKind
   name: string
@@ -192,6 +289,30 @@ const TESTS: TestDef[] = [
     dims: ["R", "I", "A", "S", "E", "C"],
     score: scoreRiasec,
     minutesEach: 5,
+  },
+  {
+    kind: "schwartz",
+    name: "Schwartz Values (PVQ-21)",
+    description:
+      "Maps your personal values across 10 universal dimensions — from Achievement and Self-direction to Benevolence and Tradition. Based on Schwartz's Portrait Values Questionnaire, the most widely-used cross-cultural values instrument. Free for commercial use.",
+    questions: SCHWARTZ_QUESTIONS,
+    scale: SCHWARTZ_SCALE,
+    labels: SCHWARTZ_LABELS,
+    dims: ["sd", "uni", "ben", "ach", "sti", "hed", "pow", "sec", "con", "tra"],
+    score: scoreSchwartz,
+    minutesEach: 4,
+  },
+  {
+    kind: "wlcs",
+    name: "Work Locus of Control (WLCS)",
+    description:
+      "Measures whether you attribute work outcomes to your own effort and skill (internal) or to luck, connections, and circumstance (external). Based on Spector's WLCS — widely used in occupational psychology, free for commercial use.",
+    questions: WLCS_QUESTIONS,
+    scale: WLCS_SCALE,
+    labels: WLCS_LABELS,
+    dims: ["external"],
+    score: scoreWLCS,
+    minutesEach: 3,
   },
 ]
 
@@ -303,7 +424,7 @@ function Quiz({
                 <span className="text-neutral-400 text-xs mr-2">{gi + 1}.</span>
                 {text}
               </p>
-              <div className="grid grid-cols-5 gap-1">
+              <div className={`grid gap-1 ${test.scale.length === 6 ? 'grid-cols-6' : 'grid-cols-5'}`}>
                 {test.scale.map((label, vi) => (
                   <button
                     key={vi}

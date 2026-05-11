@@ -12,7 +12,7 @@ from app.models.strategy import PersonalityResult
 
 router = APIRouter(prefix="/personality", tags=["personality"])
 
-VALID_TESTS = {"big5", "riasec"}
+VALID_TESTS = {"big5", "riasec", "schwartz", "wlcs"}
 
 
 class PersonalityResultOut(BaseModel):
