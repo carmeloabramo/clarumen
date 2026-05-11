@@ -83,6 +83,56 @@ def get_current_profile(
     return ProfileOut.from_model(p)
 
 
+@router.get("/me/home-summary")
+def get_home_summary(
+    pid: UUID = Depends(current_profile_id), db: Session = Depends(get_db)
+) -> dict:
+    p = db.get(Profile, pid)
+    if not p:
+        raise HTTPException(status_code=404, detail="Profile not found")
+
+    career_base = db.execute(select(CareerBaseDoc).where(CareerBaseDoc.profile_id == pid)).scalar_one_or_none()
+    cvs = db.execute(select(MasterCV).where(MasterCV.profile_id == pid)).scalars().all()
+    achievements = db.execute(select(AchievementDoc).where(AchievementDoc.profile_id == pid)).scalar_one_or_none()
+    positioning = db.execute(select(PositioningDoc).where(PositioningDoc.profile_id == pid)).scalar_one_or_none()
+    jobs = (
+        db.execute(select(Job).where(Job.profile_id == pid).order_by(Job.created_at.desc()))
+        .scalars()
+        .all()
+    )
+
+    career_base_filled = bool(career_base and career_base.content_md.strip())
+    cvs_with_content = sum(1 for c in cvs if c.content_md.strip())
+
+    jobs_by_tier: dict[str, int] = {"a": 0, "b": 0, "c": 0}
+    for j in jobs:
+        tier = (j.tier or "").lower()
+        if tier in jobs_by_tier:
+            jobs_by_tier[tier] += 1
+
+    recent_activity = [
+        {
+            "kind": "job",
+            "label": f'{j.title or "Untitled role"} at {j.company or "Unknown"}',
+            "ts": j.created_at.isoformat() if j.created_at else "",
+            "href": f"/jobs/{j.id}",
+        }
+        for j in jobs[:5]
+    ]
+
+    return {
+        "career_base_filled": career_base_filled,
+        "strategy_counts": {
+            "cvs": cvs_with_content,
+            "achievements": 1 if (achievements and achievements.content_md.strip()) else 0,
+            "positioning": 1 if (positioning and positioning.content_md.strip()) else 0,
+        },
+        "open_coach_session_id": None,
+        "jobs_by_tier": jobs_by_tier,
+        "recent_activity": recent_activity,
+    }
+
+
 @router.patch("/{profile_id}", response_model=ProfileOut)
 def update_profile(
     profile_id: UUID,
