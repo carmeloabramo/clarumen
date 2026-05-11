@@ -22,7 +22,7 @@ Improve the user-facing experience and align the product with the Clarumen ident
 - [x] Rename "Job Applier" → "Clarumen" throughout the codebase and UI
   - GitHub repo, GHCR images, NAS deployment, domain (clarumen.example.com) — complete
   - Package metadata (`pyproject.toml`, `package.json`), mailer From header, export filename — complete
-  - DB name (`jobapplier` → `clarumen`) — pending planned downtime
+  - DB rename `jobapplier` → `clarumen` (user + database name) — complete (dump + restore on TrueNAS, old volume kept as backup at `/mnt/tank/appdata/job-applier/postgres`)
 - [x] Redesign onboarding flow (first interaction: open question, not CV upload)
 - [x] Optimizer vs Searcher routing on onboarding
 - [x] UI polish: brand design system (teal palette, consistent tokens across all pages)
@@ -41,8 +41,8 @@ Improve the user-facing experience and align the product with the Clarumen ident
 
 ## Pre-launch checklist (before removing password gate)
 
-- [ ] Rotate any API keys exposed during development (Anthropic, Resend)
-- [ ] DB rename: `jobapplier` → `clarumen` (planned NAS downtime — see Phase 1 note)
+- [x] Rotate any API keys exposed during development (Anthropic, Resend)
+- [x] DB rename: `jobapplier` → `clarumen`
 - [ ] Verify magic-link emails arrive From "Clarumen &lt;noreply@example.com&gt;" on a fresh account
 - [ ] Walk the full signup → onboarding → home flow on a clean browser
 - [ ] Confirm `/billing` mailto CTA goes to the right address
