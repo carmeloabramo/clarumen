@@ -15,16 +15,21 @@ Infrastructure, auth, and core data model. Nothing visible to end users yet.
 - [x] Cloudflare DNS + proxy setup
 - [x] CI: GitHub Actions builds and pushes images to GHCR on push to `main`
 
-## Phase 1 — UX + Rebrand (current)
+## Phase 1 — UX + Rebrand (in progress)
 
 Improve the user-facing experience and align the product with the Clarumen identity.
 
-- [ ] Rename "Job Applier" → "Clarumen" throughout the codebase and UI
-- [ ] Redesign onboarding flow (first interaction: open question, not CV upload)
-- [ ] Optimizer vs Searcher routing on onboarding
-- [ ] Improved career coach UX
-- [ ] UI polish: consistent design language, typography, spacing
-- [ ] Billing page (Stripe integration scaffold)
+- [x] Rename "Job Applier" → "Clarumen" throughout the codebase and UI
+  - GitHub repo, GHCR images, NAS deployment, domain (clarumen.example.com) — complete
+  - Package metadata (`pyproject.toml`, `package.json`), mailer From header, export filename — complete
+  - DB name (`jobapplier` → `clarumen`) — pending planned downtime
+- [x] Redesign onboarding flow (first interaction: open question, not CV upload)
+- [x] Optimizer vs Searcher routing on onboarding
+- [x] UI polish: brand design system (teal palette, consistent tokens across all pages)
+  - `tailwind.config.js` brand scale, Login wordmark, active nav, focus rings, all CTAs
+  - Onboarding: fade transitions, explicit classify-failure fallback message
+- [x] Billing page (pricing card, feature list, status pill, FAQ — mailto CTA; Stripe in Phase 2)
+- [ ] Improved career coach UX (session persistence, resume after refresh, typing indicator)
 
 ## Phase 2 — Career Intelligence (planned)
 
