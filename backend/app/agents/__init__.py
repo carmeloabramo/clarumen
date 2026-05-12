@@ -76,38 +76,61 @@ _LANGUAGE_NAMES: dict[str, str] = {
 }
 
 
-def _account_interface_language(db: Session, profile_id: UUID) -> str:
-    """Look up the interface/coaching language for the account that owns this
-    profile. Used by personal-artefact agents (coach, assessor, interview prep,
-    CV splitter) to decide which language to respond in.
-
-    Falls back to ``"en"`` if the profile has no associated account.
+def _resolve_account_id(db: Session, profile_id: UUID, account_id: UUID | None) -> UUID | None:
+    """Return the account_id, fetching the Profile only if the caller didn't
+    already pass it in. API endpoints typically have ``current_account_id`` in
+    scope via the FastAPI dep and should pass it through to skip the lookup.
     """
-    from app.models.account import Account
+    if account_id is not None:
+        return account_id
     from app.models.profile import Profile
 
     profile = db.get(Profile, profile_id)
     if not profile or not profile.account_id:
+        return None
+    return profile.account_id
+
+
+def _account_interface_language(
+    db: Session, profile_id: UUID, account_id: UUID | None = None
+) -> str:
+    """Look up the interface/coaching language for the account that owns this
+    profile. Used by personal-artefact agents (coach, assessor, interview prep,
+    CV splitter) to decide which language to respond in.
+
+    Pass ``account_id`` when the caller already has it (e.g. from
+    ``current_account_id`` FastAPI dep) to skip the Profile lookup.
+
+    Falls back to ``"en"`` if the profile has no associated account.
+    """
+    from app.models.account import Account
+
+    aid = _resolve_account_id(db, profile_id, account_id)
+    if aid is None:
         return "en"
-    account = db.get(Account, profile.account_id)
+    account = db.get(Account, aid)
     return account.interface_language if account else "en"
 
 
-def _account_cv_language(db: Session, profile_id: UUID) -> str:
+def _account_cv_language(
+    db: Session, profile_id: UUID, account_id: UUID | None = None
+) -> str:
     """Look up the default CV language for the account that owns this profile.
     Used by job-artefact agents (tailoring, cover_letter) as the default
     ``target_language`` when no per-job override is supplied.
+
+    Pass ``account_id`` when the caller already has it (e.g. from
+    ``current_account_id`` FastAPI dep) to skip the Profile lookup.
 
     Falls back to ``"en"`` (business default) if the profile has no associated
     account.
     """
     from app.models.account import Account
-    from app.models.profile import Profile
 
-    profile = db.get(Profile, profile_id)
-    if not profile or not profile.account_id:
+    aid = _resolve_account_id(db, profile_id, account_id)
+    if aid is None:
         return "en"
-    account = db.get(Account, profile.account_id)
+    account = db.get(Account, aid)
     return account.cv_language if account else "en"
 
 
@@ -115,6 +138,13 @@ def _language_directive(language: str | None) -> str | None:
     """Return a system-block directive instructing the model to respond in the
     given language. Returns ``None`` when the language is unset or ``"en"`` —
     English is the prompt's default voice, so no extra instruction is needed.
+
+    The directive covers both natural-language output (Markdown headings,
+    bullets, prose) and the string VALUES inside any structured-output JSON,
+    while explicitly preserving JSON keys, enum values, slot identifiers, tier
+    letters, and proper nouns. The clauses are written to apply to whichever
+    output mode the calling agent uses; the unused clause is harmless noise
+    for the model.
 
     Caller decides where to insert the directive in the ``system_blocks`` list.
     """

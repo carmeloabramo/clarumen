@@ -6,6 +6,13 @@ Create Date: 2026-05-13
 
 First migration of the i18n workstream (EN+IT+ES+FR).
 
+NOTE: ``accounts.preferred_language`` was renamed to ``accounts.interface_language``
+in migration 0028, which also added a separate ``accounts.cv_language`` column.
+``jobs.detected_language`` is still present but its semantic role was revised by
+0028 — it no longer auto-drives tailoring / cover-letter output. The frontend
+uses it to trigger a per-job language-confirmation modal when it differs from
+the account's ``cv_language``.
+
 - ``accounts.preferred_language`` VARCHAR(5) NOT NULL DEFAULT 'en'.
   The user's chosen UI + LLM-response language for personal artefacts
   (coach / assessor / interview prep / cv splitter). Selected at signup,

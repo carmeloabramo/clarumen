@@ -249,6 +249,7 @@ def seed_from_cv(
     profile_id: UUID,
     body: SeedFromCVBody,
     _: UUID = Depends(require_self),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> dict:
     """Split a pasted CV into up to 3 master variants. Called from the create-profile wizard.
@@ -263,7 +264,7 @@ def seed_from_cv(
         raise HTTPException(status_code=404, detail="Profile not found")
     rate_limit.check(profile_id)
     try:
-        variants = cv_splitter.split_cv_into_variants(db, profile_id, body.raw_cv_text)
+        variants = cv_splitter.split_cv_into_variants(db, profile_id, body.raw_cv_text, account_id=aid)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Split failed: {e}") from e
 

@@ -15,14 +15,19 @@ from app.agents import (
 _THINKING_BUDGET = 12_000
 
 
-def assess_job(db: Session, profile_id: UUID, job_text: str) -> dict:
+def assess_job(
+    db: Session,
+    profile_id: UUID,
+    job_text: str,
+    account_id: UUID | None = None,
+) -> dict:
     prompt = _prompt(db, "assessment")
     strategy = _strategy_context(db, profile_id)
     system: list[dict] = [
         {"type": "text", "text": prompt},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
-    directive = _language_directive(_account_interface_language(db, profile_id))
+    directive = _language_directive(_account_interface_language(db, profile_id, account_id=account_id))
     if directive:
         system.append({"type": "text", "text": directive})
     out = call(

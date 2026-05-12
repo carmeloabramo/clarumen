@@ -40,9 +40,6 @@ class RequestBody(BaseModel):
     interface_language: str | None = Field(default=None, pattern="^(en|it|es|fr)$")
     # Default language for generated CVs / cover letters. Optional; defaults to 'en'.
     cv_language: str | None = Field(default=None, pattern="^(en|it|es|fr)$")
-    # Backward-compat: pre-0028 frontend sent ``preferred_language``. Map to
-    # interface_language. Can be removed once a frontend release has shipped.
-    preferred_language: str | None = Field(default=None, pattern="^(en|it|es|fr)$")
 
 
 class AccountOut(BaseModel):
@@ -55,9 +52,7 @@ class AccountOut(BaseModel):
 @router.post("/request", status_code=200)
 def request_magic_link(body: RequestBody, db: Session = Depends(get_db)) -> dict:
     email = body.email.lower().strip()
-    requested_interface = body.interface_language or body.preferred_language
-    if requested_interface not in SUPPORTED_LANGUAGES:
-        requested_interface = None
+    requested_interface = body.interface_language if body.interface_language in SUPPORTED_LANGUAGES else None
     requested_cv = body.cv_language if body.cv_language in SUPPORTED_LANGUAGES else None
 
     account = db.query(Account).filter(Account.email == email).first()
@@ -175,6 +170,13 @@ def update_me(
     account = db.get(Account, account_id)
     if not account:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account not found")
+    if body.interface_language is None and body.cv_language is None:
+        return AccountOut(
+            id=account.id,
+            email=account.email,
+            interface_language=account.interface_language,
+            cv_language=account.cv_language,
+        )
     if body.interface_language is not None:
         account.interface_language = body.interface_language
     if body.cv_language is not None:

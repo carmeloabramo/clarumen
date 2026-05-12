@@ -22,6 +22,7 @@ def write_cover_letter(
     job_text: str,
     variant: str,
     target_language: str | None = None,
+    account_id: UUID | None = None,
 ) -> str:
     prompt = _prompt(db, "cover_letter")
     cv = db.execute(
@@ -38,7 +39,7 @@ def write_cover_letter(
     # endpoint may pass target_language to override per-call (e.g. when the
     # frontend confirmation modal lets the user pick the JD's language for a
     # specific job).
-    lang = target_language or _account_cv_language(db, profile_id)
+    lang = target_language or _account_cv_language(db, profile_id, account_id=account_id)
     directive = _language_directive(lang)
     if directive:
         system.append({"type": "text", "text": directive})

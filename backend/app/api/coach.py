@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.agents import BudgetExceeded, LLMError
 from app.agents import coach as coach_agent
 from app.agents import topic_classifier
-from app.api.deps import current_profile_id, require_active_subscription
+from app.api.deps import current_account_id, current_profile_id, require_active_subscription
 from app.db import get_db
 from app.models.coach_session import CoachSession
 from app.services.agent_refusals import log_refusal
@@ -90,6 +90,7 @@ def send_message(
     session_id: UUID,
     body: MessageIn,
     pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> CoachSession:
@@ -130,7 +131,7 @@ def send_message(
     msgs = list(session.messages)
     msgs.append({"role": "user", "content": body.content})
     try:
-        reply = coach_agent.coach_turn(db, pid, msgs)
+        reply = coach_agent.coach_turn(db, pid, msgs, account_id=aid)
     except BudgetExceeded as e:
         log_refusal(db, pid, "coach", body.content, "budget_exceeded")
         raise HTTPException(
@@ -151,13 +152,14 @@ def send_message(
 def synthesize_session(
     session_id: UUID,
     pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> CoachSession:
     session = _get_open_session(db, session_id, pid)
     msgs = list(session.messages)
     try:
-        result = coach_agent.coach_synthesize(db, pid, msgs)
+        result = coach_agent.coach_synthesize(db, pid, msgs, account_id=aid)
     except BudgetExceeded as e:
         log_refusal(db, pid, "coach", "<synthesize>", "budget_exceeded")
         raise HTTPException(

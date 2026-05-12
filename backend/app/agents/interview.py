@@ -13,14 +13,20 @@ from app.agents import (
 _THINKING_BUDGET = 6_000
 
 
-def interview_prep(db: Session, profile_id: UUID, job_text: str, assessment_md: str) -> str:
+def interview_prep(
+    db: Session,
+    profile_id: UUID,
+    job_text: str,
+    assessment_md: str,
+    account_id: UUID | None = None,
+) -> str:
     prompt = _prompt(db, "interview_prep")
     strategy = _strategy_context(db, profile_id)
     system: list[dict] = [
         {"type": "text", "text": prompt},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
-    directive = _language_directive(_account_interface_language(db, profile_id))
+    directive = _language_directive(_account_interface_language(db, profile_id, account_id=account_id))
     if directive:
         system.append({"type": "text", "text": directive})
     user = f"# Job ad\n\n{job_text}\n\n# Assessment\n\n{assessment_md}"

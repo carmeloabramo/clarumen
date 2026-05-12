@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 
 from app.agents import LLMError
 from app.agents import assessor, cover_letter, interview, normalizer, tailoring
-from app.api.deps import current_profile_id, require_active_subscription
+from app.api.deps import current_account_id, current_profile_id, require_active_subscription
 from app.db import get_db
 from app.models.job import Job, JobEvent
 from app.schemas.assessment import Assessment, ValidationError, render_markdown
@@ -247,13 +247,14 @@ def _job_for_profile(db: Session, job_id: UUID, pid: UUID) -> Job:
 def assess(
     job_id: UUID,
     pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     rate_limit.check(pid)
     j = _job_for_profile(db, job_id, pid)
     try:
-        raw = assessor.assess_job(db, pid, j.raw_text)
+        raw = assessor.assess_job(db, pid, j.raw_text, account_id=aid)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Assess failed: {e}") from e
     try:
@@ -291,13 +292,14 @@ def tailor(
     job_id: UUID,
     body: TailorBody,
     pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> TailorResp:
     rate_limit.check(pid)
     j = _job_for_profile(db, job_id, pid)
     try:
-        md = tailoring.tailor_cv(db, pid, j.raw_text, body.variant, target_language=body.target_language)
+        md = tailoring.tailor_cv(db, pid, j.raw_text, body.variant, target_language=body.target_language, account_id=aid)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Tailor failed: {e}") from e
     j.tailored_cv_md = md.strip()
@@ -370,13 +372,14 @@ def serve_pdf(
 def gen_interview_prep(
     job_id: UUID,
     pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     rate_limit.check(pid)
     j = _job_for_profile(db, job_id, pid)
     try:
-        md = interview.interview_prep(db, pid, j.raw_text, j.assessment_md or "")
+        md = interview.interview_prep(db, pid, j.raw_text, j.assessment_md or "", account_id=aid)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Interview prep failed: {e}") from e
     j.interview_prep_md = md.strip()
@@ -391,13 +394,14 @@ def gen_cover_letter(
     job_id: UUID,
     body: TailorBody,
     pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     rate_limit.check(pid)
     j = _job_for_profile(db, job_id, pid)
     try:
-        md = cover_letter.write_cover_letter(db, pid, j.raw_text, body.variant, target_language=body.target_language)
+        md = cover_letter.write_cover_letter(db, pid, j.raw_text, body.variant, target_language=body.target_language, account_id=aid)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Cover letter failed: {e}") from e
     j.cover_letter_md = md.strip()
