@@ -54,7 +54,8 @@ Before opening the password gate.
   - Magic-link emails translated EN/IT/ES/FR (inline switch in `backend/app/services/mailer.py`).
   - LLM agents append a per-call language directive that preserves JSON keys, enum values, slot identifiers, and proper nouns while translating user-facing content.
   - `jobs.detected_language` auto-detected by the normalizer (migration 0027). Does NOT drive output directly — used to trigger a per-job confirmation modal in `TailoringView` / `CoverLetterView` when the JD's language differs from the user's `cv_language`. Master CV is never auto-translated.
-  - Phase B remaining: install `react-i18next`, extract UI strings to locale JSON, build the two-question signup form + Settings selects, build the per-job confirmation modal.
+  - Phase B (frontend) **partial**: `react-i18next` installed; i18n bootstrap in `frontend/src/i18n/`; `LANGUAGE_LABELS` covers UI + JD-only codes; `useAccount` hook (`frontend/src/hooks/useAccount.ts`) caches `/auth/me` across the app. Signup form (`Login.tsx`) collects + posts `interface_language` + `cv_language`; Settings page has a Language section with PATCH `/auth/me` + live `i18n.changeLanguage`. Per-job confirmation modal (`LanguageConfirmDialog`) wired into `TailoringView` + `CoverLetterView`. Locales `en/it/es/fr.json` cover ~140 keys across common, layout, auth, settings, onboarding, home, jobs, feedback namespaces.
+  - Phase B remaining: complete string extraction in pages that still render hardcoded English (Home, CareerCoach, CareerBase, PersonalityTests, StrategyLibrary, KanbanBoard, JobDetail, Onboarding, ProfilePicker, CreateProfile, VerifyMagicLink, Landing, Billing, plus components AssessmentView/InterviewPrepView/FeedbackDialog/DeleteProfileModal). Mechanical work; infrastructure in place. Admin pages stay English-only by design.
 
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 

@@ -143,6 +143,19 @@ const { resolvedTheme } = useTheme()  // 'light' | 'dark'
 
 For non-shadcn third-party components that need explicit theme attributes (MDEditor's `data-color-mode`), read `resolvedTheme` and pass it through.
 
+## Internationalisation (i18n)
+
+Phase 1.5 introduced 4-language UI support (EN / IT / ES / FR) via `react-i18next`.
+
+- **Bootstrap**: `frontend/src/i18n/index.ts` — initialises i18next with `LanguageDetector`, eager-imports all four locale JSONs, fallback `'en'`. Imported by `main.tsx` before `<App />` renders.
+- **Locales live in** `frontend/src/i18n/locales/{en,it,es,fr}.json`. Single namespace (`translation`), organised by dotted keys: `common.*`, `layout.*`, `auth.signup.*`, `settings.*`, `home.*`, `jobs.*`, `feedback.*`, etc.
+- **Key validation**: `frontend/src/i18n/i18next.d.ts` augments i18next's types so `t('foo.bar')` is compile-time validated against `en.json`. Add the key to `en.json` first, then translate to the other locales.
+- **Adding a key**: edit `en.json` (canonical), then mirror in `it.json` / `es.json` / `fr.json`. Missing keys fall back to EN silently — visible only if EN is also missing.
+- **Account language sync**: `useAccount` hook (`frontend/src/hooks/useAccount.ts`) fetches `/auth/me` once per session (module-scoped cache). Settings page calls `i18n.changeLanguage` after a PATCH so the UI flips live.
+- **Per-job CV language override**: `LanguageConfirmDialog` triggers from `TailoringView` and `CoverLetterView` when `job.detected_language` differs from `account.cv_language`. The user picks; the chosen language is passed to the API as `target_language`. Master CV is never auto-translated.
+- **Admin stays English** — admin pages (`frontend/src/pages/admin/*`) intentionally use hardcoded strings. Translating admin tooling for ~10 internal users isn't worth the maintenance cost.
+- **Don't write `"Loading…"`** as a translated string. Loading states use `<Skeleton>` from `@/components/ui/skeleton`.
+
 ## API calls
 
 All backend calls go through `src/api.ts`. Add new calls there — don't use `fetch` directly in components.
