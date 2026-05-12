@@ -155,6 +155,7 @@ Phase 1.5 introduced 4-language UI support (EN / IT / ES / FR) via `react-i18nex
 - **Per-job CV language override**: `LanguageConfirmDialog` triggers from `TailoringView` and `CoverLetterView` when `job.detected_language` differs from `account.cv_language`. The user picks; the chosen language is passed to the API as `target_language`. Master CV is never auto-translated.
 - **Admin stays English** — admin pages (`frontend/src/pages/admin/*`) intentionally use hardcoded strings. Translating admin tooling for ~10 internal users isn't worth the maintenance cost.
 - **Don't write `"Loading…"`** as a translated string. Loading states use `<Skeleton>` from `@/components/ui/skeleton`.
+- **Dynamic keys**: prefer an explicit `Record<Enum, TranslationKey>` map when the key path is built from an enum or union. Template literals (`` t(`foo.${id}`) ``) widen to `string` at the call site and bypass the `CustomTypeOptions` compile-time validation, even with `as const`. Example: `frontend/src/pages/KanbanBoard.tsx::STATUS_KEYS` uses `satisfies Record<JobStatus, string>` so adding a future `JobStatus` value without a matching locale key trips a TS error at definition time.
 
 ## API calls
 

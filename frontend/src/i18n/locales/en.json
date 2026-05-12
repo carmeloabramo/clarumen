@@ -162,6 +162,7 @@
       "addJob": "Add job",
       "searchPlaceholder": "Search by title or company…",
       "emptyState": "No jobs yet. Add your first one to get started.",
+      "untitled": "(untitled)",
       "statuses": {
         "to_assess": "To assess",
         "applied": "Applied",

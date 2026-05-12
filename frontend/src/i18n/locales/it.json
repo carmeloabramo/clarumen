@@ -162,12 +162,13 @@
       "addJob": "Aggiungi lavoro",
       "searchPlaceholder": "Cerca per titolo o azienda…",
       "emptyState": "Ancora nessun lavoro. Aggiungi il primo per iniziare.",
+      "untitled": "(senza titolo)",
       "statuses": {
         "to_assess": "Da valutare",
-        "applied": "Candidato",
+        "applied": "Candidata",
         "interview": "Colloquio",
         "offer": "Offerta",
-        "rejected": "Rifiutato"
+        "rejected": "Rifiutata"
       },
       "fitBadge": "Affinità {{score}}/10",
       "tierBadge": "Tier {{tier}}"

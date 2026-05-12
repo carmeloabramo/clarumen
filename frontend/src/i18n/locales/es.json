@@ -162,9 +162,10 @@
       "addJob": "Añadir oferta",
       "searchPlaceholder": "Buscar por título o empresa…",
       "emptyState": "Aún no hay ofertas. Añade la primera para empezar.",
+      "untitled": "(sin título)",
       "statuses": {
         "to_assess": "Por evaluar",
-        "applied": "Aplicada",
+        "applied": "Postulada",
         "interview": "Entrevista",
         "offer": "Oferta",
         "rejected": "Rechazada"

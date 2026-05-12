@@ -162,6 +162,7 @@
       "addJob": "Ajouter une offre",
       "searchPlaceholder": "Rechercher par titre ou entreprise…",
       "emptyState": "Pas encore d'offre. Ajoutez la première pour commencer.",
+      "untitled": "(sans titre)",
       "statuses": {
         "to_assess": "À évaluer",
         "applied": "Postulée",

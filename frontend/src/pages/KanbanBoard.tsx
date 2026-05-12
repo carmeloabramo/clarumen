@@ -21,6 +21,18 @@ import { cn } from '@/lib/utils'
 
 const COLUMN_IDS: JobStatus[] = ['to_assess', 'applied', 'interview', 'offer', 'rejected']
 
+// Explicit literal-key map so a future JobStatus value added without a matching
+// locale key trips a TypeScript error at the point of definition. A
+// template-literal `t(\`...${id}\`)` would widen to `string` and skip the
+// CustomTypeOptions validation — see docs/13-decisions.md (2026-05-13).
+const STATUS_KEYS = {
+  to_assess: 'jobs.board.statuses.to_assess',
+  applied: 'jobs.board.statuses.applied',
+  interview: 'jobs.board.statuses.interview',
+  offer: 'jobs.board.statuses.offer',
+  rejected: 'jobs.board.statuses.rejected',
+} as const satisfies Record<JobStatus, string>
+
 export default function KanbanBoard() {
   const { t } = useTranslation()
   const [jobs, setJobs] = useState<Job[]>([])
@@ -30,13 +42,9 @@ export default function KanbanBoard() {
   const [hiddenCols, setHiddenCols] = useState<Set<JobStatus>>(new Set())
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
-  const statusLabel = (id: JobStatus): string => {
-    return t(`jobs.board.statuses.${id}` as const)
-  }
-
   const columns: { id: JobStatus; label: string }[] = COLUMN_IDS.map((id) => ({
     id,
-    label: statusLabel(id),
+    label: t(STATUS_KEYS[id]),
   }))
 
   const reload = () => api.get<Job[]>('/jobs').then(setJobs).catch((e) => setError(e.message))
@@ -186,7 +194,7 @@ function JobCard({ job }: { job: Job }) {
         job.status === 'rejected' && 'opacity-60'
       )}
     >
-      <div className="font-medium line-clamp-2 text-card-foreground">{job.title || t('jobs.detail.untitled')}</div>
+      <div className="font-medium line-clamp-2 text-card-foreground">{job.title || t('jobs.board.untitled')}</div>
       <div className="text-xs text-muted-foreground">{job.company}</div>
       <div className="text-xs text-muted-foreground/80">{job.location}</div>
       <div className="flex gap-2 mt-2 text-xs">
