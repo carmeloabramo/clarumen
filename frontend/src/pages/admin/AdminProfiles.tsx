@@ -1,7 +1,16 @@
 import { Fragment, useEffect, useState } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, Trash2, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '../../api'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import {
   Select,
   SelectContent,
@@ -26,10 +35,22 @@ type AdminProfile = {
   is_admin: boolean
   subscription_status: string
   created_at: string
+  account_id: string | null
+  account_email: string | null
   llm_calls_30d: number
   llm_cost_cents_30d: number
   jobs_total: number
   last_active_at: string | null
+}
+
+type DeletePreview = {
+  account_id: string
+  email: string
+  profiles: number
+  jobs: number
+  coach_sessions: number
+  feedback: number
+  llm_calls: number
 }
 
 type AgentRow = { agent: string; calls: number; cost_cents: number }
@@ -175,6 +196,10 @@ export default function AdminProfiles() {
   const [profiles, setProfiles] = useState<AdminProfile[]>([])
   const [loading, setLoading] = useState(true)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const [deleteTarget, setDeleteTarget] = useState<{ accountId: string; email: string } | null>(null)
+  const [preview, setPreview] = useState<DeletePreview | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [confirmText, setConfirmText] = useState('')
 
   useEffect(() => {
     api.get<AdminProfile[]>('/admin/profiles').then(setProfiles).finally(() => setLoading(false))
@@ -187,6 +212,34 @@ export default function AdminProfiles() {
       toast.success('Updated')
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Update failed')
+    }
+  }
+
+  const openDelete = async (accountId: string, email: string) => {
+    setDeleteTarget({ accountId, email })
+    setPreview(null)
+    setConfirmText('')
+    try {
+      const p = await api.get<DeletePreview>(`/admin/accounts/${accountId}/delete-preview`)
+      setPreview(p)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not load preview')
+      setDeleteTarget(null)
+    }
+  }
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
+    try {
+      await api.delete(`/admin/accounts/${deleteTarget.accountId}`)
+      setProfiles((prev) => prev.filter((p) => p.account_id !== deleteTarget.accountId))
+      toast.success(`Deleted ${deleteTarget.email}`)
+      setDeleteTarget(null)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Delete failed')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -207,11 +260,13 @@ export default function AdminProfiles() {
   }
 
   return (
+    <>
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead className="w-6"></TableHead>
           <TableHead>Profile</TableHead>
+          <TableHead>Email</TableHead>
           <TableHead>Created</TableHead>
           <TableHead>Calls (30d)</TableHead>
           <TableHead>Cost (30d)</TableHead>
@@ -219,6 +274,7 @@ export default function AdminProfiles() {
           <TableHead>Last active</TableHead>
           <TableHead>Subscription</TableHead>
           <TableHead>Admin</TableHead>
+          <TableHead className="w-12"></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -232,6 +288,7 @@ export default function AdminProfiles() {
                 <span className="mr-2">{p.avatar || '👤'}</span>
                 <span className="font-medium text-foreground">{p.name}</span>
               </TableCell>
+              <TableCell className="text-muted-foreground text-xs">{p.account_email || '—'}</TableCell>
               <TableCell className="text-muted-foreground">{new Date(p.created_at).toLocaleDateString()}</TableCell>
               <TableCell className="text-foreground">{p.llm_calls_30d}</TableCell>
               <TableCell className="text-foreground">{fmtCost(p.llm_cost_cents_30d)}</TableCell>
@@ -259,10 +316,23 @@ export default function AdminProfiles() {
                   className="cursor-pointer accent-primary h-4 w-4"
                 />
               </TableCell>
+              <TableCell onClick={(e) => e.stopPropagation()}>
+                {p.account_id && p.account_email && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10"
+                    onClick={() => openDelete(p.account_id!, p.account_email!)}
+                    aria-label="Delete account"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+              </TableCell>
             </TableRow>
             {expanded.has(p.id) && (
               <TableRow>
-                <TableCell colSpan={9} className="p-0">
+                <TableCell colSpan={11} className="p-0">
                   <MetricsPanel profileId={p.id} />
                 </TableCell>
               </TableRow>
@@ -271,5 +341,67 @@ export default function AdminProfiles() {
         ))}
       </TableBody>
     </Table>
+
+    <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && !deleting && setDeleteTarget(null)}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-destructive">
+            <AlertTriangle className="h-5 w-5" />
+            Delete account permanently?
+          </DialogTitle>
+          <DialogDescription>
+            This action cannot be undone. All data tied to this account will be deleted.
+          </DialogDescription>
+        </DialogHeader>
+
+        {!preview ? (
+          <div className="space-y-2 py-2">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+        ) : (
+          <div className="space-y-3 py-2">
+            <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
+              <div className="font-mono font-medium text-foreground">{preview.email}</div>
+              <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+                <li>{preview.profiles} profile{preview.profiles === 1 ? '' : 's'}</li>
+                <li>{preview.jobs} job{preview.jobs === 1 ? '' : 's'}</li>
+                <li>{preview.coach_sessions} coach session{preview.coach_sessions === 1 ? '' : 's'}</li>
+                <li>{preview.llm_calls} LLM call{preview.llm_calls === 1 ? '' : 's'} (history kept anonymised)</li>
+                <li>{preview.feedback} feedback submission{preview.feedback === 1 ? '' : 's'}</li>
+              </ul>
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="confirm-delete" className="text-xs text-muted-foreground">
+                Type <span className="font-mono font-medium text-foreground">{preview.email}</span> to confirm:
+              </label>
+              <input
+                id="confirm-delete"
+                type="text"
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+                autoComplete="off"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
+              />
+            </div>
+          </div>
+        )}
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={deleting}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={confirmDelete}
+            disabled={deleting || !preview || confirmText !== preview.email}
+          >
+            {deleting ? 'Deleting…' : 'Delete forever'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+    </>
   )
 }
