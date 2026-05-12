@@ -99,7 +99,7 @@ Nullable enum (`optimizer` / `searcher`) set during onboarding. Drives adaptive 
 
 ## Migration workflow
 
-Migrations live in `backend/alembic/versions/`. Numbered sequentially: `0001_init` through `0020_rewrite_tailoring_prompt` (current head). Recent: `0017_feedback`, `0018_prompt_template_versioning`, `0019_seed_coach_prompts`, `0020_rewrite_tailoring_prompt`. A pre-cloud-move migration is planned (indexes, CASCADE fixes, coach_messages child table) — see `docs/12-cloud-migration-checklist.md`.
+Migrations live in `backend/alembic/versions/`. Numbered sequentially: `0001_init` through `0024_seed_cv_splitter_prompt` (current head). Recent: `0018_prompt_template_versioning`, `0019_seed_coach_prompts`, `0020_rewrite_tailoring_prompt`, `0021_rewrite_normalizer_prompt`, `0022_rewrite_assessor_prompt`, `0023_rewrite_interview_prep_prompt`, `0024_seed_cv_splitter_prompt`. A pre-cloud-move migration is planned (indexes, CASCADE fixes, coach_messages child table) — see `docs/12-cloud-migration-checklist.md`.
 
 ```bash
 # Create a new migration after changing a model

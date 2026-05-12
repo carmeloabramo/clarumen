@@ -108,9 +108,19 @@ Also: new `agent_refusals(id, profile_id, agent, raw_input, reason, created_at)`
 
 ---
 
-### 3. Prompt audit — domain-expert rewrite (P1) — in progress
+### 3. Prompt audit — domain-expert rewrite (P1) ✅
 
-**Status (May 12, 2026):** coach prompt rewrite shipped (ICF/OARS/GROW + depth signal + quote rule), postmortem blockers fixed (depth-gate vocabulary clarifier, synthesis `insufficient_depth` fallback, GROW Will-stage wording), `PromptTemplate` versioning + revert shipped end-to-end (migration `0018`, archive table, version-history panel with diff + revert in `/admin/prompts`), `coach_system` + `coach_synthesis` migrated out of hardcoded constants into DB rows as v1 (migration `0019`), and **Tailoring** prompt rewritten as the first of the five per-agent rewrites — ATS + recruiter 6-second scan + industry keyword density + truthful re-emphasis allow/deny list + quantification rule, migration `0020` overwrites the live row with the previous content archived for revert. Remaining per-agent rewrites: Assessor, Interview prep, Normalizer, CV splitter — `prompt-engineer` subagent owns each.
+**Status (May 12, 2026):** shipped end-to-end.
+
+- Infrastructure: `PromptTemplate` versioning + revert (migration `0018`), archive table, version-history panel with diff + revert in `/admin/prompts`.
+- Coach: rewritten (ICF/OARS/GROW + depth signal + quote rule), postmortem blockers fixed (depth-gate vocabulary clarifier, synthesis `insufficient_depth` fallback, GROW Will-stage wording), migrated into DB as `coach_system` + `coach_synthesis` (migration `0019`).
+- Tailoring: rewritten — ATS + recruiter 6-second scan + industry keyword density + truthful re-emphasis allow/deny list + quantification rule (migration `0020`).
+- Normalizer: rewritten — JD-parser persona + field-by-field extraction rules + anti-inference rule + strict empty-value output contract (migration `0021`).
+- Assessor: rewritten — structured-interview rubric + behavioural-evidence framework + severity calibration (`blocker` / `soft` / `nice_to_have`) + tier calibration mapping A/B/C to `fit_score` + `hidden_signals` taxonomy + energy alignment grounded in personality data (migration `0022`).
+- Interview prep: rewritten — STAR scaffolding + seniority-tuned question taxonomy (IC/manager/director/exec) + gaps-to-probes conversion + hidden_signals to diplomatic questions (migration `0023`).
+- CV splitter: migrated out of hardcoded `_SYSTEM_PROMPT` into DB as `cv_splitter` v1, rewritten — vocational psychologist persona + RIASEC internal framing + fabrication test + 1-3 variant rule + title-format guard-rails (migration `0024`).
+
+All seven prompt kinds (`normalize_ad`, `assessment`, `tailoring`, `interview_prep`, `coach_system`, `coach_synthesis`, `cv_splitter`) live in the DB, admin-editable + versioned + revertable. There are no remaining hardcoded prompts in any agent module.
 
 
 **Problem.** The current `COACH_SYSTEM` (hardcoded in `backend/app/agents/coach.py:8-21`) reads like a competent generic system prompt — it has good rules (one question at a time, reflect patterns, explore energy) but lacks reference to any formal coaching protocol. Other agent prompts (DB-stored in `prompt_templates`) likely have similar gaps. World-class career coaching draws on specific frameworks: **ICF coaching competencies**, **motivational interviewing (OARS)**, **GROW model**, **STAR for interview prep**, **ATS principles for tailoring**.
@@ -160,7 +170,7 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 |---|---|---|---|---|
 | 1 | ✅ Coach guardrails (all 5 layers + agent_refusals telemetry) | 1.6 | shipped | Highest launch risk — single jailbroken session can bill [amount]+ |
 | 2 | ✅ In-app feedback widget | 1.6 | shipped | Need a feedback channel *before* opening the gate |
-| 3 | Prompt audit (coach first, others parallel) | 1.6 | 3–4 days | Improves perceived quality the moment users sign up |
+| 3 | ✅ Prompt audit (coach + tailoring + normalizer + assessor + interview prep + CV splitter) | 1.6 | shipped | Improves perceived quality the moment users sign up |
 | 4 | i18n EN+IT+ES+FR | 1.5 | ~2 days | Expands addressable market in EU |
 | 5 | Admin Impersonate | 2 | ~half day | Solves "can't see billing as admin" properly |
 | 6 | Pre-launch smoke tests | checklist | ~half day | Walk signup → onboarding → home → coach → tailor on a clean browser |
