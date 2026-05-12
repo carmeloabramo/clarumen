@@ -172,11 +172,12 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 | 2 | ✅ In-app feedback widget | 1.6 | shipped | Need a feedback channel *before* opening the gate |
 | 3 | ✅ Prompt audit (coach + tailoring + normalizer + assessor + interview prep + CV splitter) | 1.6 | shipped | Improves perceived quality the moment users sign up |
 | 4 | i18n EN+IT+ES+FR | 1.5 | ~2 days | Expands addressable market in EU |
-| 5 | Admin Impersonate | 2 | ~half day | Solves "can't see billing as admin" properly |
-| 6 | Pre-launch smoke tests | checklist | ~half day | Walk signup → onboarding → home → coach → tailor on a clean browser |
-| 7 | Remove `VITE_SITE_PASSWORD` | checklist | minutes | Public access opens |
-| 8 | Phase 2 — career decision log, biweekly review, model audit | 2 | weeks | Compounding intelligence layer |
-| 9 | Cloud migration | separate doc | 1–2 weeks | Per `docs/12-cloud-migration-checklist.md` |
+| 5 | Cover letters | 2 | ~half day | Explicit user-expected artefact; small build on the tailoring pattern |
+| 6 | Admin Impersonate | 2 | ~half day | Solves "can't see billing as admin" properly |
+| 7 | Pre-launch smoke tests | checklist | ~half day | Walk signup → onboarding → home → coach → tailor on a clean browser |
+| 8 | Remove `VITE_SITE_PASSWORD` | checklist | minutes | Public access opens |
+| 9 | Phase 2 — career decision log, biweekly review, model audit | 2 | weeks | Compounding intelligence layer |
+| 10 | Cloud migration | separate doc | 1–2 weeks | Per `docs/12-cloud-migration-checklist.md` |
 
 
 ## Pre-launch checklist (before removing password gate)
@@ -186,6 +187,8 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 - [ ] Verify magic-link emails arrive From "Clarumen &lt;noreply@example.com&gt;" on a fresh account
 - [ ] Walk the full signup → onboarding → home flow on a clean browser
 - [ ] Confirm `/billing` mailto CTA goes to the right address
+- [ ] **Trust + Privacy — vendor terms validation.** Confirm via current contractual clauses (and archive the relevant excerpts in `docs/13-decisions.md`) that user data is not used to train models across every vendor in the data path: Anthropic API (today), AWS Bedrock with Claude (planned per `docs/11-cloud-architecture.md`), Resend, Supabase eu-central-1 (planned), Cloudflare. Derive the exact wording we can credibly use on a `/data-handling` page; link it from Landing + Billing. False claims under EU consumer law are unrecoverable, so the page wording must follow the contracts, not the slogan.
+- [ ] Publish the `/data-handling` page derived from the trust validation above (route + content + Landing/Billing links)
 - [ ] Remove `VITE_SITE_PASSWORD` GitHub Actions secret and push → public access open
 
 ## Phase 2 — Career Intelligence (planned)
@@ -193,6 +196,7 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 The compounding layer. The longer a user engages, the better the advice.
 
 - [x] Personality assessments integrated into all LLM context (Big5, RIASEC, Schwartz PVQ-21, Spector WLCS; rendered in shared agent context with interpretive guidance)
+- [ ] **Cover letters per job.** New `cover_letter` agent following the `tailoring.py` pattern (reads `_strategy_context()`, calls Claude with cached system blocks). New `cover_letter` prompt seeded into `prompt_templates` via migration `0025_seed_cover_letter_prompt`. Schema: `jobs.cover_letter_md TEXT NULL`. API: `POST /jobs/{id}/cover-letter`. Frontend: new `CoverLetterView.tsx` sub-tab in JobDetail rendered via `MDEditor.Markdown`. Prompt designed by the `prompt-engineer` subagent covering persona (concise, role-specific, no AI-tells), structure (hook → fit → motivation → CTA), JD keyword mirroring, truthful re-emphasis, ≤350-word cap, plain-markdown output. ~half day end-to-end.
 - [ ] Career decision log (which roles pursued, outcomes)
 - [ ] Improved assessment with historical context ("you applied to similar roles in the past...")
 - [ ] Biweekly review dashboard (response rate, conversion by tier, energy histogram)
@@ -212,6 +216,25 @@ The compounding layer. The longer a user engages, the better the advice.
 - [ ] Multi-tenant SaaS mode with subscription billing
 - [ ] Waitlist and onboarding flow for external users
 - [ ] Team/coach mode: career advisor can view and annotate a user's profile
+
+## Future evaluation — moat opportunities deferred
+
+These features came out of a moat analysis on May 12, 2026. Each is plausibly defensible long-term but unsuitable for near-term execution. Re-evaluate when launch is complete and the first real-user feedback arrives.
+
+- **Adaptive career strategy agent** — detects stagnation, market shifts, missing skills, pivots, comp trajectory drift, burnout signals. *Deferred: needs scheduling infrastructure + behavioural-trigger logic + a meaningfully different prompt from the existing coach.*
+- **Longitudinal coaching engine** — scheduled weekly/monthly check-ins delivered via email digest. *Deferred: needs scheduler (Anthropic Agent SDK or simple cron) + trigger logic + a new agent prompt. Natural pairing with the Adaptive strategy item.*
+- **Interview intelligence layer (deep)** — company-specific prep memory, mock interview simulator, speech / negotiation coaching. *Deferred: the just-shipped STAR-based prep (`0023`) covers the baseline; deep version is a multi-week build.*
+- **Recruiter contact memory** — track recruiter conversations, outreach timing, response patterns per recruiter. *Deferred: extends the jobs CRM into people-CRM territory; valuable but not blocking.*
+- **Human + AI hybrid layer** — career-advisor view-and-annotate mode, coach marketplace, expert review. *Deferred: requires user scale + go-to-market for a two-sided workflow. Aligned with the Phase 4 "Team/coach mode" hint above.*
+- **AI memory UX layer** — visual timeline of career events + coach sessions + applications, career graph view, explicit "forget this" / "prioritise this goal" controls. *Deferred: frontend-heavy; the editing primitives already exist (Career Base, master CVs, achievement library, etc.) so the data is editable today even without the visual layer.*
+
+## Decided against (May 12, 2026 moat review)
+
+Three ideas were considered and explicitly rejected. Recorded here so they don't get re-proposed without the prior reasoning.
+
+- **Skills timeline / per-question interview outcomes / compensation history per user.** *Per-question outcomes need feedback users won't reliably give and can be demotivating. Comp history adds cognitive load without compounding analytic value at single-user scale. Current memory graph (Career Base, master CVs, achievements, positioning, LinkedIn doc, personality results, coach sessions, jobs) is already deep enough.*
+- **Tailored-CV versioning + outcome attribution.** *Attributing interview success to a specific CV version is misleading — CV is one of many factors (timing, network, role-fit, JD parsing, recruiter mood). Building the infrastructure implies a causal claim we can't make honestly.*
+- **Cross-user structured data products** (normalised skills ontology, role trajectories, compensation intelligence). *Quality at this category requires curated taxonomy + scale of user data we won't have for years. Out of scope for solo-founder execution.*
 
 ## Cloud migration (when moving off NAS)
 
