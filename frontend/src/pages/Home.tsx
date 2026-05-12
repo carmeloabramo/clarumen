@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
 import { api } from '../api'
 import { Profile } from '../types'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 
 type HomeSummary = {
   career_base_filled: boolean
@@ -51,78 +55,88 @@ export default function Home() {
   }, [])
 
   if (!profile || !summary) {
-    return <div className="p-6 text-neutral-400 text-sm">Loading…</div>
+    return (
+      <div className="p-6 max-w-3xl mx-auto space-y-8">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-32 w-full" />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-20" />)}
+        </div>
+      </div>
+    )
   }
 
   const action = computeNextAction(profile, summary)
   const jobsTotal = summary.jobs_by_tier.a + summary.jobs_by_tier.b + summary.jobs_by_tier.c
 
+  const stats: Array<{ label: string; value: string | number }> = [
+    { label: 'Career Base', value: summary.career_base_filled ? 'Ready' : 'Empty' },
+    { label: 'Master CVs', value: summary.strategy_counts.cvs },
+    { label: 'Jobs tracked', value: jobsTotal },
+    { label: 'Tier A roles', value: summary.jobs_by_tier.a },
+  ]
+
   return (
     <div className="p-6 max-w-3xl mx-auto space-y-8">
-      {/* Greeting */}
       <div className="flex items-center justify-between">
-        <p className="text-2xl font-semibold text-neutral-900">
+        <p className="text-2xl font-semibold text-foreground">
           {greeting()}, {profile.name}.
         </p>
         {profile.intent_path && (
-          <span className="text-xs font-medium px-2.5 py-1 rounded bg-brand-50 text-brand-700 capitalize">
+          <Badge variant="secondary" className="capitalize">
             {profile.intent_path}
-          </span>
+          </Badge>
         )}
       </div>
 
-      {/* Next action hero card */}
       <Link
         to={action.href}
-        className="block bg-brand-700 hover:bg-brand-800 transition-colors rounded-lg p-8 text-white"
+        className="group block rounded-lg p-8 text-primary-foreground bg-primary hover:bg-primary/90 transition-colors"
       >
-        <p className="text-xs text-brand-200 uppercase tracking-wide mb-2">Next step</p>
-        <p className="text-xl font-semibold mb-1">{action.label}</p>
-        <p className="text-sm text-brand-200">{action.sub}</p>
+        <p className="text-xs uppercase tracking-wide mb-2 opacity-80">Next step</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xl font-semibold mb-1">{action.label}</p>
+            <p className="text-sm opacity-80">{action.sub}</p>
+          </div>
+          <ArrowRight className="h-5 w-5 opacity-70 group-hover:translate-x-1 transition-transform" />
+        </div>
       </Link>
 
-      {/* Status grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="border border-neutral-200 rounded-lg p-4">
-          <p className="text-xs text-neutral-500 mb-1">Career Base</p>
-          <p className="font-semibold text-neutral-900">{summary.career_base_filled ? 'Ready' : 'Empty'}</p>
-        </div>
-        <div className="border border-neutral-200 rounded-lg p-4">
-          <p className="text-xs text-neutral-500 mb-1">Master CVs</p>
-          <p className="font-semibold text-neutral-900">{summary.strategy_counts.cvs}</p>
-        </div>
-        <div className="border border-neutral-200 rounded-lg p-4">
-          <p className="text-xs text-neutral-500 mb-1">Jobs tracked</p>
-          <p className="font-semibold text-neutral-900">{jobsTotal}</p>
-        </div>
-        <div className="border border-neutral-200 rounded-lg p-4">
-          <p className="text-xs text-neutral-500 mb-1">Tier A roles</p>
-          <p className="font-semibold text-neutral-900">{summary.jobs_by_tier.a}</p>
-        </div>
+        {stats.map(stat => (
+          <Card key={stat.label}>
+            <CardContent className="p-4">
+              <p className="text-xs text-muted-foreground mb-1">{stat.label}</p>
+              <p className="font-semibold text-foreground">{stat.value}</p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
-      {/* Recent activity */}
       {summary.recent_activity.length > 0 && (
         <div>
-          <h2 className="text-xs font-semibold text-neutral-400 uppercase tracking-wide mb-3">
+          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">
             Recent activity
           </h2>
-          <div className="divide-y divide-neutral-100">
-            {summary.recent_activity.map((item, i) => (
-              <Link
-                key={i}
-                to={item.href}
-                className="flex items-center justify-between py-3 group"
-              >
-                <span className="text-sm text-neutral-700 group-hover:text-brand-700 transition-colors">
-                  {item.label}
-                </span>
-                <span className="text-xs text-neutral-400">
-                  {new Date(item.ts).toLocaleDateString()}
-                </span>
-              </Link>
-            ))}
-          </div>
+          <Card>
+            <CardContent className="p-0 divide-y divide-border">
+              {summary.recent_activity.map((item, i) => (
+                <Link
+                  key={i}
+                  to={item.href}
+                  className="flex items-center justify-between px-4 py-3 group hover:bg-accent transition-colors"
+                >
+                  <span className="text-sm text-foreground group-hover:text-primary transition-colors">
+                    {item.label}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {new Date(item.ts).toLocaleDateString()}
+                  </span>
+                </Link>
+              ))}
+            </CardContent>
+          </Card>
         </div>
       )}
     </div>

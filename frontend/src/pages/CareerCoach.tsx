@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { AlertTriangle } from 'lucide-react'
 import { api } from '../api'
 import MarkdownField from '../components/MarkdownField'
 import type { CareerBase } from '../types'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
 
 type Phase = 'ready' | 'chat' | 'synthesis'
 
@@ -77,7 +84,7 @@ export default function CareerCoach() {
           setPhase('chat')
         }
       })
-      .catch(() => null) // 404 = no open session → stay in 'ready'
+      .catch(() => null)
   }, [])
 
   useEffect(() => {
@@ -191,51 +198,52 @@ export default function CareerCoach() {
   if (phase === 'ready') {
     return (
       <div className="p-6 max-w-3xl mx-auto">
-        <h1 className="text-2xl font-semibold mb-1">Career Coach</h1>
-        <p className="text-sm text-neutral-500 mb-6">
+        <h1 className="text-2xl font-semibold mb-1 text-foreground">Career Coach</h1>
+        <p className="text-sm text-muted-foreground mb-6">
           A guided coaching session to understand what you want from your career and build your strategy library.
           The coach reads your Career Base automatically.
         </p>
 
         {careerBaseEmpty && (
-          <div className="mb-5 rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Your Career Base is empty — the coach will have limited context.{' '}
-            <Link to="/career-base" className="underline font-medium">Add your career history first</Link>{' '}
-            for a much better session.
-          </div>
+          <Alert className="mb-5 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900 text-amber-900 dark:text-amber-200">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              Your Career Base is empty — the coach will have limited context.{' '}
+              <Link to="/career-base" className="underline font-medium">Add your career history first</Link>{' '}
+              for a much better session.
+            </AlertDescription>
+          </Alert>
         )}
 
-        <div className="space-y-4">
-          <div>
-            <label className="block text-xs uppercase tracking-wide text-neutral-500 mb-1">
-              Anything specific you want to focus on? (optional)
-            </label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
-              placeholder="E.g. I am relocating to Berlin, I want to move away from slide-heavy strategy work…"
-              className="w-full border border-neutral-300 rounded px-3 py-2 text-sm resize-y"
-            />
-          </div>
-          <button
-            onClick={startSession}
-            disabled={loading}
-            className="bg-brand-700 text-white rounded px-4 py-2 text-sm hover:bg-brand-800 transition-colors disabled:opacity-40"
-          >
-            {loading ? 'Starting…' : 'Start coaching session'}
-          </button>
-          {error && <div className="text-sm text-red-600">{error}</div>}
-        </div>
+        <Card>
+          <CardContent className="p-6 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="focus-notes" className="text-xs uppercase tracking-wide text-muted-foreground">
+                Anything specific you want to focus on? (optional)
+              </Label>
+              <Textarea
+                id="focus-notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={3}
+                placeholder="E.g. I am relocating to Berlin, I want to move away from slide-heavy strategy work…"
+              />
+            </div>
+            <Button onClick={startSession} disabled={loading}>
+              {loading ? 'Starting…' : 'Start coaching session'}
+            </Button>
+            {error && <p className="text-sm text-destructive">{error}</p>}
+          </CardContent>
+        </Card>
       </div>
     )
   }
 
   if (phase === 'chat') {
     return (
-      <div className="flex flex-col h-[calc(100vh-57px)]">
+      <div className="flex flex-col h-[calc(100vh-57px)] bg-background">
         {resumedAt && (
-          <div className="text-xs text-neutral-400 text-center py-1 border-b border-neutral-100 bg-neutral-50">
+          <div className="text-xs text-muted-foreground text-center py-1.5 border-b border-border bg-muted/30">
             Resumed from {relativeTime(resumedAt)}
           </div>
         )}
@@ -243,11 +251,12 @@ export default function CareerCoach() {
           {messages.map((m, i) => (
             <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
               <div
-                className={`max-w-[75%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap ${
+                className={cn(
+                  'max-w-[75%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap',
                   m.role === 'user'
-                    ? 'bg-brand-700 text-white'
-                    : 'bg-white border border-neutral-200 text-neutral-900'
-                }`}
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-card border border-border text-card-foreground'
+                )}
               >
                 {m.content}
               </div>
@@ -255,24 +264,22 @@ export default function CareerCoach() {
           ))}
           {loading && (
             <div className="flex justify-start">
-              <div className="bg-white border border-neutral-200 rounded-lg px-4 py-3">
+              <div className="bg-card border border-border rounded-lg px-4 py-3">
                 <span className="flex gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:0ms]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:150ms]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:300ms]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:0ms]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:150ms]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:300ms]" />
                 </span>
               </div>
             </div>
           )}
-          {error && (
-            <div className="text-sm text-red-600 text-center">{error}</div>
-          )}
+          {error && <p className="text-sm text-destructive text-center">{error}</p>}
           <div ref={bottomRef} />
         </div>
 
-        <div className="border-t border-neutral-200 bg-white px-6 py-3 max-w-3xl mx-auto w-full">
+        <div className="border-t border-border bg-background px-6 py-3 max-w-3xl mx-auto w-full">
           <div className="flex gap-2">
-            <textarea
+            <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
@@ -284,31 +291,35 @@ export default function CareerCoach() {
               rows={2}
               placeholder="Reply… (Enter to send, Shift+Enter for new line)"
               disabled={loading}
-              className="flex-1 border border-neutral-300 rounded px-3 py-2 text-sm resize-none disabled:opacity-50"
+              className="flex-1 resize-none"
             />
             <div className="flex flex-col gap-2">
-              <button
+              <Button
                 onClick={() => sessionId && input.trim() && sendMessage(sessionId, input.trim())}
                 disabled={loading || !input.trim() || !sessionId}
-                className="bg-brand-700 text-white rounded px-3 py-2 text-sm disabled:opacity-40 whitespace-nowrap hover:bg-brand-800 transition-colors"
+                size="sm"
               >
                 Send
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={synthesize}
                 disabled={loading || messages.length < 4}
-                className="border border-neutral-300 rounded px-3 py-2 text-xs text-neutral-600 disabled:opacity-40 whitespace-nowrap"
                 title="Generate directions, CV drafts, achievements and positioning"
+                className="text-xs"
               >
                 Synthesise
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={startFresh}
                 disabled={loading}
-                className="border border-neutral-300 rounded px-3 py-2 text-xs text-neutral-500 disabled:opacity-40 whitespace-nowrap hover:text-neutral-800"
+                className="text-xs"
               >
                 Start fresh
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -326,55 +337,51 @@ export default function CareerCoach() {
     <div className="p-6 max-w-5xl mx-auto space-y-8">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-semibold mb-1">Your strategy — review & save</h1>
-          <p className="text-sm text-neutral-500">
+          <h1 className="text-2xl font-semibold mb-1 text-foreground">Your strategy — review & save</h1>
+          <p className="text-sm text-muted-foreground">
             Edit the drafts below, then save to your strategy library.
           </p>
         </div>
         <div className="flex gap-2">
-          <button
-            onClick={startFresh}
-            className="border border-neutral-300 rounded px-3 py-2 text-sm text-neutral-500 hover:text-neutral-800"
-          >
+          <Button variant="outline" onClick={startFresh}>
             Start fresh
-          </button>
-          <button
-            onClick={saveToLibrary}
-            disabled={saving}
-            className="bg-brand-700 text-white rounded px-4 py-2 text-sm disabled:opacity-40 hover:bg-brand-800 transition-colors"
-          >
+          </Button>
+          <Button onClick={saveToLibrary} disabled={saving}>
             {saving ? 'Saving…' : 'Save to strategy library'}
-          </button>
+          </Button>
         </div>
       </div>
 
-      {error && <div className="text-sm text-red-600">{error}</div>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {synthesis.directions.map((d) => (
-          <div key={d.slot} className="border border-neutral-200 rounded p-4">
-            <div className="text-xs uppercase tracking-wide text-neutral-500 mb-1">{d.slot.replace('_', ' ')}</div>
-            <div className="font-medium mb-2">{d.title}</div>
-            <p className="text-sm text-neutral-600">{d.rationale}</p>
-          </div>
+          <Card key={d.slot}>
+            <CardHeader className="pb-3">
+              <CardDescription className="text-xs uppercase tracking-wide">
+                {d.slot.replace('_', ' ')}
+              </CardDescription>
+              <CardTitle className="text-base">{d.title}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">{d.rationale}</p>
+            </CardContent>
+          </Card>
         ))}
       </div>
 
       <div>
-        <h2 className="text-base font-semibold mb-3">Master CVs</h2>
-        <div className="flex gap-2 mb-4">
+        <h2 className="text-base font-semibold mb-3 text-foreground">Master CVs</h2>
+        <div className="flex gap-2 mb-4 flex-wrap">
           {synthesis.directions.map((d) => (
-            <button
+            <Button
               key={d.slot}
+              variant={activeSlot === d.slot ? 'default' : 'secondary'}
+              size="sm"
               onClick={() => setActiveSlot(d.slot)}
-              className={`px-3 py-1 rounded text-sm ${
-                activeSlot === d.slot
-                  ? 'bg-brand-700 text-white'
-                  : 'bg-neutral-100 text-neutral-700'
-              }`}
             >
               {slotLabels[d.slot] || d.slot}
-            </button>
+            </Button>
           ))}
         </div>
         {synthesis.directions.map((d) =>
@@ -390,7 +397,7 @@ export default function CareerCoach() {
       </div>
 
       <div>
-        <h2 className="text-base font-semibold mb-3">Achievement library</h2>
+        <h2 className="text-base font-semibold mb-3 text-foreground">Achievement library</h2>
         <MarkdownField
           value={drafts.achievements_md ?? ''}
           onSave={(md) => setDrafts((prev) => ({ ...prev, achievements_md: md }))}
@@ -399,7 +406,7 @@ export default function CareerCoach() {
       </div>
 
       <div>
-        <h2 className="text-base font-semibold mb-3">Positioning</h2>
+        <h2 className="text-base font-semibold mb-3 text-foreground">Positioning</h2>
         <MarkdownField
           value={drafts.positioning_md ?? ''}
           onSave={(md) => setDrafts((prev) => ({ ...prev, positioning_md: md }))}
@@ -408,13 +415,9 @@ export default function CareerCoach() {
       </div>
 
       <div className="flex justify-end pb-8">
-        <button
-          onClick={saveToLibrary}
-          disabled={saving}
-          className="bg-brand-700 text-white rounded px-4 py-2 text-sm disabled:opacity-40 hover:bg-brand-800 transition-colors"
-        >
+        <Button onClick={saveToLibrary} disabled={saving}>
           {saving ? 'Saving…' : 'Save to strategy library'}
-        </button>
+        </Button>
       </div>
     </div>
   )
