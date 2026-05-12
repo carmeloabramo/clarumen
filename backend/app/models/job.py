@@ -40,6 +40,7 @@ class Job(Base):
     assessment_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     interview_prep_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     cover_letter_md: Mapped[str | None] = mapped_column(Text, nullable=True)
+    detected_language: Mapped[str | None] = mapped_column(String(5), nullable=True)
 
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
 

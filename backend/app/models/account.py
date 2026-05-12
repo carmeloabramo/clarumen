@@ -16,6 +16,9 @@ class Account(Base):
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    preferred_language: Mapped[str] = mapped_column(
+        String(5), nullable=False, default="en", server_default="en"
+    )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
 
 
