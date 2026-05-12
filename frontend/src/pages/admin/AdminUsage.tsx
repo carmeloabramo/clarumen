@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 type Summary = {
   period_days: number
@@ -30,8 +41,18 @@ export default function AdminUsage() {
       .finally(() => setLoading(false))
   }, [days])
 
-  if (loading) return <div className="text-neutral-500 text-sm">Loading…</div>
-  if (!summary) return <div className="text-red-600 text-sm">Failed to load usage data.</div>
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-48" />
+        <div className="grid grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-20" />)}
+        </div>
+        <Skeleton className="h-32 w-full" />
+      </div>
+    )
+  }
+  if (!summary) return <p className="text-destructive text-sm">Failed to load usage data.</p>
 
   const agentEntries = Object.entries(summary.by_agent).sort((a, b) => b[1].cost_cents - a[1].cost_cents)
   const dayEntries = Object.entries(summary.by_day).sort((a, b) => a[0].localeCompare(b[0]))
@@ -40,46 +61,53 @@ export default function AdminUsage() {
   return (
     <div className="space-y-8">
       <div className="flex items-center gap-3">
-        <span className="text-sm text-neutral-500">Period:</span>
+        <span className="text-sm text-muted-foreground">Period:</span>
         {[7, 30, 90].map((d) => (
-          <button
+          <Button
             key={d}
+            size="sm"
+            variant={days === d ? 'default' : 'secondary'}
             onClick={() => setDays(d)}
-            className={`px-3 py-1 rounded text-sm ${days === d ? 'bg-brand-700 text-white' : 'bg-neutral-100 text-neutral-700'}`}
           >
             {d}d
-          </button>
+          </Button>
         ))}
       </div>
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
           ['Calls', String(summary.totals.calls)],
           ['Input tokens', formatTokens(summary.totals.input_tokens)],
           ['Output tokens', formatTokens(summary.totals.output_tokens)],
           ['Cost', formatCost(summary.totals.cost_cents)],
         ].map(([label, value]) => (
-          <div key={label} className="border border-neutral-200 rounded-lg p-4">
-            <p className="text-xs text-neutral-500 uppercase tracking-wide">{label}</p>
-            <p className="text-2xl font-semibold mt-1">{value}</p>
-          </div>
+          <Card key={label}>
+            <CardContent className="p-4">
+              <p className="text-xs text-muted-foreground uppercase tracking-wide">{label}</p>
+              <p className="text-2xl font-semibold mt-1 text-foreground">{value}</p>
+            </CardContent>
+          </Card>
         ))}
       </div>
 
       {dayEntries.length > 0 && (
         <div>
-          <h2 className="text-sm font-medium text-neutral-700 mb-3">Daily cost</h2>
+          <h2 className="text-sm font-medium text-foreground mb-3">Daily cost</h2>
           <div className="flex items-end gap-1 h-24">
             {dayEntries.map(([day, d]) => (
-              <div key={day} className="flex flex-col items-center flex-1 min-w-0" title={`${day}: ${formatCost(d.cost_cents)}`}>
+              <div
+                key={day}
+                className="flex flex-col items-center flex-1 min-w-0"
+                title={`${day}: ${formatCost(d.cost_cents)}`}
+              >
                 <div
-                  className="bg-neutral-800 rounded-sm w-full"
+                  className="bg-primary rounded-sm w-full"
                   style={{ height: `${Math.max(2, (d.cost_cents / maxDayCost) * 80)}px` }}
                 />
               </div>
             ))}
           </div>
-          <div className="flex justify-between text-xs text-neutral-400 mt-1">
+          <div className="flex justify-between text-xs text-muted-foreground mt-1">
             <span>{dayEntries[0]?.[0]}</span>
             <span>{dayEntries[dayEntries.length - 1]?.[0]}</span>
           </div>
@@ -87,32 +115,36 @@ export default function AdminUsage() {
       )}
 
       <div>
-        <h2 className="text-sm font-medium text-neutral-700 mb-3">By agent</h2>
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs text-neutral-500 border-b border-neutral-200">
-              <th className="pb-2 font-medium">Agent</th>
-              <th className="pb-2 font-medium text-right">Calls</th>
-              <th className="pb-2 font-medium text-right">Input</th>
-              <th className="pb-2 font-medium text-right">Output</th>
-              <th className="pb-2 font-medium text-right">Cost</th>
-            </tr>
-          </thead>
-          <tbody>
+        <h2 className="text-sm font-medium text-foreground mb-3">By agent</h2>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Agent</TableHead>
+              <TableHead className="text-right">Calls</TableHead>
+              <TableHead className="text-right">Input</TableHead>
+              <TableHead className="text-right">Output</TableHead>
+              <TableHead className="text-right">Cost</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {agentEntries.map(([agent, d]) => (
-              <tr key={agent} className="border-b border-neutral-100">
-                <td className="py-1.5 font-mono text-xs">{agent}</td>
-                <td className="py-1.5 text-right text-neutral-600">{d.calls}</td>
-                <td className="py-1.5 text-right text-neutral-600">{formatTokens(d.input_tokens)}</td>
-                <td className="py-1.5 text-right text-neutral-600">{formatTokens(d.output_tokens)}</td>
-                <td className="py-1.5 text-right text-neutral-600">{formatCost(d.cost_cents)}</td>
-              </tr>
+              <TableRow key={agent}>
+                <TableCell className="font-mono text-xs">{agent}</TableCell>
+                <TableCell className="text-right text-muted-foreground">{d.calls}</TableCell>
+                <TableCell className="text-right text-muted-foreground">{formatTokens(d.input_tokens)}</TableCell>
+                <TableCell className="text-right text-muted-foreground">{formatTokens(d.output_tokens)}</TableCell>
+                <TableCell className="text-right text-muted-foreground">{formatCost(d.cost_cents)}</TableCell>
+              </TableRow>
             ))}
             {agentEntries.length === 0 && (
-              <tr><td colSpan={5} className="py-4 text-center text-neutral-400">No usage in this period.</td></tr>
+              <TableRow>
+                <TableCell colSpan={5} className="text-center text-muted-foreground py-4">
+                  No usage in this period.
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   )

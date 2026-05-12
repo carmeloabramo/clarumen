@@ -23,12 +23,10 @@ import AdminSettings from './pages/admin/AdminSettings'
 import Layout from './components/Layout'
 import RequireAccount from './components/RequireAccount'
 import PasswordGate from './components/PasswordGate'
-import { ToastProvider } from './components/Toast'
 
 export default function App() {
   return (
     <PasswordGate>
-    <ToastProvider>
     <BrowserRouter>
       <Routes>
         {/* Public */}
@@ -67,7 +65,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
-    </ToastProvider>
     </PasswordGate>
   )
 }

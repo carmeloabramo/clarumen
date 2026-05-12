@@ -1,6 +1,23 @@
 import { Fragment, useEffect, useState } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
+import { toast } from 'sonner'
 import { api } from '../../api'
-import { useToast } from '../../components/Toast'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 type AdminProfile = {
   id: string
@@ -29,12 +46,7 @@ type ProfileMetrics = {
     by_agent: AgentRow[]
     last_call_at: string | null
   }
-  jobs: {
-    total: number
-    applied: number
-    rejected: number
-    last_event_at: string | null
-  }
+  jobs: { total: number; applied: number; rejected: number; last_event_at: string | null }
   documents: {
     career_base_updated_at: string | null
     achievements_updated_at: string | null
@@ -64,8 +76,8 @@ function fmtCost(cents: number): string {
 function DocRow({ label, iso }: { label: string; iso: string | null }) {
   return (
     <div className="flex justify-between text-xs py-0.5">
-      <span className="text-neutral-500">{label}</span>
-      <span className={iso ? 'text-neutral-700' : 'text-neutral-300'}>
+      <span className="text-muted-foreground">{label}</span>
+      <span className={iso ? 'text-foreground' : 'text-muted-foreground/50'}>
         {iso ? new Date(iso).toLocaleDateString() : 'never'}
       </span>
     </div>
@@ -75,37 +87,35 @@ function DocRow({ label, iso }: { label: string; iso: string | null }) {
 function MetricsPanel({ profileId }: { profileId: string }) {
   const [data, setData] = useState<ProfileMetrics | null>(null)
   const [loading, setLoading] = useState(true)
-  const { showToast } = useToast()
 
   useEffect(() => {
     api.get<ProfileMetrics>(`/admin/profiles/${profileId}/metrics`)
       .then(setData)
-      .catch(() => showToast('Failed to load metrics'))
+      .catch(() => toast.error('Failed to load metrics'))
       .finally(() => setLoading(false))
   }, [profileId])
 
-  if (loading) return <div className="text-xs text-neutral-400 py-3 px-4">Loading…</div>
+  if (loading) return <div className="text-xs text-muted-foreground py-3 px-4">Loading…</div>
   if (!data) return null
 
   return (
-    <div className="bg-neutral-50 border-b border-neutral-100 px-4 py-4 grid grid-cols-2 gap-6 text-sm">
-      {/* LLM */}
+    <div className="bg-muted/30 border-b border-border px-4 py-4 grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
       <div>
-        <div className="text-xs font-semibold text-neutral-400 uppercase tracking-wide mb-2">LLM Usage</div>
+        <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">LLM Usage</div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs mb-3">
-          <span className="text-neutral-500">All-time calls</span><span>{data.llm.total_calls}</span>
-          <span className="text-neutral-500">All-time cost</span><span>{fmtCost(data.llm.total_cost_cents)}</span>
-          <span className="text-neutral-500">Last 30d calls</span><span>{data.llm.calls_30d}</span>
-          <span className="text-neutral-500">Last 30d cost</span><span>{fmtCost(data.llm.cost_cents_30d)}</span>
-          <span className="text-neutral-500">Input tokens</span><span>{data.llm.total_input_tokens.toLocaleString()}</span>
-          <span className="text-neutral-500">Output tokens</span><span>{data.llm.total_output_tokens.toLocaleString()}</span>
-          <span className="text-neutral-500">Success rate</span><span>{(data.llm.success_rate * 100).toFixed(0)}%</span>
-          <span className="text-neutral-500">Last call</span><span>{relativeTime(data.llm.last_call_at)}</span>
+          <span className="text-muted-foreground">All-time calls</span><span className="text-foreground">{data.llm.total_calls}</span>
+          <span className="text-muted-foreground">All-time cost</span><span className="text-foreground">{fmtCost(data.llm.total_cost_cents)}</span>
+          <span className="text-muted-foreground">Last 30d calls</span><span className="text-foreground">{data.llm.calls_30d}</span>
+          <span className="text-muted-foreground">Last 30d cost</span><span className="text-foreground">{fmtCost(data.llm.cost_cents_30d)}</span>
+          <span className="text-muted-foreground">Input tokens</span><span className="text-foreground">{data.llm.total_input_tokens.toLocaleString()}</span>
+          <span className="text-muted-foreground">Output tokens</span><span className="text-foreground">{data.llm.total_output_tokens.toLocaleString()}</span>
+          <span className="text-muted-foreground">Success rate</span><span className="text-foreground">{(data.llm.success_rate * 100).toFixed(0)}%</span>
+          <span className="text-muted-foreground">Last call</span><span className="text-foreground">{relativeTime(data.llm.last_call_at)}</span>
         </div>
         {data.llm.by_agent.length > 0 && (
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-neutral-400">
+              <tr className="text-muted-foreground">
                 <th className="text-left font-normal pb-1">Agent</th>
                 <th className="text-right font-normal pb-1">Calls</th>
                 <th className="text-right font-normal pb-1">Cost</th>
@@ -114,9 +124,9 @@ function MetricsPanel({ profileId }: { profileId: string }) {
             <tbody>
               {data.llm.by_agent.map((a) => (
                 <tr key={a.agent}>
-                  <td className="font-mono py-0.5">{a.agent}</td>
-                  <td className="text-right py-0.5">{a.calls}</td>
-                  <td className="text-right py-0.5">{fmtCost(a.cost_cents)}</td>
+                  <td className="font-mono py-0.5 text-foreground">{a.agent}</td>
+                  <td className="text-right py-0.5 text-foreground">{a.calls}</td>
+                  <td className="text-right py-0.5 text-foreground">{fmtCost(a.cost_cents)}</td>
                 </tr>
               ))}
             </tbody>
@@ -124,22 +134,19 @@ function MetricsPanel({ profileId }: { profileId: string }) {
         )}
       </div>
 
-      {/* Right column */}
       <div className="space-y-4">
-        {/* Jobs */}
         <div>
-          <div className="text-xs font-semibold text-neutral-400 uppercase tracking-wide mb-2">Jobs</div>
+          <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Jobs</div>
           <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-            <span className="text-neutral-500">Total</span><span>{data.jobs.total}</span>
-            <span className="text-neutral-500">Applied</span><span>{data.jobs.applied}</span>
-            <span className="text-neutral-500">Rejected</span><span>{data.jobs.rejected}</span>
-            <span className="text-neutral-500">Last activity</span><span>{relativeTime(data.jobs.last_event_at)}</span>
+            <span className="text-muted-foreground">Total</span><span className="text-foreground">{data.jobs.total}</span>
+            <span className="text-muted-foreground">Applied</span><span className="text-foreground">{data.jobs.applied}</span>
+            <span className="text-muted-foreground">Rejected</span><span className="text-foreground">{data.jobs.rejected}</span>
+            <span className="text-muted-foreground">Last activity</span><span className="text-foreground">{relativeTime(data.jobs.last_event_at)}</span>
           </div>
         </div>
 
-        {/* Documents */}
         <div>
-          <div className="text-xs font-semibold text-neutral-400 uppercase tracking-wide mb-1">Documents</div>
+          <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Documents</div>
           <DocRow label="Career base" iso={data.documents.career_base_updated_at} />
           <DocRow label="Achievements" iso={data.documents.achievements_updated_at} />
           <DocRow label="Positioning" iso={data.documents.positioning_updated_at} />
@@ -147,15 +154,14 @@ function MetricsPanel({ profileId }: { profileId: string }) {
           <DocRow label={`CV variants (${data.documents.master_cv_count})`} iso={data.documents.master_cv_last_updated_at} />
         </div>
 
-        {/* Personality */}
         <div>
-          <div className="text-xs font-semibold text-neutral-400 uppercase tracking-wide mb-1">Personality tests</div>
+          <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Personality tests</div>
           {data.personality.length === 0
-            ? <div className="text-xs text-neutral-300">None completed</div>
+            ? <div className="text-xs text-muted-foreground/50">None completed</div>
             : data.personality.map((t) => (
               <div key={t.kind} className="flex justify-between text-xs py-0.5">
-                <span className="text-neutral-500">{t.kind}</span>
-                <span>{new Date(t.taken_at).toLocaleDateString()}</span>
+                <span className="text-muted-foreground">{t.kind}</span>
+                <span className="text-foreground">{new Date(t.taken_at).toLocaleDateString()}</span>
               </div>
             ))
           }
@@ -169,7 +175,6 @@ export default function AdminProfiles() {
   const [profiles, setProfiles] = useState<AdminProfile[]>([])
   const [loading, setLoading] = useState(true)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
-  const { showToast } = useToast()
 
   useEffect(() => {
     api.get<AdminProfile[]>('/admin/profiles').then(setProfiles).finally(() => setLoading(false))
@@ -179,85 +184,92 @@ export default function AdminProfiles() {
     try {
       const updated = await api.patch<AdminProfile>(`/admin/profiles/${id}`, body)
       setProfiles((prev) => prev.map((p) => (p.id === id ? { ...p, ...updated } : p)))
-      showToast('Updated')
+      toast.success('Updated')
     } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Update failed')
+      toast.error(e instanceof Error ? e.message : 'Update failed')
     }
   }
 
   const toggle = (id: string) => {
     setExpanded((prev) => {
       const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (next.has(id)) next.delete(id); else next.add(id)
       return next
     })
   }
 
-  if (loading) return <div className="text-neutral-500 text-sm">Loading…</div>
+  if (loading) {
+    return (
+      <div className="space-y-2">
+        {[1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-12 w-full" />)}
+      </div>
+    )
+  }
 
   return (
-    <table className="w-full text-sm">
-      <thead>
-        <tr className="text-left text-xs text-neutral-500 border-b border-neutral-200">
-          <th className="pb-2 font-medium w-4"></th>
-          <th className="pb-2 font-medium">Profile</th>
-          <th className="pb-2 font-medium">Created</th>
-          <th className="pb-2 font-medium">Calls (30d)</th>
-          <th className="pb-2 font-medium">Cost (30d)</th>
-          <th className="pb-2 font-medium">Jobs</th>
-          <th className="pb-2 font-medium">Last active</th>
-          <th className="pb-2 font-medium">Subscription</th>
-          <th className="pb-2 font-medium">Admin</th>
-        </tr>
-      </thead>
-      <tbody>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-6"></TableHead>
+          <TableHead>Profile</TableHead>
+          <TableHead>Created</TableHead>
+          <TableHead>Calls (30d)</TableHead>
+          <TableHead>Cost (30d)</TableHead>
+          <TableHead>Jobs</TableHead>
+          <TableHead>Last active</TableHead>
+          <TableHead>Subscription</TableHead>
+          <TableHead>Admin</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {profiles.map((p) => (
           <Fragment key={p.id}>
-            <tr
-              className="border-b border-neutral-100 cursor-pointer hover:bg-neutral-50"
-              onClick={() => toggle(p.id)}
-            >
-              <td className="py-2 pr-2 text-neutral-400 text-xs">
-                {expanded.has(p.id) ? '▾' : '▸'}
-              </td>
-              <td className="py-2">
+            <TableRow className="cursor-pointer" onClick={() => toggle(p.id)}>
+              <TableCell className="text-muted-foreground">
+                {expanded.has(p.id) ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+              </TableCell>
+              <TableCell>
                 <span className="mr-2">{p.avatar || '👤'}</span>
-                <span className="font-medium">{p.name}</span>
-              </td>
-              <td className="py-2 text-neutral-500">{new Date(p.created_at).toLocaleDateString()}</td>
-              <td className="py-2">{p.llm_calls_30d}</td>
-              <td className="py-2">{fmtCost(p.llm_cost_cents_30d)}</td>
-              <td className="py-2">{p.jobs_total}</td>
-              <td className="py-2 text-neutral-500">{relativeTime(p.last_active_at)}</td>
-              <td className="py-2" onClick={(e) => e.stopPropagation()}>
-                <select
+                <span className="font-medium text-foreground">{p.name}</span>
+              </TableCell>
+              <TableCell className="text-muted-foreground">{new Date(p.created_at).toLocaleDateString()}</TableCell>
+              <TableCell className="text-foreground">{p.llm_calls_30d}</TableCell>
+              <TableCell className="text-foreground">{fmtCost(p.llm_cost_cents_30d)}</TableCell>
+              <TableCell className="text-foreground">{p.jobs_total}</TableCell>
+              <TableCell className="text-muted-foreground">{relativeTime(p.last_active_at)}</TableCell>
+              <TableCell onClick={(e) => e.stopPropagation()}>
+                <Select
                   value={p.subscription_status}
-                  onChange={(e) => patch(p.id, { subscription_status: e.target.value })}
-                  className="border border-neutral-300 rounded px-2 py-0.5 text-xs bg-white"
+                  onValueChange={(v) => patch(p.id, { subscription_status: v })}
                 >
-                  <option value="active">active</option>
-                  <option value="inactive">inactive</option>
-                </select>
-              </td>
-              <td className="py-2" onClick={(e) => e.stopPropagation()}>
+                  <SelectTrigger className="h-7 w-24 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">active</SelectItem>
+                    <SelectItem value="inactive">inactive</SelectItem>
+                  </SelectContent>
+                </Select>
+              </TableCell>
+              <TableCell onClick={(e) => e.stopPropagation()}>
                 <input
                   type="checkbox"
                   checked={p.is_admin}
                   onChange={(e) => patch(p.id, { is_admin: e.target.checked })}
-                  className="cursor-pointer"
+                  className="cursor-pointer accent-primary h-4 w-4"
                 />
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
             {expanded.has(p.id) && (
-              <tr>
-                <td colSpan={9} className="p-0">
+              <TableRow>
+                <TableCell colSpan={9} className="p-0">
                   <MetricsPanel profileId={p.id} />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
           </Fragment>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   )
 }

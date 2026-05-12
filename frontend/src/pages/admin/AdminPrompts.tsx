@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { api } from '../../api'
-import { useToast } from '../../components/Toast'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 
 type Prompt = { kind: string; content: string; updated_at: string }
 
@@ -9,7 +11,6 @@ export default function AdminPrompts() {
   const [active, setActive] = useState<string>('')
   const [draft, setDraft] = useState('')
   const [saving, setSaving] = useState(false)
-  const { showToast } = useToast()
 
   useEffect(() => {
     api.get<Prompt[]>('/admin/prompts').then((rows) => {
@@ -31,9 +32,9 @@ export default function AdminPrompts() {
     try {
       const updated = await api.put<Prompt>(`/admin/prompts/${active}`, { content: draft })
       setPrompts((prev) => prev.map((p) => (p.kind === active ? updated : p)))
-      showToast('Prompt saved')
+      toast.success('Prompt saved')
     } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Save failed')
+      toast.error(e instanceof Error ? e.message : 'Save failed')
     } finally {
       setSaving(false)
     }
@@ -43,34 +44,30 @@ export default function AdminPrompts() {
     <div className="space-y-4">
       <div className="flex gap-2 flex-wrap">
         {prompts.map((p) => (
-          <button
+          <Button
             key={p.kind}
+            size="sm"
+            variant={active === p.kind ? 'default' : 'secondary'}
             onClick={() => selectPrompt(p.kind)}
-            className={`px-3 py-1 rounded text-sm font-mono ${
-              active === p.kind ? 'bg-brand-700 text-white' : 'bg-neutral-100 text-neutral-700'
-            }`}
+            className="font-mono"
           >
             {p.kind}
-          </button>
+          </Button>
         ))}
       </div>
 
       {active && (
         <>
-          <textarea
+          <Textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             rows={20}
-            className="w-full border border-neutral-300 rounded px-3 py-2 text-sm font-mono resize-y"
+            className="font-mono resize-y"
           />
           <div className="flex justify-end">
-            <button
-              onClick={save}
-              disabled={saving}
-              className="bg-brand-700 text-white rounded px-4 py-2 text-sm hover:bg-brand-800 disabled:opacity-50 transition-colors"
-            >
+            <Button onClick={save} disabled={saving}>
               {saving ? 'Saving…' : 'Save prompt'}
-            </button>
+            </Button>
           </div>
         </>
       )}
