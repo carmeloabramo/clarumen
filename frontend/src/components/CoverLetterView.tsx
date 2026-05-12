@@ -12,6 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import LanguageConfirmDialog from './LanguageConfirmDialog'
+import { useAccount } from '../hooks/useAccount'
 
 type Props = { job: JobDetail; onChange: () => void }
 
@@ -23,7 +25,9 @@ export default function CoverLetterView({ job, onChange }: Props) {
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [langDialogOpen, setLangDialogOpen] = useState(false)
   const { resolvedTheme } = useTheme()
+  const { account } = useAccount()
 
   useEffect(() => {
     api.get<MasterCV[]>('/strategy/master-cvs').then(setCvs)
@@ -33,16 +37,28 @@ export default function CoverLetterView({ job, onChange }: Props) {
     (s) => cvs.find((c) => c.variant === s)?.content_md?.trim()
   )
 
-  const run = async () => {
+  const fireApi = async (targetLanguage?: string) => {
     setBusy(true); setError(null)
     try {
-      await api.post(`/jobs/${job.id}/cover-letter`, { variant })
+      const body: Record<string, string> = { variant }
+      if (targetLanguage) body.target_language = targetLanguage
+      await api.post(`/jobs/${job.id}/cover-letter`, body)
       onChange()
     } catch (e) {
       setError((e as Error).message)
     } finally {
       setBusy(false)
     }
+  }
+
+  const run = async () => {
+    const detected = job.detected_language
+    const defaultLang = account?.cv_language ?? 'en'
+    if (detected && detected !== defaultLang) {
+      setLangDialogOpen(true)
+      return
+    }
+    void fireApi()
   }
 
   return (
@@ -82,6 +98,16 @@ export default function CoverLetterView({ job, onChange }: Props) {
         </Card>
       ) : (
         <p className="text-muted-foreground text-sm">Nothing yet.</p>
+      )}
+
+      {job.detected_language && account && (
+        <LanguageConfirmDialog
+          open={langDialogOpen}
+          onOpenChange={setLangDialogOpen}
+          detectedLanguage={job.detected_language}
+          defaultLanguage={account.cv_language}
+          onPick={(lang) => void fireApi(lang)}
+        />
       )}
     </div>
   )

@@ -1,29 +1,71 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import DeleteProfileModal from '../components/DeleteProfileModal'
 import { Profile } from '../types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  SUPPORTED_UI_LANGUAGES,
+  LANGUAGE_LABELS,
+  type SupportedLanguage,
+} from '../i18n/languages'
+
+type Account = {
+  id: string
+  email: string
+  interface_language: string
+  cv_language: string
+}
 
 export default function Settings() {
+  const { t, i18n } = useTranslation()
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [account, setAccount] = useState<Account | null>(null)
   const [name, setName] = useState('')
   const [avatar, setAvatar] = useState('')
+  const [interfaceLanguage, setInterfaceLanguage] = useState<SupportedLanguage>('en')
+  const [cvLanguage, setCvLanguage] = useState<SupportedLanguage>('en')
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState(false)
+  const [savingLanguage, setSavingLanguage] = useState(false)
   const [deleteModal, setDeleteModal] = useState(false)
 
   useEffect(() => {
-    api.get<Profile>('/profiles/me').then((p) => {
+    Promise.all([
+      api.get<Profile>('/profiles/me'),
+      api.get<Account>('/auth/me'),
+    ]).then(([p, a]) => {
       setProfile(p)
       setName(p.name)
       setAvatar(p.avatar)
+      setAccount(a)
+      const iface = (SUPPORTED_UI_LANGUAGES as readonly string[]).includes(a.interface_language)
+        ? (a.interface_language as SupportedLanguage)
+        : 'en'
+      const cv = (SUPPORTED_UI_LANGUAGES as readonly string[]).includes(a.cv_language)
+        ? (a.cv_language as SupportedLanguage)
+        : 'en'
+      setInterfaceLanguage(iface)
+      setCvLanguage(cv)
+      // Sync UI language to the account preference (if different from what
+      // the detector picked on first paint).
+      if (i18n.language?.split('-')[0] !== iface) {
+        void i18n.changeLanguage(iface)
+      }
       setLoading(false)
     })
   }, [])
@@ -36,7 +78,27 @@ export default function Settings() {
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Save failed')
+      setError(e instanceof Error ? e.message : t('common.error'))
+    }
+  }
+
+  const saveLanguage = async () => {
+    if (!account) return
+    setSavingLanguage(true)
+    try {
+      const updated = await api.patch<Account>('/auth/me', {
+        interface_language: interfaceLanguage,
+        cv_language: cvLanguage,
+      })
+      setAccount(updated)
+      if (updated.interface_language !== i18n.language?.split('-')[0]) {
+        await i18n.changeLanguage(updated.interface_language)
+      }
+      toast.success(t('settings.languageSaved'))
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : t('common.error'))
+    } finally {
+      setSavingLanguage(false)
     }
   }
 
@@ -73,14 +135,18 @@ export default function Settings() {
     )
   }
 
+  const languageDirty =
+    account != null &&
+    (interfaceLanguage !== account.interface_language || cvLanguage !== account.cv_language)
+
   return (
     <div className="p-6 max-w-lg mx-auto">
-      <h1 className="text-xl font-semibold mb-6 text-foreground">Profile settings</h1>
+      <h1 className="text-xl font-semibold mb-6 text-foreground">{t('settings.profileSection')}</h1>
 
       <div className="space-y-5">
         <div className="space-y-1.5">
           <Label htmlFor="name" className="text-xs uppercase tracking-wide text-muted-foreground">
-            Name
+            {t('common.name')}
           </Label>
           <Input
             id="name"
@@ -107,7 +173,55 @@ export default function Settings() {
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         <Button onClick={save}>
-          {saved ? 'Saved' : 'Save changes'}
+          {saved ? 'Saved' : t('common.save')}
+        </Button>
+      </div>
+
+      <Separator className="my-10" />
+
+      <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-4">
+        {t('settings.languageSection')}
+      </h2>
+
+      <div className="space-y-5">
+        <div className="space-y-1.5">
+          <Label htmlFor="interface_language">{t('settings.interfaceLanguageLabel')}</Label>
+          <Select
+            value={interfaceLanguage}
+            onValueChange={(v) => setInterfaceLanguage(v as SupportedLanguage)}
+          >
+            <SelectTrigger id="interface_language">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SUPPORTED_UI_LANGUAGES.map((code) => (
+                <SelectItem key={code} value={code}>{LANGUAGE_LABELS[code]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">{t('auth.signup.interfaceLanguageHint')}</p>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="cv_language">{t('settings.cvLanguageLabel')}</Label>
+          <Select
+            value={cvLanguage}
+            onValueChange={(v) => setCvLanguage(v as SupportedLanguage)}
+          >
+            <SelectTrigger id="cv_language">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SUPPORTED_UI_LANGUAGES.map((code) => (
+                <SelectItem key={code} value={code}>{LANGUAGE_LABELS[code]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">{t('auth.signup.cvLanguageHint')}</p>
+        </div>
+
+        <Button onClick={saveLanguage} disabled={!languageDirty || savingLanguage}>
+          {savingLanguage ? '…' : t('common.save')}
         </Button>
       </div>
 
@@ -118,13 +232,13 @@ export default function Settings() {
 
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-foreground">Export your data</p>
+            <p className="text-sm font-medium text-foreground">{t('settings.export')}</p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Download a full copy of your career base, CVs, jobs, and strategy as JSON.
+              {t('settings.exportHint')}
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={exportData} disabled={exporting} className="shrink-0">
-            {exporting ? 'Downloading…' : 'Download a copy'}
+            {exporting ? t('settings.exporting') : t('settings.export')}
           </Button>
         </div>
 
@@ -141,7 +255,7 @@ export default function Settings() {
             onClick={() => setDeleteModal(true)}
             className="shrink-0 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
-            Delete profile…
+            {t('common.delete')}…
           </Button>
         </div>
       </div>

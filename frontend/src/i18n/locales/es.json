@@ -1,1 +1,158 @@
-{}
+{
+  "common": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "back": "Atrás",
+    "error": "Algo ha salido mal",
+    "tryAgain": "Reintentar",
+    "confirm": "Confirmar",
+    "unsavedChanges": "Cambios sin guardar",
+    "name": "Nombre",
+    "email": "Correo electrónico",
+    "language": "Idioma",
+    "learnMore": "Saber más",
+    "send": "Enviar",
+    "generate": "Generar",
+    "regenerate": "Regenerar",
+    "generating": "Generando…",
+    "close": "Cerrar"
+  },
+  "layout": {
+    "nav": {
+      "home": "Inicio",
+      "board": "Tablero",
+      "careerBase": "Base de Carrera",
+      "strategy": "Estrategia",
+      "coach": "Coach Profesional",
+      "personality": "Personalidad",
+      "admin": "Admin"
+    },
+    "accountMenu": "Menú de cuenta",
+    "settings": "Ajustes",
+    "billing": "Facturación",
+    "sendFeedback": "Enviar comentarios",
+    "signOut": "Cerrar sesión",
+    "feedback": "Comentarios",
+    "subscriptionInactive": "Tu suscripción no está activa. Las funciones de IA están en pausa."
+  },
+  "auth": {
+    "signup": {
+      "title": "Crea tu cuenta",
+      "subtitle": "Introduce tu correo electrónico para recibir un enlace de acceso.",
+      "emailLabel": "Correo electrónico",
+      "interfaceLanguageLabel": "Idioma de la app y del coach",
+      "interfaceLanguageHint": "Se usa para la interfaz, los correos de acceso y el coach profesional.",
+      "cvLanguageLabel": "Idioma predeterminado de los CV",
+      "cvLanguageHint": "Idioma predeterminado para CV personalizados y cartas de presentación. Puedes cambiarlo en cada oferta al generar.",
+      "submit": "Enviar enlace de acceso",
+      "sending": "Enviando…",
+      "checkInbox": "Revisa tu bandeja de entrada",
+      "checkInboxBody": "Si existe una cuenta para {{email}}, el enlace de acceso está en camino. El enlace caduca en 15 minutos.",
+      "haveAccount": "¿Ya tienes una cuenta?",
+      "loginLink": "Iniciar sesión"
+    },
+    "login": {
+      "title": "Bienvenido de nuevo",
+      "subtitle": "Introduce tu correo electrónico y te enviaremos un enlace de acceso.",
+      "emailLabel": "Correo electrónico",
+      "submit": "Enviar enlace de acceso",
+      "sending": "Enviando…",
+      "noAccount": "¿Aún no tienes cuenta?",
+      "signupLink": "Crear una"
+    },
+    "verify": {
+      "checking": "Verificando tu enlace…",
+      "expired": "Este enlace de acceso ha caducado o ya se ha utilizado. Solicita uno nuevo.",
+      "backToLogin": "Volver al inicio de sesión"
+    }
+  },
+  "settings": {
+    "title": "Ajustes",
+    "profileSection": "Perfil",
+    "languageSection": "Preferencias de idioma",
+    "languageSaved": "Preferencias de idioma guardadas",
+    "interfaceLanguageLabel": "Idioma de la app y del coach",
+    "cvLanguageLabel": "Idioma predeterminado de los CV",
+    "export": "Exportar mis datos",
+    "exporting": "Exportando…",
+    "exportHint": "Descarga un ZIP con tus datos de carrera, CV maestros y todos los artefactos generados."
+  },
+  "onboarding": {
+    "promptTitle": "¿Qué te trae a Clarumen?",
+    "promptHint": "Una o dos frases bastan. Las usamos para personalizar los siguientes pasos.",
+    "submit": "Continuar",
+    "submitting": "Continuando…",
+    "classifyFailure": "No hemos podido clasificar la respuesta. Elige un camino y seguimos.",
+    "optimizer": {
+      "title": "Optimizer",
+      "summary": "Estás trabajando y quieres pulir tu CV, prepararte para un puesto más exigente o evaluar una oportunidad concreta."
+    },
+    "searcher": {
+      "title": "Searcher",
+      "summary": "Estás buscando activamente y quieres ayuda para preseleccionar puestos, adaptar CV y preparar entrevistas."
+    }
+  },
+  "home": {
+    "greeting": "Bienvenido de nuevo, {{name}}",
+    "intentOptimizer": "Optimizer",
+    "intentSearcher": "Searcher",
+    "noProfile": "Configura tu perfil profesional para empezar.",
+    "status": {
+      "title": "Estado",
+      "careerBase": "Base de Carrera",
+      "masterCvs": "CV maestros",
+      "jobsTracked": "Ofertas seguidas",
+      "tierAJobs": "Ofertas de tier A"
+    },
+    "recentActivity": "Actividad reciente",
+    "noActivity": "Nada todavía. Elige un siguiente paso en las tarjetas de arriba."
+  },
+  "jobs": {
+    "detail": {
+      "back": "Volver al tablero",
+      "untitled": "(sin título)",
+      "delete": "Eliminar",
+      "deleteConfirm": "¿Eliminar esta oferta?",
+      "postedIn": "Publicada en {{language}}",
+      "tabs": {
+        "overview": "Resumen",
+        "assessment": "Evaluación",
+        "tailor": "Adaptar CV",
+        "cover": "Carta de presentación",
+        "prep": "Preparación de entrevista",
+        "raw": "Anuncio original",
+        "structured": "Estructurado"
+      }
+    },
+    "languageConfirm": {
+      "title": "¿En qué idioma debe estar este CV?",
+      "body": "Esta oferta está en {{detected}}. Tu idioma predeterminado es {{default}}.",
+      "useDefault": "Usar {{language}} (tu predeterminado)",
+      "useDetected": "Usar {{language}} (como la oferta)"
+    },
+    "coverLetterHint": "Cuerpo de carta de presentación de máximo 350 palabras. Tú añades el saludo y la despedida.",
+    "tailorEmpty": "El CV adaptado en Markdown aparecerá aquí. Edítalo libremente.",
+    "pdfEmpty": "La vista previa del PDF aparecerá aquí después de renderizar.",
+    "interviewPrepHint": "Genera preguntas probables, posibles objeciones e historias extraídas de tu biblioteca de logros."
+  },
+  "feedback": {
+    "title": "Enviar comentarios",
+    "subtitle": "Error, idea, elogio o pregunta — sé breve y los leeremos.",
+    "kindLabel": "Tipo",
+    "kinds": {
+      "bug": "Error",
+      "idea": "Idea",
+      "praise": "Elogio",
+      "question": "Pregunta"
+    },
+    "textLabel": "Mensaje",
+    "textPlaceholder": "¿Qué tienes en mente?",
+    "emailLabel": "Correo (para poder responderte)",
+    "submit": "Enviar",
+    "sending": "Enviando…",
+    "success": "Gracias — enviado.",
+    "error": "No se ha podido enviar. Reinténtalo."
+  }
+}

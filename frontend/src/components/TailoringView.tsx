@@ -12,6 +12,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import LanguageConfirmDialog from './LanguageConfirmDialog'
+import { useAccount } from '../hooks/useAccount'
 
 type Template = 'classic_executive' | 'modern_minimalist'
 
@@ -36,15 +38,29 @@ export default function TailoringView({ job, onChange }: Props) {
   )
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [langDialogOpen, setLangDialogOpen] = useState(false)
+  const { account } = useAccount()
 
-  const tailor = async () => {
+  const fireTailor = async (targetLanguage?: string) => {
     setBusy('tailor'); setError(null)
     try {
-      const res = await api.post<{ markdown: string }>(`/jobs/${job.id}/tailor`, { variant })
+      const body: Record<string, string> = { variant }
+      if (targetLanguage) body.target_language = targetLanguage
+      const res = await api.post<{ markdown: string }>(`/jobs/${job.id}/tailor`, body)
       setMd(res.markdown)
       onChange()
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(null) }
+  }
+
+  const tailor = async () => {
+    const detected = job.detected_language
+    const defaultLang = account?.cv_language ?? 'en'
+    if (detected && detected !== defaultLang) {
+      setLangDialogOpen(true)
+      return
+    }
+    void fireTailor()
   }
 
   const saveMd = async () => {
@@ -131,6 +147,16 @@ export default function TailoringView({ job, onChange }: Props) {
           </CardContent>
         </Card>
       </div>
+
+      {job.detected_language && account && (
+        <LanguageConfirmDialog
+          open={langDialogOpen}
+          onOpenChange={setLangDialogOpen}
+          detectedLanguage={job.detected_language}
+          defaultLanguage={account.cv_language}
+          onPick={(lang) => void fireTailor(lang)}
+        />
+      )}
     </div>
   )
 }

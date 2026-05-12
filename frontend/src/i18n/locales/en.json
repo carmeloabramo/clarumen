@@ -11,6 +11,148 @@
     "unsavedChanges": "Unsaved changes",
     "name": "Name",
     "email": "Email",
-    "language": "Language"
+    "language": "Language",
+    "learnMore": "Learn more",
+    "send": "Send",
+    "generate": "Generate",
+    "regenerate": "Regenerate",
+    "generating": "Generating…",
+    "close": "Close"
+  },
+  "layout": {
+    "nav": {
+      "home": "Home",
+      "board": "Board",
+      "careerBase": "Career Base",
+      "strategy": "Strategy",
+      "coach": "Career Coach",
+      "personality": "Personality",
+      "admin": "Admin"
+    },
+    "accountMenu": "Account menu",
+    "settings": "Settings",
+    "billing": "Billing",
+    "sendFeedback": "Send feedback",
+    "signOut": "Sign out",
+    "feedback": "Feedback",
+    "subscriptionInactive": "Your subscription is inactive. LLM features are paused."
+  },
+  "auth": {
+    "signup": {
+      "title": "Create your account",
+      "subtitle": "Enter your email to receive a sign-in link.",
+      "emailLabel": "Email address",
+      "interfaceLanguageLabel": "App and coach language",
+      "interfaceLanguageHint": "Used for the UI, magic-link emails, and the career coach.",
+      "cvLanguageLabel": "Default CV language",
+      "cvLanguageHint": "Default for tailored CVs and cover letters. You can override per job at generation time.",
+      "submit": "Send sign-in link",
+      "sending": "Sending…",
+      "checkInbox": "Check your inbox",
+      "checkInboxBody": "If an account exists for {{email}}, a sign-in link is on its way. The link expires in 15 minutes.",
+      "haveAccount": "Already have an account?",
+      "loginLink": "Sign in"
+    },
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Enter your email and we'll send a sign-in link.",
+      "emailLabel": "Email address",
+      "submit": "Send sign-in link",
+      "sending": "Sending…",
+      "noAccount": "No account yet?",
+      "signupLink": "Create one"
+    },
+    "verify": {
+      "checking": "Verifying your link…",
+      "expired": "This sign-in link has expired or has already been used. Request a fresh one.",
+      "backToLogin": "Back to sign in"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "profileSection": "Profile",
+    "languageSection": "Language preferences",
+    "languageSaved": "Language preferences saved",
+    "interfaceLanguageLabel": "App and coach language",
+    "cvLanguageLabel": "Default CV language",
+    "export": "Export my data",
+    "exporting": "Exporting…",
+    "exportHint": "Download a ZIP with your career data, master CVs, and all generated artefacts."
+  },
+  "onboarding": {
+    "promptTitle": "What brings you to Clarumen?",
+    "promptHint": "A sentence or two is plenty. We use this to tailor the next steps.",
+    "submit": "Continue",
+    "submitting": "Continuing…",
+    "classifyFailure": "We couldn't classify that. Pick a path and we'll go from there.",
+    "optimizer": {
+      "title": "Optimizer",
+      "summary": "You're employed and want to sharpen your CV, prep for a stretch role, or weigh a specific opportunity."
+    },
+    "searcher": {
+      "title": "Searcher",
+      "summary": "You're actively looking and want help shortlisting roles, tailoring CVs, and prepping interviews."
+    }
+  },
+  "home": {
+    "greeting": "Welcome back, {{name}}",
+    "intentOptimizer": "Optimizer",
+    "intentSearcher": "Searcher",
+    "noProfile": "Set up your career profile to get started.",
+    "status": {
+      "title": "Status",
+      "careerBase": "Career Base",
+      "masterCvs": "Master CVs",
+      "jobsTracked": "Jobs tracked",
+      "tierAJobs": "Tier A jobs"
+    },
+    "recentActivity": "Recent activity",
+    "noActivity": "Nothing yet. Pick a next step from the cards above."
+  },
+  "jobs": {
+    "detail": {
+      "back": "Back to board",
+      "untitled": "(untitled)",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this job?",
+      "postedIn": "Posted in {{language}}",
+      "tabs": {
+        "overview": "Overview",
+        "assessment": "Assessment",
+        "tailor": "Tailor CV",
+        "cover": "Cover letter",
+        "prep": "Interview prep",
+        "raw": "Raw ad",
+        "structured": "Structured"
+      }
+    },
+    "languageConfirm": {
+      "title": "Which language should this CV be in?",
+      "body": "This job ad is in {{detected}}. Your default is {{default}}.",
+      "useDefault": "Use {{language}} (your default)",
+      "useDetected": "Use {{language}} (matches the JD)"
+    },
+    "coverLetterHint": "≤350-word cover letter body. You add the salutation and sign-off.",
+    "tailorEmpty": "Tailored CV markdown will appear here. Edit freely.",
+    "pdfEmpty": "PDF preview will appear here after Render PDF.",
+    "interviewPrepHint": "Generates likely questions, concerns, and stories drawn from your achievement library."
+  },
+  "feedback": {
+    "title": "Send feedback",
+    "subtitle": "Bug, idea, praise, or question — keep it short and we'll read it.",
+    "kindLabel": "Type",
+    "kinds": {
+      "bug": "Bug",
+      "idea": "Idea",
+      "praise": "Praise",
+      "question": "Question"
+    },
+    "textLabel": "Message",
+    "textPlaceholder": "What's on your mind?",
+    "emailLabel": "Email (so we can reply)",
+    "submit": "Send",
+    "sending": "Sending…",
+    "success": "Thanks — sent.",
+    "error": "Could not send. Please try again."
   }
 }

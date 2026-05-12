@@ -1,1 +1,158 @@
-{}
+{
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "back": "Retour",
+    "error": "Une erreur est survenue",
+    "tryAgain": "Réessayer",
+    "confirm": "Confirmer",
+    "unsavedChanges": "Modifications non enregistrées",
+    "name": "Nom",
+    "email": "E-mail",
+    "language": "Langue",
+    "learnMore": "En savoir plus",
+    "send": "Envoyer",
+    "generate": "Générer",
+    "regenerate": "Régénérer",
+    "generating": "Génération…",
+    "close": "Fermer"
+  },
+  "layout": {
+    "nav": {
+      "home": "Accueil",
+      "board": "Tableau",
+      "careerBase": "Socle Carrière",
+      "strategy": "Stratégie",
+      "coach": "Coach Carrière",
+      "personality": "Personnalité",
+      "admin": "Admin"
+    },
+    "accountMenu": "Menu compte",
+    "settings": "Paramètres",
+    "billing": "Facturation",
+    "sendFeedback": "Envoyer un retour",
+    "signOut": "Déconnexion",
+    "feedback": "Retour",
+    "subscriptionInactive": "Votre abonnement n'est pas actif. Les fonctions IA sont en pause."
+  },
+  "auth": {
+    "signup": {
+      "title": "Créez votre compte",
+      "subtitle": "Saisissez votre e-mail pour recevoir un lien de connexion.",
+      "emailLabel": "Adresse e-mail",
+      "interfaceLanguageLabel": "Langue de l'application et du coach",
+      "interfaceLanguageHint": "Utilisée pour l'interface, les e-mails de connexion et le coach carrière.",
+      "cvLanguageLabel": "Langue par défaut des CV",
+      "cvLanguageHint": "Langue par défaut pour les CV personnalisés et les lettres de motivation. Vous pouvez la changer pour chaque offre au moment de la génération.",
+      "submit": "Envoyer le lien de connexion",
+      "sending": "Envoi en cours…",
+      "checkInbox": "Consultez votre boîte de réception",
+      "checkInboxBody": "Si un compte existe pour {{email}}, le lien de connexion arrive. Il expire dans 15 minutes.",
+      "haveAccount": "Vous avez déjà un compte ?",
+      "loginLink": "Se connecter"
+    },
+    "login": {
+      "title": "Bon retour",
+      "subtitle": "Saisissez votre e-mail et nous vous enverrons un lien de connexion.",
+      "emailLabel": "Adresse e-mail",
+      "submit": "Envoyer le lien de connexion",
+      "sending": "Envoi en cours…",
+      "noAccount": "Pas encore de compte ?",
+      "signupLink": "En créer un"
+    },
+    "verify": {
+      "checking": "Vérification du lien…",
+      "expired": "Ce lien de connexion a expiré ou a déjà été utilisé. Demandez-en un nouveau.",
+      "backToLogin": "Retour à la connexion"
+    }
+  },
+  "settings": {
+    "title": "Paramètres",
+    "profileSection": "Profil",
+    "languageSection": "Préférences linguistiques",
+    "languageSaved": "Préférences linguistiques enregistrées",
+    "interfaceLanguageLabel": "Langue de l'application et du coach",
+    "cvLanguageLabel": "Langue par défaut des CV",
+    "export": "Exporter mes données",
+    "exporting": "Exportation…",
+    "exportHint": "Téléchargez une archive ZIP avec vos données de carrière, vos CV maîtres et tous les artefacts générés."
+  },
+  "onboarding": {
+    "promptTitle": "Qu'est-ce qui vous amène sur Clarumen ?",
+    "promptHint": "Une ou deux phrases suffisent. Nous les utilisons pour adapter les prochaines étapes.",
+    "submit": "Continuer",
+    "submitting": "Continuation…",
+    "classifyFailure": "Nous n'avons pas pu classer votre réponse. Choisissez un parcours et continuons.",
+    "optimizer": {
+      "title": "Optimizer",
+      "summary": "Vous êtes en poste et voulez affiner votre CV, préparer un rôle plus ambitieux ou évaluer une opportunité précise."
+    },
+    "searcher": {
+      "title": "Searcher",
+      "summary": "Vous cherchez activement et voulez de l'aide pour présélectionner des postes, adapter vos CV et préparer vos entretiens."
+    }
+  },
+  "home": {
+    "greeting": "Bon retour, {{name}}",
+    "intentOptimizer": "Optimizer",
+    "intentSearcher": "Searcher",
+    "noProfile": "Configurez votre profil carrière pour démarrer.",
+    "status": {
+      "title": "Statut",
+      "careerBase": "Socle Carrière",
+      "masterCvs": "CV maîtres",
+      "jobsTracked": "Offres suivies",
+      "tierAJobs": "Offres tier A"
+    },
+    "recentActivity": "Activité récente",
+    "noActivity": "Rien pour l'instant. Choisissez une prochaine étape parmi les cartes ci-dessus."
+  },
+  "jobs": {
+    "detail": {
+      "back": "Retour au tableau",
+      "untitled": "(sans titre)",
+      "delete": "Supprimer",
+      "deleteConfirm": "Supprimer cette offre ?",
+      "postedIn": "Publiée en {{language}}",
+      "tabs": {
+        "overview": "Vue d'ensemble",
+        "assessment": "Évaluation",
+        "tailor": "Adapter le CV",
+        "cover": "Lettre de motivation",
+        "prep": "Préparation entretien",
+        "raw": "Annonce brute",
+        "structured": "Structuré"
+      }
+    },
+    "languageConfirm": {
+      "title": "Dans quelle langue ce CV doit-il être ?",
+      "body": "Cette offre est en {{detected}}. Votre langue par défaut est {{default}}.",
+      "useDefault": "Utiliser {{language}} (votre défaut)",
+      "useDetected": "Utiliser {{language}} (comme l'offre)"
+    },
+    "coverLetterHint": "Corps de lettre de motivation de 350 mots maximum. Vous ajoutez la formule d'appel et la signature.",
+    "tailorEmpty": "Le CV adapté en Markdown apparaîtra ici. Modifiez-le librement.",
+    "pdfEmpty": "L'aperçu PDF apparaîtra ici après le rendu.",
+    "interviewPrepHint": "Génère les questions probables, les objections et des histoires tirées de votre bibliothèque de réalisations."
+  },
+  "feedback": {
+    "title": "Envoyer un retour",
+    "subtitle": "Bug, idée, compliment ou question — restez bref, nous lirons tout.",
+    "kindLabel": "Type",
+    "kinds": {
+      "bug": "Bug",
+      "idea": "Idée",
+      "praise": "Compliment",
+      "question": "Question"
+    },
+    "textLabel": "Message",
+    "textPlaceholder": "Qu'avez-vous en tête ?",
+    "emailLabel": "E-mail (pour qu'on puisse répondre)",
+    "submit": "Envoyer",
+    "sending": "Envoi en cours…",
+    "success": "Merci — envoyé.",
+    "error": "Impossible d'envoyer. Réessayez."
+  }
+}

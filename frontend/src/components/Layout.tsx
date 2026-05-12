@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useOutletContext } from 'react-router-dom'
 import { LogOut, AlertTriangle, MessageSquare } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Profile } from '../types'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -23,6 +24,7 @@ type AccountCtx = { account?: { id: string; email: string } }
 
 export default function Layout() {
   const nav = useNavigate()
+  const { t } = useTranslation()
   const ctx = useOutletContext<AccountCtx>() ?? {}
   const [profile, setProfile] = useState<Profile | null>(null)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
@@ -42,9 +44,9 @@ export default function Layout() {
         <Alert className="rounded-none border-x-0 border-t-0 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900 text-amber-900 dark:text-amber-200 px-6 py-2">
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription className="flex items-center justify-between w-full ml-2">
-            <span>Your subscription is inactive. LLM features are paused.</span>
+            <span>{t('layout.subscriptionInactive')}</span>
             <Link to="/billing" className="underline hover:opacity-80 ml-4">
-              Learn more
+              {t('common.learnMore')}
             </Link>
           </AlertDescription>
         </Alert>
@@ -54,19 +56,19 @@ export default function Layout() {
           Clarumen
         </Link>
         <nav className="flex gap-1 text-sm">
-          <NavTab to="/home">Home</NavTab>
-          <NavTab to="/board">Board</NavTab>
-          <NavTab to="/career-base">Career Base</NavTab>
-          <NavTab to="/strategy">Strategy</NavTab>
-          <NavTab to="/coach">Career Coach</NavTab>
-          <NavTab to="/personality">Personality</NavTab>
-          {profile?.is_admin && <NavTab to="/admin">Admin</NavTab>}
+          <NavTab to="/home">{t('layout.nav.home')}</NavTab>
+          <NavTab to="/board">{t('layout.nav.board')}</NavTab>
+          <NavTab to="/career-base">{t('layout.nav.careerBase')}</NavTab>
+          <NavTab to="/strategy">{t('layout.nav.strategy')}</NavTab>
+          <NavTab to="/coach">{t('layout.nav.coach')}</NavTab>
+          <NavTab to="/personality">{t('layout.nav.personality')}</NavTab>
+          {profile?.is_admin && <NavTab to="/admin">{t('layout.nav.admin')}</NavTab>}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Account menu">
+              <Button variant="ghost" size="icon" aria-label={t('layout.accountMenu')}>
                 <Avatar className="h-8 w-8">
                   <AvatarFallback className="text-xs">
                     {profile?.avatar || profile?.name?.slice(0, 2).toUpperCase() || '👤'}
@@ -82,19 +84,19 @@ export default function Layout() {
                 </>
               )}
               <DropdownMenuItem asChild>
-                <Link to="/settings">Settings</Link>
+                <Link to="/settings">{t('layout.settings')}</Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link to="/billing">Billing</Link>
+                <Link to="/billing">{t('layout.billing')}</Link>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setFeedbackOpen(true)}>
                 <MessageSquare className="mr-2 h-4 w-4" />
-                Send feedback
+                {t('layout.sendFeedback')}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={logout}>
                 <LogOut className="mr-2 h-4 w-4" />
-                Sign out
+                {t('layout.signOut')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -111,7 +113,7 @@ export default function Layout() {
         className="fixed bottom-4 right-4 shadow-md z-40 bg-background"
       >
         <MessageSquare className="h-4 w-4" />
-        Feedback
+        {t('layout.feedback')}
       </Button>
 
       <FeedbackDialog

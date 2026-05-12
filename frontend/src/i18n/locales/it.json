@@ -1,1 +1,158 @@
-{}
+{
+  "common": {
+    "save": "Salva",
+    "cancel": "Annulla",
+    "delete": "Elimina",
+    "edit": "Modifica",
+    "back": "Indietro",
+    "error": "Si è verificato un errore",
+    "tryAgain": "Riprova",
+    "confirm": "Conferma",
+    "unsavedChanges": "Modifiche non salvate",
+    "name": "Nome",
+    "email": "Email",
+    "language": "Lingua",
+    "learnMore": "Scopri di più",
+    "send": "Invia",
+    "generate": "Genera",
+    "regenerate": "Rigenera",
+    "generating": "Generazione…",
+    "close": "Chiudi"
+  },
+  "layout": {
+    "nav": {
+      "home": "Home",
+      "board": "Bacheca",
+      "careerBase": "Base di Carriera",
+      "strategy": "Strategia",
+      "coach": "Career Coach",
+      "personality": "Personalità",
+      "admin": "Admin"
+    },
+    "accountMenu": "Menu account",
+    "settings": "Impostazioni",
+    "billing": "Fatturazione",
+    "sendFeedback": "Invia feedback",
+    "signOut": "Esci",
+    "feedback": "Feedback",
+    "subscriptionInactive": "Il tuo abbonamento non è attivo. Le funzioni AI sono sospese."
+  },
+  "auth": {
+    "signup": {
+      "title": "Crea il tuo account",
+      "subtitle": "Inserisci la tua email per ricevere un link di accesso.",
+      "emailLabel": "Indirizzo email",
+      "interfaceLanguageLabel": "Lingua dell'app e del coach",
+      "interfaceLanguageHint": "Usata per l'interfaccia, le email di accesso e il career coach.",
+      "cvLanguageLabel": "Lingua predefinita dei CV",
+      "cvLanguageHint": "Lingua predefinita per CV personalizzati e lettere di presentazione. Puoi cambiarla per ogni singolo lavoro al momento della generazione.",
+      "submit": "Invia link di accesso",
+      "sending": "Invio in corso…",
+      "checkInbox": "Controlla la tua casella di posta",
+      "checkInboxBody": "Se esiste un account per {{email}}, il link di accesso sta arrivando. Il link scade tra 15 minuti.",
+      "haveAccount": "Hai già un account?",
+      "loginLink": "Accedi"
+    },
+    "login": {
+      "title": "Bentornato",
+      "subtitle": "Inserisci la tua email e ti invieremo un link di accesso.",
+      "emailLabel": "Indirizzo email",
+      "submit": "Invia link di accesso",
+      "sending": "Invio in corso…",
+      "noAccount": "Non hai ancora un account?",
+      "signupLink": "Creane uno"
+    },
+    "verify": {
+      "checking": "Verifica del link in corso…",
+      "expired": "Questo link è scaduto o è già stato utilizzato. Richiedine uno nuovo.",
+      "backToLogin": "Torna all'accesso"
+    }
+  },
+  "settings": {
+    "title": "Impostazioni",
+    "profileSection": "Profilo",
+    "languageSection": "Preferenze linguistiche",
+    "languageSaved": "Preferenze linguistiche salvate",
+    "interfaceLanguageLabel": "Lingua dell'app e del coach",
+    "cvLanguageLabel": "Lingua predefinita dei CV",
+    "export": "Esporta i miei dati",
+    "exporting": "Esportazione…",
+    "exportHint": "Scarica un archivio ZIP con i tuoi dati di carriera, i CV master e tutti gli artefatti generati."
+  },
+  "onboarding": {
+    "promptTitle": "Cosa ti porta su Clarumen?",
+    "promptHint": "Una o due frasi sono sufficienti. Le usiamo per personalizzare i prossimi passi.",
+    "submit": "Continua",
+    "submitting": "Continuazione…",
+    "classifyFailure": "Non siamo riusciti a classificare la risposta. Scegli un percorso e procediamo.",
+    "optimizer": {
+      "title": "Optimizer",
+      "summary": "Sei occupato e vuoi affinare il tuo CV, prepararti per un ruolo più ambizioso o valutare un'opportunità specifica."
+    },
+    "searcher": {
+      "title": "Searcher",
+      "summary": "Stai cercando attivamente e vuoi aiuto per selezionare ruoli, personalizzare CV e prepararti ai colloqui."
+    }
+  },
+  "home": {
+    "greeting": "Bentornato, {{name}}",
+    "intentOptimizer": "Optimizer",
+    "intentSearcher": "Searcher",
+    "noProfile": "Imposta il tuo profilo di carriera per iniziare.",
+    "status": {
+      "title": "Stato",
+      "careerBase": "Base di Carriera",
+      "masterCvs": "CV master",
+      "jobsTracked": "Lavori monitorati",
+      "tierAJobs": "Lavori di tier A"
+    },
+    "recentActivity": "Attività recente",
+    "noActivity": "Ancora nulla. Scegli un prossimo passo dalle schede sopra."
+  },
+  "jobs": {
+    "detail": {
+      "back": "Torna alla bacheca",
+      "untitled": "(senza titolo)",
+      "delete": "Elimina",
+      "deleteConfirm": "Eliminare questo lavoro?",
+      "postedIn": "Pubblicato in {{language}}",
+      "tabs": {
+        "overview": "Panoramica",
+        "assessment": "Valutazione",
+        "tailor": "Adatta CV",
+        "cover": "Lettera di presentazione",
+        "prep": "Preparazione colloquio",
+        "raw": "Annuncio originale",
+        "structured": "Strutturato"
+      }
+    },
+    "languageConfirm": {
+      "title": "In che lingua deve essere questo CV?",
+      "body": "L'annuncio di lavoro è in {{detected}}. La tua lingua predefinita è {{default}}.",
+      "useDefault": "Usa {{language}} (la tua predefinita)",
+      "useDetected": "Usa {{language}} (come l'annuncio)"
+    },
+    "coverLetterHint": "Lettera di presentazione di max 350 parole. Aggiungi tu il saluto e la firma.",
+    "tailorEmpty": "Il CV personalizzato in Markdown apparirà qui. Modificalo liberamente.",
+    "pdfEmpty": "L'anteprima PDF apparirà qui dopo aver renderizzato il PDF.",
+    "interviewPrepHint": "Genera domande probabili, criticità e storie tratte dalla tua libreria di risultati."
+  },
+  "feedback": {
+    "title": "Invia feedback",
+    "subtitle": "Bug, idea, complimento o domanda — sii sintetico e leggeremo tutto.",
+    "kindLabel": "Tipo",
+    "kinds": {
+      "bug": "Bug",
+      "idea": "Idea",
+      "praise": "Complimento",
+      "question": "Domanda"
+    },
+    "textLabel": "Messaggio",
+    "textPlaceholder": "Cosa hai in mente?",
+    "emailLabel": "Email (per poterti rispondere)",
+    "submit": "Invia",
+    "sending": "Invio in corso…",
+    "success": "Grazie — inviato.",
+    "error": "Impossibile inviare. Riprova."
+  }
+}
