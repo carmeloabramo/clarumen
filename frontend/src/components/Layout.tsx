@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { LogOut, AlertTriangle } from 'lucide-react'
+import { Link, NavLink, Outlet, useNavigate, useOutletContext } from 'react-router-dom'
+import { LogOut, AlertTriangle, MessageSquare } from 'lucide-react'
 import { api } from '../api'
 import { Profile } from '../types'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -15,12 +15,17 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Toaster } from '@/components/ui/sonner'
+import FeedbackDialog from './FeedbackDialog'
 import { ThemeToggle } from './ThemeToggle'
 import { cn } from '@/lib/utils'
 
+type AccountCtx = { account?: { id: string; email: string } }
+
 export default function Layout() {
   const nav = useNavigate()
+  const ctx = useOutletContext<AccountCtx>() ?? {}
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
 
   useEffect(() => {
     api.get<Profile>('/profiles/me').then(setProfile).catch(() => null)
@@ -82,6 +87,10 @@ export default function Layout() {
               <DropdownMenuItem asChild>
                 <Link to="/billing">Billing</Link>
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setFeedbackOpen(true)}>
+                <MessageSquare className="mr-2 h-4 w-4" />
+                Send feedback
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={logout}>
                 <LogOut className="mr-2 h-4 w-4" />
@@ -92,8 +101,25 @@ export default function Layout() {
         </div>
       </header>
       <main className="flex-1 overflow-auto">
-        <Outlet />
+        <Outlet context={ctx} />
       </main>
+
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => setFeedbackOpen(true)}
+        className="fixed bottom-4 right-4 shadow-md z-40 bg-background"
+      >
+        <MessageSquare className="h-4 w-4" />
+        Feedback
+      </Button>
+
+      <FeedbackDialog
+        open={feedbackOpen}
+        onOpenChange={setFeedbackOpen}
+        defaultEmail={ctx.account?.email}
+      />
+
       <Toaster />
     </div>
   )

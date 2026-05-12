@@ -20,6 +20,7 @@ import AdminPrompts from './pages/admin/AdminPrompts'
 import AdminProfiles from './pages/admin/AdminProfiles'
 import AdminHealth from './pages/admin/AdminHealth'
 import AdminSettings from './pages/admin/AdminSettings'
+import AdminFeedback from './pages/admin/AdminFeedback'
 import Layout from './components/Layout'
 import RequireAccount from './components/RequireAccount'
 import PasswordGate from './components/PasswordGate'
@@ -58,6 +59,7 @@ export default function App() {
               <Route path="profiles" element={<AdminProfiles />} />
               <Route path="settings" element={<AdminSettings />} />
               <Route path="health" element={<AdminHealth />} />
+              <Route path="feedback" element={<AdminFeedback />} />
             </Route>
           </Route>
         </Route>

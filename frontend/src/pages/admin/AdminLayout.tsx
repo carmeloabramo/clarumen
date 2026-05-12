@@ -29,6 +29,7 @@ export default function AdminLayout() {
     ['/admin/profiles', 'Profiles'],
     ['/admin/settings', 'Settings'],
     ['/admin/health', 'Health'],
+    ['/admin/feedback', 'Feedback'],
   ]
 
   return (
