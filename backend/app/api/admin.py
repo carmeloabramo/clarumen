@@ -344,12 +344,26 @@ def profile_metrics(
 class PlatformConfigOut(BaseModel):
     global_daily_budget_cents: int
     profile_daily_budget_cents: int
+    coach_max_chars_per_message: int
+    coach_max_turns_per_session: int
     updated_at: datetime
 
 
 class PlatformConfigUpdate(BaseModel):
     global_daily_budget_cents: int = Field(ge=0)
     profile_daily_budget_cents: int = Field(ge=0)
+    coach_max_chars_per_message: int = Field(ge=200, le=20000)
+    coach_max_turns_per_session: int = Field(ge=5, le=500)
+
+
+def _config_out(row: PlatformConfig) -> PlatformConfigOut:
+    return PlatformConfigOut(
+        global_daily_budget_cents=row.global_daily_budget_cents,
+        profile_daily_budget_cents=row.profile_daily_budget_cents,
+        coach_max_chars_per_message=row.coach_max_chars_per_message,
+        coach_max_turns_per_session=row.coach_max_turns_per_session,
+        updated_at=row.updated_at,
+    )
 
 
 @router.get("/settings", response_model=PlatformConfigOut)
@@ -362,11 +376,7 @@ def get_settings(
         db.add(row)
         db.commit()
         db.refresh(row)
-    return PlatformConfigOut(
-        global_daily_budget_cents=row.global_daily_budget_cents,
-        profile_daily_budget_cents=row.profile_daily_budget_cents,
-        updated_at=row.updated_at,
-    )
+    return _config_out(row)
 
 
 @router.put("/settings", response_model=PlatformConfigOut)
@@ -382,14 +392,12 @@ def update_settings(
         db.add(row)
     row.global_daily_budget_cents = body.global_daily_budget_cents
     row.profile_daily_budget_cents = body.profile_daily_budget_cents
+    row.coach_max_chars_per_message = body.coach_max_chars_per_message
+    row.coach_max_turns_per_session = body.coach_max_turns_per_session
     db.commit()
     db.refresh(row)
     _budget.bust_cache()
-    return PlatformConfigOut(
-        global_daily_budget_cents=row.global_daily_budget_cents,
-        profile_daily_budget_cents=row.profile_daily_budget_cents,
-        updated_at=row.updated_at,
-    )
+    return _config_out(row)
 
 
 # ── Health ────────────────────────────────────────────────────────────────────

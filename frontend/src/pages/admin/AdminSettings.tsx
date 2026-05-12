@@ -4,11 +4,14 @@ import { api } from '../../api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 
 type Config = {
   global_daily_budget_cents: number
   profile_daily_budget_cents: number
+  coach_max_chars_per_message: number
+  coach_max_turns_per_session: number
   updated_at: string
 }
 
@@ -21,10 +24,17 @@ function displayToCents(val: string): number {
   return isNaN(n) || n < 0 ? 0 : Math.round(n * 100)
 }
 
+function parseInt0(val: string, fallback: number): number {
+  const n = parseInt(val, 10)
+  return isNaN(n) || n < 0 ? fallback : n
+}
+
 export default function AdminSettings() {
   const [config, setConfig] = useState<Config | null>(null)
   const [globalVal, setGlobalVal] = useState('')
   const [profileVal, setProfileVal] = useState('')
+  const [maxChars, setMaxChars] = useState('4000')
+  const [maxTurns, setMaxTurns] = useState('50')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -32,6 +42,8 @@ export default function AdminSettings() {
       setConfig(c)
       setGlobalVal(centsToDisplay(c.global_daily_budget_cents))
       setProfileVal(centsToDisplay(c.profile_daily_budget_cents))
+      setMaxChars(String(c.coach_max_chars_per_message))
+      setMaxTurns(String(c.coach_max_turns_per_session))
     }).catch(() => toast.error('Failed to load settings'))
   }, [])
 
@@ -41,6 +53,8 @@ export default function AdminSettings() {
       const updated = await api.put<Config>('/admin/settings', {
         global_daily_budget_cents: displayToCents(globalVal),
         profile_daily_budget_cents: displayToCents(profileVal),
+        coach_max_chars_per_message: parseInt0(maxChars, 4000),
+        coach_max_turns_per_session: parseInt0(maxTurns, 50),
       })
       setConfig(updated)
       toast.success('Settings saved')
@@ -108,6 +122,49 @@ export default function AdminSettings() {
 
           <p className="text-xs text-muted-foreground">
             0 means no limit. Changes take effect within 60 seconds.
+          </p>
+        </div>
+      </div>
+
+      <Separator />
+
+      <div>
+        <h2 className="text-sm font-semibold text-foreground mb-4">Coach guardrails</h2>
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="max-chars" className="text-xs text-muted-foreground">
+              Max characters per coach message
+            </Label>
+            <Input
+              id="max-chars"
+              type="number"
+              min="200"
+              max="20000"
+              step="100"
+              value={maxChars}
+              onChange={(e) => setMaxChars(e.target.value)}
+              className="w-36"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="max-turns" className="text-xs text-muted-foreground">
+              Max turns per coach session
+            </Label>
+            <Input
+              id="max-turns"
+              type="number"
+              min="5"
+              max="500"
+              step="5"
+              value={maxTurns}
+              onChange={(e) => setMaxTurns(e.target.value)}
+              className="w-36"
+            />
+          </div>
+
+          <p className="text-xs text-muted-foreground">
+            Defaults 4000 / 50. Each "turn" = one user message + assistant reply.
           </p>
         </div>
       </div>
