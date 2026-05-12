@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.agents import (
-    _account_language,
+    _account_interface_language,
     _language_directive,
     _prompt,
     _strategy_context,
@@ -20,7 +20,7 @@ def interview_prep(db: Session, profile_id: UUID, job_text: str, assessment_md: 
         {"type": "text", "text": prompt},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
-    directive = _language_directive(_account_language(db, profile_id))
+    directive = _language_directive(_account_interface_language(db, profile_id))
     if directive:
         system.append({"type": "text", "text": directive})
     user = f"# Job ad\n\n{job_text}\n\n# Assessment\n\n{assessment_md}"

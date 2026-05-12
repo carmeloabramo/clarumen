@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import (
     LLMError,
-    _account_language,
+    _account_interface_language,
     _extract_json,
     _language_directive,
     _prompt,
@@ -20,7 +20,7 @@ def _build_system(db: Session, profile_id: UUID) -> list[dict]:
         {"type": "text", "text": _prompt(db, "coach_system")},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
-    directive = _language_directive(_account_language(db, profile_id))
+    directive = _language_directive(_account_interface_language(db, profile_id))
     if directive:
         blocks.append({"type": "text", "text": directive})
     return blocks

@@ -76,8 +76,11 @@ _LANGUAGE_NAMES: dict[str, str] = {
 }
 
 
-def _account_language(db: Session, profile_id: UUID) -> str:
-    """Look up the preferred language for the account that owns this profile.
+def _account_interface_language(db: Session, profile_id: UUID) -> str:
+    """Look up the interface/coaching language for the account that owns this
+    profile. Used by personal-artefact agents (coach, assessor, interview prep,
+    CV splitter) to decide which language to respond in.
+
     Falls back to ``"en"`` if the profile has no associated account.
     """
     from app.models.account import Account
@@ -87,7 +90,25 @@ def _account_language(db: Session, profile_id: UUID) -> str:
     if not profile or not profile.account_id:
         return "en"
     account = db.get(Account, profile.account_id)
-    return account.preferred_language if account else "en"
+    return account.interface_language if account else "en"
+
+
+def _account_cv_language(db: Session, profile_id: UUID) -> str:
+    """Look up the default CV language for the account that owns this profile.
+    Used by job-artefact agents (tailoring, cover_letter) as the default
+    ``target_language`` when no per-job override is supplied.
+
+    Falls back to ``"en"`` (business default) if the profile has no associated
+    account.
+    """
+    from app.models.account import Account
+    from app.models.profile import Profile
+
+    profile = db.get(Profile, profile_id)
+    if not profile or not profile.account_id:
+        return "en"
+    account = db.get(Account, profile.account_id)
+    return account.cv_language if account else "en"
 
 
 def _language_directive(language: str | None) -> str | None:

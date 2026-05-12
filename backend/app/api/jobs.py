@@ -71,6 +71,7 @@ class JobDetailOut(JobOut):
     tailored_cv_pdf_path: str | None
     interview_prep_md: str
     cover_letter_md: str | None
+    detected_language: str | None
 
     @classmethod
     def from_model(cls, j: Job) -> "JobDetailOut":  # type: ignore[override]
@@ -85,6 +86,7 @@ class JobDetailOut(JobOut):
             tailored_cv_pdf_path=j.tailored_cv_pdf_path,
             interview_prep_md=j.interview_prep_md,
             cover_letter_md=j.cover_letter_md,
+            detected_language=j.detected_language,
         )
 
 
@@ -273,6 +275,11 @@ def assess(
 
 class TailorBody(BaseModel):
     variant: str
+    # Optional per-call override of the user's default cv_language. The
+    # frontend confirmation modal sets this when the user picks the JD's
+    # language for a specific tailoring / cover-letter call. When omitted,
+    # the agent falls back to account.cv_language.
+    target_language: str | None = Field(default=None, pattern="^(en|it|es|fr|de|pt|nl)$")
 
 
 class TailorResp(BaseModel):
@@ -290,7 +297,7 @@ def tailor(
     rate_limit.check(pid)
     j = _job_for_profile(db, job_id, pid)
     try:
-        md = tailoring.tailor_cv(db, pid, j.raw_text, body.variant, target_language=j.detected_language)
+        md = tailoring.tailor_cv(db, pid, j.raw_text, body.variant, target_language=body.target_language)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Tailor failed: {e}") from e
     j.tailored_cv_md = md.strip()
@@ -390,7 +397,7 @@ def gen_cover_letter(
     rate_limit.check(pid)
     j = _job_for_profile(db, job_id, pid)
     try:
-        md = cover_letter.write_cover_letter(db, pid, j.raw_text, body.variant, target_language=j.detected_language)
+        md = cover_letter.write_cover_letter(db, pid, j.raw_text, body.variant, target_language=body.target_language)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Cover letter failed: {e}") from e
     j.cover_letter_md = md.strip()

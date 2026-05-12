@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import (
     LLMError,
-    _account_language,
+    _account_cv_language,
     _language_directive,
     _prompt,
     _strategy_context,
@@ -34,9 +34,11 @@ def write_cover_letter(
         {"type": "text", "text": prompt},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
-    # Cover letters follow the JD's language; fall back to user's preferred
-    # language when target_language is unknown.
-    lang = target_language or _account_language(db, profile_id)
+    # Cover letters follow the user's chosen cv_language by default. The API
+    # endpoint may pass target_language to override per-call (e.g. when the
+    # frontend confirmation modal lets the user pick the JD's language for a
+    # specific job).
+    lang = target_language or _account_cv_language(db, profile_id)
     directive = _language_directive(lang)
     if directive:
         system.append({"type": "text", "text": directive})

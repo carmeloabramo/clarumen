@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import (
     LLMError,
-    _account_language,
+    _account_interface_language,
     _extract_json,
     _language_directive,
     _prompt,
@@ -16,7 +16,7 @@ _THINKING_BUDGET = 2_000
 
 def split_cv_into_variants(db: Session, profile_id: UUID, raw_cv_text: str) -> list[dict[str, str]]:
     system: list[dict] = [{"type": "text", "text": _prompt(db, "cv_splitter")}]
-    directive = _language_directive(_account_language(db, profile_id))
+    directive = _language_directive(_account_interface_language(db, profile_id))
     if directive:
         system.append({"type": "text", "text": directive})
     out = call(

@@ -47,12 +47,14 @@ Before opening the password gate.
 - [ ] Tremor for dashboard surfaces (KPI cards, charts) — optional; current shadcn Card-based KPIs already look polished. Add when biweekly review dashboard (Phase 2) ships.
 - [ ] Product analytics via PostHog Cloud EU — funnel (landing → signup → first profile → first job → first coach session → second visit), cohort retention, feature flags. GDPR-clean, DPA available.
 - [ ] Revenue analytics: rely on Stripe's built-in dashboard (MRR, churn, ARPU) once billing ships in Phase 2
-- [ ] Multi-language support (EN + IT + ES + FR) via `react-i18next`
-  - `accounts.preferred_language` selected at signup, editable in Settings
-  - Translated magic-link emails (Resend)
-  - LLM agents read `preferred_language` and respond in that language (coaching, assessments)
-  - Single canonical Career Base / Master CV — Claude translates per target job language at tailoring time
-  - `jobs.detected_language` auto-detected on ingest; tailored CV defaults to job language (overrideable)
+- [ ] Multi-language support (EN + IT + ES + FR) via `react-i18next` — **Phase A backend shipped May 13, 2026; Phase B frontend pending.**
+  - Two account-level language preferences (split in migration 0028 from a single `preferred_language`):
+    - `accounts.interface_language` — UI + coach + magic-link email + personal-artefact agents (assessor, interview prep, cv splitter). Selected at signup, editable in Settings.
+    - `accounts.cv_language` — default language for generated CVs + cover letters. Defaults to `'en'` (business default); editable.
+  - Magic-link emails translated EN/IT/ES/FR (inline switch in `backend/app/services/mailer.py`).
+  - LLM agents append a per-call language directive that preserves JSON keys, enum values, slot identifiers, and proper nouns while translating user-facing content.
+  - `jobs.detected_language` auto-detected by the normalizer (migration 0027). Does NOT drive output directly — used to trigger a per-job confirmation modal in `TailoringView` / `CoverLetterView` when the JD's language differs from the user's `cv_language`. Master CV is never auto-translated.
+  - Phase B remaining: install `react-i18next`, extract UI strings to locale JSON, build the two-question signup form + Settings selects, build the per-job confirmation modal.
 
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 

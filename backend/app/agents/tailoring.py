@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import (
     LLMError,
-    _account_language,
+    _account_cv_language,
     _language_directive,
     _prompt,
     _strategy_context,
@@ -34,10 +34,11 @@ def tailor_cv(
         {"type": "text", "text": prompt},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
-    # Tailored CVs follow the JD's language so they match what the recruiter
-    # reads. Falls back to the user's preferred language when the JD's language
-    # is unknown (older jobs created before 0026/0027).
-    lang = target_language or _account_language(db, profile_id)
+    # Tailored CVs follow the user's chosen cv_language by default. The API
+    # endpoint may pass target_language to override per-call (e.g. when the
+    # frontend confirmation modal lets the user pick the JD's language for a
+    # specific job).
+    lang = target_language or _account_cv_language(db, profile_id)
     directive = _language_directive(lang)
     if directive:
         system.append({"type": "text", "text": directive})

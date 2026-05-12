@@ -36,28 +36,45 @@ def _is_secure(request: Request) -> bool:
 
 class RequestBody(BaseModel):
     email: EmailStr
+    # Mother-tongue / app + coach language. Optional; defaults to 'en'.
+    interface_language: str | None = Field(default=None, pattern="^(en|it|es|fr)$")
+    # Default language for generated CVs / cover letters. Optional; defaults to 'en'.
+    cv_language: str | None = Field(default=None, pattern="^(en|it|es|fr)$")
+    # Backward-compat: pre-0028 frontend sent ``preferred_language``. Map to
+    # interface_language. Can be removed once a frontend release has shipped.
     preferred_language: str | None = Field(default=None, pattern="^(en|it|es|fr)$")
 
 
 class AccountOut(BaseModel):
     id: UUID
     email: str
-    preferred_language: str
+    interface_language: str
+    cv_language: str
 
 
 @router.post("/request", status_code=200)
 def request_magic_link(body: RequestBody, db: Session = Depends(get_db)) -> dict:
     email = body.email.lower().strip()
-    requested_lang = body.preferred_language if body.preferred_language in SUPPORTED_LANGUAGES else None
+    requested_interface = body.interface_language or body.preferred_language
+    if requested_interface not in SUPPORTED_LANGUAGES:
+        requested_interface = None
+    requested_cv = body.cv_language if body.cv_language in SUPPORTED_LANGUAGES else None
 
     account = db.query(Account).filter(Account.email == email).first()
     if not account:
-        account = Account(email=email, preferred_language=requested_lang or "en")
+        account = Account(
+            email=email,
+            interface_language=requested_interface or "en",
+            cv_language=requested_cv or "en",
+        )
         db.add(account)
         db.flush()
-    elif requested_lang and account.preferred_language != requested_lang:
-        # Allow re-signup attempts to update language preference for existing accounts.
-        account.preferred_language = requested_lang
+    else:
+        # Allow re-signup attempts to update language preferences on existing accounts.
+        if requested_interface and account.interface_language != requested_interface:
+            account.interface_language = requested_interface
+        if requested_cv and account.cv_language != requested_cv:
+            account.cv_language = requested_cv
 
     raw = generate_token()
     token = MagicToken(
@@ -69,7 +86,7 @@ def request_magic_link(body: RequestBody, db: Session = Depends(get_db)) -> dict
     db.commit()
 
     try:
-        mailer.send_magic_link(email, raw, settings.base_url, language=account.preferred_language)
+        mailer.send_magic_link(email, raw, settings.base_url, language=account.interface_language)
     except Exception:
         import logging
         logging.getLogger(__name__).exception("Failed to send magic link to %s", email)
@@ -136,11 +153,17 @@ def me(
     account = db.get(Account, UUID(aid))
     if not account:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account not found")
-    return AccountOut(id=account.id, email=account.email, preferred_language=account.preferred_language)
+    return AccountOut(
+        id=account.id,
+        email=account.email,
+        interface_language=account.interface_language,
+        cv_language=account.cv_language,
+    )
 
 
 class AccountUpdate(BaseModel):
-    preferred_language: str = Field(pattern="^(en|it|es|fr)$")
+    interface_language: str | None = Field(default=None, pattern="^(en|it|es|fr)$")
+    cv_language: str | None = Field(default=None, pattern="^(en|it|es|fr)$")
 
 
 @router.patch("/me", response_model=AccountOut)
@@ -152,7 +175,15 @@ def update_me(
     account = db.get(Account, account_id)
     if not account:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account not found")
-    account.preferred_language = body.preferred_language
+    if body.interface_language is not None:
+        account.interface_language = body.interface_language
+    if body.cv_language is not None:
+        account.cv_language = body.cv_language
     db.commit()
     db.refresh(account)
-    return AccountOut(id=account.id, email=account.email, preferred_language=account.preferred_language)
+    return AccountOut(
+        id=account.id,
+        email=account.email,
+        interface_language=account.interface_language,
+        cv_language=account.cv_language,
+    )
