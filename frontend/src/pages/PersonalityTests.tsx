@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import type { PersonalityResult, TestKind } from '../types'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 
 // IPIP-50 Big Five — public domain, ipip.ori.org
 // [text, dimension (E/A/C/N/O), reverse-scored]
@@ -359,7 +363,7 @@ function Quiz({
     const handler = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return
       const n = Number(e.key)
-      if (n >= 1 && n <= 5) { e.preventDefault(); answerActive(n) }
+      if (n >= 1 && n <= test.scale.length) { e.preventDefault(); answerActive(n) }
       else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); setActiveQ((q) => Math.min(q + 1, pageQs.length - 1)) }
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); setActiveQ((q) => Math.max(q - 1, 0)) }
     }
@@ -385,27 +389,29 @@ function Quiz({
 
   return (
     <div className="p-6 max-w-2xl mx-auto">
-      <button onClick={onBack} className="text-sm text-neutral-500 hover:text-neutral-900 mb-6 block">
+      <Button variant="ghost" size="sm" onClick={onBack} className="mb-6 -ml-3 text-muted-foreground">
         ← Back
-      </button>
+      </Button>
 
       <div className="mb-6">
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-lg font-semibold">{test.name}</h2>
-          <span className="text-sm text-neutral-500">{answeredCount} / {total} answered</span>
+          <h2 className="text-lg font-semibold text-foreground">{test.name}</h2>
+          <span className="text-sm text-muted-foreground">{answeredCount} / {total} answered</span>
         </div>
-        <div className="h-1.5 bg-neutral-200 rounded overflow-hidden">
+        <div className="h-1.5 bg-muted rounded overflow-hidden">
           <div
-            className="h-1.5 bg-brand-600 rounded transition-all duration-300"
+            className="h-1.5 bg-primary rounded transition-all duration-300"
             style={{ width: `${(answeredCount / total) * 100}%` }}
           />
         </div>
-        <p className="text-xs text-neutral-400 mt-2">
+        <p className="text-xs text-muted-foreground mt-2">
           Page {page + 1} of {totalPages} — rate how accurately each statement describes you
         </p>
       </div>
 
-      <p className="text-xs text-neutral-400 mb-3">Tip: press 1–5 to answer, arrow keys to move between questions</p>
+      <p className="text-xs text-muted-foreground mb-3">
+        Tip: press 1–{test.scale.length} to answer, arrow keys to move between questions
+      </p>
 
       <div className="space-y-4">
         {pageQs.map((q, idx) => {
@@ -416,12 +422,12 @@ function Quiz({
             <div
               key={gi}
               onClick={() => setActiveQ(idx)}
-              className={`border rounded p-4 cursor-pointer transition-colors ${
-                isActive ? 'border-neutral-400 bg-neutral-50' : 'border-neutral-200'
+              className={`border rounded-md p-4 cursor-pointer transition-colors ${
+                isActive ? 'border-primary bg-accent/30' : 'border-border'
               }`}
             >
-              <p className="text-sm text-neutral-800 mb-3">
-                <span className="text-neutral-400 text-xs mr-2">{gi + 1}.</span>
+              <p className="text-sm text-foreground mb-3">
+                <span className="text-muted-foreground text-xs mr-2">{gi + 1}.</span>
                 {text}
               </p>
               <div className={`grid gap-1 ${test.scale.length === 6 ? 'grid-cols-6' : 'grid-cols-5'}`}>
@@ -431,8 +437,8 @@ function Quiz({
                     onClick={(e) => { e.stopPropagation(); setActiveQ(idx); setAnswers((prev) => ({ ...prev, [gi]: vi + 1 })); setActiveQ((q) => Math.min(q + 1, pageQs.length - 1)) }}
                     className={`px-1 py-2 text-xs rounded border text-center leading-tight transition-colors ${
                       answers[gi] === vi + 1
-                        ? 'bg-brand-700 text-white border-brand-700'
-                        : 'border-neutral-200 text-neutral-600 hover:border-neutral-400'
+                        ? 'bg-primary text-primary-foreground border-primary'
+                        : 'border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground'
                     }`}
                   >
                     {label}
@@ -445,34 +451,22 @@ function Quiz({
       </div>
 
       <div className="flex justify-between mt-6">
-        <button
-          onClick={() => goTo(page - 1)}
-          disabled={page === 0}
-          className="px-4 py-2 text-sm border border-neutral-300 rounded disabled:opacity-30 hover:border-neutral-500"
-        >
+        <Button variant="outline" onClick={() => goTo(page - 1)} disabled={page === 0}>
           Previous
-        </button>
+        </Button>
 
         {page < totalPages - 1 ? (
-          <button
-            onClick={() => goTo(page + 1)}
-            disabled={!pageAnswered}
-            className="px-4 py-2 text-sm bg-brand-700 text-white rounded disabled:opacity-40 hover:bg-brand-800 transition-colors"
-          >
+          <Button onClick={() => goTo(page + 1)} disabled={!pageAnswered}>
             Next
-          </button>
+          </Button>
         ) : (
-          <button
-            onClick={handleSubmit}
-            disabled={!allAnswered || submitting}
-            className="px-4 py-2 text-sm bg-brand-700 text-white rounded disabled:opacity-40 hover:bg-brand-800 transition-colors"
-          >
+          <Button onClick={handleSubmit} disabled={!allAnswered || submitting}>
             {submitting ? 'Saving…' : 'Submit'}
-          </button>
+          </Button>
         )}
       </div>
 
-      {error && <p className="text-sm text-red-600 mt-3">{error}</p>}
+      {error && <p className="text-sm text-destructive mt-3">{error}</p>}
     </div>
   )
 }
@@ -491,12 +485,12 @@ function ResultBars({
       {dims.map((dim) => (
         <div key={dim}>
           <div className="flex justify-between text-sm mb-1">
-            <span className="text-neutral-700">{labels[dim]}</span>
-            <span className="text-neutral-500 tabular-nums">{scores[dim] ?? 0}%</span>
+            <span className="text-foreground">{labels[dim]}</span>
+            <span className="text-muted-foreground tabular-nums">{scores[dim] ?? 0}%</span>
           </div>
-          <div className="h-2 bg-neutral-100 rounded overflow-hidden">
+          <div className="h-2 bg-muted rounded overflow-hidden">
             <div
-              className="h-2 bg-neutral-800 rounded transition-all duration-500"
+              className="h-2 bg-primary rounded transition-all duration-500"
               style={{ width: `${scores[dim] ?? 0}%` }}
             />
           </div>
@@ -536,7 +530,15 @@ export default function PersonalityTests() {
     }
   }
 
-  if (loading) return <div className="p-6 text-sm text-neutral-500">Loading…</div>
+  if (loading) {
+    return (
+      <div className="p-6 max-w-3xl mx-auto space-y-4">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-4 w-96" />
+        {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-32 w-full" />)}
+      </div>
+    )
+  }
 
   if (activeTest) {
     return (
@@ -550,8 +552,8 @@ export default function PersonalityTests() {
 
   return (
     <div className="p-6 max-w-3xl mx-auto">
-      <h1 className="text-2xl font-semibold mb-1">Personality tests</h1>
-      <p className="text-sm text-neutral-500 mb-8">
+      <h1 className="text-2xl font-semibold mb-1 text-foreground">Personality tests</h1>
+      <p className="text-sm text-muted-foreground mb-8">
         Results are saved to your profile and automatically included in career coaching and strategy generation.
       </p>
 
@@ -559,50 +561,50 @@ export default function PersonalityTests() {
         {TESTS.map((test) => {
           const result = results.find((r) => r.test_kind === test.kind)
           return (
-            <div key={test.kind} className="border border-neutral-200 rounded p-5">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="font-medium text-neutral-900">{test.name}</span>
+            <Card key={test.kind}>
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="font-medium text-foreground">{test.name}</span>
+                      {result && <Badge variant="secondary">Completed</Badge>}
+                    </div>
+                    <p className="text-sm text-muted-foreground">{test.description}</p>
+                    <p className="text-xs text-muted-foreground/70 mt-1.5">
+                      {test.questions.length} questions · ~{test.minutesEach} min
+                    </p>
+                  </div>
+                  <div className="flex flex-col items-end gap-2 shrink-0">
+                    <Button
+                      size="sm"
+                      onClick={() => { setActiveTest(test); window.scrollTo(0, 0) }}
+                    >
+                      {result ? 'Retake' : 'Take test'}
+                    </Button>
                     {result && (
-                      <span className="text-xs bg-neutral-100 text-neutral-600 px-2 py-0.5 rounded">
-                        Completed
-                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleReset(test.kind)}
+                        disabled={resetting === test.kind}
+                        className="text-xs h-auto py-1 text-muted-foreground hover:text-destructive"
+                      >
+                        {resetting === test.kind ? 'Resetting…' : 'Reset'}
+                      </Button>
                     )}
                   </div>
-                  <p className="text-sm text-neutral-500">{test.description}</p>
-                  <p className="text-xs text-neutral-400 mt-1.5">
-                    {test.questions.length} questions · ~{test.minutesEach} min
-                  </p>
                 </div>
-                <div className="flex flex-col items-end gap-2 shrink-0">
-                  <button
-                    onClick={() => { setActiveTest(test); window.scrollTo(0, 0) }}
-                    className="px-3 py-1.5 text-sm bg-brand-700 text-white rounded hover:bg-brand-800 transition-colors"
-                  >
-                    {result ? 'Retake' : 'Take test'}
-                  </button>
-                  {result && (
-                    <button
-                      onClick={() => handleReset(test.kind)}
-                      disabled={resetting === test.kind}
-                      className="text-xs text-neutral-400 hover:text-red-500 disabled:opacity-50"
-                    >
-                      {resetting === test.kind ? 'Resetting…' : 'Reset'}
-                    </button>
-                  )}
-                </div>
-              </div>
 
-              {result && (
-                <div className="mt-5 pt-4 border-t border-neutral-100">
-                  <ResultBars scores={result.scores} labels={test.labels} dims={test.dims} />
-                  <p className="text-xs text-neutral-400 mt-3">
-                    Last taken {new Date(result.taken_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
-                  </p>
-                </div>
-              )}
-            </div>
+                {result && (
+                  <div className="mt-5 pt-4 border-t border-border">
+                    <ResultBars scores={result.scores} labels={test.labels} dims={test.dims} />
+                    <p className="text-xs text-muted-foreground mt-3">
+                      Last taken {new Date(result.taken_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           )
         })}
       </div>
