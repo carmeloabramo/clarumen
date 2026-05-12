@@ -8,13 +8,17 @@ Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 accounts ──< profiles ──< jobs ──< job_events
     │              │
     │         master_cvs
-    │         achievements
+    │         achievement_docs
     │         positioning_docs
-    │         prompt_templates
+    │         linkedin_docs
+    │         career_base_docs
+    │         personality_results
+    │         coach_sessions
     │
+prompt_templates (global, editable via admin UI)
 magic_tokens (auth — linked to accounts)
 platform_config (admin settings)
-usage_logs (LLM cost tracking)
+llm_usage (LLM cost tracking)
 ```
 
 ## Tables
@@ -68,24 +72,31 @@ Audit trail of status changes and LLM calls on a job.
 | `payload_json` | JSONB | Event-specific data |
 | `created_at` | TIMESTAMPTZ | |
 
-### Strategy assets (all linked to `profile_id`)
+### Strategy assets (all linked to `profile_id` with CASCADE DELETE except where noted)
 
 | Table | Purpose |
 |-------|---------|
-| `master_cvs` | Up to 3 per profile, one per variant (`transformation / systems / product`) |
-| `achievements` | Structured achievement library (situation / action / impact / bullets) |
-| `positioning_docs` | One per profile — free-text positioning statement |
-| `prompt_templates` | Editable LLM prompt templates per task kind |
+| `career_base_docs` | Full canonical career history (markdown). The source-of-truth document the LLM reads on every agent call. |
+| `master_cvs` | Up to 3 user-named slots per profile (slot_1 / slot_2 / slot_3). Each is a master CV variant the user maintains. |
+| `achievement_docs` | Structured achievement library (Situation / Action / Impact / reusable bullets) as markdown. |
+| `positioning_docs` | One per profile — free-text positioning statement. |
+| `linkedin_docs` | One per profile — generated/edited LinkedIn headline + about + experience blurbs. |
+| `personality_results` | One row per (profile, test_kind). `scores` is JSONB. Current kinds: `big5`, `riasec`, `schwartz`, `wlcs`. |
+| `coach_sessions` | One row per coaching session. `messages` JSONB array, `phase` (chat/synthesis), `focus_notes`, `synthesis` JSONB, `status` (open/closed), timestamps. |
+| `prompt_templates` | **Global** (not per-profile) — editable LLM system prompts per task kind, managed via admin UI. |
 
 ### `platform_config`
 Key-value admin settings (e.g. per-profile spending limits, feature flags). Managed via the admin UI.
 
-### `usage_logs`
-Per-LLM-call log: model, input tokens, output tokens, cost estimate, profile, task type.
+### `llm_usage`
+Per-LLM-call log: agent name, model, input tokens, output tokens, cost cents (computed via `pricing.py`), latency ms, ok flag, request_id, profile_id. Used for admin usage dashboard and per-profile budget enforcement.
+
+### `profiles.intent_path`
+Nullable enum (`optimizer` / `searcher`) set during onboarding. Drives adaptive routing on Home (`/home/home-summary`).
 
 ## Migration workflow
 
-Migrations live in `backend/alembic/versions/`. Numbered sequentially: `0001_init` through `0014_auth`.
+Migrations live in `backend/alembic/versions/`. Numbered sequentially: `0001_init` through `0015_coach_sessions`. A pre-cloud-move migration `0016_pre_cloud.py` is planned (indexes, CASCADE fixes, coach_messages child table) — see `docs/12-cloud-migration-checklist.md`.
 
 ```bash
 # Create a new migration after changing a model

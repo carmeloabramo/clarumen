@@ -54,6 +54,27 @@ Before opening the password gate.
   - Single canonical Career Base / Master CV — Claude translates per target job language at tailoring time
   - `jobs.detected_language` auto-detected on ingest; tailored CV defaults to job language (overrideable)
 
+## Phase 1.6 — Trust, safety, feedback (near-term)
+
+Before public launch. These protect the LLM budget and create the user feedback loop.
+
+- [ ] **In-app feedback widget**: floating "Feedback" button in Layout opens a Dialog with: type (bug / idea / praise / question), free-text, optional email. POST to `/feedback` endpoint → new `feedback` table → visible in Admin under a new "Feedback" tab. Faster than email, lower friction than mailto. Half a day of work.
+- [ ] **Coach chat off-topic guardrails** — block jailbreak / generic chatbot abuse:
+  - Hard system-prompt rule: "Politely decline anything not related to the user's career or wellbeing."
+  - Pre-turn classifier (cheap Haiku call ~[amount]) — if off-topic, return canned refusal without invoking Opus.
+  - Per-session message cap (default 50 turns; configurable in admin).
+  - Per-message input length cap (e.g. 4k chars).
+  - Per-profile daily token cap already exists — surface gracefully in the UI.
+- [ ] **Prompt audit — domain-expert rewrite** across all agents. Move `COACH_SYSTEM` from hardcoded into `PromptTemplate` table. Rewrite each prompt against domain best practice:
+  - **Coach**: senior career coach + ICF coaching competencies + GROW model + motivational interviewing techniques (open questions, reflection, affirmation). Currently solid but generic.
+  - **Assessor**: structured-interview rubric, evidence-based hiring practice, behavioural-question framework.
+  - **Tailoring**: ATS optimisation best practice, truthful re-emphasis principle (already core), industry-specific keyword density.
+  - **Interview prep**: STAR method, common behavioural question taxonomy by seniority.
+  - **Normalizer**: explicit schema validation, no inference of fields not present.
+  - **CV splitter**: vocational psychology framing (RIASEC themes), avoid manufacturing role types not present in the source.
+  - Add prompt versioning to `PromptTemplate` so changes are reversible.
+- [ ] **Customer support tooling decision** — when support volume crosses ~50 users, evaluate Plain.com vs HelpScout vs Crisp. Until then `hello@clarumen.com` mailto + admin Feedback tab is enough. Documented in `docs/11-cloud-architecture.md`.
+
 ## Pre-launch checklist (before removing password gate)
 
 - [x] Rotate any API keys exposed during development (Anthropic, Resend)

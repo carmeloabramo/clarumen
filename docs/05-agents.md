@@ -11,7 +11,7 @@ All LLM tasks live in `backend/app/agents/`. Each agent is a Python module with 
 | `tailoring.py` | Generate a tailored CV for a specific role | Job + assessment + master CV variant | Markdown CV |
 | `interview.py` | Generate interview prep for a job | Job + assessment + career base | Markdown notes |
 | `coach.py` | Career coaching conversation turn | Conversation history + career base | Assistant message |
-| `cv_splitter.py` | Split a pasted CV into three role-type variants | Raw CV text | `{transformation, systems, product}` markdown |
+| `cv_splitter.py` | Split a pasted CV into themed master CV drafts (per-profile, slot-based) | Raw CV text | Three `MasterCV` slot drafts |
 | `classifier.py` | Classify a job by type, seniority, domain | Normalized job | Classification labels |
 | `enrich.py` | Enrich a job record with additional context | Normalized job | Enriched fields |
 | `linkedin.py` | Generate a LinkedIn summary update | Career base | Markdown summary |
@@ -22,28 +22,16 @@ All LLM tasks live in `backend/app/agents/`. Each agent is a Python module with 
 
 ### Prompt caching
 
-Career base assets (master CVs, achievement library, positioning doc, personality results) are large and static per profile. They're sent as a cached system block on every call that needs them, so Anthropic caches them across requests. This cuts cost ~80% for repeated calls against the same profile.
+The shared helper `_strategy_context(db, profile_id)` in `backend/app/agents/__init__.py` loads every per-profile asset (Career Base, master CVs, achievements, positioning, personality results — Big5, RIASEC, Schwartz, WLCS) and assembles a single markdown context block. Every agent that needs profile context passes it as the **second system block** with ephemeral cache:
 
 ```python
-messages = [
-    {
-        "role": "user",
-        "content": [
-            {
-                "type": "text",
-                "text": career_base_text,
-                "cache_control": {"type": "ephemeral"},  # Anthropic prompt cache
-            },
-            {
-                "type": "text",
-                "text": task_specific_prompt,
-            },
-        ],
-    }
+system = [
+    {"type": "text", "text": AGENT_SYSTEM_PROMPT},  # task prompt, small
+    {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
 ]
 ```
 
-The cache is invalidated when any career base asset is edited. The next call re-warms it (one full-cost call), after which it's cached again.
+Anthropic caches the strategy block across requests for the same profile (~80% cost reduction on repeated calls). The cache is automatically invalidated when any underlying asset is edited (since the assembled text changes). Personality results are rendered with brief interpretive guidance for the model.
 
 ### JSON output validation
 
@@ -71,7 +59,17 @@ Different tasks get different Claude thinking budgets, trading cost for reasonin
 
 ### Model
 
-All agents use `claude-opus-4-7`. The model is configured centrally — don't hardcode model strings in individual agent files.
+All agents use `claude-opus-4-7` via the `LLM_MODEL` env var. Configured centrally in `agents/__init__.py::_default_model()`. Don't hardcode model strings in individual agent files. An LLM model audit (Phase 2 roadmap) will route cheaper operations (classification, CV splitting) to faster/smaller models.
+
+### Coach session persistence
+
+The career-coach conversation is persistent. `coach_sessions` table stores the message array, phase (chat/synthesis), focus notes, and synthesis output. The API layer (`backend/app/api/coach.py`) owns five endpoints: `GET /coach/sessions/current`, `POST /coach/sessions`, `POST /coach/sessions/{id}/message`, `POST /coach/sessions/{id}/synthesize`, `POST /coach/sessions/{id}/close`. The frontend hydrates from the latest open session on mount, so a refresh resumes mid-chat.
+
+### Prompts location
+
+Most agent prompts live as `PromptTemplate` rows in the database, fetched per-call via `_prompt(db, kind)` with a 60s in-memory cache. Editable via the admin UI at `/admin/prompts`. Known kinds: `assessment`, `normalize_ad`, `interview_prep`, `tailoring`.
+
+The **coach prompt** is the exception — `COACH_SYSTEM` is hardcoded in `agents/coach.py` because it's tightly coupled to the multi-turn conversational logic. A planned refactor will move it into `PromptTemplate` too, governed by the prompt-audit work in Phase 2.
 
 ## Adding an agent
 

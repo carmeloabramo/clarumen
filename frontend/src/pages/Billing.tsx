@@ -50,7 +50,7 @@ export default function Billing() {
           </ul>
 
           <Button asChild>
-            <a href="mailto:noreply@example.com?subject=Manage%20Clarumen%20subscription">
+            <a href="mailto:hello@clarumen.com?subject=Manage%20Clarumen%20subscription">
               {status === 'active' ? 'Manage subscription' : 'Get started'}
             </a>
           </Button>

@@ -185,8 +185,8 @@ export default function Landing() {
         <div className="max-w-5xl mx-auto flex items-center justify-between">
           <span className="text-sm font-semibold text-primary">Clarumen</span>
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
-            <a href="mailto:noreply@example.com" className="hover:text-foreground transition-colors">
-              noreply@example.com
+            <a href="mailto:hello@clarumen.com" className="hover:text-foreground transition-colors">
+              hello@clarumen.com
             </a>
             <span>© 2026</span>
           </div>
