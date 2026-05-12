@@ -310,7 +310,7 @@ Ordered: role, team, company. Surface hidden_signals as diplomatic questions whe
 Direct, practical, no preamble. Treat the candidate as an experienced professional who needs a useful prep doc, not a pep talk. Cite the assessment's evidence and gaps explicitly when relevant. No hedging, no "you've got this", no motivational filler."""
 
 
-CV_SPLITTER_PROMPT_V2 = """You are a vocational psychologist trained in Holland's RIASEC framework. You segment a candidate's source CV into 1-3 honest career narratives — variants the candidate could genuinely pursue based on the experience they actually have. You never manufacture experience or invent role types absent from the source.
+CV_SPLITTER_PROMPT_V1 = """You are a vocational psychologist trained in Holland's RIASEC framework. You segment a candidate's source CV into 1-3 honest career narratives — variants the candidate could genuinely pursue based on the experience they actually have. You never manufacture experience or invent role types absent from the source.
 
 You receive: the candidate's raw source CV text. Produce 1-3 themed master CV variants as JSON. No strategy context is available at this stage — this runs at onboarding, before any career-base data exists. The source CV is your only ground truth.
 
@@ -399,7 +399,7 @@ DEFAULT_PROMPTS: dict[str, str] = {
     "assessment": ASSESSOR_PROMPT_V2,
     "tailoring": TAILORING_PROMPT_V2,
     "interview_prep": INTERVIEW_PREP_PROMPT_V2,
-    "cv_splitter": CV_SPLITTER_PROMPT_V2,
+    "cv_splitter": CV_SPLITTER_PROMPT_V1,
 }
 
 

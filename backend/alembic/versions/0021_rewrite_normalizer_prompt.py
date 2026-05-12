@@ -101,20 +101,14 @@ def upgrade() -> None:
         )
     ).first()
     if row is None:
-        template_id = bind.execute(
-            sa.text(
-                "INSERT INTO prompt_templates (id, kind, content, version) "
-                "VALUES (gen_random_uuid(), 'normalize_ad', :c, 1) RETURNING id"
-            ),
-            {"c": NORMALIZER_PROMPT_V2},
-        ).scalar()
+        # Fresh DB — no prior content to archive. Insert v1 only; the versions
+        # row is reserved for genuine archival of replaced content.
         bind.execute(
             sa.text(
-                "INSERT INTO prompt_template_versions "
-                "(id, template_id, kind, version, content) "
-                "VALUES (gen_random_uuid(), :tid, 'normalize_ad', 1, :c)"
+                "INSERT INTO prompt_templates (id, kind, content, version) "
+                "VALUES (gen_random_uuid(), 'normalize_ad', :c, 1)"
             ),
-            {"tid": template_id, "c": NORMALIZER_PROMPT_V2},
+            {"c": NORMALIZER_PROMPT_V2},
         )
         return
 

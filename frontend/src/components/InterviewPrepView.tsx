@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import MDEditor from '@uiw/react-md-editor'
+import { useTheme } from 'next-themes'
 import { api } from '../api'
 import { JobDetail } from '../types'
 import { Button } from '@/components/ui/button'
@@ -9,6 +11,7 @@ type Props = { job: JobDetail; onChange: () => void }
 export default function InterviewPrepView({ job, onChange }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { resolvedTheme } = useTheme()
 
   const run = async () => {
     setBusy(true); setError(null)
@@ -35,8 +38,11 @@ export default function InterviewPrepView({ job, onChange }: Props) {
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
       {job.interview_prep_md ? (
         <Card>
-          <CardContent className="p-4">
-            <pre className="text-sm whitespace-pre-wrap text-foreground">{job.interview_prep_md}</pre>
+          <CardContent
+            className="p-4"
+            data-color-mode={resolvedTheme === 'dark' ? 'dark' : 'light'}
+          >
+            <MDEditor.Markdown source={job.interview_prep_md} style={{ background: 'transparent' }} />
           </CardContent>
         </Card>
       ) : (
