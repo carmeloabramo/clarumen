@@ -286,3 +286,59 @@ Plus `agent_refusals` table for tuning telemetry. New admin settings for caps (`
 **Lesson.** When a column's semantic purpose changes within a single session, the original migration's docstring should be annotated with a forward reference to the superseding migration — migration history is the primary audit trail, and silent semantic drift between docstrings written days apart is harder to recover from than a one-line "NOTE: purpose revised by NNNN" comment in the older file. Annotating older migrations as their meaning evolves keeps the chronological record honest.
 
 **Refs.** Commits `8a5b52d` (0026 + models), `e33153a` (mailer + auth endpoints), `6632b19` (0027 + agent language flow), `b93d2a0` (0028 + two-knob refinement).
+
+---
+
+## 2026-05-13 — Session retrospective
+
+**Context.** Long single-session run covering the end of Phase 1.6 (prompt audit completion) and the beginning of Phase 1.5 (i18n backend). Closing snapshot to capture what shipped, what patterns emerged, and what's open.
+
+**What shipped (11 ship-boundaries today).**
+
+| # | Commit | Scope |
+|---|---|---|
+| 1 | `804549e` | Normalizer prompt rewrite (Phase 1.6 #3) — schema-strict, anti-inference |
+| 2 | `707938a` | Assessor prompt rewrite — structured-interview rubric + behavioural evidence + severity calibration |
+| 3 | `9304e1a` | Interview prep rewrite — STAR scaffolding + seniority taxonomy |
+| 4 | `4067866` | CV splitter rewrite + migration from hardcoded constant to DB — RIASEC framing + fabrication test |
+| 5 | `d3f4e8e` | Docs: Phase 1.6 #3 closing — all 7 agent prompts now DB-backed, versioned, rewritten |
+| 6 | `89250c0` | Post-Phase-1.6 cleanup — naming drift, fresh-insert pattern, prep-doc renderer Markdown rendering |
+| 7 | `200ac2f` | Cover letters: agent + tab + migration `0025` (Phase 2 commitment from moat review) |
+| 8 | `95258ec` | Moat-driven roadmap additions + "future evaluation" + "decided against" blocks |
+| 9 | `8a5b52d` → `b93d2a0` | i18n Phase A (4 commits): schema, mailer + auth, LLM language flow, two-knob refinement |
+| 10 | `1558294` | i18n Phase A postmortem follow-ups |
+| 11 | (commits 4-9-10 also touched docs files; tracked as part of each feature commit) |
+
+**Migrations shipped today: `0021` → `0028`** (8 migrations). NAS deploy queued: `0019..0028`. Each is inlined-string, archive-then-update-then-bump (or fresh-seed for new rows). The "no imports from `app.*` in migrations" rule held across all of them.
+
+**Patterns that emerged across this session.**
+
+- **`*_PROMPT_V<N>` constants + DEFAULT_PROMPTS dict in `seed.py`** — established by Phase 1.6 #3, used by every prompt rewrite from here on. Migration files inline a copy of the same string for determinism (frozen historical record).
+- **Archive-then-update-then-bump migration pattern** — `0020` reference; `0021/0022/0023` followed; `0025` and `0027` follow; `0024` and `0028` follow the fresh-seed variant for new rows. Both patterns now standard.
+- **Fabrication / anti-inference rule** — every prompt rewrite has a named failure mode and a concrete rule preventing it: Normalizer (anti-inference), Assessor (behavioural evidence verbatim), Tailoring (truthful re-emphasis allow/deny), Interview prep (STAR source citation), CV splitter (fabrication test), Cover letter (banned AI-tells + truthful re-emphasis). The honest-output principle is structural across the agent set.
+- **Per-agent prompts cover their downstream contract** — output JSON schema or markdown H2 names are documented in the prompt itself. The prompt + parser are now reviewed as a single artifact.
+- **Optional `account_id` parameter pattern** — established in `1cf7226` (PromptTemplate versioning fix), reused today in the i18n helpers + agent functions. Lets API endpoints with `current_account_id` in scope skip 1-2 redundant SELECTs per LLM generation.
+
+**Cross-cutting lessons captured (full text earlier in this file):**
+
+1. (Coach postmortem `e3fe8ea`) Depth gates that test for concept presence must explicitly accept paraphrased / indirect instances — otherwise the model becomes a vocabulary checker, not a substance checker.
+2. (Tailoring postmortem `4fb57b5` + fix `ac54355`) Alembic migrations must NOT import from live `app.*` modules. Prompt strings get inlined as module-level constants. Migrations are frozen historical records.
+3. (Phase 1.6 #3 closing `d3f4e8e`) When a prompt rewrite increases the structural richness of its output (nested headings, bold labels, code fences), the downstream renderer must be reviewed in the same change. Output-richness-vs-renderer-capability is a contract just like JSON-shape-vs-parser.
+4. (Account-delete postmortem) When a UI renders counts from a preview endpoint and then executes a destructive action via a second endpoint, every count label must be either verified live at commit time OR explicitly qualified as "at time of preview". Stale count copy is the most common source of admin-page trust erosion.
+5. (PromptTemplate versioning postmortem `f7013f2`) FastAPI dependencies that load a DB row internally should return every identifier callers will need — not force re-queries downstream. Established the `require_admin_profile` pattern.
+6. (i18n Phase A postmortem) When a column's semantic purpose changes within a single session, the original migration's docstring should be annotated with a forward reference to the superseding migration. Migration history is the primary audit trail; silent semantic drift is harder to recover from than a one-line note.
+
+**Strategic decisions captured (full text earlier in this file):**
+
+- **Moat review (May 12)** — 2 commit, 6 future-evaluation, 3 decided-against. Cover letters + Trust validation are the near-term commits; CV versioning + per-question outcome + comp history + skills-ontology / role-trajectory work explicitly dropped.
+- **i18n two-knob model** — `interface_language` (UI + coach + emails) and `cv_language` (default for generated CVs/cover letters, defaults to `'en'`). Per-job `target_language` override in the request body. Master CV is never auto-translated.
+
+**Open follow-ups (for next session).**
+
+- **Trust + Privacy validation** (founder owns the contract research): Anthropic Commercial Terms, AWS Bedrock terms, Resend DPA, Supabase DPA, Cloudflare DPA. Output → `docs/13-decisions.md` entry + `/data-handling` page wording derived from contracts. Pre-launch checklist blocker.
+- **i18n Phase B (frontend)**: `react-i18next` install, locale-extract all UI strings, two-question signup form, Settings selects, per-job confirmation modal in TailoringView + CoverLetterView, IT/ES/FR locale files. ~1-2 days.
+- **NAS deploy** of `0019..0028` (10 migrations). Pull image, `docker compose pull && docker compose up -d`.
+- **Admin Impersonate** (Phase 2 row 6, ~half day).
+- **Pre-launch smoke tests + remove `VITE_SITE_PASSWORD`** (final cutover items).
+
+**Refs.** ~30 commits across the session, spanning Phase 1.6 #3 completion + cover letters + i18n Phase A. Pushed end-to-end: `1cf7226..1558294`.

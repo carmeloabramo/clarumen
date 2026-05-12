@@ -31,6 +31,8 @@ One row per email address. Created on first magic-link request.
 |--------|------|-------|
 | `id` | UUID PK | |
 | `email` | VARCHAR(255) UNIQUE | |
+| `interface_language` | VARCHAR(5) NOT NULL DEFAULT `'en'` | ISO 639-1 code. UI + magic-link emails + coach/assessor/interview/cv-splitter responses. Whitelist `{en, it, es, fr}`. Added in 0026 as `preferred_language`, renamed in 0028. |
+| `cv_language` | VARCHAR(5) NOT NULL DEFAULT `'en'` | Default language for generated CVs + cover letters. Whitelist `{en, it, es, fr}`. Per-job override via the `target_language` field on the tailor / cover-letter request body. Added in 0028. |
 | `created_at` | TIMESTAMPTZ | |
 
 ### `magic_tokens`
@@ -60,7 +62,7 @@ A named workspace within an account. An account can have multiple profiles (e.g.
 ### `jobs`
 One row per tracked job opportunity.
 
-Key columns: `title`, `company`, `location`, `source_url`, `raw_text`, `normalized_json` (JSONB), `status` (enum: `to_assess / applied / interview / offer / rejected`), `fit_score`, `tier`, `energy_rating`, `tailored_cv_md`, `tailored_cv_pdf_path`, `assessment_json` (JSONB), `interview_prep_md`, `notes`, `applied_at`, `rejected_at`.
+Key columns: `title`, `company`, `location`, `source_url`, `raw_text`, `normalized_json` (JSONB), `status` (enum: `to_assess / applied / interview / offer / rejected`), `fit_score`, `tier`, `energy_rating`, `tailored_cv_md`, `tailored_cv_pdf_path`, `assessment_json` (JSONB), `interview_prep_md`, `cover_letter_md` (NULL until generated, set by `POST /jobs/{id}/cover-letter`), `detected_language` (ISO 639-1 code emitted by the normalizer; NULL on legacy rows; triggers per-job confirmation modal when ≠ `accounts.cv_language`), `notes`, `applied_at`, `rejected_at`.
 
 ### `job_events`
 Audit trail of status changes and LLM calls on a job.
