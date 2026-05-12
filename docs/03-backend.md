@@ -17,14 +17,15 @@ backend/
 │   │   ├── career_base.py
 │   │   ├── coach.py     # /api/coach — career coaching sessions
 │   │   ├── personality.py
-│   │   ├── admin.py     # /api/admin — usage, platform settings (restricted)
+│   │   ├── admin.py     # /api/admin — usage, platform settings, prompts (+ versions/revert), feedback (restricted)
+│   │   ├── feedback.py  # /api/feedback — in-app feedback submissions
 │   │   ├── health.py    # /api/health
 │   │   └── deps.py      # Shared FastAPI dependencies (auth, DB session)
 │   ├── models/          # SQLAlchemy ORM models (one file per entity group)
 │   │   ├── account.py   # Account, MagicToken
 │   │   ├── profile.py   # Profile
 │   │   ├── job.py       # Job, JobEvent
-│   │   ├── strategy.py  # MasterCV, Achievement, PositioningDoc, PromptTemplate
+│   │   ├── strategy.py  # MasterCV, Achievement, PositioningDoc, PromptTemplate, PromptTemplateVersion
 │   │   ├── platform.py  # PlatformConfig
 │   │   └── usage.py     # UsageLog
 │   ├── schemas/         # Pydantic request/response models

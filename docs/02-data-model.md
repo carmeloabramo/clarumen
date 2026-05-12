@@ -16,6 +16,7 @@ accounts ──< profiles ──< jobs ──< job_events
     │         coach_sessions
     │
 prompt_templates (global, editable via admin UI)
+  └── prompt_template_versions (immutable archive — every save/revert appends one row)
 magic_tokens (auth — linked to accounts)
 platform_config (admin settings)
 llm_usage (LLM cost tracking)
@@ -83,7 +84,9 @@ Audit trail of status changes and LLM calls on a job.
 | `linkedin_docs` | One per profile — generated/edited LinkedIn headline + about + experience blurbs. |
 | `personality_results` | One row per (profile, test_kind). `scores` is JSONB. Current kinds: `big5`, `riasec`, `schwartz`, `wlcs`. |
 | `coach_sessions` | One row per coaching session. `messages` JSONB array, `phase` (chat/synthesis), `focus_notes`, `synthesis` JSONB, `status` (open/closed), timestamps. |
-| `prompt_templates` | **Global** (not per-profile) — editable LLM system prompts per task kind, managed via admin UI. |
+| `prompt_templates` | **Global** (not per-profile) — editable LLM system prompts per task kind, managed via admin UI. Carries `version INT` bumped on every content change. |
+| `prompt_template_versions` | Append-only archive of every prior content for each `prompt_templates` row. Powers diff + one-click revert in `/admin/prompts`. Columns: `template_id` (FK CASCADE), `kind`, `version`, `content`, `created_at`, `created_by_account_id` (nullable). `UNIQUE(template_id, version)`. |
+| `feedback` | User feedback submissions from the in-app widget. Columns: `account_id`, optional `profile_id`, `kind` (bug/idea/praise/question), `text`, optional `url`, `user_agent`, `contact_email`, `created_at`. Indexed on `created_at` and `kind`. |
 
 ### `platform_config`
 Key-value admin settings (e.g. per-profile spending limits, feature flags). Managed via the admin UI.
@@ -96,7 +99,7 @@ Nullable enum (`optimizer` / `searcher`) set during onboarding. Drives adaptive 
 
 ## Migration workflow
 
-Migrations live in `backend/alembic/versions/`. Numbered sequentially: `0001_init` through `0015_coach_sessions`. A pre-cloud-move migration `0016_pre_cloud.py` is planned (indexes, CASCADE fixes, coach_messages child table) — see `docs/12-cloud-migration-checklist.md`.
+Migrations live in `backend/alembic/versions/`. Numbered sequentially: `0001_init` through `0018_prompt_template_versioning` (current head). Last three: `0016_coach_guardrails`, `0017_feedback`, `0018_prompt_template_versioning`. A pre-cloud-move migration is planned (indexes, CASCADE fixes, coach_messages child table) — see `docs/12-cloud-migration-checklist.md`.
 
 ```bash
 # Create a new migration after changing a model

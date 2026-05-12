@@ -63,7 +63,7 @@ Conventional commits: `feat(scope): …`, `fix(scope): …`, `docs(scope): …`,
 
 ### Migrations
 
-Files in `backend/alembic/versions/NNNN_short_name.py`, four-digit zero-padded prefix. Every migration writes a `downgrade()`. Forward-only in production (per `docs/12-cloud-migration-checklist.md`) — but the `downgrade()` is required for local development. Current head: `0016_coach_guardrails`.
+Files in `backend/alembic/versions/NNNN_short_name.py`, four-digit zero-padded prefix. Every migration writes a `downgrade()`. Forward-only in production (per `docs/12-cloud-migration-checklist.md`) — but the `downgrade()` is required for local development. Current head: `0018_prompt_template_versioning`.
 
 ### Frontend
 

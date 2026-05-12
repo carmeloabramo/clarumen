@@ -67,7 +67,7 @@ The career-coach conversation is persistent. `coach_sessions` table stores the m
 
 ### Prompts location
 
-Most agent prompts live as `PromptTemplate` rows in the database, fetched per-call via `_prompt(db, kind)` with a 60s in-memory cache. Editable via the admin UI at `/admin/prompts`. Known kinds: `assessment`, `normalize_ad`, `interview_prep`, `tailoring`.
+Most agent prompts live as `PromptTemplate` rows in the database, fetched per-call via `_prompt(db, kind)` with a 60s in-memory cache. Editable via the admin UI at `/admin/prompts`. Known kinds: `assessment`, `normalize_ad`, `interview_prep`, `tailoring`. Every save (or revert) archives the previous content into `prompt_template_versions` and bumps the row's `version` counter — admins can view a side-by-side diff and one-click revert to any prior version. The `_PROMPT_CACHE` is invalidated on every mutation.
 
 The **coach prompt** is the exception — `COACH_SYSTEM` is hardcoded in `agents/coach.py` because it's tightly coupled to the multi-turn conversational logic. The migration into `PromptTemplate` (with versioning + revert) is queued as the next step in Phase 1.6 #3.
 
