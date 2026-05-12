@@ -20,6 +20,7 @@ from app.models.strategy import (
     PersonalityResult,
     PositioningDoc,
     PromptTemplate,
+    PromptTemplateVersion,
 )
 from app.models.usage import LLMUsage
 
@@ -32,6 +33,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 class PromptOut(BaseModel):
     kind: str
     content: str
+    version: int
     updated_at: datetime
 
 
@@ -39,32 +41,117 @@ class PromptUpdate(BaseModel):
     content: str
 
 
+class PromptVersionOut(BaseModel):
+    version: int
+    content: str
+    created_at: datetime
+    created_by_account_id: UUID | None
+
+
+def _archive_current(db: Session, row: PromptTemplate, account_id: UUID | None) -> None:
+    db.add(
+        PromptTemplateVersion(
+            template_id=row.id,
+            kind=row.kind,
+            version=row.version,
+            content=row.content,
+            created_by_account_id=account_id,
+        )
+    )
+
+
+def _account_id_for(db: Session, profile_id: UUID) -> UUID | None:
+    p = db.get(Profile, profile_id)
+    return p.account_id if p else None
+
+
 @router.get("/prompts", response_model=list[PromptOut])
 def list_prompts(
     _: UUID = Depends(require_admin), db: Session = Depends(get_db)
 ) -> list[PromptOut]:
     rows = db.execute(select(PromptTemplate).order_by(PromptTemplate.kind)).scalars().all()
-    return [PromptOut(kind=r.kind, content=r.content, updated_at=r.updated_at) for r in rows]
+    return [
+        PromptOut(kind=r.kind, content=r.content, version=r.version, updated_at=r.updated_at)
+        for r in rows
+    ]
 
 
 @router.put("/prompts/{kind}", response_model=PromptOut)
 def upsert_prompt(
     kind: str,
     body: PromptUpdate,
-    _: UUID = Depends(require_admin),
+    pid: UUID = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> PromptOut:
     from app.agents import _PROMPT_CACHE
     row = db.execute(select(PromptTemplate).where(PromptTemplate.kind == kind)).scalar_one_or_none()
     if row:
-        row.content = body.content
+        if row.content != body.content:
+            _archive_current(db, row, _account_id_for(db, pid))
+            row.content = body.content
+            row.version += 1
     else:
-        row = PromptTemplate(kind=kind, content=body.content)
+        row = PromptTemplate(kind=kind, content=body.content, version=1)
         db.add(row)
     db.commit()
     db.refresh(row)
     _PROMPT_CACHE.pop(kind, None)
-    return PromptOut(kind=row.kind, content=row.content, updated_at=row.updated_at)
+    return PromptOut(kind=row.kind, content=row.content, version=row.version, updated_at=row.updated_at)
+
+
+@router.get("/prompts/{kind}/versions", response_model=list[PromptVersionOut])
+def list_prompt_versions(
+    kind: str,
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> list[PromptVersionOut]:
+    row = db.execute(select(PromptTemplate).where(PromptTemplate.kind == kind)).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="Prompt not found")
+    versions = db.execute(
+        select(PromptTemplateVersion)
+        .where(PromptTemplateVersion.template_id == row.id)
+        .order_by(PromptTemplateVersion.version.desc())
+    ).scalars().all()
+    return [
+        PromptVersionOut(
+            version=v.version,
+            content=v.content,
+            created_at=v.created_at,
+            created_by_account_id=v.created_by_account_id,
+        )
+        for v in versions
+    ]
+
+
+@router.post("/prompts/{kind}/revert/{version}", response_model=PromptOut)
+def revert_prompt(
+    kind: str,
+    version: int,
+    pid: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> PromptOut:
+    from app.agents import _PROMPT_CACHE
+    row = db.execute(select(PromptTemplate).where(PromptTemplate.kind == kind)).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="Prompt not found")
+    target = db.execute(
+        select(PromptTemplateVersion).where(
+            PromptTemplateVersion.template_id == row.id,
+            PromptTemplateVersion.version == version,
+        )
+    ).scalar_one_or_none()
+    if not target:
+        raise HTTPException(status_code=404, detail="Version not found")
+    if target.content == row.content:
+        return PromptOut(kind=row.kind, content=row.content, version=row.version, updated_at=row.updated_at)
+    _archive_current(db, row, _account_id_for(db, pid))
+    row.content = target.content
+    row.version += 1
+    db.commit()
+    db.refresh(row)
+    _PROMPT_CACHE.pop(kind, None)
+    return PromptOut(kind=row.kind, content=row.content, version=row.version, updated_at=row.updated_at)
 
 
 # ── Profiles ─────────────────────────────────────────────────────────────────
