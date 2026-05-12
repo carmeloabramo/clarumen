@@ -1,0 +1,18 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "back": "Back",
+    "loading": "Loading…",
+    "saving": "Saving…",
+    "error": "Something went wrong",
+    "tryAgain": "Try again",
+    "confirm": "Confirm",
+    "unsavedChanges": "Unsaved changes",
+    "name": "Name",
+    "email": "Email",
+    "language": "Language"
+  }
+}
