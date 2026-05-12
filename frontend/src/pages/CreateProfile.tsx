@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Profile } from '../types'
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 
 export default function CreateProfile() {
+  const { t } = useTranslation()
   const [name, setName] = useState('')
   const [avatar, setAvatar] = useState('👤')
   const [pasteCv, setPasteCv] = useState('')
@@ -54,30 +56,30 @@ export default function CreateProfile() {
         </div>
 
         <h1 className="text-2xl font-semibold mb-2 text-center text-foreground">
-          {hasOtherProfiles ? 'Create another profile' : "Welcome — let's set you up"}
+          {hasOtherProfiles ? t('auth.createProfile.titleAnother') : t('auth.createProfile.titleFirst')}
         </h1>
         <p className="text-sm text-muted-foreground text-center mb-8">
-          Profiles keep different career tracks separate. Most people only need one.
+          {t('auth.createProfile.subtitle')}
         </p>
 
         <Card>
           <CardContent className="p-6">
             <form onSubmit={submit} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="name">Name</Label>
+                <Label htmlFor="name">{t('auth.createProfile.nameLabel')}</Label>
                 <Input
                   id="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
                   autoFocus
-                  placeholder="Your name or a label like 'PM track'"
+                  placeholder={t('auth.createProfile.namePlaceholder')}
                 />
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="avatar">
-                  Avatar <span className="text-muted-foreground font-normal">(emoji or initials)</span>
+                  {t('auth.createProfile.avatarLabel')} <span className="text-muted-foreground font-normal">{t('auth.createProfile.avatarHint')}</span>
                 </Label>
                 <Input
                   id="avatar"
@@ -89,14 +91,14 @@ export default function CreateProfile() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="paste-cv">
-                  Paste your CV <span className="text-muted-foreground font-normal">(optional)</span>
+                  {t('auth.createProfile.pasteCvLabel')} <span className="text-muted-foreground font-normal">{t('auth.createProfile.pasteCvOptional')}</span>
                 </Label>
                 <Textarea
                   id="paste-cv"
                   value={pasteCv}
                   onChange={(e) => setPasteCv(e.target.value)}
                   rows={5}
-                  placeholder="Any format. We'll split it into themed master CVs you can rename or rewrite anytime."
+                  placeholder={t('auth.createProfile.pasteCvPlaceholder')}
                 />
               </div>
 
@@ -105,13 +107,13 @@ export default function CreateProfile() {
               <div className="flex items-center justify-between pt-2">
                 {hasOtherProfiles ? (
                   <Link to="/select-profile" className="text-sm text-muted-foreground hover:text-foreground">
-                    Cancel
+                    {t('auth.createProfile.cancel')}
                   </Link>
                 ) : (
                   <span />
                 )}
                 <Button type="submit" disabled={busy || !name.trim()}>
-                  {busy ? 'Creating…' : 'Continue'}
+                  {busy ? t('auth.createProfile.submitting') : t('auth.createProfile.submit')}
                 </Button>
               </div>
             </form>

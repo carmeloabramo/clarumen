@@ -65,8 +65,33 @@
     },
     "verify": {
       "checking": "Vérification du lien…",
+      "signingIn": "Connexion en cours…",
+      "noToken": "Aucun jeton trouvé dans l'URL.",
       "expired": "Ce lien de connexion a expiré ou a déjà été utilisé. Demandez-en un nouveau.",
+      "failedTitle": "Connexion échouée",
+      "failedFallback": "Échec de la vérification. Le lien a peut-être expiré.",
       "backToLogin": "Retour à la connexion"
+    },
+    "profilePicker": {
+      "welcome": "Bon retour",
+      "signedInAs": "Connecté en tant que {{email}}.",
+      "signOut": "Déconnexion",
+      "createNew": "Créer un nouveau profil"
+    },
+    "createProfile": {
+      "titleFirst": "Bienvenue — configurons votre compte",
+      "titleAnother": "Créer un autre profil",
+      "subtitle": "Les profils séparent différentes trajectoires de carrière. La plupart des gens n'en ont besoin que d'un.",
+      "nameLabel": "Nom",
+      "namePlaceholder": "Votre nom ou une étiquette comme 'Piste PM'",
+      "avatarLabel": "Avatar",
+      "avatarHint": "(emoji ou initiales)",
+      "pasteCvLabel": "Collez votre CV",
+      "pasteCvOptional": "(facultatif)",
+      "pasteCvPlaceholder": "Tout format. Nous le découperons en CV maîtres thématiques que vous pouvez renommer ou réécrire à tout moment.",
+      "submit": "Continuer",
+      "submitting": "Création…",
+      "cancel": "Annuler"
     }
   },
   "settings": {
@@ -81,19 +106,26 @@
     "exportHint": "Téléchargez une archive ZIP avec vos données de carrière, vos CV maîtres et tous les artefacts générés."
   },
   "onboarding": {
-    "promptTitle": "Qu'est-ce qui vous amène sur Clarumen ?",
-    "promptHint": "Une ou deux phrases suffisent. Nous les utilisons pour adapter les prochaines étapes.",
-    "submit": "Continuer",
-    "submitting": "Continuation…",
-    "classifyFailure": "Nous n'avons pas pu classer votre réponse. Choisissez un parcours et continuons.",
-    "optimizer": {
-      "title": "Optimizer",
-      "summary": "Vous êtes en poste et voulez affiner votre CV, préparer un rôle plus ambitieux ou évaluer une opportunité précise."
-    },
-    "searcher": {
-      "title": "Searcher",
-      "summary": "Vous cherchez activement et voulez de l'aide pour présélectionner des postes, adapter vos CV et préparer vos entretiens."
-    }
+    "askTitle": "Que se passe-t-il avec votre carrière en ce moment ?",
+    "askSubtitle": "Une ou deux phrases suffisent. Il n'y a pas de mauvaise réponse.",
+    "askPlaceholder": "par ex. Je veux passer au product management et il me faut un CV plus solide pour cette direction…",
+    "continue": "Continuer",
+    "classifying": "Lecture de votre réponse…",
+    "classifyFailure": "Nous n'avons pas pu lire votre réponse automatiquement — choisissez un point de départ ci-dessous.",
+    "whereStart": "Par où voulez-vous commencer ?",
+    "soundsRight": "Ça vous parle ?",
+    "yesRight": "Oui, c'est ça",
+    "actuallySearcher": "En fait, je dois d'abord clarifier ma direction",
+    "actuallyOptimizer": "En fait, j'ai déjà un objectif clair en tête",
+    "optimizerSummary": "On dirait que vous avez une direction claire et voulez affiner l'exécution — meilleur positionnement, meilleur CV, candidatures ciblées.",
+    "searcherSummary": "On dirait que vous êtes à un carrefour — pas encore sûr de la cible, et besoin de réfléchir avant d'agir.",
+    "optimizerChoice": "J'ai une cible claire — affinez mon CV et mon positionnement",
+    "searcherChoice": "Je dois d'abord clarifier ma direction",
+    "startCareerBase": "Commencez par votre Socle Carrière",
+    "startCoach": "Lancez une séance de coaching",
+    "startCoachInstead": "Lancez plutôt une séance de coaching",
+    "startCareerBaseInstead": "Commencez plutôt par votre Socle Carrière",
+    "settingUp": "Préparation de votre espace de travail…"
   },
   "home": {
     "greetingMorning": "Bonjour",

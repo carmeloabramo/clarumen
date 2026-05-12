@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 import { Plus } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Profile } from '../types'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -10,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 type AccountCtx = { account: { id: string; email: string } }
 
 export default function ProfilePicker() {
+  const { t } = useTranslation()
   const { account } = useOutletContext<AccountCtx>()
   const [profiles, setProfiles] = useState<Profile[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -65,11 +67,11 @@ export default function ProfilePicker() {
           </Link>
         </div>
 
-        <h1 className="text-xl font-semibold text-center mb-2 text-foreground">Welcome back</h1>
+        <h1 className="text-xl font-semibold text-center mb-2 text-foreground">{t('auth.profilePicker.welcome')}</h1>
         <p className="text-sm text-muted-foreground text-center mb-8">
-          Signed in as {account.email}.{' '}
+          {t('auth.profilePicker.signedInAs', { email: account.email })}{' '}
           <button onClick={logout} className="underline hover:text-foreground">
-            Sign out
+            {t('auth.profilePicker.signOut')}
           </button>
         </p>
 
@@ -92,7 +94,7 @@ export default function ProfilePicker() {
             <Card className="border-2 border-dashed h-full flex items-center justify-center text-muted-foreground hover:border-primary/50 hover:text-primary transition">
               <CardContent className="p-6 flex items-center gap-2">
                 <Plus className="h-4 w-4" />
-                Create new profile
+                {t('auth.profilePicker.createNew')}
               </CardContent>
             </Card>
           </Link>

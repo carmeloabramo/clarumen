@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Profile } from '../types'
 import { Button } from '@/components/ui/button'
@@ -9,13 +10,9 @@ import { Textarea } from '@/components/ui/textarea'
 type Step = 'ask' | 'confirm' | 'saving'
 type Path = 'optimizer' | 'searcher'
 
-const OPTIMIZER_SUMMARY =
-  'It sounds like you have a clear direction and want to sharpen your execution — stronger positioning, a better CV, targeted applications.'
-const SEARCHER_SUMMARY =
-  'It sounds like you are at a crossroads — not yet sure where to aim, and needing to think before you execute.'
-
 export default function Onboarding() {
   const nav = useNavigate()
+  const { t } = useTranslation()
   const [step, setStep] = useState<Step>('ask')
   const [answer, setAnswer] = useState('')
   const [suggestedPath, setSuggestedPath] = useState<Path | null>(null)
@@ -71,7 +68,7 @@ export default function Onboarding() {
         nav('/coach', { replace: true })
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong')
+      setError(e instanceof Error ? e.message : t('common.error'))
       setStep('confirm')
     }
   }
@@ -84,10 +81,10 @@ export default function Onboarding() {
         {step === 'ask' && (
           <div className="fade-in">
             <h1 className="text-2xl font-semibold text-foreground mb-3 leading-snug">
-              What's going on with your career right now?
+              {t('onboarding.askTitle')}
             </h1>
             <p className="text-sm text-muted-foreground mb-6">
-              A sentence or two is enough. There are no wrong answers.
+              {t('onboarding.askSubtitle')}
             </p>
             <Textarea
               ref={textareaRef}
@@ -95,7 +92,7 @@ export default function Onboarding() {
               onChange={(e) => setAnswer(e.target.value)}
               maxLength={2000}
               rows={4}
-              placeholder="e.g. I want to move into product management and need a stronger CV for that direction…"
+              placeholder={t('onboarding.askPlaceholder')}
               className="resize-none"
             />
             <div className="mt-4 flex justify-end">
@@ -103,7 +100,7 @@ export default function Onboarding() {
                 onClick={classify}
                 disabled={answer.trim().length < 10 || classifying}
               >
-                {classifying ? 'Reading what you wrote…' : 'Continue'}
+                {classifying ? t('onboarding.classifying') : t('onboarding.continue')}
               </Button>
             </div>
           </div>
@@ -118,25 +115,25 @@ export default function Onboarding() {
               className="-ml-3 mb-8 text-muted-foreground"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back
+              {t('common.back')}
             </Button>
 
             {suggestedPath && !classifyFailed ? (
               <>
                 <p className="text-base text-foreground mb-8 leading-relaxed">
-                  {suggestedPath === 'optimizer' ? OPTIMIZER_SUMMARY : SEARCHER_SUMMARY}
-                  {' '}Does that sound right?
+                  {suggestedPath === 'optimizer' ? t('onboarding.optimizerSummary') : t('onboarding.searcherSummary')}
+                  {' '}{t('onboarding.soundsRight')}
                 </p>
                 <div className="flex flex-col gap-3">
                   <button
                     onClick={() => confirm(suggestedPath)}
                     className="w-full bg-primary text-primary-foreground rounded-md px-5 py-3 text-sm text-left hover:bg-primary/90 transition-colors"
                   >
-                    Yes, that's right
+                    {t('onboarding.yesRight')}
                     <span className="block text-xs opacity-80 mt-0.5 font-normal">
                       {suggestedPath === 'optimizer'
-                        ? 'Start with your Career Base'
-                        : 'Start a coaching session'}
+                        ? t('onboarding.startCareerBase')
+                        : t('onboarding.startCoach')}
                     </span>
                   </button>
                   <button
@@ -144,12 +141,12 @@ export default function Onboarding() {
                     className="w-full border border-border bg-card text-card-foreground rounded-md px-5 py-3 text-sm text-left hover:bg-accent transition-colors"
                   >
                     {suggestedPath === 'optimizer'
-                      ? 'Actually, I need to figure out my direction first'
-                      : 'Actually, I have a clear target in mind'}
+                      ? t('onboarding.actuallySearcher')
+                      : t('onboarding.actuallyOptimizer')}
                     <span className="block text-xs text-muted-foreground mt-0.5 font-normal">
                       {suggestedPath === 'optimizer'
-                        ? 'Start a coaching session instead'
-                        : 'Start with your Career Base instead'}
+                        ? t('onboarding.startCoachInstead')
+                        : t('onboarding.startCareerBaseInstead')}
                     </span>
                   </button>
                 </div>
@@ -158,29 +155,29 @@ export default function Onboarding() {
               <>
                 {classifyFailed && (
                   <p className="text-sm text-muted-foreground mb-6">
-                    We couldn't read your answer automatically — pick a starting path below.
+                    {t('onboarding.classifyFailure')}
                   </p>
                 )}
                 <p className="text-base text-foreground mb-8 leading-relaxed">
-                  Where would you like to start?
+                  {t('onboarding.whereStart')}
                 </p>
                 <div className="flex flex-col gap-3">
                   <button
                     onClick={() => confirm('optimizer')}
                     className="w-full border border-border bg-card text-card-foreground rounded-md px-5 py-3 text-sm text-left hover:bg-accent transition-colors"
                   >
-                    I have a clear target — sharpen my CV and positioning
+                    {t('onboarding.optimizerChoice')}
                     <span className="block text-xs text-muted-foreground mt-0.5 font-normal">
-                      Start with your Career Base
+                      {t('onboarding.startCareerBase')}
                     </span>
                   </button>
                   <button
                     onClick={() => confirm('searcher')}
                     className="w-full border border-border bg-card text-card-foreground rounded-md px-5 py-3 text-sm text-left hover:bg-accent transition-colors"
                   >
-                    I need to figure out my direction first
+                    {t('onboarding.searcherChoice')}
                     <span className="block text-xs text-muted-foreground mt-0.5 font-normal">
-                      Start a coaching session
+                      {t('onboarding.startCoach')}
                     </span>
                   </button>
                 </div>
@@ -192,7 +189,7 @@ export default function Onboarding() {
         )}
 
         {step === 'saving' && (
-          <p className="text-sm text-muted-foreground">Setting up your workspace…</p>
+          <p className="text-sm text-muted-foreground">{t('onboarding.settingUp')}</p>
         )}
       </div>
     </div>

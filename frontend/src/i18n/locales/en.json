@@ -65,8 +65,33 @@
     },
     "verify": {
       "checking": "Verifying your link…",
+      "signingIn": "Signing you in…",
+      "noToken": "No token found in URL.",
       "expired": "This sign-in link has expired or has already been used. Request a fresh one.",
+      "failedTitle": "Sign-in failed",
+      "failedFallback": "Verification failed. The link may have expired.",
       "backToLogin": "Back to sign in"
+    },
+    "profilePicker": {
+      "welcome": "Welcome back",
+      "signedInAs": "Signed in as {{email}}.",
+      "signOut": "Sign out",
+      "createNew": "Create new profile"
+    },
+    "createProfile": {
+      "titleFirst": "Welcome — let's set you up",
+      "titleAnother": "Create another profile",
+      "subtitle": "Profiles keep different career tracks separate. Most people only need one.",
+      "nameLabel": "Name",
+      "namePlaceholder": "Your name or a label like 'PM track'",
+      "avatarLabel": "Avatar",
+      "avatarHint": "(emoji or initials)",
+      "pasteCvLabel": "Paste your CV",
+      "pasteCvOptional": "(optional)",
+      "pasteCvPlaceholder": "Any format. We'll split it into themed master CVs you can rename or rewrite anytime.",
+      "submit": "Continue",
+      "submitting": "Creating…",
+      "cancel": "Cancel"
     }
   },
   "settings": {
@@ -81,19 +106,26 @@
     "exportHint": "Download a ZIP with your career data, master CVs, and all generated artefacts."
   },
   "onboarding": {
-    "promptTitle": "What brings you to Clarumen?",
-    "promptHint": "A sentence or two is plenty. We use this to tailor the next steps.",
-    "submit": "Continue",
-    "submitting": "Continuing…",
-    "classifyFailure": "We couldn't classify that. Pick a path and we'll go from there.",
-    "optimizer": {
-      "title": "Optimizer",
-      "summary": "You're employed and want to sharpen your CV, prep for a stretch role, or weigh a specific opportunity."
-    },
-    "searcher": {
-      "title": "Searcher",
-      "summary": "You're actively looking and want help shortlisting roles, tailoring CVs, and prepping interviews."
-    }
+    "askTitle": "What's going on with your career right now?",
+    "askSubtitle": "A sentence or two is enough. There are no wrong answers.",
+    "askPlaceholder": "e.g. I want to move into product management and need a stronger CV for that direction…",
+    "continue": "Continue",
+    "classifying": "Reading what you wrote…",
+    "classifyFailure": "We couldn't read your answer automatically — pick a starting path below.",
+    "whereStart": "Where would you like to start?",
+    "soundsRight": "Does that sound right?",
+    "yesRight": "Yes, that's right",
+    "actuallySearcher": "Actually, I need to figure out my direction first",
+    "actuallyOptimizer": "Actually, I have a clear target in mind",
+    "optimizerSummary": "It sounds like you have a clear direction and want to sharpen your execution — stronger positioning, a better CV, targeted applications.",
+    "searcherSummary": "It sounds like you are at a crossroads — not yet sure where to aim, and needing to think before you execute.",
+    "optimizerChoice": "I have a clear target — sharpen my CV and positioning",
+    "searcherChoice": "I need to figure out my direction first",
+    "startCareerBase": "Start with your Career Base",
+    "startCoach": "Start a coaching session",
+    "startCoachInstead": "Start a coaching session instead",
+    "startCareerBaseInstead": "Start with your Career Base instead",
+    "settingUp": "Setting up your workspace…"
   },
   "home": {
     "greetingMorning": "Good morning",

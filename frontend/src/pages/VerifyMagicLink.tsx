@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 
 export default function VerifyMagicLink() {
+  const { t } = useTranslation()
   const [params] = useSearchParams()
   const nav = useNavigate()
   const [error, setError] = useState<string | null>(null)
@@ -13,14 +15,14 @@ export default function VerifyMagicLink() {
   useEffect(() => {
     const token = params.get('token')
     if (!token) {
-      setError('No token found in URL.')
+      setError(t('auth.verify.noToken'))
       return
     }
 
     api.get<{ ok: boolean }>(`/auth/verify?token=${encodeURIComponent(token)}`)
       .then(() => nav('/select-profile', { replace: true }))
       .catch((err) => {
-        setError(err instanceof ApiError ? err.message : 'Verification failed. The link may have expired.')
+        setError(err instanceof ApiError ? err.message : t('auth.verify.failedFallback'))
       })
   }, [])
 
@@ -29,10 +31,10 @@ export default function VerifyMagicLink() {
       <div className="min-h-full flex items-center justify-center p-8 bg-background">
         <Card className="max-w-sm w-full">
           <CardContent className="p-6 text-center space-y-4">
-            <p className="text-destructive font-medium">Sign-in failed</p>
+            <p className="text-destructive font-medium">{t('auth.verify.failedTitle')}</p>
             <p className="text-muted-foreground text-sm">{error}</p>
             <Button asChild variant="outline">
-              <a href="/">Back to sign in</a>
+              <a href="/">{t('auth.verify.backToLogin')}</a>
             </Button>
           </CardContent>
         </Card>
@@ -44,7 +46,7 @@ export default function VerifyMagicLink() {
     <div className="min-h-full flex items-center justify-center p-8 bg-background">
       <div className="flex items-center gap-2 text-muted-foreground text-sm">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Signing you in…
+        {t('auth.verify.signingIn')}
       </div>
     </div>
   )
