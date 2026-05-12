@@ -9,6 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin, require_admin_profile
 from app.db import get_db
+from app.models.account import Account
+from app.models.coach_session import CoachSession
+from app.models.feedback import Feedback
 from app.models.job import Job
 from app.models.profile import Profile
 from app.models.platform import PlatformConfig
@@ -159,10 +162,22 @@ class AdminProfileOut(BaseModel):
     is_admin: bool
     subscription_status: str
     created_at: datetime
+    account_id: UUID | None = None
+    account_email: str | None = None
     llm_calls_30d: int = 0
     llm_cost_cents_30d: int = 0
     jobs_total: int = 0
     last_active_at: datetime | None = None
+
+
+class AccountDeletePreview(BaseModel):
+    account_id: UUID
+    email: str
+    profiles: int
+    jobs: int
+    coach_sessions: int
+    feedback: int
+    llm_calls: int
 
 
 class AdminProfileUpdate(BaseModel):
@@ -175,6 +190,12 @@ def list_profiles(
     _: UUID = Depends(require_admin), db: Session = Depends(get_db)
 ) -> list[AdminProfileOut]:
     profiles = db.execute(select(Profile).order_by(Profile.created_at)).scalars().all()
+    account_ids = {p.account_id for p in profiles if p.account_id}
+    emails: dict[UUID, str] = {}
+    if account_ids:
+        emails = dict(
+            db.execute(select(Account.id, Account.email).where(Account.id.in_(account_ids))).all()
+        )
 
     since = datetime.now(timezone.utc) - timedelta(days=30)
     usage_30d: dict[UUID, tuple[int, int]] = {
@@ -204,6 +225,8 @@ def list_profiles(
             id=p.id, name=p.name, avatar=p.avatar,
             is_admin=p.is_admin, subscription_status=p.subscription_status,
             created_at=p.created_at,
+            account_id=p.account_id,
+            account_email=emails.get(p.account_id) if p.account_id else None,
             llm_calls_30d=usage_30d.get(p.id, (0, 0))[0],
             llm_cost_cents_30d=usage_30d.get(p.id, (0, 0))[1],
             jobs_total=jobs_totals.get(p.id, 0),
@@ -236,6 +259,67 @@ def update_profile(
         is_admin=p.is_admin, subscription_status=p.subscription_status,
         created_at=p.created_at,
     )
+
+
+# ── Accounts ─────────────────────────────────────────────────────────────────
+
+
+@router.get("/accounts/{account_id}/delete-preview", response_model=AccountDeletePreview)
+def preview_account_deletion(
+    account_id: UUID,
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> AccountDeletePreview:
+    account = db.get(Account, account_id)
+    if not account:
+        raise HTTPException(status_code=404, detail="Account not found")
+
+    profile_ids = list(
+        db.execute(select(Profile.id).where(Profile.account_id == account_id)).scalars().all()
+    )
+    if profile_ids:
+        jobs = db.execute(select(func.count()).select_from(Job).where(Job.profile_id.in_(profile_ids))).scalar() or 0
+        coach = db.execute(
+            select(func.count()).select_from(CoachSession).where(CoachSession.profile_id.in_(profile_ids))
+        ).scalar() or 0
+        llm_calls = db.execute(
+            select(func.count()).select_from(LLMUsage).where(LLMUsage.profile_id.in_(profile_ids))
+        ).scalar() or 0
+    else:
+        jobs = coach = llm_calls = 0
+
+    feedback_count = db.execute(
+        select(func.count()).select_from(Feedback).where(Feedback.account_id == account_id)
+    ).scalar() or 0
+
+    return AccountDeletePreview(
+        account_id=account_id,
+        email=account.email,
+        profiles=len(profile_ids),
+        jobs=jobs,
+        coach_sessions=coach,
+        feedback=feedback_count,
+        llm_calls=llm_calls,
+    )
+
+
+@router.delete("/accounts/{account_id}", status_code=204)
+def delete_account(
+    account_id: UUID,
+    admin: Profile = Depends(require_admin_profile),
+    db: Session = Depends(get_db),
+) -> None:
+    if admin.account_id == account_id:
+        raise HTTPException(status_code=400, detail="Cannot delete your own account")
+    account = db.get(Account, account_id)
+    if not account:
+        raise HTTPException(status_code=404, detail="Account not found")
+
+    profiles = db.execute(select(Profile).where(Profile.account_id == account_id)).scalars().all()
+    for p in profiles:
+        db.delete(p)
+    db.delete(account)
+    db.commit()
 
 
 # ── Usage ─────────────────────────────────────────────────────────────────────
