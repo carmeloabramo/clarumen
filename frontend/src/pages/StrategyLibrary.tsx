@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { Achievements, CV_SLOTS, CVSlot, LinkedIn, MasterCV, Positioning } from '../types'
 import MarkdownField from '../components/MarkdownField'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 type Tab = 'cvs' | 'achievements' | 'positioning' | 'linkedin'
 
@@ -10,30 +15,29 @@ export default function StrategyLibrary() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-semibold mb-4">Strategy library</h1>
-      <div className="flex gap-1 mb-6 border-b border-neutral-200">
-        {([
-          ['cvs', 'Master CVs'],
-          ['achievements', 'Achievements'],
-          ['positioning', 'Positioning'],
-          ['linkedin', 'LinkedIn'],
-        ] as [Tab, string][]).map(([k, label]) => (
-          <button
-            key={k}
-            onClick={() => setTab(k)}
-            className={`px-3 py-2 text-sm border-b-2 -mb-px ${
-              tab === k ? 'border-brand-700 text-brand-800' : 'border-transparent text-neutral-500'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <h1 className="text-2xl font-semibold mb-4 text-foreground">Strategy library</h1>
 
-      {tab === 'cvs' && <MasterCVs />}
-      {tab === 'achievements' && <AchievementsTab />}
-      {tab === 'positioning' && <PositioningTab />}
-      {tab === 'linkedin' && <LinkedInTab />}
+      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="w-full">
+        <TabsList>
+          <TabsTrigger value="cvs">Master CVs</TabsTrigger>
+          <TabsTrigger value="achievements">Achievements</TabsTrigger>
+          <TabsTrigger value="positioning">Positioning</TabsTrigger>
+          <TabsTrigger value="linkedin">LinkedIn</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="cvs" className="mt-6">
+          <MasterCVs />
+        </TabsContent>
+        <TabsContent value="achievements" className="mt-6">
+          <AchievementsTab />
+        </TabsContent>
+        <TabsContent value="positioning" className="mt-6">
+          <PositioningTab />
+        </TabsContent>
+        <TabsContent value="linkedin" className="mt-6">
+          <LinkedInTab />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }
@@ -67,48 +71,50 @@ function MasterCVs() {
 
   return (
     <div>
-      <div className="flex gap-2 mb-4">
+      <div className="flex gap-2 mb-4 flex-wrap">
         {CV_SLOTS.map((slot) => {
           const slotCv = cvs.find((c) => c.variant === slot)
           const label = slotCv?.title?.trim() || slot.replace('_', ' ')
           const empty = !slotCv?.content_md?.trim()
           return (
-            <button
+            <Button
               key={slot}
+              variant={active === slot ? 'default' : 'secondary'}
+              size="sm"
               onClick={() => setActive(slot)}
-              className={`px-3 py-1 rounded text-sm ${
-                active === slot ? 'bg-brand-700 text-white' : 'bg-neutral-100 text-neutral-700'
-              } ${empty ? 'italic opacity-70' : ''}`}
               title={empty ? 'Empty slot' : undefined}
+              className={empty ? 'italic opacity-70' : ''}
             >
               {label}
               {empty && ' ·'}
-            </button>
+            </Button>
           )
         })}
       </div>
       {cv ? (
         <>
-          <div className="mb-3">
-            <label className="block text-xs uppercase tracking-wide text-neutral-500 mb-1">Slot title</label>
-            <input
+          <div className="mb-3 space-y-1.5">
+            <Label htmlFor="slot-title" className="text-xs uppercase tracking-wide text-muted-foreground">
+              Slot title
+            </Label>
+            <Input
+              id="slot-title"
               value={titleDraft}
               onChange={(e) => setTitleDraft(e.target.value)}
               onBlur={saveTitle}
               maxLength={200}
               placeholder="Name this CV variant"
-              className="w-full border border-neutral-300 rounded px-2 py-1 text-sm"
             />
           </div>
           {!cv.content_md?.trim() && (
-            <p className="text-sm text-neutral-400 mb-3">
+            <p className="text-sm text-muted-foreground mb-3">
               This slot is empty. Run the <a href="/coach" className="underline">Career Coach</a> to generate a draft, or write your CV below.
             </p>
           )}
           <MarkdownField value={cv.content_md} onSave={saveContent} height={500} />
         </>
       ) : (
-        <div className="text-neutral-500 text-sm">Loading…</div>
+        <Skeleton className="h-96 w-full" />
       )}
     </div>
   )
@@ -121,11 +127,11 @@ function AchievementsTab() {
     const next = await api.put<Achievements>('/strategy/achievements', { content_md: md })
     setDoc(next)
   }
-  if (!doc) return <div className="text-neutral-500 text-sm">Loading…</div>
+  if (!doc) return <Skeleton className="h-96 w-full" />
   return (
     <>
       {!doc.content_md?.trim() && (
-        <p className="text-sm text-neutral-400 mb-3">
+        <p className="text-sm text-muted-foreground mb-3">
           Your achievement library is empty. Run the <a href="/coach" className="underline">Career Coach</a> to extract achievements from your Career Base.
         </p>
       )}
@@ -141,11 +147,11 @@ function PositioningTab() {
     const next = await api.put<Positioning>('/strategy/positioning', { content_md: md })
     setDoc(next)
   }
-  if (!doc) return <div className="text-neutral-500 text-sm">Loading…</div>
+  if (!doc) return <Skeleton className="h-80 w-full" />
   return (
     <>
       {!doc.content_md?.trim() && (
-        <p className="text-sm text-neutral-400 mb-3">
+        <p className="text-sm text-muted-foreground mb-3">
           Your positioning statement is empty. Run the <a href="/coach" className="underline">Career Coach</a> to generate one from your Career Base and strategy.
         </p>
       )}
@@ -179,27 +185,21 @@ function LinkedInTab() {
     }
   }
 
-  if (!doc) return <div className="text-neutral-500 text-sm">Loading…</div>
+  if (!doc) return <Skeleton className="h-96 w-full" />
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-sm text-neutral-500">
+      <div className="flex items-center justify-between mb-4 gap-4">
+        <p className="text-sm text-muted-foreground">
           Generates headline, about, experience blurbs, and skills from your strategy library.
           Edit freely after generation.
         </p>
-        <button
-          onClick={generate}
-          disabled={generating}
-          className="ml-4 shrink-0 bg-brand-700 text-white rounded px-3 py-1.5 text-sm hover:bg-brand-800 disabled:opacity-50 transition-colors"
-        >
+        <Button onClick={generate} disabled={generating} className="shrink-0">
           {generating ? 'Generating…' : doc.content_md ? 'Regenerate' : 'Generate'}
-        </button>
+        </Button>
       </div>
-      {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
+      {error && <p className="text-sm text-destructive mb-3">{error}</p>}
       <MarkdownField value={doc.content_md} onSave={save} height={600} />
     </div>
   )
 }
-
-

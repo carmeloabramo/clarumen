@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { api } from '../api'
 import DeleteProfileModal from '../components/DeleteProfileModal'
-import { useToast } from '../components/Toast'
 import { Profile } from '../types'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Separator } from '@/components/ui/separator'
+import { Skeleton } from '@/components/ui/skeleton'
 
 export default function Settings() {
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -13,7 +18,6 @@ export default function Settings() {
   const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState(false)
   const [deleteModal, setDeleteModal] = useState(false)
-  const { showToast } = useToast()
 
   useEffect(() => {
     api.get<Profile>('/profiles/me').then((p) => {
@@ -51,86 +55,94 @@ export default function Settings() {
       a.href = url
       a.click()
       URL.revokeObjectURL(url)
-      showToast('Downloaded')
+      toast.success('Downloaded')
     } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Export failed')
+      toast.error(e instanceof Error ? e.message : 'Export failed')
     } finally {
       setExporting(false)
     }
   }
 
-  if (loading) return <div className="p-6 text-neutral-500">Loading…</div>
+  if (loading) {
+    return (
+      <div className="p-6 max-w-lg mx-auto space-y-5">
+        <Skeleton className="h-7 w-48" />
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-20 w-full" />
+      </div>
+    )
+  }
 
   return (
     <div className="p-6 max-w-lg mx-auto">
-      <h1 className="text-xl font-semibold mb-6">Profile settings</h1>
+      <h1 className="text-xl font-semibold mb-6 text-foreground">Profile settings</h1>
 
       <div className="space-y-5">
-        <div>
-          <label className="block text-xs uppercase tracking-wide text-neutral-500 mb-1">Name</label>
-          <input
+        <div className="space-y-1.5">
+          <Label htmlFor="name" className="text-xs uppercase tracking-wide text-muted-foreground">
+            Name
+          </Label>
+          <Input
+            id="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={120}
-            className="w-full border border-neutral-300 rounded px-3 py-2 text-sm"
           />
         </div>
 
-        <div>
-          <label className="block text-xs uppercase tracking-wide text-neutral-500 mb-1">Avatar</label>
-          <input
+        <div className="space-y-1.5">
+          <Label htmlFor="avatar" className="text-xs uppercase tracking-wide text-muted-foreground">
+            Avatar
+          </Label>
+          <Input
+            id="avatar"
             value={avatar}
             onChange={(e) => setAvatar(e.target.value)}
             maxLength={8}
             placeholder="emoji or initials"
-            className="w-40 border border-neutral-300 rounded px-3 py-2 text-sm"
+            className="w-40"
           />
         </div>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-destructive">{error}</p>}
 
-        <button
-          onClick={save}
-          className="bg-brand-700 text-white rounded px-4 py-2 text-sm hover:bg-brand-800 transition-colors"
-        >
+        <Button onClick={save}>
           {saved ? 'Saved' : 'Save changes'}
-        </button>
+        </Button>
       </div>
 
-      <hr className="border-neutral-200 mt-10 mb-8" />
+      <Separator className="my-10" />
 
       <div className="space-y-6">
-        <h2 className="text-sm font-medium text-neutral-500 uppercase tracking-wide">Danger zone</h2>
+        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Danger zone</h2>
 
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-neutral-800">Export your data</p>
-            <p className="text-xs text-neutral-500 mt-0.5">
+            <p className="text-sm font-medium text-foreground">Export your data</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
               Download a full copy of your career base, CVs, jobs, and strategy as JSON.
             </p>
           </div>
-          <button
-            onClick={exportData}
-            disabled={exporting}
-            className="shrink-0 border border-neutral-300 rounded px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 transition-colors"
-          >
+          <Button variant="outline" size="sm" onClick={exportData} disabled={exporting} className="shrink-0">
             {exporting ? 'Downloading…' : 'Download a copy'}
-          </button>
+          </Button>
         </div>
 
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-neutral-800">Delete this profile</p>
-            <p className="text-xs text-neutral-500 mt-0.5">
+            <p className="text-sm font-medium text-foreground">Delete this profile</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
               Permanently removes all career data, CVs, jobs, and generated files. Cannot be undone.
             </p>
           </div>
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => setDeleteModal(true)}
-            className="shrink-0 border border-red-300 text-red-700 rounded px-3 py-1.5 text-sm hover:bg-red-50 transition-colors"
+            className="shrink-0 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
             Delete profile…
-          </button>
+          </Button>
         </div>
       </div>
 

@@ -1,5 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { api } from '../api'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 
 type Props = {
   onClose: () => void
@@ -11,29 +22,6 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const formRef = useRef<HTMLFormElement>(null)
-
-  useEffect(() => {
-    formRef.current?.querySelector<HTMLElement>('input')?.focus()
-
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { onClose(); return }
-      if (e.key === 'Tab') {
-        const el = formRef.current
-        if (!el) return
-        const focusable = el.querySelectorAll<HTMLElement>('input,textarea,button:not([disabled])')
-        const first = focusable[0]
-        const last = focusable[focusable.length - 1]
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault(); last.focus()
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault(); first.focus()
-        }
-      }
-    }
-    document.addEventListener('keydown', handleKey)
-    return () => document.removeEventListener('keydown', handleKey)
-  }, [onClose])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -49,46 +37,44 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <form
-        ref={formRef}
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={submit}
-        className="bg-white rounded-lg shadow-lg max-w-2xl w-full p-6 space-y-4"
-      >
-        <h2 className="text-xl font-semibold">Add job</h2>
-        <div>
-          <label className="block text-sm font-medium mb-1">Source URL (optional)</label>
-          <input
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://..."
-            className="w-full border border-neutral-300 rounded px-3 py-2 text-sm"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">Job ad text</label>
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            required
-            rows={14}
-            placeholder="Paste the full job ad here. The app will extract title, company, requirements, etc."
-            className="w-full border border-neutral-300 rounded px-3 py-2 text-sm font-mono"
-          />
-        </div>
-        {error && <div className="text-red-600 text-sm">{error}</div>}
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="text-sm px-3 py-2">Cancel</button>
-          <button
-            type="submit"
-            disabled={busy || text.length < 10}
-            className="bg-brand-700 text-white rounded px-4 py-2 text-sm disabled:opacity-50 hover:bg-brand-800 transition-colors"
-          >
-            {busy ? 'Importing…' : 'Add'}
-          </button>
-        </div>
-      </form>
-    </div>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Add job</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={submit} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="source-url">Source URL (optional)</Label>
+            <Input
+              id="source-url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://..."
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="job-text">Job ad text</Label>
+            <Textarea
+              id="job-text"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              required
+              rows={14}
+              placeholder="Paste the full job ad here. The app will extract title, company, requirements, etc."
+              className="font-mono"
+            />
+          </div>
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={busy || text.length < 10}>
+              {busy ? 'Importing…' : 'Add'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

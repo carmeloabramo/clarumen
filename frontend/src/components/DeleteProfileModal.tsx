@@ -1,7 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { Profile } from '../types'
-import { useToast } from './Toast'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 type Props = {
   profile: Profile
@@ -13,32 +24,7 @@ export default function DeleteProfileModal({ profile, onClose, onExport }: Props
   const [confirmInput, setConfirmInput] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
   const nav = useNavigate()
-  const { showToast } = useToast()
-
-  useEffect(() => {
-    inputRef.current?.focus()
-
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { onClose(); return }
-      if (e.key === 'Tab') {
-        const el = panelRef.current
-        if (!el) return
-        const focusable = el.querySelectorAll<HTMLElement>('input,button:not([disabled]),a')
-        const first = focusable[0]
-        const last = focusable[focusable.length - 1]
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault(); last.focus()
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault(); first.focus()
-        }
-      }
-    }
-    document.addEventListener('keydown', handleKey)
-    return () => document.removeEventListener('keydown', handleKey)
-  }, [onClose])
 
   const matches = confirmInput === profile.name
 
@@ -57,7 +43,7 @@ export default function DeleteProfileModal({ profile, onClose, onExport }: Props
         const body = await res.json().catch(() => ({}))
         throw new Error(body?.detail ?? `HTTP ${res.status}`)
       }
-      showToast('Profile deleted')
+      toast.success('Profile deleted')
       nav('/', { replace: true })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Delete failed')
@@ -66,21 +52,16 @@ export default function DeleteProfileModal({ profile, onClose, onExport }: Props
   }
 
   return (
-    <div
-      className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
-      onClick={onClose}
-    >
-      <div
-        ref={panelRef}
-        onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-lg shadow-lg max-w-md w-full p-6 space-y-5"
-      >
-        <h2 className="text-lg font-semibold text-neutral-900">Delete this profile?</h2>
+    <Dialog open onOpenChange={(open) => !open && !deleting && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Delete this profile?</DialogTitle>
+          <DialogDescription className="pt-2">
+            This permanently removes everything associated with <strong className="text-foreground">{profile.name}</strong>:
+          </DialogDescription>
+        </DialogHeader>
 
-        <p className="text-sm text-neutral-600">
-          This permanently removes everything associated with <strong>{profile.name}</strong>:
-        </p>
-        <ul className="text-sm text-neutral-600 list-disc list-inside space-y-0.5">
+        <ul className="text-sm text-muted-foreground list-disc list-inside space-y-0.5">
           <li>Career Base and full career history</li>
           <li>Master CVs and tailored CV drafts</li>
           <li>Jobs, assessments, and interview prep</li>
@@ -88,49 +69,43 @@ export default function DeleteProfileModal({ profile, onClose, onExport }: Props
           <li>Personality results and custom prompts</li>
           <li>All generated PDFs</li>
         </ul>
-        <p className="text-sm text-neutral-600">
+
+        <p className="text-sm text-muted-foreground">
           This cannot be undone.{' '}
-          <button
-            onClick={onExport}
-            className="underline text-neutral-700 hover:text-neutral-900"
-          >
+          <button onClick={onExport} className="underline text-foreground hover:opacity-80">
             Download a copy first
           </button>
           {' '}if you want to keep your data.
         </p>
 
-        <div>
-          <label className="block text-sm text-neutral-600 mb-1">
-            To confirm, type your profile name: <strong>{profile.name}</strong>
-          </label>
-          <input
-            ref={inputRef}
+        <div className="space-y-1.5">
+          <Label htmlFor="confirm-name" className="text-sm text-muted-foreground">
+            To confirm, type your profile name: <strong className="text-foreground">{profile.name}</strong>
+          </Label>
+          <Input
+            id="confirm-name"
             value={confirmInput}
             onChange={(e) => setConfirmInput(e.target.value)}
             placeholder={profile.name}
-            className="w-full border border-neutral-300 rounded px-3 py-2 text-sm"
+            autoFocus
           />
         </div>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-destructive">{error}</p>}
 
-        <div className="flex justify-end gap-2 pt-1">
-          <button
-            onClick={onClose}
-            disabled={deleting}
-            className="text-sm px-3 py-2 text-neutral-600 hover:text-neutral-900"
-          >
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={deleting}>
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="destructive"
             onClick={handleDelete}
             disabled={!matches || deleting}
-            className="bg-red-600 text-white rounded px-4 py-2 text-sm disabled:opacity-40 hover:bg-red-700 transition-colors"
           >
             {deleting ? 'Deleting…' : 'Delete profile'}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
