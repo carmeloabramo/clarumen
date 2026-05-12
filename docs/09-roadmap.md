@@ -172,7 +172,7 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 | 2 | ✅ In-app feedback widget | 1.6 | shipped | Need a feedback channel *before* opening the gate |
 | 3 | ✅ Prompt audit (coach + tailoring + normalizer + assessor + interview prep + CV splitter) | 1.6 | shipped | Improves perceived quality the moment users sign up |
 | 4 | i18n EN+IT+ES+FR | 1.5 | ~2 days | Expands addressable market in EU |
-| 5 | Cover letters | 2 | ~half day | Explicit user-expected artefact; small build on the tailoring pattern |
+| 5 | ✅ Cover letters | 2 | shipped | Explicit user-expected artefact; small build on the tailoring pattern |
 | 6 | Admin Impersonate | 2 | ~half day | Solves "can't see billing as admin" properly |
 | 7 | Pre-launch smoke tests | checklist | ~half day | Walk signup → onboarding → home → coach → tailor on a clean browser |
 | 8 | Remove `VITE_SITE_PASSWORD` | checklist | minutes | Public access opens |
@@ -196,7 +196,7 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 The compounding layer. The longer a user engages, the better the advice.
 
 - [x] Personality assessments integrated into all LLM context (Big5, RIASEC, Schwartz PVQ-21, Spector WLCS; rendered in shared agent context with interpretive guidance)
-- [ ] **Cover letters per job.** New `cover_letter` agent following the `tailoring.py` pattern (reads `_strategy_context()`, calls Claude with cached system blocks). New `cover_letter` prompt seeded into `prompt_templates` via migration `0025_seed_cover_letter_prompt`. Schema: `jobs.cover_letter_md TEXT NULL`. API: `POST /jobs/{id}/cover-letter`. Frontend: new `CoverLetterView.tsx` sub-tab in JobDetail rendered via `MDEditor.Markdown`. Prompt designed by the `prompt-engineer` subagent covering persona (concise, role-specific, no AI-tells), structure (hook → fit → motivation → CTA), JD keyword mirroring, truthful re-emphasis, ≤350-word cap, plain-markdown output. ~half day end-to-end.
+- [x] **Cover letters per job** — shipped May 13, 2026. `cover_letter` agent in `backend/app/agents/cover_letter.py` following the tailoring pattern. Migration `0025_seed_cover_letter_prompt` adds `jobs.cover_letter_md TEXT NULL` and seeds the `cover_letter` prompt (persona: career marketer in candidate's voice; banned AI-tells list; 4-paragraph structure Hook → Fit → Motivation → CTA; JD keyword mirroring; truthful re-emphasis; ≤350-word cap; body-only output, user adds salutation). `POST /jobs/{id}/cover-letter` + `CoverLetterView.tsx` tab in JobDetail rendered via `MDEditor.Markdown`.
 - [ ] Career decision log (which roles pursued, outcomes)
 - [ ] Improved assessment with historical context ("you applied to similar roles in the past...")
 - [ ] Biweekly review dashboard (response rate, conversion by tier, energy histogram)

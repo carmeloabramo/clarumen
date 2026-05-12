@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from fastapi.responses import FileResponse
 
 from app.agents import LLMError
-from app.agents import assessor, interview, normalizer, tailoring
+from app.agents import assessor, cover_letter, interview, normalizer, tailoring
 from app.api.deps import current_profile_id, require_active_subscription
 from app.db import get_db
 from app.models.job import Job, JobEvent
@@ -70,6 +70,7 @@ class JobDetailOut(JobOut):
     tailored_cv_md: str
     tailored_cv_pdf_path: str | None
     interview_prep_md: str
+    cover_letter_md: str | None
 
     @classmethod
     def from_model(cls, j: Job) -> "JobDetailOut":  # type: ignore[override]
@@ -83,6 +84,7 @@ class JobDetailOut(JobOut):
             tailored_cv_md=j.tailored_cv_md,
             tailored_cv_pdf_path=j.tailored_cv_pdf_path,
             interview_prep_md=j.interview_prep_md,
+            cover_letter_md=j.cover_letter_md,
         )
 
 
@@ -367,6 +369,27 @@ def gen_interview_prep(
         raise HTTPException(status_code=502, detail=f"Interview prep failed: {e}") from e
     j.interview_prep_md = md.strip()
     db.add(JobEvent(job_id=j.id, event_type="interview_prep_generated", payload_json=None))
+    db.commit()
+    db.refresh(j)
+    return JobDetailOut.from_model(j)
+
+
+@router.post("/{job_id}/cover-letter", response_model=JobDetailOut)
+def gen_cover_letter(
+    job_id: UUID,
+    body: TailorBody,
+    pid: UUID = Depends(current_profile_id),
+    _sub: UUID = Depends(require_active_subscription),
+    db: Session = Depends(get_db),
+) -> JobDetailOut:
+    rate_limit.check(pid)
+    j = _job_for_profile(db, job_id, pid)
+    try:
+        md = cover_letter.write_cover_letter(db, pid, j.raw_text, body.variant)
+    except LLMError as e:
+        raise HTTPException(status_code=502, detail=f"Cover letter failed: {e}") from e
+    j.cover_letter_md = md.strip()
+    db.add(JobEvent(job_id=j.id, event_type="cover_letter_generated", payload_json={"variant": body.variant}))
     db.commit()
     db.refresh(j)
     return JobDetailOut.from_model(j)

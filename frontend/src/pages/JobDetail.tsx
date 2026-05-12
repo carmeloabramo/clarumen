@@ -6,6 +6,7 @@ import { JobDetail as JobDetailT } from '../types'
 import AssessmentView from '../components/AssessmentView'
 import TailoringView from '../components/TailoringView'
 import InterviewPrepView from '../components/InterviewPrepView'
+import CoverLetterView from '../components/CoverLetterView'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -14,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
-type Tab = 'overview' | 'assessment' | 'tailor' | 'prep' | 'raw' | 'structured'
+type Tab = 'overview' | 'assessment' | 'tailor' | 'cover' | 'prep' | 'raw' | 'structured'
 
 export default function JobDetail() {
   const { id } = useParams<{ id: string }>()
@@ -76,6 +77,7 @@ export default function JobDetail() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="assessment">Assessment</TabsTrigger>
           <TabsTrigger value="tailor">Tailor CV</TabsTrigger>
+          <TabsTrigger value="cover">Cover letter</TabsTrigger>
           <TabsTrigger value="prep">Interview prep</TabsTrigger>
           <TabsTrigger value="raw">Raw ad</TabsTrigger>
           <TabsTrigger value="structured">Structured</TabsTrigger>
@@ -89,6 +91,9 @@ export default function JobDetail() {
         </TabsContent>
         <TabsContent value="tailor" className="mt-5">
           <TailoringView job={job} onChange={reload} />
+        </TabsContent>
+        <TabsContent value="cover" className="mt-5">
+          <CoverLetterView job={job} onChange={reload} />
         </TabsContent>
         <TabsContent value="prep" className="mt-5">
           <InterviewPrepView job={job} onChange={reload} />

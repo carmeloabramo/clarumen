@@ -63,6 +63,7 @@ export type JobDetail = Job & {
   tailored_cv_md: string
   tailored_cv_pdf_path: string | null
   interview_prep_md: string
+  cover_letter_md: string | null
 }
 
 export type AssessmentEvidence = {

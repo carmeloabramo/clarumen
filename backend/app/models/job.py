@@ -39,6 +39,7 @@ class Job(Base):
     assessment_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     assessment_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     interview_prep_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    cover_letter_md: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
 
