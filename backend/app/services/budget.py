@@ -41,12 +41,12 @@ def bust_cache() -> None:
 
 
 def check(db: Session, profile_id: UUID) -> None:
-    """Raise LLMError if the per-profile or global daily budget is exceeded."""
+    """Raise BudgetExceeded if the per-profile or global daily budget is exceeded."""
     global_cents, profile_cents = _load_config(db)
     if global_cents <= 0 and profile_cents <= 0:
         return
 
-    from app.agents import LLMError
+    from app.agents import BudgetExceeded
     from app.models.usage import LLMUsage
 
     since = datetime.now(timezone.utc) - timedelta(days=1)
@@ -57,10 +57,11 @@ def check(db: Session, profile_id: UUID) -> None:
             .where(LLMUsage.profile_id == profile_id, LLMUsage.created_at >= since)
         ).scalar() or 0
         if spent >= profile_cents:
-            raise LLMError(
+            raise BudgetExceeded(
+                "profile",
                 f"Daily LLM budget reached for this account "
                 f"(${spent / 100:.2f} of ${profile_cents / 100:.2f} used today). "
-                "Try again tomorrow."
+                "Try again tomorrow.",
             )
 
     if global_cents > 0:
@@ -70,6 +71,7 @@ def check(db: Session, profile_id: UUID) -> None:
         ).scalar() or 0
         if total >= global_cents:
             log.error("Global daily LLM budget hit: %d cents spent", total)
-            raise LLMError(
-                "Platform LLM budget reached for today. Please try again tomorrow."
+            raise BudgetExceeded(
+                "global",
+                "Platform LLM budget reached for today. Please try again tomorrow.",
             )

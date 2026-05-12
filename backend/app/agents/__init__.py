@@ -34,6 +34,14 @@ class LLMError(Exception):
     pass
 
 
+class BudgetExceeded(LLMError):
+    """LLM spend cap reached. Mapped to HTTP 429 by API handlers."""
+
+    def __init__(self, scope: str, message: str):
+        super().__init__(message)
+        self.scope = scope  # 'profile' | 'global'
+
+
 def _api_key() -> str:
     key = os.environ.get("ANTHROPIC_API_KEY", "")
     if not key:
