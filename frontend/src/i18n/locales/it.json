@@ -212,6 +212,32 @@
         "techStack": "Stack tecnologico"
       }
     },
+    "assessment": {
+      "noneYet": "Nessuna valutazione ancora. Il modello userà tutti e 3 i CV master, la libreria dei risultati e il documento di posizionamento per valutare questo ruolo.",
+      "run": "Avvia valutazione",
+      "running": "Valutazione in corso… (~30s)",
+      "rerun": "Rivaluta",
+      "rerunning": "In esecuzione…",
+      "tierLine": "Tier {{tier}} · {{recommendation}} · CV: {{slot}}",
+      "hiddenSignals": "Segnali nascosti:",
+      "copyTalkingPoints": "Copia punti chiave",
+      "talkingPointsCopied": "Punti chiave copiati",
+      "talkingPointsHeader": "Punti chiave (match forti)",
+      "matchesTab": "Match ({{count}})",
+      "gapsTab": "Gap ({{count}})",
+      "missing": "Manca:",
+      "mitigation": "Mitigazione:",
+      "strength": {
+        "strong": "forte",
+        "moderate": "moderato",
+        "weak": "debole"
+      },
+      "severity": {
+        "blocker": "bloccante",
+        "soft": "soft",
+        "nice_to_have": "preferibile"
+      }
+    },
     "languageConfirm": {
       "title": "In che lingua deve essere questo CV?",
       "body": "L'annuncio di lavoro è in {{detected}}. La tua lingua predefinita è {{default}}.",
@@ -221,24 +247,25 @@
     "coverLetterHint": "Lettera di presentazione di max 350 parole. Aggiungi tu il saluto e la firma.",
     "tailorEmpty": "Il CV personalizzato in Markdown apparirà qui. Modificalo liberamente.",
     "pdfEmpty": "L'anteprima PDF apparirà qui dopo aver renderizzato il PDF.",
-    "interviewPrepHint": "Genera domande probabili, criticità e storie tratte dalla tua libreria di risultati."
+    "interviewPrepHint": "Genera domande probabili, criticità e storie tratte dalla tua libreria di risultati.",
+    "nothingYet": "Ancora nulla."
   },
   "feedback": {
     "title": "Invia feedback",
-    "subtitle": "Bug, idea, complimento o domanda — sii sintetico e leggeremo tutto.",
-    "kindLabel": "Tipo",
+    "subtitle": "Bug, idee, complimenti o domande — vanno tutti nella stessa casella. Leggiamo tutto.",
     "kinds": {
       "bug": "Bug",
       "idea": "Idea",
       "praise": "Complimento",
       "question": "Domanda"
     },
-    "textLabel": "Messaggio",
-    "textPlaceholder": "Cosa hai in mente?",
-    "emailLabel": "Email (per poterti rispondere)",
-    "submit": "Invia",
+    "textLabel": "Il tuo messaggio",
+    "textPlaceholder": "Cosa è successo, cosa ti aspettavi, cosa servirebbe…",
+    "emailLabel": "Email per la risposta",
+    "emailOptional": "(opzionale, precompilata)",
+    "submit": "Invia feedback",
     "sending": "Invio in corso…",
-    "success": "Grazie — inviato.",
-    "error": "Impossibile inviare. Riprova."
+    "success": "Grazie — feedback ricevuto.",
+    "error": "Impossibile inviare il feedback"
   }
 }

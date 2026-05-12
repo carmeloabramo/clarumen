@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import MDEditor from '@uiw/react-md-editor'
 import { useTheme } from 'next-themes'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { JobDetail } from '../types'
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card'
 type Props = { job: JobDetail; onChange: () => void }
 
 export default function InterviewPrepView({ job, onChange }: Props) {
+  const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { resolvedTheme } = useTheme()
@@ -29,10 +31,10 @@ export default function InterviewPrepView({ job, onChange }: Props) {
     <div>
       <div className="flex justify-between items-center mb-3 gap-4">
         <p className="text-sm text-muted-foreground">
-          Generates likely questions, concerns, and stories drawn from your achievement library.
+          {t('jobs.interviewPrepHint')}
         </p>
         <Button onClick={run} disabled={busy} className="shrink-0">
-          {busy ? 'Generating…' : job.interview_prep_md ? 'Regenerate' : 'Generate'}
+          {busy ? t('common.generating') : job.interview_prep_md ? t('common.regenerate') : t('common.generate')}
         </Button>
       </div>
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
@@ -46,7 +48,7 @@ export default function InterviewPrepView({ job, onChange }: Props) {
           </CardContent>
         </Card>
       ) : (
-        <p className="text-muted-foreground text-sm">Nothing yet.</p>
+        <p className="text-muted-foreground text-sm">{t('jobs.nothingYet')}</p>
       )}
     </div>
   )

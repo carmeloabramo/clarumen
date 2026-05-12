@@ -212,6 +212,32 @@
         "techStack": "Stack technique"
       }
     },
+    "assessment": {
+      "noneYet": "Pas encore d'évaluation. Le modèle utilisera les 3 CV maîtres, la bibliothèque de réalisations et le document de positionnement pour noter ce poste.",
+      "run": "Lancer l'évaluation",
+      "running": "Évaluation en cours… (~30s)",
+      "rerun": "Réévaluer",
+      "rerunning": "Relance en cours…",
+      "tierLine": "Tier {{tier}} · {{recommendation}} · CV : {{slot}}",
+      "hiddenSignals": "Signaux cachés :",
+      "copyTalkingPoints": "Copier les points clés",
+      "talkingPointsCopied": "Points clés copiés",
+      "talkingPointsHeader": "Points clés (correspondances fortes)",
+      "matchesTab": "Correspondances ({{count}})",
+      "gapsTab": "Écarts ({{count}})",
+      "missing": "Manque :",
+      "mitigation": "Atténuation :",
+      "strength": {
+        "strong": "fort",
+        "moderate": "modéré",
+        "weak": "faible"
+      },
+      "severity": {
+        "blocker": "bloquant",
+        "soft": "souple",
+        "nice_to_have": "apprécié"
+      }
+    },
     "languageConfirm": {
       "title": "Dans quelle langue ce CV doit-il être ?",
       "body": "Cette offre est en {{detected}}. Votre langue par défaut est {{default}}.",
@@ -221,24 +247,25 @@
     "coverLetterHint": "Corps de lettre de motivation de 350 mots maximum. Vous ajoutez la formule d'appel et la signature.",
     "tailorEmpty": "Le CV adapté en Markdown apparaîtra ici. Modifiez-le librement.",
     "pdfEmpty": "L'aperçu PDF apparaîtra ici après le rendu.",
-    "interviewPrepHint": "Génère les questions probables, les objections et des histoires tirées de votre bibliothèque de réalisations."
+    "interviewPrepHint": "Génère les questions probables, les objections et des histoires tirées de votre bibliothèque de réalisations.",
+    "nothingYet": "Rien pour l'instant."
   },
   "feedback": {
     "title": "Envoyer un retour",
-    "subtitle": "Bug, idée, compliment ou question — restez bref, nous lirons tout.",
-    "kindLabel": "Type",
+    "subtitle": "Bugs, idées, compliments ou questions — tout arrive dans la même boîte. Nous lisons chaque message.",
     "kinds": {
       "bug": "Bug",
       "idea": "Idée",
       "praise": "Compliment",
       "question": "Question"
     },
-    "textLabel": "Message",
-    "textPlaceholder": "Qu'avez-vous en tête ?",
-    "emailLabel": "E-mail (pour qu'on puisse répondre)",
-    "submit": "Envoyer",
+    "textLabel": "Votre message",
+    "textPlaceholder": "Ce qui s'est passé, ce que vous attendiez, ce qui aiderait…",
+    "emailLabel": "E-mail de réponse",
+    "emailOptional": "(facultatif, pré-rempli)",
+    "submit": "Envoyer le retour",
     "sending": "Envoi en cours…",
-    "success": "Merci — envoyé.",
-    "error": "Impossible d'envoyer. Réessayez."
+    "success": "Merci — retour reçu.",
+    "error": "Impossible d'envoyer le retour"
   }
 }

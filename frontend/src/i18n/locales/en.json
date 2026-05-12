@@ -212,6 +212,32 @@
         "techStack": "Tech stack"
       }
     },
+    "assessment": {
+      "noneYet": "No assessment yet. The model will use all 3 master CVs, the achievement library, and your positioning doc to score this role.",
+      "run": "Run assessment",
+      "running": "Assessing… (~30s)",
+      "rerun": "Re-assess",
+      "rerunning": "Re-running…",
+      "tierLine": "Tier {{tier}} · {{recommendation}} · CV: {{slot}}",
+      "hiddenSignals": "Hidden signals:",
+      "copyTalkingPoints": "Copy talking points",
+      "talkingPointsCopied": "Talking points copied",
+      "talkingPointsHeader": "Talking points (strong matches)",
+      "matchesTab": "Matches ({{count}})",
+      "gapsTab": "Gaps ({{count}})",
+      "missing": "Missing:",
+      "mitigation": "Mitigation:",
+      "strength": {
+        "strong": "strong",
+        "moderate": "moderate",
+        "weak": "weak"
+      },
+      "severity": {
+        "blocker": "blocker",
+        "soft": "soft",
+        "nice_to_have": "nice to have"
+      }
+    },
     "languageConfirm": {
       "title": "Which language should this CV be in?",
       "body": "This job ad is in {{detected}}. Your default is {{default}}.",
@@ -221,24 +247,25 @@
     "coverLetterHint": "≤350-word cover letter body. You add the salutation and sign-off.",
     "tailorEmpty": "Tailored CV markdown will appear here. Edit freely.",
     "pdfEmpty": "PDF preview will appear here after Render PDF.",
-    "interviewPrepHint": "Generates likely questions, concerns, and stories drawn from your achievement library."
+    "interviewPrepHint": "Generates likely questions, concerns, and stories drawn from your achievement library.",
+    "nothingYet": "Nothing yet."
   },
   "feedback": {
     "title": "Send feedback",
-    "subtitle": "Bug, idea, praise, or question — keep it short and we'll read it.",
-    "kindLabel": "Type",
+    "subtitle": "Bugs, ideas, praise, or questions — all go to the same inbox. We read every one.",
     "kinds": {
       "bug": "Bug",
       "idea": "Idea",
       "praise": "Praise",
       "question": "Question"
     },
-    "textLabel": "Message",
-    "textPlaceholder": "What's on your mind?",
-    "emailLabel": "Email (so we can reply)",
-    "submit": "Send",
+    "textLabel": "Your message",
+    "textPlaceholder": "What happened, what you expected, what would help…",
+    "emailLabel": "Reply-to email",
+    "emailOptional": "(optional, auto-filled)",
+    "submit": "Send feedback",
     "sending": "Sending…",
-    "success": "Thanks — sent.",
-    "error": "Could not send. Please try again."
+    "success": "Thanks — feedback received.",
+    "error": "Could not send feedback"
   }
 }

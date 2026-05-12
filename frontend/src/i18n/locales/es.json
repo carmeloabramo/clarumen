@@ -212,6 +212,32 @@
         "techStack": "Stack técnico"
       }
     },
+    "assessment": {
+      "noneYet": "Aún no hay evaluación. El modelo usará los 3 CV maestros, la biblioteca de logros y el documento de posicionamiento para puntuar esta oferta.",
+      "run": "Iniciar evaluación",
+      "running": "Evaluando… (~30s)",
+      "rerun": "Reevaluar",
+      "rerunning": "Reejecutando…",
+      "tierLine": "Tier {{tier}} · {{recommendation}} · CV: {{slot}}",
+      "hiddenSignals": "Señales ocultas:",
+      "copyTalkingPoints": "Copiar puntos clave",
+      "talkingPointsCopied": "Puntos clave copiados",
+      "talkingPointsHeader": "Puntos clave (coincidencias fuertes)",
+      "matchesTab": "Coincidencias ({{count}})",
+      "gapsTab": "Brechas ({{count}})",
+      "missing": "Falta:",
+      "mitigation": "Mitigación:",
+      "strength": {
+        "strong": "fuerte",
+        "moderate": "moderada",
+        "weak": "débil"
+      },
+      "severity": {
+        "blocker": "bloqueante",
+        "soft": "blanda",
+        "nice_to_have": "deseable"
+      }
+    },
     "languageConfirm": {
       "title": "¿En qué idioma debe estar este CV?",
       "body": "Esta oferta está en {{detected}}. Tu idioma predeterminado es {{default}}.",
@@ -221,24 +247,25 @@
     "coverLetterHint": "Cuerpo de carta de presentación de máximo 350 palabras. Tú añades el saludo y la despedida.",
     "tailorEmpty": "El CV adaptado en Markdown aparecerá aquí. Edítalo libremente.",
     "pdfEmpty": "La vista previa del PDF aparecerá aquí después de renderizar.",
-    "interviewPrepHint": "Genera preguntas probables, posibles objeciones e historias extraídas de tu biblioteca de logros."
+    "interviewPrepHint": "Genera preguntas probables, posibles objeciones e historias extraídas de tu biblioteca de logros.",
+    "nothingYet": "Nada todavía."
   },
   "feedback": {
     "title": "Enviar comentarios",
-    "subtitle": "Error, idea, elogio o pregunta — sé breve y los leeremos.",
-    "kindLabel": "Tipo",
+    "subtitle": "Errores, ideas, elogios o preguntas — todo va a la misma bandeja. Leemos cada uno.",
     "kinds": {
       "bug": "Error",
       "idea": "Idea",
       "praise": "Elogio",
       "question": "Pregunta"
     },
-    "textLabel": "Mensaje",
-    "textPlaceholder": "¿Qué tienes en mente?",
-    "emailLabel": "Correo (para poder responderte)",
-    "submit": "Enviar",
+    "textLabel": "Tu mensaje",
+    "textPlaceholder": "Qué ha pasado, qué esperabas, qué ayudaría…",
+    "emailLabel": "Correo de respuesta",
+    "emailOptional": "(opcional, autorrellenado)",
+    "submit": "Enviar comentarios",
     "sending": "Enviando…",
-    "success": "Gracias — enviado.",
-    "error": "No se ha podido enviar. Reinténtalo."
+    "success": "Gracias — comentario recibido.",
+    "error": "No se ha podido enviar el comentario"
   }
 }

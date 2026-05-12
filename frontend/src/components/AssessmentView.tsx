@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { JobDetail } from '../types'
 import { Button } from '@/components/ui/button'
@@ -10,7 +11,20 @@ import { cn } from '@/lib/utils'
 
 type Props = { job: JobDetail; onChange: () => void }
 
+const STRENGTH_KEYS = {
+  strong: 'jobs.assessment.strength.strong',
+  moderate: 'jobs.assessment.strength.moderate',
+  weak: 'jobs.assessment.strength.weak',
+} as const satisfies Record<'strong' | 'moderate' | 'weak', string>
+
+const SEVERITY_KEYS = {
+  blocker: 'jobs.assessment.severity.blocker',
+  soft: 'jobs.assessment.severity.soft',
+  nice_to_have: 'jobs.assessment.severity.nice_to_have',
+} as const satisfies Record<'blocker' | 'soft' | 'nice_to_have', string>
+
 export default function AssessmentView({ job, onChange }: Props) {
+  const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -33,10 +47,10 @@ export default function AssessmentView({ job, onChange }: Props) {
       <Card>
         <CardContent className="p-6 text-center">
           <p className="text-muted-foreground mb-4">
-            No assessment yet. The model will use all 3 master CVs, the achievement library, and your positioning doc to score this role.
+            {t('jobs.assessment.noneYet')}
           </p>
           <Button onClick={run} disabled={busy}>
-            {busy ? 'Assessing… (~30s)' : 'Run assessment'}
+            {busy ? t('jobs.assessment.running') : t('jobs.assessment.run')}
           </Button>
           {error && <p className="text-destructive text-sm mt-3">{error}</p>}
         </CardContent>
@@ -45,7 +59,7 @@ export default function AssessmentView({ job, onChange }: Props) {
   }
 
   const copyTalkingPoints = () => {
-    const lines: string[] = ['# Talking points (strong matches)']
+    const lines: string[] = [`# ${t('jobs.assessment.talkingPointsHeader')}`]
     a.matches
       .filter((m) => m.strength === 'strong')
       .forEach((m) => {
@@ -56,7 +70,7 @@ export default function AssessmentView({ job, onChange }: Props) {
         })
       })
     navigator.clipboard.writeText(lines.join('\n'))
-    toast.success('Talking points copied')
+    toast.success(t('jobs.assessment.talkingPointsCopied'))
   }
 
   const strengthBadge = (s: 'strong' | 'moderate' | 'weak') => {
@@ -65,7 +79,7 @@ export default function AssessmentView({ job, onChange }: Props) {
       moderate: 'bg-blue-100 text-blue-900 dark:bg-blue-950/50 dark:text-blue-300',
       weak: 'bg-muted text-muted-foreground',
     }
-    return <span className={cn('text-xs rounded px-2 py-0.5 font-medium', styles[s])}>{s}</span>
+    return <span className={cn('text-xs rounded px-2 py-0.5 font-medium', styles[s])}>{t(STRENGTH_KEYS[s])}</span>
   }
 
   const severityBadge = (s: 'blocker' | 'soft' | 'nice_to_have') => {
@@ -74,7 +88,7 @@ export default function AssessmentView({ job, onChange }: Props) {
       soft: 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300',
       nice_to_have: 'bg-muted text-muted-foreground',
     }
-    return <span className={cn('text-xs rounded px-2 py-0.5 font-medium', styles[s])}>{s.replace('_', ' ')}</span>
+    return <span className={cn('text-xs rounded px-2 py-0.5 font-medium', styles[s])}>{t(SEVERITY_KEYS[s])}</span>
   }
 
   return (
@@ -84,22 +98,26 @@ export default function AssessmentView({ job, onChange }: Props) {
           <div>
             <div className="text-3xl font-semibold text-foreground">{a.overall.fit_score} / 10</div>
             <div className="text-sm text-foreground mt-1">
-              Tier {a.overall.tier} · {a.overall.apply_recommendation.toUpperCase()} · CV: {a.overall.recommended_cv_slot}
+              {t('jobs.assessment.tierLine', {
+                tier: a.overall.tier,
+                recommendation: a.overall.apply_recommendation.toUpperCase(),
+                slot: a.overall.recommended_cv_slot,
+              })}
             </div>
             <p className="text-sm text-muted-foreground mt-2 max-w-xl">{a.overall.rationale}</p>
             {a.hidden_signals.length > 0 && (
               <p className="text-xs text-muted-foreground/70 mt-2">
-                Hidden signals: {a.hidden_signals.join(' · ')}
+                {t('jobs.assessment.hiddenSignals')} {a.hidden_signals.join(' · ')}
               </p>
             )}
           </div>
           <div className="flex gap-2 shrink-0">
             <Button variant="outline" size="sm" onClick={copyTalkingPoints}>
               <Copy className="h-3.5 w-3.5" />
-              Copy talking points
+              {t('jobs.assessment.copyTalkingPoints')}
             </Button>
             <Button size="sm" onClick={run} disabled={busy}>
-              {busy ? 'Re-running…' : 'Re-assess'}
+              {busy ? t('jobs.assessment.rerunning') : t('jobs.assessment.rerun')}
             </Button>
           </div>
         </CardContent>
@@ -107,8 +125,8 @@ export default function AssessmentView({ job, onChange }: Props) {
 
       <Tabs defaultValue="matches">
         <TabsList>
-          <TabsTrigger value="matches">Matches ({a.matches.length})</TabsTrigger>
-          <TabsTrigger value="gaps">Gaps ({a.gaps.length})</TabsTrigger>
+          <TabsTrigger value="matches">{t('jobs.assessment.matchesTab', { count: a.matches.length })}</TabsTrigger>
+          <TabsTrigger value="gaps">{t('jobs.assessment.gapsTab', { count: a.gaps.length })}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="matches" className="mt-4 space-y-2">
@@ -147,10 +165,10 @@ export default function AssessmentView({ job, onChange }: Props) {
                     {severityBadge(s)}
                   </div>
                   <div className="text-sm text-foreground mt-2">
-                    <strong>Missing:</strong> <span className="text-muted-foreground">{g.what_is_missing}</span>
+                    <strong>{t('jobs.assessment.missing')}</strong> <span className="text-muted-foreground">{g.what_is_missing}</span>
                   </div>
                   <div className="text-sm text-foreground mt-1">
-                    <strong>Mitigation:</strong> <span className="text-muted-foreground">{g.mitigation}</span>
+                    <strong>{t('jobs.assessment.mitigation')}</strong> <span className="text-muted-foreground">{g.mitigation}</span>
                   </div>
                 </CardContent>
               </Card>

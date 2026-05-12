@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import MDEditor from '@uiw/react-md-editor'
 import { useTheme } from 'next-themes'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { CV_SLOTS, CVSlot, JobDetail, MasterCV } from '../types'
 import { Button } from '@/components/ui/button'
@@ -18,6 +19,7 @@ import { useAccount } from '../hooks/useAccount'
 type Props = { job: JobDetail; onChange: () => void }
 
 export default function CoverLetterView({ job, onChange }: Props) {
+  const { t } = useTranslation()
   const [cvs, setCvs] = useState<MasterCV[]>([])
   const [variant, setVariant] = useState<CVSlot>(
     (job.cv_variant_used as CVSlot) ||
@@ -77,10 +79,10 @@ export default function CoverLetterView({ job, onChange }: Props) {
           </SelectContent>
         </Select>
         <Button onClick={run} disabled={busy} size="sm">
-          {busy ? 'Generating…' : job.cover_letter_md ? 'Regenerate' : 'Generate'}
+          {busy ? t('common.generating') : job.cover_letter_md ? t('common.regenerate') : t('common.generate')}
         </Button>
         <p className="text-xs text-muted-foreground ml-2">
-          ≤350-word cover letter body. You add the salutation and sign-off.
+          {t('jobs.coverLetterHint')}
         </p>
       </div>
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
@@ -97,7 +99,7 @@ export default function CoverLetterView({ job, onChange }: Props) {
           </CardContent>
         </Card>
       ) : (
-        <p className="text-muted-foreground text-sm">Nothing yet.</p>
+        <p className="text-muted-foreground text-sm">{t('jobs.nothingYet')}</p>
       )}
 
       {job.detected_language && account && (
