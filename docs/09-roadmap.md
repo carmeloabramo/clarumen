@@ -43,8 +43,8 @@ Improve the user-facing experience and align the product with the Clarumen ident
 
 Before opening the password gate.
 
-- [ ] Visual refresh with shadcn/ui (primitives: Button, Input, Dialog, Dropdown, Tabs, Toast, Card, Command palette). Brand palette stays — mapped to shadcn CSS variables. Per-page polish, not big-bang.
-- [ ] Tremor for dashboard surfaces (KPI cards, charts) — used by the future biweekly review dashboard and admin analytics
+- [x] Visual refresh with shadcn/ui — 19 primitives installed; every page converted (Layout, Home, CareerCoach, CareerBase, PersonalityTests, StrategyLibrary, KanbanBoard, JobDetail + sub-views, Settings, Onboarding, Login, VerifyMagicLink, ProfilePicker, CreateProfile, Landing, Billing, PasswordGate, all 5 admin pages). Brand teal mapped to CSS variables. Dark mode wired via next-themes (light/dark/system toggle in header). MDEditor + TipTap follow theme. Old Toast.tsx replaced by sonner.
+- [ ] Tremor for dashboard surfaces (KPI cards, charts) — optional; current shadcn Card-based KPIs already look polished. Add when biweekly review dashboard (Phase 2) ships.
 - [ ] Product analytics via PostHog Cloud EU — funnel (landing → signup → first profile → first job → first coach session → second visit), cohort retention, feature flags. GDPR-clean, DPA available.
 - [ ] Revenue analytics: rely on Stripe's built-in dashboard (MRR, churn, ARPU) once billing ships in Phase 2
 - [ ] Multi-language support (EN + IT + ES + FR) via `react-i18next`
