@@ -80,7 +80,7 @@ Also: new `agent_refusals(id, profile_id, agent, raw_input, reason, created_at)`
 
 ---
 
-### 2. In-app feedback widget (P0)
+### 2. In-app feedback widget (P0) ✅
 
 **Problem.** Before opening the password gate, every user needs a low-friction way to report bugs, ideas, and confusion. A `mailto:` is too much friction (opens external app, loses page context, requires copy-paste of URL/UA). No feedback channel = no learning loop = blind product decisions.
 
@@ -156,7 +156,7 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 | # | Item | Phase | Effort | Why this order |
 |---|---|---|---|---|
 | 1 | ✅ Coach guardrails (all 5 layers + agent_refusals telemetry) | 1.6 | shipped | Highest launch risk — single jailbroken session can bill [amount]+ |
-| 2 | In-app feedback widget | 1.6 | ~half day | Need a feedback channel *before* opening the gate |
+| 2 | ✅ In-app feedback widget | 1.6 | shipped | Need a feedback channel *before* opening the gate |
 | 3 | Prompt audit (coach first, others parallel) | 1.6 | 3–4 days | Improves perceived quality the moment users sign up |
 | 4 | i18n EN+IT+ES+FR | 1.5 | ~2 days | Expands addressable market in EU |
 | 5 | Admin Impersonate | 2 | ~half day | Solves "can't see billing as admin" properly |
