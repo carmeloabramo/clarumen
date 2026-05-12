@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertTriangle } from 'lucide-react'
-import { api } from '../api'
+import { AlertTriangle, Info } from 'lucide-react'
+import { api, ApiError } from '../api'
 import MarkdownField from '../components/MarkdownField'
 import type { CareerBase } from '../types'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -41,6 +41,58 @@ type CoachSession = {
 
 type Drafts = Record<string, string>
 
+type CoachErrorKind = 'off_topic' | 'session_cap' | 'budget_exceeded' | 'too_long' | 'generic'
+
+type CoachError = { kind: CoachErrorKind; message: string }
+
+const MAX_CHARS = 4000
+const NEAR_CAP_TURNS = 45  // soft warning before the 50-turn default
+
+function CoachErrorBanner({ error, onStartFresh }: { error: CoachError; onStartFresh?: () => void }) {
+  // Budget-exceeded is informational, not an error. Off-topic and session-cap are advisory.
+  const informational = error.kind === 'budget_exceeded'
+  const Icon = informational ? Info : AlertTriangle
+  return (
+    <Alert
+      variant={informational ? 'default' : 'destructive'}
+      className={cn(
+        'mx-auto max-w-2xl',
+        error.kind === 'off_topic' && 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-900 text-amber-900 dark:text-amber-200',
+        error.kind === 'budget_exceeded' && 'bg-muted/40 border-border text-foreground',
+      )}
+    >
+      <Icon className="h-4 w-4" />
+      <AlertDescription className="flex items-center justify-between gap-3">
+        <span>{error.message}</span>
+        {error.kind === 'session_cap' && onStartFresh && (
+          <button onClick={onStartFresh} className="underline font-medium shrink-0">
+            Start fresh
+          </button>
+        )}
+      </AlertDescription>
+    </Alert>
+  )
+}
+
+function parseCoachError(e: unknown): CoachError {
+  if (e instanceof ApiError) {
+    const detail = e.detail as { code?: string; message?: string } | undefined
+    if (e.status === 429 && detail?.code === 'session_cap') {
+      return { kind: 'session_cap', message: detail.message ?? 'Session limit reached.' }
+    }
+    if (e.status === 429 && detail?.code === 'budget_exceeded') {
+      return { kind: 'budget_exceeded', message: detail.message ?? 'Daily limit reached.' }
+    }
+    if (e.status === 422 && detail?.code === 'off_topic') {
+      return { kind: 'off_topic', message: detail.message ?? 'Off-topic.' }
+    }
+    if (e.status === 422) {
+      return { kind: 'too_long', message: 'Message too long. Please shorten and retry.' }
+    }
+  }
+  return { kind: 'generic', message: e instanceof Error ? e.message : 'Something went wrong' }
+}
+
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime()
   const mins = Math.floor(diff / 60000)
@@ -64,7 +116,7 @@ export default function CareerCoach() {
   const [drafts, setDrafts] = useState<Drafts>({})
   const [activeSlot, setActiveSlot] = useState<string>('slot_1')
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<CoachError | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
 
@@ -104,14 +156,17 @@ export default function CareerCoach() {
 
   const sendMessage = async (sid: string, content: string) => {
     setError(null)
-    setMessages((prev) => [...prev, { role: 'user', content }])
+    const snapshot = messages
+    setMessages([...snapshot, { role: 'user', content }])
     setInput('')
     setLoading(true)
     try {
       const session = await api.post<CoachSession>(`/coach/sessions/${sid}/message`, { content })
       setMessages(session.messages)
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Something went wrong')
+      // Roll back the optimistic user message — server never accepted it
+      setMessages(snapshot)
+      setError(parseCoachError(e))
     } finally {
       setLoading(false)
     }
@@ -130,7 +185,7 @@ export default function CareerCoach() {
         : `I'd like to work on my career strategy.`
       await sendMessage(session.id, opening)
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Failed to start session')
+      setError(parseCoachError(e))
       setLoading(false)
     }
   }
@@ -146,7 +201,7 @@ export default function CareerCoach() {
         setPhase('synthesis')
       }
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Synthesis failed')
+      setError(parseCoachError(e))
     } finally {
       setLoading(false)
     }
@@ -187,7 +242,7 @@ export default function CareerCoach() {
       ])
       navigate('/strategy')
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Save failed')
+      setError(parseCoachError(e))
     } finally {
       setSaving(false)
     }
@@ -232,7 +287,7 @@ export default function CareerCoach() {
             <Button onClick={startSession} disabled={loading}>
               {loading ? 'Starting…' : 'Start coaching session'}
             </Button>
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <CoachErrorBanner error={error} />}
           </CardContent>
         </Card>
       </div>
@@ -240,11 +295,17 @@ export default function CareerCoach() {
   }
 
   if (phase === 'chat') {
+    const turnCount = Math.floor(messages.length / 2)
     return (
       <div className="flex flex-col h-[calc(100vh-57px)] bg-background">
         {resumedAt && (
           <div className="text-xs text-muted-foreground text-center py-1.5 border-b border-border bg-muted/30">
             Resumed from {relativeTime(resumedAt)}
+          </div>
+        )}
+        {turnCount >= NEAR_CAP_TURNS && (
+          <div className="text-xs text-amber-700 dark:text-amber-400 text-center py-1.5 border-b border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30">
+            You're approaching this session's turn limit. Consider starting fresh after this exchange.
           </div>
         )}
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 max-w-3xl mx-auto w-full">
@@ -273,26 +334,35 @@ export default function CareerCoach() {
               </div>
             </div>
           )}
-          {error && <p className="text-sm text-destructive text-center">{error}</p>}
+          {error && <CoachErrorBanner error={error} onStartFresh={startFresh} />}
           <div ref={bottomRef} />
         </div>
 
         <div className="border-t border-border bg-background px-6 py-3 max-w-3xl mx-auto w-full">
           <div className="flex gap-2">
-            <Textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !loading && sessionId) {
-                  e.preventDefault()
-                  if (input.trim()) sendMessage(sessionId, input.trim())
-                }
-              }}
-              rows={2}
-              placeholder="Reply… (Enter to send, Shift+Enter for new line)"
-              disabled={loading}
-              className="flex-1 resize-none"
-            />
+            <div className="flex-1 flex flex-col gap-1">
+              <Textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && !loading && sessionId) {
+                    e.preventDefault()
+                    if (input.trim()) sendMessage(sessionId, input.trim())
+                  }
+                }}
+                rows={2}
+                maxLength={MAX_CHARS}
+                placeholder="Reply… (Enter to send, Shift+Enter for new line)"
+                disabled={loading}
+                className="resize-none"
+              />
+              <div className={cn(
+                'text-xs text-right tabular-nums',
+                input.length > MAX_CHARS * 0.9 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground/60'
+              )}>
+                {input.length} / {MAX_CHARS}
+              </div>
+            </div>
             <div className="flex flex-col gap-2">
               <Button
                 onClick={() => sessionId && input.trim() && sendMessage(sessionId, input.trim())}
@@ -352,7 +422,7 @@ export default function CareerCoach() {
         </div>
       </div>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <CoachErrorBanner error={error} />}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {synthesis.directions.map((d) => (

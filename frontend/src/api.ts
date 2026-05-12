@@ -2,9 +2,13 @@ const BASE = '/api'
 
 export class ApiError extends Error {
   status: number
-  constructor(status: number, message: string) {
+  // Structured payload from FastAPI's `detail` when it's an object,
+  // otherwise undefined. Use this for code-based error handling.
+  detail: unknown
+  constructor(status: number, message: string, detail?: unknown) {
     super(message)
     this.status = status
+    this.detail = detail
   }
 }
 
@@ -18,12 +22,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
   })
   if (!res.ok) {
-    let detail = `HTTP ${res.status}`
+    let message = `HTTP ${res.status}`
+    let detail: unknown = undefined
     try {
       const body = await res.json()
-      if (body?.detail) detail = body.detail
+      if (body?.detail !== undefined) {
+        if (typeof body.detail === 'string') {
+          message = body.detail
+        } else if (typeof body.detail === 'object' && body.detail !== null) {
+          detail = body.detail
+          if (typeof (body.detail as { message?: unknown }).message === 'string') {
+            message = (body.detail as { message: string }).message
+          }
+        }
+      }
     } catch { /* ignore */ }
-    throw new ApiError(res.status, detail)
+    throw new ApiError(res.status, message, detail)
   }
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
