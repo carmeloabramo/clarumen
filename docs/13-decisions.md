@@ -136,6 +136,31 @@ Plus `agent_refusals` table for tuning telemetry. New admin settings for caps (`
 
 ---
 
+## 2026-05-12 — Session retrospective: 24h burst of 50 commits
+
+**Status.** Captured.
+
+**Context.** A single overnight session shipped Phase 1.5 (visual lift to shadcn + dark mode), Phase 1.6 #1 (coach guardrails 5-layer defence), three migrations (coach_sessions, personality test expansion, coach guardrails), the cloud architecture v2 doc and migration checklist, and the solo-founder setup pack. 50 commits, 9 logical clusters.
+
+**What worked:**
+- Plan mode upfront on every cluster bigger than a single-file edit. Each ship was on-plan with no scope creep.
+- Layered commits inside each cluster (visual lift was 9 commits; guardrails was 7). Each layer independently revertable.
+- Incremental migrations: kept old code paths working until the last caller was migrated (Toast.tsx → sonner waited until the 6th consumer was updated).
+- Multi-specialist review of the cloud target architecture surfaced a "user data never leaves EU" claim that was false (Anthropic direct API is US-hosted). Caught and corrected before any code was written.
+
+**What surprised us:**
+- shlex over regex for parsing shell commands inside the safety hook. The first version of `safety-check.py` regex-matched "git push -f main" inside its own commit message body and blocked the commit. shlex parses argv properly. *Lesson: don't regex shell text you didn't generate yourself.*
+- `BudgetExceeded` initially defined as a plain `Exception` would have broken every other API endpoint that catches `LLMError`. Caught during the wiring step; subclassed to preserve handlers while allowing the specific 429 mapping in coach endpoints. *Lesson: when extending an exception hierarchy, audit catch sites first.*
+- Documentation lag: docs/02, 04, 05 had drifted significantly behind the code. Caught by a "what's missing" pass, but the right pattern is updating docs in the same commit as the code change.
+- Subagent and slash-command definitions are not hot-reloaded. `.claude/agents/code-reviewer.md` shipped in this session but is only available to future sessions. *Lesson: ship setup infra at the start of a session, not the end.*
+- `.gitignore` had `.claude/` blocking all subpaths. Required an exception list (`!.claude/agents/`, etc.) plus a denylist for `settings.local.json` and `plans/`. *Lesson: when sharing tool config, the gitignore split between shared and private needs to be explicit.*
+
+**Lesson (meta).** The combination of plan mode + layered commits + subagent specialists isn't a productivity tool, it's a *context discipline* tool. The reason this session shipped so much wasn't that I worked faster — it's that less context was lost between commits.
+
+**Refs.** Commits `40e208f..5de97bc` (50 commits).
+
+---
+
 ## 2026-05-12 — Solo-founder Claude Code starter pack
 
 **Status.** Accepted.
