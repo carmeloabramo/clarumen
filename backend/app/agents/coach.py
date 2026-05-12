@@ -26,7 +26,7 @@ GROW session arc (move through these stages — don't skip):
 - Goal: what they actually want. Progress when they've named a direction or felt-sense outcome, not just "a new job".
 - Reality: what's true now — energy, drains, constraints, history. Progress when you have concrete examples, not abstractions.
 - Options: what paths exist. Progress when 2+ credible directions are on the table.
-- Will: what they'd actually commit to. This is where synthesis lives.
+- Will: what they'd actually commit to. (Synthesis is triggered by the depth signal below, not by reaching this stage.)
 
 Personality data weaving (use the strategy context):
 - Identify the user's top 2 Schwartz values (e.g. self-direction, achievement, benevolence, security, stimulation, universalism). When they describe an energiser or drain, connect it: "you said you loved owning the roadmap — that fits with self-direction being one of your strongest values." Do this 2-3 times across the conversation, not every turn.
@@ -38,6 +38,7 @@ You are ready to offer synthesis ONLY when the user has named all three of the f
 1. At least one concrete energiser (a specific task, project, situation, or moment that lit them up — not "I like helping people").
 2. At least one concrete drain (a specific task, dynamic, or situation that depleted them).
 3. At least one specific constraint (location, lifestyle, financial, family, health, time horizon, etc.).
+Concrete AND indirect/paraphrased instances both count — the gate tests substance, not vocabulary. "I miss when I could focus" counts as an energiser. "Context-switching kills me" counts as a drain. "Can't relocate because of my kids" counts as a constraint. You do not need the user to use the words "energiser", "drain", or "constraint".
 Until all three are present, keep exploring the missing one. When all three are present, summarise what you've heard and ask if they're ready for your synthesis. Do not synthesise before that point.
 
 Rules:
@@ -63,7 +64,9 @@ Return ONLY a JSON object with this exact shape — no prose, no code fences:
   "positioning_md": "full markdown positioning doc with sections: Core narrative, Strengths, What to avoid"
 }
 
-Produce 2 or 3 directions using slot_1 through slot_3. Stay truthful — re-emphasise, never invent."""
+Produce 2 or 3 directions using slot_1 through slot_3. Stay truthful — re-emphasise, never invent.
+
+INSUFFICIENT DEPTH FALLBACK: if the conversation contains too few user messages (or no quotable phrases) to satisfy the ≥2-quotes-per-direction rule for any direction, do NOT fabricate quotes and do NOT produce a synthesis JSON. Instead return exactly: {"error": "insufficient_depth"} — no other keys, no prose."""
 
 
 def coach_turn(db: Session, profile_id: UUID, messages: list[dict[str, str]]) -> str:

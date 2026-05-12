@@ -41,7 +41,7 @@ type CoachSession = {
 
 type Drafts = Record<string, string>
 
-type CoachErrorKind = 'off_topic' | 'session_cap' | 'budget_exceeded' | 'too_long' | 'generic'
+type CoachErrorKind = 'off_topic' | 'session_cap' | 'budget_exceeded' | 'too_long' | 'insufficient_depth' | 'generic'
 
 type CoachError = { kind: CoachErrorKind; message: string }
 
@@ -85,6 +85,9 @@ function parseCoachError(e: unknown): CoachError {
     }
     if (e.status === 422 && detail?.code === 'off_topic') {
       return { kind: 'off_topic', message: detail.message ?? 'Off-topic.' }
+    }
+    if (e.status === 400 && detail?.code === 'insufficient_depth') {
+      return { kind: 'insufficient_depth', message: detail.message ?? 'Keep chatting before synthesis.' }
     }
     if (e.status === 422) {
       return { kind: 'too_long', message: 'Message too long. Please shorten and retry.' }

@@ -166,6 +166,14 @@ def synthesize_session(
         )
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
+    if isinstance(result, dict) and result.get("error") == "insufficient_depth":
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "insufficient_depth",
+                "message": "Not enough of your own words yet for a grounded synthesis. Keep chatting — the coach will pull a synthesis together once you've shared a concrete energiser, drain, and constraint.",
+            },
+        )
     session.synthesis = result
     session.phase = "synthesis"
     session.updated_at = datetime.utcnow()
