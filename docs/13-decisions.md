@@ -170,3 +170,31 @@ Plus `agent_refusals` table for tuning telemetry. New admin settings for caps (`
 **Decision.** Project-level `.claude/` (committed): 5 specialist subagents (db-engineer, frontend-dev, prompt-engineer, security-auditor, code-reviewer) with intentionally tight tool permissions; 3 slash commands (`/postmortem`, `/decision`, `/ship-check`); shared `settings.json`; project CLAUDE.md at repo root. New decisions log (this file) seeded with prior decisions.
 
 **Consequences.** New sessions inherit stack/conventions automatically. Specialists stay in lane (db-engineer can't write frontend, etc.). Knowledge that previously vanished at session-end now compounds in `docs/13-decisions.md`. Deferred: Anthropic Agent SDK background jobs, product management cadence templates, more subagents — add only when usage proves a gap.
+
+---
+
+## 2026-05-12 — In-app feedback widget (Phase 1.6 #2)
+
+**Context.** Phase 1.6 launch-blocker #2: needed a low-friction in-app channel before opening the password gate. `mailto:` is too much friction (loses page context, requires copy-paste of URL/UA).
+
+**What shipped.** `FeedbackDialog` component (shadcn `Dialog` + kind chips bug/idea/praise/question + 1000-char textarea + optional email, captures URL and user-agent silently). Mounted in `Layout.tsx` as a floating bottom-right button plus a "Send feedback" entry in the user dropdown. Admin tab at `/admin/feedback` with table view (kind badge, profile, text, URL, created_at) registered in `App.tsx` route tree and `AdminLayout` nav. Backend (table, `POST /api/feedback`, `GET /admin/feedback`, migration `0017_feedback`) had shipped earlier in `89fc4c3`.
+
+**What surprised us.** Convention compliance was clean on the first pass — sonner toasts, `<Skeleton>` loader, `@/components/ui/*` imports, explicit dark-mode colour pairs in `KIND_STYLES`. The double-submit guard and form reset-before-close were already correct. Code reviewer raised no blockers — only accessibility polish (icon `aria-hidden`, `aria-pressed` on kind chips), the floating button mounting unconditionally regardless of `profile` state, and locale-dependent date formatting on the admin table.
+
+**Lesson.** Admin pages that load data should distinguish the error state from the empty-state visually — collapsing a 403/500 to the same "No feedback yet." message hides real failures behind a benign-looking UI.
+
+**Refs.** Commits `89fc4c3`, `f1f9222`, `8b83797`.
+
+---
+
+## 2026-05-12 — Coach prompt rewrite with ICF/OARS/GROW (Phase 1.6 #3, coach first)
+
+**Context.** Phase 1.6 #3 (prompt audit). The original `COACH_SYSTEM` in `backend/app/agents/coach.py` was a competent but generic system prompt — no reference to formal coaching protocols, an arbitrary 6-10 turn count for synthesis readiness, and no instructions on how to use the Schwartz/WLCS personality data the strategy context already provides.
+
+**What shipped.** `COACH_SYSTEM` and `COACH_SYNTHESIS_PROMPT` rewritten in place. New elements: (1) persona block naming ICF PCC competencies + motivational interviewing + positive psychology with the Tim Urban / Esther Perel / Brené Brown style note; (2) OARS toolkit (Open / Affirm / Reflect / Summarise) with the requirement that every reflection paraphrase or quote the user's actual words; (3) GROW session arc (Goal / Reality / Options / Will) with explicit progression signals; (4) personality-data weaving rules for top-2 Schwartz values and WLCS locus-of-control; (5) three-element depth gate (≥1 concrete energiser + ≥1 concrete drain + ≥1 specific constraint) replacing the 6-10 turn count; (6) synthesis rule requiring ≥2 verbatim user quotes per direction rationale, with "drop the direction if you can't find real quotes" as the fabrication guard. The SCOPE block was preserved byte-identical so the existing Haiku topic classifier in `agents/topic_classifier.py` remains correctly tuned. Imports and function signatures untouched. Prompt stays hardcoded in `coach.py` for now — DB migration is queued behind the `PromptTemplate` versioning work.
+
+**What surprised us.** Code reviewer raised two real blockers that are worth flagging before the next prompt edit. **(1) Depth gate as vocabulary checker:** the three-element gate ("≥1 concrete energiser, ≥1 concrete drain, ≥1 specific constraint") could be read literally and stall legitimate sessions where the user names all three indirectly ("I miss when I could just focus" = energiser, "context-switching kills me" = drain, "can't relocate because of my kids" = constraint). Fix: add a clarifier — "Concrete and indirect examples both count; the gate tests substance, not vocabulary." **(2) Synthesis fail-mode on short sessions:** the verbatim-quote rule has no guard for the edge case of a user requesting synthesis after only a few sentences. The model will either hallucinate quotes (defeating the rule) or drop every direction (returning an empty payload). Fix: instruct the synthesis prompt to return `{"error": "insufficient_depth"}` when fewer than 2 real quotes exist across all directions, and have the API surface this as a user-facing "we need more conversation before I can synthesise" message. Also flagged: GROW Will stage phrasing ("this is where synthesis lives") is ambiguous — should clarify that synthesis is triggered by the depth gate, not by reaching the Will stage.
+
+**Lesson.** Depth gates that test for the presence of a concept should explicitly accept paraphrased and indirect instances, not just exact-vocabulary matches — otherwise the model becomes a vocabulary checker rather than a substance checker, and legitimate conversations stall.
+
+**Refs.** Commit `7533c8b` (coach prompt rewrite). Doc commit `5dc6f79` (architecture documented in `docs/05-agents.md`).
