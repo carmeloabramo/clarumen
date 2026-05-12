@@ -50,6 +50,7 @@
       "sending": "Sending…",
       "checkInbox": "Check your inbox",
       "checkInboxBody": "If an account exists for {{email}}, a sign-in link is on its way. The link expires in 15 minutes.",
+      "useDifferentEmail": "Use a different email",
       "haveAccount": "Already have an account?",
       "loginLink": "Sign in"
     },

@@ -50,6 +50,7 @@
       "sending": "Enviando…",
       "checkInbox": "Revisa tu bandeja de entrada",
       "checkInboxBody": "Si existe una cuenta para {{email}}, el enlace de acceso está en camino. El enlace caduca en 15 minutos.",
+      "useDifferentEmail": "Usar otro correo",
       "haveAccount": "¿Ya tienes una cuenta?",
       "loginLink": "Iniciar sesión"
     },

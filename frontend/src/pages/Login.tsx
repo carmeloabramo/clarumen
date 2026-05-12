@@ -58,11 +58,13 @@ export default function Login({ mode = 'login' }: Props) {
       if (isSignup) {
         body.interface_language = interfaceLanguage
         body.cv_language = cvLanguage
-        // Apply the chosen UI language immediately so the "check inbox" screen
-        // already speaks it.
-        await i18n.changeLanguage(interfaceLanguage)
       }
       await api.post('/auth/request', body)
+      // Only flip the UI language AFTER the POST succeeds, so a failed signup
+      // doesn't leave the user staring at a language they haven't committed to.
+      if (isSignup && i18n.language?.split('-')[0] !== interfaceLanguage) {
+        await i18n.changeLanguage(interfaceLanguage)
+      }
       setStage('sent')
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : t('common.error'))
@@ -99,7 +101,7 @@ export default function Login({ mode = 'login' }: Props) {
                 size="sm"
                 onClick={() => { setStage('form'); setEmail('') }}
               >
-                {isSignup ? t('auth.signup.emailLabel') : t('auth.login.emailLabel')}
+                {t('auth.signup.useDifferentEmail')}
               </Button>
             </CardContent>
           </Card>

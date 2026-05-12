@@ -50,6 +50,7 @@
       "sending": "Invio in corso…",
       "checkInbox": "Controlla la tua casella di posta",
       "checkInboxBody": "Se esiste un account per {{email}}, il link di accesso sta arrivando. Il link scade tra 15 minuti.",
+      "useDifferentEmail": "Usa un'altra email",
       "haveAccount": "Hai già un account?",
       "loginLink": "Accedi"
     },

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
+import { invalidateAccount } from '../hooks/useAccount'
 import DeleteProfileModal from '../components/DeleteProfileModal'
 import { Profile } from '../types'
 import { Button } from '@/components/ui/button'
@@ -91,6 +92,9 @@ export default function Settings() {
         cv_language: cvLanguage,
       })
       setAccount(updated)
+      // Refresh the module-scoped cache so TailoringView / CoverLetterView see
+      // the new cv_language without a full page reload.
+      invalidateAccount(updated)
       if (updated.interface_language !== i18n.language?.split('-')[0]) {
         await i18n.changeLanguage(updated.interface_language)
       }
