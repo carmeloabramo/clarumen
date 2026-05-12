@@ -1,7 +1,22 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { LogOut, AlertTriangle } from 'lucide-react'
 import { api } from '../api'
 import { Profile } from '../types'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Toaster } from '@/components/ui/sonner'
+import { ThemeToggle } from './ThemeToggle'
+import { cn } from '@/lib/utils'
 
 export default function Layout() {
   const nav = useNavigate()
@@ -17,34 +32,69 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-full flex flex-col">
+    <div className="min-h-full flex flex-col bg-background text-foreground">
       {profile && profile.subscription_status !== 'active' && (
-        <div className="bg-amber-50 border-b border-amber-200 px-6 py-2 text-sm text-amber-800 flex items-center justify-between">
-          <span>Your subscription is inactive. LLM features are paused.</span>
-          <Link to="/billing" className="underline text-amber-900 hover:text-amber-700 ml-4">Learn more</Link>
-        </div>
+        <Alert className="rounded-none border-x-0 border-t-0 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900 text-amber-900 dark:text-amber-200 px-6 py-2">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription className="flex items-center justify-between w-full ml-2">
+            <span>Your subscription is inactive. LLM features are paused.</span>
+            <Link to="/billing" className="underline hover:opacity-80 ml-4">
+              Learn more
+            </Link>
+          </AlertDescription>
+        </Alert>
       )}
-      <header className="bg-white border-b border-neutral-200 px-6 py-3 flex items-center gap-6">
-        <Link to="/board" className="font-semibold text-lg text-brand-800">Clarumen</Link>
-        <nav className="flex gap-4 text-sm">
+      <header className="bg-background border-b border-border px-6 py-3 flex items-center gap-6">
+        <Link to="/home" className="font-semibold text-lg text-primary">
+          Clarumen
+        </Link>
+        <nav className="flex gap-1 text-sm">
+          <NavTab to="/home">Home</NavTab>
           <NavTab to="/board">Board</NavTab>
           <NavTab to="/career-base">Career Base</NavTab>
           <NavTab to="/strategy">Strategy</NavTab>
           <NavTab to="/coach">Career Coach</NavTab>
           <NavTab to="/personality">Personality</NavTab>
-          <NavTab to="/settings">Settings</NavTab>
           {profile?.is_admin && <NavTab to="/admin">Admin</NavTab>}
         </nav>
-        <button
-          onClick={logout}
-          className="ml-auto text-sm text-neutral-500 hover:text-neutral-900"
-        >
-          Sign out
-        </button>
+        <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Account menu">
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback className="text-xs">
+                    {profile?.avatar || profile?.name?.slice(0, 2).toUpperCase() || '👤'}
+                  </AvatarFallback>
+                </Avatar>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              {profile && (
+                <>
+                  <DropdownMenuLabel>{profile.name}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              <DropdownMenuItem asChild>
+                <Link to="/settings">Settings</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/billing">Billing</Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={logout}>
+                <LogOut className="mr-2 h-4 w-4" />
+                Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </header>
       <main className="flex-1 overflow-auto">
         <Outlet />
       </main>
+      <Toaster />
     </div>
   )
 }
@@ -54,7 +104,12 @@ function NavTab({ to, children }: { to: string; children: React.ReactNode }) {
     <NavLink
       to={to}
       className={({ isActive }) =>
-        `px-2 py-1 rounded ${isActive ? 'bg-brand-50 text-brand-800 font-medium' : 'text-neutral-500 hover:text-neutral-900'}`
+        cn(
+          'px-3 py-1.5 rounded-md transition-colors',
+          isActive
+            ? 'bg-secondary text-secondary-foreground font-medium'
+            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+        )
       }
     >
       {children}
