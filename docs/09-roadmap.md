@@ -108,7 +108,10 @@ Also: new `agent_refusals(id, profile_id, agent, raw_input, reason, created_at)`
 
 ---
 
-### 3. Prompt audit — domain-expert rewrite (P1)
+### 3. Prompt audit — domain-expert rewrite (P1) — in progress
+
+**Status (May 12, 2026):** coach rewrite shipped (`COACH_SYSTEM` + `COACH_SYNTHESIS_PROMPT` in `backend/app/agents/coach.py`). Remaining: `PromptTemplate` versioning + revert UI, migrate hardcoded coach prompt into DB v1, then per-agent rewrites for Assessor / Tailoring / Interview prep / Normalizer / CV splitter.
+
 
 **Problem.** The current `COACH_SYSTEM` (hardcoded in `backend/app/agents/coach.py:8-21`) reads like a competent generic system prompt — it has good rules (one question at a time, reflect patterns, explore energy) but lacks reference to any formal coaching protocol. Other agent prompts (DB-stored in `prompt_templates`) likely have similar gaps. World-class career coaching draws on specific frameworks: **ICF coaching competencies**, **motivational interviewing (OARS)**, **GROW model**, **STAR for interview prep**, **ATS principles for tailoring**.
 

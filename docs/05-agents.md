@@ -69,7 +69,22 @@ The career-coach conversation is persistent. `coach_sessions` table stores the m
 
 Most agent prompts live as `PromptTemplate` rows in the database, fetched per-call via `_prompt(db, kind)` with a 60s in-memory cache. Editable via the admin UI at `/admin/prompts`. Known kinds: `assessment`, `normalize_ad`, `interview_prep`, `tailoring`.
 
-The **coach prompt** is the exception — `COACH_SYSTEM` is hardcoded in `agents/coach.py` because it's tightly coupled to the multi-turn conversational logic. A planned refactor will move it into `PromptTemplate` too, governed by the prompt-audit work in Phase 2.
+The **coach prompt** is the exception — `COACH_SYSTEM` is hardcoded in `agents/coach.py` because it's tightly coupled to the multi-turn conversational logic. The migration into `PromptTemplate` (with versioning + revert) is queued as the next step in Phase 1.6 #3.
+
+### Coach prompt architecture (Phase 1.6 #3, May 2026)
+
+The coach prompt is built around four formal frameworks rather than ad-hoc rules:
+
+- **Persona** — ICF Professional Certified Coach competencies + motivational interviewing + positive psychology. Style: Tim Urban's clarity, Esther Perel's depth, Brené Brown's directness.
+- **OARS toolkit** (motivational interviewing) — Open questions, Affirmations, Reflections (must paraphrase or quote the user's actual words), Summaries every 3-4 exchanges.
+- **GROW session arc** — Goal → Reality → Options → Will. Each stage has an explicit progression signal; no skipping.
+- **Personality data weaving** — top-2 Schwartz PVQ-21 values surfaced as connections in 2-3 reflections; WLCS-16 locus-of-control calibrates agency vs constraint framing without labelling the user.
+
+**Depth signal for synthesis** (replaces the previous 6-10 turn count): the coach is ready to synthesise only when the user has named all three of: ≥1 concrete energiser, ≥1 concrete drain, ≥1 specific constraint. Until then, keep exploring the missing one.
+
+**Synthesis output contract**: every direction's `rationale` field must contain ≥2 verbatim user quotes in double quotation marks; directions without real quote support are dropped. This kills fabricated rationales.
+
+The SCOPE block (career-related topics only, polite refusal otherwise) is unchanged from Phase 1.6 #1 — the Haiku topic classifier in `agents/topic_classifier.py` is tuned to match it exactly.
 
 ## Adding an agent
 
