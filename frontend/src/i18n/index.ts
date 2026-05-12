@@ -21,6 +21,10 @@ import es from './locales/es.json'
 import fr from './locales/fr.json'
 import { SUPPORTED_UI_LANGUAGES } from './languages'
 
+// `.init()` returns a promise but resolves synchronously here because every
+// `resources` entry is statically bundled. There is no race window before the
+// first React render, so no <Suspense> boundary is needed; the `void` discards
+// the trivially-resolved promise.
 void i18n
   .use(LanguageDetector)
   .use(initReactI18next)
@@ -31,13 +35,17 @@ void i18n
       es: { translation: es },
       fr: { translation: fr },
     },
-    supportedLngs: SUPPORTED_UI_LANGUAGES as readonly string[] as string[],
+    supportedLngs: SUPPORTED_UI_LANGUAGES as readonly string[],
     fallbackLng: 'en',
     nonExplicitSupportedLngs: true, // 'en-US' → 'en', 'it-IT' → 'it', etc.
     interpolation: {
       escapeValue: false, // React already escapes
     },
     detection: {
+      // localStorage wins over navigator deliberately: once a user picks a
+      // language (via signup form or Settings), that choice persists across
+      // visits even if the browser's locale is different. Once logged in, the
+      // useAccount hook overrides this with account.interface_language.
       order: ['localStorage', 'navigator'],
       lookupLocalStorage: 'i18nextLng',
       caches: ['localStorage'],
