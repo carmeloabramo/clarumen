@@ -110,6 +110,15 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     bind = op.get_bind()
+    # The FK on prompt_template_versions.template_id is ON DELETE CASCADE, so the
+    # version rows go when the parent does. Delete them explicitly first anyway —
+    # defensive, makes the intent obvious, and survives any future FK change.
+    bind.execute(
+        sa.text(
+            "DELETE FROM prompt_template_versions "
+            "WHERE kind IN ('coach_system', 'coach_synthesis')"
+        )
+    )
     bind.execute(
         sa.text("DELETE FROM prompt_templates WHERE kind IN ('coach_system', 'coach_synthesis')")
     )
