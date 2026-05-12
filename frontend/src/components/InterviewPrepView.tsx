@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { JobDetail } from '../types'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 
 type Props = { job: JobDetail; onChange: () => void }
 
@@ -22,19 +24,23 @@ export default function InterviewPrepView({ job, onChange }: Props) {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-3">
-        <p className="text-sm text-neutral-600">Generates likely questions, concerns, and stories drawn from your achievement library.</p>
-        <button onClick={run} disabled={busy} className="bg-brand-700 text-white rounded px-3 py-1 text-sm disabled:opacity-50 hover:bg-brand-800 transition-colors">
+      <div className="flex justify-between items-center mb-3 gap-4">
+        <p className="text-sm text-muted-foreground">
+          Generates likely questions, concerns, and stories drawn from your achievement library.
+        </p>
+        <Button onClick={run} disabled={busy} className="shrink-0">
           {busy ? 'Generating…' : job.interview_prep_md ? 'Regenerate' : 'Generate'}
-        </button>
+        </Button>
       </div>
-      {error && <div className="text-red-600 text-sm mb-2">{error}</div>}
+      {error && <p className="text-destructive text-sm mb-2">{error}</p>}
       {job.interview_prep_md ? (
-        <pre className="bg-white border border-neutral-200 rounded p-4 text-sm whitespace-pre-wrap">
-          {job.interview_prep_md}
-        </pre>
+        <Card>
+          <CardContent className="p-4">
+            <pre className="text-sm whitespace-pre-wrap text-foreground">{job.interview_prep_md}</pre>
+          </CardContent>
+        </Card>
       ) : (
-        <div className="text-neutral-500 text-sm">Nothing yet.</div>
+        <p className="text-muted-foreground text-sm">Nothing yet.</p>
       )}
     </div>
   )

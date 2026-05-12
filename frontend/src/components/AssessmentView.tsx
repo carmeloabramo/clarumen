@@ -1,13 +1,18 @@
 import { useState } from 'react'
+import { Copy } from 'lucide-react'
+import { toast } from 'sonner'
 import { api } from '../api'
 import { JobDetail } from '../types'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { cn } from '@/lib/utils'
 
 type Props = { job: JobDetail; onChange: () => void }
 
 export default function AssessmentView({ job, onChange }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [view, setView] = useState<'matches' | 'gaps'>('matches')
 
   const run = async () => {
     setBusy(true); setError(null)
@@ -25,13 +30,17 @@ export default function AssessmentView({ job, onChange }: Props) {
 
   if (!a) {
     return (
-      <div className="bg-white border border-neutral-200 rounded p-6 text-center">
-        <p className="text-neutral-600 mb-4">No assessment yet. The model will use all 3 master CVs, the achievement library, and your positioning doc to score this role.</p>
-        <button onClick={run} disabled={busy} className="bg-brand-700 text-white rounded px-4 py-2 text-sm disabled:opacity-50 hover:bg-brand-800 transition-colors">
-          {busy ? 'Assessing… (~30s)' : 'Run assessment'}
-        </button>
-        {error && <div className="text-red-600 text-sm mt-3">{error}</div>}
-      </div>
+      <Card>
+        <CardContent className="p-6 text-center">
+          <p className="text-muted-foreground mb-4">
+            No assessment yet. The model will use all 3 master CVs, the achievement library, and your positioning doc to score this role.
+          </p>
+          <Button onClick={run} disabled={busy}>
+            {busy ? 'Assessing… (~30s)' : 'Run assessment'}
+          </Button>
+          {error && <p className="text-destructive text-sm mt-3">{error}</p>}
+        </CardContent>
+      </Card>
     )
   }
 
@@ -47,92 +56,109 @@ export default function AssessmentView({ job, onChange }: Props) {
         })
       })
     navigator.clipboard.writeText(lines.join('\n'))
+    toast.success('Talking points copied')
+  }
+
+  const strengthBadge = (s: 'strong' | 'moderate' | 'weak') => {
+    const styles = {
+      strong: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300',
+      moderate: 'bg-blue-100 text-blue-900 dark:bg-blue-950/50 dark:text-blue-300',
+      weak: 'bg-muted text-muted-foreground',
+    }
+    return <span className={cn('text-xs rounded px-2 py-0.5 font-medium', styles[s])}>{s}</span>
+  }
+
+  const severityBadge = (s: 'blocker' | 'soft' | 'nice_to_have') => {
+    const styles = {
+      blocker: 'bg-red-100 text-red-900 dark:bg-red-950/50 dark:text-red-300',
+      soft: 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300',
+      nice_to_have: 'bg-muted text-muted-foreground',
+    }
+    return <span className={cn('text-xs rounded px-2 py-0.5 font-medium', styles[s])}>{s.replace('_', ' ')}</span>
   }
 
   return (
     <div className="space-y-4">
-      <div className="bg-white border border-neutral-200 rounded p-4 flex items-start justify-between">
-        <div>
-          <div className="text-3xl font-semibold">{a.overall.fit_score} / 10</div>
-          <div className="text-sm">Tier {a.overall.tier} · {a.overall.apply_recommendation.toUpperCase()} · CV: {a.overall.recommended_cv_slot}</div>
-          <div className="text-sm text-neutral-700 mt-2 max-w-xl">{a.overall.rationale}</div>
-          {a.hidden_signals.length > 0 && (
-            <div className="text-xs text-neutral-500 mt-2">
-              Hidden signals: {a.hidden_signals.join(' · ')}
+      <Card>
+        <CardContent className="p-4 flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+          <div>
+            <div className="text-3xl font-semibold text-foreground">{a.overall.fit_score} / 10</div>
+            <div className="text-sm text-foreground mt-1">
+              Tier {a.overall.tier} · {a.overall.apply_recommendation.toUpperCase()} · CV: {a.overall.recommended_cv_slot}
             </div>
-          )}
-        </div>
-        <div className="flex gap-2">
-          <button onClick={copyTalkingPoints} className="text-sm bg-neutral-100 rounded px-3 py-1">Copy talking points</button>
-          <button onClick={run} disabled={busy} className="text-sm bg-brand-700 text-white rounded px-3 py-1 disabled:opacity-50 hover:bg-brand-800 transition-colors">
-            {busy ? 'Re-running…' : 'Re-assess'}
-          </button>
-        </div>
-      </div>
+            <p className="text-sm text-muted-foreground mt-2 max-w-xl">{a.overall.rationale}</p>
+            {a.hidden_signals.length > 0 && (
+              <p className="text-xs text-muted-foreground/70 mt-2">
+                Hidden signals: {a.hidden_signals.join(' · ')}
+              </p>
+            )}
+          </div>
+          <div className="flex gap-2 shrink-0">
+            <Button variant="outline" size="sm" onClick={copyTalkingPoints}>
+              <Copy className="h-3.5 w-3.5" />
+              Copy talking points
+            </Button>
+            <Button size="sm" onClick={run} disabled={busy}>
+              {busy ? 'Re-running…' : 'Re-assess'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
-      <div className="flex gap-1 border-b border-neutral-200">
-        <button
-          onClick={() => setView('matches')}
-          className={`px-3 py-2 text-sm border-b-2 -mb-px ${view === 'matches' ? 'border-green-600 text-green-700' : 'border-transparent text-neutral-500'}`}
-        >
-          Matches ({a.matches.length})
-        </button>
-        <button
-          onClick={() => setView('gaps')}
-          className={`px-3 py-2 text-sm border-b-2 -mb-px ${view === 'gaps' ? 'border-amber-600 text-amber-700' : 'border-transparent text-neutral-500'}`}
-        >
-          Gaps ({a.gaps.length})
-        </button>
-      </div>
+      <Tabs defaultValue="matches">
+        <TabsList>
+          <TabsTrigger value="matches">Matches ({a.matches.length})</TabsTrigger>
+          <TabsTrigger value="gaps">Gaps ({a.gaps.length})</TabsTrigger>
+        </TabsList>
 
-      {view === 'matches' && (
-        <div className="space-y-2">
+        <TabsContent value="matches" className="mt-4 space-y-2">
           {(['strong', 'moderate', 'weak'] as const).flatMap((s) =>
             a.matches.filter((m) => m.strength === s).map((m, i) => (
-              <details key={`${s}-${i}`} className="bg-white border border-neutral-200 rounded p-3">
-                <summary className="cursor-pointer flex items-center justify-between">
-                  <span className="text-sm font-medium">{m.requirement}</span>
-                  <span className={`text-xs rounded px-2 py-0.5 ${
-                    s === 'strong' ? 'bg-green-100 text-green-800' :
-                    s === 'moderate' ? 'bg-blue-100 text-blue-800' :
-                    'bg-neutral-100 text-neutral-700'
-                  }`}>{s}</span>
-                </summary>
-                <div className="mt-3 space-y-2 text-sm">
-                  {m.evidence.map((e, j) => (
-                    <div key={j} className="border-l-2 border-neutral-200 pl-3">
-                      <div className="text-neutral-700">{e.talking_point}</div>
-                      {e.quote && <div className="text-xs text-neutral-500 mt-1 italic">"{e.quote}"</div>}
-                      <div className="text-xs text-neutral-400">— {e.source}</div>
+              <Card key={`${s}-${i}`}>
+                <CardContent className="p-3">
+                  <details>
+                    <summary className="cursor-pointer flex items-center justify-between">
+                      <span className="text-sm font-medium text-foreground">{m.requirement}</span>
+                      {strengthBadge(s)}
+                    </summary>
+                    <div className="mt-3 space-y-2 text-sm">
+                      {m.evidence.map((e, j) => (
+                        <div key={j} className="border-l-2 border-border pl-3">
+                          <div className="text-foreground">{e.talking_point}</div>
+                          {e.quote && <div className="text-xs text-muted-foreground mt-1 italic">"{e.quote}"</div>}
+                          <div className="text-xs text-muted-foreground/70">— {e.source}</div>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </details>
+                  </details>
+                </CardContent>
+              </Card>
             ))
           )}
-        </div>
-      )}
+        </TabsContent>
 
-      {view === 'gaps' && (
-        <div className="space-y-2">
+        <TabsContent value="gaps" className="mt-4 space-y-2">
           {(['blocker', 'soft', 'nice_to_have'] as const).flatMap((s) =>
             a.gaps.filter((g) => g.severity === s).map((g, i) => (
-              <div key={`${s}-${i}`} className="bg-white border border-neutral-200 rounded p-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">{g.requirement}</span>
-                  <span className={`text-xs rounded px-2 py-0.5 ${
-                    s === 'blocker' ? 'bg-red-100 text-red-800' :
-                    s === 'soft' ? 'bg-amber-100 text-amber-800' :
-                    'bg-neutral-100 text-neutral-700'
-                  }`}>{s.replace('_', ' ')}</span>
-                </div>
-                <div className="text-sm text-neutral-700 mt-2"><b>Missing:</b> {g.what_is_missing}</div>
-                <div className="text-sm text-neutral-700 mt-1"><b>Mitigation:</b> {g.mitigation}</div>
-              </div>
+              <Card key={`${s}-${i}`}>
+                <CardContent className="p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-foreground">{g.requirement}</span>
+                    {severityBadge(s)}
+                  </div>
+                  <div className="text-sm text-foreground mt-2">
+                    <strong>Missing:</strong> <span className="text-muted-foreground">{g.what_is_missing}</span>
+                  </div>
+                  <div className="text-sm text-foreground mt-1">
+                    <strong>Mitigation:</strong> <span className="text-muted-foreground">{g.mitigation}</span>
+                  </div>
+                </CardContent>
+              </Card>
             ))
           )}
-        </div>
-      )}
+        </TabsContent>
+      </Tabs>
+
     </div>
   )
 }

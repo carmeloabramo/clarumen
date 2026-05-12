@@ -1,6 +1,17 @@
 import { useEffect, useState } from 'react'
+import { Download } from 'lucide-react'
 import { api } from '../api'
 import { CV_SLOTS, CVSlot, JobDetail, MasterCV } from '../types'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
 
 type Template = 'classic_executive' | 'modern_minimalist'
 
@@ -58,74 +69,67 @@ export default function TailoringView({ job, onChange }: Props) {
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-3">
-        <select
-          value={variant}
-          onChange={(e) => setVariant(e.target.value as CVSlot)}
-          className="border border-neutral-300 rounded px-2 py-1 text-sm"
-        >
-          {(availableSlots.length ? availableSlots : CV_SLOTS).map((s) => {
-            const cv = cvs.find((c) => c.variant === s)
-            const label = cv?.title?.trim() || s.replace('_', ' ')
-            return (
-              <option key={s} value={s}>
-                {label}
-              </option>
-            )
-          })}
-        </select>
-        <select
-          value={template}
-          onChange={(e) => setTemplate(e.target.value as Template)}
-          className="border border-neutral-300 rounded px-2 py-1 text-sm"
-        >
-          <option value="classic_executive">Classic Executive</option>
-          <option value="modern_minimalist">Modern Minimalist</option>
-        </select>
-        <button
-          onClick={tailor}
-          disabled={busy !== null}
-          className="bg-brand-700 text-white rounded px-3 py-1 text-sm disabled:opacity-50 hover:bg-brand-800 transition-colors"
-        >
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        <Select value={variant} onValueChange={(v) => setVariant(v as CVSlot)}>
+          <SelectTrigger className="w-44">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {(availableSlots.length ? availableSlots : CV_SLOTS).map((s) => {
+              const cv = cvs.find((c) => c.variant === s)
+              const label = cv?.title?.trim() || s.replace('_', ' ')
+              return <SelectItem key={s} value={s}>{label}</SelectItem>
+            })}
+          </SelectContent>
+        </Select>
+
+        <Select value={template} onValueChange={(v) => setTemplate(v as Template)}>
+          <SelectTrigger className="w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="classic_executive">Classic Executive</SelectItem>
+            <SelectItem value="modern_minimalist">Modern Minimalist</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Button onClick={tailor} disabled={busy !== null} size="sm">
           {busy === 'tailor' ? 'Tailoring…' : md ? 'Re-tailor' : 'Tailor CV'}
-        </button>
-        <button
-          onClick={saveMd}
-          disabled={busy !== null}
-          className="bg-neutral-100 rounded px-3 py-1 text-sm disabled:opacity-50"
-        >
+        </Button>
+        <Button onClick={saveMd} disabled={busy !== null} variant="outline" size="sm">
           Save markdown
-        </button>
-        <button
-          onClick={renderPdf}
-          disabled={busy !== null || !md}
-          className="bg-neutral-100 rounded px-3 py-1 text-sm disabled:opacity-50"
-        >
+        </Button>
+        <Button onClick={renderPdf} disabled={busy !== null || !md} variant="outline" size="sm">
           {busy === 'pdf' ? 'Rendering…' : 'Render PDF'}
-        </button>
+        </Button>
         {pdfUrl && (
-          <a href={pdfUrl} download={`${job.company || 'cv'}.pdf`} className="text-sm text-blue-600 hover:underline ml-auto">
-            Download PDF
-          </a>
+          <Button asChild variant="ghost" size="sm" className="ml-auto">
+            <a href={pdfUrl} download={`${job.company || 'cv'}.pdf`}>
+              <Download className="h-4 w-4" />
+              Download PDF
+            </a>
+          </Button>
         )}
       </div>
-      {error && <div className="text-red-600 text-sm mb-2">{error}</div>}
+      {error && <p className="text-destructive text-sm mb-2">{error}</p>}
 
-      <div className="grid grid-cols-2 gap-3">
-        <textarea
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <Textarea
           value={md}
           onChange={(e) => setMd(e.target.value)}
           rows={32}
           placeholder="Tailored CV markdown will appear here. Edit freely."
-          className="w-full border border-neutral-300 rounded p-3 text-sm font-mono"
+          className="font-mono"
         />
-        <div className="border border-neutral-300 rounded overflow-hidden bg-white">
-          {pdfUrl ? (
-            <iframe src={pdfUrl} title="cv-pdf" className="w-full" style={{ height: '70vh' }} />
-          ) : (
-            <div className="p-6 text-sm text-neutral-500">PDF preview will appear here after Render PDF.</div>
-          )}
-        </div>
+        <Card>
+          <CardContent className="p-0 overflow-hidden">
+            {pdfUrl ? (
+              <iframe src={pdfUrl} title="cv-pdf" className="w-full bg-white" style={{ height: '70vh' }} />
+            ) : (
+              <p className="p-6 text-sm text-muted-foreground">PDF preview will appear here after Render PDF.</p>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   )

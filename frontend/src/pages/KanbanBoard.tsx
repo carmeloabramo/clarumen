@@ -9,9 +9,14 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { useNavigate } from 'react-router-dom'
+import { Plus } from 'lucide-react'
 import { api } from '../api'
 import { Job, JobStatus } from '../types'
 import AddJobModal from '../components/AddJobModal'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 
 const COLUMNS: { id: JobStatus; label: string }[] = [
   { id: 'to_assess', label: 'To assess' },
@@ -66,50 +71,47 @@ export default function KanbanBoard() {
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-3">
-        <h1 className="text-2xl font-semibold">Board</h1>
-        <button
-          onClick={() => setAdding(true)}
-          className="bg-brand-700 text-white rounded px-4 py-2 text-sm hover:bg-brand-800 transition-colors"
-        >
-          + Add job
-        </button>
+        <h1 className="text-2xl font-semibold text-foreground">Board</h1>
+        <Button onClick={() => setAdding(true)}>
+          <Plus className="h-4 w-4" />
+          Add job
+        </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <input
+        <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by title or company…"
-          className="border border-neutral-300 rounded px-3 py-1.5 text-sm w-56"
+          className="w-56"
         />
         <div className="flex gap-1 flex-wrap">
           {COLUMNS.map((col) => (
-            <button
+            <Button
               key={col.id}
+              size="sm"
+              variant={hiddenCols.has(col.id) ? 'ghost' : 'outline'}
               onClick={() => toggleCol(col.id)}
-              className={`px-2.5 py-1 rounded text-xs border ${
-                hiddenCols.has(col.id)
-                  ? 'border-neutral-200 text-neutral-400 bg-neutral-50'
-                  : 'border-neutral-400 text-neutral-700 bg-white'
-              }`}
+              className={cn(
+                'h-7 text-xs',
+                hiddenCols.has(col.id) && 'text-muted-foreground/60'
+              )}
             >
               {col.label}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
 
-      {error && <div className="text-red-600 text-sm mb-3">{error}</div>}
+      {error && <p className="text-sm text-destructive mb-3">{error}</p>}
 
       {jobs.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center">
-          <p className="text-neutral-500 text-sm mb-3">No jobs yet. Add your first one to get started.</p>
-          <button
-            onClick={() => setAdding(true)}
-            className="bg-brand-700 text-white rounded px-4 py-2 text-sm hover:bg-brand-800 transition-colors"
-          >
-            + Add job
-          </button>
+          <p className="text-muted-foreground text-sm mb-3">No jobs yet. Add your first one to get started.</p>
+          <Button onClick={() => setAdding(true)}>
+            <Plus className="h-4 w-4" />
+            Add job
+          </Button>
         </div>
       ) : (
         <DndContext sensors={sensors} onDragEnd={onDragEnd}>
@@ -136,27 +138,35 @@ function Column({ id, label, jobs }: { id: JobStatus; label: string; jobs: Job[]
   return (
     <div
       ref={setNodeRef}
-      className={`bg-neutral-100 rounded-lg p-3 min-h-[60vh] ${isOver ? 'ring-2 ring-neutral-400' : ''}`}
+      className={cn(
+        'bg-muted/40 rounded-lg p-3 min-h-[60vh] transition-colors',
+        isOver && 'ring-2 ring-primary/40 bg-muted/60'
+      )}
     >
       <div className="flex justify-between items-center mb-3">
-        <span className="text-sm font-medium">{label}</span>
-        <span className="text-xs text-neutral-500">{jobs.length}</span>
+        <span className="text-sm font-medium text-foreground">{label}</span>
+        <span className="text-xs text-muted-foreground">{jobs.length}</span>
       </div>
       <div className="space-y-2">
         {jobs.map((j) => (
-          <Card key={j.id} job={j} />
+          <JobCard key={j.id} job={j} />
         ))}
       </div>
     </div>
   )
 }
 
-function Card({ job }: { job: Job }) {
+function JobCard({ job }: { job: Job }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: job.id })
   const nav = useNavigate()
   const style = transform
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
     : undefined
+
+  const tierVariant = job.tier === 'A' ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300'
+    : job.tier === 'B' ? 'bg-blue-100 text-blue-900 dark:bg-blue-950/50 dark:text-blue-300'
+    : 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300'
+
   return (
     <div
       ref={setNodeRef}
@@ -164,23 +174,25 @@ function Card({ job }: { job: Job }) {
       {...listeners}
       {...attributes}
       onClick={() => nav(`/jobs/${job.id}`)}
-      className={`bg-white border border-neutral-200 rounded p-3 cursor-grab text-sm ${
-        isDragging ? 'opacity-50' : ''
-      } ${job.status === 'rejected' ? 'opacity-60' : ''}`}
+      className={cn(
+        'bg-card border border-border rounded-md p-3 cursor-grab text-sm shadow-sm transition-opacity',
+        isDragging && 'opacity-50',
+        job.status === 'rejected' && 'opacity-60'
+      )}
     >
-      <div className="font-medium line-clamp-2">{job.title || '(untitled)'}</div>
-      <div className="text-xs text-neutral-600">{job.company}</div>
-      <div className="text-xs text-neutral-500">{job.location}</div>
+      <div className="font-medium line-clamp-2 text-card-foreground">{job.title || '(untitled)'}</div>
+      <div className="text-xs text-muted-foreground">{job.company}</div>
+      <div className="text-xs text-muted-foreground/80">{job.location}</div>
       <div className="flex gap-2 mt-2 text-xs">
         {job.fit_score !== null && (
-          <span className="bg-neutral-100 rounded px-1.5 py-0.5">Fit {job.fit_score}/10</span>
+          <Badge variant="secondary" className="font-normal">
+            Fit {job.fit_score}/10
+          </Badge>
         )}
         {job.tier && (
-          <span className={`rounded px-1.5 py-0.5 ${
-            job.tier === 'A' ? 'bg-green-100 text-green-800' :
-            job.tier === 'B' ? 'bg-blue-100 text-blue-800' :
-            'bg-amber-100 text-amber-800'
-          }`}>Tier {job.tier}</span>
+          <span className={cn('rounded px-1.5 py-0.5 font-medium', tierVariant)}>
+            Tier {job.tier}
+          </span>
         )}
       </div>
     </div>
