@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
 import { api } from '../api'
 import { Profile } from '../types'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 
 type Step = 'ask' | 'confirm' | 'saving'
 type Path = 'optimizer' | 'searcher'
@@ -76,60 +79,61 @@ export default function Onboarding() {
   if (!profileId) return null
 
   return (
-    <div className="min-h-screen bg-white flex items-start justify-center pt-24 px-6">
+    <div className="min-h-screen bg-background flex items-start justify-center pt-24 px-6">
       <div className="w-full max-w-[580px]">
-
         {step === 'ask' && (
           <div className="fade-in">
-            <h1 className="text-2xl font-semibold text-neutral-900 mb-3 leading-snug">
+            <h1 className="text-2xl font-semibold text-foreground mb-3 leading-snug">
               What's going on with your career right now?
             </h1>
-            <p className="text-sm text-neutral-500 mb-6">
+            <p className="text-sm text-muted-foreground mb-6">
               A sentence or two is enough. There are no wrong answers.
             </p>
-            <textarea
+            <Textarea
               ref={textareaRef}
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
               maxLength={2000}
               rows={4}
               placeholder="e.g. I want to move into product management and need a stronger CV for that direction…"
-              className="w-full border border-neutral-300 rounded-lg px-4 py-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+              className="resize-none"
             />
             <div className="mt-4 flex justify-end">
-              <button
+              <Button
                 onClick={classify}
                 disabled={answer.trim().length < 10 || classifying}
-                className="bg-brand-700 text-white rounded px-5 py-2.5 text-sm disabled:opacity-40 hover:bg-brand-800 transition-colors"
               >
                 {classifying ? 'Reading what you wrote…' : 'Continue'}
-              </button>
+              </Button>
             </div>
           </div>
         )}
 
         {step === 'confirm' && (
           <div className="fade-in">
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setStep('ask')}
-              className="text-sm text-neutral-400 hover:text-neutral-700 mb-8 flex items-center gap-1"
+              className="-ml-3 mb-8 text-muted-foreground"
             >
-              ← Back
-            </button>
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </Button>
 
             {suggestedPath && !classifyFailed ? (
               <>
-                <p className="text-base text-neutral-700 mb-8 leading-relaxed">
+                <p className="text-base text-foreground mb-8 leading-relaxed">
                   {suggestedPath === 'optimizer' ? OPTIMIZER_SUMMARY : SEARCHER_SUMMARY}
                   {' '}Does that sound right?
                 </p>
                 <div className="flex flex-col gap-3">
                   <button
                     onClick={() => confirm(suggestedPath)}
-                    className="w-full bg-brand-700 text-white rounded px-5 py-3 text-sm text-left hover:bg-brand-800 transition-colors"
+                    className="w-full bg-primary text-primary-foreground rounded-md px-5 py-3 text-sm text-left hover:bg-primary/90 transition-colors"
                   >
                     Yes, that's right
-                    <span className="block text-xs text-brand-200 mt-0.5 font-normal">
+                    <span className="block text-xs opacity-80 mt-0.5 font-normal">
                       {suggestedPath === 'optimizer'
                         ? 'Start with your Career Base'
                         : 'Start a coaching session'}
@@ -137,12 +141,12 @@ export default function Onboarding() {
                   </button>
                   <button
                     onClick={() => confirm(suggestedPath === 'optimizer' ? 'searcher' : 'optimizer')}
-                    className="w-full border border-neutral-300 rounded px-5 py-3 text-sm text-left text-neutral-700 hover:bg-neutral-50 transition-colors"
+                    className="w-full border border-border bg-card text-card-foreground rounded-md px-5 py-3 text-sm text-left hover:bg-accent transition-colors"
                   >
                     {suggestedPath === 'optimizer'
                       ? 'Actually, I need to figure out my direction first'
                       : 'Actually, I have a clear target in mind'}
-                    <span className="block text-xs text-neutral-400 mt-0.5 font-normal">
+                    <span className="block text-xs text-muted-foreground mt-0.5 font-normal">
                       {suggestedPath === 'optimizer'
                         ? 'Start a coaching session instead'
                         : 'Start with your Career Base instead'}
@@ -153,29 +157,29 @@ export default function Onboarding() {
             ) : (
               <>
                 {classifyFailed && (
-                  <p className="text-sm text-neutral-500 mb-6">
+                  <p className="text-sm text-muted-foreground mb-6">
                     We couldn't read your answer automatically — pick a starting path below.
                   </p>
                 )}
-                <p className="text-base text-neutral-700 mb-8 leading-relaxed">
+                <p className="text-base text-foreground mb-8 leading-relaxed">
                   Where would you like to start?
                 </p>
                 <div className="flex flex-col gap-3">
                   <button
                     onClick={() => confirm('optimizer')}
-                    className="w-full border border-neutral-300 rounded px-5 py-3 text-sm text-left text-neutral-700 hover:bg-neutral-50 transition-colors"
+                    className="w-full border border-border bg-card text-card-foreground rounded-md px-5 py-3 text-sm text-left hover:bg-accent transition-colors"
                   >
                     I have a clear target — sharpen my CV and positioning
-                    <span className="block text-xs text-neutral-400 mt-0.5 font-normal">
+                    <span className="block text-xs text-muted-foreground mt-0.5 font-normal">
                       Start with your Career Base
                     </span>
                   </button>
                   <button
                     onClick={() => confirm('searcher')}
-                    className="w-full border border-neutral-300 rounded px-5 py-3 text-sm text-left text-neutral-700 hover:bg-neutral-50 transition-colors"
+                    className="w-full border border-border bg-card text-card-foreground rounded-md px-5 py-3 text-sm text-left hover:bg-accent transition-colors"
                   >
                     I need to figure out my direction first
-                    <span className="block text-xs text-neutral-400 mt-0.5 font-normal">
+                    <span className="block text-xs text-muted-foreground mt-0.5 font-normal">
                       Start a coaching session
                     </span>
                   </button>
@@ -183,14 +187,13 @@ export default function Onboarding() {
               </>
             )}
 
-            {error && <p className="text-sm text-red-600 mt-4">{error}</p>}
+            {error && <p className="text-sm text-destructive mt-4">{error}</p>}
           </div>
         )}
 
         {step === 'saving' && (
-          <p className="text-sm text-neutral-500">Setting up your workspace…</p>
+          <p className="text-sm text-muted-foreground">Setting up your workspace…</p>
         )}
-
       </div>
     </div>
   )

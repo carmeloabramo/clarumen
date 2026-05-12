@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Mail } from 'lucide-react'
 import { api, ApiError } from '../api'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 type Stage = 'form' | 'sent' | 'error'
 
@@ -29,43 +34,45 @@ export default function Login({ mode = 'login' }: Props) {
   const isSignup = mode === 'signup'
 
   return (
-    <div className="min-h-full flex items-center justify-center p-8">
+    <div className="min-h-full flex items-center justify-center p-8 bg-background">
       <div className="max-w-sm w-full">
         <div className="text-center mb-8">
-          <Link to="/" className="text-2xl font-semibold text-brand-800 hover:text-brand-900">
+          <Link to="/" className="text-2xl font-semibold text-primary hover:opacity-80">
             Clarumen
           </Link>
         </div>
 
-        <h1 className="text-xl font-semibold mb-2 text-center">
+        <h1 className="text-xl font-semibold mb-2 text-center text-foreground">
           {isSignup ? 'Create your account' : 'Welcome back'}
         </h1>
-        <p className="text-neutral-500 text-sm text-center mb-8">
+        <p className="text-muted-foreground text-sm text-center mb-8">
           {isSignup
             ? 'No password needed. We email you a sign-in link.'
             : 'Enter your email to receive a one-time sign-in link.'}
         </p>
 
         {stage === 'sent' ? (
-          <div className="text-center space-y-3">
-            <p className="text-neutral-800 font-medium">Check your inbox</p>
-            <p className="text-neutral-500 text-sm">
-              We sent a sign-in link to <span className="font-medium">{email}</span>. It expires in 15 minutes.
-            </p>
-            <button
-              onClick={() => { setStage('form'); setEmail('') }}
-              className="text-sm text-brand-700 hover:text-brand-900 underline"
-            >
-              Use a different email
-            </button>
-          </div>
+          <Card>
+            <CardContent className="p-6 text-center space-y-3">
+              <Mail className="h-10 w-10 mx-auto text-primary" />
+              <p className="text-foreground font-medium">Check your inbox</p>
+              <p className="text-muted-foreground text-sm">
+                We sent a sign-in link to <span className="font-medium text-foreground">{email}</span>. It expires in 15 minutes.
+              </p>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => { setStage('form'); setEmail('') }}
+              >
+                Use a different email
+              </Button>
+            </CardContent>
+          </Card>
         ) : (
           <form onSubmit={submit} className="space-y-4">
-            <div>
-              <label htmlFor="email" className="block text-sm text-neutral-700 mb-1">
-                Email address
-              </label>
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="email">Email address</Label>
+              <Input
                 id="email"
                 type="email"
                 required
@@ -73,29 +80,23 @@ export default function Login({ mode = 'login' }: Props) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full border border-neutral-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
               />
             </div>
 
-            {stage === 'error' && (
-              <p className="text-red-600 text-sm">{errorMsg}</p>
-            )}
+            {stage === 'error' && <p className="text-destructive text-sm">{errorMsg}</p>}
 
-            <button
-              type="submit"
-              className="w-full bg-brand-700 text-white text-sm rounded px-4 py-2 hover:bg-brand-800 transition-colors"
-            >
-              {isSignup ? 'Send sign-in link' : 'Send sign-in link'}
-            </button>
+            <Button type="submit" className="w-full">
+              Send sign-in link
+            </Button>
 
-            <p className="text-xs text-neutral-400 text-center pt-1">
+            <p className="text-xs text-muted-foreground text-center pt-1">
               {isSignup ? (
                 <>Already have an account?{' '}
-                  <Link to="/login" className="text-brand-700 hover:text-brand-900">Sign in</Link>
+                  <Link to="/login" className="text-primary hover:underline">Sign in</Link>
                 </>
               ) : (
                 <>Don't have an account?{' '}
-                  <Link to="/signup" className="text-brand-700 hover:text-brand-900">Start free</Link>
+                  <Link to="/signup" className="text-primary hover:underline">Start free</Link>
                 </>
               )}
             </p>

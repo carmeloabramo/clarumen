@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { Profile } from '../types'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 
 export default function CreateProfile() {
   const [name, setName] = useState('')
@@ -40,78 +45,78 @@ export default function CreateProfile() {
   }
 
   return (
-    <div className="min-h-full flex items-center justify-center p-8">
+    <div className="min-h-full flex items-center justify-center p-8 bg-background">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
-          <Link to="/" className="text-2xl font-semibold text-brand-800 hover:text-brand-900">
+          <Link to="/" className="text-2xl font-semibold text-primary hover:opacity-80">
             Clarumen
           </Link>
         </div>
 
-        <h1 className="text-2xl font-semibold mb-2 text-center">
-          {hasOtherProfiles ? 'Create another profile' : 'Welcome — let\'s set you up'}
+        <h1 className="text-2xl font-semibold mb-2 text-center text-foreground">
+          {hasOtherProfiles ? 'Create another profile' : "Welcome — let's set you up"}
         </h1>
-        <p className="text-sm text-neutral-500 text-center mb-8">
+        <p className="text-sm text-muted-foreground text-center mb-8">
           Profiles keep different career tracks separate. Most people only need one.
         </p>
 
-        <form onSubmit={submit} className="bg-white rounded-lg border border-neutral-200 p-6 space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-neutral-700 mb-1">Name</label>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              autoFocus
-              placeholder="Your name or a label like 'PM track'"
-              className="w-full border border-neutral-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-            />
-          </div>
+        <Card>
+          <CardContent className="p-6">
+            <form onSubmit={submit} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="name">Name</Label>
+                <Input
+                  id="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  autoFocus
+                  placeholder="Your name or a label like 'PM track'"
+                />
+              </div>
 
-          <div>
-            <label className="block text-sm font-medium text-neutral-700 mb-1">
-              Avatar <span className="text-neutral-400 font-normal">(emoji or initials)</span>
-            </label>
-            <input
-              value={avatar}
-              onChange={(e) => setAvatar(e.target.value)}
-              maxLength={8}
-              className="w-full border border-neutral-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-            />
-          </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="avatar">
+                  Avatar <span className="text-muted-foreground font-normal">(emoji or initials)</span>
+                </Label>
+                <Input
+                  id="avatar"
+                  value={avatar}
+                  onChange={(e) => setAvatar(e.target.value)}
+                  maxLength={8}
+                />
+              </div>
 
-          <div>
-            <label className="block text-sm font-medium text-neutral-700 mb-1">
-              Paste your CV <span className="text-neutral-400 font-normal">(optional)</span>
-            </label>
-            <textarea
-              value={pasteCv}
-              onChange={(e) => setPasteCv(e.target.value)}
-              rows={5}
-              placeholder="Any format. We'll split it into themed master CVs you can rename or rewrite anytime."
-              className="w-full border border-neutral-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-            />
-          </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="paste-cv">
+                  Paste your CV <span className="text-muted-foreground font-normal">(optional)</span>
+                </Label>
+                <Textarea
+                  id="paste-cv"
+                  value={pasteCv}
+                  onChange={(e) => setPasteCv(e.target.value)}
+                  rows={5}
+                  placeholder="Any format. We'll split it into themed master CVs you can rename or rewrite anytime."
+                />
+              </div>
 
-          {error && <div className="text-red-600 text-sm">{error}</div>}
+              {error && <p className="text-destructive text-sm">{error}</p>}
 
-          <div className="flex items-center justify-between pt-2">
-            {hasOtherProfiles ? (
-              <Link to="/select-profile" className="text-sm text-neutral-500 hover:text-neutral-800">
-                Cancel
-              </Link>
-            ) : (
-              <span />
-            )}
-            <button
-              type="submit"
-              disabled={busy || !name.trim()}
-              className="bg-brand-700 text-white rounded px-5 py-2 text-sm disabled:opacity-40 hover:bg-brand-800 transition-colors"
-            >
-              {busy ? 'Creating…' : 'Continue'}
-            </button>
-          </div>
-        </form>
+              <div className="flex items-center justify-between pt-2">
+                {hasOtherProfiles ? (
+                  <Link to="/select-profile" className="text-sm text-muted-foreground hover:text-foreground">
+                    Cancel
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                <Button type="submit" disabled={busy || !name.trim()}>
+                  {busy ? 'Creating…' : 'Continue'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </div>
   )

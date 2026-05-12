@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
+import { Plus } from 'lucide-react'
 import { api } from '../api'
 import { Profile } from '../types'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 
 type AccountCtx = { account: { id: string; email: string } }
 
@@ -38,44 +42,59 @@ export default function ProfilePicker() {
   }
 
   if (profiles === null) {
-    return <div className="p-6 text-neutral-400 text-sm">Loading…</div>
+    return (
+      <div className="min-h-full flex items-center justify-center p-8 bg-background">
+        <div className="max-w-2xl w-full space-y-4">
+          <Skeleton className="h-8 w-32 mx-auto" />
+          <Skeleton className="h-4 w-64 mx-auto" />
+          <div className="grid grid-cols-2 gap-4 pt-4">
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
-    <div className="min-h-full flex items-center justify-center p-8">
+    <div className="min-h-full flex items-center justify-center p-8 bg-background">
       <div className="max-w-2xl w-full">
         <div className="text-center mb-10">
-          <Link to="/" className="text-2xl font-semibold text-brand-800 hover:text-brand-900">
+          <Link to="/" className="text-2xl font-semibold text-primary hover:opacity-80">
             Clarumen
           </Link>
         </div>
 
-        <h1 className="text-xl font-semibold text-center mb-2">Welcome back</h1>
-        <p className="text-sm text-neutral-500 text-center mb-8">
+        <h1 className="text-xl font-semibold text-center mb-2 text-foreground">Welcome back</h1>
+        <p className="text-sm text-muted-foreground text-center mb-8">
           Signed in as {account.email}.{' '}
-          <button onClick={logout} className="underline hover:text-neutral-800">
+          <button onClick={logout} className="underline hover:text-foreground">
             Sign out
           </button>
         </p>
 
-        {error && <div className="text-red-600 text-sm text-center mb-4">{error}</div>}
+        {error && <p className="text-destructive text-sm text-center mb-4">{error}</p>}
 
         <div className="grid grid-cols-2 gap-4">
           {profiles.map((p) => (
-            <button
-              key={p.id}
-              onClick={() => select(p.id)}
-              className="bg-white rounded-lg border border-neutral-200 p-6 text-left hover:border-brand-400 hover:shadow-sm transition"
-            >
-              <div className="text-3xl mb-2">{p.avatar || '👤'}</div>
-              <div className="font-medium text-neutral-900">{p.name}</div>
+            <button key={p.id} onClick={() => select(p.id)} className="text-left group">
+              <Card className="hover:border-primary/50 hover:shadow-sm transition-all group-focus-visible:ring-2 group-focus-visible:ring-ring">
+                <CardContent className="p-6">
+                  <Avatar className="h-12 w-12 mb-2">
+                    <AvatarFallback className="text-xl">{p.avatar || '👤'}</AvatarFallback>
+                  </Avatar>
+                  <div className="font-medium text-foreground">{p.name}</div>
+                </CardContent>
+              </Card>
             </button>
           ))}
-          <Link
-            to="/profiles/new"
-            className="bg-white rounded-lg border-2 border-dashed border-neutral-300 p-6 flex items-center justify-center text-neutral-500 hover:border-brand-400 hover:text-brand-700 transition"
-          >
-            + Create new profile
+          <Link to="/profiles/new" className="group">
+            <Card className="border-2 border-dashed h-full flex items-center justify-center text-muted-foreground hover:border-primary/50 hover:text-primary transition">
+              <CardContent className="p-6 flex items-center gap-2">
+                <Plus className="h-4 w-4" />
+                Create new profile
+              </CardContent>
+            </Card>
           </Link>
         </div>
       </div>

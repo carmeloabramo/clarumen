@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Loader2 } from 'lucide-react'
 import { api, ApiError } from '../api'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 
 export default function VerifyMagicLink() {
   const [params] = useSearchParams()
@@ -23,21 +26,26 @@ export default function VerifyMagicLink() {
 
   if (error) {
     return (
-      <div className="min-h-full flex items-center justify-center p-8">
-        <div className="max-w-sm w-full text-center space-y-4">
-          <p className="text-red-600 font-medium">Sign-in failed</p>
-          <p className="text-neutral-500 text-sm">{error}</p>
-          <a href="/" className="text-sm text-brand-700 hover:text-brand-900 underline">
-            Back to sign in
-          </a>
-        </div>
+      <div className="min-h-full flex items-center justify-center p-8 bg-background">
+        <Card className="max-w-sm w-full">
+          <CardContent className="p-6 text-center space-y-4">
+            <p className="text-destructive font-medium">Sign-in failed</p>
+            <p className="text-muted-foreground text-sm">{error}</p>
+            <Button asChild variant="outline">
+              <a href="/">Back to sign in</a>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     )
   }
 
   return (
-    <div className="min-h-full flex items-center justify-center p-8">
-      <p className="text-neutral-500 text-sm">Signing you in…</p>
+    <div className="min-h-full flex items-center justify-center p-8 bg-background">
+      <div className="flex items-center gap-2 text-muted-foreground text-sm">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Signing you in…
+      </div>
     </div>
   )
 }
