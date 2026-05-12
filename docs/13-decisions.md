@@ -1,0 +1,147 @@
+# Decisions log
+
+Append-only chronological record of architecture and product decisions. Each entry is a lightweight ADR: status, context, decision, consequences. Future Claude Code sessions read this to inherit rationale rather than re-derive it.
+
+**Conventions:**
+- Newest at the bottom. Never edit or remove a past entry — supersede with a new one and mark the old `Superseded by YYYY-MM-DD <title>`.
+- Use `/decision <title>` to capture a new entry interactively.
+- Use `/postmortem` to append a post-ship review after a meaningful commit.
+
+---
+
+## 2026-05-09 — Two-cookie session model (account + profile)
+
+**Status.** Accepted.
+
+**Context.** A single account can hold multiple profiles (career tracks). Mixing account auth and active-profile selection in one cookie made profile switching awkward and risked leaking profile data across accounts on cookie reuse.
+
+**Decision.** Use two separate signed cookies: `account_session` (identifies the account) and `profile_session` (identifies the currently active profile). Both are HttpOnly, Secure, SameSite=Lax.
+
+**Consequences.** Profile switching is a server-side endpoint that mints a new `profile_session` without touching `account_session`. Future cloud move requires `Domain=.clarumen.io` so the cookies work across Vercel apex + Fly subdomain. Both cookies are signed with `APP_SECRET` — a known concentration risk flagged for the cloud-migration secret split.
+
+---
+
+## 2026-05-10 — AES-GCM encryption of stored Anthropic keys, `APP_SECRET`-derived
+
+**Status.** Accepted. Flagged for revision pre-cloud move.
+
+**Context.** Profiles store their own Anthropic API key for LLM calls. Storing keys in plaintext was unacceptable.
+
+**Decision.** Encrypt at rest with AES-GCM. Key derived via `SHA-256(APP_SECRET)`.
+
+**Consequences.** Same `APP_SECRET` both signs cookies and derives the data-encryption key — single point of catastrophic compromise. Pre-cloud-move migration splits into `SESSION_SECRET` + KMS-wrapped `DATA_ENCRYPTION_KEY` (tracked in `docs/12-cloud-migration-checklist.md`).
+
+---
+
+## 2026-05-10 — Magic-link auth, no passwords
+
+**Status.** Accepted.
+
+**Context.** Solo founder, no time for password reset flows, brute-force protection, or breach disclosure obligations from a passwords DB.
+
+**Decision.** Email + magic link via Resend. 15-minute single-use tokens, SHA-256 hashed at rest.
+
+**Consequences.** Email is now critical infra (Resend deliverability matters). No "reset password" path needed. Future: rate-limit `/auth/request` to block enumeration/amplification. GET on `/auth/verify` is fragile to corporate email prefetchers — pre-launch fix tracked.
+
+---
+
+## 2026-05-11 — Optimizer vs Searcher routing at onboarding
+
+**Status.** Accepted.
+
+**Context.** Two distinct user archetypes: "I know what I want, sharpen my CV" (Optimizer) vs "I'm at a crossroads, help me think" (Searcher). One-flow onboarding felt wrong for both.
+
+**Decision.** Onboarding asks a single open question, LLM classifies into one path, user confirms. Optimizer → Career Base import flow. Searcher → Coach session. Stored as `profile.intent_path`.
+
+**Consequences.** `/home` becomes adaptive — next-action card branches on intent path. Future personalization can layer on this single signal.
+
+---
+
+## 2026-05-11 — Adaptive `/home` dashboard as post-auth landing
+
+**Status.** Accepted.
+
+**Context.** Original post-auth landing was `/board` (kanban), but new users don't have jobs yet. Cold start was demotivating.
+
+**Decision.** New `/home` page replaces `/board` as the landing. Computes the highest-priority next action from profile state (career base filled? open coach session? intent path? jobs count?) and renders one big primary CTA + a status grid + a recent-activity feed.
+
+**Consequences.** Single backend endpoint `GET /profiles/me/home-summary` does the heavy lifting in one fetch. Future biweekly review dashboard slots in below the status grid.
+
+---
+
+## 2026-05-11 — Coach session persistence (DB-backed `coach_sessions`)
+
+**Status.** Accepted.
+
+**Context.** Coach was stateless — frontend held the full message array and sent it on every turn. A page refresh wiped everything.
+
+**Decision.** First-class `coach_sessions` table: `messages` (JSONB array), `phase` (chat/synthesis), `focus_notes`, `synthesis`, `status` (open/closed), timestamps. Five API endpoints: get current open, start, send message, synthesize, close.
+
+**Consequences.** Refresh resumes mid-chat. Pre-cloud `0016` migration splits the JSONB messages array into a `coach_messages` child table to avoid TOAST churn at scale. Home page can route "Resume your coaching session" when an open session exists.
+
+---
+
+## 2026-05-11 — Personality assessments: Big5 + RIASEC + Schwartz + WLCS
+
+**Status.** Accepted.
+
+**Context.** Personality data feeds every LLM call via `_strategy_context`. Two tests (Big5 + RIASEC) cover trait and interest dimensions but miss values and agency. Monetisation constraint excluded Grit-S (non-commercial licence).
+
+**Decision.** Add Schwartz PVQ-21 (10 values, public domain for commercial use) and Spector WLCS (work locus of control, free per Spector). All four tests render in the shared agent context with brief interpretive guidance for the LLM.
+
+**Consequences.** No 5th test until usage data justifies it. CV/coaching adaptation uses single canonical career-data storage — LLM translates per target language at generation time. License-clean candidates kept in backlog: IPIP HEXACO Honesty-Humility, Schutte SSEIT.
+
+---
+
+## 2026-05-12 — Cloud target: Vercel + Fly.io fra + Supabase eu-central-1 + Bedrock eu-central-1
+
+**Status.** Accepted (revised after multi-specialist review).
+
+**Context.** Original target (Vercel + Fly.io + Supabase) had two material gaps surfaced by the review: (a) region mismatch (Fly fra vs Supabase eu-west-1 Ireland = 25ms cross-region per query × 5–10 queries per request); (b) "EU residency" claim was false because Anthropic direct API is US-hosted.
+
+**Decision.** Region-pin everything to Frankfurt metro (`eu-central-1`). Use AWS Bedrock for Claude inference (same Anthropic models, EU residency). Split `APP_SECRET` into `SESSION_SECRET` + KMS-wrapped `DATA_ENCRYPTION_KEY`. Access Postgres directly (no Supabase client SDK) and Storage via S3 API (`boto3`) — keeps door open to RDS/Neon if Supabase becomes inadequate.
+
+**Consequences.** New code work: Bedrock SDK swap in `agents/__init__.py::call()`, S3 storage swap in `services/pdf.py`, PgBouncer-aware SQLAlchemy engine config, sessions table for revocation, `release_command` for Alembic on Fly. Full checklist in `docs/12-cloud-migration-checklist.md`.
+
+---
+
+## 2026-05-12 — shadcn/ui + dark mode + brand teal as `--primary`
+
+**Status.** Accepted.
+
+**Context.** Hand-rolled Tailwind primitives looked "developer-built." For a paid SaaS, perceived-quality gap with Linear/Vercel/Resend is a conversion problem.
+
+**Decision.** Adopt shadcn/ui (Radix + Tailwind, copy-paste into `src/components/ui/`). Map brand teal to `--primary` HSL CSS variable. Add `next-themes` for light/dark/system. Drop Tremor for now (current Card-based KPIs look fine; revisit when biweekly review dashboard ships).
+
+**Consequences.** 19 primitives installed. Every page converted in one session. Old `Toast.tsx` replaced by `sonner`. Editors (TipTap + MDEditor) wired to `resolvedTheme`. New convention: never `bg-brand-700` for primary actions — always `bg-primary`. Loading states use `<Skeleton>`, not the string `"Loading…"`.
+
+---
+
+## 2026-05-12 — Coach guardrails 5-layer defence
+
+**Status.** Accepted (shipped).
+
+**Context.** Coach is the only place that hits Opus 4.7 in a multi-turn loop. One jailbroken or off-topic session can burn [amount] before noticing. Worst possible day-one launch story.
+
+**Decision.** Five layers, cheapest first:
+1. Scope guard in `COACH_SYSTEM` (free, prompt-level).
+2. Pre-turn Haiku topic classifier in `agents/topic_classifier.py` (~[amount]/turn, fails open).
+3. 4000-char per-message input cap (Pydantic + frontend maxLength).
+4. 50-turn per-session cap (configurable in `platform_config`).
+5. Graceful budget-exhaustion UX via `BudgetExceeded` exception → 429 with informational banner (not red error).
+
+Plus `agent_refusals` table for tuning telemetry. New admin settings for caps (`coach_max_chars_per_message`, `coach_max_turns_per_session`).
+
+**Consequences.** Off-topic and jailbreak attempts short-circuit before Opus. Determined attackers still pay the Haiku floor (~[amount]/attempt) plus get logged. Admin can tune caps without redeploying.
+
+---
+
+## 2026-05-12 — Solo-founder Claude Code starter pack
+
+**Status.** Accepted.
+
+**Context.** Every Claude Code session was re-deriving project conventions, re-discovering shipped work, re-picking the right tool. Context-window churn was the bottleneck on solo productivity.
+
+**Decision.** Project-level `.claude/` (committed): 5 specialist subagents (db-engineer, frontend-dev, prompt-engineer, security-auditor, code-reviewer) with intentionally tight tool permissions; 3 slash commands (`/postmortem`, `/decision`, `/ship-check`); shared `settings.json`; project CLAUDE.md at repo root. New decisions log (this file) seeded with prior decisions.
+
+**Consequences.** New sessions inherit stack/conventions automatically. Specialists stay in lane (db-engineer can't write frontend, etc.). Knowledge that previously vanished at session-end now compounds in `docs/13-decisions.md`. Deferred: Anthropic Agent SDK background jobs, product management cadence templates, more subagents — add only when usage proves a gap.
