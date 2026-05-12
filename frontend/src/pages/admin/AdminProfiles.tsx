@@ -233,7 +233,15 @@ export default function AdminProfiles() {
     setDeleting(true)
     try {
       await api.delete(`/admin/accounts/${deleteTarget.accountId}`)
+      const goneIds = profiles
+        .filter((p) => p.account_id === deleteTarget.accountId)
+        .map((p) => p.id)
       setProfiles((prev) => prev.filter((p) => p.account_id !== deleteTarget.accountId))
+      setExpanded((prev) => {
+        const next = new Set(prev)
+        goneIds.forEach((id) => next.delete(id))
+        return next
+      })
       toast.success(`Deleted ${deleteTarget.email}`)
       setDeleteTarget(null)
     } catch (e) {
@@ -368,9 +376,12 @@ export default function AdminProfiles() {
                 <li>{preview.profiles} profile{preview.profiles === 1 ? '' : 's'}</li>
                 <li>{preview.jobs} job{preview.jobs === 1 ? '' : 's'}</li>
                 <li>{preview.coach_sessions} coach session{preview.coach_sessions === 1 ? '' : 's'}</li>
-                <li>{preview.llm_calls} LLM call{preview.llm_calls === 1 ? '' : 's'} (history kept anonymised)</li>
+                <li>{preview.llm_calls} LLM call{preview.llm_calls === 1 ? '' : 's'} (deleted)</li>
                 <li>{preview.feedback} feedback submission{preview.feedback === 1 ? '' : 's'}</li>
               </ul>
+              <p className="mt-2 text-[10px] text-muted-foreground">
+                Counts captured at time of preview — may drift if the user is active.
+              </p>
             </div>
             <div className="space-y-1">
               <label htmlFor="confirm-delete" className="text-xs text-muted-foreground">
@@ -395,7 +406,7 @@ export default function AdminProfiles() {
           <Button
             variant="destructive"
             onClick={confirmDelete}
-            disabled={deleting || !preview || confirmText !== preview.email}
+            disabled={deleting || !preview || confirmText.trim() !== preview.email.trim()}
           >
             {deleting ? 'Deleting…' : 'Delete forever'}
           </Button>

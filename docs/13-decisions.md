@@ -212,3 +212,19 @@ Plus `agent_refusals` table for tuning telemetry. New admin settings for caps (`
 **Lesson.** When a FastAPI dependency already loads a DB row internally (e.g. `require_admin` loads `Profile`), have it return every identifier callers will need (both `profile_id` and `account_id`) rather than returning only one and forcing callers to re-query. Each downstream re-fetch is silent waste.
 
 **Refs.** Commits `58e1d70` (migration + model), `e9366d6` (backend endpoints), `f31ed7a` (frontend version panel + diff + revert).
+
+---
+
+## 2026-05-12 — Admin account deletion with preview + type-to-confirm
+
+**Context.** Carmelo got locked out of the admin panel earlier today (self-demotion bug, fixed in `759338d`). During the same operational pass we needed a way to remove test/abandoned accounts entirely from the admin UI rather than going through `psql` on the NAS each time.
+
+**What shipped.** Backend (`490021a`): `GET /admin/accounts/{id}/delete-preview` returning the email + counts (profiles, jobs, coach_sessions, llm_calls, feedback) for the warning dialog. `DELETE /admin/accounts/{id}` blocks self-delete and explicitly cascades — loops profiles owned by the account, calls `db.delete(p)` per profile (cascades through the CASCADE FKs on jobs/coach_sessions/master_cvs/achievements/positioning/linkedin/personality_results/agent_refusals/llm_usage), then deletes the account (cascades magic_tokens + feedback). `prompt_template_versions.created_by_account_id` is preserved via SET NULL so prompt-edit history survives the deletion. `/admin/profiles` list now joins `Account` (batched via single `IN` query) to expose `account_email` per row. Frontend (`e38e4ba`): red trash icon per row (only when `account_id && account_email` — orphaned profiles get no button), Dialog opens, fetches preview, renders counts, requires the admin to type the exact email before "Delete forever" enables. Close-during-delete is guarded.
+
+**Why explicit application-level cascade.** `profiles.account_id` is `ondelete="SET NULL"`, not `CASCADE`. A naive `db.delete(account)` would orphan profiles (`account_id=null`) rather than delete them — preserving zombie data and inflating counts on future deletes. Two paths to "delete everything" were available: (1) migrate the FK to CASCADE, or (2) handle the cascade in the endpoint. Chose (2): no migration, explicit auditability, and the SET NULL behaviour stays useful elsewhere (e.g. if we ever soft-orphan a profile while preserving its account).
+
+**What surprised us.** Reviewer flagged three issues. **(1) Copy bug on `llm_usage`:** the dialog tells the admin "LLM history kept anonymised" but the FK is `CASCADE` off `profiles.id`, so the rows die with the profile. Either fix the copy to "deleted" or change the FK to `SET NULL` via a migration if retention matters. **(2) TOCTOU on preview counts:** preview and delete are separate HTTP calls; nothing prevents an account accruing rows between them. Dialog copy should qualify counts as "at time of preview." Acceptable risk at current scale. **(3) Stale `expanded` state:** after delete, the profile-row filter runs but the `Set<expanded>` still holds the deleted profile IDs — minor, but a clean implementation would prune them. Two non-blockers worth a small follow-up: orphaned profiles (account_id is null) currently render no action affordance at all, and the confirm-input string match is case-sensitive with no `.trim()`, so a trailing-space paste silently blocks the button.
+
+**Lesson.** When a UI renders counts from a preview endpoint and then executes a destructive action via a second endpoint, every count label must either be verified live at commit time or explicitly qualified as "at time of preview" — stale count copy is the most common source of admin-page trust erosion.
+
+**Refs.** Commits `759338d` (self-demotion guard), `490021a` (backend preview + delete), `e38e4ba` (frontend trash button + warning dialog).
