@@ -4,13 +4,15 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
+from app.api.deps import current_account_id
 from app.config import settings
 from app.db import get_db
 from app.models.account import MagicToken, Account, generate_token, hash_token
 from app.services import mailer
+from app.services.mailer import SUPPORTED_LANGUAGES
 from app.services.session import (
     COOKIE_NAME,
     PROFILE_COOKIE_NAME,
@@ -34,22 +36,28 @@ def _is_secure(request: Request) -> bool:
 
 class RequestBody(BaseModel):
     email: EmailStr
+    preferred_language: str | None = Field(default=None, pattern="^(en|it|es|fr)$")
 
 
 class AccountOut(BaseModel):
     id: UUID
     email: str
+    preferred_language: str
 
 
 @router.post("/request", status_code=200)
 def request_magic_link(body: RequestBody, db: Session = Depends(get_db)) -> dict:
     email = body.email.lower().strip()
+    requested_lang = body.preferred_language if body.preferred_language in SUPPORTED_LANGUAGES else None
 
     account = db.query(Account).filter(Account.email == email).first()
     if not account:
-        account = Account(email=email)
+        account = Account(email=email, preferred_language=requested_lang or "en")
         db.add(account)
         db.flush()
+    elif requested_lang and account.preferred_language != requested_lang:
+        # Allow re-signup attempts to update language preference for existing accounts.
+        account.preferred_language = requested_lang
 
     raw = generate_token()
     token = MagicToken(
@@ -61,7 +69,7 @@ def request_magic_link(body: RequestBody, db: Session = Depends(get_db)) -> dict
     db.commit()
 
     try:
-        mailer.send_magic_link(email, raw, settings.base_url)
+        mailer.send_magic_link(email, raw, settings.base_url, language=account.preferred_language)
     except Exception:
         import logging
         logging.getLogger(__name__).exception("Failed to send magic link to %s", email)
@@ -128,4 +136,23 @@ def me(
     account = db.get(Account, UUID(aid))
     if not account:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account not found")
-    return AccountOut(id=account.id, email=account.email)
+    return AccountOut(id=account.id, email=account.email, preferred_language=account.preferred_language)
+
+
+class AccountUpdate(BaseModel):
+    preferred_language: str = Field(pattern="^(en|it|es|fr)$")
+
+
+@router.patch("/me", response_model=AccountOut)
+def update_me(
+    body: AccountUpdate,
+    account_id: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> AccountOut:
+    account = db.get(Account, account_id)
+    if not account:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account not found")
+    account.preferred_language = body.preferred_language
+    db.commit()
+    db.refresh(account)
+    return AccountOut(id=account.id, email=account.email, preferred_language=account.preferred_language)
