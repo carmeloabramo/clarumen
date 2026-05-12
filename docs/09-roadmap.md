@@ -58,7 +58,7 @@ Before opening the password gate.
 
 Before public launch. These protect the LLM budget, create the user feedback loop, and raise the perceived quality of every LLM output. Ordered by launch risk — top item ships first.
 
-### 1. Coach chat abuse prevention (P0)
+### 1. Coach chat abuse prevention (P0) ✅
 
 **Problem.** Coach hits Opus 4.7 (~[amount]/[amount] per million tokens). One jailbroken or off-topic session ("write me a 10k-word essay on Renaissance art") can burn [amount]+ per user. Famous cases: Air Canada chatbot refunds, ChatGPT infinite-poetry exploits, DAN jailbreaks. This is the worst possible day-one-after-launch story.
 
@@ -155,7 +155,7 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 
 | # | Item | Phase | Effort | Why this order |
 |---|---|---|---|---|
-| 1 | Coach guardrails (Layer 1+3+5; classifier later) | 1.6 | ~half day | Highest launch risk — single jailbroken session can bill [amount]+ |
+| 1 | ✅ Coach guardrails (all 5 layers + agent_refusals telemetry) | 1.6 | shipped | Highest launch risk — single jailbroken session can bill [amount]+ |
 | 2 | In-app feedback widget | 1.6 | ~half day | Need a feedback channel *before* opening the gate |
 | 3 | Prompt audit (coach first, others parallel) | 1.6 | 3–4 days | Improves perceived quality the moment users sign up |
 | 4 | i18n EN+IT+ES+FR | 1.5 | ~2 days | Expands addressable market in EU |
