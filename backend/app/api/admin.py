@@ -217,12 +217,14 @@ def list_profiles(
 def update_profile(
     profile_id: UUID,
     body: AdminProfileUpdate,
-    _: UUID = Depends(require_admin),
+    admin_pid: UUID = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> AdminProfileOut:
     p = db.get(Profile, profile_id)
     if not p:
         raise HTTPException(status_code=404, detail="Profile not found")
+    if body.is_admin is False and profile_id == admin_pid:
+        raise HTTPException(status_code=400, detail="Cannot remove admin from your own profile")
     if body.is_admin is not None:
         p.is_admin = body.is_admin
     if body.subscription_status is not None:
