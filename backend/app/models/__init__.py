@@ -8,4 +8,5 @@ from app.models.strategy import (  # noqa: F401
     MasterCV,
     PositioningDoc,
     PromptTemplate,
+    PromptTemplateVersion,
 )
