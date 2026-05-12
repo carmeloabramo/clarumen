@@ -96,19 +96,33 @@
     }
   },
   "home": {
-    "greeting": "Bienvenido de nuevo, {{name}}",
-    "intentOptimizer": "Optimizer",
-    "intentSearcher": "Searcher",
-    "noProfile": "Configura tu perfil profesional para empezar.",
-    "status": {
-      "title": "Estado",
+    "greetingMorning": "Buenos días",
+    "greetingAfternoon": "Buenas tardes",
+    "greetingEvening": "Buenas noches",
+    "greetingWith": "{{greeting}}, {{name}}.",
+    "nextStep": "Siguiente paso",
+    "actions": {
+      "buildCareerBase": "Construye tu Base de Carrera",
+      "buildCareerBaseSub": "Empieza documentando tu historial profesional",
+      "resumeCoach": "Reanuda tu sesión de coaching",
+      "resumeCoachSub": "Continúa donde lo dejaste",
+      "startCoach": "Inicia una sesión de coaching",
+      "startCoachSub": "Reflexiona sobre tu dirección con tu asesor",
+      "addFirstJob": "Añade tu primera oferta",
+      "addFirstJobSub": "Empieza a seguir los puestos que te interesan",
+      "reviewPipeline": "Revisa tu pipeline",
+      "reviewPipelineSub_one": "{{count}} puesto en curso",
+      "reviewPipelineSub_other": "{{count}} puestos en curso"
+    },
+    "stats": {
       "careerBase": "Base de Carrera",
+      "careerBaseReady": "Lista",
+      "careerBaseEmpty": "Vacía",
       "masterCvs": "CV maestros",
       "jobsTracked": "Ofertas seguidas",
-      "tierAJobs": "Ofertas de tier A"
+      "tierARoles": "Puestos de tier A"
     },
-    "recentActivity": "Actividad reciente",
-    "noActivity": "Nada todavía. Elige un siguiente paso en las tarjetas de arriba."
+    "recentActivity": "Actividad reciente"
   },
   "jobs": {
     "detail": {
@@ -125,6 +139,29 @@
         "prep": "Preparación de entrevista",
         "raw": "Anuncio original",
         "structured": "Estructurado"
+      },
+      "overview": {
+        "status": "Estado",
+        "fit": "Encaje",
+        "tier": "Tier",
+        "comp": "Retribución",
+        "recommendedCv": "CV recomendado",
+        "created": "Creada",
+        "applied": "Aplicada el",
+        "energyRating": "Nivel de energía",
+        "rateAria": "Valorar {{value}}",
+        "notes": "Notas",
+        "dash": "—"
+      },
+      "structured": {
+        "noData": "No hay datos estructurados para esta oferta.",
+        "seniority": "Seniority",
+        "industry": "Sector",
+        "remote": "Remoto",
+        "responsibilities": "Responsabilidades",
+        "requirements": "Requisitos",
+        "niceToHave": "Se valorará",
+        "techStack": "Stack técnico"
       }
     },
     "languageConfirm": {

@@ -96,19 +96,33 @@
     }
   },
   "home": {
-    "greeting": "Bentornato, {{name}}",
-    "intentOptimizer": "Optimizer",
-    "intentSearcher": "Searcher",
-    "noProfile": "Imposta il tuo profilo di carriera per iniziare.",
-    "status": {
-      "title": "Stato",
+    "greetingMorning": "Buongiorno",
+    "greetingAfternoon": "Buon pomeriggio",
+    "greetingEvening": "Buonasera",
+    "greetingWith": "{{greeting}}, {{name}}.",
+    "nextStep": "Prossimo passo",
+    "actions": {
+      "buildCareerBase": "Costruisci la tua Base di Carriera",
+      "buildCareerBaseSub": "Inizia documentando la tua storia professionale",
+      "resumeCoach": "Riprendi la tua sessione di coaching",
+      "resumeCoachSub": "Continua da dove avevi lasciato",
+      "startCoach": "Avvia una sessione di coaching",
+      "startCoachSub": "Rifletti sulla tua direzione con il tuo consulente",
+      "addFirstJob": "Aggiungi il tuo primo lavoro",
+      "addFirstJobSub": "Inizia a tracciare i ruoli che stai valutando",
+      "reviewPipeline": "Rivedi la tua pipeline",
+      "reviewPipelineSub_one": "{{count}} ruolo in corso",
+      "reviewPipelineSub_other": "{{count}} ruoli in corso"
+    },
+    "stats": {
       "careerBase": "Base di Carriera",
+      "careerBaseReady": "Pronta",
+      "careerBaseEmpty": "Vuota",
       "masterCvs": "CV master",
       "jobsTracked": "Lavori monitorati",
-      "tierAJobs": "Lavori di tier A"
+      "tierARoles": "Ruoli di tier A"
     },
-    "recentActivity": "Attività recente",
-    "noActivity": "Ancora nulla. Scegli un prossimo passo dalle schede sopra."
+    "recentActivity": "Attività recente"
   },
   "jobs": {
     "detail": {
@@ -125,6 +139,29 @@
         "prep": "Preparazione colloquio",
         "raw": "Annuncio originale",
         "structured": "Strutturato"
+      },
+      "overview": {
+        "status": "Stato",
+        "fit": "Affinità",
+        "tier": "Tier",
+        "comp": "Retribuzione",
+        "recommendedCv": "CV consigliato",
+        "created": "Creato",
+        "applied": "Candidato il",
+        "energyRating": "Voto energia",
+        "rateAria": "Vota {{value}}",
+        "notes": "Note",
+        "dash": "—"
+      },
+      "structured": {
+        "noData": "Nessun dato strutturato disponibile per questo lavoro.",
+        "seniority": "Seniority",
+        "industry": "Settore",
+        "remote": "Da remoto",
+        "responsibilities": "Responsabilità",
+        "requirements": "Requisiti",
+        "niceToHave": "Preferibili",
+        "techStack": "Stack tecnologico"
       }
     },
     "languageConfirm": {

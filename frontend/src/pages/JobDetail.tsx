@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, Star } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { JobDetail as JobDetailT } from '../types'
+import { LANGUAGE_LABELS } from '../i18n/languages'
 import AssessmentView from '../components/AssessmentView'
 import TailoringView from '../components/TailoringView'
 import InterviewPrepView from '../components/InterviewPrepView'
@@ -20,6 +22,7 @@ type Tab = 'overview' | 'assessment' | 'tailor' | 'cover' | 'prep' | 'raw' | 'st
 export default function JobDetail() {
   const { id } = useParams<{ id: string }>()
   const nav = useNavigate()
+  const { t } = useTranslation()
   const [job, setJob] = useState<JobDetailT | null>(null)
   const [tab, setTab] = useState<Tab>('overview')
   const [error, setError] = useState<string | null>(null)
@@ -28,7 +31,7 @@ export default function JobDetail() {
   useEffect(() => { reload() }, [id])
 
   const remove = async () => {
-    if (!confirm('Delete this job?')) return
+    if (!confirm(t('jobs.detail.deleteConfirm'))) return
     await api.delete(`/jobs/${id}`)
     nav('/board')
   }
@@ -49,12 +52,17 @@ export default function JobDetail() {
     <div className="p-6 max-w-5xl mx-auto">
       <Button variant="ghost" size="sm" onClick={() => nav('/board')} className="-ml-3 mb-3 text-muted-foreground">
         <ArrowLeft className="h-4 w-4" />
-        Back to board
+        {t('jobs.detail.back')}
       </Button>
       <div className="flex items-start justify-between mb-2 gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold text-foreground">{job.title || '(untitled)'}</h1>
+          <h1 className="text-2xl font-semibold text-foreground">{job.title || t('jobs.detail.untitled')}</h1>
           <p className="text-muted-foreground">{job.company} · {job.location}</p>
+          {job.detected_language && (
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {t('jobs.detail.postedIn', { language: LANGUAGE_LABELS[job.detected_language] ?? job.detected_language })}
+            </p>
+          )}
           {job.source_url && (
             <a
               href={job.source_url}
@@ -68,19 +76,19 @@ export default function JobDetail() {
           )}
         </div>
         <Button variant="ghost" size="sm" onClick={remove} className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0">
-          Delete
+          {t('jobs.detail.delete')}
         </Button>
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="mt-4">
         <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="assessment">Assessment</TabsTrigger>
-          <TabsTrigger value="tailor">Tailor CV</TabsTrigger>
-          <TabsTrigger value="cover">Cover letter</TabsTrigger>
-          <TabsTrigger value="prep">Interview prep</TabsTrigger>
-          <TabsTrigger value="raw">Raw ad</TabsTrigger>
-          <TabsTrigger value="structured">Structured</TabsTrigger>
+          <TabsTrigger value="overview">{t('jobs.detail.tabs.overview')}</TabsTrigger>
+          <TabsTrigger value="assessment">{t('jobs.detail.tabs.assessment')}</TabsTrigger>
+          <TabsTrigger value="tailor">{t('jobs.detail.tabs.tailor')}</TabsTrigger>
+          <TabsTrigger value="cover">{t('jobs.detail.tabs.cover')}</TabsTrigger>
+          <TabsTrigger value="prep">{t('jobs.detail.tabs.prep')}</TabsTrigger>
+          <TabsTrigger value="raw">{t('jobs.detail.tabs.raw')}</TabsTrigger>
+          <TabsTrigger value="structured">{t('jobs.detail.tabs.structured')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-5">
@@ -124,8 +132,9 @@ type NormalizedJob = {
 }
 
 function StructuredView({ job }: { job: JobDetailT }) {
+  const { t } = useTranslation()
   const n = job.normalized_json as NormalizedJob | null
-  if (!n) return <p className="text-muted-foreground text-sm">No structured data available for this job.</p>
+  if (!n) return <p className="text-muted-foreground text-sm">{t('jobs.detail.structured.noData')}</p>
 
   const Section = ({ title, items }: { title: string; items?: string[] }) => {
     if (!items?.length) return null
@@ -148,17 +157,17 @@ function StructuredView({ job }: { job: JobDetailT }) {
     <div className="space-y-4">
       <Card>
         <CardContent className="p-4 flex flex-wrap gap-6 text-sm">
-          {n.seniority && <div><span className="text-muted-foreground">Seniority:</span> {n.seniority}</div>}
-          {n.industry && <div><span className="text-muted-foreground">Industry:</span> {n.industry}</div>}
-          {n.remote_policy && <div><span className="text-muted-foreground">Remote:</span> {n.remote_policy}</div>}
+          {n.seniority && <div><span className="text-muted-foreground">{t('jobs.detail.structured.seniority')}:</span> {n.seniority}</div>}
+          {n.industry && <div><span className="text-muted-foreground">{t('jobs.detail.structured.industry')}:</span> {n.industry}</div>}
+          {n.remote_policy && <div><span className="text-muted-foreground">{t('jobs.detail.structured.remote')}:</span> {n.remote_policy}</div>}
         </CardContent>
       </Card>
       <Card>
         <CardContent className="p-4 space-y-5">
-          <Section title="Responsibilities" items={n.responsibilities} />
-          <Section title="Requirements" items={n.requirements} />
-          <Section title="Nice to have" items={n.nice_to_have} />
-          <Section title="Tech stack" items={n.tech_stack} />
+          <Section title={t('jobs.detail.structured.responsibilities')} items={n.responsibilities} />
+          <Section title={t('jobs.detail.structured.requirements')} items={n.requirements} />
+          <Section title={t('jobs.detail.structured.niceToHave')} items={n.nice_to_have} />
+          <Section title={t('jobs.detail.structured.techStack')} items={n.tech_stack} />
         </CardContent>
       </Card>
     </div>
@@ -166,6 +175,7 @@ function StructuredView({ job }: { job: JobDetailT }) {
 }
 
 function StarRating({ value, onChange }: { value: number | ''; onChange: (v: number | '') => void }) {
+  const { t } = useTranslation()
   return (
     <div className="flex gap-0.5">
       {[1, 2, 3, 4, 5].map((n) => (
@@ -173,7 +183,7 @@ function StarRating({ value, onChange }: { value: number | ''; onChange: (v: num
           key={n}
           type="button"
           onClick={() => onChange(value === n ? '' : n)}
-          aria-label={`Rate ${n}`}
+          aria-label={t('jobs.detail.overview.rateAria', { value: n })}
           className={cn(
             'p-0.5 transition-colors',
             value !== '' && n <= value
@@ -189,8 +199,10 @@ function StarRating({ value, onChange }: { value: number | ''; onChange: (v: num
 }
 
 function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) {
+  const { t } = useTranslation()
   const [notes, setNotes] = useState(job.notes)
   const [energy, setEnergy] = useState<number | ''>(job.energy_rating ?? '')
+  const dash = t('jobs.detail.overview.dash')
 
   const save = async () => {
     await api.patch(`/jobs/${job.id}`, {
@@ -204,26 +216,26 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <Card>
         <CardContent className="p-4 space-y-2 text-sm">
-          <div><span className="text-muted-foreground">Status:</span> {job.status}</div>
-          <div><span className="text-muted-foreground">Fit:</span> {job.fit_score ?? '—'} / 10</div>
-          <div><span className="text-muted-foreground">Tier:</span> {job.tier ?? '—'}</div>
-          <div><span className="text-muted-foreground">Comp:</span> {job.comp_min ?? '—'} – {job.comp_max ?? '—'} {job.currency ?? ''}</div>
-          <div><span className="text-muted-foreground">Recommended CV:</span> {job.cv_variant_used ?? '—'}</div>
-          <div><span className="text-muted-foreground">Created:</span> {new Date(job.created_at).toLocaleDateString()}</div>
-          <div><span className="text-muted-foreground">Applied:</span> {job.applied_at ? new Date(job.applied_at).toLocaleDateString() : '—'}</div>
+          <div><span className="text-muted-foreground">{t('jobs.detail.overview.status')}:</span> {job.status}</div>
+          <div><span className="text-muted-foreground">{t('jobs.detail.overview.fit')}:</span> {job.fit_score ?? dash} / 10</div>
+          <div><span className="text-muted-foreground">{t('jobs.detail.overview.tier')}:</span> {job.tier ?? dash}</div>
+          <div><span className="text-muted-foreground">{t('jobs.detail.overview.comp')}:</span> {job.comp_min ?? dash} – {job.comp_max ?? dash} {job.currency ?? ''}</div>
+          <div><span className="text-muted-foreground">{t('jobs.detail.overview.recommendedCv')}:</span> {job.cv_variant_used ?? dash}</div>
+          <div><span className="text-muted-foreground">{t('jobs.detail.overview.created')}:</span> {new Date(job.created_at).toLocaleDateString()}</div>
+          <div><span className="text-muted-foreground">{t('jobs.detail.overview.applied')}:</span> {job.applied_at ? new Date(job.applied_at).toLocaleDateString() : dash}</div>
         </CardContent>
       </Card>
       <Card>
         <CardContent className="p-4 space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs uppercase tracking-wide text-muted-foreground">Energy rating</Label>
+            <Label className="text-xs uppercase tracking-wide text-muted-foreground">{t('jobs.detail.overview.energyRating')}</Label>
             <StarRating value={energy} onChange={setEnergy} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="notes" className="text-xs uppercase tracking-wide text-muted-foreground">Notes</Label>
+            <Label htmlFor="notes" className="text-xs uppercase tracking-wide text-muted-foreground">{t('jobs.detail.overview.notes')}</Label>
             <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={6} />
           </div>
-          <Button size="sm" onClick={save}>Save</Button>
+          <Button size="sm" onClick={save}>{t('common.save')}</Button>
         </CardContent>
       </Card>
     </div>

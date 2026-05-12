@@ -96,19 +96,33 @@
     }
   },
   "home": {
-    "greeting": "Welcome back, {{name}}",
-    "intentOptimizer": "Optimizer",
-    "intentSearcher": "Searcher",
-    "noProfile": "Set up your career profile to get started.",
-    "status": {
-      "title": "Status",
+    "greetingMorning": "Good morning",
+    "greetingAfternoon": "Good afternoon",
+    "greetingEvening": "Good evening",
+    "greetingWith": "{{greeting}}, {{name}}.",
+    "nextStep": "Next step",
+    "actions": {
+      "buildCareerBase": "Build your Career Base",
+      "buildCareerBaseSub": "Start by documenting your career history",
+      "resumeCoach": "Resume your coaching session",
+      "resumeCoachSub": "Continue where you left off",
+      "startCoach": "Start a coaching session",
+      "startCoachSub": "Think through your direction with your advisor",
+      "addFirstJob": "Add your first job",
+      "addFirstJobSub": "Start tracking roles you are considering",
+      "reviewPipeline": "Review your pipeline",
+      "reviewPipelineSub_one": "{{count}} role in progress",
+      "reviewPipelineSub_other": "{{count}} roles in progress"
+    },
+    "stats": {
       "careerBase": "Career Base",
+      "careerBaseReady": "Ready",
+      "careerBaseEmpty": "Empty",
       "masterCvs": "Master CVs",
       "jobsTracked": "Jobs tracked",
-      "tierAJobs": "Tier A jobs"
+      "tierARoles": "Tier A roles"
     },
-    "recentActivity": "Recent activity",
-    "noActivity": "Nothing yet. Pick a next step from the cards above."
+    "recentActivity": "Recent activity"
   },
   "jobs": {
     "detail": {
@@ -125,6 +139,29 @@
         "prep": "Interview prep",
         "raw": "Raw ad",
         "structured": "Structured"
+      },
+      "overview": {
+        "status": "Status",
+        "fit": "Fit",
+        "tier": "Tier",
+        "comp": "Comp",
+        "recommendedCv": "Recommended CV",
+        "created": "Created",
+        "applied": "Applied",
+        "energyRating": "Energy rating",
+        "rateAria": "Rate {{value}}",
+        "notes": "Notes",
+        "dash": "—"
+      },
+      "structured": {
+        "noData": "No structured data available for this job.",
+        "seniority": "Seniority",
+        "industry": "Industry",
+        "remote": "Remote",
+        "responsibilities": "Responsibilities",
+        "requirements": "Requirements",
+        "niceToHave": "Nice to have",
+        "techStack": "Tech stack"
       }
     },
     "languageConfirm": {
