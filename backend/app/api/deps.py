@@ -63,6 +63,22 @@ def require_admin(
     return pid
 
 
+def require_admin_profile(
+    pid: UUID = Depends(current_profile_id),
+    db: Session = Depends(get_db),
+):
+    """Like ``require_admin`` but returns the loaded ``Profile``.
+
+    Use when the endpoint needs ``account_id`` or other Profile fields —
+    avoids a second ``db.get(Profile, pid)`` round-trip.
+    """
+    from app.models.profile import Profile
+    p = db.get(Profile, pid)
+    if not p or not p.is_admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin only")
+    return p
+
+
 def require_active_subscription(
     pid: UUID = Depends(current_profile_id),
     db: Session = Depends(get_db),

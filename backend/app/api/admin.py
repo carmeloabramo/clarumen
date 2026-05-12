@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_admin
+from app.api.deps import require_admin, require_admin_profile
 from app.db import get_db
 from app.models.job import Job
 from app.models.profile import Profile
@@ -60,11 +60,6 @@ def _archive_current(db: Session, row: PromptTemplate, account_id: UUID | None) 
     )
 
 
-def _account_id_for(db: Session, profile_id: UUID) -> UUID | None:
-    p = db.get(Profile, profile_id)
-    return p.account_id if p else None
-
-
 @router.get("/prompts", response_model=list[PromptOut])
 def list_prompts(
     _: UUID = Depends(require_admin), db: Session = Depends(get_db)
@@ -80,14 +75,14 @@ def list_prompts(
 def upsert_prompt(
     kind: str,
     body: PromptUpdate,
-    pid: UUID = Depends(require_admin),
+    admin: Profile = Depends(require_admin_profile),
     db: Session = Depends(get_db),
 ) -> PromptOut:
     from app.agents import _PROMPT_CACHE
     row = db.execute(select(PromptTemplate).where(PromptTemplate.kind == kind)).scalar_one_or_none()
     if row:
         if row.content != body.content:
-            _archive_current(db, row, _account_id_for(db, pid))
+            _archive_current(db, row, admin.account_id)
             row.content = body.content
             row.version += 1
     else:
@@ -128,7 +123,7 @@ def list_prompt_versions(
 def revert_prompt(
     kind: str,
     version: int,
-    pid: UUID = Depends(require_admin),
+    admin: Profile = Depends(require_admin_profile),
     db: Session = Depends(get_db),
 ) -> PromptOut:
     from app.agents import _PROMPT_CACHE
@@ -145,7 +140,7 @@ def revert_prompt(
         raise HTTPException(status_code=404, detail="Version not found")
     if target.content == row.content:
         return PromptOut(kind=row.kind, content=row.content, version=row.version, updated_at=row.updated_at)
-    _archive_current(db, row, _account_id_for(db, pid))
+    _archive_current(db, row, admin.account_id)
     row.content = target.content
     row.version += 1
     db.commit()
