@@ -26,7 +26,14 @@ backups/
 # Editor / tooling
 .vscode/
 .idea/
-.claude/
+.claude/*
+# Share Claude Code project setup with the team / future sessions
+!.claude/agents/
+!.claude/commands/
+!.claude/settings.json
+# Keep personal/machine-specific settings out of the repo
+.claude/settings.local.json
+.claude/plans/
 
 # Private working notes — kept locally but not published
 specs.md
