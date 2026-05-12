@@ -133,6 +133,10 @@ def create_job(
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"LLM normalize failed: {e}") from e
 
+    detected = str(normalized.get("detected_language") or "").lower().strip() or None
+    if detected and detected not in {"en", "it", "es", "fr", "de", "pt", "nl"}:
+        detected = None  # ignore unrecognised codes rather than persisting noise
+
     job = Job(
         profile_id=pid,
         title=str(normalized.get("title", ""))[:300],
@@ -144,6 +148,7 @@ def create_job(
         comp_min=normalized.get("comp_min"),
         comp_max=normalized.get("comp_max"),
         currency=(normalized.get("currency") or None),
+        detected_language=detected,
         status="to_assess",
     )
     db.add(job)
@@ -285,7 +290,7 @@ def tailor(
     rate_limit.check(pid)
     j = _job_for_profile(db, job_id, pid)
     try:
-        md = tailoring.tailor_cv(db, pid, j.raw_text, body.variant)
+        md = tailoring.tailor_cv(db, pid, j.raw_text, body.variant, target_language=j.detected_language)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Tailor failed: {e}") from e
     j.tailored_cv_md = md.strip()
@@ -385,7 +390,7 @@ def gen_cover_letter(
     rate_limit.check(pid)
     j = _job_for_profile(db, job_id, pid)
     try:
-        md = cover_letter.write_cover_letter(db, pid, j.raw_text, body.variant)
+        md = cover_letter.write_cover_letter(db, pid, j.raw_text, body.variant, target_language=j.detected_language)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Cover letter failed: {e}") from e
     j.cover_letter_md = md.strip()

@@ -65,6 +65,54 @@ def _prompt(db: Session, kind: str) -> str:
     return row.content
 
 
+_LANGUAGE_NAMES: dict[str, str] = {
+    "en": "English",
+    "it": "Italian",
+    "es": "Spanish",
+    "fr": "French",
+    "de": "German",
+    "pt": "Portuguese",
+    "nl": "Dutch",
+}
+
+
+def _account_language(db: Session, profile_id: UUID) -> str:
+    """Look up the preferred language for the account that owns this profile.
+    Falls back to ``"en"`` if the profile has no associated account.
+    """
+    from app.models.account import Account
+    from app.models.profile import Profile
+
+    profile = db.get(Profile, profile_id)
+    if not profile or not profile.account_id:
+        return "en"
+    account = db.get(Account, profile.account_id)
+    return account.preferred_language if account else "en"
+
+
+def _language_directive(language: str | None) -> str | None:
+    """Return a system-block directive instructing the model to respond in the
+    given language. Returns ``None`` when the language is unset or ``"en"`` —
+    English is the prompt's default voice, so no extra instruction is needed.
+
+    Caller decides where to insert the directive in the ``system_blocks`` list.
+    """
+    if not language or language == "en":
+        return None
+    name = _LANGUAGE_NAMES.get(language, language)
+    return (
+        f"Respond in {name}. All natural-language output — Markdown headings, "
+        f"bullets, prose, and the string VALUES inside any JSON object you "
+        f"return — must be in {name}. "
+        f"Keep JSON keys, enum values, slot identifiers (e.g. 'slot_1', "
+        f"'strong', 'blocker', 'apply', 'high'), tier letters (A/B/C), and "
+        f"proper nouns (company names, product names, technology names, job "
+        f"titles, person names that appear in the source) in their original "
+        f"form. The schema stays in English; the user-facing content is in "
+        f"{name}."
+    )
+
+
 def _strategy_context(db: Session, profile_id: UUID) -> str:
     career_base = db.execute(
         select(CareerBaseDoc).where(CareerBaseDoc.profile_id == profile_id)

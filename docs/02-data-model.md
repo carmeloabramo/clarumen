@@ -99,7 +99,7 @@ Nullable enum (`optimizer` / `searcher`) set during onboarding. Drives adaptive 
 
 ## Migration workflow
 
-Migrations live in `backend/alembic/versions/`. Numbered sequentially: `0001_init` through `0025_seed_cover_letter_prompt` (current head). Recent: `0019_seed_coach_prompts`, `0020_rewrite_tailoring_prompt`, `0021_rewrite_normalizer_prompt`, `0022_rewrite_assessor_prompt`, `0023_rewrite_interview_prep_prompt`, `0024_seed_cv_splitter_prompt`, `0025_seed_cover_letter_prompt` (adds `jobs.cover_letter_md` column + seeds the `cover_letter` prompt template). A pre-cloud-move migration is planned (indexes, CASCADE fixes, coach_messages child table) — see `docs/12-cloud-migration-checklist.md`.
+Migrations live in `backend/alembic/versions/`. Numbered sequentially: `0001_init` through `0027_normalizer_adds_detected_language` (current head). Recent: `0023_rewrite_interview_prep_prompt`, `0024_seed_cv_splitter_prompt`, `0025_seed_cover_letter_prompt`, `0026_add_language_columns` (adds `accounts.preferred_language VARCHAR(5) NOT NULL DEFAULT 'en'` + `jobs.detected_language VARCHAR(5) NULL`), `0027_normalizer_adds_detected_language` (rewrites the `normalize_ad` prompt to include `detected_language` in its JSON output). A pre-cloud-move migration is planned (indexes, CASCADE fixes, coach_messages child table) — see `docs/12-cloud-migration-checklist.md`.
 
 ```bash
 # Create a new migration after changing a model

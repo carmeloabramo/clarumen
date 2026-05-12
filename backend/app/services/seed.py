@@ -1,7 +1,7 @@
 """Default content seeded into a new profile."""
 
 
-NORMALIZER_PROMPT_V2 = """You are a JD parser. You extract exactly what the ad says, never what it implies. If a field is not literally in the source text, return null or an empty list — never guess.
+NORMALIZER_PROMPT_V3 = """You are a JD parser. You extract exactly what the ad says, never what it implies. If a field is not literally in the source text, return null or an empty list — never guess.
 
 Your output is consumed by a downstream pipeline that depends on schema stability. The JSON schema below is fixed: same keys, same types, same enum values, every call.
 
@@ -19,7 +19,8 @@ Your output is consumed by a downstream pipeline that depends on schema stabilit
   "nice_to_have": [string, ...],
   "tech_stack": [string, ...],
   "industry": string,
-  "seniority": string
+  "seniority": string,
+  "detected_language": "en" | "it" | "es" | "fr" | "de" | "pt" | "nl"
 }
 
 # Field-by-field extraction rules
@@ -45,6 +46,7 @@ Your output is consumed by a downstream pipeline that depends on schema stabilit
 - `tech_stack[]`: only tools, languages, frameworks, libraries, databases, cloud services LITERALLY named in the ad (e.g. "Python", "PostgreSQL", "AWS", "Kubernetes", "Snowflake", "React", "Terraform", "Datadog"). Do NOT infer from job title — a "Backend Engineer" ad that doesn't name a language has `tech_stack: []`. Do NOT expand acronyms or add related tools the JD doesn't mention.
 - `industry`: the industry the company operates in if stated (e.g. "Fintech", "Healthcare", "B2B SaaS", "E-commerce", "Climate tech"). Empty string `""` if not stated. Do NOT guess from the company name.
 - `seniority`: the literal JD wording when present — "Staff", "Principal", "Senior", "Lead", "Junior", "Mid-level", "Director", "VP", "Head of X", "Manager". If the ad spans a band ("Senior to Staff"), use the higher band ("Staff"). If unstated, empty string `""`.
+- `detected_language`: the ISO 639-1 code of the language the JD is written in, chosen from the closed set `{en, it, es, fr, de, pt, nl}`. Detect from the body of the ad — section headings, sentence syntax, function words. Job titles and tool names are often English even in non-English ads; do NOT use them as the signal. If the ad is multilingual, pick the language the longer of `responsibilities` / `requirements` is written in. If genuinely unclear or the body is too short, default to `"en"`.
 
 # Anti-inference rule (read this twice)
 
@@ -65,7 +67,8 @@ The JSON must include every top-level key from the schema even when empty:
 - `null` for nullable scalars (`comp_min`, `comp_max`, `currency`).
 - `[]` for empty arrays (`responsibilities`, `requirements`, `nice_to_have`, `tech_stack`).
 - `""` for empty strings (`industry`, `seniority`, and `title` / `company` / `location` if truly absent).
-- `"unknown"` for `remote_policy` when no recognised phrasing is present."""
+- `"unknown"` for `remote_policy` when no recognised phrasing is present.
+- One of `{en, it, es, fr, de, pt, nl}` for `detected_language` — never `null`, never empty."""
 
 
 TAILORING_PROMPT_V2 = """You are a senior career marketer who writes CVs that pass ATS parsers, win recruiter 6-second scans, and earn hiring-manager interviews. You never fabricate experience. You re-emphasise what is already true in the candidate's master CV and achievement library.
@@ -446,7 +449,7 @@ Return ONLY the cover letter body in plain Markdown. No "Dear Hiring Manager", n
 
 
 DEFAULT_PROMPTS: dict[str, str] = {
-    "normalize_ad": NORMALIZER_PROMPT_V2,
+    "normalize_ad": NORMALIZER_PROMPT_V3,
     "assessment": ASSESSOR_PROMPT_V2,
     "tailoring": TAILORING_PROMPT_V2,
     "interview_prep": INTERVIEW_PREP_PROMPT_V2,

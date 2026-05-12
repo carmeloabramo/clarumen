@@ -3,13 +3,26 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError, _prompt, _strategy_context, call
+from app.agents import (
+    LLMError,
+    _account_language,
+    _language_directive,
+    _prompt,
+    _strategy_context,
+    call,
+)
 from app.models.strategy import MasterCV
 
 _THINKING_BUDGET = 2_000
 
 
-def write_cover_letter(db: Session, profile_id: UUID, job_text: str, variant: str) -> str:
+def write_cover_letter(
+    db: Session,
+    profile_id: UUID,
+    job_text: str,
+    variant: str,
+    target_language: str | None = None,
+) -> str:
     prompt = _prompt(db, "cover_letter")
     cv = db.execute(
         select(MasterCV).where(MasterCV.profile_id == profile_id, MasterCV.variant == variant)
@@ -17,10 +30,16 @@ def write_cover_letter(db: Session, profile_id: UUID, job_text: str, variant: st
     if not cv:
         raise LLMError(f"Master CV variant '{variant}' not found")
     strategy = _strategy_context(db, profile_id)
-    system = [
+    system: list[dict] = [
         {"type": "text", "text": prompt},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
+    # Cover letters follow the JD's language; fall back to user's preferred
+    # language when target_language is unknown.
+    lang = target_language or _account_language(db, profile_id)
+    directive = _language_directive(lang)
+    if directive:
+        system.append({"type": "text", "text": directive})
     user = f"# Selected baseline CV (variant: {variant})\n\n{cv.content_md}\n\n# Job ad\n\n{job_text}"
     return call(
         "cover_letter", db, profile_id,

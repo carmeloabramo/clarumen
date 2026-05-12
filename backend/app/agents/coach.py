@@ -2,8 +2,28 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError, _extract_json, _prompt, _strategy_context, call
+from app.agents import (
+    LLMError,
+    _account_language,
+    _extract_json,
+    _language_directive,
+    _prompt,
+    _strategy_context,
+    call,
+)
 from app.agents.safety import check_distress, crisis_message
+
+
+def _build_system(db: Session, profile_id: UUID) -> list[dict]:
+    strategy = _strategy_context(db, profile_id)
+    blocks: list[dict] = [
+        {"type": "text", "text": _prompt(db, "coach_system")},
+        {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
+    ]
+    directive = _language_directive(_account_language(db, profile_id))
+    if directive:
+        blocks.append({"type": "text", "text": directive})
+    return blocks
 
 
 def coach_turn(db: Session, profile_id: UUID, messages: list[dict[str, str]]) -> str:
@@ -11,11 +31,7 @@ def coach_turn(db: Session, profile_id: UUID, messages: list[dict[str, str]]) ->
     if check_distress(last_user):
         return crisis_message(country_hint="NL")
 
-    strategy = _strategy_context(db, profile_id)
-    system = [
-        {"type": "text", "text": _prompt(db, "coach_system")},
-        {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
-    ]
+    system = _build_system(db, profile_id)
     reply = call("coach", db, profile_id, system_blocks=system, messages=messages, max_tokens=1000)
     if not reply:
         raise LLMError("Empty coach response")
@@ -23,12 +39,8 @@ def coach_turn(db: Session, profile_id: UUID, messages: list[dict[str, str]]) ->
 
 
 def coach_synthesize(db: Session, profile_id: UUID, messages: list[dict[str, str]]) -> dict:
-    strategy = _strategy_context(db, profile_id)
     synthesis_messages = messages + [{"role": "user", "content": _prompt(db, "coach_synthesis")}]
-    system = [
-        {"type": "text", "text": _prompt(db, "coach_system")},
-        {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
-    ]
+    system = _build_system(db, profile_id)
     out = call(
         "coach_synthesize", db, profile_id,
         system_blocks=system,

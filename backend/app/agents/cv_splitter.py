@@ -2,13 +2,23 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError, _extract_json, _prompt, call
+from app.agents import (
+    LLMError,
+    _account_language,
+    _extract_json,
+    _language_directive,
+    _prompt,
+    call,
+)
 
 _THINKING_BUDGET = 2_000
 
 
 def split_cv_into_variants(db: Session, profile_id: UUID, raw_cv_text: str) -> list[dict[str, str]]:
-    system = [{"type": "text", "text": _prompt(db, "cv_splitter")}]
+    system: list[dict] = [{"type": "text", "text": _prompt(db, "cv_splitter")}]
+    directive = _language_directive(_account_language(db, profile_id))
+    if directive:
+        system.append({"type": "text", "text": directive})
     out = call(
         "cv_splitter", db, profile_id,
         system_blocks=system,

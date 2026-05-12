@@ -2,7 +2,13 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.agents import _prompt, _strategy_context, call
+from app.agents import (
+    _account_language,
+    _language_directive,
+    _prompt,
+    _strategy_context,
+    call,
+)
 
 _THINKING_BUDGET = 6_000
 
@@ -10,10 +16,13 @@ _THINKING_BUDGET = 6_000
 def interview_prep(db: Session, profile_id: UUID, job_text: str, assessment_md: str) -> str:
     prompt = _prompt(db, "interview_prep")
     strategy = _strategy_context(db, profile_id)
-    system = [
+    system: list[dict] = [
         {"type": "text", "text": prompt},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
+    directive = _language_directive(_account_language(db, profile_id))
+    if directive:
+        system.append({"type": "text", "text": directive})
     user = f"# Job ad\n\n{job_text}\n\n# Assessment\n\n{assessment_md}"
     return call(
         "interview", db, profile_id,
