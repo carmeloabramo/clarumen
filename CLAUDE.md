@@ -1,0 +1,123 @@
+# Clarumen — project conventions for Claude Code
+
+Single source of truth for working in this repo. Picked up automatically by every Claude Code session. Project-level — overrides nothing in `~/.claude/CLAUDE.md`, just adds context for this codebase.
+
+## Stack
+
+| Layer | Tech |
+|---|---|
+| Backend | Python 3.13, FastAPI, SQLAlchemy 2.0, Alembic, Postgres 16 |
+| Frontend | React 18, Vite 6, TypeScript 5.7 strict, Tailwind 3.4, shadcn/ui, next-themes (light/dark/system), sonner, Radix primitives, lucide-react, TipTap, `@uiw/react-md-editor`, `@dnd-kit` |
+| LLM | Anthropic Claude — Opus 4.7 default, Haiku 4.5 for cheap classification (safety, topic guard) |
+| Email | Resend |
+| Hosting (current) | TrueNAS + Docker Compose + Cloudflare DNS/WAF |
+| Hosting (target) | Vercel + Fly.io fra + Supabase eu-central-1 + AWS Bedrock eu-central-1 — see `docs/11-cloud-architecture.md` |
+
+## Where to find things
+
+| Topic | File |
+|---|---|
+| High-level architecture | `docs/01-architecture.md` |
+| Data model + migrations | `docs/02-data-model.md` (current: migration `0016`) |
+| Backend conventions | `docs/03-backend.md` |
+| Frontend conventions | `docs/04-frontend.md` |
+| LLM agents | `docs/05-agents.md` |
+| Auth model | `docs/06-auth.md` |
+| Deployment | `docs/07-deployment.md` |
+| Environment variables | `docs/08-environment.md` |
+| Roadmap (canonical) | `docs/09-roadmap.md` |
+| Coding conventions | `docs/10-conventions.md` |
+| Cloud target architecture | `docs/11-cloud-architecture.md` |
+| Cloud migration checklist | `docs/12-cloud-migration-checklist.md` |
+| Decision log (ADRs) | `docs/13-decisions.md` |
+
+When you need to know "why is X like this?" — check `docs/13-decisions.md` first.
+
+## Specialised subagents
+
+Defined in `.claude/agents/`. Use `Agent` tool with `subagent_type` to invoke. Their tool permissions are intentionally tight — they can't drift outside their lane.
+
+| Subagent | Use when |
+|---|---|
+| `db-engineer` | Migration design, schema/index decisions, query review. **Read-only** on the codebase. |
+| `frontend-dev` | Pages, components, theme issues, shadcn primitive work. Can edit `frontend/`. |
+| `prompt-engineer` | Auditing or rewriting LLM agent prompts. Knows ICF/OARS/GROW/STAR/ATS/MI. Edits only `backend/app/agents/`. |
+| `security-auditor` | Pre-launch reviews, GDPR/OWASP passes, secret/threat review. **Read-only**. |
+| `code-reviewer` | Diff-based review against project conventions. Invoked by `/postmortem`. |
+
+Resist the urge to spawn a general-purpose Agent for tasks one of the specialists owns — the specialist gives sharper output and respects project conventions automatically.
+
+## Slash commands
+
+| Command | What it does |
+|---|---|
+| `/postmortem` | Runs `code-reviewer` against `git diff HEAD~1` and captures lessons in `docs/13-decisions.md`. Run after every meaningful ship. |
+| `/decision <one-liner>` | Appends a new ADR-style entry to `docs/13-decisions.md`. |
+| `/ship-check` | Pre-push checklist: `npm run build`, summarise `git status` + outgoing commits, remind on roadmap updates. |
+
+## Conventions
+
+### Commits
+
+Conventional commits: `feat(scope): …`, `fix(scope): …`, `docs(scope): …`, `chore(scope): …`, `refactor(scope): …`. Scope is the file/area touched (e.g. `feat(coach):`, `docs(roadmap):`). Small focused commits over large ones.
+
+### Migrations
+
+Files in `backend/alembic/versions/NNNN_short_name.py`, four-digit zero-padded prefix. Every migration writes a `downgrade()`. Forward-only in production (per `docs/12-cloud-migration-checklist.md`) — but the `downgrade()` is required for local development. Current head: `0016_coach_guardrails`.
+
+### Frontend
+
+- Primitives come from `@/components/ui/*` — install new ones with `npx shadcn@latest add <name>` (config in `components.json`).
+- Brand colour is `text-primary` / `bg-primary` / `--primary` (mapped to teal in CSS variables) — **not** `bg-brand-700`. Brand palette `brand-*` exists in Tailwind config for one-off accents, not for primary actions.
+- Loading states use `<Skeleton>` from `@/components/ui/skeleton`. Don't write the string `"Loading…"`.
+- Toasts via `sonner`: `import { toast } from 'sonner'`, `toast.success('…')`. Mounted once in `Layout.tsx`. The old `components/Toast.tsx` was deleted — don't reintroduce it.
+- Theme: `next-themes` with `attribute="class"`. Use `const { resolvedTheme } = useTheme()` to read.
+- Path alias: `@/*` → `src/*`. Set up in `vite.config.ts` + `tsconfig.json`.
+
+### Backend agent calls
+
+- All LLM calls route through `backend/app/agents/__init__.py::call()` for budget accounting + usage logging.
+- Two exceptions, both Haiku safety checks: `backend/app/agents/safety.py` (distress detection) and `backend/app/agents/topic_classifier.py` (off-topic guard). These bypass `call()` because they're cheap and synchronous.
+- The shared `_strategy_context(db, profile_id)` helper assembles per-profile context (Career Base, master CVs, achievements, positioning, personality results) and is cached at the Anthropic prompt-cache layer. Every agent that needs context passes it as the second system block with `cache_control: {"type": "ephemeral"}`.
+- New agent prompts live in the `prompt_templates` table (DB), editable via `/admin/prompts`. The coach prompt is the one exception (hardcoded in `coach.py`); migrating it is on the Phase 1.6 prompt audit.
+
+### Cost / model routing
+
+- **Haiku 4.5**: classification (safety, topic guard), distress detection, doc-only diffs, commit-message drafting.
+- **Sonnet 4.6**: most code work, refactors, test writing.
+- **Opus 4.7**: architecture review, security review, agent prompt rewrites, anything where reasoning depth pays back the cost.
+
+Tell me when to switch with `/model` — but as a default, follow this routing. Don't quietly use Opus for a doc shuffle.
+
+### Prompt cache discipline (long sessions)
+
+- Stable content (this file, plan files, `docs/` tree, agent definitions) high in the prompt — gets cached.
+- Volatile content (file diffs, big command output, search results) low in the prompt.
+- Drop big intermediate results explicitly when done. Don't keep 500-line outputs in context "just in case."
+- On long autonomous sessions: target ~80% cost savings via the prompt cache — keep stable blocks in the same order across turns.
+
+### Workflow defaults
+
+- **Multi-file reads run in parallel.** Single message, multiple tool calls. Always.
+- **Edit > Write** for known files. Use `Write` only for new files or full rewrites.
+- **Glob/Grep for discovery**, not `Bash` with `find` or `grep`.
+- **Plan mode for anything bigger than a single-file edit.** The plan file at `~/.claude/plans/` carries the design forward.
+- **Markdown decisions go in `docs/13-decisions.md`**, not in the conversation. Use `/decision` to capture them in the moment.
+
+## What I never do without asking
+
+- `git push --force` (especially to `main`)
+- `git reset --hard`, `git checkout .`, `git restore .`
+- Drop or downgrade Alembic migrations in production
+- Modify `.github/workflows/`
+- Modify this file (`CLAUDE.md`)
+- Modify subagent definitions in `.claude/agents/`
+- Skip git hooks (`--no-verify`)
+- Run anything that touches the NAS or Cloudflare without explicit confirmation
+
+## Deferred but worth knowing about
+
+- **Cloud migration**: tracked in `docs/12-cloud-migration-checklist.md`. ~12 P0 items must ship before the cutover. Stack lands at Vercel + Fly.io fra + Supabase eu-central-1 + Bedrock eu-central-1.
+- **Anthropic Agent SDK background jobs**: weekly LLM cost report, nightly prompt audit, on-PR review bot. Not implemented; will come after cloud migration.
+- **i18n (EN+IT+ES+FR)**: planned in Phase 1.5, not started. UI language separate from CV language (LLM translates at tailoring time).
+- **Customer support tooling**: deferred decision (Plain.com / HelpScout / Crisp) — triggered at ~50 users.
