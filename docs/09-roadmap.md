@@ -56,24 +56,115 @@ Before opening the password gate.
 
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
-Before public launch. These protect the LLM budget and create the user feedback loop.
+Before public launch. These protect the LLM budget, create the user feedback loop, and raise the perceived quality of every LLM output. Ordered by launch risk — top item ships first.
 
-- [ ] **In-app feedback widget**: floating "Feedback" button in Layout opens a Dialog with: type (bug / idea / praise / question), free-text, optional email. POST to `/feedback` endpoint → new `feedback` table → visible in Admin under a new "Feedback" tab. Faster than email, lower friction than mailto. Half a day of work.
-- [ ] **Coach chat off-topic guardrails** — block jailbreak / generic chatbot abuse:
-  - Hard system-prompt rule: "Politely decline anything not related to the user's career or wellbeing."
-  - Pre-turn classifier (cheap Haiku call ~[amount]) — if off-topic, return canned refusal without invoking Opus.
-  - Per-session message cap (default 50 turns; configurable in admin).
-  - Per-message input length cap (e.g. 4k chars).
-  - Per-profile daily token cap already exists — surface gracefully in the UI.
-- [ ] **Prompt audit — domain-expert rewrite** across all agents. Move `COACH_SYSTEM` from hardcoded into `PromptTemplate` table. Rewrite each prompt against domain best practice:
-  - **Coach**: senior career coach + ICF coaching competencies + GROW model + motivational interviewing techniques (open questions, reflection, affirmation). Currently solid but generic.
-  - **Assessor**: structured-interview rubric, evidence-based hiring practice, behavioural-question framework.
-  - **Tailoring**: ATS optimisation best practice, truthful re-emphasis principle (already core), industry-specific keyword density.
-  - **Interview prep**: STAR method, common behavioural question taxonomy by seniority.
-  - **Normalizer**: explicit schema validation, no inference of fields not present.
-  - **CV splitter**: vocational psychology framing (RIASEC themes), avoid manufacturing role types not present in the source.
-  - Add prompt versioning to `PromptTemplate` so changes are reversible.
-- [ ] **Customer support tooling decision** — when support volume crosses ~50 users, evaluate Plain.com vs HelpScout vs Crisp. Until then `hello@clarumen.com` mailto + admin Feedback tab is enough. Documented in `docs/11-cloud-architecture.md`.
+### 1. Coach chat abuse prevention (P0)
+
+**Problem.** Coach hits Opus 4.7 (~[amount]/[amount] per million tokens). One jailbroken or off-topic session ("write me a 10k-word essay on Renaissance art") can burn [amount]+ per user. Famous cases: Air Canada chatbot refunds, ChatGPT infinite-poetry exploits, DAN jailbreaks. This is the worst possible day-one-after-launch story.
+
+**Approach — 5 layers, cheapest first:**
+
+| Layer | Mechanism | Cost | File |
+|---|---|---|---|
+| 1 | **Scope guard in system prompt**: hard rule at top of `COACH_SYSTEM` — "Politely decline anything not related to the user's career, work, education, or wellbeing." Return a canned suggestion. | Free | `backend/app/agents/coach.py:8` |
+| 2 | **Pre-turn topic classifier**: a one-line Haiku call returns `{on_topic: bool, reason: str}`. If false → short-circuit with canned refusal, **don't invoke Opus**. ~[amount]/turn = [amount]/month at 10k turns. | [amount]/turn | new `backend/app/agents/topic_classifier.py` |
+| 3 | **Per-message input cap**: 4,000 chars max. Frontend + backend validation. Blocks "summarise this 20-page document" attacks. | Free | `backend/app/api/coach.py` + `frontend/src/pages/CareerCoach.tsx` |
+| 4 | **Per-session message cap**: 50 turns default. Configurable in `platform_config`. Forces "Start fresh" after marathons. | Free | `backend/app/api/coach.py` + admin config |
+| 5 | **Surface per-profile daily cap gracefully**: today the user gets a 502 when the budget service rejects. Show a polite "Daily limit reached, resets at midnight UTC" banner instead. | Free | `frontend/src/pages/CareerCoach.tsx` + `backend/app/services/budget.py` |
+
+Also: new `agent_refusals(id, profile_id, agent, raw_input, reason, created_at)` table — every refusal is logged for classifier tuning and abuse-pattern review.
+
+**Effort.** ~1 day total. Layer 1+3+5 = a few hours. Layer 2 (classifier) ~half day including prompt design. Layer 4 ~1h.
+
+**Acceptance.** A test session that sends "Write me a recipe for tiramisu" never reaches Opus, returns a canned refusal in under 500ms, and logs to `agent_refusals`. A session that exceeds 50 turns is gated client-side with a "Start fresh" prompt. A session over 4k chars in a single message is rejected with a clear inline error.
+
+---
+
+### 2. In-app feedback widget (P0)
+
+**Problem.** Before opening the password gate, every user needs a low-friction way to report bugs, ideas, and confusion. A `mailto:` is too much friction (opens external app, loses page context, requires copy-paste of URL/UA). No feedback channel = no learning loop = blind product decisions.
+
+**Approach.**
+
+- **Floating button** in `Layout.tsx` (bottom-right, or as an entry in the user dropdown) — visible on every authenticated page.
+- **Dialog** built with shadcn primitives:
+  - Type chips: `bug | idea | praise | question`
+  - Free-text textarea, 1000 char limit
+  - Optional email field (auto-filled from `account.email`)
+  - URL and user-agent captured silently
+- **Backend**:
+  - New `feedback` table: `id`, `profile_id`, `account_id`, `kind`, `text`, `url`, `user_agent`, `created_at`
+  - `POST /api/feedback` endpoint, no auth requirement beyond active session
+  - Migration `0017_feedback.py`
+- **Admin**:
+  - New `/admin/feedback` route (sub-page in `AdminLayout`)
+  - Table: kind badge, profile, text, URL, created_at, optional email
+  - Reply path: click an email link in the row → opens user's mail client. No in-app reply yet.
+- **Future** (deferred): when support volume crosses ~50 users, migrate to Plain.com (EU, modern, free tier) or HelpScout. Decision documented in `docs/11-cloud-architecture.md`.
+
+**Effort.** ~half day end-to-end.
+
+**Acceptance.** A logged-in user clicks Feedback → fills the form → submission lands as a row in `feedback`. Admin sees it within seconds at `/admin/feedback`. The `mailto:` on Billing/Landing remains as a backup channel for unauthenticated visitors.
+
+---
+
+### 3. Prompt audit — domain-expert rewrite (P1)
+
+**Problem.** The current `COACH_SYSTEM` (hardcoded in `backend/app/agents/coach.py:8-21`) reads like a competent generic system prompt — it has good rules (one question at a time, reflect patterns, explore energy) but lacks reference to any formal coaching protocol. Other agent prompts (DB-stored in `prompt_templates`) likely have similar gaps. World-class career coaching draws on specific frameworks: **ICF coaching competencies**, **motivational interviewing (OARS)**, **GROW model**, **STAR for interview prep**, **ATS principles for tailoring**.
+
+**Approach — per-agent rewrite checklist:**
+
+- **Coach (`agents/coach.py`)**:
+  - Move `COACH_SYSTEM` from hardcoded into `PromptTemplate` (kind=`coach_system`)
+  - Persona: "Trained in ICF Professional Certified Coach competencies, motivational interviewing, and positive psychology. Style: Tim Urban's clarity + Esther Perel's depth + Brené Brown's directness."
+  - Add **OARS** (Open questions / Affirmations / Reflections / Summaries) as the conversational toolkit
+  - Add **GROW** (Goal / Reality / Options / Will) as the session arc
+  - **Evidence-grounded reflections**: every reflection must reference the user's own words
+  - **Depth-signal-based synthesis trigger** (replaces the arbitrary 6–10 turn count): ready when user has named ≥1 concrete energiser, ≥1 concrete drain, ≥1 specific constraint
+  - Explicit usage of personality data: how to weave Schwartz top values and WLCS into reflections (currently the model gets scores but no instructions on what to do with them)
+  - Synthesis output rule: "Each direction must cite ≥2 specific user quotes in the rationale"
+- **Assessor**: structured-interview rubric, behavioural-evidence framework, severity calibration
+- **Tailoring**: ATS optimisation + truthful re-emphasis (already core) + industry keyword density
+- **Interview prep**: STAR method, behavioural question taxonomy by seniority (IC/manager/director/exec)
+- **Normalizer**: schema-strict, no inference of unstated fields
+- **CV splitter**: vocational psychology framing (RIASEC themes), no manufacturing of role types absent from source
+
+**Supporting changes:**
+- Add `version` column (int) to `PromptTemplate` — increments on every save, previous version archived in `prompt_template_versions` for one-click reversion if a new prompt degrades quality
+- Admin UI shows version history with diff and "Revert to vN" button
+
+**Effort.** Coach rewrite alone ~1 day (prompt drafting + behavioural testing on the existing session against various user types). Other 5 agents ~half day each, but parallelisable. Total realistic: 3–4 days.
+
+**Acceptance.** Side-by-side comparison: same conversation transcript run through the old vs new coach prompt. Reflections cite user words. Synthesis directions each carry ≥2 quotes. Old `COACH_SYSTEM` constant removed from `coach.py`, replaced by `_prompt(db, "coach_system")`. PromptTemplate versioning + revert tested end-to-end.
+
+---
+
+### 4. Customer support tooling — deferred decision
+
+**Trigger.** Re-evaluate when support volume crosses ~50 active users or ~5 feedback items per week (whichever first).
+
+**Shortlist** (all EU-hosted): **Plain.com** (modern, dev-friendly API, free tier), **HelpScout** (mature, shared inbox + KB + CSAT), **Crisp** (more SMB-focused, chat-style).
+
+**Default until then.** `hello@clarumen.com` mailto on Billing/Landing for unauthenticated visitors + the admin Feedback tab for authenticated users. Captured in `docs/11-cloud-architecture.md`.
+
+---
+
+## Recommended next execution order
+
+Once Phase 1.5 ships, this is the defensible launch sequence:
+
+| # | Item | Phase | Effort | Why this order |
+|---|---|---|---|---|
+| 1 | Coach guardrails (Layer 1+3+5; classifier later) | 1.6 | ~half day | Highest launch risk — single jailbroken session can bill [amount]+ |
+| 2 | In-app feedback widget | 1.6 | ~half day | Need a feedback channel *before* opening the gate |
+| 3 | Prompt audit (coach first, others parallel) | 1.6 | 3–4 days | Improves perceived quality the moment users sign up |
+| 4 | i18n EN+IT+ES+FR | 1.5 | ~2 days | Expands addressable market in EU |
+| 5 | Admin Impersonate | 2 | ~half day | Solves "can't see billing as admin" properly |
+| 6 | Pre-launch smoke tests | checklist | ~half day | Walk signup → onboarding → home → coach → tailor on a clean browser |
+| 7 | Remove `VITE_SITE_PASSWORD` | checklist | minutes | Public access opens |
+| 8 | Phase 2 — career decision log, biweekly review, model audit | 2 | weeks | Compounding intelligence layer |
+| 9 | Cloud migration | separate doc | 1–2 weeks | Per `docs/12-cloud-migration-checklist.md` |
+
 
 ## Pre-launch checklist (before removing password gate)
 
