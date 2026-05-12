@@ -157,6 +157,21 @@
     "recentActivity": "Attività recente"
   },
   "jobs": {
+    "board": {
+      "title": "Bacheca",
+      "addJob": "Aggiungi lavoro",
+      "searchPlaceholder": "Cerca per titolo o azienda…",
+      "emptyState": "Ancora nessun lavoro. Aggiungi il primo per iniziare.",
+      "statuses": {
+        "to_assess": "Da valutare",
+        "applied": "Candidato",
+        "interview": "Colloquio",
+        "offer": "Offerta",
+        "rejected": "Rifiutato"
+      },
+      "fitBadge": "Affinità {{score}}/10",
+      "tierBadge": "Tier {{tier}}"
+    },
     "detail": {
       "back": "Torna alla bacheca",
       "untitled": "(senza titolo)",

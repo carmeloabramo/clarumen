@@ -157,6 +157,21 @@
     "recentActivity": "Actividad reciente"
   },
   "jobs": {
+    "board": {
+      "title": "Tablero",
+      "addJob": "Añadir oferta",
+      "searchPlaceholder": "Buscar por título o empresa…",
+      "emptyState": "Aún no hay ofertas. Añade la primera para empezar.",
+      "statuses": {
+        "to_assess": "Por evaluar",
+        "applied": "Aplicada",
+        "interview": "Entrevista",
+        "offer": "Oferta",
+        "rejected": "Rechazada"
+      },
+      "fitBadge": "Encaje {{score}}/10",
+      "tierBadge": "Tier {{tier}}"
+    },
     "detail": {
       "back": "Volver al tablero",
       "untitled": "(sin título)",

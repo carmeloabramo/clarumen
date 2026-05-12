@@ -157,6 +157,21 @@
     "recentActivity": "Activité récente"
   },
   "jobs": {
+    "board": {
+      "title": "Tableau",
+      "addJob": "Ajouter une offre",
+      "searchPlaceholder": "Rechercher par titre ou entreprise…",
+      "emptyState": "Pas encore d'offre. Ajoutez la première pour commencer.",
+      "statuses": {
+        "to_assess": "À évaluer",
+        "applied": "Postulée",
+        "interview": "Entretien",
+        "offer": "Offre",
+        "rejected": "Refusée"
+      },
+      "fitBadge": "Adéquation {{score}}/10",
+      "tierBadge": "Tier {{tier}}"
+    },
     "detail": {
       "back": "Retour au tableau",
       "untitled": "(sans titre)",

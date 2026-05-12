@@ -10,6 +10,7 @@ import {
 } from '@dnd-kit/core'
 import { useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Job, JobStatus } from '../types'
 import AddJobModal from '../components/AddJobModal'
@@ -18,21 +19,25 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
-const COLUMNS: { id: JobStatus; label: string }[] = [
-  { id: 'to_assess', label: 'To assess' },
-  { id: 'applied', label: 'Applied' },
-  { id: 'interview', label: 'Interview' },
-  { id: 'offer', label: 'Offer' },
-  { id: 'rejected', label: 'Rejected' },
-]
+const COLUMN_IDS: JobStatus[] = ['to_assess', 'applied', 'interview', 'offer', 'rejected']
 
 export default function KanbanBoard() {
+  const { t } = useTranslation()
   const [jobs, setJobs] = useState<Job[]>([])
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [hiddenCols, setHiddenCols] = useState<Set<JobStatus>>(new Set())
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+
+  const statusLabel = (id: JobStatus): string => {
+    return t(`jobs.board.statuses.${id}` as const)
+  }
+
+  const columns: { id: JobStatus; label: string }[] = COLUMN_IDS.map((id) => ({
+    id,
+    label: statusLabel(id),
+  }))
 
   const reload = () => api.get<Job[]>('/jobs').then(setJobs).catch((e) => setError(e.message))
 
@@ -66,15 +71,15 @@ export default function KanbanBoard() {
     !q || `${j.title} ${j.company}`.toLowerCase().includes(q)
   )
 
-  const visibleCols = COLUMNS.filter((c) => !hiddenCols.has(c.id))
+  const visibleCols = columns.filter((c) => !hiddenCols.has(c.id))
 
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-3">
-        <h1 className="text-2xl font-semibold text-foreground">Board</h1>
+        <h1 className="text-2xl font-semibold text-foreground">{t('jobs.board.title')}</h1>
         <Button onClick={() => setAdding(true)}>
           <Plus className="h-4 w-4" />
-          Add job
+          {t('jobs.board.addJob')}
         </Button>
       </div>
 
@@ -82,11 +87,11 @@ export default function KanbanBoard() {
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by title or company…"
+          placeholder={t('jobs.board.searchPlaceholder')}
           className="w-56"
         />
         <div className="flex gap-1 flex-wrap">
-          {COLUMNS.map((col) => (
+          {columns.map((col) => (
             <Button
               key={col.id}
               size="sm"
@@ -107,10 +112,10 @@ export default function KanbanBoard() {
 
       {jobs.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center">
-          <p className="text-muted-foreground text-sm mb-3">No jobs yet. Add your first one to get started.</p>
+          <p className="text-muted-foreground text-sm mb-3">{t('jobs.board.emptyState')}</p>
           <Button onClick={() => setAdding(true)}>
             <Plus className="h-4 w-4" />
-            Add job
+            {t('jobs.board.addJob')}
           </Button>
         </div>
       ) : (
@@ -157,6 +162,7 @@ function Column({ id, label, jobs }: { id: JobStatus; label: string; jobs: Job[]
 }
 
 function JobCard({ job }: { job: Job }) {
+  const { t } = useTranslation()
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: job.id })
   const nav = useNavigate()
   const style = transform
@@ -180,18 +186,18 @@ function JobCard({ job }: { job: Job }) {
         job.status === 'rejected' && 'opacity-60'
       )}
     >
-      <div className="font-medium line-clamp-2 text-card-foreground">{job.title || '(untitled)'}</div>
+      <div className="font-medium line-clamp-2 text-card-foreground">{job.title || t('jobs.detail.untitled')}</div>
       <div className="text-xs text-muted-foreground">{job.company}</div>
       <div className="text-xs text-muted-foreground/80">{job.location}</div>
       <div className="flex gap-2 mt-2 text-xs">
         {job.fit_score !== null && (
           <Badge variant="secondary" className="font-normal">
-            Fit {job.fit_score}/10
+            {t('jobs.board.fitBadge', { score: job.fit_score })}
           </Badge>
         )}
         {job.tier && (
           <span className={cn('rounded px-1.5 py-0.5 font-medium', tierVariant)}>
-            Tier {job.tier}
+            {t('jobs.board.tierBadge', { tier: job.tier })}
           </span>
         )}
       </div>

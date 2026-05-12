@@ -157,6 +157,21 @@
     "recentActivity": "Recent activity"
   },
   "jobs": {
+    "board": {
+      "title": "Board",
+      "addJob": "Add job",
+      "searchPlaceholder": "Search by title or company…",
+      "emptyState": "No jobs yet. Add your first one to get started.",
+      "statuses": {
+        "to_assess": "To assess",
+        "applied": "Applied",
+        "interview": "Interview",
+        "offer": "Offer",
+        "rejected": "Rejected"
+      },
+      "fitBadge": "Fit {{score}}/10",
+      "tierBadge": "Tier {{tier}}"
+    },
     "detail": {
       "back": "Back to board",
       "untitled": "(untitled)",
