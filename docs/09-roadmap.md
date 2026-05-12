@@ -216,6 +216,20 @@ Full pre-migration checklist in `docs/12-cloud-migration-checklist.md` — deriv
 - [ ] Staging environment + CI deploy stage
 - [ ] DPIA (GDPR Art. 35) + DPAs with all processors
 
+## Solo-founder development setup
+
+Project-level Claude Code configuration is committed at:
+- `CLAUDE.md` — stack, conventions, model routing, subagent menu
+- `.claude/agents/` — 5 specialists (db-engineer, frontend-dev, prompt-engineer, security-auditor, code-reviewer)
+- `.claude/commands/` — 3 slash commands (`/postmortem`, `/decision`, `/ship-check`)
+- `.claude/hooks/safety-check.py` — PreToolUse hook blocking secret patterns and force-push to main
+- `docs/13-decisions.md` — ADR log
+
+Deferred:
+- [ ] Anthropic Agent SDK background jobs (weekly LLM cost summary, nightly prompt audit, on-PR review bot). Pick up after cloud migration.
+- [ ] More subagents (devops, qa-tester, product-manager) — add when first need surfaces.
+- [ ] Product management cadence templates (weekly review, RICE scoring, user-interview script) — add when first real user feedback arrives.
+
 ## Known gaps (not on roadmap yet)
 
 - No automated tests (backend pytest, frontend Playwright e2e)
