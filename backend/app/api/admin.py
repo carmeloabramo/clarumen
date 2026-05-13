@@ -590,3 +590,129 @@ def admin_health(
         "prompt_kinds_loaded": prompt_count,
         "last_successful_call": last_ok.isoformat() if last_ok else None,
     }
+
+
+# ── Product analytics ────────────────────────────────────────────────────────
+
+
+class FunnelRow(BaseModel):
+    cohort_week: str  # ISO date of Monday of the week (date_trunc('week', signup_at))
+    cohort_size: int
+    profile_created: int
+    job_created: int
+    job_assessed: int
+    coach_message_sent: int
+    return_visit: int
+
+
+class TopEvent(BaseModel):
+    event: str
+    count: int
+
+
+class RecentEvent(BaseModel):
+    id: str
+    created_at: str
+    event: str
+    account_id: str | None
+    profile_id: str | None
+    properties: dict
+
+
+class AnalyticsResponse(BaseModel):
+    funnel: list[FunnelRow]
+    top_events: list[TopEvent]
+    recent_events: list[RecentEvent]
+
+
+# Funnel CTE: signups in the last 30 days bucketed by Monday-of-week, then
+# left-joined to each account's first occurrence of each downstream milestone.
+# Postgres-specific (date_trunc, INTERVAL); fine — we're targeting Postgres 16.
+_FUNNEL_SQL = """
+WITH signups AS (
+  SELECT account_id, MIN(created_at) AS signup_at
+  FROM events
+  WHERE event = 'signup_completed' AND account_id IS NOT NULL
+  GROUP BY account_id
+),
+cohorts AS (
+  SELECT account_id, date_trunc('week', signup_at) AS cohort_week
+  FROM signups
+  WHERE signup_at >= NOW() - INTERVAL '30 days'
+),
+milestones AS (
+  SELECT account_id, event, MIN(created_at) AS first_at
+  FROM events
+  WHERE account_id IS NOT NULL
+    AND event IN ('profile_created','job_created','job_assessed','coach_message_sent','login_completed')
+  GROUP BY account_id, event
+)
+SELECT
+  c.cohort_week::date AS cohort_week,
+  COUNT(DISTINCT c.account_id) AS cohort_size,
+  COUNT(DISTINCT CASE WHEN m.event = 'profile_created'      THEN m.account_id END) AS profile_created,
+  COUNT(DISTINCT CASE WHEN m.event = 'job_created'          THEN m.account_id END) AS job_created,
+  COUNT(DISTINCT CASE WHEN m.event = 'job_assessed'         THEN m.account_id END) AS job_assessed,
+  COUNT(DISTINCT CASE WHEN m.event = 'coach_message_sent'   THEN m.account_id END) AS coach_message_sent,
+  COUNT(DISTINCT CASE WHEN m.event = 'login_completed'      THEN m.account_id END) AS return_visit
+FROM cohorts c
+LEFT JOIN milestones m ON c.account_id = m.account_id
+GROUP BY c.cohort_week
+ORDER BY c.cohort_week DESC
+"""
+
+
+@router.get("/analytics", response_model=AnalyticsResponse)
+def analytics(
+    _: UUID = Depends(require_admin), db: Session = Depends(get_db)
+) -> AnalyticsResponse:
+    """Product-analytics summary: weekly-cohort funnel, top events, recent feed.
+
+    All three queries hit the `events` table only (no joins beyond the funnel
+    CTE's self-join). Read-only — no writes.
+    """
+    from sqlalchemy import text
+
+    from app.models.event import Event
+
+    funnel_rows = db.execute(text(_FUNNEL_SQL)).all()
+    funnel = [
+        FunnelRow(
+            cohort_week=r.cohort_week.isoformat(),
+            cohort_size=r.cohort_size,
+            profile_created=r.profile_created,
+            job_created=r.job_created,
+            job_assessed=r.job_assessed,
+            coach_message_sent=r.coach_message_sent,
+            return_visit=r.return_visit,
+        )
+        for r in funnel_rows
+    ]
+
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+    top_rows = db.execute(
+        select(Event.event, func.count().label("c"))
+        .where(Event.created_at >= since)
+        .group_by(Event.event)
+        .order_by(func.count().desc())
+    ).all()
+    top_events = [TopEvent(event=r.event, count=r.c) for r in top_rows]
+
+    recent_rows = db.execute(
+        select(Event).order_by(Event.created_at.desc()).limit(100)
+    ).scalars().all()
+    recent_events = [
+        RecentEvent(
+            id=str(e.id),
+            created_at=e.created_at.isoformat(),
+            event=e.event,
+            account_id=str(e.account_id) if e.account_id else None,
+            profile_id=str(e.profile_id) if e.profile_id else None,
+            properties=e.properties or {},
+        )
+        for e in recent_rows
+    ]
+
+    return AnalyticsResponse(
+        funnel=funnel, top_events=top_events, recent_events=recent_events
+    )
