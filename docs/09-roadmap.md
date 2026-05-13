@@ -105,6 +105,7 @@ Also: new `agent_refusals(id, profile_id, agent, raw_input, reason, created_at)`
   - New `/admin/feedback` route (sub-page in `AdminLayout`)
   - Table: kind badge, profile, text, URL, created_at, optional email
   - Reply path: click an email link in the row → opens user's mail client. No in-app reply yet.
+  - Per-row delete with confirm + bulk CSV export at `GET /admin/feedback.csv` (added May 13, 2026).
 - **Future** (deferred): when support volume crosses ~50 users, migrate to Plain.com (EU, modern, free tier) or HelpScout. Decision documented in `docs/11-cloud-architecture.md`.
 
 **Effort.** ~half day end-to-end.

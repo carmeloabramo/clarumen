@@ -1,8 +1,11 @@
-from datetime import datetime
+import csv
+import io
+from datetime import date, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -85,17 +88,12 @@ def submit_feedback(
     return {"id": str(fb.id), "ok": True}
 
 
-@router.get("/admin/feedback", response_model=list[FeedbackOut])
-def list_feedback(
-    _: UUID = Depends(require_admin),
-    db: Session = Depends(get_db),
-    limit: int = 200,
-) -> list[FeedbackOut]:
+def _feedback_with_context(db: Session, limit: int) -> list[FeedbackOut]:
     rows = (
         db.execute(
             select(Feedback)
             .order_by(Feedback.created_at.desc())
-            .limit(min(max(limit, 1), 500))
+            .limit(limit)
         )
         .scalars()
         .all()
@@ -124,3 +122,74 @@ def list_feedback(
         )
         for r in rows
     ]
+
+
+@router.get("/admin/feedback", response_model=list[FeedbackOut])
+def list_feedback(
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+    limit: int = 200,
+) -> list[FeedbackOut]:
+    return _feedback_with_context(db, min(max(limit, 1), 500))
+
+
+@router.delete("/admin/feedback/{feedback_id}", status_code=204)
+def delete_feedback(
+    feedback_id: UUID,
+    admin_profile_id: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> None:
+    fb = db.get(Feedback, feedback_id)
+    if not fb:
+        raise HTTPException(status_code=404, detail="Feedback not found")
+    db.delete(fb)
+    db.commit()
+
+    from app.services.analytics import track
+    track(
+        "feedback_deleted",
+        profile_id=admin_profile_id,
+        properties={"feedback_id": str(feedback_id), "kind": fb.kind},
+    )
+
+
+@router.get("/admin/feedback.csv")
+def export_feedback_csv(
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> StreamingResponse:
+    rows = _feedback_with_context(db, 10_000)
+    buf = io.StringIO()
+    writer = csv.DictWriter(
+        buf,
+        fieldnames=[
+            "id",
+            "created_at",
+            "kind",
+            "text",
+            "url",
+            "contact_email",
+            "account_email",
+            "profile_name",
+            "user_agent",
+        ],
+    )
+    writer.writeheader()
+    for r in rows:
+        writer.writerow({
+            "id": str(r.id),
+            "created_at": r.created_at.isoformat(),
+            "kind": r.kind,
+            "text": r.text,
+            "url": r.url or "",
+            "contact_email": r.contact_email or "",
+            "account_email": r.account_email or "",
+            "profile_name": r.profile_name or "",
+            "user_agent": r.user_agent or "",
+        })
+    filename = f"clarumen-feedback-{date.today().isoformat()}.csv"
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
