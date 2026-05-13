@@ -297,6 +297,19 @@
       "useDetected": "Utiliser {{language}} (comme l'offre)"
     },
     "coverLetterHint": "Corps de lettre de motivation de 350 mots maximum. Vous ajoutez la formule d'appel et la signature.",
+    "tailoring": {
+      "templates": {
+        "classicExecutive": "Exécutif Classique",
+        "modernMinimalist": "Minimaliste Moderne"
+      },
+      "tailor": "Adapter le CV",
+      "retailor": "Ré-adapter",
+      "tailoring": "Adaptation…",
+      "saveMarkdown": "Sauvegarder le markdown",
+      "renderPdf": "Générer le PDF",
+      "rendering": "Génération…",
+      "downloadPdf": "Télécharger le PDF"
+    },
     "tailorEmpty": "Le CV adapté en Markdown apparaîtra ici. Modifiez-le librement.",
     "pdfEmpty": "L'aperçu PDF apparaîtra ici après le rendu.",
     "interviewPrepHint": "Génère les questions probables, les objections et des histoires tirées de votre bibliothèque de réalisations.",

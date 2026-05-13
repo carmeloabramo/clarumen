@@ -297,6 +297,19 @@
       "useDetected": "Usa {{language}} (come l'annuncio)"
     },
     "coverLetterHint": "Lettera di presentazione di max 350 parole. Aggiungi tu il saluto e la firma.",
+    "tailoring": {
+      "templates": {
+        "classicExecutive": "Esecutivo Classico",
+        "modernMinimalist": "Minimalista Moderno"
+      },
+      "tailor": "Personalizza CV",
+      "retailor": "Ripersonalizza",
+      "tailoring": "Personalizzazione…",
+      "saveMarkdown": "Salva markdown",
+      "renderPdf": "Genera PDF",
+      "rendering": "Generazione…",
+      "downloadPdf": "Scarica PDF"
+    },
     "tailorEmpty": "Il CV personalizzato in Markdown apparirà qui. Modificalo liberamente.",
     "pdfEmpty": "L'anteprima PDF apparirà qui dopo aver renderizzato il PDF.",
     "interviewPrepHint": "Genera domande probabili, criticità e storie tratte dalla tua libreria di risultati.",

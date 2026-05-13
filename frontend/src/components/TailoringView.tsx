@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Download } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { CV_SLOTS, CVSlot, JobDetail, MasterCV } from '../types'
 import { Button } from '@/components/ui/button'
@@ -20,6 +21,7 @@ type Template = 'classic_executive' | 'modern_minimalist'
 type Props = { job: JobDetail; onChange: () => void }
 
 export default function TailoringView({ job, onChange }: Props) {
+  const { t } = useTranslation()
   const [cvs, setCvs] = useState<MasterCV[]>([])
   const [variant, setVariant] = useState<CVSlot>(
     (job.cv_variant_used as CVSlot) ||
@@ -104,25 +106,25 @@ export default function TailoringView({ job, onChange }: Props) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="classic_executive">Classic Executive</SelectItem>
-            <SelectItem value="modern_minimalist">Modern Minimalist</SelectItem>
+            <SelectItem value="classic_executive">{t('jobs.tailoring.templates.classicExecutive')}</SelectItem>
+            <SelectItem value="modern_minimalist">{t('jobs.tailoring.templates.modernMinimalist')}</SelectItem>
           </SelectContent>
         </Select>
 
         <Button onClick={tailor} disabled={busy !== null} size="sm">
-          {busy === 'tailor' ? 'Tailoring…' : md ? 'Re-tailor' : 'Tailor CV'}
+          {busy === 'tailor' ? t('jobs.tailoring.tailoring') : md ? t('jobs.tailoring.retailor') : t('jobs.tailoring.tailor')}
         </Button>
         <Button onClick={saveMd} disabled={busy !== null} variant="outline" size="sm">
-          Save markdown
+          {t('jobs.tailoring.saveMarkdown')}
         </Button>
         <Button onClick={renderPdf} disabled={busy !== null || !md} variant="outline" size="sm">
-          {busy === 'pdf' ? 'Rendering…' : 'Render PDF'}
+          {busy === 'pdf' ? t('jobs.tailoring.rendering') : t('jobs.tailoring.renderPdf')}
         </Button>
         {pdfUrl && (
           <Button asChild variant="ghost" size="sm" className="ml-auto">
             <a href={pdfUrl} download={`${job.company || 'cv'}.pdf`}>
               <Download className="h-4 w-4" />
-              Download PDF
+              {t('jobs.tailoring.downloadPdf')}
             </a>
           </Button>
         )}
@@ -134,7 +136,7 @@ export default function TailoringView({ job, onChange }: Props) {
           value={md}
           onChange={(e) => setMd(e.target.value)}
           rows={32}
-          placeholder="Tailored CV markdown will appear here. Edit freely."
+          placeholder={t('jobs.tailorEmpty')}
           className="font-mono"
         />
         <Card>
@@ -142,7 +144,7 @@ export default function TailoringView({ job, onChange }: Props) {
             {pdfUrl ? (
               <iframe src={pdfUrl} title="cv-pdf" className="w-full bg-white" style={{ height: '70vh' }} />
             ) : (
-              <p className="p-6 text-sm text-muted-foreground">PDF preview will appear here after Render PDF.</p>
+              <p className="p-6 text-sm text-muted-foreground">{t('jobs.pdfEmpty')}</p>
             )}
           </CardContent>
         </Card>

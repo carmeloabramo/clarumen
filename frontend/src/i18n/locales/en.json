@@ -297,6 +297,19 @@
       "useDetected": "Use {{language}} (matches the JD)"
     },
     "coverLetterHint": "≤350-word cover letter body. You add the salutation and sign-off.",
+    "tailoring": {
+      "templates": {
+        "classicExecutive": "Classic Executive",
+        "modernMinimalist": "Modern Minimalist"
+      },
+      "tailor": "Tailor CV",
+      "retailor": "Re-tailor",
+      "tailoring": "Tailoring…",
+      "saveMarkdown": "Save markdown",
+      "renderPdf": "Render PDF",
+      "rendering": "Rendering…",
+      "downloadPdf": "Download PDF"
+    },
     "tailorEmpty": "Tailored CV markdown will appear here. Edit freely.",
     "pdfEmpty": "PDF preview will appear here after Render PDF.",
     "interviewPrepHint": "Generates likely questions, concerns, and stories drawn from your achievement library.",

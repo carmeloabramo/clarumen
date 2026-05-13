@@ -297,6 +297,19 @@
       "useDetected": "Usar {{language}} (como la oferta)"
     },
     "coverLetterHint": "Cuerpo de carta de presentación de máximo 350 palabras. Tú añades el saludo y la despedida.",
+    "tailoring": {
+      "templates": {
+        "classicExecutive": "Ejecutivo Clásico",
+        "modernMinimalist": "Minimalista Moderno"
+      },
+      "tailor": "Adaptar CV",
+      "retailor": "Volver a adaptar",
+      "tailoring": "Adaptando…",
+      "saveMarkdown": "Guardar markdown",
+      "renderPdf": "Generar PDF",
+      "rendering": "Generando…",
+      "downloadPdf": "Descargar PDF"
+    },
     "tailorEmpty": "El CV adaptado en Markdown aparecerá aquí. Edítalo libremente.",
     "pdfEmpty": "La vista previa del PDF aparecerá aquí después de renderizar.",
     "interviewPrepHint": "Genera preguntas probables, posibles objeciones e historias extraídas de tu biblioteca de logros.",
