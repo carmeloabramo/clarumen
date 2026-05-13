@@ -96,6 +96,37 @@ The coach prompt is built around four formal frameworks rather than ad-hoc rules
 
 The SCOPE block (career-related topics only, polite refusal otherwise) is unchanged from Phase 1.6 #1 — the Haiku topic classifier in `agents/topic_classifier.py` is tuned to match it exactly.
 
+## The `call()` wrapper as LLM safety harness
+
+Every LLM call routes through `backend/app/agents/__init__.py::call()`. That function is the single chokepoint where pre-call guards, observability, and failure handling live, so agent modules don't reimplement these per-call.
+
+### What `call()` enforces today
+
+- **Pre-call budget check.** `app.services.budget.check(db, profile_id)` runs before the Anthropic client is even constructed. If the per-profile or global 24-hour spend cap is hit, `BudgetExceeded` raises and no API call happens. API handlers map this to HTTP 429.
+- **Explicit timeouts.** Anthropic client uses `httpx.Timeout(connect=10s, read=120s, write=30s, pool=5s)`. No silent indefinite hangs.
+- **One retry, then fail.** `APIConnectionError` / `RateLimitError` retries once after a 2s sleep, then raises `LLMError`. Other exception types propagate immediately. No exponential-backoff retry loop — fail fast, surface the issue.
+- **Empty-response check.** If the model returns no text blocks, raises `LLMError("Empty response from model")` rather than silently returning `""`.
+- **Per-call usage logging.** Every call (success or failure) writes an `llm_usage` row with profile_id, agent name, model, input/output tokens, cost cents, latency_ms, ok flag, and a short request_id. Failures record with `input_tokens=0, output_tokens=0, ok=False` so failure rate is queryable. Logging runs on its own short-lived SQLAlchemy session and swallows DB errors — usage tracking never breaks a working call.
+- **Structured log line.** `log.info("llm.call agent=%s profile=%s request_id=%s", ...)` before every attempt — pairs with Sentry breadcrumbs for cross-request tracing.
+- **Centralized model + API key resolution.** `_default_model()` (env `LLM_MODEL`, defaults to `claude-opus-4-7`) and `_api_key()` (env `ANTHROPIC_API_KEY`, raises if unset).
+
+### What `call()` does NOT enforce (gap list)
+
+These are deliberate non-goals today, captured here so we know what's missing if/when we tighten the harness:
+
+- **No prompt-injection sanitization** of user-supplied text before concatenation into prompts. Untrusted input (job ad text, user messages in coach, paste-CV blob) is passed to the model as-is. Mitigation today is the topic classifier (`topic_classifier.py`) and the safety classifier (`safety.py`) running as separate Haiku calls — but those bypass `call()` entirely and don't gate the main agent.
+- **No output schema validation in `call()` itself.** Individual agents that return JSON (assessor, normalizer, cv_splitter, classifier) validate with Pydantic in their own module after the call returns. If a future agent forgets to validate, `call()` won't catch it. The `_extract_json()` helper exists but is only invoked by callers that explicitly use it.
+- **No fallback model chain.** A primary-model failure (after the one retry) raises and the caller decides what to do. No automatic degradation to Haiku, no cached-response fallback, no graceful "we're temporarily unavailable" response.
+- **No per-provider circuit breaker.** A flaky upstream produces N failed calls in a row at full retry cost. The budget guard catches catastrophic spend; nothing catches sustained 5xx storms specifically.
+- **No PII allowlist.** Single provider (Anthropic), so there's no "this model is allowed to see this data class" check. The check would become meaningful if/when a cheaper provider gets added for non-sensitive workloads (e.g. classification, summarization with redacted input).
+- **No structured prompt logging.** `call()` logs that a call happened, not what was sent. Anthropic console + the breadcrumbs in Sentry are the current sources of truth for prompt/response content; there's no first-party trace store. Phase 4 of the agentic-stack assessment (Langfuse / Phoenix) is the planned answer.
+
+### Adding to the harness
+
+If a new safety check (input sanitization, output schema, fallback chain, etc.) lands, it should land inside `call()` so every agent gets it for free. Resist adding it inside one agent — that's exactly the divergence problem the wrapper exists to prevent.
+
+The `safety.py` and `topic_classifier.py` modules are the two exceptions: they're cheap synchronous Haiku checks that run *before* `call()` is invoked, intentionally outside the wrapper. They're allowed to bypass the budget cap because they're the cap enforcement mechanism for off-topic / unsafe inputs.
+
 ## Adding an agent
 
 1. Create `backend/app/agents/my_task.py`
