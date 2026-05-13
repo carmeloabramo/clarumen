@@ -15,6 +15,7 @@ from app.db import get_db
 from app.models.account import Account
 from app.models.feedback import Feedback
 from app.models.profile import Profile
+from app.services.analytics import track
 from app.services.session import PROFILE_COOKIE_NAME, decode_profile
 
 router = APIRouter(tags=["feedback"])
@@ -77,7 +78,6 @@ def submit_feedback(
     db.add(fb)
     db.commit()
 
-    from app.services.analytics import track
     track(
         "feedback_submitted",
         account_id=account_id,
@@ -142,14 +142,14 @@ def delete_feedback(
     fb = db.get(Feedback, feedback_id)
     if not fb:
         raise HTTPException(status_code=404, detail="Feedback not found")
+    kind = fb.kind
     db.delete(fb)
     db.commit()
 
-    from app.services.analytics import track
     track(
         "feedback_deleted",
         profile_id=admin_profile_id,
-        properties={"feedback_id": str(feedback_id), "kind": fb.kind},
+        properties={"feedback_id": str(feedback_id), "kind": kind},
     )
 
 
