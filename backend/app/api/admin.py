@@ -4,13 +4,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, select, text
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin, require_admin_profile
 from app.db import get_db
 from app.models.account import Account
 from app.models.coach_session import CoachSession
+from app.models.event import Event
 from app.models.feedback import Feedback
 from app.models.job import Job
 from app.models.profile import Profile
@@ -656,7 +657,12 @@ SELECT
   COUNT(DISTINCT CASE WHEN m.event = 'coach_message_sent'   THEN m.account_id END) AS coach_message_sent,
   COUNT(DISTINCT CASE WHEN m.event = 'login_completed'      THEN m.account_id END) AS return_visit
 FROM cohorts c
-LEFT JOIN milestones m ON c.account_id = m.account_id
+LEFT JOIN milestones m
+  ON c.account_id = m.account_id
+  -- Scope to post-signup occurrences only. Without this filter a pre-signup
+  -- event (legacy data, manual backfill, clock skew, re-registration) would
+  -- silently count as a conversion and conversion % could exceed 100.
+  AND m.first_at >= (SELECT signup_at FROM signups WHERE account_id = c.account_id)
 GROUP BY c.cohort_week
 ORDER BY c.cohort_week DESC
 """
@@ -671,10 +677,6 @@ def analytics(
     All three queries hit the `events` table only (no joins beyond the funnel
     CTE's self-join). Read-only — no writes.
     """
-    from sqlalchemy import text
-
-    from app.models.event import Event
-
     funnel_rows = db.execute(text(_FUNNEL_SQL)).all()
     funnel = [
         FunnelRow(

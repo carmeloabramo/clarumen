@@ -40,8 +40,12 @@ type AnalyticsResponse = {
   recent_events: RecentEvent[]
 }
 
-// Display order for the funnel — left-to-right, narrowing.
-const MILESTONES: { key: keyof FunnelRow; label: string }[] = [
+// Display order for the funnel — left-to-right, narrowing. The key type
+// excludes `cohort_week` (the only non-numeric FunnelRow field) so `r[m.key]`
+// resolves to `number` without a runtime cast.
+type MilestoneKey = Exclude<keyof FunnelRow, 'cohort_week'>
+
+const MILESTONES: { key: MilestoneKey; label: string }[] = [
   { key: 'cohort_size', label: 'Signups' },
   { key: 'profile_created', label: 'Profile' },
   { key: 'job_created', label: 'Job' },
@@ -79,7 +83,7 @@ function FunnelTable({ rows }: { rows: FunnelRow[] }) {
           <TableRow key={r.cohort_week}>
             <TableCell className="font-medium tabular-nums">{r.cohort_week}</TableCell>
             {MILESTONES.map((m) => {
-              const val = r[m.key] as number
+              const val = r[m.key]
               const isCohortSize = m.key === 'cohort_size'
               const display = isCohortSize ? val : `${val} (${pct(val, r.cohort_size)})`
               return (
@@ -140,7 +144,12 @@ function RecentFeed({ rows }: { rows: RecentEvent[] }) {
         {rows.map((e) => (
           <TableRow key={e.id}>
             <TableCell className="tabular-nums text-xs text-muted-foreground">
-              {new Date(e.created_at).toLocaleString()}
+              {/* Explicit locale: admin is English-only by convention, so the
+                  format shouldn't shift between IT and EN browser locales. */}
+              {new Date(e.created_at).toLocaleString('en-GB', {
+                dateStyle: 'short',
+                timeStyle: 'medium',
+              })}
             </TableCell>
             <TableCell className="font-medium text-sm">{e.event}</TableCell>
             <TableCell className="text-xs text-muted-foreground font-mono">

@@ -93,6 +93,10 @@ Any route that needs auth uses `Depends(current_account)` or `Depends(current_pr
 4. Add Pydantic request/response schemas in `app/schemas/` if the shape is non-trivial.
 5. If you need a new table, write an Alembic migration (see [`02-data-model.md`](./02-data-model.md)).
 
+## Postgres-only constructs
+
+The product targets Postgres 16 in dev and prod. A handful of endpoints use Postgres-only SQL — `date_trunc`, `INTERVAL`, `::date` casts, JSONB operators. Currently this includes `GET /admin/analytics` (raw-SQL CTE for the weekly-cohort funnel in `backend/app/api/admin.py`). Any future SQLite-based test fixture must skip or mock these endpoints — they will not run against SQLite. Mark such endpoints with a short comment at the SQL block ("Postgres-specific; fine — we target Postgres 16") so the next contributor sees the intent before reaching for portable SQL.
+
 ## Running locally (without Docker)
 
 ```bash
