@@ -398,6 +398,27 @@
       "applyFailed": "Apply failed"
     }
   },
+  "personalityTests": {
+    "title": "Personality tests",
+    "subtitle": "Results are saved to your profile and automatically included in career coaching and strategy generation.",
+    "back": "← Back",
+    "progress": "{{count}} / {{total}} answered",
+    "pageIndicator": "Page {{current}} of {{total}} — rate how accurately each statement describes you",
+    "keyboardTip": "Tip: press 1–{{max}} to answer, arrow keys to move between questions",
+    "previous": "Previous",
+    "next": "Next",
+    "submit": "Submit",
+    "submitting": "Saving…",
+    "saveFailed": "Failed to save results",
+    "completed": "Completed",
+    "retake": "Retake",
+    "takeTest": "Take test",
+    "reset": "Reset",
+    "resetting": "Resetting…",
+    "resetConfirm": "Reset this test result? This cannot be undone.",
+    "testMeta": "{{count}} questions · ~{{minutes}} min",
+    "lastTaken": "Last taken {{date}}"
+  },
   "strategyLibrary": {
     "title": "Strategy library",
     "tabs": {

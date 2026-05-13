@@ -398,6 +398,27 @@
       "applyFailed": "Applicazione fallita"
     }
   },
+  "personalityTests": {
+    "title": "Test di personalità",
+    "subtitle": "I risultati vengono salvati nel tuo profilo e inclusi automaticamente nel coaching di carriera e nella generazione della strategia.",
+    "back": "← Indietro",
+    "progress": "{{count}} / {{total}} risposte",
+    "pageIndicator": "Pagina {{current}} di {{total}} — valuta quanto ogni affermazione ti descrive accuratamente",
+    "keyboardTip": "Suggerimento: premi 1–{{max}} per rispondere, frecce per spostarti tra le domande",
+    "previous": "Precedente",
+    "next": "Avanti",
+    "submit": "Invia",
+    "submitting": "Salvataggio…",
+    "saveFailed": "Salvataggio dei risultati fallito",
+    "completed": "Completato",
+    "retake": "Rifai",
+    "takeTest": "Fai il test",
+    "reset": "Reimposta",
+    "resetting": "Reimpostazione…",
+    "resetConfirm": "Reimpostare questo risultato? Questa azione non può essere annullata.",
+    "testMeta": "{{count}} domande · ~{{minutes}} min",
+    "lastTaken": "Ultimo svolgimento {{date}}"
+  },
   "strategyLibrary": {
     "title": "Libreria di strategia",
     "tabs": {

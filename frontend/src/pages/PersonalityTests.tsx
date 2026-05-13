@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import type { PersonalityResult, TestKind } from '../types'
 import { Badge } from '@/components/ui/badge'
@@ -331,6 +332,7 @@ function Quiz({
   onDone: (result: PersonalityResult) => void
   onBack: () => void
 }) {
+  const { t } = useTranslation()
   const total = test.questions.length
   const totalPages = Math.ceil(total / PAGE_SIZE)
   const [page, setPage] = useState(0)
@@ -379,7 +381,7 @@ function Quiz({
       const result = await api.post<PersonalityResult>(`/personality/results/${test.kind}`, { scores })
       onDone(result)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to save results')
+      setError(e instanceof Error ? e.message : t('personalityTests.saveFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -390,13 +392,15 @@ function Quiz({
   return (
     <div className="p-6 max-w-2xl mx-auto">
       <Button variant="ghost" size="sm" onClick={onBack} className="mb-6 -ml-3 text-muted-foreground">
-        ← Back
+        {t('personalityTests.back')}
       </Button>
 
       <div className="mb-6">
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-lg font-semibold text-foreground">{test.name}</h2>
-          <span className="text-sm text-muted-foreground">{answeredCount} / {total} answered</span>
+          <span className="text-sm text-muted-foreground">
+            {t('personalityTests.progress', { count: answeredCount, total })}
+          </span>
         </div>
         <div className="h-1.5 bg-muted rounded overflow-hidden">
           <div
@@ -405,12 +409,12 @@ function Quiz({
           />
         </div>
         <p className="text-xs text-muted-foreground mt-2">
-          Page {page + 1} of {totalPages} — rate how accurately each statement describes you
+          {t('personalityTests.pageIndicator', { current: page + 1, total: totalPages })}
         </p>
       </div>
 
       <p className="text-xs text-muted-foreground mb-3">
-        Tip: press 1–{test.scale.length} to answer, arrow keys to move between questions
+        {t('personalityTests.keyboardTip', { max: test.scale.length })}
       </p>
 
       <div className="space-y-4">
@@ -452,16 +456,16 @@ function Quiz({
 
       <div className="flex justify-between mt-6">
         <Button variant="outline" onClick={() => goTo(page - 1)} disabled={page === 0}>
-          Previous
+          {t('personalityTests.previous')}
         </Button>
 
         {page < totalPages - 1 ? (
           <Button onClick={() => goTo(page + 1)} disabled={!pageAnswered}>
-            Next
+            {t('personalityTests.next')}
           </Button>
         ) : (
           <Button onClick={handleSubmit} disabled={!allAnswered || submitting}>
-            {submitting ? 'Saving…' : 'Submit'}
+            {submitting ? t('personalityTests.submitting') : t('personalityTests.submit')}
           </Button>
         )}
       </div>
@@ -501,6 +505,7 @@ function ResultBars({
 }
 
 export default function PersonalityTests() {
+  const { t, i18n } = useTranslation()
   const [activeTest, setActiveTest] = useState<TestDef | null>(null)
   const [results, setResults] = useState<PersonalityResult[]>([])
   const [loading, setLoading] = useState(true)
@@ -520,7 +525,7 @@ export default function PersonalityTests() {
   }
 
   const handleReset = async (kind: string) => {
-    if (!confirm('Reset this test result? This cannot be undone.')) return
+    if (!confirm(t('personalityTests.resetConfirm'))) return
     setResetting(kind)
     try {
       await api.delete(`/personality/results/${kind}`)
@@ -552,9 +557,9 @@ export default function PersonalityTests() {
 
   return (
     <div className="p-6 max-w-3xl mx-auto">
-      <h1 className="text-2xl font-semibold mb-1 text-foreground">Personality tests</h1>
+      <h1 className="text-2xl font-semibold mb-1 text-foreground">{t('personalityTests.title')}</h1>
       <p className="text-sm text-muted-foreground mb-8">
-        Results are saved to your profile and automatically included in career coaching and strategy generation.
+        {t('personalityTests.subtitle')}
       </p>
 
       <div className="grid gap-4">
@@ -567,11 +572,11 @@ export default function PersonalityTests() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-medium text-foreground">{test.name}</span>
-                      {result && <Badge variant="secondary">Completed</Badge>}
+                      {result && <Badge variant="secondary">{t('personalityTests.completed')}</Badge>}
                     </div>
                     <p className="text-sm text-muted-foreground">{test.description}</p>
                     <p className="text-xs text-muted-foreground/70 mt-1.5">
-                      {test.questions.length} questions · ~{test.minutesEach} min
+                      {t('personalityTests.testMeta', { count: test.questions.length, minutes: test.minutesEach })}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-2 shrink-0">
@@ -579,7 +584,7 @@ export default function PersonalityTests() {
                       size="sm"
                       onClick={() => { setActiveTest(test); window.scrollTo(0, 0) }}
                     >
-                      {result ? 'Retake' : 'Take test'}
+                      {result ? t('personalityTests.retake') : t('personalityTests.takeTest')}
                     </Button>
                     {result && (
                       <Button
@@ -589,7 +594,7 @@ export default function PersonalityTests() {
                         disabled={resetting === test.kind}
                         className="text-xs h-auto py-1 text-muted-foreground hover:text-destructive"
                       >
-                        {resetting === test.kind ? 'Resetting…' : 'Reset'}
+                        {resetting === test.kind ? t('personalityTests.resetting') : t('personalityTests.reset')}
                       </Button>
                     )}
                   </div>
@@ -599,7 +604,7 @@ export default function PersonalityTests() {
                   <div className="mt-5 pt-4 border-t border-border">
                     <ResultBars scores={result.scores} labels={test.labels} dims={test.dims} />
                     <p className="text-xs text-muted-foreground mt-3">
-                      Last taken {new Date(result.taken_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+                      {t('personalityTests.lastTaken', { date: new Date(result.taken_at).toLocaleDateString(i18n.language, { dateStyle: 'medium' }) })}
                     </p>
                   </div>
                 )}
