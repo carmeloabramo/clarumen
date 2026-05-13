@@ -250,6 +250,91 @@
     "interviewPrepHint": "Generates likely questions, concerns, and stories drawn from your achievement library.",
     "nothingYet": "Nothing yet."
   },
+  "landing": {
+    "nav": {
+      "signIn": "Sign in",
+      "startFree": "Start free"
+    },
+    "hero": {
+      "title": "Your career, with memory.",
+      "subtitle": "A career advisor that holds your full history, learns your direction, and helps you move with precision — not just speed.",
+      "startFree": "Start free",
+      "alreadyAccount": "Already have an account"
+    },
+    "problem": {
+      "eyebrow": "Who is Clarumen for?",
+      "optimizer": {
+        "badge": "The Optimizer",
+        "title": "You know what you want — you need leverage.",
+        "body": "You have a target role or company in mind. The problem is each application starts from scratch — a CV that doesn't quite fit, a cover letter written at midnight. Clarumen gives you a career library you build once and draw from every time."
+      },
+      "searcher": {
+        "badge": "The Searcher",
+        "title": "You're at a crossroads. Clarity comes before CVs.",
+        "body": "You've outgrown your current role but aren't sure where to go next. Before you apply anywhere, you need to think. Clarumen starts with a coaching session, not a template — because the right CV comes from knowing your direction."
+      }
+    },
+    "howItWorks": {
+      "title": "How it works",
+      "step1": {
+        "title": "Build your Career Base",
+        "body": "Import your CV or describe your history. Clarumen structures it into a knowledge base it draws from in every session and every application."
+      },
+      "step2": {
+        "title": "Think with your Coach",
+        "body": "Work through direction, positioning, and strategy with an advisor that remembers every previous session — not a blank slate every time."
+      },
+      "step3": {
+        "title": "Apply with precision",
+        "body": "Generate a tailored CV for each role, assess fit, prepare for interviews. Every output is grounded in your actual history and strategy."
+      }
+    },
+    "whatsIncluded": {
+      "title": "What's included"
+    },
+    "features": [
+      "Career Base — full career history, structured and searchable",
+      "AI Career Coach — guided strategy sessions that compound over time",
+      "Strategy Library — master CVs, achievement bank, positioning statement",
+      "Job assessment and tailored CV generation",
+      "Personality insights integrated into coaching",
+      "LinkedIn profile generation from your strategy library",
+      "PDF export for every tailored CV",
+      "All your data is yours — full JSON export anytime"
+    ],
+    "pricing": {
+      "title": "Simple pricing",
+      "planName": "Clarumen Pro",
+      "price": "€29",
+      "perMonth": " / month",
+      "cta": "Get started",
+      "disclaimer": "No credit card required. Payment handled via email for now."
+    },
+    "faq": {
+      "title": "FAQ",
+      "items": [
+        {
+          "q": "Can I cancel anytime?",
+          "a": "Yes. Send us an email and we will cancel immediately. No lock-in, no questions asked."
+        },
+        {
+          "q": "What happens to my data if I cancel?",
+          "a": "Your profile and all data remain accessible for 30 days. You can export a full copy at any time from Settings → Export your data."
+        },
+        {
+          "q": "Is there a refund policy?",
+          "a": "If you are not satisfied within the first 14 days, email us for a full refund."
+        },
+        {
+          "q": "How is this different from a CV builder?",
+          "a": "Clarumen works upstream of the CV. It helps you understand what you want, where to go, and how to communicate your value — the CV is one output of that process, not the starting point."
+        }
+      ]
+    },
+    "footer": {
+      "copyright": "© 2026"
+    }
+  },
   "feedback": {
     "title": "Send feedback",
     "subtitle": "Bugs, ideas, praise, or questions — all go to the same inbox. We read every one.",

@@ -250,6 +250,91 @@
     "interviewPrepHint": "Génère les questions probables, les objections et des histoires tirées de votre bibliothèque de réalisations.",
     "nothingYet": "Rien pour l'instant."
   },
+  "landing": {
+    "nav": {
+      "signIn": "Se connecter",
+      "startFree": "Commencer gratuitement"
+    },
+    "hero": {
+      "title": "Votre carrière, avec mémoire.",
+      "subtitle": "Un conseiller de carrière qui retient toute votre histoire, comprend votre direction et vous aide à avancer avec précision — pas seulement avec rapidité.",
+      "startFree": "Commencer gratuitement",
+      "alreadyAccount": "J'ai déjà un compte"
+    },
+    "problem": {
+      "eyebrow": "À qui s'adresse Clarumen ?",
+      "optimizer": {
+        "badge": "L'Optimisateur",
+        "title": "Vous savez ce que vous voulez — il vous faut un levier.",
+        "body": "Vous avez un rôle ou une entreprise cible en tête. Le problème : chaque candidature repart de zéro — un CV qui ne colle pas tout à fait, une lettre de motivation écrite à minuit. Clarumen vous donne une bibliothèque de carrière que vous construisez une fois et utilisez à chaque fois."
+      },
+      "searcher": {
+        "badge": "L'Explorateur",
+        "title": "Vous êtes à la croisée des chemins. La clarté passe avant le CV.",
+        "body": "Vous avez dépassé votre rôle actuel mais ne savez pas où aller ensuite. Avant de postuler, vous devez réfléchir. Clarumen commence par une séance de coaching, pas un modèle — parce que le bon CV naît de la connaissance de votre direction."
+      }
+    },
+    "howItWorks": {
+      "title": "Comment ça marche",
+      "step1": {
+        "title": "Construisez votre Career Base",
+        "body": "Importez votre CV ou décrivez votre parcours. Clarumen le structure en une base de connaissances qu'il utilise dans chaque session et chaque candidature."
+      },
+      "step2": {
+        "title": "Réfléchissez avec votre Coach",
+        "body": "Travaillez la direction, le positionnement et la stratégie avec un conseiller qui se souvient de chaque session précédente — pas une page blanche à chaque fois."
+      },
+      "step3": {
+        "title": "Postulez avec précision",
+        "body": "Générez un CV sur mesure pour chaque rôle, évaluez l'adéquation, préparez les entretiens. Chaque résultat s'appuie sur votre histoire réelle et votre stratégie."
+      }
+    },
+    "whatsIncluded": {
+      "title": "Ce qui est inclus"
+    },
+    "features": [
+      "Career Base — historique de carrière complet, structuré et consultable",
+      "Career Coach IA — sessions de stratégie guidées qui s'accumulent dans le temps",
+      "Bibliothèque de Stratégie — CV maîtres, banque de réalisations, énoncé de positionnement",
+      "Évaluation d'offres et génération de CV sur mesure",
+      "Insights de personnalité intégrés au coaching",
+      "Génération de profil LinkedIn à partir de votre bibliothèque de stratégie",
+      "Export PDF pour chaque CV sur mesure",
+      "Toutes vos données vous appartiennent — export JSON complet à tout moment"
+    ],
+    "pricing": {
+      "title": "Tarification simple",
+      "planName": "Clarumen Pro",
+      "price": "29 €",
+      "perMonth": " / mois",
+      "cta": "Commencer",
+      "disclaimer": "Aucune carte bancaire requise. Paiement géré par email pour le moment."
+    },
+    "faq": {
+      "title": "FAQ",
+      "items": [
+        {
+          "q": "Puis-je annuler à tout moment ?",
+          "a": "Oui. Envoyez-nous un email et nous annulerons immédiatement. Aucun engagement, aucune question."
+        },
+        {
+          "q": "Qu'advient-il de mes données si j'annule ?",
+          "a": "Votre profil et toutes vos données restent accessibles pendant 30 jours. Vous pouvez exporter une copie complète à tout moment depuis Paramètres → Exporter vos données."
+        },
+        {
+          "q": "Y a-t-il une politique de remboursement ?",
+          "a": "Si vous n'êtes pas satisfait dans les 14 premiers jours, écrivez-nous pour un remboursement complet."
+        },
+        {
+          "q": "En quoi est-ce différent d'un créateur de CV ?",
+          "a": "Clarumen intervient en amont du CV. Il vous aide à comprendre ce que vous voulez, où aller et comment communiquer votre valeur — le CV est un résultat de ce processus, pas le point de départ."
+        }
+      ]
+    },
+    "footer": {
+      "copyright": "© 2026"
+    }
+  },
   "feedback": {
     "title": "Envoyer un retour",
     "subtitle": "Bugs, idées, compliments ou questions — tout arrive dans la même boîte. Nous lisons chaque message.",

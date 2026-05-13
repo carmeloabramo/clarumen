@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
-import { FEATURES, FAQ } from '../content/marketing'
+import { useTranslation } from 'react-i18next'
 import {
   Accordion,
   AccordionContent,
@@ -12,6 +12,13 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 
 export default function Landing() {
+  const { t } = useTranslation()
+  const features = t('landing.features', { returnObjects: true }) as string[]
+  const faqItems = t('landing.faq.items', { returnObjects: true }) as Array<{
+    q: string
+    a: string
+  }>
+
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
       {/* Nav */}
@@ -20,10 +27,10 @@ export default function Landing() {
           <span className="text-base font-semibold text-primary">Clarumen</span>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" asChild>
-              <Link to="/login">Sign in</Link>
+              <Link to="/login">{t('landing.nav.signIn')}</Link>
             </Button>
             <Button size="sm" asChild>
-              <Link to="/signup">Start free</Link>
+              <Link to="/signup">{t('landing.nav.startFree')}</Link>
             </Button>
           </div>
         </div>
@@ -33,18 +40,17 @@ export default function Landing() {
       <section className="bg-gradient-to-b from-primary/5 to-background py-28 px-6">
         <div className="max-w-3xl mx-auto text-center">
           <h1 className="text-5xl font-semibold text-foreground leading-tight mb-6 tracking-tight">
-            Your career, with memory.
+            {t('landing.hero.title')}
           </h1>
           <p className="text-lg text-muted-foreground mb-10 max-w-xl mx-auto leading-relaxed">
-            A career advisor that holds your full history, learns your direction, and helps you move with
-            precision — not just speed.
+            {t('landing.hero.subtitle')}
           </p>
           <div className="flex items-center justify-center gap-4">
             <Button size="lg" asChild>
-              <Link to="/signup">Start free</Link>
+              <Link to="/signup">{t('landing.hero.startFree')}</Link>
             </Button>
             <Button variant="ghost" asChild>
-              <Link to="/login">Already have an account</Link>
+              <Link to="/login">{t('landing.hero.alreadyAccount')}</Link>
             </Button>
           </div>
         </div>
@@ -54,32 +60,32 @@ export default function Landing() {
       <section className="py-20 px-6 border-t border-border">
         <div className="max-w-4xl mx-auto">
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground text-center mb-12">
-            Who is Clarumen for?
+            {t('landing.problem.eyebrow')}
           </p>
           <div className="grid md:grid-cols-2 gap-6">
             <Card>
               <CardContent className="p-8">
-                <Badge variant="secondary" className="mb-3 uppercase tracking-wide">The Optimizer</Badge>
+                <Badge variant="secondary" className="mb-3 uppercase tracking-wide">
+                  {t('landing.problem.optimizer.badge')}
+                </Badge>
                 <h3 className="text-lg font-semibold text-foreground mb-3 leading-snug">
-                  You know what you want — you need leverage.
+                  {t('landing.problem.optimizer.title')}
                 </h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  You have a target role or company in mind. The problem is each application starts from
-                  scratch — a CV that doesn't quite fit, a cover letter written at midnight. Clarumen gives
-                  you a career library you build once and draw from every time.
+                  {t('landing.problem.optimizer.body')}
                 </p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-8">
-                <Badge variant="secondary" className="mb-3 uppercase tracking-wide">The Searcher</Badge>
+                <Badge variant="secondary" className="mb-3 uppercase tracking-wide">
+                  {t('landing.problem.searcher.badge')}
+                </Badge>
                 <h3 className="text-lg font-semibold text-foreground mb-3 leading-snug">
-                  You're at a crossroads. Clarity comes before CVs.
+                  {t('landing.problem.searcher.title')}
                 </h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  You've outgrown your current role but aren't sure where to go next. Before you apply
-                  anywhere, you need to think. Clarumen starts with a coaching session, not a template —
-                  because the right CV comes from knowing your direction.
+                  {t('landing.problem.searcher.body')}
                 </p>
               </CardContent>
             </Card>
@@ -90,30 +96,35 @@ export default function Landing() {
       {/* How it works */}
       <section className="py-20 px-6 bg-muted/30">
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-2xl font-semibold text-foreground text-center mb-14 tracking-tight">How it works</h2>
+          <h2 className="text-2xl font-semibold text-foreground text-center mb-14 tracking-tight">
+            {t('landing.howItWorks.title')}
+          </h2>
           <div className="grid md:grid-cols-3 gap-10">
             <div>
               <p className="text-primary font-semibold text-sm mb-3">01</p>
-              <h3 className="font-semibold text-foreground mb-2">Build your Career Base</h3>
+              <h3 className="font-semibold text-foreground mb-2">
+                {t('landing.howItWorks.step1.title')}
+              </h3>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Import your CV or describe your history. Clarumen structures it into a knowledge base it
-                draws from in every session and every application.
+                {t('landing.howItWorks.step1.body')}
               </p>
             </div>
             <div>
               <p className="text-primary font-semibold text-sm mb-3">02</p>
-              <h3 className="font-semibold text-foreground mb-2">Think with your Coach</h3>
+              <h3 className="font-semibold text-foreground mb-2">
+                {t('landing.howItWorks.step2.title')}
+              </h3>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Work through direction, positioning, and strategy with an advisor that remembers every
-                previous session — not a blank slate every time.
+                {t('landing.howItWorks.step2.body')}
               </p>
             </div>
             <div>
               <p className="text-primary font-semibold text-sm mb-3">03</p>
-              <h3 className="font-semibold text-foreground mb-2">Apply with precision</h3>
+              <h3 className="font-semibold text-foreground mb-2">
+                {t('landing.howItWorks.step3.title')}
+              </h3>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Generate a tailored CV for each role, assess fit, prepare for interviews. Every output is
-                grounded in your actual history and strategy.
+                {t('landing.howItWorks.step3.body')}
               </p>
             </div>
           </div>
@@ -123,9 +134,11 @@ export default function Landing() {
       {/* What's included */}
       <section className="py-20 px-6 border-t border-border">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-2xl font-semibold text-foreground text-center mb-12 tracking-tight">What's included</h2>
+          <h2 className="text-2xl font-semibold text-foreground text-center mb-12 tracking-tight">
+            {t('landing.whatsIncluded.title')}
+          </h2>
           <ul className="grid md:grid-cols-2 gap-3">
-            {FEATURES.map((f) => (
+            {features.map((f) => (
               <li key={f} className="flex items-start gap-2 text-sm text-foreground">
                 <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
                 {f}
@@ -138,16 +151,22 @@ export default function Landing() {
       {/* Pricing */}
       <section className="py-20 px-6 bg-primary/5">
         <div className="max-w-sm mx-auto">
-          <h2 className="text-2xl font-semibold text-foreground text-center mb-8 tracking-tight">Simple pricing</h2>
+          <h2 className="text-2xl font-semibold text-foreground text-center mb-8 tracking-tight">
+            {t('landing.pricing.title')}
+          </h2>
           <Card>
             <CardContent className="p-8">
-              <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">Clarumen Pro</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
+                {t('landing.pricing.planName')}
+              </p>
               <div className="text-4xl font-semibold text-foreground mb-6">
-                €29
-                <span className="text-base font-normal text-muted-foreground"> / month</span>
+                {t('landing.pricing.price')}
+                <span className="text-base font-normal text-muted-foreground">
+                  {t('landing.pricing.perMonth')}
+                </span>
               </div>
               <ul className="space-y-2 mb-8">
-                {FEATURES.map((f) => (
+                {features.map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm text-foreground">
                     <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
                     {f}
@@ -155,10 +174,10 @@ export default function Landing() {
                 ))}
               </ul>
               <Button className="w-full" asChild>
-                <Link to="/signup">Get started</Link>
+                <Link to="/signup">{t('landing.pricing.cta')}</Link>
               </Button>
               <p className="text-xs text-muted-foreground text-center mt-3">
-                No credit card required. Payment handled via email for now.
+                {t('landing.pricing.disclaimer')}
               </p>
             </CardContent>
           </Card>
@@ -168,9 +187,11 @@ export default function Landing() {
       {/* FAQ */}
       <section className="py-20 px-6 border-t border-border">
         <div className="max-w-2xl mx-auto">
-          <h2 className="text-2xl font-semibold text-foreground text-center mb-12 tracking-tight">FAQ</h2>
+          <h2 className="text-2xl font-semibold text-foreground text-center mb-12 tracking-tight">
+            {t('landing.faq.title')}
+          </h2>
           <Accordion type="single" collapsible className="w-full">
-            {FAQ.map(({ q, a }, i) => (
+            {faqItems.map(({ q, a }, i) => (
               <AccordionItem key={q} value={`item-${i}`}>
                 <AccordionTrigger className="text-left text-foreground">{q}</AccordionTrigger>
                 <AccordionContent className="text-muted-foreground leading-relaxed">{a}</AccordionContent>
@@ -188,7 +209,7 @@ export default function Landing() {
             <a href="mailto:hello@clarumen.com" className="hover:text-foreground transition-colors">
               hello@clarumen.com
             </a>
-            <span>© 2026</span>
+            <span>{t('landing.footer.copyright')}</span>
           </div>
         </div>
       </footer>

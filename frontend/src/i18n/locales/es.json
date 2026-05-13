@@ -250,6 +250,91 @@
     "interviewPrepHint": "Genera preguntas probables, posibles objeciones e historias extraídas de tu biblioteca de logros.",
     "nothingYet": "Nada todavía."
   },
+  "landing": {
+    "nav": {
+      "signIn": "Iniciar sesión",
+      "startFree": "Empieza gratis"
+    },
+    "hero": {
+      "title": "Tu carrera, con memoria.",
+      "subtitle": "Un asesor de carrera que conserva toda tu historia, aprende tu dirección y te ayuda a avanzar con precisión — no solo con rapidez.",
+      "startFree": "Empieza gratis",
+      "alreadyAccount": "Ya tienes una cuenta"
+    },
+    "problem": {
+      "eyebrow": "¿Para quién es Clarumen?",
+      "optimizer": {
+        "badge": "El Optimizador",
+        "title": "Sabes lo que quieres — necesitas una palanca.",
+        "body": "Tienes en mente un rol o una empresa objetivo. El problema es que cada postulación empieza desde cero — un CV que no encaja del todo, una carta de presentación escrita a medianoche. Clarumen te da una biblioteca de carrera que construyes una vez y usas siempre."
+      },
+      "searcher": {
+        "badge": "El Buscador",
+        "title": "Estás en una encrucijada. La claridad va antes que el CV.",
+        "body": "Has superado tu rol actual pero no sabes hacia dónde ir. Antes de postular, necesitas pensar. Clarumen empieza con una sesión de coaching, no con una plantilla — porque el CV correcto nace de conocer tu dirección."
+      }
+    },
+    "howItWorks": {
+      "title": "Cómo funciona",
+      "step1": {
+        "title": "Construye tu Career Base",
+        "body": "Importa tu CV o describe tu historia. Clarumen la estructura en una base de conocimiento que usa en cada sesión y cada postulación."
+      },
+      "step2": {
+        "title": "Piensa con tu Coach",
+        "body": "Trabaja dirección, posicionamiento y estrategia con un asesor que recuerda cada sesión anterior — no una página en blanco cada vez."
+      },
+      "step3": {
+        "title": "Postula con precisión",
+        "body": "Genera un CV a medida para cada rol, evalúa el fit, prepárate para entrevistas. Cada resultado se basa en tu historia real y tu estrategia."
+      }
+    },
+    "whatsIncluded": {
+      "title": "Qué incluye"
+    },
+    "features": [
+      "Career Base — historia profesional completa, estructurada y buscable",
+      "Career Coach con IA — sesiones de estrategia guiadas que se acumulan con el tiempo",
+      "Biblioteca de Estrategia — CVs maestros, banco de logros, declaración de posicionamiento",
+      "Evaluación de ofertas y generación de CV a medida",
+      "Insights de personalidad integrados en el coaching",
+      "Generación de perfil de LinkedIn desde tu biblioteca de estrategia",
+      "Exportación PDF para cada CV a medida",
+      "Todos tus datos son tuyos — exportación JSON completa en cualquier momento"
+    ],
+    "pricing": {
+      "title": "Precios simples",
+      "planName": "Clarumen Pro",
+      "price": "€29",
+      "perMonth": " / mes",
+      "cta": "Empezar",
+      "disclaimer": "No se requiere tarjeta de crédito. Pago gestionado por email por ahora."
+    },
+    "faq": {
+      "title": "Preguntas frecuentes",
+      "items": [
+        {
+          "q": "¿Puedo cancelar cuando quiera?",
+          "a": "Sí. Envíanos un email y cancelaremos de inmediato. Sin compromiso, sin preguntas."
+        },
+        {
+          "q": "¿Qué pasa con mis datos si cancelo?",
+          "a": "Tu perfil y todos tus datos quedan accesibles durante 30 días. Puedes exportar una copia completa en cualquier momento desde Ajustes → Exportar tus datos."
+        },
+        {
+          "q": "¿Hay política de reembolso?",
+          "a": "Si no estás satisfecho dentro de los primeros 14 días, escríbenos para un reembolso completo."
+        },
+        {
+          "q": "¿En qué se diferencia de un creador de CV?",
+          "a": "Clarumen trabaja antes del CV. Te ayuda a entender qué quieres, hacia dónde ir y cómo comunicar tu valor — el CV es un resultado de ese proceso, no el punto de partida."
+        }
+      ]
+    },
+    "footer": {
+      "copyright": "© 2026"
+    }
+  },
   "feedback": {
     "title": "Enviar comentarios",
     "subtitle": "Errores, ideas, elogios o preguntas — todo va a la misma bandeja. Leemos cada uno.",

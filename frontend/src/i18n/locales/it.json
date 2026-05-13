@@ -250,6 +250,91 @@
     "interviewPrepHint": "Genera domande probabili, criticità e storie tratte dalla tua libreria di risultati.",
     "nothingYet": "Ancora nulla."
   },
+  "landing": {
+    "nav": {
+      "signIn": "Accedi",
+      "startFree": "Inizia gratis"
+    },
+    "hero": {
+      "title": "La tua carriera, con memoria.",
+      "subtitle": "Un consulente di carriera che conserva la tua storia completa, conosce la tua direzione e ti aiuta a muoverti con precisione — non solo con velocità.",
+      "startFree": "Inizia gratis",
+      "alreadyAccount": "Hai già un account"
+    },
+    "problem": {
+      "eyebrow": "Per chi è Clarumen?",
+      "optimizer": {
+        "badge": "L'Ottimizzatore",
+        "title": "Sai cosa vuoi — ti serve una leva.",
+        "body": "Hai in mente un ruolo o un'azienda target. Il problema è che ogni candidatura parte da zero — un CV che non si adatta bene, una cover letter scritta a mezzanotte. Clarumen ti dà una libreria di carriera che costruisci una volta e da cui attingi ogni volta."
+      },
+      "searcher": {
+        "badge": "L'Esploratore",
+        "title": "Sei a un bivio. La chiarezza viene prima del CV.",
+        "body": "Hai superato il tuo ruolo attuale ma non sei sicuro di dove andare. Prima di candidarti, devi riflettere. Clarumen parte da una sessione di coaching, non da un template — perché il CV giusto nasce dal conoscere la tua direzione."
+      }
+    },
+    "howItWorks": {
+      "title": "Come funziona",
+      "step1": {
+        "title": "Costruisci la tua Career Base",
+        "body": "Importa il tuo CV o descrivi la tua storia. Clarumen la struttura in una base di conoscenza che usa in ogni sessione e candidatura."
+      },
+      "step2": {
+        "title": "Pensa con il tuo Coach",
+        "body": "Lavora su direzione, posizionamento e strategia con un consulente che ricorda ogni sessione precedente — non una pagina bianca ogni volta."
+      },
+      "step3": {
+        "title": "Candidati con precisione",
+        "body": "Genera un CV su misura per ogni ruolo, valuta il fit, preparati ai colloqui. Ogni output è radicato nella tua storia reale e nella tua strategia."
+      }
+    },
+    "whatsIncluded": {
+      "title": "Cosa è incluso"
+    },
+    "features": [
+      "Career Base — storia di carriera completa, strutturata e ricercabile",
+      "Career Coach AI — sessioni di strategia guidate che si accumulano nel tempo",
+      "Libreria di Strategia — CV master, banca dei risultati, dichiarazione di posizionamento",
+      "Valutazione del lavoro e generazione di CV su misura",
+      "Insight di personalità integrati nel coaching",
+      "Generazione del profilo LinkedIn dalla tua libreria di strategia",
+      "Esportazione PDF per ogni CV su misura",
+      "Tutti i tuoi dati sono tuoi — esportazione JSON completa in qualsiasi momento"
+    ],
+    "pricing": {
+      "title": "Prezzi semplici",
+      "planName": "Clarumen Pro",
+      "price": "€29",
+      "perMonth": " / mese",
+      "cta": "Inizia",
+      "disclaimer": "Nessuna carta di credito richiesta. Pagamento gestito via email per ora."
+    },
+    "faq": {
+      "title": "Domande frequenti",
+      "items": [
+        {
+          "q": "Posso cancellare in qualsiasi momento?",
+          "a": "Sì. Mandaci un'email e cancelleremo immediatamente. Nessun vincolo, nessuna domanda."
+        },
+        {
+          "q": "Cosa succede ai miei dati se cancello?",
+          "a": "Il tuo profilo e tutti i dati rimangono accessibili per 30 giorni. Puoi esportare una copia completa in qualsiasi momento da Impostazioni → Esporta i tuoi dati."
+        },
+        {
+          "q": "C'è una politica di rimborso?",
+          "a": "Se non sei soddisfatto entro i primi 14 giorni, scrivici per un rimborso completo."
+        },
+        {
+          "q": "In cosa è diverso da un costruttore di CV?",
+          "a": "Clarumen lavora a monte del CV. Ti aiuta a capire cosa vuoi, dove andare e come comunicare il tuo valore — il CV è un output di questo processo, non il punto di partenza."
+        }
+      ]
+    },
+    "footer": {
+      "copyright": "© 2026"
+    }
+  },
   "feedback": {
     "title": "Invia feedback",
     "subtitle": "Bug, idee, complimenti o domande — vanno tutti nella stessa casella. Leggiamo tutto.",
