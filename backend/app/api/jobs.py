@@ -158,6 +158,14 @@ def create_job(
     db.add(JobEvent(job_id=job.id, event_type="created", payload_json={"source": "manual"}))
     db.commit()
     db.refresh(job)
+
+    from app.services.analytics import track
+    track(
+        "job_created",
+        profile_id=pid,
+        properties={"has_source_url": body.source_url is not None},
+    )
+
     return JobDetailOut.from_model(job)
 
 
@@ -271,6 +279,15 @@ def assess(
                     payload_json={"fit_score": j.fit_score, "tier": j.tier}))
     db.commit()
     db.refresh(j)
+
+    from app.services.analytics import track
+    track(
+        "job_assessed",
+        account_id=aid,
+        profile_id=pid,
+        properties={"fit_score": j.fit_score, "tier": j.tier},
+    )
+
     return JobDetailOut.from_model(j)
 
 
@@ -306,6 +323,15 @@ def tailor(
     j.cv_variant_used = body.variant
     db.add(JobEvent(job_id=j.id, event_type="tailored", payload_json={"variant": body.variant}))
     db.commit()
+
+    from app.services.analytics import track
+    track(
+        "job_tailored",
+        account_id=aid,
+        profile_id=pid,
+        properties={"variant": body.variant},
+    )
+
     return TailorResp(markdown=j.tailored_cv_md)
 
 
@@ -408,4 +434,13 @@ def gen_cover_letter(
     db.add(JobEvent(job_id=j.id, event_type="cover_letter_generated", payload_json={"variant": body.variant}))
     db.commit()
     db.refresh(j)
+
+    from app.services.analytics import track
+    track(
+        "cover_letter_generated",
+        account_id=aid,
+        profile_id=pid,
+        properties={"variant": body.variant},
+    )
+
     return JobDetailOut.from_model(j)

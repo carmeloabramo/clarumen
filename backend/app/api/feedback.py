@@ -73,6 +73,15 @@ def submit_feedback(
     )
     db.add(fb)
     db.commit()
+
+    from app.services.analytics import track
+    track(
+        "feedback_submitted",
+        account_id=account_id,
+        profile_id=profile_id,
+        properties={"kind": body.kind},
+    )
+
     return {"id": str(fb.id), "ok": True}
 
 

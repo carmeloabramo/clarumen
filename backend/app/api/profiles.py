@@ -8,7 +8,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_account_id, current_profile_id, require_self
@@ -200,6 +200,18 @@ def create_profile(
 
     db.commit()
     db.refresh(p)
+
+    from app.services.analytics import track
+    profile_count = db.execute(
+        select(func.count(Profile.id)).where(Profile.account_id == account_id)
+    ).scalar_one()
+    track(
+        "profile_created",
+        account_id=account_id,
+        profile_id=p.id,
+        properties={"profile_count_after": profile_count},
+    )
+
     return ProfileOut.from_model(p)
 
 

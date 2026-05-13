@@ -145,6 +145,17 @@ def send_message(
     session.updated_at = datetime.utcnow()
     db.commit()
     db.refresh(session)
+
+    from app.services.analytics import track
+    # Each turn appends 2 messages (user + assistant). Integer division
+    # gives the turn count after this exchange completed.
+    track(
+        "coach_message_sent",
+        account_id=aid,
+        profile_id=pid,
+        properties={"turn_count_after": len(session.messages) // 2},
+    )
+
     return session
 
 

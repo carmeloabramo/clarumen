@@ -124,6 +124,18 @@ def verify_magic_link(
         samesite="lax",
         max_age=60 * 60 * 24 * 30,
     )
+
+    # Analytics: signup vs login disambiguated by account age. Magic-token TTL
+    # is 15 min, so an account < 15 min old + a successful verify means this
+    # is the first-ever verify for that account → signup. Otherwise it's a
+    # returning user logging in.
+    from app.services.analytics import track
+    account = db.get(Account, row.account_id)
+    if account is not None:
+        age = now - account.created_at
+        event = "signup_completed" if age < timedelta(minutes=15) else "login_completed"
+        track(event, account_id=row.account_id)
+
     return {"ok": True, "account_id": str(row.account_id)}
 
 
