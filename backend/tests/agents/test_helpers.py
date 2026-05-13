@@ -8,8 +8,6 @@ These cover the parts that don't need a DB or the Anthropic API:
 
 from __future__ import annotations
 
-import os
-
 import pytest
 
 from app.agents import (
