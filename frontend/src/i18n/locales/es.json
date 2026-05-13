@@ -250,6 +250,50 @@
     "interviewPrepHint": "Genera preguntas probables, posibles objeciones e historias extraídas de tu biblioteca de logros.",
     "nothingYet": "Nada todavía."
   },
+  "careerCoach": {
+    "title": "Career Coach",
+    "subtitle": "Una sesión de coaching guiada para entender qué quieres de tu carrera y construir tu biblioteca de estrategia. El coach lee tu Career Base automáticamente.",
+    "careerBaseEmptyPrefix": "Tu Career Base está vacía — el coach tendrá un contexto limitado. ",
+    "careerBaseEmptyLink": "Añade primero tu historia profesional",
+    "careerBaseEmptySuffix": " para una sesión mucho mejor.",
+    "focusNotesLabel": "¿Algo específico en lo que quieras enfocarte? (opcional)",
+    "focusNotesPlaceholder": "P. ej. Me mudo a Berlín, quiero alejarme del trabajo de estrategia centrado en slides…",
+    "startSession": "Iniciar sesión de coaching",
+    "starting": "Iniciando…",
+    "openingWithNotes": "Me gustaría trabajar en mi estrategia profesional. Contexto adicional: {{notes}}",
+    "openingNoNotes": "Me gustaría trabajar en mi estrategia profesional.",
+    "resumedFrom": "Retomada hace {{time}}",
+    "nearCapWarning": "Te acercas al límite de turnos de esta sesión. Considera empezar de nuevo tras este intercambio.",
+    "relativeTime": {
+      "justNow": "ahora mismo",
+      "minutesAgo": "hace {{count}}m",
+      "hoursAgo": "hace {{count}}h",
+      "daysAgo": "hace {{count}}d"
+    },
+    "chatPlaceholder": "Responde… (Enter para enviar, Shift+Enter para nueva línea)",
+    "send": "Enviar",
+    "synthesise": "Sintetizar",
+    "synthesiseTitle": "Genera direcciones, borradores de CV, logros y posicionamiento",
+    "startFresh": "Empezar de nuevo",
+    "startFreshConfirm": "¿Terminar esta sesión y empezar de nuevo?",
+    "errors": {
+      "sessionCapDefault": "Límite de sesión alcanzado.",
+      "budgetExceededDefault": "Límite diario alcanzado.",
+      "offTopicDefault": "Fuera de tema.",
+      "insufficientDepthDefault": "Sigue conversando antes de la síntesis.",
+      "tooLong": "Mensaje demasiado largo. Acórtalo y reintenta.",
+      "genericFallback": "Algo salió mal"
+    },
+    "synthesis": {
+      "title": "Tu estrategia — revisa y guarda",
+      "subtitle": "Edita los borradores debajo y guarda en tu biblioteca de estrategia.",
+      "save": "Guardar en la biblioteca de estrategia",
+      "saving": "Guardando…",
+      "masterCvs": "CVs maestros",
+      "achievementLibrary": "Biblioteca de logros",
+      "positioning": "Posicionamiento"
+    }
+  },
   "careerBase": {
     "title": "Career Base",
     "subtitle": "Tu historia profesional completa — la fuente de verdad para coaching, CVs y estrategia.",

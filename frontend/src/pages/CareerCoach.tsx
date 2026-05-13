@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, Info } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../i18n'
 import { api, ApiError } from '../api'
 import MarkdownField from '../components/MarkdownField'
 import type { CareerBase } from '../types'
@@ -49,6 +51,7 @@ const MAX_CHARS = 4000
 const NEAR_CAP_TURNS = 45  // soft warning before the 50-turn default
 
 function CoachErrorBanner({ error, onStartFresh }: { error: CoachError; onStartFresh?: () => void }) {
+  const { t } = useTranslation()
   // Budget-exceeded is informational, not an error. Off-topic and session-cap are advisory.
   const informational = error.kind === 'budget_exceeded'
   const Icon = informational ? Info : AlertTriangle
@@ -66,7 +69,7 @@ function CoachErrorBanner({ error, onStartFresh }: { error: CoachError; onStartF
         <span>{error.message}</span>
         {error.kind === 'session_cap' && onStartFresh && (
           <button onClick={onStartFresh} className="underline font-medium shrink-0">
-            Start fresh
+            {t('careerCoach.startFresh')}
           </button>
         )}
       </AlertDescription>
@@ -78,35 +81,36 @@ function parseCoachError(e: unknown): CoachError {
   if (e instanceof ApiError) {
     const detail = e.detail as { code?: string; message?: string } | undefined
     if (e.status === 429 && detail?.code === 'session_cap') {
-      return { kind: 'session_cap', message: detail.message ?? 'Session limit reached.' }
+      return { kind: 'session_cap', message: detail.message ?? i18n.t('careerCoach.errors.sessionCapDefault') }
     }
     if (e.status === 429 && detail?.code === 'budget_exceeded') {
-      return { kind: 'budget_exceeded', message: detail.message ?? 'Daily limit reached.' }
+      return { kind: 'budget_exceeded', message: detail.message ?? i18n.t('careerCoach.errors.budgetExceededDefault') }
     }
     if (e.status === 422 && detail?.code === 'off_topic') {
-      return { kind: 'off_topic', message: detail.message ?? 'Off-topic.' }
+      return { kind: 'off_topic', message: detail.message ?? i18n.t('careerCoach.errors.offTopicDefault') }
     }
     if (e.status === 400 && detail?.code === 'insufficient_depth') {
-      return { kind: 'insufficient_depth', message: detail.message ?? 'Keep chatting before synthesis.' }
+      return { kind: 'insufficient_depth', message: detail.message ?? i18n.t('careerCoach.errors.insufficientDepthDefault') }
     }
     if (e.status === 422) {
-      return { kind: 'too_long', message: 'Message too long. Please shorten and retry.' }
+      return { kind: 'too_long', message: i18n.t('careerCoach.errors.tooLong') }
     }
   }
-  return { kind: 'generic', message: e instanceof Error ? e.message : 'Something went wrong' }
+  return { kind: 'generic', message: e instanceof Error ? e.message : i18n.t('careerCoach.errors.genericFallback') }
 }
 
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 2) return 'just now'
-  if (mins < 60) return `${mins}m ago`
+  if (mins < 2) return i18n.t('careerCoach.relativeTime.justNow')
+  if (mins < 60) return i18n.t('careerCoach.relativeTime.minutesAgo', { count: mins })
   const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `${hrs}h ago`
-  return `${Math.floor(hrs / 24)}d ago`
+  if (hrs < 24) return i18n.t('careerCoach.relativeTime.hoursAgo', { count: hrs })
+  return i18n.t('careerCoach.relativeTime.daysAgo', { count: Math.floor(hrs / 24) })
 }
 
 export default function CareerCoach() {
+  const { t } = useTranslation()
   const [phase, setPhase] = useState<Phase>('ready')
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [resumedAt, setResumedAt] = useState<string | null>(null)
@@ -184,8 +188,8 @@ export default function CareerCoach() {
       setResumedAt(null)
       setPhase('chat')
       const opening = notes.trim()
-        ? `I'd like to work on my career strategy. Additional context: ${notes}`
-        : `I'd like to work on my career strategy.`
+        ? t('careerCoach.openingWithNotes', { notes })
+        : t('careerCoach.openingNoNotes')
       await sendMessage(session.id, opening)
     } catch (e: unknown) {
       setError(parseCoachError(e))
@@ -213,7 +217,7 @@ export default function CareerCoach() {
   const startFresh = async () => {
     const inChat = phase === 'chat' && messages.length > 0
     if (inChat) {
-      if (!window.confirm('End this session and start over?')) return
+      if (!window.confirm(t('careerCoach.startFreshConfirm'))) return
     }
     if (sessionId) {
       await api.post(`/coach/sessions/${sessionId}/close`, {}).catch(() => null)
@@ -256,19 +260,16 @@ export default function CareerCoach() {
   if (phase === 'ready') {
     return (
       <div className="p-6 max-w-3xl mx-auto">
-        <h1 className="text-2xl font-semibold mb-1 text-foreground">Career Coach</h1>
-        <p className="text-sm text-muted-foreground mb-6">
-          A guided coaching session to understand what you want from your career and build your strategy library.
-          The coach reads your Career Base automatically.
-        </p>
+        <h1 className="text-2xl font-semibold mb-1 text-foreground">{t('careerCoach.title')}</h1>
+        <p className="text-sm text-muted-foreground mb-6">{t('careerCoach.subtitle')}</p>
 
         {careerBaseEmpty && (
           <Alert className="mb-5 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900 text-amber-900 dark:text-amber-200">
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription>
-              Your Career Base is empty — the coach will have limited context.{' '}
-              <Link to="/career-base" className="underline font-medium">Add your career history first</Link>{' '}
-              for a much better session.
+              {t('careerCoach.careerBaseEmptyPrefix')}
+              <Link to="/career-base" className="underline font-medium">{t('careerCoach.careerBaseEmptyLink')}</Link>
+              {t('careerCoach.careerBaseEmptySuffix')}
             </AlertDescription>
           </Alert>
         )}
@@ -277,18 +278,18 @@ export default function CareerCoach() {
           <CardContent className="p-6 space-y-4">
             <div className="space-y-2">
               <Label htmlFor="focus-notes" className="text-xs uppercase tracking-wide text-muted-foreground">
-                Anything specific you want to focus on? (optional)
+                {t('careerCoach.focusNotesLabel')}
               </Label>
               <Textarea
                 id="focus-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
-                placeholder="E.g. I am relocating to Berlin, I want to move away from slide-heavy strategy work…"
+                placeholder={t('careerCoach.focusNotesPlaceholder')}
               />
             </div>
             <Button onClick={startSession} disabled={loading}>
-              {loading ? 'Starting…' : 'Start coaching session'}
+              {loading ? t('careerCoach.starting') : t('careerCoach.startSession')}
             </Button>
             {error && <CoachErrorBanner error={error} />}
           </CardContent>
@@ -303,12 +304,12 @@ export default function CareerCoach() {
       <div className="flex flex-col h-[calc(100vh-57px)] bg-background">
         {resumedAt && (
           <div className="text-xs text-muted-foreground text-center py-1.5 border-b border-border bg-muted/30">
-            Resumed from {relativeTime(resumedAt)}
+            {t('careerCoach.resumedFrom', { time: relativeTime(resumedAt) })}
           </div>
         )}
         {turnCount >= NEAR_CAP_TURNS && (
           <div className="text-xs text-amber-700 dark:text-amber-400 text-center py-1.5 border-b border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30">
-            You're approaching this session's turn limit. Consider starting fresh after this exchange.
+            {t('careerCoach.nearCapWarning')}
           </div>
         )}
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 max-w-3xl mx-auto w-full">
@@ -355,7 +356,7 @@ export default function CareerCoach() {
                 }}
                 rows={2}
                 maxLength={MAX_CHARS}
-                placeholder="Reply… (Enter to send, Shift+Enter for new line)"
+                placeholder={t('careerCoach.chatPlaceholder')}
                 disabled={loading}
                 className="resize-none"
               />
@@ -372,17 +373,17 @@ export default function CareerCoach() {
                 disabled={loading || !input.trim() || !sessionId}
                 size="sm"
               >
-                Send
+                {t('careerCoach.send')}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={synthesize}
                 disabled={loading || messages.length < 4}
-                title="Generate directions, CV drafts, achievements and positioning"
+                title={t('careerCoach.synthesiseTitle')}
                 className="text-xs"
               >
-                Synthesise
+                {t('careerCoach.synthesise')}
               </Button>
               <Button
                 variant="ghost"
@@ -391,7 +392,7 @@ export default function CareerCoach() {
                 disabled={loading}
                 className="text-xs"
               >
-                Start fresh
+                {t('careerCoach.startFresh')}
               </Button>
             </div>
           </div>
@@ -410,17 +411,15 @@ export default function CareerCoach() {
     <div className="p-6 max-w-5xl mx-auto space-y-8">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-semibold mb-1 text-foreground">Your strategy — review & save</h1>
-          <p className="text-sm text-muted-foreground">
-            Edit the drafts below, then save to your strategy library.
-          </p>
+          <h1 className="text-2xl font-semibold mb-1 text-foreground">{t('careerCoach.synthesis.title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('careerCoach.synthesis.subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={startFresh}>
-            Start fresh
+            {t('careerCoach.startFresh')}
           </Button>
           <Button onClick={saveToLibrary} disabled={saving}>
-            {saving ? 'Saving…' : 'Save to strategy library'}
+            {saving ? t('careerCoach.synthesis.saving') : t('careerCoach.synthesis.save')}
           </Button>
         </div>
       </div>
@@ -444,7 +443,7 @@ export default function CareerCoach() {
       </div>
 
       <div>
-        <h2 className="text-base font-semibold mb-3 text-foreground">Master CVs</h2>
+        <h2 className="text-base font-semibold mb-3 text-foreground">{t('careerCoach.synthesis.masterCvs')}</h2>
         <div className="flex gap-2 mb-4 flex-wrap">
           {synthesis.directions.map((d) => (
             <Button
@@ -470,7 +469,7 @@ export default function CareerCoach() {
       </div>
 
       <div>
-        <h2 className="text-base font-semibold mb-3 text-foreground">Achievement library</h2>
+        <h2 className="text-base font-semibold mb-3 text-foreground">{t('careerCoach.synthesis.achievementLibrary')}</h2>
         <MarkdownField
           value={drafts.achievements_md ?? ''}
           onSave={(md) => setDrafts((prev) => ({ ...prev, achievements_md: md }))}
@@ -479,7 +478,7 @@ export default function CareerCoach() {
       </div>
 
       <div>
-        <h2 className="text-base font-semibold mb-3 text-foreground">Positioning</h2>
+        <h2 className="text-base font-semibold mb-3 text-foreground">{t('careerCoach.synthesis.positioning')}</h2>
         <MarkdownField
           value={drafts.positioning_md ?? ''}
           onSave={(md) => setDrafts((prev) => ({ ...prev, positioning_md: md }))}
@@ -489,7 +488,7 @@ export default function CareerCoach() {
 
       <div className="flex justify-end pb-8">
         <Button onClick={saveToLibrary} disabled={saving}>
-          {saving ? 'Saving…' : 'Save to strategy library'}
+          {saving ? t('careerCoach.synthesis.saving') : t('careerCoach.synthesis.save')}
         </Button>
       </div>
     </div>

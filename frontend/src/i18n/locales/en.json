@@ -250,6 +250,50 @@
     "interviewPrepHint": "Generates likely questions, concerns, and stories drawn from your achievement library.",
     "nothingYet": "Nothing yet."
   },
+  "careerCoach": {
+    "title": "Career Coach",
+    "subtitle": "A guided coaching session to understand what you want from your career and build your strategy library. The coach reads your Career Base automatically.",
+    "careerBaseEmptyPrefix": "Your Career Base is empty — the coach will have limited context. ",
+    "careerBaseEmptyLink": "Add your career history first",
+    "careerBaseEmptySuffix": " for a much better session.",
+    "focusNotesLabel": "Anything specific you want to focus on? (optional)",
+    "focusNotesPlaceholder": "E.g. I am relocating to Berlin, I want to move away from slide-heavy strategy work…",
+    "startSession": "Start coaching session",
+    "starting": "Starting…",
+    "openingWithNotes": "I'd like to work on my career strategy. Additional context: {{notes}}",
+    "openingNoNotes": "I'd like to work on my career strategy.",
+    "resumedFrom": "Resumed from {{time}}",
+    "nearCapWarning": "You're approaching this session's turn limit. Consider starting fresh after this exchange.",
+    "relativeTime": {
+      "justNow": "just now",
+      "minutesAgo": "{{count}}m ago",
+      "hoursAgo": "{{count}}h ago",
+      "daysAgo": "{{count}}d ago"
+    },
+    "chatPlaceholder": "Reply… (Enter to send, Shift+Enter for new line)",
+    "send": "Send",
+    "synthesise": "Synthesise",
+    "synthesiseTitle": "Generate directions, CV drafts, achievements and positioning",
+    "startFresh": "Start fresh",
+    "startFreshConfirm": "End this session and start over?",
+    "errors": {
+      "sessionCapDefault": "Session limit reached.",
+      "budgetExceededDefault": "Daily limit reached.",
+      "offTopicDefault": "Off-topic.",
+      "insufficientDepthDefault": "Keep chatting before synthesis.",
+      "tooLong": "Message too long. Please shorten and retry.",
+      "genericFallback": "Something went wrong"
+    },
+    "synthesis": {
+      "title": "Your strategy — review & save",
+      "subtitle": "Edit the drafts below, then save to your strategy library.",
+      "save": "Save to strategy library",
+      "saving": "Saving…",
+      "masterCvs": "Master CVs",
+      "achievementLibrary": "Achievement library",
+      "positioning": "Positioning"
+    }
+  },
   "careerBase": {
     "title": "Career Base",
     "subtitle": "Your complete career history — the source of truth for all coaching, CVs, and strategy.",

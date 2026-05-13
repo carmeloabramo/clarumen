@@ -250,6 +250,50 @@
     "interviewPrepHint": "Génère les questions probables, les objections et des histoires tirées de votre bibliothèque de réalisations.",
     "nothingYet": "Rien pour l'instant."
   },
+  "careerCoach": {
+    "title": "Career Coach",
+    "subtitle": "Une séance de coaching guidée pour comprendre ce que vous voulez de votre carrière et construire votre bibliothèque de stratégie. Le coach lit automatiquement votre Career Base.",
+    "careerBaseEmptyPrefix": "Votre Career Base est vide — le coach aura un contexte limité. ",
+    "careerBaseEmptyLink": "Ajoutez d'abord votre historique de carrière",
+    "careerBaseEmptySuffix": " pour une bien meilleure séance.",
+    "focusNotesLabel": "Quelque chose de précis sur lequel vous voulez vous concentrer ? (optionnel)",
+    "focusNotesPlaceholder": "Ex. Je déménage à Berlin, je veux m'éloigner du travail de stratégie centré sur les slides…",
+    "startSession": "Démarrer la séance de coaching",
+    "starting": "Démarrage…",
+    "openingWithNotes": "J'aimerais travailler sur ma stratégie de carrière. Contexte supplémentaire : {{notes}}",
+    "openingNoNotes": "J'aimerais travailler sur ma stratégie de carrière.",
+    "resumedFrom": "Reprise il y a {{time}}",
+    "nearCapWarning": "Vous approchez de la limite de tours de cette séance. Envisagez de recommencer après cet échange.",
+    "relativeTime": {
+      "justNow": "à l'instant",
+      "minutesAgo": "il y a {{count}}m",
+      "hoursAgo": "il y a {{count}}h",
+      "daysAgo": "il y a {{count}}j"
+    },
+    "chatPlaceholder": "Répondre… (Entrée pour envoyer, Shift+Entrée pour nouvelle ligne)",
+    "send": "Envoyer",
+    "synthesise": "Synthétiser",
+    "synthesiseTitle": "Générer les directions, brouillons de CV, réalisations et positionnement",
+    "startFresh": "Recommencer",
+    "startFreshConfirm": "Terminer cette séance et recommencer ?",
+    "errors": {
+      "sessionCapDefault": "Limite de séance atteinte.",
+      "budgetExceededDefault": "Limite quotidienne atteinte.",
+      "offTopicDefault": "Hors sujet.",
+      "insufficientDepthDefault": "Continuez à discuter avant la synthèse.",
+      "tooLong": "Message trop long. Veuillez raccourcir et réessayer.",
+      "genericFallback": "Une erreur est survenue"
+    },
+    "synthesis": {
+      "title": "Votre stratégie — relire et sauvegarder",
+      "subtitle": "Modifiez les brouillons ci-dessous, puis sauvegardez dans votre bibliothèque de stratégie.",
+      "save": "Sauvegarder dans la bibliothèque de stratégie",
+      "saving": "Sauvegarde…",
+      "masterCvs": "CV maîtres",
+      "achievementLibrary": "Bibliothèque de réalisations",
+      "positioning": "Positionnement"
+    }
+  },
   "careerBase": {
     "title": "Career Base",
     "subtitle": "Votre historique de carrière complet — la source de vérité pour le coaching, les CV et la stratégie.",
