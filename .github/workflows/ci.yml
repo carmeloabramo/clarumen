@@ -39,9 +39,9 @@ jobs:
         env:
           # Match conftest.py — kept here for visibility and so the env
           # is also right if conftest stops setting them in the future.
-          DB_URL: sqlite:///:memory:
-          APP_SECRET: ci-secret-do-not-use
-          ANTHROPIC_API_KEY: sk-ci-placeholder
+          DB_URL: "sqlite:///:memory:"
+          APP_SECRET: "ci-secret-do-not-use"
+          ANTHROPIC_API_KEY: "sk-ci-placeholder"
 
   frontend:
     runs-on: ubuntu-latest
