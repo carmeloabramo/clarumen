@@ -38,6 +38,16 @@ find_python312() {
   return 1
 }
 
+# Workflow YAML sanity --------------------------------------------------------
+# Cheap check that catches the "Invalid workflow file" failures locally — those
+# don't surface as a build error in GH UI, only as "workflow run skipped".
+step "workflows: YAML parse"
+for f in .github/workflows/*.yml; do
+  python -c "import sys, yaml; yaml.safe_load(open(sys.argv[1]))" "$f" \
+    || fail "invalid YAML in $f"
+done
+ok "workflow YAML"
+
 # Backend ----------------------------------------------------------------------
 
 if PY312="$(find_python312)"; then
