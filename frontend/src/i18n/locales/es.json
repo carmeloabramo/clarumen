@@ -262,10 +262,10 @@
     "starting": "Iniciando…",
     "openingWithNotes": "Me gustaría trabajar en mi estrategia profesional. Contexto adicional: {{notes}}",
     "openingNoNotes": "Me gustaría trabajar en mi estrategia profesional.",
-    "resumedFrom": "Retomada hace {{time}}",
+    "resumedFrom": "Retomada {{time}}",
     "nearCapWarning": "Te acercas al límite de turnos de esta sesión. Considera empezar de nuevo tras este intercambio.",
     "relativeTime": {
-      "justNow": "ahora mismo",
+      "justNow": "hace un momento",
       "minutesAgo": "hace {{count}}m",
       "hoursAgo": "hace {{count}}h",
       "daysAgo": "hace {{count}}d"

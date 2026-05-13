@@ -13,11 +13,13 @@ import { Card, CardContent } from '@/components/ui/card'
 
 export default function Landing() {
   const { t } = useTranslation()
-  const features = t('landing.features', { returnObjects: true }) as string[]
-  const faqItems = t('landing.faq.items', { returnObjects: true }) as Array<{
-    q: string
-    a: string
-  }>
+  // returnObjects bypasses i18next.d.ts shape validation — a non-English locale
+  // shipping the key as a string instead of an array would crash .map() at
+  // render. Guard with Array.isArray so a malformed locale degrades gracefully.
+  const rawFeatures = t('landing.features', { returnObjects: true })
+  const features: string[] = Array.isArray(rawFeatures) ? rawFeatures : []
+  const rawFaq = t('landing.faq.items', { returnObjects: true })
+  const faqItems: Array<{ q: string; a: string }> = Array.isArray(rawFaq) ? rawFaq : []
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">

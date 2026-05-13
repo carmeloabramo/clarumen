@@ -262,10 +262,10 @@
     "starting": "Avvio…",
     "openingWithNotes": "Vorrei lavorare sulla mia strategia di carriera. Contesto aggiuntivo: {{notes}}",
     "openingNoNotes": "Vorrei lavorare sulla mia strategia di carriera.",
-    "resumedFrom": "Ripresa da {{time}}",
+    "resumedFrom": "Ripresa {{time}}",
     "nearCapWarning": "Ti stai avvicinando al limite di turni di questa sessione. Valuta di ricominciare dopo questo scambio.",
     "relativeTime": {
-      "justNow": "adesso",
+      "justNow": "poco fa",
       "minutesAgo": "{{count}}m fa",
       "hoursAgo": "{{count}}h fa",
       "daysAgo": "{{count}}g fa"
@@ -328,7 +328,7 @@
       "inputPlaceholder": "Rispondi… (Invio per inviare, Shift+Invio per nuova riga)",
       "send": "Invia",
       "apply": "Applica alla Career Base",
-      "applying": "Applicazione…",
+      "applying": "Applicando…",
       "applyTitle": "Genera una Career Base aggiornata da questa conversazione",
       "errorFallback": "Qualcosa è andato storto",
       "applyFailed": "Applicazione fallita"
@@ -350,7 +350,7 @@
       "optimizer": {
         "badge": "L'Ottimizzatore",
         "title": "Sai cosa vuoi — ti serve una leva.",
-        "body": "Hai in mente un ruolo o un'azienda target. Il problema è che ogni candidatura parte da zero — un CV che non si adatta bene, una cover letter scritta a mezzanotte. Clarumen ti dà una libreria di carriera che costruisci una volta e da cui attingi ogni volta."
+        "body": "Hai in mente un ruolo o un'azienda target. Il problema è che ogni candidatura parte da zero — un CV che non si adatta bene, una lettera di presentazione scritta a mezzanotte. Clarumen ti dà una libreria di carriera che costruisci una volta e da cui attingi ogni volta."
       },
       "searcher": {
         "badge": "L'Esploratore",

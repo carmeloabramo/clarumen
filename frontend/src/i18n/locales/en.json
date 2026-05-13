@@ -262,7 +262,7 @@
     "starting": "Starting…",
     "openingWithNotes": "I'd like to work on my career strategy. Additional context: {{notes}}",
     "openingNoNotes": "I'd like to work on my career strategy.",
-    "resumedFrom": "Resumed from {{time}}",
+    "resumedFrom": "Resumed {{time}}",
     "nearCapWarning": "You're approaching this session's turn limit. Consider starting fresh after this exchange.",
     "relativeTime": {
       "justNow": "just now",

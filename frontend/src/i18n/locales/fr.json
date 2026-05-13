@@ -262,7 +262,7 @@
     "starting": "Démarrage…",
     "openingWithNotes": "J'aimerais travailler sur ma stratégie de carrière. Contexte supplémentaire : {{notes}}",
     "openingNoNotes": "J'aimerais travailler sur ma stratégie de carrière.",
-    "resumedFrom": "Reprise il y a {{time}}",
+    "resumedFrom": "Reprise {{time}}",
     "nearCapWarning": "Vous approchez de la limite de tours de cette séance. Envisagez de recommencer après cet échange.",
     "relativeTime": {
       "justNow": "à l'instant",

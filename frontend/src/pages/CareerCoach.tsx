@@ -77,6 +77,9 @@ function CoachErrorBanner({ error, onStartFresh }: { error: CoachError; onStartF
   )
 }
 
+// parseCoachError and relativeTime live outside React, so they use the
+// module-level `i18n` import rather than useTranslation(). Safe because
+// i18n.init() resolves synchronously with bundled resources (see i18n/index.ts).
 function parseCoachError(e: unknown): CoachError {
   if (e instanceof ApiError) {
     const detail = e.detail as { code?: string; message?: string } | undefined
