@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -12,6 +13,7 @@ function isUnlocked(): boolean {
 }
 
 export default function PasswordGate({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation()
   const [unlocked, setUnlocked] = useState(isUnlocked)
   const [input, setInput] = useState('')
   const [error, setError] = useState(false)
@@ -45,12 +47,12 @@ export default function PasswordGate({ children }: { children: React.ReactNode }
                 autoFocus
                 value={input}
                 onChange={(e) => { setInput(e.target.value); setError(false) }}
-                placeholder="Access password"
+                placeholder={t('components.passwordGate.placeholder')}
                 className="text-center"
               />
-              {error && <p className="text-destructive text-xs text-center">Incorrect password</p>}
+              {error && <p className="text-destructive text-xs text-center">{t('components.passwordGate.incorrect')}</p>}
               <Button type="submit" className="w-full">
-                Enter
+                {t('components.passwordGate.enter')}
               </Button>
             </form>
           </CardContent>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Profile } from '../types'
 import { Button } from '@/components/ui/button'
@@ -21,12 +22,16 @@ type Props = {
 }
 
 export default function DeleteProfileModal({ profile, onClose, onExport }: Props) {
+  const { t } = useTranslation()
   const [confirmInput, setConfirmInput] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const nav = useNavigate()
 
   const matches = confirmInput === profile.name
+
+  const rawItems = t('components.deleteProfileModal.items', { returnObjects: true })
+  const items: string[] = Array.isArray(rawItems) ? rawItems : []
 
   const handleDelete = async () => {
     if (!matches || deleting) return
@@ -43,10 +48,10 @@ export default function DeleteProfileModal({ profile, onClose, onExport }: Props
         const body = await res.json().catch(() => ({}))
         throw new Error(body?.detail ?? `HTTP ${res.status}`)
       }
-      toast.success('Profile deleted')
+      toast.success(t('components.deleteProfileModal.successToast'))
       nav('/', { replace: true })
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Delete failed')
+      setError(e instanceof Error ? e.message : t('components.deleteProfileModal.deleteFailed'))
       setDeleting(false)
     }
   }
@@ -55,32 +60,32 @@ export default function DeleteProfileModal({ profile, onClose, onExport }: Props
     <Dialog open onOpenChange={(open) => !open && !deleting && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Delete this profile?</DialogTitle>
+          <DialogTitle>{t('components.deleteProfileModal.title')}</DialogTitle>
           <DialogDescription className="pt-2">
-            This permanently removes everything associated with <strong className="text-foreground">{profile.name}</strong>:
+            {t('components.deleteProfileModal.descriptionPrefix')}
+            <strong className="text-foreground">{profile.name}</strong>
+            {t('components.deleteProfileModal.descriptionSuffix')}
           </DialogDescription>
         </DialogHeader>
 
         <ul className="text-sm text-muted-foreground list-disc list-inside space-y-0.5">
-          <li>Career Base and full career history</li>
-          <li>Master CVs and tailored CV drafts</li>
-          <li>Jobs, assessments, and interview prep</li>
-          <li>Achievements, positioning, and LinkedIn doc</li>
-          <li>Personality results and custom prompts</li>
-          <li>All generated PDFs</li>
+          {items.map((it) => (
+            <li key={it}>{it}</li>
+          ))}
         </ul>
 
         <p className="text-sm text-muted-foreground">
-          This cannot be undone.{' '}
+          {t('components.deleteProfileModal.cannotBeUndone')}
           <button onClick={onExport} className="underline text-foreground hover:opacity-80">
-            Download a copy first
+            {t('components.deleteProfileModal.downloadFirstLink')}
           </button>
-          {' '}if you want to keep your data.
+          {t('components.deleteProfileModal.downloadFirstSuffix')}
         </p>
 
         <div className="space-y-1.5">
           <Label htmlFor="confirm-name" className="text-sm text-muted-foreground">
-            To confirm, type your profile name: <strong className="text-foreground">{profile.name}</strong>
+            {t('components.deleteProfileModal.confirmPrompt')}
+            <strong className="text-foreground">{profile.name}</strong>
           </Label>
           <Input
             id="confirm-name"
@@ -95,14 +100,14 @@ export default function DeleteProfileModal({ profile, onClose, onExport }: Props
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={deleting}>
-            Cancel
+            {t('components.deleteProfileModal.cancel')}
           </Button>
           <Button
             variant="destructive"
             onClick={handleDelete}
             disabled={!matches || deleting}
           >
-            {deleting ? 'Deleting…' : 'Delete profile'}
+            {deleting ? t('components.deleteProfileModal.deleting') : t('components.deleteProfileModal.delete')}
           </Button>
         </DialogFooter>
       </DialogContent>

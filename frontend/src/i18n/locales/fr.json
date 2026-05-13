@@ -17,7 +17,59 @@
     "generate": "Générer",
     "regenerate": "Régénérer",
     "generating": "Génération…",
-    "close": "Fermer"
+    "close": "Fermer",
+    "saving": "Sauvegarde…",
+    "saved": "Sauvegardé"
+  },
+  "components": {
+    "markdownField": {
+      "unsavedChanges": "Modifications non sauvegardées",
+      "save": "Sauvegarder",
+      "saving": "Sauvegarde…"
+    },
+    "themeToggle": {
+      "ariaLabel": "Changer le thème",
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Système"
+    },
+    "deleteProfileModal": {
+      "title": "Supprimer ce profil ?",
+      "descriptionPrefix": "Cela supprime définitivement tout ce qui est associé à ",
+      "descriptionSuffix": " :",
+      "items": [
+        "Career Base et historique de carrière complet",
+        "CV maîtres et brouillons de CV sur mesure",
+        "Offres, évaluations et préparation aux entretiens",
+        "Réalisations, positionnement et document LinkedIn",
+        "Résultats de personnalité et prompts personnalisés",
+        "Tous les PDF générés"
+      ],
+      "cannotBeUndone": "Cette action ne peut pas être annulée. ",
+      "downloadFirstLink": "Téléchargez d'abord une copie",
+      "downloadFirstSuffix": " si vous voulez conserver vos données.",
+      "confirmPrompt": "Pour confirmer, tapez le nom de votre profil : ",
+      "cancel": "Annuler",
+      "delete": "Supprimer le profil",
+      "deleting": "Suppression…",
+      "deleteFailed": "Échec de la suppression",
+      "successToast": "Profil supprimé"
+    },
+    "addJobModal": {
+      "title": "Ajouter une offre",
+      "sourceUrlLabel": "URL source (optionnel)",
+      "sourceUrlPlaceholder": "https://...",
+      "jobTextLabel": "Texte de l'annonce",
+      "jobTextPlaceholder": "Collez ici l'annonce complète. L'app extraira le titre, l'entreprise, les exigences, etc.",
+      "cancel": "Annuler",
+      "add": "Ajouter",
+      "importing": "Importation…"
+    },
+    "passwordGate": {
+      "placeholder": "Mot de passe d'accès",
+      "incorrect": "Mot de passe incorrect",
+      "enter": "Entrer"
+    }
   },
   "layout": {
     "nav": {

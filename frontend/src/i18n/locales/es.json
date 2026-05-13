@@ -17,7 +17,59 @@
     "generate": "Generar",
     "regenerate": "Regenerar",
     "generating": "Generando…",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "saving": "Guardando…",
+    "saved": "Guardado"
+  },
+  "components": {
+    "markdownField": {
+      "unsavedChanges": "Cambios sin guardar",
+      "save": "Guardar",
+      "saving": "Guardando…"
+    },
+    "themeToggle": {
+      "ariaLabel": "Cambiar tema",
+      "light": "Claro",
+      "dark": "Oscuro",
+      "system": "Sistema"
+    },
+    "deleteProfileModal": {
+      "title": "¿Eliminar este perfil?",
+      "descriptionPrefix": "Esto elimina permanentemente todo lo asociado con ",
+      "descriptionSuffix": ":",
+      "items": [
+        "Career Base e historia profesional completa",
+        "CVs maestros y borradores de CV a medida",
+        "Empleos, evaluaciones y preparación de entrevistas",
+        "Logros, posicionamiento y documento de LinkedIn",
+        "Resultados de personalidad y prompts personalizados",
+        "Todos los PDFs generados"
+      ],
+      "cannotBeUndone": "Esta acción no se puede deshacer. ",
+      "downloadFirstLink": "Descarga primero una copia",
+      "downloadFirstSuffix": " si quieres conservar tus datos.",
+      "confirmPrompt": "Para confirmar, escribe el nombre de tu perfil: ",
+      "cancel": "Cancelar",
+      "delete": "Eliminar perfil",
+      "deleting": "Eliminando…",
+      "deleteFailed": "Eliminación fallida",
+      "successToast": "Perfil eliminado"
+    },
+    "addJobModal": {
+      "title": "Añadir empleo",
+      "sourceUrlLabel": "URL de origen (opcional)",
+      "sourceUrlPlaceholder": "https://...",
+      "jobTextLabel": "Texto del anuncio",
+      "jobTextPlaceholder": "Pega aquí el anuncio completo. La app extraerá título, empresa, requisitos, etc.",
+      "cancel": "Cancelar",
+      "add": "Añadir",
+      "importing": "Importando…"
+    },
+    "passwordGate": {
+      "placeholder": "Contraseña de acceso",
+      "incorrect": "Contraseña incorrecta",
+      "enter": "Entrar"
+    }
   },
   "layout": {
     "nav": {

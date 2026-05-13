@@ -17,7 +17,59 @@
     "generate": "Generate",
     "regenerate": "Regenerate",
     "generating": "Generating…",
-    "close": "Close"
+    "close": "Close",
+    "saving": "Saving…",
+    "saved": "Saved"
+  },
+  "components": {
+    "markdownField": {
+      "unsavedChanges": "Unsaved changes",
+      "save": "Save",
+      "saving": "Saving…"
+    },
+    "themeToggle": {
+      "ariaLabel": "Toggle theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "deleteProfileModal": {
+      "title": "Delete this profile?",
+      "descriptionPrefix": "This permanently removes everything associated with ",
+      "descriptionSuffix": ":",
+      "items": [
+        "Career Base and full career history",
+        "Master CVs and tailored CV drafts",
+        "Jobs, assessments, and interview prep",
+        "Achievements, positioning, and LinkedIn doc",
+        "Personality results and custom prompts",
+        "All generated PDFs"
+      ],
+      "cannotBeUndone": "This cannot be undone. ",
+      "downloadFirstLink": "Download a copy first",
+      "downloadFirstSuffix": " if you want to keep your data.",
+      "confirmPrompt": "To confirm, type your profile name: ",
+      "cancel": "Cancel",
+      "delete": "Delete profile",
+      "deleting": "Deleting…",
+      "deleteFailed": "Delete failed",
+      "successToast": "Profile deleted"
+    },
+    "addJobModal": {
+      "title": "Add job",
+      "sourceUrlLabel": "Source URL (optional)",
+      "sourceUrlPlaceholder": "https://...",
+      "jobTextLabel": "Job ad text",
+      "jobTextPlaceholder": "Paste the full job ad here. The app will extract title, company, requirements, etc.",
+      "cancel": "Cancel",
+      "add": "Add",
+      "importing": "Importing…"
+    },
+    "passwordGate": {
+      "placeholder": "Access password",
+      "incorrect": "Incorrect password",
+      "enter": "Enter"
+    }
   },
   "layout": {
     "nav": {

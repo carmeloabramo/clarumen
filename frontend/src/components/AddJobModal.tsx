@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,6 +19,7 @@ type Props = {
 }
 
 export default function AddJobModal({ onClose, onCreated }: Props) {
+  const { t } = useTranslation()
   const [url, setUrl] = useState('')
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -40,37 +42,37 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Add job</DialogTitle>
+          <DialogTitle>{t('components.addJobModal.title')}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="source-url">Source URL (optional)</Label>
+            <Label htmlFor="source-url">{t('components.addJobModal.sourceUrlLabel')}</Label>
             <Input
               id="source-url"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://..."
+              placeholder={t('components.addJobModal.sourceUrlPlaceholder')}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="job-text">Job ad text</Label>
+            <Label htmlFor="job-text">{t('components.addJobModal.jobTextLabel')}</Label>
             <Textarea
               id="job-text"
               value={text}
               onChange={(e) => setText(e.target.value)}
               required
               rows={14}
-              placeholder="Paste the full job ad here. The app will extract title, company, requirements, etc."
+              placeholder={t('components.addJobModal.jobTextPlaceholder')}
               className="font-mono"
             />
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
-              Cancel
+              {t('components.addJobModal.cancel')}
             </Button>
             <Button type="submit" disabled={busy || text.length < 10}>
-              {busy ? 'Importing…' : 'Add'}
+              {busy ? t('components.addJobModal.importing') : t('components.addJobModal.add')}
             </Button>
           </DialogFooter>
         </form>
