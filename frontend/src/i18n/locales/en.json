@@ -250,6 +250,46 @@
     "interviewPrepHint": "Generates likely questions, concerns, and stories drawn from your achievement library.",
     "nothingYet": "Nothing yet."
   },
+  "careerBase": {
+    "title": "Career Base",
+    "subtitle": "Your complete career history — the source of truth for all coaching, CVs, and strategy.",
+    "emptyAlertPrefix": "Career Base is empty. Use ",
+    "emptyAlertLink": "Import",
+    "emptyAlertSuffix": " to upload your CV or paste your career history, then edit and refine here.",
+    "tabs": {
+      "edit": "Edit",
+      "import": "Import",
+      "enrich": "Enrich"
+    },
+    "importPanel": {
+      "description": "Upload your existing CV or paste raw career text. The AI will restructure and clean it — without adding any information. You'll review the result in the editor before saving.",
+      "uploadFile": "Upload file",
+      "pasteText": "Paste text",
+      "dropPrompt": "Drop your CV here or click to browse",
+      "processing": "Processing…",
+      "fileTypes": "PDF or DOCX",
+      "pastePlaceholder": "Paste your CV or career history here…",
+      "cleanReview": "Clean and review",
+      "processingFailed": "Processing failed",
+      "disclaimer": "The AI restructures and reformats only — it never adds facts or embellishes. Ambiguous sections are flagged with [?] for you to fill in."
+    },
+    "enrichPanel": {
+      "emptyPrefix": "Your Career Base is empty. ",
+      "emptyLink": "Add your career history first",
+      "emptySuffix": " — the Enrich session works by asking targeted questions about specific roles and projects in your Career Base. ",
+      "emptyGoToImport": "Go to Import.",
+      "intro": "The AI will read your Career Base and ask targeted questions to draw out richer detail — specific numbers, business context, your personal contribution. Answers stay in the conversation until you click \"Apply to Career Base\".",
+      "startUserMessage": "Let's start — review my Career Base and ask me your first question.",
+      "start": "Start enrichment session",
+      "inputPlaceholder": "Reply… (Enter to send, Shift+Enter for new line)",
+      "send": "Send",
+      "apply": "Apply to Career Base",
+      "applying": "Applying…",
+      "applyTitle": "Generate updated Career Base from this conversation",
+      "errorFallback": "Something went wrong",
+      "applyFailed": "Apply failed"
+    }
+  },
   "landing": {
     "nav": {
       "signIn": "Sign in",

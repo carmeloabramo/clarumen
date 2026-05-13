@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Upload } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import TipTapEditor from '../components/TipTapEditor'
 import type { CareerBase as CareerBaseType } from '../types'
@@ -15,6 +16,7 @@ type Tab = 'edit' | 'import' | 'enrich'
 type Message = { role: 'user' | 'assistant'; content: string }
 
 export default function CareerBase() {
+  const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const initialTab = searchParams.get('tab') === 'import' ? 'import' : 'edit'
   const [tab, setTab] = useState<Tab>(initialTab)
@@ -57,30 +59,28 @@ export default function CareerBase() {
   return (
     <div className="p-6 max-w-5xl mx-auto">
       <div className="mb-4">
-        <h1 className="text-2xl font-semibold mb-1 text-foreground">Career Base</h1>
-        <p className="text-sm text-muted-foreground">
-          Your complete career history — the source of truth for all coaching, CVs, and strategy.
-        </p>
+        <h1 className="text-2xl font-semibold mb-1 text-foreground">{t('careerBase.title')}</h1>
+        <p className="text-sm text-muted-foreground">{t('careerBase.subtitle')}</p>
       </div>
 
       {isEmpty && tab === 'edit' && (
         <Alert className="mb-4 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900 text-amber-900 dark:text-amber-200">
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription>
-            Career Base is empty. Use{' '}
+            {t('careerBase.emptyAlertPrefix')}
             <button onClick={() => setTab('import')} className="underline font-medium">
-              Import
-            </button>{' '}
-            to upload your CV or paste your career history, then edit and refine here.
+              {t('careerBase.emptyAlertLink')}
+            </button>
+            {t('careerBase.emptyAlertSuffix')}
           </AlertDescription>
         </Alert>
       )}
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="w-full">
         <TabsList>
-          <TabsTrigger value="edit">Edit</TabsTrigger>
-          <TabsTrigger value="import">Import</TabsTrigger>
-          <TabsTrigger value="enrich">Enrich</TabsTrigger>
+          <TabsTrigger value="edit">{t('careerBase.tabs.edit')}</TabsTrigger>
+          <TabsTrigger value="import">{t('careerBase.tabs.import')}</TabsTrigger>
+          <TabsTrigger value="enrich">{t('careerBase.tabs.enrich')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="edit" className="mt-5">
@@ -114,6 +114,7 @@ export default function CareerBase() {
 // ---------------------------------------------------------------------------
 
 function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
+  const { t } = useTranslation()
   const [mode, setMode] = useState<'file' | 'paste'>('file')
   const [pasteText, setPasteText] = useState('')
   const [processing, setProcessing] = useState(false)
@@ -138,7 +139,7 @@ function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
       const data = await res.json()
       onLoad(data.content_md)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Processing failed')
+      setError(e instanceof Error ? e.message : t('careerBase.importPanel.processingFailed'))
     } finally {
       setProcessing(false)
     }
@@ -152,7 +153,7 @@ function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
       const data = await api.post<{ content_md: string }>('/career-base/import/text', { raw_text: pasteText })
       onLoad(data.content_md)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Processing failed')
+      setError(e instanceof Error ? e.message : t('careerBase.importPanel.processingFailed'))
     } finally {
       setProcessing(false)
     }
@@ -167,7 +168,7 @@ function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
   return (
     <div className="max-w-2xl">
       <p className="text-sm text-muted-foreground mb-5">
-        Upload your existing CV or paste raw career text. The AI will restructure and clean it — without adding any information. You'll review the result in the editor before saving.
+        {t('careerBase.importPanel.description')}
       </p>
 
       <div className="flex gap-2 mb-5">
@@ -176,14 +177,14 @@ function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
           size="sm"
           onClick={() => setMode('file')}
         >
-          Upload file
+          {t('careerBase.importPanel.uploadFile')}
         </Button>
         <Button
           variant={mode === 'paste' ? 'default' : 'outline'}
           size="sm"
           onClick={() => setMode('paste')}
         >
-          Paste text
+          {t('careerBase.importPanel.pasteText')}
         </Button>
       </div>
 
@@ -206,9 +207,9 @@ function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
           />
           <Upload className="h-8 w-8 mx-auto mb-3 text-muted-foreground" />
           <p className="text-sm text-foreground mb-1">
-            {processing ? 'Processing…' : 'Drop your CV here or click to browse'}
+            {processing ? t('careerBase.importPanel.processing') : t('careerBase.importPanel.dropPrompt')}
           </p>
-          <p className="text-xs text-muted-foreground">PDF or DOCX</p>
+          <p className="text-xs text-muted-foreground">{t('careerBase.importPanel.fileTypes')}</p>
         </div>
       )}
 
@@ -218,11 +219,11 @@ function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
             rows={14}
-            placeholder="Paste your CV or career history here…"
+            placeholder={t('careerBase.importPanel.pastePlaceholder')}
             className="font-mono resize-y mb-3"
           />
           <Button onClick={processPaste} disabled={!pasteText.trim() || processing}>
-            {processing ? 'Processing…' : 'Clean and review'}
+            {processing ? t('careerBase.importPanel.processing') : t('careerBase.importPanel.cleanReview')}
           </Button>
         </div>
       )}
@@ -230,7 +231,7 @@ function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
       {error && <p className="text-sm text-destructive mt-3">{error}</p>}
 
       <p className="text-xs text-muted-foreground mt-4">
-        The AI restructures and reformats only — it never adds facts or embellishes. Ambiguous sections are flagged with [?] for you to fill in.
+        {t('careerBase.importPanel.disclaimer')}
       </p>
     </div>
   )
@@ -251,6 +252,7 @@ function EnrichPanel({
   isEmpty: boolean
   onSwitchToImport: () => void
 }) {
+  const { t } = useTranslation()
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -265,12 +267,12 @@ function EnrichPanel({
   if (isEmpty) {
     return (
       <div className="max-w-2xl text-sm text-muted-foreground">
-        Your Career Base is empty.{' '}
+        {t('careerBase.enrichPanel.emptyPrefix')}
         <button onClick={onSwitchToImport} className="underline">
-          Add your career history first
-        </button>{' '}
-        — the Enrich session works by asking targeted questions about specific roles and projects in your Career Base.{' '}
-        <Link to="/career-base" className="underline">Go to Import.</Link>
+          {t('careerBase.enrichPanel.emptyLink')}
+        </button>
+        {t('careerBase.enrichPanel.emptySuffix')}
+        <Link to="/career-base" className="underline">{t('careerBase.enrichPanel.emptyGoToImport')}</Link>
       </div>
     )
   }
@@ -288,7 +290,7 @@ function EnrichPanel({
       })
       setMessages([...next, { role: 'assistant', content: res.content }])
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong')
+      setError(e instanceof Error ? e.message : t('careerBase.enrichPanel.errorFallback'))
     } finally {
       setLoading(false)
     }
@@ -304,7 +306,7 @@ function EnrichPanel({
       })
       onLoad(res.content_md)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Apply failed')
+      setError(e instanceof Error ? e.message : t('careerBase.enrichPanel.applyFailed'))
     } finally {
       setApplying(false)
     }
@@ -316,7 +318,7 @@ function EnrichPanel({
     <div className="flex flex-col" style={{ height: 'calc(100vh - 240px)', minHeight: '500px' }}>
       {!started && (
         <div className="mb-4 text-sm text-muted-foreground max-w-2xl">
-          The AI will read your Career Base and ask targeted questions to draw out richer detail — specific numbers, business context, your personal contribution. Answers stay in the conversation until you click "Apply to Career Base".
+          {t('careerBase.enrichPanel.intro')}
         </div>
       )}
 
@@ -353,12 +355,12 @@ function EnrichPanel({
       <div className="border-t border-border pt-3">
         {!started && (
           <Button
-            onClick={() => send("Let's start — review my Career Base and ask me your first question.")}
+            onClick={() => send(t('careerBase.enrichPanel.startUserMessage'))}
             disabled={loading}
             className="w-full mb-3"
             size="lg"
           >
-            Start enrichment session
+            {t('careerBase.enrichPanel.start')}
           </Button>
         )}
 
@@ -374,7 +376,7 @@ function EnrichPanel({
                 }
               }}
               rows={2}
-              placeholder="Reply… (Enter to send, Shift+Enter for new line)"
+              placeholder={t('careerBase.enrichPanel.inputPlaceholder')}
               disabled={loading}
               className="flex-1 resize-none"
             />
@@ -384,17 +386,17 @@ function EnrichPanel({
                 onClick={() => input.trim() && send(input.trim())}
                 disabled={loading || !input.trim()}
               >
-                Send
+                {t('careerBase.enrichPanel.send')}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={applyToCareerBase}
                 disabled={applying || loading || messages.length < 4}
-                title="Generate updated Career Base from this conversation"
+                title={t('careerBase.enrichPanel.applyTitle')}
                 className="text-xs"
               >
-                {applying ? 'Applying…' : 'Apply to Career Base'}
+                {applying ? t('careerBase.enrichPanel.applying') : t('careerBase.enrichPanel.apply')}
               </Button>
             </div>
           </div>

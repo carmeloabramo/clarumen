@@ -250,6 +250,46 @@
     "interviewPrepHint": "Génère les questions probables, les objections et des histoires tirées de votre bibliothèque de réalisations.",
     "nothingYet": "Rien pour l'instant."
   },
+  "careerBase": {
+    "title": "Career Base",
+    "subtitle": "Votre historique de carrière complet — la source de vérité pour le coaching, les CV et la stratégie.",
+    "emptyAlertPrefix": "Career Base est vide. Utilisez ",
+    "emptyAlertLink": "Importer",
+    "emptyAlertSuffix": " pour téléverser votre CV ou coller votre historique de carrière, puis éditez et affinez ici.",
+    "tabs": {
+      "edit": "Modifier",
+      "import": "Importer",
+      "enrich": "Enrichir"
+    },
+    "importPanel": {
+      "description": "Téléversez votre CV existant ou collez du texte de carrière brut. L'IA le restructurera et nettoiera — sans ajouter d'informations. Vous reverrez le résultat dans l'éditeur avant de sauvegarder.",
+      "uploadFile": "Téléverser un fichier",
+      "pasteText": "Coller du texte",
+      "dropPrompt": "Déposez votre CV ici ou cliquez pour parcourir",
+      "processing": "Traitement…",
+      "fileTypes": "PDF ou DOCX",
+      "pastePlaceholder": "Collez votre CV ou historique de carrière ici…",
+      "cleanReview": "Nettoyer et relire",
+      "processingFailed": "Échec du traitement",
+      "disclaimer": "L'IA restructure et reformate uniquement — elle n'ajoute jamais de faits ni n'embellit. Les sections ambiguës sont marquées [?] pour que vous les complétiez."
+    },
+    "enrichPanel": {
+      "emptyPrefix": "Votre Career Base est vide. ",
+      "emptyLink": "Ajoutez d'abord votre historique de carrière",
+      "emptySuffix": " — la session d'enrichissement fonctionne en posant des questions ciblées sur des rôles et projets spécifiques de votre Career Base. ",
+      "emptyGoToImport": "Aller à Importer.",
+      "intro": "L'IA lira votre Career Base et posera des questions ciblées pour faire émerger plus de détail — chiffres précis, contexte business, votre contribution personnelle. Les réponses restent dans la conversation jusqu'à ce que vous cliquiez sur « Appliquer à Career Base ».",
+      "startUserMessage": "Commençons — relisez ma Career Base et posez-moi votre première question.",
+      "start": "Démarrer la session d'enrichissement",
+      "inputPlaceholder": "Répondre… (Entrée pour envoyer, Shift+Entrée pour nouvelle ligne)",
+      "send": "Envoyer",
+      "apply": "Appliquer à Career Base",
+      "applying": "Application…",
+      "applyTitle": "Générer une Career Base mise à jour à partir de cette conversation",
+      "errorFallback": "Une erreur est survenue",
+      "applyFailed": "Échec de l'application"
+    }
+  },
   "landing": {
     "nav": {
       "signIn": "Se connecter",

@@ -250,6 +250,46 @@
     "interviewPrepHint": "Genera domande probabili, criticità e storie tratte dalla tua libreria di risultati.",
     "nothingYet": "Ancora nulla."
   },
+  "careerBase": {
+    "title": "Career Base",
+    "subtitle": "La tua storia di carriera completa — la fonte di verità per coaching, CV e strategia.",
+    "emptyAlertPrefix": "La Career Base è vuota. Usa ",
+    "emptyAlertLink": "Importa",
+    "emptyAlertSuffix": " per caricare il tuo CV o incollare la tua storia di carriera, poi modificala e affinala qui.",
+    "tabs": {
+      "edit": "Modifica",
+      "import": "Importa",
+      "enrich": "Arricchisci"
+    },
+    "importPanel": {
+      "description": "Carica il tuo CV esistente o incolla del testo grezzo di carriera. L'IA lo ristrutturerà e ripulirà — senza aggiungere informazioni. Rivedrai il risultato nell'editor prima di salvare.",
+      "uploadFile": "Carica file",
+      "pasteText": "Incolla testo",
+      "dropPrompt": "Trascina il tuo CV qui o clicca per sfogliare",
+      "processing": "Elaborazione…",
+      "fileTypes": "PDF o DOCX",
+      "pastePlaceholder": "Incolla il tuo CV o la storia di carriera qui…",
+      "cleanReview": "Pulisci e rivedi",
+      "processingFailed": "Elaborazione fallita",
+      "disclaimer": "L'IA solo ristruttura e riformatta — non aggiunge mai fatti né abbellisce. Le sezioni ambigue sono contrassegnate con [?] da completare."
+    },
+    "enrichPanel": {
+      "emptyPrefix": "La tua Career Base è vuota. ",
+      "emptyLink": "Aggiungi prima la tua storia di carriera",
+      "emptySuffix": " — la sessione di arricchimento funziona facendo domande mirate su ruoli e progetti specifici nella tua Career Base. ",
+      "emptyGoToImport": "Vai a Importa.",
+      "intro": "L'IA leggerà la tua Career Base e farà domande mirate per estrarre dettagli più ricchi — numeri specifici, contesto di business, il tuo contributo personale. Le risposte restano nella conversazione finché non clicchi \"Applica alla Career Base\".",
+      "startUserMessage": "Iniziamo — rivedi la mia Career Base e fammi la prima domanda.",
+      "start": "Inizia sessione di arricchimento",
+      "inputPlaceholder": "Rispondi… (Invio per inviare, Shift+Invio per nuova riga)",
+      "send": "Invia",
+      "apply": "Applica alla Career Base",
+      "applying": "Applicazione…",
+      "applyTitle": "Genera una Career Base aggiornata da questa conversazione",
+      "errorFallback": "Qualcosa è andato storto",
+      "applyFailed": "Applicazione fallita"
+    }
+  },
   "landing": {
     "nav": {
       "signIn": "Accedi",
