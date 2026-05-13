@@ -178,7 +178,7 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 | 3 | ✅ Prompt audit (coach + tailoring + normalizer + assessor + interview prep + CV splitter) | 1.6 | shipped | Improves perceived quality the moment users sign up |
 | 4 | i18n EN+IT+ES+FR | 1.5 | ~2 days | Expands addressable market in EU |
 | 5 | ✅ Cover letters | 2 | shipped | Explicit user-expected artefact; small build on the tailoring pattern |
-| 6 | Admin Impersonate | 2 | ~half day | Solves "can't see billing as admin" properly |
+| 6 | ~~Admin Impersonate~~ | 2 | deferred | Workaround: founder uses their own admin account directly to test billing. Re-evaluate if a true non-admin perspective ever becomes necessary. |
 | 7 | Pre-launch smoke tests | checklist | ~half day | Walk signup → onboarding → home → coach → tailor on a clean browser |
 | 8 | Remove `VITE_SITE_PASSWORD` | checklist | minutes | Public access opens |
 | 9 | Phase 2 — career decision log, biweekly review, model audit | 2 | weeks | Compounding intelligence layer |
@@ -189,12 +189,12 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 
 - [x] Rotate any API keys exposed during development (Anthropic, Resend)
 - [x] DB rename: `jobapplier` → `clarumen`
-- [ ] Verify magic-link emails arrive From "Clarumen &lt;noreply@example.com&gt;" on a fresh account
+- [x] Verify magic-link emails arrive From "Clarumen &lt;noreply@example.com&gt;" on a fresh account (verified 2026-05-13)
 - [ ] Walk the full signup → onboarding → home flow on a clean browser
 - [ ] Confirm `/billing` mailto CTA goes to the right address
 - [ ] **Trust + Privacy — vendor terms validation.** Confirm via current contractual clauses (and archive the relevant excerpts in `docs/13-decisions.md`) that user data is not used to train models across every vendor in the data path: Anthropic API (today), AWS Bedrock with Claude (planned per `docs/11-cloud-architecture.md`), Resend, Supabase eu-central-1 (planned), Cloudflare. Derive the exact wording we can credibly use on a `/data-handling` page; link it from Landing + Billing. False claims under EU consumer law are unrecoverable, so the page wording must follow the contracts, not the slogan.
 - [ ] Publish the `/data-handling` page derived from the trust validation above (route + content + Landing/Billing links)
-- [ ] Remove `VITE_SITE_PASSWORD` GitHub Actions secret and push → public access open
+- [ ] Remove `VITE_SITE_PASSWORD` GitHub Actions secret and push → public access open _(deferred until after a closed friends-and-family testing round)_
 
 ## Phase 2 — Career Intelligence (planned)
 
@@ -206,7 +206,7 @@ The compounding layer. The longer a user engages, the better the advice.
 - [ ] Improved assessment with historical context ("you applied to similar roles in the past...")
 - [ ] Biweekly review dashboard (response rate, conversion by tier, energy histogram)
 - [ ] Token usage and cost tracking per profile (visible to user)
-- [ ] Admin "Impersonate user" feature — temporary session-swap from AdminProfiles with a clear banner. Lets admin test billing/subscription flows that bypass admin privileges. Interim workaround: sign up a separate test account via Gmail `+` aliasing.
+- ~~Admin "Impersonate user" feature~~ — temporary session-swap from AdminProfiles with a clear banner. **Deferred indefinitely (2026-05-13).** Founder testing happens via the admin account directly, which covers the actual need. Original interim workaround (Gmail `+` aliasing) also remains available if a true non-admin perspective is ever required.
 - [ ] LLM model audit: assess which operations need a frontier model vs. a cheaper/faster one (e.g. classification, CV splitting, job scoring) and route accordingly
 
 ## Phase 3 — Reach (planned)
