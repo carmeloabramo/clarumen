@@ -19,7 +19,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
+# Copy app/ alongside pyproject.toml: with `[tool.setuptools] packages = ["app"]`,
+# the editable install requires the package directory to exist at install time.
 COPY pyproject.toml ./
+COPY app ./app
 RUN pip install --upgrade pip && pip install -e .
 
 COPY . .
