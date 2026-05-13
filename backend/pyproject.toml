@@ -42,6 +42,14 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 packages = ["app"]
 
+[tool.pytest.ini_options]
+# Mark `eval` tests as opt-in only — they hit the real Anthropic API and cost
+# real money. Default `pytest` skips them; run with `pytest -m eval` to include.
+markers = [
+    "eval: real Anthropic API calls (deselect by default; run with `-m eval`)",
+]
+addopts = "-m 'not eval'"
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

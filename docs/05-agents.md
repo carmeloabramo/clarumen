@@ -121,6 +121,23 @@ These are deliberate non-goals today, captured here so we know what's missing if
 - **No PII allowlist.** Single provider (Anthropic), so there's no "this model is allowed to see this data class" check. The check would become meaningful if/when a cheaper provider gets added for non-sensitive workloads (e.g. classification, summarization with redacted input).
 - **No structured prompt logging.** `call()` logs that a call happened, not what was sent. Anthropic console + the breadcrumbs in Sentry are the current sources of truth for prompt/response content; there's no first-party trace store. Phase 4 of the agentic-stack assessment (Langfuse / Phoenix) is the planned answer.
 
+### LLM eval harness (opt-in)
+
+A light pytest-based eval harness lives in `backend/tests/evals/`. Hand-curated cases for `safety.check_distress` (low/medium/high distress + crisis_message routing) and `topic_classifier.classify` (on-topic / off-topic / jailbreak) — the two highest-stakes Haiku calls in the product.
+
+These tests hit the real Anthropic API, so they're gated behind `@pytest.mark.eval` and deselected by default (`addopts = "-m 'not eval'"` in `backend/pyproject.toml`). Default CI never burns LLM spend.
+
+To run on demand against a real key:
+
+```bash
+cd backend
+ANTHROPIC_API_KEY=sk-ant-... pytest -m eval -v
+```
+
+Cost is ~$0.003 for a full run (~14 Haiku calls). The `tests/evals/conftest.py` auto-skips with a clear reason when only the placeholder key from the root conftest is present, so accidentally running the suite costs nothing.
+
+Pure-function helpers (e.g. `crisis_message` country routing) live in `tests/agents/test_safety_helpers.py` and run in default CI.
+
 ### Adding to the harness
 
 If a new safety check (input sanitization, output schema, fallback chain, etc.) lands, it should land inside `call()` so every agent gets it for free. Resist adding it inside one agent — that's exactly the divergence problem the wrapper exists to prevent.
