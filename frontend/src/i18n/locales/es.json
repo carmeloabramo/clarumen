@@ -398,6 +398,37 @@
       "applyFailed": "La aplicación falló"
     }
   },
+  "strategyLibrary": {
+    "title": "Biblioteca de estrategia",
+    "tabs": {
+      "cvs": "CVs maestros",
+      "achievements": "Logros",
+      "positioning": "Posicionamiento",
+      "linkedin": "LinkedIn"
+    },
+    "masterCvs": {
+      "emptySlotTooltip": "Slot vacío",
+      "slotTitleLabel": "Título del slot",
+      "slotTitlePlaceholder": "Nombra esta variante de CV",
+      "emptyPrefix": "Este slot está vacío. Ejecuta el ",
+      "coachLink": "Career Coach",
+      "emptySuffix": " para generar un borrador, o escribe tu CV abajo."
+    },
+    "achievements": {
+      "emptyPrefix": "Tu biblioteca de logros está vacía. Ejecuta el ",
+      "coachLink": "Career Coach",
+      "emptySuffix": " para extraer logros de tu Career Base."
+    },
+    "positioning": {
+      "emptyPrefix": "Tu declaración de posicionamiento está vacía. Ejecuta el ",
+      "coachLink": "Career Coach",
+      "emptySuffix": " para generar una desde tu Career Base y tu estrategia."
+    },
+    "linkedin": {
+      "intro": "Genera titular, sobre mí, descripciones de experiencia y habilidades desde tu biblioteca de estrategia. Edita libremente tras la generación.",
+      "generationFailed": "Generación fallida"
+    }
+  },
   "billing": {
     "title": "Suscripción",
     "statusActive": "Activa",

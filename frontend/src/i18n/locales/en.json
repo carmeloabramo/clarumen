@@ -398,6 +398,37 @@
       "applyFailed": "Apply failed"
     }
   },
+  "strategyLibrary": {
+    "title": "Strategy library",
+    "tabs": {
+      "cvs": "Master CVs",
+      "achievements": "Achievements",
+      "positioning": "Positioning",
+      "linkedin": "LinkedIn"
+    },
+    "masterCvs": {
+      "emptySlotTooltip": "Empty slot",
+      "slotTitleLabel": "Slot title",
+      "slotTitlePlaceholder": "Name this CV variant",
+      "emptyPrefix": "This slot is empty. Run the ",
+      "coachLink": "Career Coach",
+      "emptySuffix": " to generate a draft, or write your CV below."
+    },
+    "achievements": {
+      "emptyPrefix": "Your achievement library is empty. Run the ",
+      "coachLink": "Career Coach",
+      "emptySuffix": " to extract achievements from your Career Base."
+    },
+    "positioning": {
+      "emptyPrefix": "Your positioning statement is empty. Run the ",
+      "coachLink": "Career Coach",
+      "emptySuffix": " to generate one from your Career Base and strategy."
+    },
+    "linkedin": {
+      "intro": "Generates headline, about, experience blurbs, and skills from your strategy library. Edit freely after generation.",
+      "generationFailed": "Generation failed"
+    }
+  },
   "billing": {
     "title": "Subscription",
     "statusActive": "Active",
