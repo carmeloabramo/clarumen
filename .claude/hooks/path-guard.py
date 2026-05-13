@@ -54,11 +54,12 @@ EXACT_PATTERNS = {
 PATH_TOOLS = {
     "Write": "file_path",
     "Edit": "file_path",
+    "MultiEdit": "file_path",
     "NotebookEdit": "notebook_path",
 }
 
 
-def _normalize(path: str, cwd: str) -> str:
+def _normalize(path: str, cwd: str) -> str | None:
     """Return a forward-slash, project-relative path. Falls back to the input
     if the path is outside cwd (e.g. agent editing a file in another worktree —
     we don't try to block that)."""
@@ -70,10 +71,13 @@ def _normalize(path: str, cwd: str) -> str:
         # characters or we'd eat the leading dot on hidden files (.env,
         # .github/, .claude/) and miss the blocklist.
         return p[2:] if p.startswith('./') else p
-    # Inside the project root → make relative.
+    # Inside the project root: make relative.
     if c and (p == c or p.startswith(c + "/")):
         return p[len(c) + 1 :] if p != c else ""
-    return p  # outside project root; let downstream patterns miss
+    # Outside the project root: don't try to interpret. Returning None signals
+    # "skip the blocklist" so we don't accidentally match a same-named file
+    # (e.g. a .env in some other worktree) by basename.
+    return None
 
 
 def _is_blocked(rel: str) -> str | None:
@@ -113,6 +117,8 @@ def main() -> int:
 
     cwd = payload.get("cwd", "") or os.getcwd()
     rel = _normalize(raw_path, cwd)
+    if rel is None:
+        return 0  # outside project root; not our problem
     rule = _is_blocked(rel)
     if rule is None:
         return 0

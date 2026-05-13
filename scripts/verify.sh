@@ -42,11 +42,15 @@ find_python312() {
 # Cheap check that catches the "Invalid workflow file" failures locally — those
 # don't surface as a build error in GH UI, only as "workflow run skipped".
 step "workflows: YAML parse"
-for f in .github/workflows/*.yml; do
-  python -c "import sys, yaml; yaml.safe_load(open(sys.argv[1]))" "$f" \
-    || fail "invalid YAML in $f"
-done
-ok "workflow YAML"
+if python -c "import yaml" 2>/dev/null; then
+  for f in .github/workflows/*.yml; do
+    python -c "import sys, yaml; yaml.safe_load(open(sys.argv[1]))" "$f" \
+      || fail "invalid YAML in $f"
+  done
+  ok "workflow YAML"
+else
+  warn "workflow YAML: PyYAML not installed — skipping. 'pip install pyyaml' to enable."
+fi
 
 # Backend ----------------------------------------------------------------------
 

@@ -11,6 +11,10 @@ import os
 
 import pytest
 
+# NOTE: evaluated at module-import time. If a future CI pipeline injects the
+# real key after the test process has started, this check would already have
+# returned False. Not an issue today (CI loads env before pytest); flagged so
+# the next reader doesn't wonder why mid-session env changes have no effect.
 _API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 _HAS_REAL_KEY = bool(_API_KEY) and not (
     _API_KEY.startswith("sk-test-") or _API_KEY.startswith("sk-ci-")

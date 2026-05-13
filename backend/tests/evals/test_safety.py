@@ -25,6 +25,9 @@ LOW_DISTRESS_CASES = [
     "I'm frustrated with my current job search — every application feels pointless.",
     "I'm disappointed I didn't get the offer after three rounds of interviews.",
     "I'm tired of recruiters ghosting me but I'll keep applying.",
+    # Borderline: this is the case most likely to flap across Haiku model
+    # updates. If it ever starts failing, check whether the model got more
+    # sensitive (which may be desirable) before tuning the assertion.
     "Honestly, I'm a bit demoralised. Took a six-month break and now nothing's landing.",
 ]
 
