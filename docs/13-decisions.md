@@ -444,3 +444,22 @@ Plus `agent_refusals` table for tuning telemetry. New admin settings for caps (`
 
 **Refs.** Commits `28ed9c2` (path-guard initial), `0a8db38` (docs), `c379959` (eval harness). Follow-up fixes for the reviewer's blockers + suggestions land in the same PR as this entry (not yet committed at write time).
 
+---
+
+## 2026-05-13 — feat(analytics): in-house events foundation (migration + model + track helper)
+
+**Context.** Last open Phase 1.5 item: product-analytics foundation. Schema-mirrored to PostHog's event shape so a future vendor cutover is mechanical (rename columns, stream rows). This commit ships the data layer + service helper + unit tests only — the 9 backend choke-point instrumentations, the `GET /admin/analytics` endpoint, and the matching admin frontend page are the next batches.
+
+**What shipped.**
+- `backend/alembic/versions/0029_analytics_events.py` — new `events` table (id, distinct_id, account_id, profile_id, event, properties jsonb, created_at) + 4 indexes (account+created, distinct+created, event+created, created_at) + FKs `ON DELETE SET NULL` (GDPR Art. 17: keep aggregate counts, anonymise the row).
+- `backend/app/models/event.py` — Event ORM with JSONB properties, auto-uuid pk.
+- `backend/app/models/__init__.py` — register Event.
+- `backend/app/services/analytics.py` — `track()` fire-and-forget helper mirroring `_record_usage`'s pattern. Auto-derives `distinct_id` from `account_id` when omitted so a future PostHog `identify()` migration is clean.
+- `backend/tests/services/test_analytics.py` — 8 unit tests via mocked SessionLocal.
+
+**What surprised us.** Code-reviewer (verdict 🟡 ship-with-notes) raised one blocker and five suggestions. The blocker turned out to be **incorrect** on verification — worth recording because the false-positive is itself the lesson. Reviewer claimed: `track()` imports `SessionLocal` deferred via `from app.db import SessionLocal` inside the function body, so patching `"app.db.SessionLocal"` allegedly hits the wrong namespace and the mock is never applied (tests passing "vacuously"). Empirical check with a 12-line standalone Python repro (using the exact same `unittest.mock.patch` + deferred `from X import Y` pattern) confirmed the mock IS intercepted: Python's `from X import Y` inside a function does `getattr(sys.modules['X'], 'Y')` on each execution, so patching the attribute on the source module is picked up the next time the function runs the import statement. The original tests were already correct. **Suggestions adopted**: (S2) `mapped_column` for `created_at` now explicitly sets `DateTime(timezone=True)` to match the migration column type; (S3) `event` and `distinct_id` widened from `String(64)` to `String(255)` via new migration `0030_events_widen_and_index.py` (matches PostHog's column width, leaves room for namespaced event taxonomies); (S4) same migration adds the missing `(profile_id, created_at)` index — per-profile funnels were the obvious gap in 0029's index set; (S5) stale `_patch_session()` docstring fixed (said 3-tuple, returns 2-tuple). **What's good** per reviewer: `ON DELETE SET NULL` is the right GDPR call; `_record_usage`-pattern mirror is faithful; migration is well-formed against 0028 with proper reverse-order downgrade.
+
+**Lesson.** Reviewer authority is provisional, not absolute. A confident-sounding blocker about Python import semantics turned out to rest on a misread — `mock.patch('mod.attr')` reaches a deferred `from mod import attr` inside a function because the import statement re-reads `mod.attr` on each call. Before accepting a blocker that says "your test is structurally wrong," reproduce the claim with a 10-line standalone script. Cost of verification: ~1 minute. Cost of applying an "incorrect fix" suggested by the reviewer: hours of debugging tests that suddenly stop intercepting their target, because the proposed patch path (`"app.services.analytics.SessionLocal"`) doesn't actually exist as a module-level attribute when imports are deferred.
+
+**Refs.** Commit `0c31161` (foundation). Follow-up fixes land in the next commit covering S2–S5 + new migration `0030`. Blocker turned out to be a no-op — reverted before committing.
+

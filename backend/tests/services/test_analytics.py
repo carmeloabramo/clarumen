@@ -22,7 +22,7 @@ from app.services.analytics import track
 
 
 def _patch_session() -> tuple:
-    """Return (patches, session, added) — `added` is the list captured by
+    """Return (session, added) — `added` is the list captured by
     `session.add` so tests can assert on what got persisted."""
     session = MagicMock()
     added: list = []
