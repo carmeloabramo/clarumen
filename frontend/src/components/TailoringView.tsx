@@ -118,7 +118,7 @@ export default function TailoringView({ job, onChange }: Props) {
           {t('jobs.tailoring.saveMarkdown')}
         </Button>
         <Button onClick={renderPdf} disabled={busy !== null || !md} variant="outline" size="sm">
-          {busy === 'pdf' ? t('jobs.tailoring.rendering') : t('jobs.tailoring.renderPdf')}
+          {busy === 'pdf' ? t('common.rendering') : t('jobs.tailoring.renderPdf')}
         </Button>
         {pdfUrl && (
           <Button asChild variant="ghost" size="sm" className="ml-auto">

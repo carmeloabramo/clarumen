@@ -18,8 +18,8 @@
     "regenerate": "Rigenera",
     "generating": "Generazione…",
     "close": "Chiudi",
-    "saving": "Salvataggio…",
-    "saved": "Salvato"
+    "saved": "Salvato",
+    "rendering": "Generazione…"
   },
   "components": {
     "markdownField": {
@@ -41,7 +41,7 @@
         "Career Base e storia di carriera completa",
         "CV master e bozze di CV su misura",
         "Lavori, valutazioni e preparazione ai colloqui",
-        "Risultati, posizionamento e documento LinkedIn",
+        "Risultati professionali, posizionamento e documento LinkedIn",
         "Risultati di personalità e prompt personalizzati",
         "Tutti i PDF generati"
       ],
@@ -307,7 +307,6 @@
       "tailoring": "Personalizzazione…",
       "saveMarkdown": "Salva markdown",
       "renderPdf": "Genera PDF",
-      "rendering": "Generazione…",
       "downloadPdf": "Scarica PDF"
     },
     "tailorEmpty": "Il CV personalizzato in Markdown apparirà qui. Modificalo liberamente.",

@@ -18,8 +18,8 @@
     "regenerate": "Régénérer",
     "generating": "Génération…",
     "close": "Fermer",
-    "saving": "Sauvegarde…",
-    "saved": "Sauvegardé"
+    "saved": "Sauvegardé",
+    "rendering": "Génération…"
   },
   "components": {
     "markdownField": {
@@ -307,7 +307,6 @@
       "tailoring": "Adaptation…",
       "saveMarkdown": "Sauvegarder le markdown",
       "renderPdf": "Générer le PDF",
-      "rendering": "Génération…",
       "downloadPdf": "Télécharger le PDF"
     },
     "tailorEmpty": "Le CV adapté en Markdown apparaîtra ici. Modifiez-le librement.",
