@@ -399,6 +399,16 @@
       "applyFailed": "Échec de l'application"
     }
   },
+  "billing": {
+    "title": "Abonnement",
+    "statusActive": "Actif",
+    "statusInactive": "Inactif",
+    "currentPlan": "Plan actuel",
+    "manage": "Gérer l'abonnement",
+    "getStarted": "Commencer",
+    "paymentNote": "Paiement géré par email pour le moment. Self-service Stripe à venir.",
+    "faqLabel": "FAQ"
+  },
   "landing": {
     "nav": {
       "signIn": "Se connecter",

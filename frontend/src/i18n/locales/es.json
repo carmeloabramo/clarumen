@@ -399,6 +399,16 @@
       "applyFailed": "La aplicación falló"
     }
   },
+  "billing": {
+    "title": "Suscripción",
+    "statusActive": "Activa",
+    "statusInactive": "Inactiva",
+    "currentPlan": "Plan actual",
+    "manage": "Gestionar suscripción",
+    "getStarted": "Empezar",
+    "paymentNote": "Pago gestionado por email por ahora. Autoservicio de Stripe próximamente.",
+    "faqLabel": "Preguntas frecuentes"
+  },
   "landing": {
     "nav": {
       "signIn": "Iniciar sesión",

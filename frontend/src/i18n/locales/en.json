@@ -399,6 +399,16 @@
       "applyFailed": "Apply failed"
     }
   },
+  "billing": {
+    "title": "Subscription",
+    "statusActive": "Active",
+    "statusInactive": "Inactive",
+    "currentPlan": "Current plan",
+    "manage": "Manage subscription",
+    "getStarted": "Get started",
+    "paymentNote": "Payment handled via email for now. Stripe self-service coming soon.",
+    "faqLabel": "FAQ"
+  },
   "landing": {
     "nav": {
       "signIn": "Sign in",
