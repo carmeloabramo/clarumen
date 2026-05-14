@@ -729,3 +729,21 @@ Two auth bugs in the same login flow within an hour, both regressions from the P
 
 **Refs.** Commit `0827855`. Follow-ups: sweep orphan `layout.feedback` key from all four locale files in the next `chore(i18n)` pass; optionally add a responsive text label on the new header icon if mobile metrics warrant it.
 
+
+---
+
+## 2026-05-14 — Remove `accounts.avatar` (emoji/initials field)
+
+**Status.** Accepted.
+
+**Context.** Phase 1.8 collapsed Profile into Account and brought `avatar VARCHAR(8)` along — an 8-char column holding an emoji or initials. Avatars exist to disambiguate users in shared/multi-tenant surfaces or to add personality. Clarumen has neither use case: the product is single-tenant per account (the user never sees another user), and the admin views identify by `name` + `email` (a stricter identifier than an emoji anyway). The field was decorative-only and added a row to the personal-data inventory.
+
+**Decision.** Drop the column and remove all associated surfaces. Header dropdown trigger switches to a `<User />` icon (lucide); Settings drops the avatar input row; Admin Accounts drops the inline emoji prefix on the name cell. The shadcn `avatar.tsx` primitive is deleted and `@radix-ui/react-avatar` is uninstalled.
+
+**Consequences.**
+- Migration `0038_drop_account_avatar`: forward `DROP COLUMN accounts.avatar`. Downgrade re-adds with the prior default; emoji values themselves are not recoverable (acceptable — decorative, user opted in to removal).
+- The Phase E postmortem follow-up at line 573 (`Settings.tsx` name/avatar save doesn't call `invalidateAccount`) is partially superseded: the avatar half is moot (no avatar to stay stale). The name half was already fixed when the unified `invalidateAccount` call was wired in.
+- Frontend bundle gets slightly smaller; one fewer GDPR data-export field; one fewer cache-invalidation surface to keep in sync.
+- If we ever reintroduce a multi-user surface (e.g. shared accounts, team comments), revisit — that would be the moment to add `Avatar` back, but with images rather than emoji.
+
+**Refs.** Migration `0038`. Files touched: `backend/app/models/account.py`, `backend/app/api/accounts.py`, `backend/app/api/admin.py`, `frontend/src/components/Layout.tsx`, `frontend/src/pages/Settings.tsx`, `frontend/src/pages/admin/AdminAccounts.tsx`, `frontend/src/types.ts`. Deleted: `frontend/src/components/ui/avatar.tsx`. Uninstalled: `@radix-ui/react-avatar`.

@@ -74,7 +74,6 @@ frontend/
 │       └── ui/                     # shadcn primitives (do not edit lightly)
 │           ├── accordion.tsx
 │           ├── alert.tsx
-│           ├── avatar.tsx
 │           ├── badge.tsx
 │           ├── button.tsx
 │           ├── card.tsx

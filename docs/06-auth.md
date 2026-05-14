@@ -85,7 +85,6 @@ accounts (
   id                    UUID PRIMARY KEY,
   email                 VARCHAR(255) UNIQUE NOT NULL,
   name                  VARCHAR(120)  NOT NULL DEFAULT '',
-  avatar                VARCHAR(8)    NOT NULL DEFAULT '',
   is_admin              BOOLEAN       NOT NULL DEFAULT false,
   subscription_status   VARCHAR(20)   NOT NULL DEFAULT 'active',
   intent_answer         TEXT          NOT NULL DEFAULT '',
