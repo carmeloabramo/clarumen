@@ -71,6 +71,14 @@ def _json_serial(obj: object) -> object:
 router = APIRouter(prefix="/accounts", tags=["accounts"])
 
 
+# Session-coalescing window for the "since last visit" delta. If the
+# user reloads /home within this window, we don't advance last_home_at —
+# otherwise rapid reloads (or a same-session navigation back to /home)
+# would reset the baseline to "now" and silently swallow deltas. The
+# first /home load of a sitting becomes the stable baseline.
+_LAST_HOME_DEBOUNCE = timedelta(minutes=5)
+
+
 class AccountMeOut(BaseModel):
     id: UUID
     email: str
@@ -343,9 +351,12 @@ def get_home_summary(
     recent.sort(key=lambda r: r["ts"], reverse=True)
     recent = recent[:5]
 
-    # Touch last_home_at AFTER reading it.
-    a.last_home_at = now
-    db.commit()
+    # Advance last_home_at only when the previous load is older than the
+    # debounce window. Rapid reloads keep the baseline pinned to the first
+    # /home load of the sitting so deltas stay meaningful across them.
+    if last_visit_at is None or (now - last_visit_at) >= _LAST_HOME_DEBOUNCE:
+        a.last_home_at = now
+        db.commit()
 
     return {
         "career_base_filled": career_base_filled,
