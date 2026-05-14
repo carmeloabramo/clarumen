@@ -747,3 +747,41 @@ Two auth bugs in the same login flow within an hour, both regressions from the P
 - If we ever reintroduce a multi-user surface (e.g. shared accounts, team comments), revisit — that would be the moment to add `Avatar` back, but with images rather than emoji.
 
 **Refs.** Migration `0038`. Files touched: `backend/app/models/account.py`, `backend/app/api/accounts.py`, `backend/app/api/admin.py`, `frontend/src/components/Layout.tsx`, `frontend/src/pages/Settings.tsx`, `frontend/src/pages/admin/AdminAccounts.tsx`, `frontend/src/types.ts`. Deleted: `frontend/src/components/ui/avatar.tsx`. Uninstalled: `@radix-ui/react-avatar`.
+
+---
+
+## 2026-05-14 — Postmortem: avatar removal (commits `584b8f9` + `5bdfb36`)
+
+**Context.** Two-commit ship to drop the `accounts.avatar` field and its three frontend surfaces (header dropdown trigger, Settings input row, AdminAccounts inline emoji prefix), delete the shadcn `avatar.tsx` primitive, and uninstall `@radix-ui/react-avatar`. Migration `0038` drops the column. ADR for the rationale was committed alongside.
+
+**What shipped.**
+- Migration `0038_drop_account_avatar` — forward `DROP COLUMN accounts.avatar`; downgrade re-adds with the prior default. Mirrors the model mapping exactly.
+- Backend: `avatar` removed from `Account` model, `AccountMeOut` / `AccountUpdate` / `AdminAccountOut` schemas, `/accounts/me` write path, `/accounts/me/export` payload, admin list/update response shaping.
+- Frontend: header dropdown trigger swapped to a lucide `<User />` icon; Settings drops the avatar input row; AdminAccounts drops the inline emoji prefix on the name cell; `Account` type loses the field; `components/ui/avatar.tsx` deleted; `@radix-ui/react-avatar` uninstalled.
+- Docs: ADR entry in `docs/13-decisions.md`; `02-data-model.md` migration log appended with 0038; `04-frontend.md` primitive tree pruned; `06-auth.md` schema snippet trimmed; `09-roadmap.md` Phase 1.8 line annotated; `CLAUDE.md` migration head bumped to `0038`.
+
+**What surprised us.** Reviewer verdict 🟢 ship-it, no blockers. The cache-invalidation call in `Settings.tsx::save()` was preserved correctly when the surrounding comment block was removed — it closes the avatar half of the Phase 1.8 postmortem follow-up at item (d) (line ~579). Zero i18n debt because the deleted "Avatar" label was a hardcoded string, not a translation key. Three non-blocker suggestions:
+- `Settings.tsx` line ~170 still renders hardcoded `'Saved'` instead of an i18n key (pre-existing, flag for the next i18n pass).
+- The new ADR points at "line 573" of the follow-up list; pointing at item (d) by letter would age better than a line number that will drift.
+- `docs/02-data-model.md` migration paragraph opens with "0001_init through 0031_career_roles (current head)" — pre-existing stale parenthetical, not updated.
+
+**Lesson.** When removing a field previously flagged as a cache-invalidation surface in an open follow-up, explicitly note in the ADR which follow-up items it closes and by which half — partial supersession is easy to misread as full closure, and the distinction matters if someone later audits what's still open. Reference follow-ups by stable identifiers (item letter) rather than line numbers that drift with every append.
+
+**Refs.** Commits `584b8f9`, `5bdfb36`. Reviewer suggestions queued: i18n key for the Settings "Saved" state; stale "current head" parenthetical in `docs/02-data-model.md`; ADR cross-reference style going forward.
+
+---
+
+## 2026-05-14 — Postmortem: labeled Feedback button in header (commit `05f043f`)
+
+**Context.** Follow-up to commit `0827855` (May 14, header-feedback move). The icon-only ghost trigger was easy to miss — especially on touch where the `title` tooltip never fires. Reviewer of the prior commit had flagged the visibility loss for first-time mobile users as the main non-blocker.
+
+**What shipped.** `Layout.tsx` swaps the header Feedback trigger from `<Button variant="ghost" size="icon">` with a `MessageSquare` icon to `<Button variant="outline" size="sm">` carrying the icon plus the existing `layout.feedback` i18n key as visible text. The `title` attribute is dropped (redundant once the label is visible). The dropdown menu item at the bottom of the account menu remains as the parallel entrypoint.
+
+**What surprised us.** Reviewer verdict 🟢 ship-it, no blockers. The `layout.feedback` key was already populated in all four locales (en/it/es/fr at index 89), so the orphan flagged in the `0827855` postmortem is now actively consumed — that follow-up obligation is fully discharged in this commit. Three non-blocker suggestions worth noting:
+- `aria-label` on the button now duplicates the visible text. On a button with visible text, `aria-label` overrides rather than supplements the accessible name; the clean fix is to drop the `aria-label` and add `aria-hidden="true"` to the icon so screen readers announce just "Feedback".
+- Narrow-viewport crowding risk: the header cluster grows by ~80px. Today it fits; on a small laptop (900–1024px) it may start to crowd the nav. A `hidden sm:flex` wrapper falling back to the dropdown item alone is worth a future responsive pass.
+- French translation `"Retour"` is ambiguous (can mean "return" or "feedback"). `"Commentaires"` / `"Avis"` would be unambiguous — flag for a native speaker review.
+
+**Lesson.** When a button transitions from icon-only to icon-plus-text, remove the `aria-label` rather than carrying it forward — on a button with visible text, `aria-label` overrides (not supplements) the accessible name and will confuse screen readers if it ever diverges from the visible label. The right pattern is: visible text on the button + `aria-hidden="true"` on the decorative icon.
+
+**Refs.** Commit `05f043f`. Supersedes the visibility-loss + orphan-key follow-ups from the `0827855` postmortem. Open follow-ups: drop `aria-label` + add `aria-hidden` on icon; consider `hidden sm:flex` for narrow viewports; review the French translation.
