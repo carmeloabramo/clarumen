@@ -178,7 +178,7 @@ The shape change underneath CareerBase and StrategyLibrary. Free-text markdown b
 
 ### Phases
 
-- **A — CareerBase: structured roles + timeline view.** New `career_roles` table; `RoleEditModal.tsx` for per-role entry; render helper rebuilds `content_md` so `_strategy_context` is unchanged; LLM extraction migration at first open.
+- **A — CareerBase: structured roles + timeline view.** ✅ shipped May 14, 2026 (commits `b4b1417..93a699e`). New `career_roles` table with `(profile_id, start_date)` index (`0031_career_roles`); `career_render.render_career_base_md` regenerates `content_md` so `_strategy_context` is unchanged; `enrich.extract_roles_from_md` does the one-time LLM conversion using the seeded `career_base_extract` prompt; 5 API routes (GET/POST/PUT/DELETE + extract-from-markdown with per-item Pydantic validation); `RoleEditModal.tsx` + timeline UI on `CareerBase.tsx`, gated behind `VITE_STRUCTURED_PROFILE=true`. Legacy TipTap editor preserved when the flag is off. 9 unit tests pass on the render helper. i18n keys for the new strings deferred as a follow-up.
 - **B — Floating coach on CareerBase.** Collapsible Sheet anchored bottom-right; extracts `<CoachChat />` from `CareerCoach.tsx`; coach prompt gains a `context: 'career_base'` paragraph nudging it toward role-enrichment questions.
 - **C — Achievements as a structured list.** New `achievements` table with optional `role_id` FK; card-grid UI in StrategyLibrary; RoleEditModal picks from the achievement library.
 - **D — LinkedIn doc: LinkedIn's own field structure.** `linkedin_profiles` with `headline / about / top_skills / featured_md`; Experience derives from `career_roles`; form-based editor replaces markdown.
