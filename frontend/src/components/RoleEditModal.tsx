@@ -302,7 +302,7 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
                 ? t('careerBase.roleModal.saving')
                 : initial
                 ? t('careerBase.roleModal.saveChanges')
-                : t('careerBase.roleModal.titleAdd')}
+                : t('careerBase.roleModal.addRoleButton')}
             </Button>
           </DialogFooter>
         </form>

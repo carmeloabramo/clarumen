@@ -442,6 +442,7 @@
       "removeAchievementAria": "Remove achievement",
       "cancel": "Cancel",
       "saveChanges": "Save changes",
+      "addRoleButton": "Add role",
       "saving": "Saving…",
       "errorRequired": "Company, title, and start date are required.",
       "errorDateOrder": "End date cannot be before start date.",

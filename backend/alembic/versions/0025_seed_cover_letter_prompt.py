@@ -14,7 +14,8 @@ Fresh-seed pattern from ``0019_seed_coach_prompts`` / ``0024_seed_cv_splitter_pr
 no prior DB row to archive. Idempotent via existence check.
 
 The new agent ``backend/app/agents/cover_letter.py`` reads this prompt via
-``_prompt(db, "cover_letter")`` like every other DB-backed agent.
+``get_prompt(db, "cover_letter")`` like every other DB-backed agent (the
+helper was renamed from ``_prompt`` in commit 2ca3db0).
 """
 from collections.abc import Sequence
 

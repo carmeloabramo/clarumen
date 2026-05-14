@@ -10,7 +10,9 @@ agent whose prompt was not in the DB). This migration seeds a new ``cv_splitter`
 row in ``prompt_templates`` with the vocational-psychologist rewrite (RIASEC
 internal framing, fabrication test, 1-3 variant rule, title-format
 guard-rails, ATS structure, exact JSON output contract). The agent module has
-been updated to read from the DB via ``_prompt(db, "cv_splitter")``.
+been updated to read from the DB via ``get_prompt(db, "cv_splitter")`` (the
+helper was renamed from ``_prompt`` in commit 2ca3db0 to reflect its public-
+API status; the same migration body and behaviour apply).
 
 Fresh-seed pattern (like ``0019_seed_coach_prompts``) — no archive needed since
 no prior DB row exists. Idempotent via existence check.
