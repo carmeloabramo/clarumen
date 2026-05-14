@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
+import { Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { api } from '../api'
+import { toast } from 'sonner'
+import { api, ApiError } from '../api'
 import { Achievements, CV_SLOTS, CVSlot, LinkedIn, MasterCV, Positioning } from '../types'
+import AchievementEditModal, { type Achievement } from '../components/AchievementEditModal'
 import MarkdownField from '../components/MarkdownField'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -127,24 +132,176 @@ function MasterCVs() {
 
 function AchievementsTab() {
   const { t } = useTranslation()
-  const [doc, setDoc] = useState<Achievements | null>(null)
-  useEffect(() => { api.get<Achievements>('/strategy/achievements').then(setDoc) }, [])
-  const save = async (md: string) => {
-    const next = await api.put<Achievements>('/strategy/achievements', { content_md: md })
-    setDoc(next)
+  const [items, setItems] = useState<Achievement[] | null>(null)
+  const [legacyDoc, setLegacyDoc] = useState<Achievements | null>(null)
+  const [extracting, setExtracting] = useState(false)
+  const [hasBeenExtracted, setHasBeenExtracted] = useState(false)
+  const [editing, setEditing] = useState<Achievement | null | undefined>(undefined)
+
+  useEffect(() => {
+    api.get<Achievement[]>('/strategy/achievements/items').then(setItems).catch(() => setItems([]))
+    api.get<Achievements>('/strategy/achievements').then(setLegacyDoc).catch(() => null)
+  }, [])
+
+  const runExtraction = async () => {
+    setExtracting(true)
+    try {
+      const res = await api.post<{ created: number; skipped: number }>(
+        '/strategy/achievements/items/extract-from-markdown',
+      )
+      const fresh = await api.get<Achievement[]>('/strategy/achievements/items')
+      setItems(fresh)
+      setHasBeenExtracted(true)
+      const suffix = res.skipped > 0 ? ` (${res.skipped} couldn't be parsed)` : ''
+      toast.success(
+        `Reformatted ${res.created} achievement${res.created === 1 ? '' : 's'}${suffix}`,
+      )
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : 'Reformatting failed')
+    } finally {
+      setExtracting(false)
+    }
   }
-  if (!doc) return <Skeleton className="h-96 w-full" />
+
+  const handleSaved = (saved: Achievement) => {
+    setItems(prev => {
+      if (!prev) return [saved]
+      const idx = prev.findIndex(i => i.id === saved.id)
+      if (idx === -1) return [saved, ...prev]
+      const next = [...prev]
+      next[idx] = saved
+      return next
+    })
+    setEditing(undefined)
+    toast.success('Achievement saved')
+  }
+
+  const handleDelete = async (item: Achievement) => {
+    if (!window.confirm(`Delete "${item.title}"?`)) return
+    try {
+      await api.delete(`/strategy/achievements/items/${item.id}`)
+      setItems(prev => (prev ? prev.filter(i => i.id !== item.id) : prev))
+      toast.success('Achievement deleted')
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : 'Delete failed')
+    }
+  }
+
+  if (items === null) {
+    return (
+      <div className="space-y-3">
+        {[1, 2, 3].map(i => <Skeleton key={i} className="h-24 w-full" />)}
+      </div>
+    )
+  }
+
+  const hasLegacyContent = !!legacyDoc?.content_md?.trim()
+  const showMigration = items.length === 0 && hasLegacyContent && !hasBeenExtracted
+
   return (
-    <>
-      {!doc.content_md?.trim() && (
-        <p className="text-sm text-muted-foreground mb-3">
-          {t('strategyLibrary.achievements.emptyPrefix')}
-          <a href="/coach" className="underline">{t('strategyLibrary.achievements.coachLink')}</a>
-          {t('strategyLibrary.achievements.emptySuffix')}
-        </p>
+    <div className="space-y-4">
+      {showMigration && (
+        <Alert className="bg-primary/5 border-primary/30">
+          <Sparkles className="h-4 w-4" />
+          <AlertDescription className="flex items-center justify-between gap-4">
+            <span>
+              We've improved Achievements. Reformat your existing notes into structured items
+              you can edit, link to roles, and reuse across CVs.
+            </span>
+            <Button onClick={runExtraction} disabled={extracting} size="sm">
+              {extracting ? 'Reformatting…' : 'Reformat my achievements'}
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
-      <MarkdownField value={doc.content_md} onSave={save} height={500} />
-    </>
+
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">
+          {items.length === 0
+            ? 'No achievements yet — add your first.'
+            : `${items.length} achievement${items.length === 1 ? '' : 's'}`}
+        </p>
+        <Button size="sm" onClick={() => setEditing(null)}>
+          <Plus className="h-4 w-4" /> Add achievement
+        </Button>
+      </div>
+
+      {items.length === 0 && !showMigration && (
+        <div className="border border-dashed border-border rounded-lg p-10 text-center text-sm text-muted-foreground">
+          {t('strategyLibrary.achievements.emptyPrefix')}
+          <a href="/coach" className="underline text-primary">
+            {t('strategyLibrary.achievements.coachLink')}
+          </a>
+          {t('strategyLibrary.achievements.emptySuffix')}
+        </div>
+      )}
+
+      <div className="grid gap-3 md:grid-cols-2">
+        {items.map(item => (
+          <AchievementCard
+            key={item.id}
+            item={item}
+            onEdit={() => setEditing(item)}
+            onDelete={() => handleDelete(item)}
+          />
+        ))}
+      </div>
+
+      {editing !== undefined && (
+        <AchievementEditModal
+          initial={editing ?? undefined}
+          onClose={() => setEditing(undefined)}
+          onSaved={handleSaved}
+        />
+      )}
+    </div>
+  )
+}
+
+function AchievementCard({
+  item,
+  onEdit,
+  onDelete,
+}: {
+  item: Achievement
+  onEdit: () => void
+  onDelete: () => void
+}) {
+  return (
+    <div className="group border border-border rounded-lg p-4 hover:border-primary/40 transition-colors">
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="font-semibold text-foreground text-sm">{item.title}</h3>
+        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+          <Button variant="ghost" size="icon" onClick={onEdit} aria-label="Edit achievement">
+            <Pencil className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onDelete}
+            aria-label="Delete achievement"
+            className="text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+      {item.metric && (
+        <p className="text-xs text-foreground mt-1 italic">{item.metric}</p>
+      )}
+      {item.context && (
+        <p className="text-xs text-muted-foreground mt-2 line-clamp-3">{item.context}</p>
+      )}
+      {item.skills.length > 0 && (
+        <div className="flex flex-wrap gap-1 mt-2">
+          {item.skills.map(s => (
+            <Badge key={s} variant="secondary" className="text-[10px] py-0">
+              {s}
+            </Badge>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 
