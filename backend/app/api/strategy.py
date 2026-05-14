@@ -1,16 +1,20 @@
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents import LLMError
+from app.agents import enrich as enrich_agent
 from app.agents import linkedin as linkedin_agent
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
+from app.models.achievement import Achievement
+from app.models.career_role import CareerRole
 from app.models.strategy import AchievementDoc, LinkedInDoc, MasterCV, PositioningDoc
 from app.services import rate_limit
+from app.services.career_render import sync_achievement_doc
 from app.services.seed import CV_SLOTS
 
 router = APIRouter(prefix="/strategy", tags=["strategy"])
@@ -182,4 +186,184 @@ def update_positioning(
     db.commit()
     return PositioningOut(content_md=row.content_md)
 
+
+# ── Structured achievements (Phase 1.7 / Phase C) ────────────────────────────
+
+
+class AchievementIn(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    context: str | None = Field(default=None, max_length=2000)
+    metric: str | None = Field(default=None, max_length=600)
+    skills: list[str] = Field(default_factory=list)
+    role_id: UUID | None = None
+
+
+class AchievementOut(BaseModel):
+    id: UUID
+    title: str
+    context: str | None
+    metric: str | None
+    skills: list[str]
+    role_id: UUID | None
+
+    model_config = {"from_attributes": True}
+
+
+class AchievementExtractResult(BaseModel):
+    created: int
+    skipped: int
+
+
+def _verify_role_belongs_to_account(db: Session, role_id: UUID | None, account_id: UUID) -> None:
+    """If role_id is set, confirm the role exists and belongs to the account.
+    Prevents a malicious or buggy client from linking an achievement to
+    another account's role."""
+    if role_id is None:
+        return
+    role = db.get(CareerRole, role_id)
+    if not role or role.account_id != account_id:
+        raise HTTPException(status_code=422, detail="role_id does not belong to this account")
+
+
+@router.get("/achievements/items", response_model=list[AchievementOut])
+def list_achievements(
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> list[AchievementOut]:
+    rows = (
+        db.execute(
+            select(Achievement)
+            .where(Achievement.account_id == aid)
+            .order_by(Achievement.created_at.desc())
+        )
+        .scalars()
+        .all()
+    )
+    return [AchievementOut.model_validate(r) for r in rows]
+
+
+@router.post("/achievements/items", response_model=AchievementOut, status_code=201)
+def create_achievement(
+    body: AchievementIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> AchievementOut:
+    _verify_role_belongs_to_account(db, body.role_id, aid)
+    item = Achievement(
+        id=uuid4(),
+        account_id=aid,
+        role_id=body.role_id,
+        title=body.title,
+        context=body.context,
+        metric=body.metric,
+        skills=body.skills,
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    sync_achievement_doc(db, aid)
+    return AchievementOut.model_validate(item)
+
+
+@router.put("/achievements/items/{item_id}", response_model=AchievementOut)
+def update_achievement(
+    item_id: UUID,
+    body: AchievementIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> AchievementOut:
+    _verify_role_belongs_to_account(db, body.role_id, aid)
+    item = db.get(Achievement, item_id)
+    if not item or item.account_id != aid:
+        raise HTTPException(status_code=404, detail="Achievement not found")
+    item.title = body.title
+    item.context = body.context
+    item.metric = body.metric
+    item.skills = body.skills
+    item.role_id = body.role_id
+    db.commit()
+    db.refresh(item)
+    sync_achievement_doc(db, aid)
+    return AchievementOut.model_validate(item)
+
+
+@router.delete("/achievements/items/{item_id}", status_code=204)
+def delete_achievement(
+    item_id: UUID,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> None:
+    item = db.get(Achievement, item_id)
+    if not item or item.account_id != aid:
+        raise HTTPException(status_code=404, detail="Achievement not found")
+    db.delete(item)
+    db.commit()
+    sync_achievement_doc(db, aid)
+
+
+@router.post(
+    "/achievements/items/extract-from-markdown",
+    response_model=AchievementExtractResult,
+)
+def extract_achievements_from_markdown(
+    aid: UUID = Depends(current_account_id),
+    _sub: UUID = Depends(require_active_subscription),
+    db: Session = Depends(get_db),
+) -> AchievementExtractResult:
+    """One-time migration: convert the legacy free-text achievement_docs.content_md
+    into structured Achievement rows. Mirrors the career_roles extract pattern.
+    Refuses (409) if any structured rows already exist for the account.
+    """
+    rate_limit.check(aid)
+    existing = db.execute(
+        select(Achievement.id).where(Achievement.account_id == aid).limit(1)
+    ).scalar_one_or_none()
+    if existing:
+        raise HTTPException(
+            status_code=409,
+            detail="achievements is not empty; refusing to extract",
+        )
+
+    doc = db.execute(
+        select(AchievementDoc).where(AchievementDoc.account_id == aid)
+    ).scalar_one_or_none()
+    source_md = (doc.content_md if doc else "").strip()
+    if not source_md:
+        return AchievementExtractResult(created=0, skipped=0)
+
+    try:
+        raw_items = enrich_agent.extract_achievements_from_md(db, aid, source_md)
+    except LLMError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+    created = 0
+    skipped = 0
+    for entry in raw_items:
+        if not isinstance(entry, dict):
+            skipped += 1
+            continue
+        # Force role_id None on extract — the LLM doesn't see CareerRole IDs.
+        # The user can wire achievements to roles via the picker afterwards.
+        entry["role_id"] = None
+        try:
+            parsed = AchievementIn(**entry)
+        except ValidationError:
+            skipped += 1
+            continue
+        db.add(
+            Achievement(
+                id=uuid4(),
+                account_id=aid,
+                role_id=None,
+                title=parsed.title,
+                context=parsed.context,
+                metric=parsed.metric,
+                skills=parsed.skills,
+            )
+        )
+        created += 1
+
+    db.commit()
+    sync_achievement_doc(db, aid)
+    return AchievementExtractResult(created=created, skipped=skipped)
 
