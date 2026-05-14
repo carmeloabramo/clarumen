@@ -299,7 +299,7 @@ const TESTS: TestDef[] = [
     kind: "schwartz",
     name: "Schwartz Values (PVQ-21)",
     description:
-      "Maps your personal values across 10 universal dimensions — from Achievement and Self-direction to Benevolence and Tradition. Based on Schwartz's Portrait Values Questionnaire, the most widely-used cross-cultural values instrument. Free for commercial use.",
+      "Maps your personal values across 10 universal dimensions — from Achievement and Self-direction to Benevolence and Tradition. Based on Schwartz's Portrait Values Questionnaire, the most widely-used cross-cultural values instrument.",
     questions: SCHWARTZ_QUESTIONS,
     scale: SCHWARTZ_SCALE,
     labels: SCHWARTZ_LABELS,
@@ -311,7 +311,7 @@ const TESTS: TestDef[] = [
     kind: "wlcs",
     name: "Work Locus of Control (WLCS)",
     description:
-      "Measures whether you attribute work outcomes to your own effort and skill (internal) or to luck, connections, and circumstance (external). Based on Spector's WLCS — widely used in occupational psychology, free for commercial use.",
+      "Measures whether you attribute work outcomes to your own effort and skill (internal) or to luck, connections, and circumstance (external). Based on Spector's WLCS — widely used in occupational psychology.",
     questions: WLCS_QUESTIONS,
     scale: WLCS_SCALE,
     labels: WLCS_LABELS,
