@@ -785,3 +785,36 @@ Two auth bugs in the same login flow within an hour, both regressions from the P
 **Lesson.** When a button transitions from icon-only to icon-plus-text, remove the `aria-label` rather than carrying it forward — on a button with visible text, `aria-label` overrides (not supplements) the accessible name and will confuse screen readers if it ever diverges from the visible label. The right pattern is: visible text on the button + `aria-hidden="true"` on the decorative icon.
 
 **Refs.** Commit `05f043f`. Supersedes the visibility-loss + orphan-key follow-ups from the `0827855` postmortem. Open follow-ups: drop `aria-label` + add `aria-hidden` on icon; consider `hidden sm:flex` for narrow viewports; review the French translation.
+
+---
+
+## 2026-05-14 — Home page redesigned around momentum / motivation / mood pillars
+
+**Status.** Accepted.
+
+**Context.** The original `/home` measured *inventory* — Career Base filled, master CVs count, jobs tracked, tier-A roles, last 5 jobs. Three lenses (UX expert, career coach, psychologist) all flagged the same gap: inventory ≠ momentum. Job search is 95% rejection; without momentum/motivation/mood signals the dashboard reads as a chore list and users churn.
+
+**Decision.** Rebuild `/home` around three pillars and pipe two of them into the coach context:
+
+1. **Momentum.** New "since last visit" delta strip (uses a new `accounts.last_home_at` column, touched on every `/home-summary` call) and a "wins this week" panel (ISO-week window over applications, interviews, achievements, and closed coach sessions — pure aggregation, no new storage).
+2. **Motivation.** "Today's focus" replaces the prescriptive Next Action — a coach-flavoured prompt and 2–3 path tiles instead of a single directive. Weekly reflection prompt appears Saturday–Sunday (UTC) when no reflection has been submitted for the current ISO week.
+3. **Mood.** Daily 1-tap energy check-in (1–5, optional one-line note) stored in `mood_logs`. 14-day inline-SVG sparkline in the header. The coach prompt's `_strategy_context` appends a "Current emotional state" block with the latest mood, 7-day trend (rising/falling/flat), the note if present, and the most recent weekly reflection — but only when data exists, to keep the prompt-cache stable for non-users of the feature.
+
+**Tradeoffs noted.**
+- **Separate tables vs. JSONB on accounts.** Mood and reflections each get their own table — `mood_logs(account_id, score, note, created_at)` and `weekly_reflections(account_id, week_start, content)` with `UNIQUE(account_id, week_start)`. Tables win for history queries, indexing, and per-row constraints (e.g. `score BETWEEN 1 AND 5` check), and let the coach context pull a 7-day slice cheaply.
+- **Daily mood vs. per-session.** Daily reduces survey fatigue and gives the coach a stable, comparable signal across days. The POST endpoint upserts within the same UTC day so the user can correct an entry.
+- **ISO-week boundaries for reflection.** Monday → Sunday in UTC. Avoids the calendar-week ambiguity around year-end. The reflection card only appears on the weekend so users don't feel prompted mid-stride.
+- **14-day sparkline window.** ≈ two work weeks. Long enough to show a trend, short enough to fit in 90×28 px inline SVG without becoming visual noise.
+- **No chart library.** Tremor is still deferred per `docs/09-roadmap.md`. The sparkline is hand-rolled SVG; if charts proliferate, revisit.
+- **Coach context cache stability.** The emotional-state block is only appended when data exists, so users who never log a mood don't churn their prompt cache. Cache invalidates on each mood log or reflection — acceptable frequency (≤ 1/day per account).
+
+**Consequences.**
+- Migration `0039_home_redesign_data`: two tables + one column. Forward-only; downgrade reverses.
+- `GET /accounts/me/home-summary` response grows by four top-level keys (`mood`, `since_last_visit`, `wins_this_week`, `weekly_reflection`). Side effect: writes `accounts.last_home_at = now()` after computing the response.
+- Two new endpoints: `POST /accounts/me/mood` (daily-idempotent) and `POST /accounts/me/weekly-reflection` (ISO-week-idempotent).
+- Coach prompt is now warmer when the user has logged mood — a low-mood day biases toward validation before suggestions; a high-mood day pushes for commitment. The coach should still acknowledge mood only when the conversation invites it (covered in the reading-guide line of the context block).
+- Six new frontend components under `frontend/src/components/home/` (MoodCheckIn, MoodSparkline, WinsPanel, SinceLastVisitStrip, WeeklyReflection, TodayFocusCard) compose the new `Home.tsx`.
+- Migration head bumps to `0039_home_redesign_data` (`CLAUDE.md` updated).
+- Open follow-ups: native-speaker review of the new IT/ES/FR strings (the FR `"Retour"` for the Feedback button label flagged in the prior postmortem is a precedent); rejection-normalisation copy still deferred until we have comparable-search corpus data; mood-streak proactive coach nudge deferred until we see real distributions.
+
+**Refs.** Migration `0039`. Backend: `backend/app/api/accounts.py`, `backend/app/models/{account,mood,reflection}.py`, `backend/app/agents/__init__.py::_strategy_context`. Frontend: `frontend/src/pages/Home.tsx` + `frontend/src/components/home/*` + `frontend/src/i18n/locales/{en,it,es,fr}.json`.

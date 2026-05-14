@@ -37,6 +37,7 @@ Improve the user-facing experience and align the product with the Clarumen ident
   - Next-action hero card computed from state: career base, open coach session, intent path, jobs count
   - Status grid (Career Base, master CVs, jobs tracked, Tier A count) + recent activity feed
   - Backend `GET /profiles/me/home-summary` endpoint (single fetch, no new schema)
+  - **Superseded 2026-05-14** by the momentum/motivation/mood redesign — see `docs/13-decisions.md`. The page now adds daily mood check-in, "since last visit" delta, "wins this week" panel, and a weekend weekly reflection. Migration `0039_home_redesign_data` adds `mood_logs`, `weekly_reflections`, and `accounts.last_home_at`.
 - [x] Improved career coach UX (session persistence, resume after refresh, typing indicator)
 
 ## Phase 1.5 — Visual lift + product analytics (near-term)
@@ -44,7 +45,7 @@ Improve the user-facing experience and align the product with the Clarumen ident
 Before opening the password gate.
 
 - [x] Visual refresh with shadcn/ui — 19 primitives installed; every page converted (Layout, Home, CareerCoach, CareerBase, PersonalityTests, StrategyLibrary, KanbanBoard, JobDetail + sub-views, Settings, Onboarding, Login, VerifyMagicLink, ProfilePicker, CreateProfile, Landing, Billing, PasswordGate, all 5 admin pages). Brand teal mapped to CSS variables. Dark mode wired via next-themes (light/dark/system toggle in header). MDEditor + TipTap follow theme. Old Toast.tsx replaced by sonner.
-- [ ] Tremor for dashboard surfaces (KPI cards, charts) — optional; current shadcn Card-based KPIs already look polished. Add when biweekly review dashboard (Phase 2) ships.
+- [ ] Tremor for dashboard surfaces (KPI cards, charts) — optional; current shadcn Card-based KPIs already look polished. Add when biweekly review dashboard (Phase 2) ships. The 14-day mood sparkline on `/home` is currently hand-rolled SVG (Tremor not needed for a single 90×28 sparkline).
 - [x] Product analytics — **in-house v1 shipped May 2026**. Schema-mirrored to PostHog's event shape (event / distinct_id / account_id / profile_id / properties jsonb / created_at) so a future cutover is mechanical. Migrations `0029_analytics_events` + `0030_events_widen_and_index`. `app.services.analytics.track()` fire-and-forget helper instrumented at 9 backend choke points: `signup_completed`, `login_completed`, `profile_created`, `job_created`, `job_assessed`, `job_tailored`, `cover_letter_generated`, `coach_message_sent`, `feedback_submitted`. Admin surface at `/admin/analytics` shows weekly-cohort funnel (signup → profile → job → assessment → coach → return visit) + top events + recent feed. **Deferred to v1.1**: anonymous landing-page tracking (`clarumen_did` cookie + unauth `/events/anon` route + `identified` event linking the anonymous distinct_id to the new account at signup). PostHog Cloud EU revisited if/when growth justifies the license cost — until then the in-house store owns the data outright.
 - [ ] Revenue analytics: rely on Stripe's built-in dashboard (MRR, churn, ARPU) once billing ships in Phase 2
 - [ ] Multi-language support (EN + IT + ES + FR) via `react-i18next` — **Phase A backend shipped May 13, 2026; Phase B frontend pending.**
