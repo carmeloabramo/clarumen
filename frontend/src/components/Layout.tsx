@@ -65,6 +65,15 @@ export default function Layout() {
           {me?.is_admin && <NavTab to="/admin">{t('layout.nav.admin')}</NavTab>}
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setFeedbackOpen(true)}
+            aria-label={t('layout.sendFeedback')}
+            title={t('layout.sendFeedback')}
+          >
+            <MessageSquare className="h-4 w-4" />
+          </Button>
           <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -105,16 +114,6 @@ export default function Layout() {
       <main className="flex-1 overflow-auto">
         <Outlet context={ctx} />
       </main>
-
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={() => setFeedbackOpen(true)}
-        className="fixed bottom-4 right-4 shadow-md z-40 bg-background"
-      >
-        <MessageSquare className="h-4 w-4" />
-        {t('layout.feedback')}
-      </Button>
 
       <FeedbackDialog
         open={feedbackOpen}
