@@ -13,6 +13,7 @@ import WinsPanel from '../components/home/WinsPanel'
 import SinceLastVisitStrip from '../components/home/SinceLastVisitStrip'
 import WeeklyReflection from '../components/home/WeeklyReflection'
 import TodayFocusCard, { FocusTile } from '../components/home/TodayFocusCard'
+import WelcomeBanner from '../components/home/WelcomeBanner'
 
 type MoodEntry = { date: string; score: number }
 type MoodToday = { score: number; note: string | null; logged_at: string }
@@ -152,6 +153,7 @@ export default function Home() {
 
   return (
     <div className="p-6 max-w-3xl mx-auto space-y-6">
+      <WelcomeBanner />
       <div className="flex items-center justify-between">
         <p className="text-2xl font-semibold text-foreground">
           {t('home.greetingWith', { greeting: t(greetingKey()), name: account.name })}
