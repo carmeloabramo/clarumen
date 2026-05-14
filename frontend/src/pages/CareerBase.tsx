@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, Upload } from 'lucide-react'
+import { AlertTriangle, MapPin, Pencil, Plus, Sparkles, Trash2, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { api } from '../api'
+import { toast } from 'sonner'
+import { api, ApiError } from '../api'
+import RoleEditModal, { type Role } from '../components/RoleEditModal'
 import TipTapEditor from '../components/TipTapEditor'
 import type { CareerBase as CareerBaseType } from '../types'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -14,6 +16,8 @@ import { cn } from '@/lib/utils'
 
 type Tab = 'edit' | 'import' | 'enrich'
 type Message = { role: 'user' | 'assistant'; content: string }
+
+const STRUCTURED_PROFILE = import.meta.env.VITE_STRUCTURED_PROFILE === 'true'
 
 export default function CareerBase() {
   const { t } = useTranslation()
@@ -84,12 +88,19 @@ export default function CareerBase() {
         </TabsList>
 
         <TabsContent value="edit" className="mt-5">
-          <TipTapEditor
-            key={editorKey}
-            initialValue={doc?.content_md ?? ''}
-            onSave={handleSave}
-            resetKey={editorKey}
-          />
+          {STRUCTURED_PROFILE ? (
+            <RolesPanel
+              hasLegacyContent={!isEmpty}
+              onImportClick={() => setTab('import')}
+            />
+          ) : (
+            <TipTapEditor
+              key={editorKey}
+              initialValue={doc?.content_md ?? ''}
+              onSave={handleSave}
+              resetKey={editorKey}
+            />
+          )}
         </TabsContent>
 
         <TabsContent value="import" className="mt-5">
@@ -105,6 +116,210 @@ export default function CareerBase() {
           />
         </TabsContent>
       </Tabs>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Roles panel — structured timeline (VITE_STRUCTURED_PROFILE)
+// ---------------------------------------------------------------------------
+
+function formatDateRange(start: string, end: string | null): string {
+  const fmt = (iso: string) => {
+    const d = new Date(iso)
+    return d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
+  }
+  return `${fmt(start)} – ${end ? fmt(end) : 'Present'}`
+}
+
+function RolesPanel({
+  hasLegacyContent,
+  onImportClick,
+}: {
+  hasLegacyContent: boolean
+  onImportClick: () => void
+}) {
+  const [roles, setRoles] = useState<Role[] | null>(null)
+  const [extracting, setExtracting] = useState(false)
+  const [editing, setEditing] = useState<Role | null | undefined>(undefined)
+
+  useEffect(() => {
+    api.get<Role[]>('/career-base/roles').then(setRoles).catch(() => setRoles([]))
+  }, [])
+
+  const runExtraction = async () => {
+    setExtracting(true)
+    try {
+      const res = await api.post<{ created: number; skipped: number }>(
+        '/career-base/roles/extract-from-markdown',
+      )
+      const fresh = await api.get<Role[]>('/career-base/roles')
+      setRoles(fresh)
+      toast.success(
+        `Reformatted ${res.created} role${res.created === 1 ? '' : 's'}` +
+          (res.skipped > 0 ? ` (${res.skipped} couldn't be parsed)` : ''),
+      )
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : 'Reformatting failed')
+    } finally {
+      setExtracting(false)
+    }
+  }
+
+  const handleSaved = (saved: Role) => {
+    setRoles(prev => {
+      if (!prev) return [saved]
+      const idx = prev.findIndex(r => r.id === saved.id)
+      if (idx === -1) return [saved, ...prev].sort(byStartDateDesc)
+      const next = [...prev]
+      next[idx] = saved
+      return next.sort(byStartDateDesc)
+    })
+    setEditing(undefined)
+    toast.success('Role saved')
+  }
+
+  const handleDelete = async (role: Role) => {
+    if (!window.confirm(`Delete "${role.title} at ${role.company}"?`)) return
+    try {
+      await api.delete(`/career-base/roles/${role.id}`)
+      setRoles(prev => (prev ? prev.filter(r => r.id !== role.id) : prev))
+      toast.success('Role deleted')
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : 'Delete failed')
+    }
+  }
+
+  if (roles === null) {
+    return (
+      <div className="space-y-3">
+        {[1, 2, 3].map(i => (
+          <Skeleton key={i} className="h-24 w-full" />
+        ))}
+      </div>
+    )
+  }
+
+  const showMigration = roles.length === 0 && hasLegacyContent
+
+  return (
+    <div className="space-y-4">
+      {showMigration && (
+        <Alert className="bg-primary/5 border-primary/30">
+          <Sparkles className="h-4 w-4" />
+          <AlertDescription className="flex items-center justify-between gap-4">
+            <span>
+              We've improved CareerBase. Reformat your existing content into roles you can edit
+              one at a time — it takes a few seconds.
+            </span>
+            <Button onClick={runExtraction} disabled={extracting} size="sm">
+              {extracting ? 'Reformatting…' : 'Reformat my career base'}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">
+          {roles.length === 0
+            ? 'No roles yet — add your first one.'
+            : `${roles.length} role${roles.length === 1 ? '' : 's'}`}
+        </p>
+        <Button size="sm" onClick={() => setEditing(null)}>
+          <Plus className="h-4 w-4" /> Add role
+        </Button>
+      </div>
+
+      {roles.length === 0 && !showMigration && (
+        <div className="border border-dashed border-border rounded-lg p-10 text-center text-sm text-muted-foreground">
+          Start by adding a role above, or{' '}
+          <button onClick={onImportClick} className="underline text-primary">
+            import from a CV file
+          </button>
+          .
+        </div>
+      )}
+
+      <div className="space-y-3">
+        {roles.map(role => (
+          <RoleCard
+            key={role.id}
+            role={role}
+            onEdit={() => setEditing(role)}
+            onDelete={() => handleDelete(role)}
+          />
+        ))}
+      </div>
+
+      {editing !== undefined && (
+        <RoleEditModal
+          initial={editing ?? undefined}
+          onClose={() => setEditing(undefined)}
+          onSaved={handleSaved}
+        />
+      )}
+    </div>
+  )
+}
+
+function byStartDateDesc(a: Role, b: Role): number {
+  if (a.start_date !== b.start_date) return a.start_date < b.start_date ? 1 : -1
+  if (a.end_date === null && b.end_date !== null) return -1
+  if (b.end_date === null && a.end_date !== null) return 1
+  return (b.end_date ?? '').localeCompare(a.end_date ?? '')
+}
+
+function RoleCard({
+  role,
+  onEdit,
+  onDelete,
+}: {
+  role: Role
+  onEdit: () => void
+  onDelete: () => void
+}) {
+  return (
+    <div className="group border border-border rounded-lg p-4 hover:border-primary/40 transition-colors">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex-1 min-w-0">
+          <h3 className="font-semibold text-foreground">{role.title}</h3>
+          <p className="text-sm text-foreground">{role.company}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mt-1">
+            <span>{formatDateRange(role.start_date, role.end_date)}</span>
+            {role.location && (
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="h-3 w-3" /> {role.location}
+              </span>
+            )}
+            {role.employment_type && (
+              <span className="capitalize">{role.employment_type}</span>
+            )}
+          </div>
+          {role.summary && (
+            <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{role.summary}</p>
+          )}
+          {role.achievements.length > 0 && (
+            <p className="text-xs text-muted-foreground mt-2">
+              {role.achievements.length} achievement
+              {role.achievements.length === 1 ? '' : 's'}
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <Button variant="ghost" size="icon" onClick={onEdit} aria-label="Edit role">
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onDelete}
+            aria-label="Delete role"
+            className="text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }
