@@ -2,7 +2,7 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -19,6 +19,23 @@ class MasterCV(Base):
     )
     variant: Mapped[str] = mapped_column(String(40), nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    # Phase 1.7 Phase E: structured inputs that drive cv_composer.
+    # `content_md` stays as the source of truth for the agents (tailoring,
+    # cover_letter, _strategy_context all read it). The compose endpoint
+    # writes the LLM output here; the user can also hand-tune the markdown
+    # directly via the legacy PUT path.
+    role_ids: Mapped[list[UUID]] = mapped_column(
+        ARRAY(PG_UUID(as_uuid=True)), nullable=False, default=list, server_default="{}"
+    )
+    # {role_uuid_str: [achievement_uuid_str, ...]} — JSONB so the keys can
+    # be UUIDs without a separate join table. Validated at the API layer:
+    # every key must be in role_ids, every value UUID must belong to the
+    # account and (for achievements) have role_id matching the key.
+    achievement_ids_by_role: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default="{}"
+    )
+    target_audience: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    positioning_override: Mapped[str | None] = mapped_column(Text, nullable=True)
     content_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False
