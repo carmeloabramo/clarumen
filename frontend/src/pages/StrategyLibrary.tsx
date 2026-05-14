@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Textarea } from '@/components/ui/textarea'
 
 type Tab = 'cvs' | 'achievements' | 'positioning' | 'linkedin'
 
@@ -342,46 +343,202 @@ function PositioningTab() {
   )
 }
 
+type LinkedInProfileData = {
+  headline: string
+  about: string | null
+  top_skills: string[]
+  featured_md: string | null
+}
+
 function LinkedInTab() {
   const { t } = useTranslation()
-  const [doc, setDoc] = useState<LinkedIn | null>(null)
+  const [profile, setProfile] = useState<LinkedInProfileData | null>(null)
+  const [legacyDoc, setLegacyDoc] = useState<LinkedIn | null>(null)
+  const [headline, setHeadline] = useState('')
+  const [about, setAbout] = useState('')
+  const [skillsInput, setSkillsInput] = useState('')
+  const [featured, setFeatured] = useState('')
   const [generating, setGenerating] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [extracting, setExtracting] = useState(false)
+  const [hasBeenExtracted, setHasBeenExtracted] = useState(false)
+  const [saving, setSaving] = useState(false)
 
-  useEffect(() => { api.get<LinkedIn>('/strategy/linkedin').then(setDoc) }, [])
+  useEffect(() => {
+    api.get<LinkedInProfileData>('/strategy/linkedin/profile').then(p => {
+      setProfile(p)
+      setHeadline(p.headline)
+      setAbout(p.about ?? '')
+      setSkillsInput(p.top_skills.join(', '))
+      setFeatured(p.featured_md ?? '')
+    }).catch(() => null)
+    api.get<LinkedIn>('/strategy/linkedin').then(setLegacyDoc).catch(e => {
+      if (e instanceof ApiError && e.status !== 404) {
+        toast.error('Could not check for legacy LinkedIn content: ' + e.message)
+      }
+    })
+  }, [])
 
-  const save = async (md: string) => {
-    const next = await api.put<LinkedIn>('/strategy/linkedin', { content_md: md })
-    setDoc(next)
+  const applyResult = (p: LinkedInProfileData) => {
+    setProfile(p)
+    setHeadline(p.headline)
+    setAbout(p.about ?? '')
+    setSkillsInput(p.top_skills.join(', '))
+    setFeatured(p.featured_md ?? '')
+  }
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      const next = await api.put<LinkedInProfileData>('/strategy/linkedin/profile', {
+        headline,
+        about: about.trim() || null,
+        top_skills: skillsInput
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean)
+          .slice(0, 20),
+        featured_md: featured.trim() || null,
+      })
+      applyResult(next)
+      toast.success('LinkedIn profile saved')
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : 'Save failed')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const generate = async () => {
     setGenerating(true)
-    setError(null)
     try {
-      const next = await api.post<LinkedIn>('/strategy/linkedin/generate')
-      setDoc(next)
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : t('strategyLibrary.linkedin.generationFailed'))
+      const next = await api.post<LinkedInProfileData>('/strategy/linkedin/profile/generate')
+      applyResult(next)
+      toast.success('Generated from your strategy library')
+    } catch (e) {
+      toast.error(
+        e instanceof ApiError
+          ? e.message
+          : t('strategyLibrary.linkedin.generationFailed'),
+      )
     } finally {
       setGenerating(false)
     }
   }
 
-  if (!doc) return <Skeleton className="h-96 w-full" />
+  const runExtraction = async () => {
+    setExtracting(true)
+    try {
+      const res = await api.post<{ extracted: boolean }>(
+        '/strategy/linkedin/profile/extract-from-markdown',
+      )
+      const fresh = await api.get<LinkedInProfileData>('/strategy/linkedin/profile')
+      applyResult(fresh)
+      setHasBeenExtracted(true)
+      toast.success(res.extracted ? 'Reformatted into fields' : 'Nothing to reformat')
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : 'Reformatting failed')
+    } finally {
+      setExtracting(false)
+    }
+  }
+
+  if (!profile) return <Skeleton className="h-96 w-full" />
+
+  const hasLegacy = !!legacyDoc?.content_md?.trim()
+  const profileEmpty =
+    !profile.headline && !profile.about && profile.top_skills.length === 0 && !profile.featured_md
+  const showMigration = profileEmpty && hasLegacy && !hasBeenExtracted
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-4 gap-4">
-        <p className="text-sm text-muted-foreground">
-          {t('strategyLibrary.linkedin.intro')}
-        </p>
-        <Button onClick={generate} disabled={generating} className="shrink-0">
-          {generating ? t('common.generating') : doc.content_md ? t('common.regenerate') : t('common.generate')}
+    <div className="space-y-5">
+      {showMigration && (
+        <Alert className="bg-primary/5 border-primary/30">
+          <Sparkles className="h-4 w-4" />
+          <AlertDescription className="flex items-center justify-between gap-4">
+            <span>
+              We've improved LinkedIn. Reformat your existing draft into structured fields you
+              can edit directly.
+            </span>
+            <Button onClick={runExtraction} disabled={extracting} size="sm">
+              {extracting ? 'Reformatting…' : 'Reformat my draft'}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-sm text-muted-foreground">{t('strategyLibrary.linkedin.intro')}</p>
+        <Button onClick={generate} disabled={generating} variant="outline" className="shrink-0">
+          {generating
+            ? t('common.generating')
+            : profile.headline
+            ? t('common.regenerate')
+            : t('common.generate')}
         </Button>
       </div>
-      {error && <p className="text-sm text-destructive mb-3">{error}</p>}
-      <MarkdownField value={doc.content_md} onSave={save} height={600} />
+
+      <div className="space-y-1.5">
+        <Label htmlFor="li-headline">
+          Headline <span className="text-xs text-muted-foreground">({headline.length} / 220)</span>
+        </Label>
+        <Input
+          id="li-headline"
+          value={headline}
+          onChange={e => setHeadline(e.target.value)}
+          maxLength={220}
+          placeholder="Senior Engineer turning legacy systems into platforms"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="li-about">
+          About <span className="text-xs text-muted-foreground">({about.length} / 2600)</span>
+        </Label>
+        <Textarea
+          id="li-about"
+          value={about}
+          onChange={e => setAbout(e.target.value)}
+          rows={10}
+          maxLength={2600}
+          placeholder="First-person bio. Hook in the first line."
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="li-skills">Top skills (comma-separated, first 3 are most prominent on LinkedIn)</Label>
+        <Input
+          id="li-skills"
+          value={skillsInput}
+          onChange={e => setSkillsInput(e.target.value)}
+          placeholder="systems design, leadership, platform engineering"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="li-featured">Featured (optional markdown — links, accolades, talks)</Label>
+        <Textarea
+          id="li-featured"
+          value={featured}
+          onChange={e => setFeatured(e.target.value)}
+          rows={5}
+          maxLength={8000}
+          placeholder="- [Conference talk 2024](https://example.com/talk)"
+          className="font-mono text-sm"
+        />
+      </div>
+
+      <div className="border border-border rounded-lg p-4 bg-muted/30">
+        <p className="text-xs text-muted-foreground mb-2">
+          Experience on LinkedIn renders from your CareerBase roles automatically.{' '}
+          <a href="/career-base" className="underline text-primary">Edit roles →</a>
+        </p>
+      </div>
+
+      <div className="flex justify-end">
+        <Button onClick={save} disabled={saving}>
+          {saving ? 'Saving…' : 'Save'}
+        </Button>
+      </div>
     </div>
   )
 }
