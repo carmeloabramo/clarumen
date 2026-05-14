@@ -39,6 +39,7 @@ Improve the user-facing experience and align the product with the Clarumen ident
   - Backend `GET /profiles/me/home-summary` endpoint (single fetch, no new schema)
   - **Superseded 2026-05-14** by the momentum/motivation/mood redesign — see `docs/13-decisions.md`. The page now adds daily mood check-in, "since last visit" delta, "wins this week" panel, and a weekend weekly reflection. Migration `0039_home_redesign_data` adds `mood_logs`, `weekly_reflections`, and `accounts.last_home_at`.
 - [x] Improved career coach UX (session persistence, resume after refresh, typing indicator)
+- [x] Customer-facing in-app help — **shipped May 14, 2026** (commits `1e7b156` + `7d5367b` + `98d7ad6` ADR). New `/help` page organised by feature (Career Base, Strategy Library, Coach, Personality, Board, Home, Settings) with an intro card and a Feedback escape hatch in the footer. Linked from the account dropdown alongside Settings and Billing. First-visit welcome banner on `/home` (dismissed via `localStorage.clarumen_welcome_dismissed_at` — fresh device sees it once by design). i18n: new `help.*` namespace + `home.welcome.*` + `layout.help` in en/it/es/fr (mechanical translations; native-speaker review carries over from the prior i18n postmortems). Tours and contextual `?` icons explicitly rejected — see `docs/13-decisions.md` for the rationale.
 
 ## Phase 1.5 — Visual lift + product analytics (near-term)
 

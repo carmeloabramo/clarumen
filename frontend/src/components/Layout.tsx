@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useOutletContext } from 'react-router-dom'
-import { LogOut, AlertTriangle, MessageSquare, User, HelpCircle } from 'lucide-react'
+import { LogOut, AlertTriangle, MessageSquare, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Account } from '../types'
@@ -91,10 +91,7 @@ export default function Layout() {
                 <Link to="/settings">{t('layout.settings')}</Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link to="/help">
-                  <HelpCircle className="mr-2 h-4 w-4" />
-                  {t('layout.help')}
-                </Link>
+                <Link to="/help">{t('layout.help')}</Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link to="/billing">{t('layout.billing')}</Link>

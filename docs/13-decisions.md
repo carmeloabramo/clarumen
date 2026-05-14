@@ -915,4 +915,29 @@ Non-blocker suggestions worth queuing:
 - Zero backend changes; zero new migrations; zero new endpoints.
 - Open follow-ups: native-speaker review of new IT/ES/FR `help.*` strings (carryover from prior i18n adds); a `/help` analytics layer to see which sections get visited (defer until we have real users); screenshots / GIFs (defer until text proves insufficient).
 
-**Refs.** Commits TBD (this entry committed alongside the two implementation commits).
+**Refs.** Commits `1e7b156` (help page + dropdown), `7d5367b` (welcome banner), `98d7ad6` (this ADR).
+
+---
+
+## 2026-05-14 — Postmortem: /help page + welcome banner (commits `1e7b156`–`98d7ad6`)
+
+**Context.** Three-commit ship of the customer-facing in-app help system: a `/help` page with seven feature sections, an account-dropdown entry, and a first-visit welcome banner on `/home`. Decision rationale captured in the ADR immediately preceding.
+
+**What shipped.**
+- `frontend/src/pages/Help.tsx` (new) — intro + 7 feature cards (Career Base, Strategy Library, Coach, Personality, Board, Home, Settings) + Feedback dialog escape hatch in the footer.
+- `frontend/src/components/home/WelcomeBanner.tsx` (new) — dismissible card on `/home` with localStorage flag `clarumen_welcome_dismissed_at`; try/catch on both read and write for private-mode + SSR safety.
+- `App.tsx` route, `Layout.tsx` dropdown entry, `Home.tsx` banner integration.
+- i18n: new `help.*` namespace + `home.welcome.*` + `layout.help` in en/it/es/fr (mechanical translations; founder native-speaker review carries over).
+
+**What surprised us.** Reviewer verdict 🟡 ship-with-notes. Two blockers caught and fixed in this same commit:
+- **Visual gutter inconsistency in the account dropdown.** The original commit added a `HelpCircle` icon to the Help entry, but Settings and Billing have no leading icon. Left-gutter alignment would have been off by ~24px. Fix: removed the icon — the text label is clear enough on its own. Adding icons to Settings and Billing would be a heavier change for marginal visual benefit.
+- **Template-literal i18n keys in `Help.tsx::SECTIONS.map` bypassed compile-time validation.** The project's `i18next.d.ts` augmentation validates string-literal keys, not template-literal ones constructed from a `SectionKey` union. Pattern established in the KanbanBoard postmortem is a `Record<Enum, TranslationKey>` map; applied here as an explicit `SectionStrings` type carrying the three leaf paths per section. Verbose but correct — a missing key in any future locale add now fails the build instead of silently rendering the raw key string at runtime.
+
+Non-blocker observations worth noting:
+- The welcome banner has dual dismiss affordances (text "Dismiss" button + X icon). Reviewer confirmed this is recognised UX, not redundancy — keep both.
+- i18n keys for `home.welcome.*` landed in commit 1 (alongside the help namespace, same JSON files) while the consumer ships in commit 2. One commit of unused keys in linear history — acceptable as a pattern when both touch the same JSON file in a logical batch.
+- Help page layout chrome (`p-6 max-w-3xl mx-auto space-y-6`) matches every other content page — passive consistency.
+
+**Lesson.** When a component uses a union type to drive dynamic i18n lookups, the type safety of the union does not extend to the translation layer. Template-literal keys (`t(\`help.sections.${key}.title\`)`) compile fine but bypass the `i18next.d.ts` augmentation that catches missing locale entries at build time. Use an explicit `Record<Enum, TranslationKey>` (or per-leaf type union) so the compiler validates the full lookup path. The KanbanBoard postmortem already established this pattern — it should be the default for any new component that maps over a typed enum into i18n keys.
+
+**Refs.** Commits `1e7b156` (help page) → `7d5367b` (welcome banner) → `98d7ad6` (ADR) → fix-forward commit for the two blockers (this one). Open follow-ups still queued: native-speaker review of new IT/ES/FR `help.*` strings; `/help` analytics layer to see which sections get visited; screenshots/GIFs if text proves insufficient.

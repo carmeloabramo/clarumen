@@ -15,14 +15,100 @@ type SectionKey =
   | 'home'
   | 'settings'
 
-const SECTIONS: ReadonlyArray<{ key: SectionKey; href: string }> = [
-  { key: 'careerBase', href: '/career-base' },
-  { key: 'strategy', href: '/strategy' },
-  { key: 'coach', href: '/coach' },
-  { key: 'personality', href: '/personality' },
-  { key: 'board', href: '/board' },
-  { key: 'home', href: '/home' },
-  { key: 'settings', href: '/settings' },
+// Explicit translation-key map instead of template-literal lookups so the
+// project's i18next.d.ts augmentation can validate every leaf at build
+// time. Pattern established in the KanbanBoard postmortem.
+type SectionStrings = {
+  title:
+    | 'help.sections.careerBase.title'
+    | 'help.sections.strategy.title'
+    | 'help.sections.coach.title'
+    | 'help.sections.personality.title'
+    | 'help.sections.board.title'
+    | 'help.sections.home.title'
+    | 'help.sections.settings.title'
+  body:
+    | 'help.sections.careerBase.body'
+    | 'help.sections.strategy.body'
+    | 'help.sections.coach.body'
+    | 'help.sections.personality.body'
+    | 'help.sections.board.body'
+    | 'help.sections.home.body'
+    | 'help.sections.settings.body'
+  cta:
+    | 'help.sections.careerBase.cta'
+    | 'help.sections.strategy.cta'
+    | 'help.sections.coach.cta'
+    | 'help.sections.personality.cta'
+    | 'help.sections.board.cta'
+    | 'help.sections.home.cta'
+    | 'help.sections.settings.cta'
+}
+
+const SECTIONS: ReadonlyArray<{ key: SectionKey; href: string; i18n: SectionStrings }> = [
+  {
+    key: 'careerBase',
+    href: '/career-base',
+    i18n: {
+      title: 'help.sections.careerBase.title',
+      body: 'help.sections.careerBase.body',
+      cta: 'help.sections.careerBase.cta',
+    },
+  },
+  {
+    key: 'strategy',
+    href: '/strategy',
+    i18n: {
+      title: 'help.sections.strategy.title',
+      body: 'help.sections.strategy.body',
+      cta: 'help.sections.strategy.cta',
+    },
+  },
+  {
+    key: 'coach',
+    href: '/coach',
+    i18n: {
+      title: 'help.sections.coach.title',
+      body: 'help.sections.coach.body',
+      cta: 'help.sections.coach.cta',
+    },
+  },
+  {
+    key: 'personality',
+    href: '/personality',
+    i18n: {
+      title: 'help.sections.personality.title',
+      body: 'help.sections.personality.body',
+      cta: 'help.sections.personality.cta',
+    },
+  },
+  {
+    key: 'board',
+    href: '/board',
+    i18n: {
+      title: 'help.sections.board.title',
+      body: 'help.sections.board.body',
+      cta: 'help.sections.board.cta',
+    },
+  },
+  {
+    key: 'home',
+    href: '/home',
+    i18n: {
+      title: 'help.sections.home.title',
+      body: 'help.sections.home.body',
+      cta: 'help.sections.home.cta',
+    },
+  },
+  {
+    key: 'settings',
+    href: '/settings',
+    i18n: {
+      title: 'help.sections.settings.title',
+      body: 'help.sections.settings.body',
+      cta: 'help.sections.settings.cta',
+    },
+  },
 ]
 
 export default function Help() {
@@ -46,18 +132,16 @@ export default function Help() {
       </Card>
 
       <div className="space-y-4">
-        {SECTIONS.map(({ key, href }) => (
+        {SECTIONS.map(({ key, href, i18n }) => (
           <Card key={key}>
             <CardHeader>
-              <CardTitle>{t(`help.sections.${key}.title`)}</CardTitle>
+              <CardTitle>{t(i18n.title)}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-sm text-foreground whitespace-pre-line">
-                {t(`help.sections.${key}.body`)}
-              </p>
+              <p className="text-sm text-foreground whitespace-pre-line">{t(i18n.body)}</p>
               <Button asChild variant="outline" size="sm">
                 <Link to={href}>
-                  {t(`help.sections.${key}.cta`)}
+                  {t(i18n.cta)}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
