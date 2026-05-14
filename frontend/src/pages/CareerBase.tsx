@@ -124,10 +124,10 @@ export default function CareerBase() {
 // Roles panel — structured timeline (VITE_STRUCTURED_PROFILE)
 // ---------------------------------------------------------------------------
 
-function formatDateRange(start: string, end: string | null): string {
+function formatDateRange(start: string, end: string | null, locale: string): string {
   const fmt = (iso: string) => {
     const d = new Date(iso)
-    return d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
+    return d.toLocaleDateString(locale, { month: 'short', year: 'numeric' })
   }
   return `${fmt(start)} – ${end ? fmt(end) : 'Present'}`
 }
@@ -141,6 +141,7 @@ function RolesPanel({
 }) {
   const [roles, setRoles] = useState<Role[] | null>(null)
   const [extracting, setExtracting] = useState(false)
+  const [hasBeenExtracted, setHasBeenExtracted] = useState(false)
   const [editing, setEditing] = useState<Role | null | undefined>(undefined)
 
   useEffect(() => {
@@ -155,6 +156,11 @@ function RolesPanel({
       )
       const fresh = await api.get<Role[]>('/career-base/roles')
       setRoles(fresh)
+      // One-shot per session regardless of {created, skipped} — even an empty
+      // result means we've tried and the banner shouldn't reappear without a
+      // fresh page load. Survives the stale-parent-doc edge case where
+      // `hasLegacyContent` would otherwise stay truthy after a no-op extract.
+      setHasBeenExtracted(true)
       toast.success(
         `Reformatted ${res.created} role${res.created === 1 ? '' : 's'}` +
           (res.skipped > 0 ? ` (${res.skipped} couldn't be parsed)` : ''),
@@ -200,7 +206,7 @@ function RolesPanel({
     )
   }
 
-  const showMigration = roles.length === 0 && hasLegacyContent
+  const showMigration = roles.length === 0 && hasLegacyContent && !hasBeenExtracted
 
   return (
     <div className="space-y-4">
@@ -278,6 +284,7 @@ function RoleCard({
   onEdit: () => void
   onDelete: () => void
 }) {
+  const { i18n } = useTranslation()
   return (
     <div className="group border border-border rounded-lg p-4 hover:border-primary/40 transition-colors">
       <div className="flex items-start justify-between gap-4">
@@ -285,7 +292,7 @@ function RoleCard({
           <h3 className="font-semibold text-foreground">{role.title}</h3>
           <p className="text-sm text-foreground">{role.company}</p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mt-1">
-            <span>{formatDateRange(role.start_date, role.end_date)}</span>
+            <span>{formatDateRange(role.start_date, role.end_date, i18n.language)}</span>
             {role.location && (
               <span className="inline-flex items-center gap-1">
                 <MapPin className="h-3 w-3" /> {role.location}
