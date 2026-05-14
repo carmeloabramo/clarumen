@@ -818,3 +818,30 @@ Two auth bugs in the same login flow within an hour, both regressions from the P
 - Open follow-ups: native-speaker review of the new IT/ES/FR strings (the FR `"Retour"` for the Feedback button label flagged in the prior postmortem is a precedent); rejection-normalisation copy still deferred until we have comparable-search corpus data; mood-streak proactive coach nudge deferred until we see real distributions.
 
 **Refs.** Migration `0039`. Backend: `backend/app/api/accounts.py`, `backend/app/models/{account,mood,reflection}.py`, `backend/app/agents/__init__.py::_strategy_context`. Frontend: `frontend/src/pages/Home.tsx` + `frontend/src/components/home/*` + `frontend/src/i18n/locales/{en,it,es,fr}.json`.
+
+---
+
+## 2026-05-14 — Postmortem: home redesign (commits `ed2217f`–`2ff7ca1`)
+
+**Context.** Five-commit ship implementing the momentum/motivation/mood redesign of `/home`: migration 0039 + two new models + four new API behaviours + coach context block + six new frontend components + i18n in four locales + ADR.
+
+**What shipped.** See the 2026-05-14 "Home page redesigned around momentum / motivation / mood pillars" entry above for the full inventory.
+
+**What surprised us.** Reviewer verdict 🟡 ship-with-notes. Two real correctness bugs flagged plus six non-blocker suggestions.
+
+Blockers identified (fix-forward, not revert):
+- **Daily-idempotency timezone bug.** `func.date(MoodLog.created_at) == today` in `post_mood` and `get_home_summary` evaluates `date(timestamptz)` using the Postgres *session timezone* GUC, not UTC. The Python-side `today` is `datetime.now(timezone.utc).date()`. If the DB session timezone is anything other than UTC, a mood logged near the midnight-UTC boundary will straddle two server-local dates and break the one-row-per-day invariant. Fix: replace the `func.date(...)` predicate with an explicit half-open UTC range `[today, today+1)`.
+- **Wins panel "interview this week" uses `Job.updated_at`.** Any unrelated edit to a job row (title correction, notes update, language detection) touches `updated_at` and would surface that job as a fresh interview win — even if the status transition happened months ago. Right signal is a `status_changed_at` column or a `job_events` row, neither in scope for this iteration. Minimal fix: also gate on `Job.applied_at >= week_start_dt` so the wins list at least constrains to jobs that moved forward in the pipeline this week, with a TODO for a real status-change timestamp.
+
+Non-blocker suggestions worth queuing:
+- `_iso_monday` is correct but the docstring should note "expects a UTC date" to prevent a future caller from passing a local date.
+- `history_14d` happens to be in ascending order because the underlying query is `.order_by(...asc())`; an explicit `sorted(by_day.items())` would make the sort guarantee visible.
+- `WeeklyReflection.tsx` permanently hides the editor once `initialContent` is non-null — intentional per the ADR's ISO-week lock-in, but flag for "edit this week's reflection" if that ever becomes a requirement.
+- `WinsPanel.tsx` uses array-index React keys; harmless today but should switch to `${w.kind}-${w.ts}` before wins become interactive.
+- ADR Refs line could include the first commit hash `ed2217f` alongside `Migration 0039`.
+- **`CLAUDE.md` migration-head note is stale.** Path-guard hook blocked the in-session edit. The user is bumping it manually post-ship.
+- **No new tests shipped.** The plan called for `test_mood`, `test_weekly_reflection`, and `test_strategy_context`. The daily-idempotency logic with the timezone bug above is exactly the kind of invariant that breaks silently without a test. Highest-value test to write first.
+
+**Lesson.** When using `func.date(timestamptz_column)` as a daily-idempotency predicate, always verify the Postgres session timezone is pinned to UTC — or replace the predicate entirely with an explicit UTC half-open range to eliminate the dependency on environment configuration. The cost of "this works on my machine" bugs scales with the number of environments (dev SQLite, CI Postgres, prod Postgres on TrueNAS) — pin the boundary in Python where the runtime is deterministic.
+
+**Refs.** Commits `ed2217f` (db) → `e1f7973` (api) → `50935a0` (agents) → `30beda6` (home) → `2ff7ca1` (docs). Open follow-ups tracked: timezone fix, interview-wins signal fix, test coverage, CLAUDE.md head bump, native-speaker IT/ES/FR review.
