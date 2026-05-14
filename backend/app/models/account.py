@@ -33,6 +33,7 @@ class Account(Base):
         String(5), nullable=False, default="en", server_default="en"
     )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    last_home_at: Mapped[datetime | None] = mapped_column(nullable=True)
 
 
 class MagicToken(Base):
