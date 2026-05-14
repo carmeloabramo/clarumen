@@ -65,13 +65,13 @@ export default function Layout() {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <Button
-            variant="ghost"
-            size="icon"
+            variant="outline"
+            size="sm"
             onClick={() => setFeedbackOpen(true)}
             aria-label={t('layout.sendFeedback')}
-            title={t('layout.sendFeedback')}
           >
-            <MessageSquare className="h-4 w-4" />
+            <MessageSquare className="mr-2 h-4 w-4" />
+            {t('layout.feedback')}
           </Button>
           <ThemeToggle />
           <DropdownMenu>
