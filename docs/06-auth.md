@@ -34,9 +34,16 @@ Until 2026-05-14 the model had a second `ja_profile` cookie for switching betwee
    - Set ja_session cookie (signed, contains account_id; 30-day max-age)
    - Emit signup_completed or login_completed analytics event
      (disambiguated by account age: <15 min = signup, else login)
+   - Return {ok: true, account_id, is_new_account}
 
-5. Frontend redirects to /home (or /onboarding if accounts.intent_path is empty).
-   Subsequent requests carry ja_session and the FastAPI deps resolve the account.
+5. Frontend routes on `is_new_account` from the verify response:
+   - `is_new_account=true` → `/onboarding` (Optimizer/Searcher classification)
+   - `is_new_account=false` → `/home` directly
+   Subsequent requests carry ja_session and the FastAPI deps resolve the
+   account. We deliberately route on the freshness boolean rather than
+   `accounts.intent_path` because existing accounts may carry an empty
+   `intent_path` from before the onboarding flow existed — checking that
+   field would force returning users through onboarding on every login.
 ```
 
 ## Logout
