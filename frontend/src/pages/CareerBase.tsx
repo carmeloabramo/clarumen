@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, MapPin, Pencil, Plus, Sparkles, Trash2, Upload } from 'lucide-react'
+import { MapPin, Pencil, Plus, Sparkles, Trash2, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
 import FloatingCoach from '../components/FloatingCoach'
 import RoleEditModal, { type Role } from '../components/RoleEditModal'
-import TipTapEditor from '../components/TipTapEditor'
 import type { CareerBase as CareerBaseType } from '../types'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -18,15 +17,12 @@ import { cn } from '@/lib/utils'
 type Tab = 'edit' | 'import' | 'enrich'
 type Message = { role: 'user' | 'assistant'; content: string }
 
-const STRUCTURED_PROFILE = import.meta.env.VITE_STRUCTURED_PROFILE === 'true'
-
 export default function CareerBase() {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const initialTab = searchParams.get('tab') === 'import' ? 'import' : 'edit'
   const [tab, setTab] = useState<Tab>(initialTab)
   const [doc, setDoc] = useState<CareerBaseType | null>(null)
-  const [editorKey, setEditorKey] = useState(0)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -36,14 +32,12 @@ export default function CareerBase() {
     })
   }, [])
 
-  const handleSave = async (md: string) => {
-    const next = await api.put<CareerBaseType>('/career-base', { content_md: md })
-    setDoc(next)
-  }
-
-  const loadIntoEditor = (md: string) => {
-    setDoc((prev) => ({ content_md: md, ...(prev ?? {}) }))
-    setEditorKey((k) => k + 1)
+  // Import / Enrich both produce a refreshed content_md on the server. Push
+  // the new value into local state so RolesPanel's `hasLegacyContent` prop
+  // flips truthy and the "Reformat my career base" migration banner appears
+  // — the user one-click extracts that markdown into structured roles.
+  const handleNewContent = (md: string) => {
+    setDoc({ content_md: md })
     setTab('edit')
     window.scrollTo(0, 0)
   }
@@ -68,19 +62,6 @@ export default function CareerBase() {
         <p className="text-sm text-muted-foreground">{t('careerBase.subtitle')}</p>
       </div>
 
-      {isEmpty && tab === 'edit' && (
-        <Alert className="mb-4 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900 text-amber-900 dark:text-amber-200">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>
-            {t('careerBase.emptyAlertPrefix')}
-            <button onClick={() => setTab('import')} className="underline font-medium">
-              {t('careerBase.emptyAlertLink')}
-            </button>
-            {t('careerBase.emptyAlertSuffix')}
-          </AlertDescription>
-        </Alert>
-      )}
-
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="w-full">
         <TabsList>
           <TabsTrigger value="edit">{t('careerBase.tabs.edit')}</TabsTrigger>
@@ -89,48 +70,37 @@ export default function CareerBase() {
         </TabsList>
 
         <TabsContent value="edit" className="mt-5">
-          {STRUCTURED_PROFILE ? (
-            <RolesPanel
-              hasLegacyContent={!isEmpty}
-              onImportClick={() => setTab('import')}
-            />
-          ) : (
-            <TipTapEditor
-              key={editorKey}
-              initialValue={doc?.content_md ?? ''}
-              onSave={handleSave}
-              resetKey={editorKey}
-            />
-          )}
+          <RolesPanel
+            hasLegacyContent={!isEmpty}
+            onImportClick={() => setTab('import')}
+          />
         </TabsContent>
 
         <TabsContent value="import" className="mt-5">
-          <ImportPanel onLoad={loadIntoEditor} />
+          <ImportPanel onLoad={handleNewContent} />
         </TabsContent>
 
         <TabsContent value="enrich" className="mt-5">
           <EnrichPanel
             careerBaseMd={doc?.content_md ?? ''}
-            onLoad={loadIntoEditor}
+            onLoad={handleNewContent}
             isEmpty={isEmpty}
             onSwitchToImport={() => setTab('import')}
           />
         </TabsContent>
       </Tabs>
 
-      {STRUCTURED_PROFILE && (
-        <FloatingCoach
-          context="career_base"
-          openingHint={t('floatingCoach.openingHintCareerBase')}
-          placeholder={t('floatingCoach.placeholderCareerBase')}
-        />
-      )}
+      <FloatingCoach
+        context="career_base"
+        openingHint={t('floatingCoach.openingHintCareerBase')}
+        placeholder={t('floatingCoach.placeholderCareerBase')}
+      />
     </div>
   )
 }
 
 // ---------------------------------------------------------------------------
-// Roles panel — structured timeline (VITE_STRUCTURED_PROFILE)
+// Roles panel — structured timeline
 // ---------------------------------------------------------------------------
 
 function formatDateRange(start: string, end: string | null, locale: string, presentLabel: string): string {
