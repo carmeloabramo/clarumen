@@ -18,6 +18,14 @@ from app.services.analytics import track
 
 router = APIRouter(tags=["feedback"])
 
+# Defensive ceiling on the CSV export. Loads every row into memory before
+# streaming so don't let it grow without bound. At current scale (one user
+# pre-launch) the export is tens of rows; this cap exists so the route
+# stays bounded even if feedback volume eventually grows by 1000x. If we
+# ever cross ~5k rows, switch to a chunked yielding pattern instead of
+# raising the ceiling further.
+_CSV_EXPORT_MAX_ROWS = 10_000
+
 
 FeedbackKind = Literal["bug", "idea", "praise", "question"]
 
@@ -136,7 +144,7 @@ def export_feedback_csv(
     _: UUID = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> StreamingResponse:
-    rows = _feedback_with_context(db, 10_000)
+    rows = _feedback_with_context(db, _CSV_EXPORT_MAX_ROWS)
     buf = io.StringIO()
     writer = csv.DictWriter(
         buf,

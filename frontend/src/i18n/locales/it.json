@@ -123,27 +123,6 @@
       "failedTitle": "Accesso non riuscito",
       "failedFallback": "Verifica non riuscita. Il link potrebbe essere scaduto.",
       "backToLogin": "Torna all'accesso"
-    },
-    "profilePicker": {
-      "welcome": "Bentornato",
-      "signedInAs": "Connesso come {{email}}.",
-      "signOut": "Esci",
-      "createNew": "Crea nuovo profilo"
-    },
-    "createProfile": {
-      "titleFirst": "Benvenuto — prepariamo tutto",
-      "titleAnother": "Crea un altro profilo",
-      "subtitle": "I profili tengono separate diverse direzioni di carriera. Per la maggior parte delle persone ne basta uno.",
-      "nameLabel": "Nome",
-      "namePlaceholder": "Il tuo nome o un'etichetta come 'Percorso PM'",
-      "avatarLabel": "Avatar",
-      "avatarHint": "(emoji o iniziali)",
-      "pasteCvLabel": "Incolla il tuo CV",
-      "pasteCvOptional": "(opzionale)",
-      "pasteCvPlaceholder": "Qualsiasi formato. Lo dividiamo in CV master tematici che puoi rinominare o riscrivere quando vuoi.",
-      "submit": "Continua",
-      "submitting": "Creazione…",
-      "cancel": "Annulla"
     }
   },
   "settings": {

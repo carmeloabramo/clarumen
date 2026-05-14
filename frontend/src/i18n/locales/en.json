@@ -123,27 +123,6 @@
       "failedTitle": "Sign-in failed",
       "failedFallback": "Verification failed. The link may have expired.",
       "backToLogin": "Back to sign in"
-    },
-    "profilePicker": {
-      "welcome": "Welcome back",
-      "signedInAs": "Signed in as {{email}}.",
-      "signOut": "Sign out",
-      "createNew": "Create new profile"
-    },
-    "createProfile": {
-      "titleFirst": "Welcome — let's set you up",
-      "titleAnother": "Create another profile",
-      "subtitle": "Profiles keep different career tracks separate. Most people only need one.",
-      "nameLabel": "Name",
-      "namePlaceholder": "Your name or a label like 'PM track'",
-      "avatarLabel": "Avatar",
-      "avatarHint": "(emoji or initials)",
-      "pasteCvLabel": "Paste your CV",
-      "pasteCvOptional": "(optional)",
-      "pasteCvPlaceholder": "Any format. We'll split it into themed master CVs you can rename or rewrite anytime.",
-      "submit": "Continue",
-      "submitting": "Creating…",
-      "cancel": "Cancel"
     }
   },
   "settings": {

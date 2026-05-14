@@ -123,27 +123,6 @@
       "failedTitle": "Connexion échouée",
       "failedFallback": "Échec de la vérification. Le lien a peut-être expiré.",
       "backToLogin": "Retour à la connexion"
-    },
-    "profilePicker": {
-      "welcome": "Bon retour",
-      "signedInAs": "Connecté en tant que {{email}}.",
-      "signOut": "Déconnexion",
-      "createNew": "Créer un nouveau profil"
-    },
-    "createProfile": {
-      "titleFirst": "Bienvenue — configurons votre compte",
-      "titleAnother": "Créer un autre profil",
-      "subtitle": "Les profils séparent différentes trajectoires de carrière. La plupart des gens n'en ont besoin que d'un.",
-      "nameLabel": "Nom",
-      "namePlaceholder": "Votre nom ou une étiquette comme 'Piste PM'",
-      "avatarLabel": "Avatar",
-      "avatarHint": "(emoji ou initiales)",
-      "pasteCvLabel": "Collez votre CV",
-      "pasteCvOptional": "(facultatif)",
-      "pasteCvPlaceholder": "Tout format. Nous le découperons en CV maîtres thématiques que vous pouvez renommer ou réécrire à tout moment.",
-      "submit": "Continuer",
-      "submitting": "Création…",
-      "cancel": "Annuler"
     }
   },
   "settings": {

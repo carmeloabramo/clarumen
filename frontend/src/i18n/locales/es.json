@@ -123,27 +123,6 @@
       "failedTitle": "Acceso fallido",
       "failedFallback": "Verificación fallida. Es posible que el enlace haya caducado.",
       "backToLogin": "Volver al inicio de sesión"
-    },
-    "profilePicker": {
-      "welcome": "Bienvenido de nuevo",
-      "signedInAs": "Sesión iniciada como {{email}}.",
-      "signOut": "Cerrar sesión",
-      "createNew": "Crear nuevo perfil"
-    },
-    "createProfile": {
-      "titleFirst": "Bienvenido — vamos a configurarte",
-      "titleAnother": "Crear otro perfil",
-      "subtitle": "Los perfiles separan distintas trayectorias profesionales. La mayoría de la gente solo necesita uno.",
-      "nameLabel": "Nombre",
-      "namePlaceholder": "Tu nombre o una etiqueta como 'Vía PM'",
-      "avatarLabel": "Avatar",
-      "avatarHint": "(emoji o iniciales)",
-      "pasteCvLabel": "Pega tu CV",
-      "pasteCvOptional": "(opcional)",
-      "pasteCvPlaceholder": "Cualquier formato. Lo dividiremos en CV maestros temáticos que puedes renombrar o reescribir cuando quieras.",
-      "submit": "Continuar",
-      "submitting": "Creando…",
-      "cancel": "Cancelar"
     }
   },
   "settings": {

@@ -12,6 +12,14 @@ export type Account = {
   cv_language: string
 }
 
+/** Subset returned by GET /auth/me — auth identity + language prefs only.
+ * Used by the module-scoped cache in `hooks/useAccount.ts` so TailoringView /
+ * CoverLetterView read `cv_language` without pulling the full account row. */
+export type AccountSummary = Pick<
+  Account,
+  'id' | 'email' | 'interface_language' | 'cv_language'
+>
+
 export type CVSlot = 'slot_1' | 'slot_2' | 'slot_3'
 
 export const CV_SLOTS: readonly CVSlot[] = ['slot_1', 'slot_2', 'slot_3'] as const

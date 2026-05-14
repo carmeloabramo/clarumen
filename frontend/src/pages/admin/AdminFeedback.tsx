@@ -88,6 +88,13 @@ export default function AdminFeedback() {
         <p className="text-sm text-muted-foreground">
           {rows.length} {rows.length === 1 ? 'item' : 'items'}
         </p>
+        {/*
+          Plain <a download> — the browser sends the ja_session cookie on
+          same-origin navigation, so require_admin on the backend authenticates
+          the request. Tripwire: if the cloud-migration cutover moves auth off
+          cookies (e.g. to Authorization: Bearer tokens), this anchor will 401
+          silently. At that point, swap to a fetch + Blob download pattern.
+        */}
         <Button asChild variant="outline" size="sm">
           <a href="/api/admin/feedback.csv" download>
             <Download className="h-4 w-4" />
