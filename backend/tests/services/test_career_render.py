@@ -11,7 +11,12 @@ from __future__ import annotations
 from datetime import date
 from types import SimpleNamespace
 
-from app.services.career_render import _format_achievement, _format_date, _format_role
+from app.services.career_render import (
+    _format_achievement,
+    _format_date,
+    _format_role,
+    render_linkedin_doc_md,
+)
 
 
 def _role(**overrides) -> SimpleNamespace:
@@ -131,3 +136,63 @@ def test_format_achievement_no_optional_sections():
     assert "**Impact:**" not in out
     assert "**Skills:**" not in out
     assert "_at" not in out
+
+
+def _linkedin(**overrides) -> SimpleNamespace:
+    base = {
+        "headline": "Director of Engineering | scaling teams 5x",
+        "about": None,
+        "top_skills": [],
+        "featured_md": None,
+    }
+    base.update(overrides)
+    return SimpleNamespace(**base)
+
+
+def test_render_linkedin_doc_md_headline_only():
+    out = render_linkedin_doc_md(_linkedin(), roles=[])
+    assert out.startswith("# LinkedIn Profile")
+    assert "## Headline" in out
+    assert "Director of Engineering | scaling teams 5x" in out
+    assert "## About" not in out
+    assert "## Experience" not in out
+
+
+def test_render_linkedin_doc_md_with_about_and_skills():
+    out = render_linkedin_doc_md(
+        _linkedin(
+            about="20 years building product orgs.",
+            top_skills=["hiring", "org design", "platform"],
+        ),
+        roles=[],
+    )
+    assert "## About" in out
+    assert "20 years building product orgs." in out
+    assert "## Skills" in out
+    assert "- hiring" in out
+    assert "- org design" in out
+
+
+def test_render_linkedin_doc_md_with_experience():
+    out = render_linkedin_doc_md(_linkedin(), roles=[_role()])
+    assert "## Experience" in out
+    assert "### Senior Engineer at Acme Corp" in out
+    assert "Mar 2022 – Aug 2024" in out
+
+
+def test_render_linkedin_doc_md_with_featured():
+    out = render_linkedin_doc_md(
+        _linkedin(featured_md="- [Conf talk 2024](https://example.com/talk)"),
+        roles=[],
+    )
+    assert "## Featured" in out
+    assert "[Conf talk 2024](https://example.com/talk)" in out
+
+
+def test_render_linkedin_doc_md_empty():
+    out = render_linkedin_doc_md(
+        _linkedin(headline="", about=None, top_skills=[], featured_md=None),
+        roles=[],
+    )
+    # Heading-only output is fine — render is a passthrough, not a "is it empty" check.
+    assert out == "# LinkedIn Profile"

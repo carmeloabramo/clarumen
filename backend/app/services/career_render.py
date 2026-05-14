@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
-from app.models.strategy import AchievementDoc, CareerBaseDoc
+from app.models.linkedin_profile import LinkedInProfile
+from app.models.strategy import AchievementDoc, CareerBaseDoc, LinkedInDoc
 
 
 def _format_date(d: date | None, *, current_label: str = "Present") -> str:
@@ -145,6 +146,78 @@ def render_achievement_doc_md(db: Session, account_id: UUID) -> str:
         _format_achievement(a, role_labels.get(a.role_id) if a.role_id else None)
         for a in rows
     ).strip()
+
+
+def render_linkedin_doc_md(profile: LinkedInProfile, roles: list[CareerRole]) -> str:
+    """Reconstruct the markdown that the export endpoint reads from
+    linkedin_docs.content_md, using the structured linkedin_profiles row
+    as the source of truth plus career_roles for the Experience section.
+
+    Unlike the other render helpers, this output is NOT read by
+    _strategy_context — LinkedIn is an output artifact, not LLM context
+    input. The rendered markdown exists purely so the export JSON keeps
+    a single source of truth for the LinkedIn surface.
+    """
+    lines: list[str] = ["# LinkedIn Profile", ""]
+    headline = (profile.headline or "").strip()
+    if headline:
+        lines += ["## Headline", "", headline, ""]
+    about = (profile.about or "").strip()
+    if about:
+        lines += ["## About", "", about, ""]
+    if roles:
+        lines.append("## Experience")
+        for r in roles:
+            dates = f"{_format_date(r.start_date)} – {_format_date(r.end_date)}"
+            lines += ["", f"### {r.title} at {r.company}", "", dates]
+            if r.summary:
+                lines += ["", r.summary.strip()]
+    skills = profile.top_skills or []
+    if skills:
+        lines += ["", "## Skills", ""]
+        lines += [f"- {s}" for s in skills]
+    featured = (profile.featured_md or "").strip()
+    if featured:
+        lines += ["", "## Featured", "", featured]
+    return "\n".join(lines).strip()
+
+
+def sync_linkedin_doc(db: Session, account_id: UUID) -> None:
+    """Regenerate linkedin_docs.content_md from the structured
+    linkedin_profiles row + career_roles. Called by API write paths after
+    any LinkedIn field mutation so the export endpoint and any legacy
+    consumer keep reading a current snapshot.
+    """
+    profile = db.execute(
+        select(LinkedInProfile).where(LinkedInProfile.account_id == account_id)
+    ).scalar_one_or_none()
+    if profile is None:
+        md = ""
+    else:
+        roles = (
+            db.execute(
+                select(CareerRole)
+                .where(CareerRole.account_id == account_id)
+                .order_by(
+                    CareerRole.start_date.desc(),
+                    CareerRole.end_date.is_(None).desc(),
+                    CareerRole.end_date.desc(),
+                )
+            )
+            .scalars()
+            .all()
+        )
+        md = render_linkedin_doc_md(profile, roles)
+
+    row = db.execute(
+        select(LinkedInDoc).where(LinkedInDoc.account_id == account_id)
+    ).scalar_one_or_none()
+    if row is None:
+        row = LinkedInDoc(account_id=account_id, content_md=md)
+        db.add(row)
+    else:
+        row.content_md = md
+    db.commit()
 
 
 def sync_achievement_doc(db: Session, account_id: UUID) -> None:

@@ -82,6 +82,38 @@ def enrich_apply(db: Session, account_id: UUID, career_base_md: str, messages: l
     return reply
 
 
+def extract_linkedin_from_md(db: Session, account_id: UUID, linkedin_md: str) -> dict:
+    """One-time LLM extraction of structured LinkedIn fields from the
+    existing free-text linkedin_docs.content_md. Returns a dict matching
+    the JSON schema in the linkedin_extract prompt template. Caller is
+    responsible for validating against the Pydantic model before persisting.
+    """
+    system = [{"type": "text", "text": get_prompt(db, "linkedin_extract")}]
+    reply = call(
+        "linkedin_extract",
+        db,
+        account_id,
+        system_blocks=system,
+        user_text=linkedin_md,
+        max_tokens=4000,
+    )
+    if not reply:
+        raise LLMError("Empty extraction response")
+    text = reply.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else text
+        if text.endswith("```"):
+            text = text[: text.rfind("```")]
+        text = text.strip()
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise LLMError(f"Extraction returned non-JSON output: {e}") from e
+    if not isinstance(data, dict):
+        raise LLMError("Extraction did not return a JSON object")
+    return data
+
+
 def extract_achievements_from_md(db: Session, account_id: UUID, achievements_md: str) -> list[dict]:
     """One-time LLM extraction of structured achievements from the existing
     free-text achievement library. Returns a list of dicts matching the
