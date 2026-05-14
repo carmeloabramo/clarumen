@@ -715,3 +715,17 @@ Two auth bugs in the same login flow within an hour, both regressions from the P
 - (e) Add a `# TODO: extra='forbid' after <date>` comment on `RoleIn.model_config`.
 - (f) Carried forward: `window.confirm` → AlertDialog batch; IT/ES/FR translation pass for Phase A/B/C/D/E new keys.
 
+## 2026-05-14 — Hotfix: Feedback trigger moved from floating overlay to header
+
+**Context.** Phase B's FloatingCoach (`fixed bottom-6 right-6`) overlapped the global Send-feedback button (`fixed bottom-4 right-4`) on `/career-base`.
+
+**What shipped.** Commit `0827855` removed the floating Feedback button from `Layout.tsx` and added a ghost `MessageSquare` icon button in the header's `ml-auto` cluster, immediately left of `ThemeToggle`. Same `FeedbackDialog`, same `feedbackOpen` state, same i18n key (`layout.sendFeedback`). The dropdown-menu "Send feedback" item stays as a parallel entrypoint. The bottom-right slot is now FloatingCoach's alone.
+
+**What surprised us.** Reviewer verdict 🟢 ship-it. Two non-blockers:
+- The old `layout.feedback` i18n key (the visible "Feedback" label that lived on the floating button) is now an orphan in en/it/es/fr. Harmless but adds to the i18n audit debt.
+- Touch users lose the visible text label as a discoverability cue. Hover-tooltip via `title` covers pointer users; the dropdown menu item covers users who explore the avatar menu. First-time mobile users are the most affected, but the feedback path is also reachable from the dropdown — judged acceptable.
+
+**Lesson.** When moving a trigger out of a persistent fixed overlay into an icon-only header control, audit whether the old location was carrying discoverability work (visible label, persistent position) that the new control no longer provides. A parallel entrypoint (here: the dropdown item) compensates for users who learn the alternate path; a responsive `sr-only sm:not-sr-only` text label is a low-cost mitigation if mobile feedback volume drops noticeably post-launch.
+
+**Refs.** Commit `0827855`. Follow-ups: sweep orphan `layout.feedback` key from all four locale files in the next `chore(i18n)` pass; optionally add a responsive text label on the new header icon if mobile metrics warrant it.
+
