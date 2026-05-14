@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import date
 from types import SimpleNamespace
 
-from app.services.career_render import _format_date, _format_role
+from app.services.career_render import _format_achievement, _format_date, _format_role
 
 
 def _role(**overrides) -> SimpleNamespace:
@@ -82,3 +82,52 @@ def test_format_role_skips_empty_achievement_text():
 def test_format_role_handles_no_achievements_key():
     out = _format_role(_role(achievements=None))
     assert "**Achievements:**" not in out
+
+
+def _achievement(**overrides) -> SimpleNamespace:
+    base = {
+        "title": "Scaled engineering org from 5 to 30",
+        "context": None,
+        "metric": None,
+        "skills": [],
+    }
+    base.update(overrides)
+    return SimpleNamespace(**base)
+
+
+def test_format_achievement_minimal():
+    out = _format_achievement(_achievement(), role_label=None)
+    assert out == "## Scaled engineering org from 5 to 30"
+
+
+def test_format_achievement_with_role_label():
+    out = _format_achievement(_achievement(), role_label="Acme — VP Engineering")
+    assert "## Scaled engineering org from 5 to 30" in out
+    assert "_at Acme — VP Engineering_" in out
+
+
+def test_format_achievement_with_context_and_metric():
+    out = _format_achievement(
+        _achievement(
+            context="Org was 5 engineers, founder-led, no manager layer.",
+            metric="Closed 22 hires in 18 months; promoted 3 internally to lead roles.",
+        ),
+        role_label=None,
+    )
+    assert "Org was 5 engineers" in out
+    assert "**Impact:** Closed 22 hires" in out
+
+
+def test_format_achievement_with_skills():
+    out = _format_achievement(
+        _achievement(skills=["hiring", "org design", "performance management"]),
+        role_label=None,
+    )
+    assert "**Skills:** hiring, org design, performance management" in out
+
+
+def test_format_achievement_no_optional_sections():
+    out = _format_achievement(_achievement(), role_label=None)
+    assert "**Impact:**" not in out
+    assert "**Skills:**" not in out
+    assert "_at" not in out

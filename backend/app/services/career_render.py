@@ -4,8 +4,9 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
-from app.models.strategy import CareerBaseDoc
+from app.models.strategy import AchievementDoc, CareerBaseDoc
 
 
 def _format_date(d: date | None, *, current_label: str = "Present") -> str:
@@ -86,6 +87,70 @@ def sync_career_base_doc(db: Session, account_id: UUID) -> None:
     ).scalar_one_or_none()
     if row is None:
         row = CareerBaseDoc(account_id=account_id, content_md=md)
+        db.add(row)
+    else:
+        row.content_md = md
+    db.commit()
+
+
+def _format_achievement(a: Achievement, role_label: str | None) -> str:
+    lines: list[str] = [f"## {a.title}"]
+    if role_label:
+        lines.append(f"_at {role_label}_")
+    if a.context:
+        lines += ["", a.context.strip()]
+    if a.metric:
+        lines += ["", f"**Impact:** {a.metric.strip()}"]
+    if a.skills:
+        lines += ["", f"**Skills:** {', '.join(a.skills)}"]
+    return "\n".join(lines)
+
+
+def render_achievement_doc_md(db: Session, account_id: UUID) -> str:
+    """Reconstruct the markdown that _strategy_context reads from
+    achievement_docs.content_md, using the structured achievements table as
+    the source of truth.
+
+    Achievements with a role_id get a "_at <Company - Title>_" label so the
+    LLM has the same role-grounding it would see from a free-text
+    Situation/Action/Impact write-up. Achievements without a role are still
+    valid (they're cross-cutting wins) and just omit the label.
+    """
+    rows = (
+        db.execute(
+            select(Achievement)
+            .where(Achievement.account_id == account_id)
+            .order_by(Achievement.created_at.desc())
+        )
+        .scalars()
+        .all()
+    )
+    if not rows:
+        return ""
+    role_ids = {r.role_id for r in rows if r.role_id}
+    role_labels: dict[UUID, str] = {}
+    if role_ids:
+        role_rows = db.execute(
+            select(CareerRole).where(CareerRole.id.in_(role_ids))
+        ).scalars().all()
+        role_labels = {r.id: f"{r.company} — {r.title}" for r in role_rows}
+    return "\n\n".join(
+        _format_achievement(a, role_labels.get(a.role_id) if a.role_id else None)
+        for a in rows
+    ).strip()
+
+
+def sync_achievement_doc(db: Session, account_id: UUID) -> None:
+    """Regenerate achievement_docs.content_md from the structured achievements
+    table. Called by the achievements API write paths so _strategy_context
+    continues reading the same column without learning about the new table.
+    """
+    md = render_achievement_doc_md(db, account_id)
+    row = db.execute(
+        select(AchievementDoc).where(AchievementDoc.account_id == account_id)
+    ).scalar_one_or_none()
+    if row is None:
+        row = AchievementDoc(account_id=account_id, content_md=md)
         db.add(row)
     else:
         row.content_md = md
