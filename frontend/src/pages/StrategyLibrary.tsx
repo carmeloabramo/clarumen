@@ -364,13 +364,24 @@ function LinkedInTab() {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    api.get<LinkedInProfileData>('/strategy/linkedin/profile').then(p => {
-      setProfile(p)
-      setHeadline(p.headline)
-      setAbout(p.about ?? '')
-      setSkillsInput(p.top_skills.join(', '))
-      setFeatured(p.featured_md ?? '')
-    }).catch(() => null)
+    api
+      .get<LinkedInProfileData>('/strategy/linkedin/profile')
+      .then(p => {
+        setProfile(p)
+        setHeadline(p.headline)
+        setAbout(p.about ?? '')
+        setSkillsInput(p.top_skills.join(', '))
+        setFeatured(p.featured_md ?? '')
+      })
+      .catch(e => {
+        // Surface real failures so the user isn't stuck on a permanent
+        // skeleton with no signal. 401/502 here means the form will never
+        // load — the toast tells them to refresh / log back in.
+        toast.error(
+          'Could not load LinkedIn profile: ' +
+            (e instanceof ApiError ? e.message : 'unknown error'),
+        )
+      })
     api.get<LinkedIn>('/strategy/linkedin').then(setLegacyDoc).catch(e => {
       if (e instanceof ApiError && e.status !== 404) {
         toast.error('Could not check for legacy LinkedIn content: ' + e.message)
@@ -442,7 +453,18 @@ function LinkedInTab() {
     }
   }
 
-  if (!profile) return <Skeleton className="h-96 w-full" />
+  if (!profile) {
+    return (
+      <div className="space-y-5">
+        <Skeleton className="h-4 w-3/4" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-10 w-32 ml-auto" />
+      </div>
+    )
+  }
 
   const hasLegacy = !!legacyDoc?.content_md?.trim()
   const profileEmpty =

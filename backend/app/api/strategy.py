@@ -1,7 +1,8 @@
+from typing import Annotated
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, StringConstraints, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -75,9 +76,14 @@ class LinkedInProfileOut(BaseModel):
 class LinkedInProfileIn(BaseModel):
     headline: str = Field(default="", max_length=220)
     about: str | None = Field(default=None, max_length=2600)
-    # Cap at 20 matches the agent generator's slice — anything beyond is
-    # noise on a LinkedIn profile.
-    top_skills: list[str] = Field(default_factory=list, max_length=20)
+    # Cap at 20 items matches the agent generator's slice. The per-item
+    # 100-char cap closes the gap from the Phase D postmortem: a crafted
+    # PUT could otherwise send 10,000-char "skills". 100 chars covers any
+    # legitimate compound skill tag ("cross-functional stakeholder
+    # management at the VP+ level") with room to spare.
+    top_skills: list[Annotated[str, StringConstraints(max_length=100)]] = Field(
+        default_factory=list, max_length=20
+    )
     featured_md: str | None = Field(default=None, max_length=8000)
 
 
@@ -167,7 +173,17 @@ def extract_linkedin_from_markdown(
     existing = db.execute(
         select(LinkedInProfile).where(LinkedInProfile.account_id == aid)
     ).scalar_one_or_none()
-    if existing and (existing.headline.strip() or existing.about or existing.top_skills):
+    # Refuse only when ALL four structured fields are populated — mirrors the
+    # frontend's `profileEmpty` semantics. The previous "any field set"
+    # check blocked the legitimate case of a user who typed a one-character
+    # headline and tabbed out, then wanted to extract the rest from their
+    # legacy draft. (Phase D postmortem.)
+    if existing and (
+        existing.headline.strip()
+        and existing.about
+        and existing.top_skills
+        and existing.featured_md
+    ):
         raise HTTPException(
             status_code=409,
             detail="linkedin_profile already has structured data; refusing to extract",
@@ -197,6 +213,11 @@ def extract_linkedin_from_markdown(
     row.top_skills = parsed.top_skills
     row.featured_md = parsed.featured_md
     db.commit()
+    # Refresh before crossing into sync_linkedin_doc's second commit. The
+    # current return value doesn't touch `row`, but the documented
+    # expire-on-commit pattern (3 variants now across Phases A/C/D) bites
+    # future additions to this path. Defensive cost: one SELECT.
+    db.refresh(row)
     sync_linkedin_doc(db, aid)
     return LinkedInExtractResult(extracted=True)
 

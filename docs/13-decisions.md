@@ -636,3 +636,30 @@ Plus four suggestions, including a verification that all other table names in `_
 - (d) Surface `legacyDoc` fetch errors as a toast rather than silently swallowing them — apply the same pattern across Phase A's `CareerBase.tsx` for consistency.
 - (e) Carried forward: `window.confirm` → shadcn AlertDialog batch (Phase A, B, C all use `window.confirm` now); IT/ES/FR translations for the Phase A/B/C new keys (pre-launch task).
 
+## 2026-05-14 — Phase 1.7 Phase D postmortem: one UX blocker + 1 defensive footgun + 5 minors
+
+**Context.** Code-reviewer pass on the Phase D landing range (`HEAD~3..HEAD`: model + render/extract/generate + API + frontend form + docs). Verdict 🟡 ship-with-notes. The structural work was confirmed clean: capture-before-sync correctly applied to PUT + generate, `featured_md` protection holds at both the agent and route layers, `render_linkedin_doc_md` is null-safe for the date fields.
+
+**What surprised us.** One real blocker and one defensive correctness gap:
+
+- **🔴 UX blocker — the extract-from-markdown 409 guard is too broad.** The check is `if existing and (existing.headline.strip() or existing.about or existing.top_skills)`. A user who typed a single character into Headline and saved can never run the extraction on their legacy draft — even with every other field empty. The frontend's `profileEmpty` check correctly tests all four fields. The backend guard should mirror it. **Fix**: tighten the condition to require ALL four fields empty (`not headline.strip() AND not about AND len(top_skills) == 0 AND not featured_md`), matching the frontend's `profileEmpty` semantics.
+- **🟡 Defensive footgun — extract-from-markdown commits + calls sync without `db.refresh()`.** The current code path doesn't read `row` after the commit boundary, so it works today. But the extract path is the third distinct variant of the expire-on-commit pattern (Phase A: read after one commit; Phase C: return ORM after two commits; here: intermediate object expired but not currently used). Future additions to the route (a `last_extracted_at` field write, a logging line) will hit the footgun. Apply `db.refresh(row)` before `sync_linkedin_doc` for consistency with the documented pattern.
+
+**Suggestions (4 minor + 1 cosmetic):**
+- `LinkedInProfileIn.top_skills` caps the list to 20 items but not per-item length. The agent normalises each tag to 60 chars but a crafted PUT could send 10,000-char "skills". Add `Annotated[str, Field(max_length=100)]` per item.
+- `StrategyLibrary.tsx::LinkedInTab` swallows the profile-fetch error with `.catch(() => null)` — same gap as the legacy-doc fetch was fixed for in Phase C postmortem. A 502 means the form stays in skeleton-spinner state forever with no error to the user.
+- The loading-state `<Skeleton className="h-96 w-full" />` is ~384px but the real form is ~900–1000px tall, causing layout jump on load. Either match the height or use stacked skeletons like the AchievementsTab.
+- Migration 0035's `id` column has Python-side `default=uuid4` on the model but no `server_default=gen_random_uuid()` on the migration column. Inconsistent with `career_roles` / `achievements` which both carry the server_default. Raw-SQL inserts (future admin tooling, test fixtures) would silently fail.
+- `'Saving…'` button label is a hardcoded English string when `t('common.generating')` is used 3 lines above. Flag for the pre-launch i18n sweep, not blocking.
+
+**Lesson.** The expire-on-commit risk has three distinct variants now: read-after-one-commit (Phase A), return-ORM-after-two-commits (Phase C), and intermediate-object-expired-but-unused (Phase D). Rule for any flow that crosses a commit boundary: `db.refresh()` before the next operation, **even if the current code doesn't read the object afterward**. Future additions to the path will not see the footgun. The defensive cost is one SELECT per write; the bug cost is a `DetachedInstanceError` that surfaces only in production traffic patterns.
+
+**Refs.** Reviewed range `HEAD~3..HEAD` = `6c03a8a`, `c623124`, `d96d5e2`, `dbd6f2f`. Open follow-ups (priority order):
+- (a) **Blocker fix**: tighten the 409 guard in `extract_linkedin_from_markdown` to require all four fields empty (matches frontend `profileEmpty`).
+- (b) `db.refresh(row)` before `sync_linkedin_doc` in `extract_linkedin_from_markdown` for consistency with the documented pattern.
+- (c) Per-item `max_length=100` on `LinkedInProfileIn.top_skills`.
+- (d) Surface the profile-fetch error in `LinkedInTab` rather than silently swallowing.
+- (e) Migration 0035: add `server_default=sa.text('gen_random_uuid()')` to the `id` column.
+- (f) Cosmetic: stacked skeleton or matched height in LinkedInTab loading state.
+- (g) Carried forward: `'Saving…'` → i18n key (pre-launch sweep); `window.confirm` batch; IT/ES/FR translations.
+
