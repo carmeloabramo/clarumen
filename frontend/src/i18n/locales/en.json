@@ -223,8 +223,7 @@
       "hint": "Stays between you and your coach.",
       "placeholder": "What surprised you, what worked, what you'd try differently…",
       "lastWeek": "Last week"
-    },
-    "recentActivity": "Recent activity"
+    }
   },
   "jobs": {
     "board": {

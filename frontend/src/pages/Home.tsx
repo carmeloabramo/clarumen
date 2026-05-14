@@ -22,7 +22,6 @@ type HomeSummary = {
   strategy_counts: { cvs: number; achievements: number; positioning: number }
   open_coach_session_id: string | null
   jobs_by_tier: { a: number; b: number; c: number }
-  recent_activity: Array<{ kind: string; label: string; ts: string; href: string }>
   mood: { today: MoodToday | null; history_14d: MoodEntry[] }
   since_last_visit: {
     last_visit_at: string | null
@@ -198,32 +197,6 @@ export default function Home() {
           </Link>
         ))}
       </div>
-
-      {summary.recent_activity.length > 0 && (
-        <div>
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">
-            {t('home.recentActivity')}
-          </h2>
-          <Card>
-            <CardContent className="p-0 divide-y divide-border">
-              {summary.recent_activity.map((item, i) => (
-                <Link
-                  key={i}
-                  to={item.href}
-                  className="flex items-center justify-between px-4 py-3 group hover:bg-accent transition-colors"
-                >
-                  <span className="text-sm text-foreground group-hover:text-primary transition-colors">
-                    {item.label}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {new Date(item.ts).toLocaleDateString()}
-                  </span>
-                </Link>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-      )}
     </div>
   )
 }

@@ -328,29 +328,6 @@ def get_home_summary(
         )
     ).scalar_one_or_none()
 
-    # ── Recent activity (multi-kind) ────────────────────────────────────
-    recent: list[dict] = []
-    for j in jobs[:5]:
-        recent.append({
-            "kind": "job",
-            "label": f'{j.title or "Untitled role"} at {j.company or "Unknown"}',
-            "ts": j.created_at.isoformat() if j.created_at else "",
-            "href": f"/jobs/{j.id}",
-        })
-    recent_ach = db.execute(
-        select(Achievement).where(Achievement.account_id == aid)
-        .order_by(Achievement.created_at.desc()).limit(5)
-    ).scalars().all()
-    for ach in recent_ach:
-        recent.append({
-            "kind": "achievement",
-            "label": ach.title,
-            "ts": ach.created_at.isoformat() if ach.created_at else "",
-            "href": "/strategy",
-        })
-    recent.sort(key=lambda r: r["ts"], reverse=True)
-    recent = recent[:5]
-
     # Advance last_home_at only when the previous load is older than the
     # debounce window. Rapid reloads keep the baseline pinned to the first
     # /home load of the sitting so deltas stay meaningful across them.
@@ -367,7 +344,6 @@ def get_home_summary(
         },
         "open_coach_session_id": str(open_session.id) if open_session else None,
         "jobs_by_tier": jobs_by_tier,
-        "recent_activity": recent,
         "mood": {
             "today": (
                 {
