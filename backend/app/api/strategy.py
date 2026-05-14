@@ -12,9 +12,10 @@ from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
+from app.models.linkedin_profile import LinkedInProfile
 from app.models.strategy import AchievementDoc, LinkedInDoc, MasterCV, PositioningDoc
 from app.services import rate_limit
-from app.services.career_render import sync_achievement_doc
+from app.services.career_render import sync_achievement_doc, sync_linkedin_doc
 from app.services.seed import CV_SLOTS
 
 router = APIRouter(prefix="/strategy", tags=["strategy"])
@@ -48,6 +49,9 @@ class TextUpdate(BaseModel):
     content_md: str
 
 
+# Legacy markdown endpoint — kept for the migration banner UX (the
+# frontend reads it to know whether legacy content exists). PUT removed;
+# direct markdown editing is replaced by the structured fields below.
 @router.get("/linkedin", response_model=LinkedInOut)
 def get_linkedin(
     aid: UUID = Depends(current_account_id), db: Session = Depends(get_db)
@@ -56,41 +60,145 @@ def get_linkedin(
     return LinkedInOut(content_md=row.content_md if row else "")
 
 
-@router.put("/linkedin", response_model=LinkedInOut)
-def update_linkedin(
-    body: TextUpdate,
+# ── Structured LinkedIn profile (Phase 1.7 / Phase D) ────────────────────────
+
+
+class LinkedInProfileOut(BaseModel):
+    headline: str
+    about: str | None
+    top_skills: list[str]
+    featured_md: str | None
+
+    model_config = {"from_attributes": True}
+
+
+class LinkedInProfileIn(BaseModel):
+    headline: str = Field(default="", max_length=220)
+    about: str | None = Field(default=None, max_length=2600)
+    # Cap at 20 matches the agent generator's slice — anything beyond is
+    # noise on a LinkedIn profile.
+    top_skills: list[str] = Field(default_factory=list, max_length=20)
+    featured_md: str | None = Field(default=None, max_length=8000)
+
+
+class LinkedInExtractResult(BaseModel):
+    extracted: bool
+
+
+def _get_or_create_linkedin(db: Session, account_id: UUID) -> LinkedInProfile:
+    row = db.execute(
+        select(LinkedInProfile).where(LinkedInProfile.account_id == account_id)
+    ).scalar_one_or_none()
+    if row is None:
+        row = LinkedInProfile(account_id=account_id, headline="", top_skills=[])
+        db.add(row)
+        db.commit()
+        db.refresh(row)
+    return row
+
+
+@router.get("/linkedin/profile", response_model=LinkedInProfileOut)
+def get_linkedin_profile(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
-) -> LinkedInOut:
-    row = db.execute(select(LinkedInDoc).where(LinkedInDoc.account_id == aid)).scalar_one_or_none()
-    if not row:
-        row = LinkedInDoc(account_id=aid, content_md=body.content_md)
-        db.add(row)
-    else:
-        row.content_md = body.content_md
+) -> LinkedInProfileOut:
+    row = _get_or_create_linkedin(db, aid)
+    return LinkedInProfileOut.model_validate(row)
+
+
+@router.put("/linkedin/profile", response_model=LinkedInProfileOut)
+def update_linkedin_profile(
+    body: LinkedInProfileIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> LinkedInProfileOut:
+    row = _get_or_create_linkedin(db, aid)
+    row.headline = body.headline
+    row.about = body.about
+    row.top_skills = body.top_skills
+    row.featured_md = body.featured_md
     db.commit()
-    return LinkedInOut(content_md=row.content_md)
+    db.refresh(row)
+    out = LinkedInProfileOut.model_validate(row)  # snapshot before sync's second commit
+    sync_linkedin_doc(db, aid)
+    return out
 
 
-@router.post("/linkedin/generate", response_model=LinkedInOut)
-def generate_linkedin(
+@router.post("/linkedin/profile/generate", response_model=LinkedInProfileOut)
+def generate_linkedin_profile(
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
-) -> LinkedInOut:
+) -> LinkedInProfileOut:
     rate_limit.check(aid)
     try:
-        content_md = linkedin_agent.generate_linkedin(db, aid)
+        generated = linkedin_agent.generate_linkedin(db, aid)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
-    row = db.execute(select(LinkedInDoc).where(LinkedInDoc.account_id == aid)).scalar_one_or_none()
-    if not row:
-        row = LinkedInDoc(account_id=aid, content_md=content_md)
-        db.add(row)
-    else:
-        row.content_md = content_md
+    row = _get_or_create_linkedin(db, aid)
+    row.headline = generated.get("headline", "")[:220]
+    row.about = generated.get("about")
+    row.top_skills = generated.get("top_skills", [])[:20]
+    # featured_md is intentionally NOT overwritten by generate — it's
+    # user-curated content (links, accolades) that the LLM has no business
+    # rewriting from the strategy library.
     db.commit()
-    return LinkedInOut(content_md=row.content_md)
+    db.refresh(row)
+    out = LinkedInProfileOut.model_validate(row)
+    sync_linkedin_doc(db, aid)
+    return out
+
+
+@router.post(
+    "/linkedin/profile/extract-from-markdown",
+    response_model=LinkedInExtractResult,
+)
+def extract_linkedin_from_markdown(
+    aid: UUID = Depends(current_account_id),
+    _sub: UUID = Depends(require_active_subscription),
+    db: Session = Depends(get_db),
+) -> LinkedInExtractResult:
+    """One-time migration: convert the legacy linkedin_docs.content_md into
+    structured fields. Refuses (409) if the LinkedInProfile already carries
+    a non-empty headline (the user has already populated structured data
+    and we shouldn't clobber it).
+    """
+    rate_limit.check(aid)
+    existing = db.execute(
+        select(LinkedInProfile).where(LinkedInProfile.account_id == aid)
+    ).scalar_one_or_none()
+    if existing and (existing.headline.strip() or existing.about or existing.top_skills):
+        raise HTTPException(
+            status_code=409,
+            detail="linkedin_profile already has structured data; refusing to extract",
+        )
+
+    doc = db.execute(
+        select(LinkedInDoc).where(LinkedInDoc.account_id == aid)
+    ).scalar_one_or_none()
+    source_md = (doc.content_md if doc else "").strip()
+    if not source_md:
+        return LinkedInExtractResult(extracted=False)
+
+    try:
+        raw = enrich_agent.extract_linkedin_from_md(db, aid, source_md)
+    except LLMError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    try:
+        parsed = LinkedInProfileIn(**raw)
+    except ValidationError as e:
+        raise HTTPException(status_code=502, detail=f"Extraction schema invalid: {e}") from e
+
+    row = existing or LinkedInProfile(account_id=aid, headline="", top_skills=[])
+    if existing is None:
+        db.add(row)
+    row.headline = parsed.headline
+    row.about = parsed.about
+    row.top_skills = parsed.top_skills
+    row.featured_md = parsed.featured_md
+    db.commit()
+    sync_linkedin_doc(db, aid)
+    return LinkedInExtractResult(extracted=True)
 
 
 @router.get("/master-cvs", response_model=list[MasterCVOut])
