@@ -4,6 +4,7 @@ import { AlertTriangle, MapPin, Pencil, Plus, Sparkles, Trash2, Upload } from 'l
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
+import FloatingCoach from '../components/FloatingCoach'
 import RoleEditModal, { type Role } from '../components/RoleEditModal'
 import TipTapEditor from '../components/TipTapEditor'
 import type { CareerBase as CareerBaseType } from '../types'
@@ -116,6 +117,14 @@ export default function CareerBase() {
           />
         </TabsContent>
       </Tabs>
+
+      {STRUCTURED_PROFILE && (
+        <FloatingCoach
+          context="career_base"
+          openingHint="Hi — I can help you tighten a role description, pull out missing metrics, or pick the right achievement to add. What are you working on?"
+          placeholder="Ask about a role you're editing…"
+        />
+      )}
     </div>
   )
 }

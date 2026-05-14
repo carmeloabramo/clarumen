@@ -1,0 +1,167 @@
+import { useEffect, useRef, useState } from 'react'
+import { api, ApiError } from '../api'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
+
+type Message = { role: 'user' | 'assistant'; content: string }
+
+type CoachSession = {
+  id: string
+  phase: string
+  messages: Message[]
+  context: string
+  status: string
+}
+
+type Props = {
+  /** Backend context — drives prompt addendum + session isolation. */
+  context: 'coach' | 'career_base'
+  /** Optional placeholder when chat is empty. Defaults to "Ask the coach…". */
+  placeholder?: string
+  /** Optional opening assistant message shown before the user has sent anything.
+   * Not persisted — purely a UX hint that vanishes once a real session exists. */
+  openingHint?: string
+  className?: string
+}
+
+const MAX_CHARS = 4000
+
+export default function CoachChat({ context, placeholder, openingHint, className }: Props) {
+  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [messages, setMessages] = useState<Message[]>([])
+  const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const bottomRef = useRef<HTMLDivElement>(null)
+
+  // Resume any open session for this context; otherwise lazy-create on first send
+  useEffect(() => {
+    api
+      .get<CoachSession>(`/coach/sessions/current?context=${context}`)
+      .then(s => {
+        setSessionId(s.id)
+        setMessages(s.messages)
+      })
+      .catch(() => {
+        // 404 = no open session yet, that's fine
+      })
+  }, [context])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, loading])
+
+  const ensureSession = async (): Promise<string> => {
+    if (sessionId) return sessionId
+    const s = await api.post<CoachSession>('/coach/sessions', { context })
+    setSessionId(s.id)
+    return s.id
+  }
+
+  const send = async (text: string) => {
+    setError(null)
+    const snapshot = messages
+    setMessages([...snapshot, { role: 'user', content: text }])
+    setInput('')
+    setLoading(true)
+    try {
+      const sid = await ensureSession()
+      const s = await api.post<CoachSession>(`/coach/sessions/${sid}/message`, { content: text })
+      setMessages(s.messages)
+    } catch (e) {
+      setMessages(snapshot)
+      if (e instanceof ApiError) {
+        const detail = e.detail as { message?: string } | undefined
+        setError(detail?.message ?? e.message)
+      } else {
+        setError(e instanceof Error ? e.message : 'Something went wrong')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const empty = messages.length === 0 && !loading
+
+  return (
+    <div className={cn('flex flex-col h-full', className)}>
+      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        {empty && openingHint && (
+          <div className="bg-muted/40 border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground">
+            {openingHint}
+          </div>
+        )}
+        {messages.map((m, i) => (
+          <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <div
+              className={cn(
+                'max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap',
+                m.role === 'user'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-card border border-border text-card-foreground',
+              )}
+            >
+              {m.content}
+            </div>
+          </div>
+        ))}
+        {loading && (
+          <div className="flex justify-start">
+            <div className="bg-card border border-border rounded-lg px-3 py-2">
+              <span className="flex gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:0ms]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:150ms]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:300ms]" />
+              </span>
+            </div>
+          </div>
+        )}
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <div ref={bottomRef} />
+      </div>
+
+      <div className="border-t border-border p-3 space-y-1">
+        <div className="flex gap-2">
+          <Textarea
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && !e.shiftKey && !loading) {
+                e.preventDefault()
+                if (input.trim()) send(input.trim())
+              }
+            }}
+            rows={2}
+            maxLength={MAX_CHARS}
+            placeholder={placeholder ?? 'Ask the coach…'}
+            disabled={loading}
+            className="resize-none flex-1"
+          />
+          <Button
+            size="sm"
+            onClick={() => input.trim() && send(input.trim())}
+            disabled={loading || !input.trim()}
+          >
+            Send
+          </Button>
+        </div>
+        <div
+          className={cn(
+            'text-xs text-right tabular-nums',
+            input.length > MAX_CHARS * 0.9
+              ? 'text-amber-600 dark:text-amber-400'
+              : 'text-muted-foreground/60',
+          )}
+        >
+          {input.length} / {MAX_CHARS}
+        </div>
+      </div>
+    </div>
+  )
+}
