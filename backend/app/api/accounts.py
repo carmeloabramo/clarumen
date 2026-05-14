@@ -38,8 +38,24 @@ from app.services.session import COOKIE_NAME
 
 
 def _iso_monday(d: date) -> date:
-    """Monday (date) of the ISO week containing `d`."""
+    """Monday (date) of the ISO week containing `d`.
+
+    Caller is responsible for passing a UTC-derived date — week boundaries
+    silently shift if a local date is passed. We compute `d.weekday()`
+    which returns 0 for Monday, identical to `isoweekday() - 1`.
+    """
     return d - timedelta(days=d.weekday())
+
+
+def _utc_day_window(d: date) -> tuple[datetime, datetime]:
+    """Half-open UTC range [start, next-day-start) for the given date.
+
+    Used for daily-idempotency predicates on TIMESTAMPTZ columns. Avoids
+    Postgres `date(timestamptz)`, which evaluates against the session
+    timezone GUC and would break the invariant on any non-UTC server.
+    """
+    start = datetime.combine(d, datetime.min.time(), tzinfo=timezone.utc)
+    return start, start + timedelta(days=1)
 
 
 def _json_serial(obj: object) -> object:
@@ -119,8 +135,7 @@ def get_home_summary(
 
     now = datetime.now(timezone.utc)
     today = now.date()
-    today_start = datetime.combine(today, datetime.min.time(), tzinfo=timezone.utc)
-    tomorrow_start = today_start + timedelta(days=1)
+    today_start, tomorrow_start = _utc_day_window(today)
     week_start = _iso_monday(today)
     last_week_start = week_start - timedelta(days=7)
     week_start_dt = datetime.combine(week_start, datetime.min.time(), tzinfo=timezone.utc)
@@ -177,11 +192,13 @@ def get_home_summary(
         .where(MoodLog.account_id == aid, MoodLog.created_at >= history_cutoff)
         .order_by(MoodLog.created_at.asc())
     ).scalars().all()
-    # Collapse multiple same-day entries to the latest of that day.
+    # Collapse multiple same-day entries to the latest of that day; sort
+    # ascending by date so the sparkline read path doesn't depend on the
+    # query's order_by surviving a refactor.
     by_day: dict[str, int] = {}
     for m in history_rows:
         by_day[m.created_at.date().isoformat()] = m.score
-    history_14d = [{"date": d, "score": s} for d, s in by_day.items()]
+    history_14d = [{"date": d, "score": s} for d, s in sorted(by_day.items())]
 
     # ── Since last visit ────────────────────────────────────────────────
     if last_visit_at is None:
@@ -377,8 +394,7 @@ def post_mood(
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
     today = datetime.now(timezone.utc).date()
-    today_start = datetime.combine(today, datetime.min.time(), tzinfo=timezone.utc)
-    tomorrow_start = today_start + timedelta(days=1)
+    today_start, tomorrow_start = _utc_day_window(today)
     existing = db.execute(
         select(MoodLog)
         .where(

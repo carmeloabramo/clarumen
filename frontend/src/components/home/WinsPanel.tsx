@@ -24,7 +24,7 @@ export default function WinsPanel({ wins }: { wins: Win[] }) {
           <p className="text-sm text-muted-foreground">{t('home.wins.empty')}</p>
         ) : (
           <ul className="space-y-2">
-            {wins.map((w, i) => {
+            {wins.map((w) => {
               const Icon = (ICONS as Record<string, typeof Send>)[w.kind] ?? Trophy
               const inner = (
                 <div className="flex items-start gap-3 text-sm">
@@ -33,7 +33,7 @@ export default function WinsPanel({ wins }: { wins: Win[] }) {
                 </div>
               )
               return (
-                <li key={i}>
+                <li key={`${w.kind}-${w.ts}`}>
                   {w.href ? (
                     <Link to={w.href} className="block hover:opacity-80 transition-opacity">
                       {inner}
