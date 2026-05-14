@@ -1,8 +1,9 @@
+import json
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError, call
+from app.agents import LLMError, _prompt, call
 
 CAREER_BASE_CLEAN_SYSTEM = """You are restructuring a candidate's career history into a well-organised markdown document.
 
@@ -79,3 +80,35 @@ def enrich_apply(db: Session, profile_id: UUID, career_base_md: str, messages: l
     if not reply:
         raise LLMError("Empty enrich apply response")
     return reply
+
+
+def extract_roles_from_md(db: Session, profile_id: UUID, career_base_md: str) -> list[dict]:
+    """One-time LLM extraction of structured roles from the existing free-text
+    career_base. Returns a list of role dicts matching the JSON schema in the
+    career_base_extract prompt template. Caller is responsible for validating
+    against the Pydantic model before persisting.
+    """
+    system = [{"type": "text", "text": _prompt(db, "career_base_extract")}]
+    reply = call(
+        "career_base_extract",
+        db,
+        profile_id,
+        system_blocks=system,
+        user_text=career_base_md,
+        max_tokens=8000,
+    )
+    if not reply:
+        raise LLMError("Empty extraction response")
+    text = reply.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else text
+        if text.endswith("```"):
+            text = text[: text.rfind("```")]
+        text = text.strip()
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise LLMError(f"Extraction returned non-JSON output: {e}") from e
+    if not isinstance(data, list):
+        raise LLMError("Extraction did not return a JSON array")
+    return data
