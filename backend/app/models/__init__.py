@@ -1,3 +1,4 @@
+from app.models.career_role import CareerRole  # noqa: F401
 from app.models.coach_session import CoachSession  # noqa: F401
 from app.models.event import Event  # noqa: F401
 from app.models.feedback import Feedback  # noqa: F401
