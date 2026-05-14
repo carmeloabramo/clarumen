@@ -36,13 +36,11 @@ frontend/
 │   │   ├── Landing.tsx          # Public marketing page (/)
 │   │   ├── Login.tsx            # Dual-mode (login | signup), magic-link request
 │   │   ├── VerifyMagicLink.tsx
-│   │   ├── ProfilePicker.tsx
-│   │   ├── CreateProfile.tsx
 │   │   ├── Onboarding.tsx       # Optimizer/Searcher classification
 │   │   ├── Home.tsx             # Adaptive dashboard (next action + status grid + recent activity)
 │   │   ├── KanbanBoard.tsx
 │   │   ├── JobDetail.tsx
-│   │   ├── CareerBase.tsx       # Tabs: Edit (TipTap) / Import / Enrich
+│   │   ├── CareerBase.tsx       # Tabs: Edit (timeline) / Import / Enrich + floating coach
 │   │   ├── StrategyLibrary.tsx  # Tabs: Master CVs / Achievements / Positioning / LinkedIn
 │   │   ├── CareerCoach.tsx      # 3-phase: ready / chat / synthesis
 │   │   ├── PersonalityTests.tsx # Big5 / RIASEC / Schwartz / WLCS
@@ -52,8 +50,10 @@ frontend/
 │   │       ├── AdminLayout.tsx
 │   │       ├── AdminUsage.tsx
 │   │       ├── AdminPrompts.tsx
-│   │       ├── AdminProfiles.tsx
+│   │       ├── AdminAccounts.tsx   # was AdminProfiles (Phase 1.8 collapse)
 │   │       ├── AdminHealth.tsx
+│   │       ├── AdminFeedback.tsx
+│   │       ├── AdminAnalytics.tsx
 │   │       └── AdminSettings.tsx
 │   └── components/
 │       ├── Layout.tsx              # Nav shell, theme toggle, user dropdown, Sonner Toaster
@@ -62,9 +62,12 @@ frontend/
 │       ├── PasswordGate.tsx        # Pre-launch access gate
 │       ├── RequireAccount.tsx      # Route guard
 │       ├── AddJobModal.tsx         # shadcn Dialog
-│       ├── DeleteProfileModal.tsx  # shadcn Dialog
+│       ├── DeleteAccountModal.tsx  # shadcn Dialog (was DeleteProfileModal)
+│       ├── RoleEditModal.tsx       # CareerBase role add/edit (Phase 1.7 Phase A)
+│       ├── FloatingCoach.tsx       # collapsible coach sheet on CareerBase
+│       ├── CoachChat.tsx           # slim chat component used by FloatingCoach
+│       ├── FeedbackDialog.tsx
 │       ├── MarkdownField.tsx       # @uiw/react-md-editor (theme-aware via next-themes)
-│       ├── TipTapEditor.tsx        # rich text (theme-aware)
 │       ├── AssessmentView.tsx
 │       ├── TailoringView.tsx
 │       ├── InterviewPrepView.tsx

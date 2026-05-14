@@ -578,3 +578,36 @@ Plus four suggestions, including a verification that all other table names in `_
 
 **Refs.** Reviewed range `HEAD~2..HEAD` = `ae7f9bb`, `fc964fd`, `696be66`. Open follow-ups: (a) **immediately** fix `_PROFILE_SCOPED_TABLES` from `"usage"` -> `"llm_usage"` and verify every other entry; (b) add `IntegrityError` catch in `seed_account_defaults` so the concurrent-signup race is benign; (c) replace the hardcoded `"Loading…"` in `AdminAccounts.tsx` MetricsPanel with `<Skeleton>`; (d) call `invalidateAccount(updated)` in `Settings.tsx::save` after the name/avatar PATCH; (e) move `seed_account_defaults` to `app.services.seed` and lift the deferred import in `auth.py` to module level; (f) the docs/06-auth.md + docs/07-deployment.md two-cookie references (carried over from the original Phase 1.8 follow-up list).
 
+## 2026-05-14 — Phase 1.8 closure: postmortem fixes + cheap-debt sweep + flag retirement
+
+**Context.** After the Phase 1.8 collapse postmortem, three follow-up commits closed every actionable item before starting Phase C: the postmortem hotfixes (`4ddcb2a`), the four cheap deferred items (`0e071b7`), and the rollout-flag retirement (`b800d1d`). All three are tidying — no new architectural decisions.
+
+**What shipped.**
+- `4ddcb2a`: migration blocker (`"usage"` → `"llm_usage"`), `IntegrityError` catch in `seed_account_defaults` (race safety), `<Skeleton>` in `AdminAccounts.tsx` MetricsPanel, `invalidateAccount` in `Settings::save`, `seed_account_defaults` moved to `app.services.seed`, full `docs/06-auth.md` rewrite for the single-cookie model. Closed every reviewer-flagged issue.
+- `0e071b7`: `AccountSummary = Pick<Account, ...>` in `types.ts` consolidates the `useAccount.ts` shape; dead `auth.profilePicker.*` and `auth.createProfile.*` i18n blocks swept from en/it/es/fr (~65 lines net); `_CSV_EXPORT_MAX_ROWS = 10_000` named constant in feedback.py; cookie-auth tripwire comment near the CSV download anchor for the cloud-migration cutover.
+- `b800d1d`: `VITE_STRUCTURED_PROFILE` feature flag retired; structured CareerBase + floating coach are always on; `TipTapEditor.tsx` deleted (sole user); -500kB JS bundle (-170kB gzip) from tree-shaking the whole TipTap library out. Per CLAUDE.md "don't use feature flags or backwards-compatibility shims when you can just change the code" — the rollout was complete, the safety net was carrying its own cognitive cost.
+
+**Side effect of the flag drop.** The visibility issue from earlier in the session ("I still don't see anything new in the UI") is now structurally impossible: pull `main`, run the dev server, the new UI is on. No env var needed.
+
+**What stayed deferred (intentional, not forgotten).**
+- `<CoachChat />` consolidation in `CareerCoach.tsx` — wait for a third coach surface to inform the abstraction. Closing now means guessing wrong with 50% odds and re-refactoring later.
+- IT/ES/FR translations for the Phase A/B/1.8 new keys — different category of work (translation, not engineering). Needs the founder's IT spot-check and a translation flow for ES/FR. Belongs to a focused pre-launch translation session.
+
+**Lesson.** The "close all open items before features" instinct is right *generally* but has nuance worth recording. Rollout-era feature flags are debt with compounding cost — every dev who pulls the repo has to know the flag exists and what it gates. Retire them as soon as the rollout is complete. Conversely, abstraction-design deferrals ("we'll consolidate when a third use case appears") are *not* debt — they're un-resolved decisions, and closing them prematurely means guessing wrong. The distinction is whether the cost of deferral is *carrying* something vs *not yet deciding* something.
+
+**Refs.** Commits `4ddcb2a`, `0e071b7`, `b800d1d`. Phase 1.8 is fully closed. Next: Phase 1.7 Phase C (Achievements structured), now landing against the simplified tenancy from day one.
+
+## 2026-05-14 — Phase 1.8 closure postmortem: three non-blocker nits before Phase C
+
+**Context.** Code-reviewer pass on `HEAD~3..HEAD` (the closure commits `4ddcb2a` + `0e071b7` + `b800d1d`). Verdict 🟡 ship-with-notes, no blockers. The structural work was confirmed clean: `seed_account_defaults` IntegrityError catch covers the right errors (every singleton doc has `unique=True` on `account_id`), `_PROFILE_SCOPED_TABLES` table names all align with model `__tablename__` declarations, flag retirement is thorough (no residual gated code paths).
+
+**What surprised us.** Three small items the closure pass missed:
+
+- **`seed_account_defaults` is missing type hints.** Signature is `def seed_account_defaults(db, account_id) -> None` — rest of the codebase uses typed signatures and CLAUDE.md requires them. Should be `(db: Session, account_id: UUID) -> None`.
+- **The deferred imports inside `seed_account_defaults` are dead complexity.** They existed in the old location (`api/accounts.py`) to avoid a circular dependency. Now that the function lives in `services/seed.py` — a leaf module — there's no circular-import risk, so `from sqlalchemy import select`, `from sqlalchemy.exc import IntegrityError`, and the strategy model imports can lift to module level.
+- **Two doc-cleanup stragglers.** `docs/04-frontend.md` still lists `@tiptap/react` as a stack dependency and `TipTapEditor.tsx` in the file tree — both gone in `b800d1d`. `docs/09-roadmap.md` Phase 1.7 approach description says "five-phase rollout behind `VITE_STRUCTURED_PROFILE`" without noting the retirement; the individual Phase A/B status entries do note it, but the umbrella approach paragraph doesn't.
+
+**Lesson.** When a function moves between packages to resolve a circular-import workaround, the workaround itself (deferred/inline imports) is now dead complexity that should leave with the function. The "I'll move it then come back to clean up" instinct is wrong — the cleanup window closes the moment the move commits and the original justification stops being visible. Lift imports to module level and add type hints in the same commit as the move.
+
+**Refs.** Reviewed range `HEAD~3..HEAD` = `4ddcb2a`, `0e071b7`, `b800d1d`. Open follow-ups: (a) add `Session` + `UUID` type hints on `seed_account_defaults` and lift `from sqlalchemy import select`, `from sqlalchemy.exc import IntegrityError`, and the model imports to module level in `app/services/seed.py`; (b) drop `@tiptap/react` from `docs/04-frontend.md`'s stack list and remove `TipTapEditor.tsx` from the file tree; (c) add a one-sentence flag-retirement note next to the "five-phase rollout behind VITE_STRUCTURED_PROFILE" line in `docs/09-roadmap.md`.
+

@@ -1,4 +1,18 @@
-"""Default content seeded into a new profile."""
+"""Default content seeded into a new account on first signup."""
+
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.models.strategy import (
+    AchievementDoc,
+    CareerBaseDoc,
+    LinkedInDoc,
+    MasterCV,
+    PositioningDoc,
+)
 
 
 NORMALIZER_PROMPT_V3 = """You are a JD parser. You extract exactly what the ad says, never what it implies. If a field is not literally in the source text, return null or an empty list — never guess.
@@ -501,7 +515,7 @@ DEFAULT_CV_TITLES: dict[str, str] = {
 }
 
 
-def seed_account_defaults(db, account_id) -> None:
+def seed_account_defaults(db: Session, account_id: UUID) -> None:
     """Seed the strategy library for a freshly-created account: 3 master CV
     slots, achievement doc, positioning doc, LinkedIn doc, career base doc.
 
@@ -519,16 +533,6 @@ def seed_account_defaults(db, account_id) -> None:
     services/ rather than api/ to keep auth.py from reaching cross-package
     into the accounts router for a setup helper.
     """
-    from sqlalchemy import select
-    from sqlalchemy.exc import IntegrityError
-    from app.models.strategy import (
-        AchievementDoc,
-        CareerBaseDoc,
-        LinkedInDoc,
-        MasterCV,
-        PositioningDoc,
-    )
-
     existing = db.execute(
         select(MasterCV.id).where(MasterCV.account_id == account_id).limit(1)
     ).scalar_one_or_none()
