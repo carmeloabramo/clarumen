@@ -689,3 +689,29 @@ Two auth bugs in the same login flow within an hour, both regressions from the P
 
 **Refs.** Commit `a2a7871`. Open follow-ups: (a) consider adding a dedicated `accounts.intent_set_at: TIMESTAMPTZ NULL` so the "has the user finished onboarding?" question becomes unambiguous; (b) the 15-min "fresh signup" threshold is implicit in two places now (analytics event + verify response) — extract as a named constant `_FRESH_SIGNUP_WINDOW = timedelta(minutes=15)` at the top of `auth.py` so it can't drift.
 
+## 2026-05-14 — Phase 1.7 Phase E postmortem: 2 blockers + 5 minors, all fixable
+
+**Context.** Code-reviewer pass on the Phase E landing range (`HEAD~5..HEAD`: migration 0036 + cv_composer agent + API + frontend configurator + migration 0037 + docs). Verdict 🟡 ship-with-notes. The architecture is sound — the issues sit in two specific edge cases. Phase C postmortem lessons (lift fetches out of modals, role-belongs-to-account guard) carried over correctly. Compose flow's "PUT then POST /compose" pattern is right — the agent always reads the latest saved config, never an in-flight draft. `_validate_cv_configuration` correctly validates the *effective merged config* so partial-update bodies don't open a disagreement window between role_ids and the achievement map.
+
+**What surprised us.** Two real blockers:
+
+- **🔴 Hardcoded "Saving…" / "Composing…" button strings.** `StrategyLibrary.tsx::MasterCVs()` busy-state labels are bare English strings. CLAUDE.md explicitly bans the literal `"Loading…"`; the Phase B.1a postmortem extended it to `"Saving…"`. They re-entered the codebase here. The right pattern is `Loader2` lucide icon + disabled state (already used by `AchievementEditModal`), plus i18n keys for the static labels. Both buttons need the swap.
+- **🔴 Migration 0037's silent-skip pattern is unsafe.** When `populated_count > 0` the migration logs a warning and returns, but alembic still records 0037 as applied. The CareerRole model, RoleIn/RoleOut, and `_format_role` all assume the column is gone — they will silently ignore the surviving DB column and the schema diverges from the model with no exception. The migration must either `raise Exception(...)` after the warning (force the operator to resolve before deploy proceeds), or the skip-and-proceed pattern needs explicit documentation + an `alembic check` follow-up step. Silent warnings against a schema divergence aren't sufficient signal.
+
+**Suggestions (5):**
+- `compose_master_cv` builds per-role achievement lists in DB-return order, not the order the UUIDs appear in `achievement_ids_by_role`. Low impact today (prompt has no ordering semantics) but the user will expect "I put this first" to matter eventually.
+- `_strategy_context` includes all three slots' `content_md`, so composing slot_1 lets the LLM see slot_2 and slot_3's output too. Documented in the agent docstring as a tradeoff; the prompt's "role/achievement selections are authoritative" guard handles it. No test covers multi-slot cross-pollination — worth a regression test before any future prompt revision accidentally removes the guard.
+- `RoleEditModal`'s new "Linked achievements" section adds ~4 more hardcoded English strings to the pre-launch i18n batch. Consistent with the Phase A deferral pattern.
+- Two help-text links in the configurator use `<a href>` instead of react-router `<Link>` — full-page navigation kills the user's in-flight unsaved drafts. One-word fix.
+- `extra='ignore'` on `RoleIn` has the right intent (tolerate slow-rolling frontends sending the legacy `achievements` field) but is class-level, not field-level. Will silently drop any future unknown field too. Add a `# TODO: revert to extra='forbid' once all clients have updated` with a date.
+
+**Lesson.** When a defensive migration conditionally skips a destructive DDL change and is still recorded as applied, it must **fail loudly (raise, not log-and-return)** if the skip triggers. The operator needs to know at deploy time, not from a log line that vanishes into the noise. A silent warning against a schema divergence — when the model assumes the change went through — leaves the system in a state that future tooling (`alembic check`, autogenerate diffs, raw-SQL queries) will treat as unexpectedly inconsistent, with no signal that the inconsistency was deliberate. The generalisation: any "skip-and-proceed" branch on a migration should either raise, OR set the migration revision back to the prior so it stays "pending" until the operator addresses the underlying condition.
+
+**Refs.** Reviewed range `HEAD~5..HEAD` = `b1621fe`, `dff18d7`, `864bbd9`, `c128600`, `a57d145`, `5642e64`. Open follow-ups (priority order):
+- (a) **Blocker**: replace hardcoded `"Saving…"` / `"Composing…"` button labels with `Loader2` icon + disabled state; add the static labels to i18n.
+- (b) **Blocker**: migration 0037 must `raise Exception(...)` when `populated_count > 0` so the deploy fails fast instead of leaving the schema divergent.
+- (c) Sort achievements in `compose_master_cv` by the order their UUIDs appear in `achievement_ids_by_role[role_id]`.
+- (d) Swap `<a href>` → `<Link>` for the two configurator help-text links.
+- (e) Add a `# TODO: extra='forbid' after <date>` comment on `RoleIn.model_config`.
+- (f) Carried forward: `window.confirm` → AlertDialog batch; IT/ES/FR translation pass for Phase A/B/C/D/E new keys.
+

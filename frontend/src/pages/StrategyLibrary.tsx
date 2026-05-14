@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Loader2, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
@@ -266,7 +267,7 @@ function MasterCVs() {
         {roles.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             No roles in CareerBase yet.{' '}
-            <a href="/career-base" className="underline text-primary">Add a role →</a>
+            <Link to="/career-base" className="underline text-primary">Add a role →</Link>
           </p>
         ) : (
           <div className="space-y-2">
@@ -297,9 +298,9 @@ function MasterCVs() {
                       {linkedAchievements.length === 0 ? (
                         <p className="text-xs text-muted-foreground">
                           No achievements linked to this role.{' '}
-                          <a href="/strategy?tab=achievements" className="underline text-primary">
+                          <Link to="/strategy?tab=achievements" className="underline text-primary">
                             Add one →
-                          </a>
+                          </Link>
                         </p>
                       ) : (
                         linkedAchievements.map(a => (
@@ -334,11 +335,13 @@ function MasterCVs() {
       </div>
 
       <div className="flex items-center justify-end gap-2 pt-2">
-        <Button variant="outline" onClick={saveConfig} disabled={savingConfig}>
-          {savingConfig ? 'Saving…' : 'Save config'}
+        <Button variant="outline" onClick={saveConfig} disabled={savingConfig || composing}>
+          {savingConfig && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          Save config
         </Button>
-        <Button onClick={compose} disabled={composing}>
-          {composing ? 'Composing…' : cv.content_md ? 'Recompose CV' : 'Compose CV'}
+        <Button onClick={compose} disabled={composing || savingConfig}>
+          {composing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          {cv.content_md ? 'Recompose CV' : 'Compose CV'}
         </Button>
       </div>
 
@@ -779,7 +782,7 @@ function LinkedInTab() {
       <div className="border border-border rounded-lg p-4 bg-muted/30">
         <p className="text-xs text-muted-foreground mb-2">
           Experience on LinkedIn renders from your CareerBase roles automatically.{' '}
-          <a href="/career-base" className="underline text-primary">Edit roles →</a>
+          <Link to="/career-base" className="underline text-primary">Edit roles →</Link>
         </p>
       </div>
 

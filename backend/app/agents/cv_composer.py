@@ -122,7 +122,10 @@ def compose_master_cv(
 
     # Load the achievements the user selected per role. Filter to those that
     # actually belong to the account; defensive against stale UUIDs the
-    # frontend might cache after deletion.
+    # frontend might cache after deletion. Preserve the per-role ordering
+    # the user encoded in achievement_ids_by_role[role_id] — the list-of-UUIDs
+    # shape carries an implicit ordering that the user's expectation will
+    # naturally lean on ("the first achievement I checked should appear first").
     achievement_ids: list[UUID] = []
     for ach_uuid_strs in achievement_ids_by_role.values():
         for s in ach_uuid_strs:
@@ -138,10 +141,25 @@ def compose_master_cv(
                 Achievement.id.in_(achievement_ids),
             )
         ).scalars().all()
-        for a in ach_rows:
-            if a.role_id is None:
+        by_id: dict[UUID, Achievement] = {a.id: a for a in ach_rows if a.role_id is not None}
+        # Build per-role lists in the user's selected order, not the DB
+        # return order. Skip UUIDs that didn't resolve (deleted, not owned,
+        # or role_id is NULL — defensive).
+        for role_uuid_str, ach_uuid_strs in achievement_ids_by_role.items():
+            try:
+                role_id = UUID(role_uuid_str)
+            except (TypeError, ValueError):
                 continue
-            achievements_by_role.setdefault(a.role_id, []).append(a)
+            ordered: list[Achievement] = []
+            for s in ach_uuid_strs:
+                try:
+                    a = by_id.get(UUID(s))
+                except (TypeError, ValueError):
+                    continue
+                if a is not None and a.role_id == role_id:
+                    ordered.append(a)
+            if ordered:
+                achievements_by_role[role_id] = ordered
 
     # Resolve positioning: explicit override first, then the user's default
     # PositioningDoc content_md, then empty (the prompt handles that fallback).

@@ -65,6 +65,12 @@ class RoleIn(BaseModel):
     # been updated yet — drops silently via Pydantic's default extra='ignore'.
     # If a future PUT body uses `extra='forbid'` we'd surface the deprecation
     # explicitly. For now, slow-rolling clients don't break.
+    #
+    # TODO(2026-06-15): revert to the Pydantic default ('extra="ignore"' is
+    # already the default but lift this class-level config so any new
+    # unknown field surfaces as a 422 instead of being silently dropped).
+    # By then, any cached frontend bundle from before commit a57d145 will
+    # have been re-served from a new build hash. Phase E postmortem.
     model_config = {"extra": "ignore"}
 
 

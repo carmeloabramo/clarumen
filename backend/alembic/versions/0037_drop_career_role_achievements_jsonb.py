@@ -37,15 +37,23 @@ def upgrade() -> None:
     populated_count = bind.execute(
         sa.text("SELECT count(*) FROM career_roles WHERE achievements != '[]'::jsonb")
     ).scalar() or 0
-    if populated_count == 0:
-        op.drop_column("career_roles", "achievements")
-    else:
-        import logging
-        logging.getLogger("alembic").warning(
-            "career_roles.achievements has %d non-empty rows — skipping drop. "
-            "Backfill into the achievements table manually before re-running.",
-            populated_count,
+    if populated_count > 0:
+        # Phase E postmortem lesson: a "skip and proceed" branch that records
+        # the migration as applied while leaving the column in place creates
+        # a model/schema divergence with no operator signal. Raise instead.
+        # The CareerRole model + RoleIn/RoleOut + _format_role all assume
+        # the column is gone after 0037 applies; if we skipped, those assume
+        # wrongly and there's no actionable signal at deploy time.
+        # To resolve: backfill the non-empty rows into the Achievement table
+        # (with role_id set), then either re-run the migration or set the
+        # rows back to '[]' so the count check passes.
+        raise RuntimeError(
+            f"career_roles.achievements has {populated_count} non-empty row(s). "
+            "Backfill them into the achievements table (with role_id set) "
+            "before applying this migration. See Phase E postmortem in "
+            "docs/13-decisions.md for the rationale."
         )
+    op.drop_column("career_roles", "achievements")
 
 
 def downgrade() -> None:
