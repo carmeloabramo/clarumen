@@ -7,8 +7,8 @@ from app.agents import (
     _account_interface_language,
     _extract_json,
     _language_directive,
-    _prompt,
     call,
+    get_prompt,
 )
 
 _THINKING_BUDGET = 2_000
@@ -20,7 +20,7 @@ def split_cv_into_variants(
     raw_cv_text: str,
     account_id: UUID | None = None,
 ) -> list[dict[str, str]]:
-    system: list[dict] = [{"type": "text", "text": _prompt(db, "cv_splitter")}]
+    system: list[dict] = [{"type": "text", "text": get_prompt(db, "cv_splitter")}]
     directive = _language_directive(_account_interface_language(db, profile_id, account_id=account_id))
     if directive:
         system.append({"type": "text", "text": directive})

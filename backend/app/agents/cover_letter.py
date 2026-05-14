@@ -7,9 +7,9 @@ from app.agents import (
     LLMError,
     _account_cv_language,
     _language_directive,
-    _prompt,
     _strategy_context,
     call,
+    get_prompt,
 )
 from app.models.strategy import MasterCV
 
@@ -24,7 +24,7 @@ def write_cover_letter(
     target_language: str | None = None,
     account_id: UUID | None = None,
 ) -> str:
-    prompt = _prompt(db, "cover_letter")
+    prompt = get_prompt(db, "cover_letter")
     cv = db.execute(
         select(MasterCV).where(MasterCV.profile_id == profile_id, MasterCV.variant == variant)
     ).scalar_one_or_none()

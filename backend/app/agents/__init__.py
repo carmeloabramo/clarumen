@@ -53,7 +53,13 @@ def _default_model() -> str:
     return os.environ.get("LLM_MODEL", "claude-opus-4-7")
 
 
-def _prompt(db: Session, kind: str) -> str:
+def get_prompt(db: Session, kind: str) -> str:
+    """Load a prompt template from the prompt_templates table with a 60s
+    in-process cache. Used by every agent module to fetch its system prompt
+    via a DB-editable row (see /admin/prompts). Public despite the bare name
+    because it's the canonical cross-module entry point — every agent file
+    in app/agents/ depends on it.
+    """
     now = time.monotonic()
     hit = _PROMPT_CACHE.get(kind)
     if hit and now - hit[1] < _PROMPT_TTL:

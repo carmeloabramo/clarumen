@@ -3,7 +3,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError, _prompt, call
+from app.agents import LLMError, call, get_prompt
 
 CAREER_BASE_CLEAN_SYSTEM = """You are restructuring a candidate's career history into a well-organised markdown document.
 
@@ -88,7 +88,7 @@ def extract_roles_from_md(db: Session, profile_id: UUID, career_base_md: str) ->
     career_base_extract prompt template. Caller is responsible for validating
     against the Pydantic model before persisting.
     """
-    system = [{"type": "text", "text": _prompt(db, "career_base_extract")}]
+    system = [{"type": "text", "text": get_prompt(db, "career_base_extract")}]
     reply = call(
         "career_base_extract",
         db,

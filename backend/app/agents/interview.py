@@ -5,9 +5,9 @@ from sqlalchemy.orm import Session
 from app.agents import (
     _account_interface_language,
     _language_directive,
-    _prompt,
     _strategy_context,
     call,
+    get_prompt,
 )
 
 _THINKING_BUDGET = 6_000
@@ -20,7 +20,7 @@ def interview_prep(
     assessment_md: str,
     account_id: UUID | None = None,
 ) -> str:
-    prompt = _prompt(db, "interview_prep")
+    prompt = get_prompt(db, "interview_prep")
     strategy = _strategy_context(db, profile_id)
     system: list[dict] = [
         {"type": "text", "text": prompt},

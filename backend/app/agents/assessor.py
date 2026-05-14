@@ -7,9 +7,9 @@ from app.agents import (
     _account_interface_language,
     _extract_json,
     _language_directive,
-    _prompt,
     _strategy_context,
     call,
+    get_prompt,
 )
 
 _THINKING_BUDGET = 12_000
@@ -21,7 +21,7 @@ def assess_job(
     job_text: str,
     account_id: UUID | None = None,
 ) -> dict:
-    prompt = _prompt(db, "assessment")
+    prompt = get_prompt(db, "assessment")
     strategy = _strategy_context(db, profile_id)
     system: list[dict] = [
         {"type": "text", "text": prompt},

@@ -7,12 +7,11 @@ from app.agents import (
     _account_interface_language,
     _extract_json,
     _language_directive,
-    _prompt,
     _strategy_context,
     call,
+    get_prompt,
 )
 from app.agents.safety import check_distress, crisis_message
-
 
 _CONTEXT_ADDENDUM_KIND = {
     "career_base": "coach_career_base_addendum",
@@ -27,14 +26,14 @@ def _build_system(
 ) -> list[dict]:
     strategy = _strategy_context(db, profile_id)
     blocks: list[dict] = [
-        {"type": "text", "text": _prompt(db, "coach_system")},
+        {"type": "text", "text": get_prompt(db, "coach_system")},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
     addendum_kind = _CONTEXT_ADDENDUM_KIND.get(context)
     if addendum_kind:
         # Appended after the cached strategy block so the base system + strategy
         # blocks stay byte-stable across contexts and the prompt cache holds.
-        blocks.append({"type": "text", "text": _prompt(db, addendum_kind)})
+        blocks.append({"type": "text", "text": get_prompt(db, addendum_kind)})
     directive = _language_directive(_account_interface_language(db, profile_id, account_id=account_id))
     if directive:
         blocks.append({"type": "text", "text": directive})
@@ -65,7 +64,7 @@ def coach_synthesize(
     messages: list[dict[str, str]],
     account_id: UUID | None = None,
 ) -> dict:
-    synthesis_messages = messages + [{"role": "user", "content": _prompt(db, "coach_synthesis")}]
+    synthesis_messages = messages + [{"role": "user", "content": get_prompt(db, "coach_synthesis")}]
     # context is intentionally omitted: synthesis is the strategy-library flow
     # that belongs on the dedicated /coach page. The career_base addendum
     # explicitly tells the coach not to offer synthesis from the floating
