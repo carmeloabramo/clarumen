@@ -14,12 +14,27 @@ from app.agents import (
 from app.agents.safety import check_distress, crisis_message
 
 
-def _build_system(db: Session, profile_id: UUID, account_id: UUID | None) -> list[dict]:
+_CONTEXT_ADDENDUM_KIND = {
+    "career_base": "coach_career_base_addendum",
+}
+
+
+def _build_system(
+    db: Session,
+    profile_id: UUID,
+    account_id: UUID | None,
+    context: str = "coach",
+) -> list[dict]:
     strategy = _strategy_context(db, profile_id)
     blocks: list[dict] = [
         {"type": "text", "text": _prompt(db, "coach_system")},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
+    addendum_kind = _CONTEXT_ADDENDUM_KIND.get(context)
+    if addendum_kind:
+        # Appended after the cached strategy block so the base system + strategy
+        # blocks stay byte-stable across contexts and the prompt cache holds.
+        blocks.append({"type": "text", "text": _prompt(db, addendum_kind)})
     directive = _language_directive(_account_interface_language(db, profile_id, account_id=account_id))
     if directive:
         blocks.append({"type": "text", "text": directive})
@@ -31,12 +46,13 @@ def coach_turn(
     profile_id: UUID,
     messages: list[dict[str, str]],
     account_id: UUID | None = None,
+    context: str = "coach",
 ) -> str:
     last_user = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
     if check_distress(last_user):
         return crisis_message(country_hint="NL")
 
-    system = _build_system(db, profile_id, account_id)
+    system = _build_system(db, profile_id, account_id, context=context)
     reply = call("coach", db, profile_id, system_blocks=system, messages=messages, max_tokens=1000)
     if not reply:
         raise LLMError("Empty coach response")

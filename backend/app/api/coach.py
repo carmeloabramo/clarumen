@@ -18,6 +18,9 @@ from app.services.coach_config import get_coach_config
 router = APIRouter(prefix="/coach", tags=["coach"])
 
 
+_ALLOWED_CONTEXTS = {"coach", "career_base"}
+
+
 class CoachSessionOut(BaseModel):
     id: UUID
     phase: str
@@ -25,6 +28,7 @@ class CoachSessionOut(BaseModel):
     messages: list
     synthesis: dict | None
     status: str
+    context: str
     created_at: datetime
     updated_at: datetime
 
@@ -33,6 +37,7 @@ class CoachSessionOut(BaseModel):
 
 class StartSessionIn(BaseModel):
     focus_notes: str = ""
+    context: str = "coach"
 
 
 class MessageIn(BaseModel):
@@ -51,11 +56,18 @@ def _get_open_session(db: Session, session_id: UUID, profile_id: UUID) -> CoachS
 @router.get("/sessions/current", response_model=CoachSessionOut)
 def get_current_session(
     pid: UUID = Depends(current_profile_id),
+    context: str = "coach",
     db: Session = Depends(get_db),
 ) -> CoachSession:
+    if context not in _ALLOWED_CONTEXTS:
+        raise HTTPException(status_code=422, detail=f"Unknown context: {context}")
     row = db.execute(
         select(CoachSession)
-        .where(CoachSession.profile_id == pid, CoachSession.status == "open")
+        .where(
+            CoachSession.profile_id == pid,
+            CoachSession.status == "open",
+            CoachSession.context == context,
+        )
         .order_by(CoachSession.created_at.desc())
         .limit(1)
     ).scalar_one_or_none()
@@ -71,6 +83,8 @@ def create_session(
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> CoachSession:
+    if body.context not in _ALLOWED_CONTEXTS:
+        raise HTTPException(status_code=422, detail=f"Unknown context: {body.context}")
     session = CoachSession(
         id=uuid4(),
         profile_id=pid,
@@ -78,6 +92,7 @@ def create_session(
         messages=[],
         phase="chat",
         status="open",
+        context=body.context,
     )
     db.add(session)
     db.commit()
@@ -131,7 +146,7 @@ def send_message(
     msgs = list(session.messages)
     msgs.append({"role": "user", "content": body.content})
     try:
-        reply = coach_agent.coach_turn(db, pid, msgs, account_id=aid)
+        reply = coach_agent.coach_turn(db, pid, msgs, account_id=aid, context=session.context)
     except BudgetExceeded as e:
         log_refusal(db, pid, "coach", body.content, "budget_exceeded")
         raise HTTPException(
