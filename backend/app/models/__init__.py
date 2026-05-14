@@ -4,6 +4,7 @@ from app.models.coach_session import CoachSession  # noqa: F401
 from app.models.event import Event  # noqa: F401
 from app.models.feedback import Feedback  # noqa: F401
 from app.models.job import Job, JobEvent  # noqa: F401
+from app.models.linkedin_profile import LinkedInProfile  # noqa: F401
 from app.models.refusal import AgentRefusal  # noqa: F401
 from app.models.strategy import (  # noqa: F401
     AchievementDoc,
