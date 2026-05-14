@@ -50,39 +50,154 @@ export default function StrategyLibrary() {
   )
 }
 
+// Phase 1.7 / Phase E: extended MasterCV shape with configuration fields.
+type MasterCVFull = MasterCV & {
+  role_ids: string[]
+  achievement_ids_by_role: Record<string, string[]>
+  target_audience: string | null
+  positioning_override: string | null
+}
+
+type RoleListItem = { id: string; company: string; title: string }
+
 function MasterCVs() {
   const { t } = useTranslation()
-  const [cvs, setCvs] = useState<MasterCV[]>([])
+  const [cvs, setCvs] = useState<MasterCVFull[]>([])
   const [active, setActive] = useState<CVSlot>('slot_1')
   const [titleDraft, setTitleDraft] = useState<string>('')
+  const [targetAudience, setTargetAudience] = useState<string>('')
+  const [positioningOverride, setPositioningOverride] = useState<string>('')
+  const [roleIds, setRoleIds] = useState<string[]>([])
+  const [achievementIdsByRole, setAchievementIdsByRole] = useState<Record<string, string[]>>({})
+  const [roles, setRoles] = useState<RoleListItem[]>([])
+  const [achievements, setAchievements] = useState<Achievement[]>([])
+  const [savingConfig, setSavingConfig] = useState(false)
+  const [composing, setComposing] = useState(false)
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
+  // Fetch CVs + roles + achievements once on mount. Lessons from Phase C
+  // postmortem: parent owns the related-row fetches; per-slot tab switches
+  // don't trigger re-fetches.
   useEffect(() => {
-    api.get<MasterCV[]>('/strategy/master-cvs').then(setCvs)
+    api.get<MasterCVFull[]>('/strategy/master-cvs').then(setCvs)
+    api.get<RoleListItem[]>('/career-base/roles').then(setRoles).catch(() => setRoles([]))
+    api.get<Achievement[]>('/strategy/achievements/items').then(setAchievements).catch(() => setAchievements([]))
   }, [])
 
   const cv = cvs.find((c) => c.variant === active)
 
+  // When the active slot changes, hydrate the form drafts from the row.
   useEffect(() => {
     setTitleDraft(cv?.title ?? '')
-  }, [cv?.id, cv?.title])
+    setTargetAudience(cv?.target_audience ?? '')
+    setPositioningOverride(cv?.positioning_override ?? '')
+    setRoleIds(cv?.role_ids ?? [])
+    setAchievementIdsByRole(cv?.achievement_ids_by_role ?? {})
+    setExpanded(new Set(cv?.role_ids ?? []))
+  }, [cv?.id])
+
+  const achievementsByRole: Record<string, Achievement[]> = {}
+  for (const a of achievements) {
+    if (a.role_id) {
+      ;(achievementsByRole[a.role_id] ??= []).push(a)
+    }
+  }
+
+  const toggleRole = (id: string) => {
+    setRoleIds(prev => {
+      if (prev.includes(id)) {
+        const next = prev.filter(r => r !== id)
+        setAchievementIdsByRole(ach => {
+          const copy = { ...ach }
+          delete copy[id]
+          return copy
+        })
+        return next
+      }
+      return [...prev, id]
+    })
+    setExpanded(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const toggleAchievement = (roleId: string, achId: string) => {
+    setAchievementIdsByRole(prev => {
+      const current = prev[roleId] ?? []
+      const next = current.includes(achId) ? current.filter(a => a !== achId) : [...current, achId]
+      return { ...prev, [roleId]: next }
+    })
+  }
+
+  const saveConfig = async () => {
+    if (!cv) return
+    setSavingConfig(true)
+    try {
+      const next = await api.put<MasterCVFull>(`/strategy/master-cvs/${cv.variant}`, {
+        title: titleDraft,
+        target_audience: targetAudience || null,
+        positioning_override: positioningOverride || null,
+        role_ids: roleIds,
+        achievement_ids_by_role: achievementIdsByRole,
+      })
+      setCvs(prev => prev.map(c => (c.variant === next.variant ? next : c)))
+      toast.success('Configuration saved')
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : 'Save failed')
+    } finally {
+      setSavingConfig(false)
+    }
+  }
+
+  const compose = async () => {
+    if (!cv) return
+    setComposing(true)
+    try {
+      // Save config first so compose reads the current draft.
+      const saved = await api.put<MasterCVFull>(`/strategy/master-cvs/${cv.variant}`, {
+        title: titleDraft,
+        target_audience: targetAudience || null,
+        positioning_override: positioningOverride || null,
+        role_ids: roleIds,
+        achievement_ids_by_role: achievementIdsByRole,
+      })
+      setCvs(prev => prev.map(c => (c.variant === saved.variant ? saved : c)))
+      const composed = await api.post<MasterCVFull>(`/strategy/master-cvs/${cv.variant}/compose`)
+      setCvs(prev => prev.map(c => (c.variant === composed.variant ? composed : c)))
+      toast.success('CV composed')
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : 'Compose failed')
+    } finally {
+      setComposing(false)
+    }
+  }
 
   const saveContent = async (md: string) => {
     if (!cv) return
-    const next = await api.put<MasterCV>(`/strategy/master-cvs/${cv.variant}`, { content_md: md })
-    setCvs((prev) => prev.map((c) => (c.variant === next.variant ? next : c)))
+    const next = await api.put<MasterCVFull>(`/strategy/master-cvs/${cv.variant}`, { content_md: md })
+    setCvs(prev => prev.map(c => (c.variant === next.variant ? next : c)))
   }
 
-  const saveTitle = async () => {
-    if (!cv || titleDraft === cv.title) return
-    const next = await api.put<MasterCV>(`/strategy/master-cvs/${cv.variant}`, { title: titleDraft })
-    setCvs((prev) => prev.map((c) => (c.variant === next.variant ? next : c)))
+  if (cvs.length === 0) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-96 w-full" />
+      </div>
+    )
   }
+
+  if (!cv) return null
 
   return (
-    <div>
-      <div className="flex gap-2 mb-4 flex-wrap">
-        {CV_SLOTS.map((slot) => {
-          const slotCv = cvs.find((c) => c.variant === slot)
+    <div className="space-y-5">
+      <div className="flex gap-2 flex-wrap">
+        {CV_SLOTS.map(slot => {
+          const slotCv = cvs.find(c => c.variant === slot)
           const label = slotCv?.title?.trim() || slot.replace('_', ' ')
           const empty = !slotCv?.content_md?.trim()
           return (
@@ -94,39 +209,151 @@ function MasterCVs() {
               title={empty ? t('strategyLibrary.masterCvs.emptySlotTooltip') : undefined}
               className={empty ? 'italic opacity-70' : ''}
             >
-              {label}
-              {empty && ' ·'}
+              {label}{empty && ' ·'}
             </Button>
           )
         })}
       </div>
-      {cv ? (
-        <>
-          <div className="mb-3 space-y-1.5">
-            <Label htmlFor="slot-title" className="text-xs uppercase tracking-wide text-muted-foreground">
-              {t('strategyLibrary.masterCvs.slotTitleLabel')}
-            </Label>
-            <Input
-              id="slot-title"
-              value={titleDraft}
-              onChange={(e) => setTitleDraft(e.target.value)}
-              onBlur={saveTitle}
-              maxLength={200}
-              placeholder={t('strategyLibrary.masterCvs.slotTitlePlaceholder')}
-            />
+
+      <div className="space-y-1.5">
+        <Label htmlFor="slot-title" className="text-xs uppercase tracking-wide text-muted-foreground">
+          {t('strategyLibrary.masterCvs.slotTitleLabel')}
+        </Label>
+        <Input
+          id="slot-title"
+          value={titleDraft}
+          onChange={e => setTitleDraft(e.target.value)}
+          maxLength={200}
+          placeholder={t('strategyLibrary.masterCvs.slotTitlePlaceholder')}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="target-audience">
+          Target audience{' '}
+          <span className="text-xs text-muted-foreground">
+            (drives the framing — e.g. "VP of Eng at series-B fintech")
+          </span>
+        </Label>
+        <Input
+          id="target-audience"
+          value={targetAudience}
+          onChange={e => setTargetAudience(e.target.value)}
+          maxLength={500}
+          placeholder="VP of Engineering at a B2B SaaS scale-up"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="positioning-override">
+          Positioning override{' '}
+          <span className="text-xs text-muted-foreground">
+            (optional — falls back to the Positioning tab)
+          </span>
+        </Label>
+        <Textarea
+          id="positioning-override"
+          value={positioningOverride}
+          onChange={e => setPositioningOverride(e.target.value)}
+          rows={3}
+          maxLength={4000}
+          placeholder="Per-CV positioning. Leave empty to use your default."
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label>Roles to include</Label>
+        {roles.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            No roles in CareerBase yet.{' '}
+            <a href="/career-base" className="underline text-primary">Add a role →</a>
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {roles.map(r => {
+              const selected = roleIds.includes(r.id)
+              const linkedAchievements = achievementsByRole[r.id] ?? []
+              const selectedAchievements = achievementIdsByRole[r.id] ?? []
+              const showPanel = selected && expanded.has(r.id)
+              return (
+                <div key={r.id} className="border border-border rounded-md">
+                  <label className="flex items-center gap-2 p-3 cursor-pointer hover:bg-accent/50">
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      onChange={() => toggleRole(r.id)}
+                      className="h-4 w-4 accent-primary"
+                    />
+                    <span className="font-medium text-sm text-foreground">{r.title}</span>
+                    <span className="text-xs text-muted-foreground">at {r.company}</span>
+                    {selected && linkedAchievements.length > 0 && (
+                      <span className="ml-auto text-xs text-muted-foreground">
+                        {selectedAchievements.length} / {linkedAchievements.length} achievements
+                      </span>
+                    )}
+                  </label>
+                  {showPanel && (
+                    <div className="border-t border-border p-3 bg-muted/30 space-y-1.5">
+                      {linkedAchievements.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">
+                          No achievements linked to this role.{' '}
+                          <a href="/strategy?tab=achievements" className="underline text-primary">
+                            Add one →
+                          </a>
+                        </p>
+                      ) : (
+                        linkedAchievements.map(a => (
+                          <label
+                            key={a.id}
+                            className="flex items-start gap-2 cursor-pointer text-sm"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={selectedAchievements.includes(a.id)}
+                              onChange={() => toggleAchievement(r.id, a.id)}
+                              className="h-4 w-4 mt-0.5 accent-primary"
+                            />
+                            <span className="flex-1">
+                              <span className="text-foreground">{a.title}</span>
+                              {a.metric && (
+                                <span className="text-xs text-muted-foreground italic block">
+                                  {a.metric}
+                                </span>
+                              )}
+                            </span>
+                          </label>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </div>
-          {!cv.content_md?.trim() && (
-            <p className="text-sm text-muted-foreground mb-3">
-              {t('strategyLibrary.masterCvs.emptyPrefix')}
-              <a href="/coach" className="underline">{t('strategyLibrary.masterCvs.coachLink')}</a>
-              {t('strategyLibrary.masterCvs.emptySuffix')}
-            </p>
-          )}
+        )}
+      </div>
+
+      <div className="flex items-center justify-end gap-2 pt-2">
+        <Button variant="outline" onClick={saveConfig} disabled={savingConfig}>
+          {savingConfig ? 'Saving…' : 'Save config'}
+        </Button>
+        <Button onClick={compose} disabled={composing}>
+          {composing ? 'Composing…' : cv.content_md ? 'Recompose CV' : 'Compose CV'}
+        </Button>
+      </div>
+
+      <div>
+        <Label className="text-xs uppercase tracking-wide text-muted-foreground mb-1.5 block">
+          Generated CV — hand-tune below if needed
+        </Label>
+        {cv.content_md?.trim() ? (
           <MarkdownField value={cv.content_md} onSave={saveContent} height={500} />
-        </>
-      ) : (
-        <Skeleton className="h-96 w-full" />
-      )}
+        ) : (
+          <div className="border border-dashed border-border rounded-lg p-10 text-center text-sm text-muted-foreground">
+            No CV composed yet. Configure above and click <strong>Compose CV</strong>.
+          </div>
+        )}
+      </div>
     </div>
   )
 }
