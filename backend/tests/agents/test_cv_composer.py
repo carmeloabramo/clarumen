@@ -9,7 +9,7 @@ target-audience presence, and the empty-input fallbacks.
 from __future__ import annotations
 
 from types import SimpleNamespace
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 from app.agents.cv_composer import _format_user_prompt
 
