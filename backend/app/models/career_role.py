@@ -2,7 +2,6 @@ from datetime import date, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import Date, ForeignKey, String, Text, func
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -25,7 +24,10 @@ class CareerRole(Base):
     location: Mapped[str | None] = mapped_column(String(200), nullable=True)
     employment_type: Mapped[str | None] = mapped_column(String(40), nullable=True)
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
-    achievements: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
+    # The Phase A stop-gap `achievements` JSONB column was dropped in 0037.
+    # Achievements linked to a role now live in the Achievement model
+    # (Phase C) with role_id = this_role.id; query via
+    # select(Achievement).where(role_id=...) rather than off the role row.
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False

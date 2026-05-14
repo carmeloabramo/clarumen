@@ -5,7 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
 import FloatingCoach from '../components/FloatingCoach'
-import RoleEditModal, { type Role } from '../components/RoleEditModal'
+import RoleEditModal, {
+  type LinkedAchievement,
+  type Role,
+} from '../components/RoleEditModal'
 import type { CareerBase as CareerBaseType } from '../types'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -120,12 +123,28 @@ function RolesPanel({
 }) {
   const { t } = useTranslation()
   const [roles, setRoles] = useState<Role[] | null>(null)
+  const [achievementsByRole, setAchievementsByRole] = useState<Record<string, LinkedAchievement[]>>({})
   const [extracting, setExtracting] = useState(false)
   const [hasBeenExtracted, setHasBeenExtracted] = useState(false)
   const [editing, setEditing] = useState<Role | null | undefined>(undefined)
 
   useEffect(() => {
     api.get<Role[]>('/career-base/roles').then(setRoles).catch(() => setRoles([]))
+    // Phase E slice 5: fetch the achievements library once at the parent
+    // level so opening RoleEditModal N times doesn't trigger N fetches
+    // (Phase C postmortem lesson — parent owns related-row fetches).
+    api
+      .get<Array<LinkedAchievement & { role_id: string | null }>>('/strategy/achievements/items')
+      .then(rows => {
+        const byRole: Record<string, LinkedAchievement[]> = {}
+        for (const a of rows) {
+          if (a.role_id) {
+            ;(byRole[a.role_id] ??= []).push({ id: a.id, title: a.title, metric: a.metric })
+          }
+        }
+        setAchievementsByRole(byRole)
+      })
+      .catch(() => setAchievementsByRole({}))
   }, [])
 
   const runExtraction = async () => {
@@ -235,6 +254,7 @@ function RolesPanel({
           <RoleCard
             key={role.id}
             role={role}
+            linkedAchievementCount={(achievementsByRole[role.id] ?? []).length}
             onEdit={() => setEditing(role)}
             onDelete={() => handleDelete(role)}
           />
@@ -244,6 +264,7 @@ function RolesPanel({
       {editing !== undefined && (
         <RoleEditModal
           initial={editing ?? undefined}
+          linkedAchievements={editing ? (achievementsByRole[editing.id] ?? []) : []}
           onClose={() => setEditing(undefined)}
           onSaved={handleSaved}
         />
@@ -261,10 +282,12 @@ function byStartDateDesc(a: Role, b: Role): number {
 
 function RoleCard({
   role,
+  linkedAchievementCount,
   onEdit,
   onDelete,
 }: {
   role: Role
+  linkedAchievementCount: number
   onEdit: () => void
   onDelete: () => void
 }) {
@@ -289,10 +312,10 @@ function RoleCard({
           {role.summary && (
             <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{role.summary}</p>
           )}
-          {role.achievements.length > 0 && (
+          {linkedAchievementCount > 0 && (
             <p className="text-xs text-muted-foreground mt-2">
-              {role.achievements.length} achievement
-              {role.achievements.length === 1 ? '' : 's'}
+              {linkedAchievementCount} achievement
+              {linkedAchievementCount === 1 ? '' : 's'}
             </p>
           )}
         </div>

@@ -31,21 +31,12 @@ def _format_role(role: CareerRole) -> str:
     if role.summary:
         lines += ["", role.summary.strip()]
 
-    bullets: list[str] = []
-    for item in role.achievements or []:
-        if not isinstance(item, dict):
-            continue
-        text = (item.get("text") or "").strip()
-        if not text:
-            continue
-        metric = (item.get("metric") or "").strip()
-        bullet = f"- {text}"
-        if metric:
-            bullet += f" — _{metric}_"
-        bullets.append(bullet)
-    if bullets:
-        lines += ["", "**Achievements:**", *bullets]
-
+    # Per-role achievement bullets used to come from the JSONB column on
+    # career_roles. Phase E dropped that column (migration 0037);
+    # achievements now live in their own structured table (Phase C) and
+    # are rendered by render_achievement_doc_md into the "Achievement
+    # library" section of _strategy_context, with role labels. No
+    # duplication needed here.
     return "\n".join(lines)
 
 

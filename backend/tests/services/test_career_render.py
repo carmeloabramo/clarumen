@@ -28,7 +28,6 @@ def _role(**overrides) -> SimpleNamespace:
         "location": None,
         "employment_type": None,
         "summary": None,
-        "achievements": [],
     }
     base.update(overrides)
     return SimpleNamespace(**base)
@@ -64,29 +63,14 @@ def test_format_role_includes_summary_when_present():
     assert "Led the platform team through a re-platform." in out
 
 
-def test_format_role_renders_achievement_bullets():
-    out = _format_role(
-        _role(
-            achievements=[
-                {"text": "Cut p95 latency 60%", "metric": "from 800ms to 320ms"},
-                {"text": "Mentored 4 engineers", "metric": None},
-            ]
-        )
-    )
-    assert "**Achievements:**" in out
-    assert "- Cut p95 latency 60% — _from 800ms to 320ms_" in out
-    assert "- Mentored 4 engineers" in out
-    assert "_None_" not in out  # null metric must not leak as the literal "None"
-
-
-def test_format_role_skips_empty_achievement_text():
-    out = _format_role(_role(achievements=[{"text": "  ", "metric": "x"}, {"not_a_dict": True}]))
+def test_format_role_no_longer_emits_achievement_bullets():
+    """Phase E slice 5: career_roles.achievements JSONB was dropped. Per-role
+    achievements now render via render_achievement_doc_md into a separate
+    section of _strategy_context, with role labels — not inline in _format_role.
+    """
+    out = _format_role(_role(summary="Some summary."))
     assert "**Achievements:**" not in out
-
-
-def test_format_role_handles_no_achievements_key():
-    out = _format_role(_role(achievements=None))
-    assert "**Achievements:**" not in out
+    assert "- " not in out  # no bullets
 
 
 def _achievement(**overrides) -> SimpleNamespace:

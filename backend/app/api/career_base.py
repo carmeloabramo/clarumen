@@ -50,13 +50,10 @@ class EnrichApplyIn(BaseModel):
 EmploymentType = Literal["full-time", "part-time", "contract", "freelance", "internship"]
 
 
-class AchievementItem(BaseModel):
-    text: str = Field(min_length=1, max_length=600)
-    metric: str | None = Field(default=None, max_length=300)
-    skills: list[str] = Field(default_factory=list)
-
-
 class RoleIn(BaseModel):
+    """Phase E slice 5: dropped the inline `achievements` list. Achievements
+    linked to a role now live in the structured Achievement table (Phase C);
+    the user manages them via the Achievements tab in StrategyLibrary."""
     company: str = Field(min_length=1, max_length=200)
     title: str = Field(min_length=1, max_length=200)
     start_date: date
@@ -64,7 +61,11 @@ class RoleIn(BaseModel):
     location: str | None = Field(default=None, max_length=200)
     employment_type: EmploymentType | None = None
     summary: str | None = Field(default=None, max_length=4000)
-    achievements: list[AchievementItem] = Field(default_factory=list)
+    # Tolerate but ignore an `achievements` field from frontends that haven't
+    # been updated yet — drops silently via Pydantic's default extra='ignore'.
+    # If a future PUT body uses `extra='forbid'` we'd surface the deprecation
+    # explicitly. For now, slow-rolling clients don't break.
+    model_config = {"extra": "ignore"}
 
 
 class RoleOut(BaseModel):
@@ -76,7 +77,6 @@ class RoleOut(BaseModel):
     location: str | None
     employment_type: str | None
     summary: str | None
-    achievements: list[dict]
 
     model_config = {"from_attributes": True}
 
@@ -222,17 +222,7 @@ def _list_roles(db: Session, aid: UUID) -> list[CareerRole]:
 
 
 def _to_out(role: CareerRole) -> RoleOut:
-    return RoleOut(
-        id=role.id,
-        company=role.company,
-        title=role.title,
-        start_date=role.start_date,
-        end_date=role.end_date,
-        location=role.location,
-        employment_type=role.employment_type,
-        summary=role.summary,
-        achievements=role.achievements or [],
-    )
+    return RoleOut.model_validate(role)
 
 
 @router.get("/roles", response_model=list[RoleOut])
@@ -261,7 +251,6 @@ def create_role(
         location=body.location,
         employment_type=body.employment_type,
         summary=body.summary,
-        achievements=[a.model_dump() for a in body.achievements],
     )
     db.add(role)
     db.commit()
@@ -294,7 +283,6 @@ def update_role(
     role.location = body.location
     role.employment_type = body.employment_type
     role.summary = body.summary
-    role.achievements = [a.model_dump() for a in body.achievements]
     db.commit()
     db.refresh(role)
     out = _to_out(role)  # snapshot before sync's second commit expires attrs
@@ -369,7 +357,6 @@ def extract_roles_from_markdown(
                 location=parsed.location,
                 employment_type=parsed.employment_type,
                 summary=parsed.summary,
-                achievements=[a.model_dump() for a in parsed.achievements],
             )
         )
         created += 1

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
 import { Button } from '@/components/ui/button'
@@ -21,10 +21,14 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 
-export type AchievementInput = {
-  text: string
+/** Phase 1.7 Phase E slice 5: the inline JSONB achievements editor is gone.
+ * Achievements linked to a role now live in the structured Achievement table
+ * (Phase C); this modal renders a read-only summary of rows where
+ * `role_id == this_role.id` and links out to the Achievements tab for edits. */
+export type LinkedAchievement = {
+  id: string
+  title: string
   metric: string | null
-  skills: string[]
 }
 
 export type RolePayload = {
@@ -35,13 +39,16 @@ export type RolePayload = {
   location: string | null
   employment_type: string | null
   summary: string | null
-  achievements: AchievementInput[]
 }
 
 export type Role = RolePayload & { id: string }
 
 type Props = {
   initial?: Role
+  /** Pre-fetched list of achievements linked to this role (filtered by the
+   * parent so opening the modal N times doesn't trigger N fetches — the
+   * Phase C postmortem lesson). Empty array when adding a new role. */
+  linkedAchievements?: LinkedAchievement[]
   onClose: () => void
   onSaved: (role: Role) => void
 }
@@ -57,11 +64,10 @@ function emptyPayload(): RolePayload {
     location: null,
     employment_type: null,
     summary: null,
-    achievements: [],
   }
 }
 
-export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
+export default function RoleEditModal({ initial, linkedAchievements = [], onClose, onSaved }: Props) {
   const { t } = useTranslation()
   const [form, setForm] = useState<RolePayload>(() =>
     initial
@@ -73,7 +79,6 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
           location: initial.location,
           employment_type: initial.employment_type,
           summary: initial.summary,
-          achievements: initial.achievements.map(a => ({ ...a })),
         }
       : emptyPayload(),
   )
@@ -83,24 +88,6 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
 
   const set = <K extends keyof RolePayload>(key: K, value: RolePayload[K]) =>
     setForm(prev => ({ ...prev, [key]: value }))
-
-  const addAchievement = () =>
-    setForm(prev => ({
-      ...prev,
-      achievements: [...prev.achievements, { text: '', metric: null, skills: [] }],
-    }))
-
-  const updateAchievement = (idx: number, patch: Partial<AchievementInput>) =>
-    setForm(prev => ({
-      ...prev,
-      achievements: prev.achievements.map((a, i) => (i === idx ? { ...a, ...patch } : a)),
-    }))
-
-  const removeAchievement = (idx: number) =>
-    setForm(prev => ({
-      ...prev,
-      achievements: prev.achievements.filter((_, i) => i !== idx),
-    }))
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -119,13 +106,6 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
       end_date: currentRole ? null : form.end_date,
       location: form.location?.trim() || null,
       summary: form.summary?.trim() || null,
-      achievements: form.achievements
-        .filter(a => a.text.trim())
-        .map(a => ({
-          text: a.text.trim(),
-          metric: a.metric?.trim() || null,
-          skills: a.skills.filter(s => s.trim()),
-        })),
     }
     try {
       const saved = initial
@@ -248,48 +228,40 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
             />
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label>{t('careerBase.roleModal.achievements')}</Label>
-              <Button type="button" variant="outline" size="sm" onClick={addAchievement}>
-                <Plus className="h-3 w-3" /> {t('careerBase.roleModal.addAchievement')}
-              </Button>
-            </div>
-            {form.achievements.length === 0 && (
-              <p className="text-xs text-muted-foreground">
-                {t('careerBase.roleModal.achievementsHint')}
-              </p>
-            )}
-            {form.achievements.map((a, idx) => (
-              <div key={idx} className="border border-border rounded-md p-3 space-y-2">
-                <div className="flex items-start gap-2">
-                  <Textarea
-                    value={a.text}
-                    onChange={e => updateAchievement(idx, { text: e.target.value })}
-                    rows={2}
-                    placeholder={t('careerBase.roleModal.achievementPlaceholder')}
-                    className="flex-1"
-                    maxLength={600}
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => removeAchievement(idx)}
-                    aria-label={t('careerBase.roleModal.removeAchievementAria')}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-                <Input
-                  value={a.metric ?? ''}
-                  onChange={e => updateAchievement(idx, { metric: e.target.value || null })}
-                  placeholder={t('careerBase.roleModal.metricPlaceholder')}
-                  maxLength={300}
-                />
+          {initial && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label>Linked achievements</Label>
+                <Link
+                  to="/strategy"
+                  className="text-xs underline text-primary"
+                  onClick={onClose}
+                >
+                  Manage in Achievements tab →
+                </Link>
               </div>
-            ))}
-          </div>
+              {linkedAchievements.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  No achievements linked to this role yet. Open the Achievements tab to add one
+                  and link it to this role.
+                </p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {linkedAchievements.map(a => (
+                    <li
+                      key={a.id}
+                      className="text-sm border border-border rounded-md px-3 py-2 bg-muted/30"
+                    >
+                      <div className="text-foreground">{a.title}</div>
+                      {a.metric && (
+                        <div className="text-xs text-muted-foreground italic">{a.metric}</div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
           {error && <p className="text-sm text-destructive">{error}</p>}
 
