@@ -119,6 +119,8 @@ def get_home_summary(
 
     now = datetime.now(timezone.utc)
     today = now.date()
+    today_start = datetime.combine(today, datetime.min.time(), tzinfo=timezone.utc)
+    tomorrow_start = today_start + timedelta(days=1)
     week_start = _iso_monday(today)
     last_week_start = week_start - timedelta(days=7)
     week_start_dt = datetime.combine(week_start, datetime.min.time(), tzinfo=timezone.utc)
@@ -162,7 +164,11 @@ def get_home_summary(
     # ── Mood ────────────────────────────────────────────────────────────
     today_mood = db.execute(
         select(MoodLog)
-        .where(MoodLog.account_id == aid, func.date(MoodLog.created_at) == today)
+        .where(
+            MoodLog.account_id == aid,
+            MoodLog.created_at >= today_start,
+            MoodLog.created_at < tomorrow_start,
+        )
         .order_by(MoodLog.created_at.desc())
         .limit(1)
     ).scalar_one_or_none()
@@ -235,12 +241,22 @@ def get_home_summary(
             "ts": j.applied_at.isoformat() if j.applied_at else "",
             "href": f"/jobs/{j.id}",
         })
-    interview_jobs = [j for j in jobs if j.status == "interview" and j.updated_at >= week_start_dt]
+    # TODO: replace with a real status_changed_at column or a job_events
+    # row keyed to the interview transition. Today we gate on applied_at
+    # so the wins list at least constrains to jobs that moved forward in
+    # the pipeline this week — Job.updated_at fires on any row edit and
+    # would surface spurious interview wins.
+    interview_jobs = [
+        j for j in jobs
+        if j.status == "interview"
+        and j.applied_at is not None
+        and j.applied_at >= week_start_dt
+    ]
     for j in interview_jobs:
         wins.append({
             "kind": "interview",
             "label": f'Interview: {j.title or "role"} at {j.company or "company"}',
-            "ts": j.updated_at.isoformat() if j.updated_at else "",
+            "ts": j.applied_at.isoformat() if j.applied_at else "",
             "href": f"/jobs/{j.id}",
         })
     new_ach_week = db.execute(
@@ -361,9 +377,15 @@ def post_mood(
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
     today = datetime.now(timezone.utc).date()
+    today_start = datetime.combine(today, datetime.min.time(), tzinfo=timezone.utc)
+    tomorrow_start = today_start + timedelta(days=1)
     existing = db.execute(
         select(MoodLog)
-        .where(MoodLog.account_id == aid, func.date(MoodLog.created_at) == today)
+        .where(
+            MoodLog.account_id == aid,
+            MoodLog.created_at >= today_start,
+            MoodLog.created_at < tomorrow_start,
+        )
         .order_by(MoodLog.created_at.desc())
         .limit(1)
     ).scalar_one_or_none()
