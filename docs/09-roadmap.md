@@ -168,6 +168,30 @@ All seven prompt kinds (`normalize_ad`, `assessment`, `tailoring`, `interview_pr
 
 ---
 
+## Phase 1.7 — Structured profile model (near-term)
+
+The shape change underneath CareerBase and StrategyLibrary. Free-text markdown blobs become structured-where-it-helps (roles, achievements, LinkedIn sections) and free-text-where-it-doesn't (positioning, role descriptions). Generated markdown stays as the LLM source of truth, so the `_strategy_context` pipeline doesn't move.
+
+**Why.** Two converging signals: (1) UX research (NN/g, Baymard, Smashing) shows modal-per-item entry with scaffolded fields lifts completion and drops cognitive load — critical for the stressed mid-career user; (2) structured input demonstrably improves LLM extraction accuracy (Microsoft Research, Amazon Science) over re-deriving role boundaries from prose every call.
+
+**Approach.** Five-phase rollout behind `VITE_STRUCTURED_PROFILE`, each phase independently shippable. Existing free-text content converts via a one-time LLM extraction pass at first open. Decision recorded in `docs/13-decisions.md`.
+
+### Phases
+
+- **A — CareerBase: structured roles + timeline view.** New `career_roles` table; `RoleEditModal.tsx` for per-role entry; render helper rebuilds `content_md` so `_strategy_context` is unchanged; LLM extraction migration at first open.
+- **B — Floating coach on CareerBase.** Collapsible Sheet anchored bottom-right; extracts `<CoachChat />` from `CareerCoach.tsx`; coach prompt gains a `context: 'career_base'` paragraph nudging it toward role-enrichment questions.
+- **C — Achievements as a structured list.** New `achievements` table with optional `role_id` FK; card-grid UI in StrategyLibrary; RoleEditModal picks from the achievement library.
+- **D — LinkedIn doc: LinkedIn's own field structure.** `linkedin_profiles` with `headline / about / top_skills / featured_md`; Experience derives from `career_roles`; form-based editor replaces markdown.
+- **E — Master CVs become saved configurations, not editable text.** `master_cv_configs` (role_ids + achievement selection + target_audience); new `cv_composer` agent regenerates the CV; `MasterCV.content_md` stays as the read-only source for `_strategy_context`.
+
+**Out of scope (stays unchanged).** Positioning tab (genuinely paragraph-shaped); `_strategy_context()` (reads `content_md` via the render helpers); CareerBase Import flow.
+
+**Effort.** Phase A ~half day. Phase B ~2 hours. Phase C ~half day. Phase D ~3 hours. Phase E ~half day. Total realistic: ~2 days, parallelisable across the frontend/backend split.
+
+**Acceptance.** A user with free-text CareerBase opens the page → migration prompt appears → reformatting completes → roles appear in a timeline → each role editable via modal → `_strategy_context` output is equivalent (diff-checked) to the pre-migration version → a tailoring run produces output of matching or improved quality. Repeat per phase.
+
+---
+
 ## Recommended next execution order
 
 Once Phase 1.5 ships, this is the defensible launch sequence:
