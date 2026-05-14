@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useOutletContext } from 'react-router-dom'
-import { LogOut, AlertTriangle, MessageSquare } from 'lucide-react'
+import { LogOut, AlertTriangle, MessageSquare, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Account } from '../types'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -78,11 +77,7 @@ export default function Layout() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" aria-label={t('layout.accountMenu')}>
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="text-xs">
-                    {me?.avatar || me?.name?.slice(0, 2).toUpperCase() || '👤'}
-                  </AvatarFallback>
-                </Avatar>
+                <User className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">

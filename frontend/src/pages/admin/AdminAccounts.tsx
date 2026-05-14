@@ -32,7 +32,6 @@ type AdminAccount = {
   id: string
   email: string
   name: string
-  avatar: string
   is_admin: boolean
   subscription_status: string
   created_at: string
@@ -305,7 +304,6 @@ export default function AdminAccounts() {
                 {expanded.has(a.id) ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               </TableCell>
               <TableCell>
-                <span className="mr-2">{a.avatar || '👤'}</span>
                 <span className="font-medium text-foreground">{a.name || '(no name)'}</span>
               </TableCell>
               <TableCell className="text-muted-foreground text-xs">{a.email}</TableCell>

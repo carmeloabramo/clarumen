@@ -51,7 +51,6 @@ class AccountMeOut(BaseModel):
     id: UUID
     email: str
     name: str
-    avatar: str
     is_admin: bool
     subscription_status: str
     intent_path: str
@@ -64,7 +63,6 @@ class AccountMeOut(BaseModel):
             id=a.id,
             email=a.email,
             name=a.name or "",
-            avatar=a.avatar or "",
             is_admin=a.is_admin,
             subscription_status=a.subscription_status,
             intent_path=a.intent_path or "",
@@ -75,7 +73,6 @@ class AccountMeOut(BaseModel):
 
 class AccountUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
-    avatar: str | None = Field(default=None, max_length=8)
 
 
 @router.get("/me", response_model=AccountMeOut)
@@ -99,8 +96,6 @@ def update_me(
         raise HTTPException(status_code=404, detail="Account not found")
     if body.name is not None:
         a.name = body.name
-    if body.avatar is not None:
-        a.avatar = body.avatar
     db.commit()
     db.refresh(a)
     return AccountMeOut.from_model(a)
@@ -302,7 +297,7 @@ def export_account(
             "is preserved in each job entry."
         ),
         "account": {
-            "id": a.id, "email": a.email, "name": a.name, "avatar": a.avatar,
+            "id": a.id, "email": a.email, "name": a.name,
             "intent_answer": a.intent_answer, "intent_path": a.intent_path,
             "interface_language": a.interface_language, "cv_language": a.cv_language,
             "created_at": a.created_at,

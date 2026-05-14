@@ -28,7 +28,6 @@ export default function Settings() {
   const { t, i18n } = useTranslation()
   const [account, setAccount] = useState<Account | null>(null)
   const [name, setName] = useState('')
-  const [avatar, setAvatar] = useState('')
   const [interfaceLanguage, setInterfaceLanguage] = useState<SupportedLanguage>('en')
   const [cvLanguage, setCvLanguage] = useState<SupportedLanguage>('en')
   const [saved, setSaved] = useState(false)
@@ -42,7 +41,6 @@ export default function Settings() {
     api.get<Account>('/accounts/me').then((a) => {
       setAccount(a)
       setName(a.name)
-      setAvatar(a.avatar)
       const iface = (SUPPORTED_UI_LANGUAGES as readonly string[]).includes(a.interface_language)
         ? (a.interface_language as SupportedLanguage)
         : 'en'
@@ -64,12 +62,8 @@ export default function Settings() {
     if (!account) return
     setError(null)
     try {
-      const updated = await api.patch<Account>('/accounts/me', { name, avatar })
+      const updated = await api.patch<Account>('/accounts/me', { name })
       setAccount(updated)
-      // Flush the module-scoped cache so Layout.tsx (avatar badge) and any
-      // other reader of useAccount() picks up the new name/avatar without a
-      // page reload. The useAccount cache only stores the language subset, so
-      // we re-derive that here.
       invalidateAccount({
         id: updated.id,
         email: updated.email,
@@ -167,20 +161,6 @@ export default function Settings() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={120}
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="avatar" className="text-xs uppercase tracking-wide text-muted-foreground">
-            Avatar
-          </Label>
-          <Input
-            id="avatar"
-            value={avatar}
-            onChange={(e) => setAvatar(e.target.value)}
-            maxLength={8}
-            placeholder="emoji or initials"
-            className="w-40"
           />
         </div>
 

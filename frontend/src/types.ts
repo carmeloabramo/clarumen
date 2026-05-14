@@ -4,7 +4,6 @@ export type Account = {
   id: string
   email: string
   name: string
-  avatar: string
   is_admin: boolean
   subscription_status: 'active' | 'inactive'
   intent_path: 'optimizer' | 'searcher' | ''

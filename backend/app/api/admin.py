@@ -159,7 +159,6 @@ class AdminAccountOut(BaseModel):
     id: UUID
     email: str
     name: str
-    avatar: str
     is_admin: bool
     subscription_status: str
     created_at: datetime
@@ -214,7 +213,7 @@ def list_accounts(
 
     return [
         AdminAccountOut(
-            id=a.id, email=a.email, name=a.name or "", avatar=a.avatar or "",
+            id=a.id, email=a.email, name=a.name or "",
             is_admin=a.is_admin, subscription_status=a.subscription_status,
             created_at=a.created_at,
             llm_calls_30d=usage_30d.get(a.id, (0, 0))[0],
@@ -245,7 +244,7 @@ def update_account(
     db.commit()
     db.refresh(a)
     return AdminAccountOut(
-        id=a.id, email=a.email, name=a.name or "", avatar=a.avatar or "",
+        id=a.id, email=a.email, name=a.name or "",
         is_admin=a.is_admin, subscription_status=a.subscription_status,
         created_at=a.created_at,
     )
