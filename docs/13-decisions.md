@@ -663,3 +663,17 @@ Plus four suggestions, including a verification that all other table names in `_
 - (f) Cosmetic: stacked skeleton or matched height in LinkedInTab loading state.
 - (g) Carried forward: `'Saving…'` → i18n key (pre-launch sweep); `window.confirm` batch; IT/ES/FR translations.
 
+## 2026-05-14 — Hotfix: magic-link verify redirected to deleted /select-profile route
+
+**Context.** User reported "I got the magic link, clicked it, and it brings me back to the landing page." The verify call itself was succeeding — `ja_session` was set, the user was authenticated — but the post-verify navigation in `VerifyMagicLink.tsx` (`nav('/select-profile', ...)`) hit a route that was deleted in the Phase 1.8 collapse. `App.tsx`'s wildcard route then redirected the user to `/` (landing). Login appeared to silently fail despite being technically successful.
+
+**What shipped (`e528eea`).** `VerifyMagicLink.tsx` now fetches `/accounts/me` after the verify call to read `intent_path`, then routes to `/onboarding` (new account, intent unset) or `/home` (returning user). Matches the flow already documented in `docs/06-auth.md` line 38 — the bug was a code regression that drifted from the spec.
+
+**Why we missed it.** The Phase 1.8 collapse swept `/select-profile`, `/profiles/new`, `ProfilePicker.tsx`, and `CreateProfile.tsx` from `App.tsx`, the `Layout`, the admin views, and the i18n keys. The grep used at the time (`grep -rl "profiles\|ProfilePicker\|CreateProfile\|profile_id"`) caught every reference *to those filenames or to the legacy paths in obvious places*. But it didn't catch a `nav('/select-profile')` string literal inside an arrow-function body that survived the sweep because nothing else in `VerifyMagicLink.tsx` mentioned profiles by name. The file didn't appear in the grep result, so it wasn't reviewed. The wildcard route in `App.tsx` made the failure mode silent — no 404, no console error, just a redirect to landing that looked like a legitimate "logged out" state.
+
+**Lesson.** When deleting a route from `App.tsx`, grep for every literal occurrence of the route path *as a string* across `frontend/src/`, not just files that import the deleted component. The route path is a stringly-typed reference — the type system can't help. Specifically: `grep -rn '"/select-profile"' frontend/src/` (with quotes, since `nav()` and `<Link to=>` take string literals) would have caught this in seconds. Add to the cloud-migration checklist as a pre-flight grep step for any future routing change.
+
+The wildcard `<Route path="*" element={<Navigate to="/" replace />} />` masks dangling-route bugs as silent landing-page redirects. Consider replacing with a `<NotFound />` component that surfaces "this route no longer exists" with a debug-friendly message in non-prod builds — would have made this 2-minute fix a 30-second fix.
+
+**Refs.** Commit `e528eea`. Open follow-ups: (a) consider replacing the App.tsx wildcard with a NotFound component (or at least a debug-mode console.warn) so silent redirects are visible; (b) add a pre-flight "grep route strings" step to any future Phase that deletes routes.
+
