@@ -38,7 +38,7 @@ def _wrap_html(body_html: str, css: str) -> str:
 """
 
 
-def render_cv(*, profile_id: UUID, job_id: UUID, markdown: str, template_key: str) -> str:
+def render_cv(*, account_id: UUID, job_id: UUID, markdown: str, template_key: str) -> str:
     if template_key not in VALID_TEMPLATES:
         raise PDFError(f"Unknown template '{template_key}'")
     css_path = TEMPLATES_DIR / f"{template_key}.css"
@@ -48,7 +48,7 @@ def render_cv(*, profile_id: UUID, job_id: UUID, markdown: str, template_key: st
     body_html = _md.render(markdown)
     html = _wrap_html(body_html, css)
 
-    out_dir = PDF_DIR / str(profile_id)
+    out_dir = PDF_DIR / str(account_id)
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / f"{job_id}.pdf"
 

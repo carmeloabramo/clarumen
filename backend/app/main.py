@@ -5,6 +5,7 @@ import uuid
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.accounts import router as accounts_router
 from app.api.admin import router as admin_router
 from app.api.auth import router as auth_router
 from app.api.career_base import router as career_base_router
@@ -13,7 +14,6 @@ from app.api.feedback import router as feedback_router
 from app.api.health import router as health_router
 from app.api.jobs import router as jobs_router
 from app.api.personality import router as personality_router
-from app.api.profiles import router as profiles_router
 from app.api.strategy import router as strategy_router
 
 log = logging.getLogger(__name__)
@@ -64,6 +64,7 @@ async def request_id_middleware(request: Request, call_next):
     return response
 
 
+app.include_router(accounts_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(career_base_router, prefix="/api")
@@ -71,7 +72,6 @@ app.include_router(coach_router, prefix="/api")
 app.include_router(feedback_router, prefix="/api")
 app.include_router(health_router, prefix="/api")
 app.include_router(personality_router, prefix="/api")
-app.include_router(profiles_router, prefix="/api")
 app.include_router(strategy_router, prefix="/api")
 app.include_router(jobs_router, prefix="/api")
 

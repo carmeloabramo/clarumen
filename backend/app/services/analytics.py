@@ -28,7 +28,6 @@ def track(
     event: str,
     *,
     account_id: UUID | None = None,
-    profile_id: UUID | None = None,
     distinct_id: str | None = None,
     properties: dict[str, Any] | None = None,
 ) -> None:
@@ -53,7 +52,6 @@ def track(
             Event(
                 distinct_id=distinct_id,
                 account_id=account_id,
-                profile_id=profile_id,
                 event=event,
                 properties=properties or {},
             )

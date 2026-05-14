@@ -11,11 +11,11 @@ from app.db import Base
 
 class MasterCV(Base):
     __tablename__ = "master_cvs"
-    __table_args__ = (UniqueConstraint("profile_id", "variant", name="uq_master_cv_variant"),)
+    __table_args__ = (UniqueConstraint("account_id", "variant", name="uq_master_cv_variant"),)
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
-    profile_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False
+    account_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False
     )
     variant: Mapped[str] = mapped_column(String(40), nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False, default="")
@@ -29,9 +29,9 @@ class AchievementDoc(Base):
     __tablename__ = "achievement_docs"
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
-    profile_id: Mapped[UUID] = mapped_column(
+    account_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("profiles.id", ondelete="CASCADE"),
+        ForeignKey("accounts.id", ondelete="CASCADE"),
         unique=True,
         nullable=False,
     )
@@ -45,9 +45,9 @@ class PositioningDoc(Base):
     __tablename__ = "positioning_docs"
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
-    profile_id: Mapped[UUID] = mapped_column(
+    account_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("profiles.id", ondelete="CASCADE"),
+        ForeignKey("accounts.id", ondelete="CASCADE"),
         unique=True,
         nullable=False,
     )
@@ -61,9 +61,9 @@ class LinkedInDoc(Base):
     __tablename__ = "linkedin_docs"
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
-    profile_id: Mapped[UUID] = mapped_column(
+    account_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("profiles.id", ondelete="CASCADE"),
+        ForeignKey("accounts.id", ondelete="CASCADE"),
         unique=True,
         nullable=False,
     )
@@ -77,9 +77,9 @@ class CareerBaseDoc(Base):
     __tablename__ = "career_base_docs"
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
-    profile_id: Mapped[UUID] = mapped_column(
+    account_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("profiles.id", ondelete="CASCADE"),
+        ForeignKey("accounts.id", ondelete="CASCADE"),
         unique=True,
         nullable=False,
     )
@@ -91,11 +91,11 @@ class CareerBaseDoc(Base):
 
 class PersonalityResult(Base):
     __tablename__ = "personality_results"
-    __table_args__ = (UniqueConstraint("profile_id", "test_kind", name="uq_personality_result"),)
+    __table_args__ = (UniqueConstraint("account_id", "test_kind", name="uq_personality_result"),)
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
-    profile_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False
+    account_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False
     )
     test_kind: Mapped[str] = mapped_column(String(20), nullable=False)
     scores: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)

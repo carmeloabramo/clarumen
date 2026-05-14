@@ -16,16 +16,15 @@ _THINKING_BUDGET = 2_000
 
 def split_cv_into_variants(
     db: Session,
-    profile_id: UUID,
+    account_id: UUID,
     raw_cv_text: str,
-    account_id: UUID | None = None,
 ) -> list[dict[str, str]]:
     system: list[dict] = [{"type": "text", "text": get_prompt(db, "cv_splitter")}]
-    directive = _language_directive(_account_interface_language(db, profile_id, account_id=account_id))
+    directive = _language_directive(_account_interface_language(db, account_id))
     if directive:
         system.append({"type": "text", "text": directive})
     out = call(
-        "cv_splitter", db, profile_id,
+        "cv_splitter", db, account_id,
         system_blocks=system,
         user_text=f"# Source CV\n\n{raw_cv_text}",
         max_tokens=12000,

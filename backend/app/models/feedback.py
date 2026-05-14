@@ -17,11 +17,6 @@ class Feedback(Base):
         ForeignKey("accounts.id", ondelete="CASCADE"),
         nullable=False,
     )
-    profile_id: Mapped[UUID | None] = mapped_column(
-        PG_UUID(as_uuid=True),
-        ForeignKey("profiles.id", ondelete="SET NULL"),
-        nullable=True,
-    )
     kind: Mapped[str] = mapped_column(Text, nullable=False)  # bug | idea | praise | question
     text: Mapped[str] = mapped_column(Text, nullable=False)
     url: Mapped[str | None] = mapped_column(Text, nullable=True)

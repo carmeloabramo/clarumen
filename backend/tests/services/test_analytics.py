@@ -35,18 +35,15 @@ class TestTrackHappyPath:
         session, added = _patch_session()
         with patch("app.db.SessionLocal", return_value=session):
             acc = uuid4()
-            prof = uuid4()
             track(
                 "job_created",
                 account_id=acc,
-                profile_id=prof,
                 properties={"has_source_url": True},
             )
         assert len(added) == 1
         row = added[0]
         assert row.event == "job_created"
         assert row.account_id == acc
-        assert row.profile_id == prof
         assert row.distinct_id == str(acc)  # auto-derived
         assert row.properties == {"has_source_url": True}
         session.commit.assert_called_once()

@@ -19,10 +19,10 @@ Rules:
 - Do not add code fences."""
 
 
-def classify_intent(db: Session, profile_id: UUID, answer: str) -> dict:
+def classify_intent(db: Session, account_id: UUID, answer: str) -> dict:
     system = [{"type": "text", "text": INTENT_CLASSIFIER_SYSTEM}]
     try:
-        out = call("classifier", db, profile_id, system_blocks=system, user_text=answer.strip(), max_tokens=200)
+        out = call("classifier", db, account_id, system_blocks=system, user_text=answer.strip(), max_tokens=200)
         data = _extract_json(out)
         path = data.get("path", "unclear")
         if path not in ("optimizer", "searcher", "unclear"):

@@ -1,4 +1,4 @@
-"""In-memory per-profile rate limiter (10 LLM calls/min)."""
+"""In-memory per-account rate limiter (10 LLM calls/min)."""
 
 from __future__ import annotations
 
@@ -16,10 +16,10 @@ _buckets: dict[UUID, deque[float]] = defaultdict(deque)
 _lock = Lock()
 
 
-def check(profile_id: UUID) -> None:
+def check(account_id: UUID) -> None:
     now = time.monotonic()
     with _lock:
-        bucket = _buckets[profile_id]
+        bucket = _buckets[account_id]
         while bucket and now - bucket[0] > WINDOW_SECONDS:
             bucket.popleft()
         if len(bucket) >= MAX_CALLS:

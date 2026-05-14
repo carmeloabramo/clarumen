@@ -4,17 +4,16 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import case, func, select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_admin, require_admin_profile
+from app.api.deps import require_admin, require_admin_account
 from app.db import get_db
 from app.models.account import Account
 from app.models.coach_session import CoachSession
 from app.models.event import Event
 from app.models.feedback import Feedback
 from app.models.job import Job
-from app.models.profile import Profile
 from app.models.platform import PlatformConfig
 from app.models.strategy import (
     AchievementDoc,
@@ -79,14 +78,14 @@ def list_prompts(
 def upsert_prompt(
     kind: str,
     body: PromptUpdate,
-    admin: Profile = Depends(require_admin_profile),
+    admin: Account = Depends(require_admin_account),
     db: Session = Depends(get_db),
 ) -> PromptOut:
     from app.agents import _PROMPT_CACHE
     row = db.execute(select(PromptTemplate).where(PromptTemplate.kind == kind)).scalar_one_or_none()
     if row:
         if row.content != body.content:
-            _archive_current(db, row, admin.account_id)
+            _archive_current(db, row, admin.id)
             row.content = body.content
             row.version += 1
     else:
@@ -127,7 +126,7 @@ def list_prompt_versions(
 def revert_prompt(
     kind: str,
     version: int,
-    admin: Profile = Depends(require_admin_profile),
+    admin: Account = Depends(require_admin_account),
     db: Session = Depends(get_db),
 ) -> PromptOut:
     from app.agents import _PROMPT_CACHE
@@ -144,7 +143,7 @@ def revert_prompt(
         raise HTTPException(status_code=404, detail="Version not found")
     if target.content == row.content:
         return PromptOut(kind=row.kind, content=row.content, version=row.version, updated_at=row.updated_at)
-    _archive_current(db, row, admin.account_id)
+    _archive_current(db, row, admin.id)
     row.content = target.content
     row.version += 1
     db.commit()
@@ -153,18 +152,17 @@ def revert_prompt(
     return PromptOut(kind=row.kind, content=row.content, version=row.version, updated_at=row.updated_at)
 
 
-# ── Profiles ─────────────────────────────────────────────────────────────────
+# ── Accounts (admin view) ────────────────────────────────────────────────────
 
 
-class AdminProfileOut(BaseModel):
+class AdminAccountOut(BaseModel):
     id: UUID
+    email: str
     name: str
     avatar: str
     is_admin: bool
     subscription_status: str
     created_at: datetime
-    account_id: UUID | None = None
-    account_email: str | None = None
     llm_calls_30d: int = 0
     llm_cost_cents_30d: int = 0
     jobs_total: int = 0
@@ -174,95 +172,83 @@ class AdminProfileOut(BaseModel):
 class AccountDeletePreview(BaseModel):
     account_id: UUID
     email: str
-    profiles: int
     jobs: int
     coach_sessions: int
     feedback: int
     llm_calls: int
 
 
-class AdminProfileUpdate(BaseModel):
+class AdminAccountUpdate(BaseModel):
     is_admin: bool | None = None
     subscription_status: str | None = Field(default=None, pattern="^(active|inactive)$")
 
 
-@router.get("/profiles", response_model=list[AdminProfileOut])
-def list_profiles(
+@router.get("/accounts", response_model=list[AdminAccountOut])
+def list_accounts(
     _: UUID = Depends(require_admin), db: Session = Depends(get_db)
-) -> list[AdminProfileOut]:
-    profiles = db.execute(select(Profile).order_by(Profile.created_at)).scalars().all()
-    account_ids = {p.account_id for p in profiles if p.account_id}
-    emails: dict[UUID, str] = {}
-    if account_ids:
-        emails = dict(
-            db.execute(select(Account.id, Account.email).where(Account.id.in_(account_ids))).all()
-        )
+) -> list[AdminAccountOut]:
+    accounts = db.execute(select(Account).order_by(Account.created_at)).scalars().all()
 
     since = datetime.now(timezone.utc) - timedelta(days=30)
     usage_30d: dict[UUID, tuple[int, int]] = {
-        pid: (calls, cost)
-        for pid, calls, cost in db.execute(
+        aid: (calls, cost)
+        for aid, calls, cost in db.execute(
             select(
-                LLMUsage.profile_id,
+                LLMUsage.account_id,
                 func.count().label("calls"),
                 func.coalesce(func.sum(LLMUsage.cost_cents), 0).label("cost"),
             )
             .where(LLMUsage.created_at >= since)
-            .group_by(LLMUsage.profile_id)
+            .group_by(LLMUsage.account_id)
         ).all()
     }
     jobs_totals: dict[UUID, int] = dict(
-        db.execute(select(Job.profile_id, func.count()).group_by(Job.profile_id)).all()
+        db.execute(select(Job.account_id, func.count()).group_by(Job.account_id)).all()
     )
     last_active: dict[UUID, datetime] = dict(
         db.execute(
-            select(LLMUsage.profile_id, func.max(LLMUsage.created_at))
-            .group_by(LLMUsage.profile_id)
+            select(LLMUsage.account_id, func.max(LLMUsage.created_at))
+            .group_by(LLMUsage.account_id)
         ).all()
     )
 
     return [
-        AdminProfileOut(
-            id=p.id, name=p.name, avatar=p.avatar,
-            is_admin=p.is_admin, subscription_status=p.subscription_status,
-            created_at=p.created_at,
-            account_id=p.account_id,
-            account_email=emails.get(p.account_id) if p.account_id else None,
-            llm_calls_30d=usage_30d.get(p.id, (0, 0))[0],
-            llm_cost_cents_30d=usage_30d.get(p.id, (0, 0))[1],
-            jobs_total=jobs_totals.get(p.id, 0),
-            last_active_at=last_active.get(p.id),
+        AdminAccountOut(
+            id=a.id, email=a.email, name=a.name or "", avatar=a.avatar or "",
+            is_admin=a.is_admin, subscription_status=a.subscription_status,
+            created_at=a.created_at,
+            llm_calls_30d=usage_30d.get(a.id, (0, 0))[0],
+            llm_cost_cents_30d=usage_30d.get(a.id, (0, 0))[1],
+            jobs_total=jobs_totals.get(a.id, 0),
+            last_active_at=last_active.get(a.id),
         )
-        for p in profiles
+        for a in accounts
     ]
 
 
-@router.patch("/profiles/{profile_id}", response_model=AdminProfileOut)
-def update_profile(
-    profile_id: UUID,
-    body: AdminProfileUpdate,
-    admin_pid: UUID = Depends(require_admin),
+@router.patch("/accounts/{account_id}", response_model=AdminAccountOut)
+def update_account(
+    account_id: UUID,
+    body: AdminAccountUpdate,
+    admin_aid: UUID = Depends(require_admin),
     db: Session = Depends(get_db),
-) -> AdminProfileOut:
-    p = db.get(Profile, profile_id)
-    if not p:
-        raise HTTPException(status_code=404, detail="Profile not found")
-    if body.is_admin is False and profile_id == admin_pid:
-        raise HTTPException(status_code=400, detail="Cannot remove admin from your own profile")
+) -> AdminAccountOut:
+    a = db.get(Account, account_id)
+    if not a:
+        raise HTTPException(status_code=404, detail="Account not found")
+    if body.is_admin is False and account_id == admin_aid:
+        raise HTTPException(status_code=400, detail="Cannot remove admin from your own account")
     if body.is_admin is not None:
-        p.is_admin = body.is_admin
+        a.is_admin = body.is_admin
     if body.subscription_status is not None:
-        p.subscription_status = body.subscription_status
+        a.subscription_status = body.subscription_status
     db.commit()
-    db.refresh(p)
-    return AdminProfileOut(
-        id=p.id, name=p.name, avatar=p.avatar,
-        is_admin=p.is_admin, subscription_status=p.subscription_status,
-        created_at=p.created_at,
+    db.refresh(a)
+    return AdminAccountOut(
+        id=a.id, email=a.email, name=a.name or "", avatar=a.avatar or "",
+        is_admin=a.is_admin, subscription_status=a.subscription_status,
+        created_at=a.created_at,
     )
-
-
-# ── Accounts ─────────────────────────────────────────────────────────────────
 
 
 @router.get("/accounts/{account_id}/delete-preview", response_model=AccountDeletePreview)
@@ -275,20 +261,13 @@ def preview_account_deletion(
     if not account:
         raise HTTPException(status_code=404, detail="Account not found")
 
-    profile_ids = list(
-        db.execute(select(Profile.id).where(Profile.account_id == account_id)).scalars().all()
-    )
-    if profile_ids:
-        jobs = db.execute(select(func.count()).select_from(Job).where(Job.profile_id.in_(profile_ids))).scalar() or 0
-        coach = db.execute(
-            select(func.count()).select_from(CoachSession).where(CoachSession.profile_id.in_(profile_ids))
-        ).scalar() or 0
-        llm_calls = db.execute(
-            select(func.count()).select_from(LLMUsage).where(LLMUsage.profile_id.in_(profile_ids))
-        ).scalar() or 0
-    else:
-        jobs = coach = llm_calls = 0
-
+    jobs = db.execute(select(func.count()).select_from(Job).where(Job.account_id == account_id)).scalar() or 0
+    coach = db.execute(
+        select(func.count()).select_from(CoachSession).where(CoachSession.account_id == account_id)
+    ).scalar() or 0
+    llm_calls = db.execute(
+        select(func.count()).select_from(LLMUsage).where(LLMUsage.account_id == account_id)
+    ).scalar() or 0
     feedback_count = db.execute(
         select(func.count()).select_from(Feedback).where(Feedback.account_id == account_id)
     ).scalar() or 0
@@ -296,7 +275,6 @@ def preview_account_deletion(
     return AccountDeletePreview(
         account_id=account_id,
         email=account.email,
-        profiles=len(profile_ids),
         jobs=jobs,
         coach_sessions=coach,
         feedback=feedback_count,
@@ -307,18 +285,14 @@ def preview_account_deletion(
 @router.delete("/accounts/{account_id}", status_code=204)
 def delete_account(
     account_id: UUID,
-    admin: Profile = Depends(require_admin_profile),
+    admin: Account = Depends(require_admin_account),
     db: Session = Depends(get_db),
 ) -> None:
-    if admin.account_id == account_id:
+    if admin.id == account_id:
         raise HTTPException(status_code=400, detail="Cannot delete your own account")
     account = db.get(Account, account_id)
     if not account:
         raise HTTPException(status_code=404, detail="Account not found")
-
-    profiles = db.execute(select(Profile).where(Profile.account_id == account_id)).scalars().all()
-    for p in profiles:
-        db.delete(p)
     db.delete(account)
     db.commit()
 
@@ -328,7 +302,7 @@ def delete_account(
 
 class UsageRow(BaseModel):
     id: UUID
-    profile_id: UUID
+    account_id: UUID
     agent: str
     model: str
     input_tokens: int
@@ -378,7 +352,7 @@ def usage_summary(
 
 @router.get("/usage", response_model=list[UsageRow])
 def list_usage(
-    profile_id: UUID | None = None,
+    account_id: UUID | None = None,
     agent: str | None = None,
     since: datetime | None = None,
     limit: int = 100,
@@ -386,8 +360,8 @@ def list_usage(
     db: Session = Depends(get_db),
 ) -> list[UsageRow]:
     stmt = select(LLMUsage).order_by(LLMUsage.created_at.desc()).limit(min(limit, 1000))
-    if profile_id:
-        stmt = stmt.where(LLMUsage.profile_id == profile_id)
+    if account_id:
+        stmt = stmt.where(LLMUsage.account_id == account_id)
     if agent:
         stmt = stmt.where(LLMUsage.agent == agent)
     if since:
@@ -395,7 +369,7 @@ def list_usage(
     rows = db.execute(stmt).scalars().all()
     return [
         UsageRow(
-            id=r.id, profile_id=r.profile_id, agent=r.agent, model=r.model,
+            id=r.id, account_id=r.account_id, agent=r.agent, model=r.model,
             input_tokens=r.input_tokens, output_tokens=r.output_tokens,
             cost_cents=r.cost_cents, latency_ms=r.latency_ms, ok=r.ok,
             created_at=r.created_at,
@@ -404,24 +378,24 @@ def list_usage(
     ]
 
 
-# ── Profile metrics ───────────────────────────────────────────────────────────
+# ── Account metrics ───────────────────────────────────────────────────────────
 
 
-@router.get("/profiles/{profile_id}/metrics")
-def profile_metrics(
-    profile_id: UUID,
+@router.get("/accounts/{account_id}/metrics")
+def account_metrics(
+    account_id: UUID,
     _: UUID = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict:
-    p = db.get(Profile, profile_id)
-    if not p:
-        raise HTTPException(status_code=404, detail="Profile not found")
+    a = db.get(Account, account_id)
+    if not a:
+        raise HTTPException(status_code=404, detail="Account not found")
 
     since = datetime.now(timezone.utc) - timedelta(days=30)
 
     # LLM all-time
     usage_rows = db.execute(
-        select(LLMUsage).where(LLMUsage.profile_id == profile_id)
+        select(LLMUsage).where(LLMUsage.account_id == account_id)
     ).scalars().all()
     total_calls = len(usage_rows)
     total_input = sum(r.input_tokens for r in usage_rows)
@@ -447,26 +421,26 @@ def profile_metrics(
 
     # Jobs funnel
     job_rows = db.execute(
-        select(Job).where(Job.profile_id == profile_id)
+        select(Job).where(Job.account_id == account_id)
     ).scalars().all()
     jobs_applied = sum(1 for j in job_rows if j.applied_at is not None)
     jobs_rejected = sum(1 for j in job_rows if j.rejected_at is not None)
     last_job_at = max((j.updated_at for j in job_rows), default=None)
 
     # Documents
-    def _updated(model: type, unique: bool = True) -> datetime | None:
+    def _updated(model: type) -> datetime | None:
         row = db.execute(
-            select(model).where(model.profile_id == profile_id)  # type: ignore[attr-defined]
+            select(model).where(model.account_id == account_id)  # type: ignore[attr-defined]
         ).scalars().first()
         return row.updated_at if row else None
 
     cv_rows = db.execute(
-        select(MasterCV).where(MasterCV.profile_id == profile_id)
+        select(MasterCV).where(MasterCV.account_id == account_id)
     ).scalars().all()
 
     # Personality
     personality_rows = db.execute(
-        select(PersonalityResult).where(PersonalityResult.profile_id == profile_id)
+        select(PersonalityResult).where(PersonalityResult.account_id == account_id)
     ).scalars().all()
 
     def _iso(dt: datetime | None) -> str | None:
@@ -512,7 +486,7 @@ def profile_metrics(
 
 class PlatformConfigOut(BaseModel):
     global_daily_budget_cents: int
-    profile_daily_budget_cents: int
+    account_daily_budget_cents: int
     coach_max_chars_per_message: int
     coach_max_turns_per_session: int
     updated_at: datetime
@@ -520,7 +494,7 @@ class PlatformConfigOut(BaseModel):
 
 class PlatformConfigUpdate(BaseModel):
     global_daily_budget_cents: int = Field(ge=0)
-    profile_daily_budget_cents: int = Field(ge=0)
+    account_daily_budget_cents: int = Field(ge=0)
     coach_max_chars_per_message: int = Field(ge=200, le=20000)
     coach_max_turns_per_session: int = Field(ge=5, le=500)
 
@@ -528,7 +502,7 @@ class PlatformConfigUpdate(BaseModel):
 def _config_out(row: PlatformConfig) -> PlatformConfigOut:
     return PlatformConfigOut(
         global_daily_budget_cents=row.global_daily_budget_cents,
-        profile_daily_budget_cents=row.profile_daily_budget_cents,
+        account_daily_budget_cents=row.account_daily_budget_cents,
         coach_max_chars_per_message=row.coach_max_chars_per_message,
         coach_max_turns_per_session=row.coach_max_turns_per_session,
         updated_at=row.updated_at,
@@ -541,7 +515,7 @@ def get_settings(
 ) -> PlatformConfigOut:
     row = db.get(PlatformConfig, 1)
     if not row:
-        row = PlatformConfig(id=1, global_daily_budget_cents=0, profile_daily_budget_cents=0)
+        row = PlatformConfig(id=1, global_daily_budget_cents=0, account_daily_budget_cents=0)
         db.add(row)
         db.commit()
         db.refresh(row)
@@ -560,7 +534,7 @@ def update_settings(
         row = PlatformConfig(id=1)
         db.add(row)
     row.global_daily_budget_cents = body.global_daily_budget_cents
-    row.profile_daily_budget_cents = body.profile_daily_budget_cents
+    row.account_daily_budget_cents = body.account_daily_budget_cents
     row.coach_max_chars_per_message = body.coach_max_chars_per_message
     row.coach_max_turns_per_session = body.coach_max_turns_per_session
     db.commit()
@@ -599,7 +573,6 @@ def admin_health(
 class FunnelRow(BaseModel):
     cohort_week: str  # ISO date of Monday of the week (date_trunc('week', signup_at))
     cohort_size: int
-    profile_created: int
     job_created: int
     job_assessed: int
     coach_message_sent: int
@@ -616,7 +589,6 @@ class RecentEvent(BaseModel):
     created_at: str
     event: str
     account_id: str | None
-    profile_id: str | None
     properties: dict
 
 
@@ -629,6 +601,9 @@ class AnalyticsResponse(BaseModel):
 # Funnel CTE: signups in the last 30 days bucketed by Monday-of-week, then
 # left-joined to each account's first occurrence of each downstream milestone.
 # Postgres-specific (date_trunc, INTERVAL); fine — we're targeting Postgres 16.
+# Note: the legacy `profile_created` milestone was removed in Phase 1.8 since
+# profile is no longer a separate entity. Downstream activity (job_created,
+# coach_message_sent, etc.) is the new funnel.
 _FUNNEL_SQL = """
 WITH signups AS (
   SELECT account_id, MIN(created_at) AS signup_at
@@ -645,13 +620,12 @@ milestones AS (
   SELECT account_id, event, MIN(created_at) AS first_at
   FROM events
   WHERE account_id IS NOT NULL
-    AND event IN ('profile_created','job_created','job_assessed','coach_message_sent','login_completed')
+    AND event IN ('job_created','job_assessed','coach_message_sent','login_completed')
   GROUP BY account_id, event
 )
 SELECT
   c.cohort_week::date AS cohort_week,
   COUNT(DISTINCT c.account_id) AS cohort_size,
-  COUNT(DISTINCT CASE WHEN m.event = 'profile_created'      THEN m.account_id END) AS profile_created,
   COUNT(DISTINCT CASE WHEN m.event = 'job_created'          THEN m.account_id END) AS job_created,
   COUNT(DISTINCT CASE WHEN m.event = 'job_assessed'         THEN m.account_id END) AS job_assessed,
   COUNT(DISTINCT CASE WHEN m.event = 'coach_message_sent'   THEN m.account_id END) AS coach_message_sent,
@@ -672,17 +646,12 @@ ORDER BY c.cohort_week DESC
 def analytics(
     _: UUID = Depends(require_admin), db: Session = Depends(get_db)
 ) -> AnalyticsResponse:
-    """Product-analytics summary: weekly-cohort funnel, top events, recent feed.
-
-    All three queries hit the `events` table only (no joins beyond the funnel
-    CTE's self-join). Read-only — no writes.
-    """
+    """Product-analytics summary: weekly-cohort funnel, top events, recent feed."""
     funnel_rows = db.execute(text(_FUNNEL_SQL)).all()
     funnel = [
         FunnelRow(
             cohort_week=r.cohort_week.isoformat(),
             cohort_size=r.cohort_size,
-            profile_created=r.profile_created,
             job_created=r.job_created,
             job_assessed=r.job_assessed,
             coach_message_sent=r.coach_message_sent,
@@ -709,7 +678,6 @@ def analytics(
             created_at=e.created_at.isoformat(),
             event=e.event,
             account_id=str(e.account_id) if e.account_id else None,
-            profile_id=str(e.profile_id) if e.profile_id else None,
             properties=e.properties or {},
         )
         for e in recent_rows

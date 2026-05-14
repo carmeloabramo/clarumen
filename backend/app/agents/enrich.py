@@ -48,30 +48,30 @@ Rules — CRITICAL:
 - Return ONLY the updated Career Base markdown, no explanations or preamble, no code fences"""
 
 
-def clean_career_base(db: Session, profile_id: UUID, raw_text: str) -> str:
+def clean_career_base(db: Session, account_id: UUID, raw_text: str) -> str:
     system = [{"type": "text", "text": CAREER_BASE_CLEAN_SYSTEM}]
-    return call("enrich_clean", db, profile_id, system_blocks=system, user_text=raw_text, max_tokens=6000)
+    return call("enrich_clean", db, account_id, system_blocks=system, user_text=raw_text, max_tokens=6000)
 
 
-def enrich_turn(db: Session, profile_id: UUID, career_base_md: str, messages: list[dict[str, str]]) -> str:
+def enrich_turn(db: Session, account_id: UUID, career_base_md: str, messages: list[dict[str, str]]) -> str:
     system = [
         {"type": "text", "text": ENRICH_SYSTEM},
         {"type": "text", "text": f"# Career Base\n\n{career_base_md}", "cache_control": {"type": "ephemeral"}},
     ]
-    reply = call("enrich_turn", db, profile_id, system_blocks=system, messages=messages, max_tokens=800)
+    reply = call("enrich_turn", db, account_id, system_blocks=system, messages=messages, max_tokens=800)
     if not reply:
         raise LLMError("Empty enrich response")
     return reply
 
 
-def enrich_apply(db: Session, profile_id: UUID, career_base_md: str, messages: list[dict[str, str]]) -> str:
+def enrich_apply(db: Session, account_id: UUID, career_base_md: str, messages: list[dict[str, str]]) -> str:
     apply_messages = messages + [{"role": "user", "content": ENRICH_APPLY_PROMPT}]
     system = [
         {"type": "text", "text": ENRICH_SYSTEM},
         {"type": "text", "text": f"# Career Base\n\n{career_base_md}", "cache_control": {"type": "ephemeral"}},
     ]
     reply = call(
-        "enrich_apply", db, profile_id,
+        "enrich_apply", db, account_id,
         system_blocks=system,
         messages=apply_messages,
         max_tokens=6000,
@@ -82,7 +82,7 @@ def enrich_apply(db: Session, profile_id: UUID, career_base_md: str, messages: l
     return reply
 
 
-def extract_roles_from_md(db: Session, profile_id: UUID, career_base_md: str) -> list[dict]:
+def extract_roles_from_md(db: Session, account_id: UUID, career_base_md: str) -> list[dict]:
     """One-time LLM extraction of structured roles from the existing free-text
     career_base. Returns a list of role dicts matching the JSON schema in the
     career_base_extract prompt template. Caller is responsible for validating
@@ -92,7 +92,7 @@ def extract_roles_from_md(db: Session, profile_id: UUID, career_base_md: str) ->
     reply = call(
         "career_base_extract",
         db,
-        profile_id,
+        account_id,
         system_blocks=system,
         user_text=career_base_md,
         max_tokens=8000,

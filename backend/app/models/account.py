@@ -3,10 +3,9 @@ import secrets
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import Boolean, ForeignKey, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy import func
 
 from app.db import Base
 
@@ -16,6 +15,18 @@ class Account(Base):
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False, default="", server_default="")
+    avatar: Mapped[str] = mapped_column(String(8), nullable=False, default="", server_default="")
+    is_admin: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    subscription_status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="active", server_default="active"
+    )
+    intent_answer: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    intent_path: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="", server_default=""
+    )
     interface_language: Mapped[str] = mapped_column(
         String(5), nullable=False, default="en", server_default="en"
     )

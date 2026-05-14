@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import LLMError
 from app.agents import enrich as enrich_agent
-from app.api.deps import current_profile_id, require_active_subscription
+from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.career_role import CareerRole
 from app.models.strategy import CareerBaseDoc
@@ -86,10 +86,10 @@ class ExtractResult(BaseModel):
     skipped: int
 
 
-def _get_or_create(db: Session, pid: UUID) -> CareerBaseDoc:
-    row = db.execute(select(CareerBaseDoc).where(CareerBaseDoc.profile_id == pid)).scalar_one_or_none()
+def _get_or_create(db: Session, aid: UUID) -> CareerBaseDoc:
+    row = db.execute(select(CareerBaseDoc).where(CareerBaseDoc.account_id == aid)).scalar_one_or_none()
     if not row:
-        row = CareerBaseDoc(profile_id=pid, content_md="")
+        row = CareerBaseDoc(account_id=aid, content_md="")
         db.add(row)
         db.commit()
         db.refresh(row)
@@ -98,19 +98,19 @@ def _get_or_create(db: Session, pid: UUID) -> CareerBaseDoc:
 
 @router.get("", response_model=CareerBaseOut)
 def get_career_base(
-    pid: UUID = Depends(current_profile_id), db: Session = Depends(get_db)
+    aid: UUID = Depends(current_account_id), db: Session = Depends(get_db)
 ) -> CareerBaseOut:
-    row = _get_or_create(db, pid)
+    row = _get_or_create(db, aid)
     return CareerBaseOut(content_md=row.content_md)
 
 
 @router.put("", response_model=CareerBaseOut)
 def update_career_base(
     body: CareerBaseUpdate,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> CareerBaseOut:
-    row = _get_or_create(db, pid)
+    row = _get_or_create(db, aid)
     row.content_md = body.content_md
     db.commit()
     return CareerBaseOut(content_md=row.content_md)
@@ -145,15 +145,15 @@ def _extract_text_from_file(filename: str, data: bytes) -> str:
 @router.post("/import/file", response_model=CareerBaseOut)
 async def import_from_file(
     file: UploadFile = File(...),
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> CareerBaseOut:
-    rate_limit.check(pid)
+    rate_limit.check(aid)
     data = await file.read()
     raw_text = _extract_text_from_file(file.filename or "", data)
     try:
-        content_md = enrich_agent.clean_career_base(db, pid, raw_text)
+        content_md = enrich_agent.clean_career_base(db, aid, raw_text)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
     return CareerBaseOut(content_md=content_md)
@@ -162,13 +162,13 @@ async def import_from_file(
 @router.post("/import/text", response_model=CareerBaseOut)
 def import_from_text(
     body: RawTextIn,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> CareerBaseOut:
-    rate_limit.check(pid)
+    rate_limit.check(aid)
     try:
-        content_md = enrich_agent.clean_career_base(db, pid, body.raw_text)
+        content_md = enrich_agent.clean_career_base(db, aid, body.raw_text)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
     return CareerBaseOut(content_md=content_md)
@@ -177,13 +177,13 @@ def import_from_text(
 @router.post("/enrich/turn")
 def enrich_turn(
     body: EnrichTurnIn,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> dict:
     messages = [m.model_dump() for m in body.messages]
     try:
-        reply = enrich_agent.enrich_turn(db, pid, body.career_base_md, messages)
+        reply = enrich_agent.enrich_turn(db, aid, body.career_base_md, messages)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
     return {"content": reply}
@@ -192,24 +192,24 @@ def enrich_turn(
 @router.post("/enrich/apply", response_model=CareerBaseOut)
 def enrich_apply(
     body: EnrichApplyIn,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> CareerBaseOut:
-    rate_limit.check(pid)
+    rate_limit.check(aid)
     messages = [m.model_dump() for m in body.messages]
     try:
-        content_md = enrich_agent.enrich_apply(db, pid, body.career_base_md, messages)
+        content_md = enrich_agent.enrich_apply(db, aid, body.career_base_md, messages)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
     return CareerBaseOut(content_md=content_md)
 
 
-def _list_roles(db: Session, pid: UUID) -> list[CareerRole]:
+def _list_roles(db: Session, aid: UUID) -> list[CareerRole]:
     return (
         db.execute(
             select(CareerRole)
-            .where(CareerRole.profile_id == pid)
+            .where(CareerRole.account_id == aid)
             .order_by(
                 CareerRole.start_date.desc(),
                 CareerRole.end_date.is_(None).desc(),
@@ -237,23 +237,23 @@ def _to_out(role: CareerRole) -> RoleOut:
 
 @router.get("/roles", response_model=list[RoleOut])
 def list_roles(
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> list[RoleOut]:
-    return [_to_out(r) for r in _list_roles(db, pid)]
+    return [_to_out(r) for r in _list_roles(db, aid)]
 
 
 @router.post("/roles", response_model=RoleOut, status_code=201)
 def create_role(
     body: RoleIn,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> RoleOut:
     if body.end_date and body.end_date < body.start_date:
         raise HTTPException(status_code=422, detail="end_date cannot precede start_date")
     role = CareerRole(
         id=uuid4(),
-        profile_id=pid,
+        account_id=aid,
         company=body.company,
         title=body.title,
         start_date=body.start_date,
@@ -266,7 +266,7 @@ def create_role(
     db.add(role)
     db.commit()
     db.refresh(role)
-    sync_career_base_doc(db, pid)
+    sync_career_base_doc(db, aid)
     return _to_out(role)
 
 
@@ -274,13 +274,13 @@ def create_role(
 def update_role(
     role_id: UUID,
     body: RoleIn,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> RoleOut:
     if body.end_date and body.end_date < body.start_date:
         raise HTTPException(status_code=422, detail="end_date cannot precede start_date")
     role = db.get(CareerRole, role_id)
-    if not role or role.profile_id != pid:
+    if not role or role.account_id != aid:
         raise HTTPException(status_code=404, detail="Role not found")
     role.company = body.company
     role.title = body.title
@@ -292,27 +292,27 @@ def update_role(
     role.achievements = [a.model_dump() for a in body.achievements]
     db.commit()
     db.refresh(role)
-    sync_career_base_doc(db, pid)
+    sync_career_base_doc(db, aid)
     return _to_out(role)
 
 
 @router.delete("/roles/{role_id}", status_code=204)
 def delete_role(
     role_id: UUID,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> None:
     role = db.get(CareerRole, role_id)
-    if not role or role.profile_id != pid:
+    if not role or role.account_id != aid:
         raise HTTPException(status_code=404, detail="Role not found")
     db.delete(role)
     db.commit()
-    sync_career_base_doc(db, pid)
+    sync_career_base_doc(db, aid)
 
 
 @router.post("/roles/extract-from-markdown", response_model=ExtractResult)
 def extract_roles_from_markdown(
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> ExtractResult:
@@ -321,20 +321,20 @@ def extract_roles_from_markdown(
     inserts when career_roles is empty for this profile (so a re-run after a
     partial failure starts from a clean slate).
     """
-    rate_limit.check(pid)
-    existing = _list_roles(db, pid)
+    rate_limit.check(aid)
+    existing = _list_roles(db, aid)
     if existing:
         raise HTTPException(status_code=409, detail="career_roles is not empty; refusing to extract")
 
     doc = db.execute(
-        select(CareerBaseDoc).where(CareerBaseDoc.profile_id == pid)
+        select(CareerBaseDoc).where(CareerBaseDoc.account_id == aid)
     ).scalar_one_or_none()
     source_md = (doc.content_md if doc else "").strip()
     if not source_md:
         return ExtractResult(created=0, skipped=0)
 
     try:
-        raw_roles = enrich_agent.extract_roles_from_md(db, pid, source_md)
+        raw_roles = enrich_agent.extract_roles_from_md(db, aid, source_md)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
 
@@ -355,7 +355,7 @@ def extract_roles_from_markdown(
         db.add(
             CareerRole(
                 id=uuid4(),
-                profile_id=pid,
+                account_id=aid,
                 company=parsed.company,
                 title=parsed.title,
                 start_date=parsed.start_date,
@@ -369,5 +369,5 @@ def extract_roles_from_markdown(
         created += 1
 
     db.commit()
-    sync_career_base_doc(db, pid)
+    sync_career_base_doc(db, aid)
     return ExtractResult(created=created, skipped=skipped)

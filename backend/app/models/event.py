@@ -32,11 +32,6 @@ class Event(Base):
         ForeignKey("accounts.id", ondelete="SET NULL"),
         nullable=True,
     )
-    profile_id: Mapped[UUID | None] = mapped_column(
-        PG_UUID(as_uuid=True),
-        ForeignKey("profiles.id", ondelete="SET NULL"),
-        nullable=True,
-    )
     # 255 matches PostHog's event-name column width — leaves room for a
     # namespaced taxonomy (e.g. "job.application.status_changed") later.
     event: Mapped[str] = mapped_column(String(255), nullable=False)

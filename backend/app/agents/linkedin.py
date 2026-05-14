@@ -28,14 +28,14 @@ Rules:
 - Headline: lead with value, not job title."""
 
 
-def generate_linkedin(db: Session, profile_id: UUID) -> str:
-    strategy = _strategy_context(db, profile_id)
+def generate_linkedin(db: Session, account_id: UUID) -> str:
+    strategy = _strategy_context(db, account_id)
     system = [
         {"type": "text", "text": LINKEDIN_SYSTEM},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
     out = call(
-        "linkedin", db, profile_id,
+        "linkedin", db, account_id,
         system_blocks=system,
         user_text="Generate LinkedIn profile content based on the strategy library above.",
         max_tokens=4000,

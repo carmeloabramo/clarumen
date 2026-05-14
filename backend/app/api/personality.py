@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import current_profile_id
+from app.api.deps import current_account_id
 from app.db import get_db
 from app.models.strategy import PersonalityResult
 
@@ -29,10 +29,10 @@ class ScoresIn(BaseModel):
 
 @router.get("/results", response_model=list[PersonalityResultOut])
 def list_results(
-    pid: UUID = Depends(current_profile_id), db: Session = Depends(get_db)
+    aid: UUID = Depends(current_account_id), db: Session = Depends(get_db)
 ) -> list[PersonalityResultOut]:
     rows = (
-        db.execute(select(PersonalityResult).where(PersonalityResult.profile_id == pid))
+        db.execute(select(PersonalityResult).where(PersonalityResult.account_id == aid))
         .scalars()
         .all()
     )
@@ -43,21 +43,21 @@ def list_results(
 def save_result(
     test_kind: str,
     body: ScoresIn,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> PersonalityResultOut:
     if test_kind not in VALID_TESTS:
         raise HTTPException(status_code=400, detail=f"Unknown test kind '{test_kind}'")
     row = db.execute(
         select(PersonalityResult).where(
-            PersonalityResult.profile_id == pid, PersonalityResult.test_kind == test_kind
+            PersonalityResult.account_id == aid, PersonalityResult.test_kind == test_kind
         )
     ).scalar_one_or_none()
     if row:
         row.scores = body.scores
         row.taken_at = datetime.utcnow()
     else:
-        row = PersonalityResult(profile_id=pid, test_kind=test_kind, scores=body.scores)
+        row = PersonalityResult(account_id=aid, test_kind=test_kind, scores=body.scores)
         db.add(row)
     db.commit()
     db.refresh(row)
@@ -67,12 +67,12 @@ def save_result(
 @router.delete("/results/{test_kind}", status_code=204)
 def delete_result(
     test_kind: str,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> None:
     row = db.execute(
         select(PersonalityResult).where(
-            PersonalityResult.profile_id == pid, PersonalityResult.test_kind == test_kind
+            PersonalityResult.account_id == aid, PersonalityResult.test_kind == test_kind
         )
     ).scalar_one_or_none()
     if row:

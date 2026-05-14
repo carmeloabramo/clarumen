@@ -11,16 +11,21 @@ from sqlalchemy.orm import Session
 log = logging.getLogger(__name__)
 
 # Env-var fallbacks (used when DB row is 0 / table not yet seeded).
-_ENV_PROFILE_CENTS = int(os.environ.get("LLM_PROFILE_DAILY_BUDGET_CENTS", "0"))
+_ENV_ACCOUNT_CENTS = int(
+    os.environ.get(
+        "LLM_ACCOUNT_DAILY_BUDGET_CENTS",
+        os.environ.get("LLM_PROFILE_DAILY_BUDGET_CENTS", "0"),
+    )
+)
 _ENV_GLOBAL_CENTS = int(os.environ.get("LLM_DAILY_BUDGET_CENTS", "0"))
 
 # Cache DB config for 60s so we don't hit the DB on every single LLM call.
-_cfg_cache: tuple[int, int, float] | None = None  # (global, profile, fetched_at)
+_cfg_cache: tuple[int, int, float] | None = None  # (global, account, fetched_at)
 _CFG_TTL = 60.0
 
 
 def _load_config(db: Session) -> tuple[int, int]:
-    """Return (global_daily_cents, profile_daily_cents), preferring DB over env vars."""
+    """Return (global_daily_cents, account_daily_cents), preferring DB over env vars."""
     global _cfg_cache
     now = time.monotonic()
     if _cfg_cache and now - _cfg_cache[2] < _CFG_TTL:
@@ -29,9 +34,9 @@ def _load_config(db: Session) -> tuple[int, int]:
     from app.models.platform import PlatformConfig
     row = db.get(PlatformConfig, 1)
     g = (row.global_daily_budget_cents if row else 0) or _ENV_GLOBAL_CENTS
-    p = (row.profile_daily_budget_cents if row else 0) or _ENV_PROFILE_CENTS
-    _cfg_cache = (g, p, now)
-    return g, p
+    a = (row.account_daily_budget_cents if row else 0) or _ENV_ACCOUNT_CENTS
+    _cfg_cache = (g, a, now)
+    return g, a
 
 
 def bust_cache() -> None:
@@ -40,10 +45,10 @@ def bust_cache() -> None:
     _cfg_cache = None
 
 
-def check(db: Session, profile_id: UUID) -> None:
-    """Raise BudgetExceeded if the per-profile or global daily budget is exceeded."""
-    global_cents, profile_cents = _load_config(db)
-    if global_cents <= 0 and profile_cents <= 0:
+def check(db: Session, account_id: UUID) -> None:
+    """Raise BudgetExceeded if the per-account or global daily budget is exceeded."""
+    global_cents, account_cents = _load_config(db)
+    if global_cents <= 0 and account_cents <= 0:
         return
 
     from app.agents import BudgetExceeded
@@ -51,16 +56,16 @@ def check(db: Session, profile_id: UUID) -> None:
 
     since = datetime.now(timezone.utc) - timedelta(days=1)
 
-    if profile_cents > 0:
+    if account_cents > 0:
         spent: int = db.execute(
             select(func.coalesce(func.sum(LLMUsage.cost_cents), 0))
-            .where(LLMUsage.profile_id == profile_id, LLMUsage.created_at >= since)
+            .where(LLMUsage.account_id == account_id, LLMUsage.created_at >= since)
         ).scalar() or 0
-        if spent >= profile_cents:
+        if spent >= account_cents:
             raise BudgetExceeded(
-                "profile",
+                "account",
                 f"Daily LLM budget reached for this account "
-                f"(${spent / 100:.2f} of ${profile_cents / 100:.2f} used today). "
+                f"(${spent / 100:.2f} of ${account_cents / 100:.2f} used today). "
                 "Try again tomorrow.",
             )
 

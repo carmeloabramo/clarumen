@@ -11,7 +11,7 @@ log = logging.getLogger(__name__)
 
 def log_refusal(
     db: Session,
-    profile_id: UUID,
+    account_id: UUID,
     agent: str,
     raw_input: str,
     reason: str,
@@ -22,7 +22,7 @@ def log_refusal(
     try:
         db.add(
             AgentRefusal(
-                profile_id=profile_id,
+                account_id=account_id,
                 agent=agent,
                 raw_input=(raw_input or "")[:4000],
                 reason=reason,

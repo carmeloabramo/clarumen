@@ -10,15 +10,13 @@ from sqlalchemy.orm import Session
 from app.api.deps import current_account_id
 from app.config import settings
 from app.db import get_db
-from app.models.account import MagicToken, Account, generate_token, hash_token
+from app.models.account import Account, MagicToken, generate_token, hash_token
 from app.services import mailer
 from app.services.mailer import SUPPORTED_LANGUAGES
 from app.services.session import (
     COOKIE_NAME,
-    PROFILE_COOKIE_NAME,
     decode_account,
     encode_account,
-    encode_profile,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -56,6 +54,7 @@ def request_magic_link(body: RequestBody, db: Session = Depends(get_db)) -> dict
     requested_cv = body.cv_language if body.cv_language in SUPPORTED_LANGUAGES else None
 
     account = db.query(Account).filter(Account.email == email).first()
+    is_new_account = False
     if not account:
         account = Account(
             email=email,
@@ -64,6 +63,7 @@ def request_magic_link(body: RequestBody, db: Session = Depends(get_db)) -> dict
         )
         db.add(account)
         db.flush()
+        is_new_account = True
     else:
         # Allow re-signup attempts to update language preferences on existing accounts.
         if requested_interface and account.interface_language != requested_interface:
@@ -79,6 +79,21 @@ def request_magic_link(body: RequestBody, db: Session = Depends(get_db)) -> dict
     )
     db.add(token)
     db.commit()
+
+    # Seed the strategy library on first signup so the account has the default
+    # CV slots + achievement/positioning docs ready when the user lands on home.
+    # Idempotent — the seeder checks for existing rows. Runs after commit so a
+    # failure here doesn't block magic-link delivery.
+    if is_new_account:
+        try:
+            from app.api.accounts import seed_account_defaults
+            seed_account_defaults(db, account.id)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception(
+                "Failed to seed defaults for new account %s — login will still proceed",
+                account.id,
+            )
 
     try:
         mailer.send_magic_link(email, raw, settings.base_url, language=account.interface_language)
@@ -143,7 +158,6 @@ def verify_magic_link(
 def logout(request: Request, response: Response) -> dict:
     secure = _is_secure(request)
     response.delete_cookie(key=COOKIE_NAME, httponly=True, secure=secure, samesite="lax")
-    response.delete_cookie(key=PROFILE_COOKIE_NAME, httponly=True, secure=secure, samesite="lax")
     return {"ok": True}
 
 
@@ -168,14 +182,14 @@ def me(
     )
 
 
-class AccountUpdate(BaseModel):
+class AccountLanguageUpdate(BaseModel):
     interface_language: str | None = Field(default=None, pattern="^(en|it|es|fr)$")
     cv_language: str | None = Field(default=None, pattern="^(en|it|es|fr)$")
 
 
 @router.patch("/me", response_model=AccountOut)
 def update_me(
-    body: AccountUpdate,
+    body: AccountLanguageUpdate,
     account_id: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> AccountOut:

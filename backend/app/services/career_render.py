@@ -47,7 +47,7 @@ def _format_role(role: CareerRole) -> str:
     return "\n".join(lines)
 
 
-def render_career_base_md(db: Session, profile_id: UUID) -> str:
+def render_career_base_md(db: Session, account_id: UUID) -> str:
     """Reconstruct the markdown that _strategy_context reads from
     career_base_docs.content_md, using the structured career_roles table as
     the source of truth.
@@ -59,7 +59,7 @@ def render_career_base_md(db: Session, profile_id: UUID) -> str:
     roles = (
         db.execute(
             select(CareerRole)
-            .where(CareerRole.profile_id == profile_id)
+            .where(CareerRole.account_id == account_id)
             .order_by(
                 CareerRole.start_date.desc(),
                 CareerRole.end_date.is_(None).desc(),
@@ -74,18 +74,18 @@ def render_career_base_md(db: Session, profile_id: UUID) -> str:
     return "\n\n".join(_format_role(r) for r in roles).strip()
 
 
-def sync_career_base_doc(db: Session, profile_id: UUID) -> None:
+def sync_career_base_doc(db: Session, account_id: UUID) -> None:
     """Regenerate career_base_docs.content_md from career_roles. Called by API
     write paths after any role create/update/delete commits, so that
     _strategy_context keeps reading a current snapshot without itself
     needing to know about career_roles.
     """
-    md = render_career_base_md(db, profile_id)
+    md = render_career_base_md(db, account_id)
     row = db.execute(
-        select(CareerBaseDoc).where(CareerBaseDoc.profile_id == profile_id)
+        select(CareerBaseDoc).where(CareerBaseDoc.account_id == account_id)
     ).scalar_one_or_none()
     if row is None:
-        row = CareerBaseDoc(profile_id=profile_id, content_md=md)
+        row = CareerBaseDoc(account_id=account_id, content_md=md)
         db.add(row)
     else:
         row.content_md = md

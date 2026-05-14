@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 
 from app.agents import LLMError
 from app.agents import assessor, cover_letter, interview, normalizer, tailoring
-from app.api.deps import current_account_id, current_profile_id, require_active_subscription
+from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.job import Job, JobEvent
 from app.schemas.assessment import Assessment, ValidationError, render_markdown
@@ -111,10 +111,10 @@ class JobUpdate(BaseModel):
 @router.get("", response_model=list[JobOut])
 def list_jobs(
     status: str | None = None,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> list[JobOut]:
-    stmt = select(Job).where(Job.profile_id == pid)
+    stmt = select(Job).where(Job.account_id == aid)
     if status:
         stmt = stmt.where(Job.status == status)
     stmt = stmt.order_by(Job.created_at.desc())
@@ -125,13 +125,13 @@ def list_jobs(
 @router.post("", response_model=JobDetailOut)
 def create_job(
     body: JobCreate,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
-    rate_limit.check(pid)
+    rate_limit.check(aid)
     try:
-        normalized = normalizer.normalize_ad(db, pid, body.raw_text)
+        normalized = normalizer.normalize_ad(db, aid, body.raw_text)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"LLM normalize failed: {e}") from e
 
@@ -140,7 +140,7 @@ def create_job(
         detected = None  # ignore unrecognised codes rather than persisting noise
 
     job = Job(
-        profile_id=pid,
+        account_id=aid,
         title=str(normalized.get("title", ""))[:300],
         company=str(normalized.get("company", ""))[:200],
         location=str(normalized.get("location", ""))[:200],
@@ -162,7 +162,7 @@ def create_job(
     from app.services.analytics import track
     track(
         "job_created",
-        profile_id=pid,
+        account_id=aid,
         properties={"has_source_url": body.source_url is not None},
     )
 
@@ -172,11 +172,11 @@ def create_job(
 @router.get("/{job_id}", response_model=JobDetailOut)
 def get_job(
     job_id: UUID,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     j = db.get(Job, job_id)
-    if not j or j.profile_id != pid:
+    if not j or j.account_id != aid:
         raise HTTPException(status_code=404, detail="Not found")
     return JobDetailOut.from_model(j)
 
@@ -185,13 +185,13 @@ def get_job(
 def update_status(
     job_id: UUID,
     body: StatusUpdate,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> JobOut:
     if body.status not in VALID_STATUS:
         raise HTTPException(status_code=400, detail=f"Invalid status '{body.status}'")
     j = db.get(Job, job_id)
-    if not j or j.profile_id != pid:
+    if not j or j.account_id != aid:
         raise HTTPException(status_code=404, detail="Not found")
     prev = j.status
     j.status = body.status
@@ -214,11 +214,11 @@ def update_status(
 def update_job(
     job_id: UUID,
     body: JobUpdate,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     j = db.get(Job, job_id)
-    if not j or j.profile_id != pid:
+    if not j or j.account_id != aid:
         raise HTTPException(status_code=404, detail="Not found")
     for k, v in body.model_dump(exclude_none=True).items():
         setattr(j, k, v)
@@ -230,11 +230,11 @@ def update_job(
 @router.delete("/{job_id}")
 def delete_job(
     job_id: UUID,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> dict:
     j = db.get(Job, job_id)
-    if not j or j.profile_id != pid:
+    if not j or j.account_id != aid:
         raise HTTPException(status_code=404, detail="Not found")
     db.delete(j)
     db.commit()
@@ -244,9 +244,9 @@ def delete_job(
 # --- Assessment / Tailor / Interview prep / PDF -----------------------
 
 
-def _job_for_profile(db: Session, job_id: UUID, pid: UUID) -> Job:
+def _job_for_account(db: Session, job_id: UUID, account_id: UUID) -> Job:
     j = db.get(Job, job_id)
-    if not j or j.profile_id != pid:
+    if not j or j.account_id != account_id:
         raise HTTPException(status_code=404, detail="Not found")
     return j
 
@@ -254,15 +254,14 @@ def _job_for_profile(db: Session, job_id: UUID, pid: UUID) -> Job:
 @router.post("/{job_id}/assess", response_model=JobDetailOut)
 def assess(
     job_id: UUID,
-    pid: UUID = Depends(current_profile_id),
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
-    rate_limit.check(pid)
-    j = _job_for_profile(db, job_id, pid)
+    rate_limit.check(aid)
+    j = _job_for_account(db, job_id, aid)
     try:
-        raw = assessor.assess_job(db, pid, j.raw_text, account_id=aid)
+        raw = assessor.assess_job(db, aid, j.raw_text)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Assess failed: {e}") from e
     try:
@@ -284,7 +283,6 @@ def assess(
     track(
         "job_assessed",
         account_id=aid,
-        profile_id=pid,
         properties={"fit_score": j.fit_score, "tier": j.tier},
     )
 
@@ -308,15 +306,14 @@ class TailorResp(BaseModel):
 def tailor(
     job_id: UUID,
     body: TailorBody,
-    pid: UUID = Depends(current_profile_id),
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> TailorResp:
-    rate_limit.check(pid)
-    j = _job_for_profile(db, job_id, pid)
+    rate_limit.check(aid)
+    j = _job_for_account(db, job_id, aid)
     try:
-        md = tailoring.tailor_cv(db, pid, j.raw_text, body.variant, target_language=body.target_language, account_id=aid)
+        md = tailoring.tailor_cv(db, aid, j.raw_text, body.variant, target_language=body.target_language)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Tailor failed: {e}") from e
     j.tailored_cv_md = md.strip()
@@ -328,7 +325,6 @@ def tailor(
     track(
         "job_tailored",
         account_id=aid,
-        profile_id=pid,
         properties={"variant": body.variant},
     )
 
@@ -343,10 +339,10 @@ class TailoredCVUpdate(BaseModel):
 def update_tailored_cv(
     job_id: UUID,
     body: TailoredCVUpdate,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> dict:
-    j = _job_for_profile(db, job_id, pid)
+    j = _job_for_account(db, job_id, aid)
     j.tailored_cv_md = body.markdown
     db.commit()
     return {"ok": True}
@@ -360,15 +356,15 @@ class RenderPdfBody(BaseModel):
 def render_pdf(
     job_id: UUID,
     body: RenderPdfBody,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> dict:
-    j = _job_for_profile(db, job_id, pid)
+    j = _job_for_account(db, job_id, aid)
     if not j.tailored_cv_md.strip():
         raise HTTPException(status_code=400, detail="No tailored CV markdown to render")
     try:
         path = pdf.render_cv(
-            profile_id=pid,
+            account_id=aid,
             job_id=j.id,
             markdown=j.tailored_cv_md,
             template_key=body.template_key,
@@ -385,10 +381,10 @@ def render_pdf(
 @router.get("/{job_id}/cv.pdf")
 def serve_pdf(
     job_id: UUID,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> FileResponse:
-    j = _job_for_profile(db, job_id, pid)
+    j = _job_for_account(db, job_id, aid)
     if not j.tailored_cv_pdf_path:
         raise HTTPException(status_code=404, detail="No PDF rendered yet")
     return FileResponse(j.tailored_cv_pdf_path, media_type="application/pdf")
@@ -397,15 +393,14 @@ def serve_pdf(
 @router.post("/{job_id}/interview-prep", response_model=JobDetailOut)
 def gen_interview_prep(
     job_id: UUID,
-    pid: UUID = Depends(current_profile_id),
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
-    rate_limit.check(pid)
-    j = _job_for_profile(db, job_id, pid)
+    rate_limit.check(aid)
+    j = _job_for_account(db, job_id, aid)
     try:
-        md = interview.interview_prep(db, pid, j.raw_text, j.assessment_md or "", account_id=aid)
+        md = interview.interview_prep(db, aid, j.raw_text, j.assessment_md or "")
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Interview prep failed: {e}") from e
     j.interview_prep_md = md.strip()
@@ -419,15 +414,14 @@ def gen_interview_prep(
 def gen_cover_letter(
     job_id: UUID,
     body: TailorBody,
-    pid: UUID = Depends(current_profile_id),
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
-    rate_limit.check(pid)
-    j = _job_for_profile(db, job_id, pid)
+    rate_limit.check(aid)
+    j = _job_for_account(db, job_id, aid)
     try:
-        md = cover_letter.write_cover_letter(db, pid, j.raw_text, body.variant, target_language=body.target_language, account_id=aid)
+        md = cover_letter.write_cover_letter(db, aid, j.raw_text, body.variant, target_language=body.target_language)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Cover letter failed: {e}") from e
     j.cover_letter_md = md.strip()
@@ -439,7 +433,6 @@ def gen_cover_letter(
     track(
         "cover_letter_generated",
         account_id=aid,
-        profile_id=pid,
         properties={"variant": body.variant},
     )
 

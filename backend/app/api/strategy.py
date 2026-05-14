@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import LLMError
 from app.agents import linkedin as linkedin_agent
-from app.api.deps import current_profile_id, require_active_subscription
+from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.strategy import AchievementDoc, LinkedInDoc, MasterCV, PositioningDoc
 from app.services import rate_limit
@@ -46,21 +46,21 @@ class TextUpdate(BaseModel):
 
 @router.get("/linkedin", response_model=LinkedInOut)
 def get_linkedin(
-    pid: UUID = Depends(current_profile_id), db: Session = Depends(get_db)
+    aid: UUID = Depends(current_account_id), db: Session = Depends(get_db)
 ) -> LinkedInOut:
-    row = db.execute(select(LinkedInDoc).where(LinkedInDoc.profile_id == pid)).scalar_one_or_none()
+    row = db.execute(select(LinkedInDoc).where(LinkedInDoc.account_id == aid)).scalar_one_or_none()
     return LinkedInOut(content_md=row.content_md if row else "")
 
 
 @router.put("/linkedin", response_model=LinkedInOut)
 def update_linkedin(
     body: TextUpdate,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> LinkedInOut:
-    row = db.execute(select(LinkedInDoc).where(LinkedInDoc.profile_id == pid)).scalar_one_or_none()
+    row = db.execute(select(LinkedInDoc).where(LinkedInDoc.account_id == aid)).scalar_one_or_none()
     if not row:
-        row = LinkedInDoc(profile_id=pid, content_md=body.content_md)
+        row = LinkedInDoc(account_id=aid, content_md=body.content_md)
         db.add(row)
     else:
         row.content_md = body.content_md
@@ -70,18 +70,18 @@ def update_linkedin(
 
 @router.post("/linkedin/generate", response_model=LinkedInOut)
 def generate_linkedin(
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> LinkedInOut:
-    rate_limit.check(pid)
+    rate_limit.check(aid)
     try:
-        content_md = linkedin_agent.generate_linkedin(db, pid)
+        content_md = linkedin_agent.generate_linkedin(db, aid)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
-    row = db.execute(select(LinkedInDoc).where(LinkedInDoc.profile_id == pid)).scalar_one_or_none()
+    row = db.execute(select(LinkedInDoc).where(LinkedInDoc.account_id == aid)).scalar_one_or_none()
     if not row:
-        row = LinkedInDoc(profile_id=pid, content_md=content_md)
+        row = LinkedInDoc(account_id=aid, content_md=content_md)
         db.add(row)
     else:
         row.content_md = content_md
@@ -91,10 +91,10 @@ def generate_linkedin(
 
 @router.get("/master-cvs", response_model=list[MasterCVOut])
 def list_master_cvs(
-    pid: UUID = Depends(current_profile_id), db: Session = Depends(get_db)
+    aid: UUID = Depends(current_account_id), db: Session = Depends(get_db)
 ) -> list[MasterCVOut]:
     rows = (
-        db.execute(select(MasterCV).where(MasterCV.profile_id == pid).order_by(MasterCV.variant))
+        db.execute(select(MasterCV).where(MasterCV.account_id == aid).order_by(MasterCV.variant))
         .scalars()
         .all()
     )
@@ -108,13 +108,13 @@ def list_master_cvs(
 def update_master_cv(
     slot: str,
     body: MasterCVUpdate,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> MasterCVOut:
     if slot not in CV_SLOTS:
         raise HTTPException(status_code=400, detail=f"Invalid slot, must be one of {CV_SLOTS}")
     row = db.execute(
-        select(MasterCV).where(MasterCV.profile_id == pid, MasterCV.variant == slot)
+        select(MasterCV).where(MasterCV.account_id == aid, MasterCV.variant == slot)
     ).scalar_one_or_none()
     if not row:
         raise HTTPException(status_code=404, detail="Slot not found")
@@ -129,10 +129,10 @@ def update_master_cv(
 
 @router.get("/achievements", response_model=AchievementsOut)
 def get_achievements(
-    pid: UUID = Depends(current_profile_id), db: Session = Depends(get_db)
+    aid: UUID = Depends(current_account_id), db: Session = Depends(get_db)
 ) -> AchievementsOut:
     row = db.execute(
-        select(AchievementDoc).where(AchievementDoc.profile_id == pid)
+        select(AchievementDoc).where(AchievementDoc.account_id == aid)
     ).scalar_one_or_none()
     return AchievementsOut(content_md=row.content_md if row else "")
 
@@ -140,14 +140,14 @@ def get_achievements(
 @router.put("/achievements", response_model=AchievementsOut)
 def update_achievements(
     body: TextUpdate,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> AchievementsOut:
     row = db.execute(
-        select(AchievementDoc).where(AchievementDoc.profile_id == pid)
+        select(AchievementDoc).where(AchievementDoc.account_id == aid)
     ).scalar_one_or_none()
     if not row:
-        row = AchievementDoc(profile_id=pid, content_md=body.content_md)
+        row = AchievementDoc(account_id=aid, content_md=body.content_md)
         db.add(row)
     else:
         row.content_md = body.content_md
@@ -157,10 +157,10 @@ def update_achievements(
 
 @router.get("/positioning", response_model=PositioningOut)
 def get_positioning(
-    pid: UUID = Depends(current_profile_id), db: Session = Depends(get_db)
+    aid: UUID = Depends(current_account_id), db: Session = Depends(get_db)
 ) -> PositioningOut:
     row = db.execute(
-        select(PositioningDoc).where(PositioningDoc.profile_id == pid)
+        select(PositioningDoc).where(PositioningDoc.account_id == aid)
     ).scalar_one_or_none()
     return PositioningOut(content_md=row.content_md if row else "")
 
@@ -168,14 +168,14 @@ def get_positioning(
 @router.put("/positioning", response_model=PositioningOut)
 def update_positioning(
     body: TextUpdate,
-    pid: UUID = Depends(current_profile_id),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> PositioningOut:
     row = db.execute(
-        select(PositioningDoc).where(PositioningDoc.profile_id == pid)
+        select(PositioningDoc).where(PositioningDoc.account_id == aid)
     ).scalar_one_or_none()
     if not row:
-        row = PositioningDoc(profile_id=pid, content_md=body.content_md)
+        row = PositioningDoc(account_id=aid, content_md=body.content_md)
         db.add(row)
     else:
         row.content_md = body.content_md

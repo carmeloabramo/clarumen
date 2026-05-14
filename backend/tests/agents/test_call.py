@@ -84,12 +84,12 @@ class TestSuccessPath:
         patches["client"].messages.create.return_value = _fake_anthropic_message(
             "the answer is 42", in_tok=120, out_tok=30
         )
-        profile_id = uuid4()
+        account_id = uuid4()
 
         out = call(
             "test-agent",
             fake_db,
-            profile_id,
+            account_id,
             system_blocks=[{"type": "text", "text": "system"}],
             user_text="hello",
         )
@@ -97,8 +97,8 @@ class TestSuccessPath:
         assert out == "the answer is 42"
         patches["record_usage"].assert_called_once()
         args, kwargs = patches["record_usage"].call_args
-        # _record_usage(profile_id, agent, model, in, out, latency, ok, request_id)
-        assert args[0] == profile_id
+        # _record_usage(account_id, agent, model, in, out, latency, ok, request_id)
+        assert args[0] == account_id
         assert args[1] == "test-agent"
         assert args[3] == 120  # input_tokens
         assert args[4] == 30   # output_tokens

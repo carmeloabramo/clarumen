@@ -39,7 +39,7 @@ class BudgetExceeded(LLMError):
 
     def __init__(self, scope: str, message: str):
         super().__init__(message)
-        self.scope = scope  # 'profile' | 'global'
+        self.scope = scope  # 'account' | 'global'
 
 
 def _api_key() -> str:
@@ -82,61 +82,29 @@ _LANGUAGE_NAMES: dict[str, str] = {
 }
 
 
-def _resolve_account_id(db: Session, profile_id: UUID, account_id: UUID | None) -> UUID | None:
-    """Return the account_id, fetching the Profile only if the caller didn't
-    already pass it in. API endpoints typically have ``current_account_id`` in
-    scope via the FastAPI dep and should pass it through to skip the lookup.
-    """
-    if account_id is not None:
-        return account_id
-    from app.models.profile import Profile
+def _account_interface_language(db: Session, account_id: UUID) -> str:
+    """Look up the interface/coaching language for the account.
 
-    profile = db.get(Profile, profile_id)
-    if not profile or not profile.account_id:
-        return None
-    return profile.account_id
-
-
-def _account_interface_language(
-    db: Session, profile_id: UUID, account_id: UUID | None = None
-) -> str:
-    """Look up the interface/coaching language for the account that owns this
-    profile. Used by personal-artefact agents (coach, assessor, interview prep,
-    CV splitter) to decide which language to respond in.
-
-    Pass ``account_id`` when the caller already has it (e.g. from
-    ``current_account_id`` FastAPI dep) to skip the Profile lookup.
-
-    Falls back to ``"en"`` if the profile has no associated account.
+    Used by personal-artefact agents (coach, assessor, interview prep, CV
+    splitter) to decide which language to respond in. Falls back to ``"en"``
+    if the account is not found.
     """
     from app.models.account import Account
 
-    aid = _resolve_account_id(db, profile_id, account_id)
-    if aid is None:
-        return "en"
-    account = db.get(Account, aid)
+    account = db.get(Account, account_id)
     return account.interface_language if account else "en"
 
 
-def _account_cv_language(
-    db: Session, profile_id: UUID, account_id: UUID | None = None
-) -> str:
-    """Look up the default CV language for the account that owns this profile.
+def _account_cv_language(db: Session, account_id: UUID) -> str:
+    """Look up the default CV language for the account.
+
     Used by job-artefact agents (tailoring, cover_letter) as the default
-    ``target_language`` when no per-job override is supplied.
-
-    Pass ``account_id`` when the caller already has it (e.g. from
-    ``current_account_id`` FastAPI dep) to skip the Profile lookup.
-
-    Falls back to ``"en"`` (business default) if the profile has no associated
-    account.
+    ``target_language`` when no per-job override is supplied. Falls back to
+    ``"en"`` if the account is not found.
     """
     from app.models.account import Account
 
-    aid = _resolve_account_id(db, profile_id, account_id)
-    if aid is None:
-        return "en"
-    account = db.get(Account, aid)
+    account = db.get(Account, account_id)
     return account.cv_language if account else "en"
 
 
@@ -170,23 +138,23 @@ def _language_directive(language: str | None) -> str | None:
     )
 
 
-def _strategy_context(db: Session, profile_id: UUID) -> str:
+def _strategy_context(db: Session, account_id: UUID) -> str:
     career_base = db.execute(
-        select(CareerBaseDoc).where(CareerBaseDoc.profile_id == profile_id)
+        select(CareerBaseDoc).where(CareerBaseDoc.account_id == account_id)
     ).scalar_one_or_none()
     cvs = (
-        db.execute(select(MasterCV).where(MasterCV.profile_id == profile_id).order_by(MasterCV.variant))
+        db.execute(select(MasterCV).where(MasterCV.account_id == account_id).order_by(MasterCV.variant))
         .scalars()
         .all()
     )
     achievements = db.execute(
-        select(AchievementDoc).where(AchievementDoc.profile_id == profile_id)
+        select(AchievementDoc).where(AchievementDoc.account_id == account_id)
     ).scalar_one_or_none()
     positioning = db.execute(
-        select(PositioningDoc).where(PositioningDoc.profile_id == profile_id)
+        select(PositioningDoc).where(PositioningDoc.account_id == account_id)
     ).scalar_one_or_none()
     personality = (
-        db.execute(select(PersonalityResult).where(PersonalityResult.profile_id == profile_id))
+        db.execute(select(PersonalityResult).where(PersonalityResult.account_id == account_id))
         .scalars()
         .all()
     )
@@ -281,7 +249,7 @@ def _extract_json(text: str) -> dict:
 
 
 def _record_usage(
-    profile_id: UUID,
+    account_id: UUID,
     agent: str,
     model: str,
     input_tokens: int,
@@ -298,7 +266,7 @@ def _record_usage(
     try:
         session.add(
             LLMUsage(
-                profile_id=profile_id,
+                account_id=account_id,
                 agent=agent,
                 model=model,
                 input_tokens=input_tokens,
@@ -320,7 +288,7 @@ def _record_usage(
 def call(
     agent_name: str,
     db: Session,
-    profile_id: UUID,
+    account_id: UUID,
     *,
     system_blocks: list[dict[str, Any]],
     user_text: str | None = None,
@@ -332,7 +300,7 @@ def call(
         raise ValueError("Either user_text or messages must be provided")
 
     from app.services import budget as _budget
-    _budget.check(db, profile_id)
+    _budget.check(db, account_id)
 
     request_id = str(_uuid_mod.uuid4())[:8]
     model = _default_model()
@@ -350,7 +318,7 @@ def call(
     if thinking_budget:
         kwargs["thinking"] = {"type": "enabled", "budget_tokens": thinking_budget}
 
-    log.info("llm.call agent=%s profile=%s request_id=%s", agent_name, profile_id, request_id)
+    log.info("llm.call agent=%s account=%s request_id=%s", agent_name, account_id, request_id)
     t0 = time.monotonic()
     last_exc: Exception | None = None
     for attempt in range(2):
@@ -362,7 +330,7 @@ def call(
                 raise LLMError("Empty response from model")
             text = "".join(out_parts)
             _record_usage(
-                profile_id, agent_name, model,
+                account_id, agent_name, model,
                 msg.usage.input_tokens, msg.usage.output_tokens,
                 latency_ms, True, request_id,
             )
@@ -375,5 +343,5 @@ def call(
             raise
 
     latency_ms = int((time.monotonic() - t0) * 1000)
-    _record_usage(profile_id, agent_name, model, 0, 0, latency_ms, False, request_id)
+    _record_usage(account_id, agent_name, model, 0, 0, latency_ms, False, request_id)
     raise LLMError(f"LLM unavailable after retry: {last_exc}") from last_exc
