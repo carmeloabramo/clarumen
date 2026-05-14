@@ -6,20 +6,23 @@ Every route operates on the current authenticated account.
 import json
 import re
 import shutil
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_account_id
 from app.db import get_db
 from app.models.account import Account
+from app.models.achievement import Achievement
 from app.models.coach_session import CoachSession
 from app.models.job import Job
+from app.models.mood import MoodLog
+from app.models.reflection import WeeklyReflection
 from app.models.strategy import (
     AchievementDoc,
     CareerBaseDoc,
@@ -32,6 +35,11 @@ from app.services import rate_limit
 from app.services.pdf import PDF_DIR
 from app.services.seed import CV_SLOTS, DEFAULT_CV_TITLES
 from app.services.session import COOKIE_NAME
+
+
+def _iso_monday(d: date) -> date:
+    """Monday (date) of the ISO week containing `d`."""
+    return d - timedelta(days=d.weekday())
 
 
 def _json_serial(obj: object) -> object:
@@ -109,11 +117,21 @@ def get_home_summary(
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
 
+    now = datetime.now(timezone.utc)
+    today = now.date()
+    week_start = _iso_monday(today)
+    last_week_start = week_start - timedelta(days=7)
+    week_start_dt = datetime.combine(week_start, datetime.min.time(), tzinfo=timezone.utc)
+    history_cutoff = now - timedelta(days=14)
+    # Capture the PRIOR last_home_at before we touch it — that's the
+    # value the "since last visit" delta should compare against.
+    last_visit_at = a.last_home_at
+
     career_base = db.execute(
         select(CareerBaseDoc).where(CareerBaseDoc.account_id == aid)
     ).scalar_one_or_none()
     cvs = db.execute(select(MasterCV).where(MasterCV.account_id == aid)).scalars().all()
-    achievements = db.execute(
+    achievements_doc = db.execute(
         select(AchievementDoc).where(AchievementDoc.account_id == aid)
     ).scalar_one_or_none()
     positioning = db.execute(
@@ -141,26 +159,262 @@ def get_home_summary(
         if tier in jobs_by_tier:
             jobs_by_tier[tier] += 1
 
-    recent_activity = [
-        {
+    # ── Mood ────────────────────────────────────────────────────────────
+    today_mood = db.execute(
+        select(MoodLog)
+        .where(MoodLog.account_id == aid, func.date(MoodLog.created_at) == today)
+        .order_by(MoodLog.created_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    history_rows = db.execute(
+        select(MoodLog)
+        .where(MoodLog.account_id == aid, MoodLog.created_at >= history_cutoff)
+        .order_by(MoodLog.created_at.asc())
+    ).scalars().all()
+    # Collapse multiple same-day entries to the latest of that day.
+    by_day: dict[str, int] = {}
+    for m in history_rows:
+        by_day[m.created_at.date().isoformat()] = m.score
+    history_14d = [{"date": d, "score": s} for d, s in by_day.items()]
+
+    # ── Since last visit ────────────────────────────────────────────────
+    if last_visit_at is None:
+        since_last_visit = {
+            "last_visit_at": None,
+            "new_achievements": 0,
+            "new_jobs": 0,
+            "new_coach_activity": 0,
+            "completed_personality_tests": [],
+        }
+    else:
+        new_ach = db.execute(
+            select(func.count()).select_from(Achievement).where(
+                Achievement.account_id == aid,
+                Achievement.created_at > last_visit_at,
+            )
+        ).scalar() or 0
+        new_jobs = db.execute(
+            select(func.count()).select_from(Job).where(
+                Job.account_id == aid,
+                Job.created_at > last_visit_at,
+            )
+        ).scalar() or 0
+        new_coach = db.execute(
+            select(func.count()).select_from(CoachSession).where(
+                CoachSession.account_id == aid,
+                CoachSession.updated_at > last_visit_at,
+            )
+        ).scalar() or 0
+        new_personality = db.execute(
+            select(PersonalityResult.test_kind).where(
+                PersonalityResult.account_id == aid,
+                PersonalityResult.taken_at > last_visit_at,
+            )
+        ).scalars().all()
+        since_last_visit = {
+            "last_visit_at": last_visit_at.isoformat(),
+            "new_achievements": int(new_ach),
+            "new_jobs": int(new_jobs),
+            "new_coach_activity": int(new_coach),
+            "completed_personality_tests": list(new_personality),
+        }
+
+    # ── Wins this week (ISO Monday → now) ───────────────────────────────
+    wins: list[dict] = []
+    apps_week = db.execute(
+        select(Job).where(
+            Job.account_id == aid,
+            Job.applied_at.is_not(None),
+            Job.applied_at >= week_start_dt,
+        ).order_by(Job.applied_at.desc())
+    ).scalars().all()
+    for j in apps_week:
+        wins.append({
+            "kind": "application",
+            "label": f'Applied to {j.title or "role"} at {j.company or "company"}',
+            "ts": j.applied_at.isoformat() if j.applied_at else "",
+            "href": f"/jobs/{j.id}",
+        })
+    interview_jobs = [j for j in jobs if j.status == "interview" and j.updated_at >= week_start_dt]
+    for j in interview_jobs:
+        wins.append({
+            "kind": "interview",
+            "label": f'Interview: {j.title or "role"} at {j.company or "company"}',
+            "ts": j.updated_at.isoformat() if j.updated_at else "",
+            "href": f"/jobs/{j.id}",
+        })
+    new_ach_week = db.execute(
+        select(Achievement).where(
+            Achievement.account_id == aid,
+            Achievement.created_at >= week_start_dt,
+        ).order_by(Achievement.created_at.desc())
+    ).scalars().all()
+    for ach in new_ach_week:
+        wins.append({
+            "kind": "achievement",
+            "label": f'Logged: {ach.title}',
+            "ts": ach.created_at.isoformat() if ach.created_at else "",
+            "href": "/strategy",
+        })
+    closed_sessions = db.execute(
+        select(CoachSession).where(
+            CoachSession.account_id == aid,
+            CoachSession.status == "closed",
+            CoachSession.updated_at >= week_start_dt,
+        ).order_by(CoachSession.updated_at.desc())
+    ).scalars().all()
+    for cs in closed_sessions:
+        wins.append({
+            "kind": "coach_session_closed",
+            "label": "Closed a coach session",
+            "ts": cs.updated_at.isoformat() if cs.updated_at else "",
+            "href": "/coach",
+        })
+    wins.sort(key=lambda w: w["ts"], reverse=True)
+    wins = wins[:8]
+
+    # ── Weekly reflection ───────────────────────────────────────────────
+    current_refl = db.execute(
+        select(WeeklyReflection).where(
+            WeeklyReflection.account_id == aid,
+            WeeklyReflection.week_start == week_start,
+        )
+    ).scalar_one_or_none()
+    last_refl = db.execute(
+        select(WeeklyReflection).where(
+            WeeklyReflection.account_id == aid,
+            WeeklyReflection.week_start == last_week_start,
+        )
+    ).scalar_one_or_none()
+
+    # ── Recent activity (multi-kind) ────────────────────────────────────
+    recent: list[dict] = []
+    for j in jobs[:5]:
+        recent.append({
             "kind": "job",
             "label": f'{j.title or "Untitled role"} at {j.company or "Unknown"}',
             "ts": j.created_at.isoformat() if j.created_at else "",
             "href": f"/jobs/{j.id}",
-        }
-        for j in jobs[:5]
-    ]
+        })
+    recent_ach = db.execute(
+        select(Achievement).where(Achievement.account_id == aid)
+        .order_by(Achievement.created_at.desc()).limit(5)
+    ).scalars().all()
+    for ach in recent_ach:
+        recent.append({
+            "kind": "achievement",
+            "label": ach.title,
+            "ts": ach.created_at.isoformat() if ach.created_at else "",
+            "href": "/strategy",
+        })
+    recent.sort(key=lambda r: r["ts"], reverse=True)
+    recent = recent[:5]
+
+    # Touch last_home_at AFTER reading it.
+    a.last_home_at = now
+    db.commit()
 
     return {
         "career_base_filled": career_base_filled,
         "strategy_counts": {
             "cvs": cvs_with_content,
-            "achievements": 1 if (achievements and achievements.content_md.strip()) else 0,
+            "achievements": 1 if (achievements_doc and achievements_doc.content_md.strip()) else 0,
             "positioning": 1 if (positioning and positioning.content_md.strip()) else 0,
         },
         "open_coach_session_id": str(open_session.id) if open_session else None,
         "jobs_by_tier": jobs_by_tier,
-        "recent_activity": recent_activity,
+        "recent_activity": recent,
+        "mood": {
+            "today": (
+                {
+                    "score": today_mood.score,
+                    "note": today_mood.note,
+                    "logged_at": today_mood.created_at.isoformat(),
+                }
+                if today_mood
+                else None
+            ),
+            "history_14d": history_14d,
+        },
+        "since_last_visit": since_last_visit,
+        "wins_this_week": wins,
+        "weekly_reflection": {
+            "current_week_start": week_start.isoformat(),
+            "current_content": current_refl.content if current_refl else None,
+            "last_week_content": last_refl.content if last_refl else None,
+        },
+    }
+
+
+class MoodLogIn(BaseModel):
+    score: int = Field(ge=1, le=5)
+    note: str | None = Field(default=None, max_length=200)
+
+
+@router.post("/me/mood")
+def post_mood(
+    body: MoodLogIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> dict:
+    a = db.get(Account, aid)
+    if not a:
+        raise HTTPException(status_code=404, detail="Account not found")
+    today = datetime.now(timezone.utc).date()
+    existing = db.execute(
+        select(MoodLog)
+        .where(MoodLog.account_id == aid, func.date(MoodLog.created_at) == today)
+        .order_by(MoodLog.created_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    if existing is not None:
+        existing.score = body.score
+        existing.note = body.note
+        row = existing
+    else:
+        row = MoodLog(account_id=aid, score=body.score, note=body.note)
+        db.add(row)
+    db.commit()
+    db.refresh(row)
+    return {
+        "score": row.score,
+        "note": row.note,
+        "logged_at": row.created_at.isoformat(),
+    }
+
+
+class WeeklyReflectionIn(BaseModel):
+    content: str = Field(min_length=1, max_length=1000)
+
+
+@router.post("/me/weekly-reflection")
+def post_weekly_reflection(
+    body: WeeklyReflectionIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> dict:
+    a = db.get(Account, aid)
+    if not a:
+        raise HTTPException(status_code=404, detail="Account not found")
+    week_start = _iso_monday(datetime.now(timezone.utc).date())
+    existing = db.execute(
+        select(WeeklyReflection).where(
+            WeeklyReflection.account_id == aid,
+            WeeklyReflection.week_start == week_start,
+        )
+    ).scalar_one_or_none()
+    content = body.content.strip()
+    if existing is not None:
+        existing.content = content
+        row = existing
+    else:
+        row = WeeklyReflection(account_id=aid, week_start=week_start, content=content)
+        db.add(row)
+    db.commit()
+    db.refresh(row)
+    return {
+        "week_start": row.week_start.isoformat(),
+        "content": row.content,
     }
 
 
