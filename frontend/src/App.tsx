@@ -12,6 +12,7 @@ import PersonalityTests from './pages/PersonalityTests'
 import Settings from './pages/Settings'
 import Billing from './pages/Billing'
 import Home from './pages/Home'
+import Help from './pages/Help'
 import AdminLayout from './pages/admin/AdminLayout'
 import AdminUsage from './pages/admin/AdminUsage'
 import AdminPrompts from './pages/admin/AdminPrompts'
@@ -49,6 +50,7 @@ export default function App() {
             <Route path="/personality" element={<PersonalityTests />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/billing" element={<Billing />} />
+            <Route path="/help" element={<Help />} />
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminUsage />} />
               <Route path="prompts" element={<AdminPrompts />} />

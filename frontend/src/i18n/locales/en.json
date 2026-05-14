@@ -84,6 +84,7 @@
     "accountMenu": "Account menu",
     "settings": "Settings",
     "billing": "Billing",
+    "help": "Help",
     "sendFeedback": "Send feedback",
     "signOut": "Sign out",
     "feedback": "Feedback",
@@ -223,6 +224,62 @@
       "hint": "Stays between you and your coach.",
       "placeholder": "What surprised you, what worked, what you'd try differently…",
       "lastWeek": "Last week"
+    },
+    "welcome": {
+      "headline": "New here? Take 2 minutes to see how Clarumen fits together.",
+      "body": "We've put together a short guide to each surface — Career Base, Coach, Board, and the rest.",
+      "cta": "See the guide",
+      "dismiss": "Dismiss"
+    }
+  },
+  "help": {
+    "title": "How Clarumen works",
+    "subtitle": "Everything you need to know to use the app.",
+    "intro": {
+      "title": "The big picture",
+      "body": "Clarumen helps you run a thoughtful job search. The flow: capture your career in your own words (Career Base), package it into reusable assets (Strategy Library), talk through direction and decisions with the coach (Coach), and track real opportunities through the pipeline with tailored CVs and cover letters (Board).\n\nIf you're sharpening your search, start with Career Base. If you're still figuring out direction, start with the Coach — it will pull from whatever you've put in so far."
+    },
+    "sections": {
+      "careerBase": {
+        "title": "Career Base",
+        "body": "Your structured career history — roles, dates, summaries, achievements. Import a recent CV to bootstrap it, or build the timeline from scratch. Everything else in the app (master CVs, tailoring, coach context) reads from here, so it's worth getting right once.",
+        "cta": "Open Career Base"
+      },
+      "strategy": {
+        "title": "Strategy Library",
+        "body": "Reusable assets built on top of Career Base: up to three Master CVs (different angles for different audiences), an Achievement library (the strongest stories from your career, structured), a Positioning statement, and a LinkedIn profile. The tailoring agent reads these when adapting a CV for a specific job.",
+        "cta": "Open Strategy Library"
+      },
+      "coach": {
+        "title": "Career Coach",
+        "body": "A multi-turn coaching session — not a chatbot. Bring a focus area, talk it through, then ask for a synthesis when you've gone deep enough (usually 4+ turns). The coach uses your Career Base, achievements, personality results, and recent mood when it engages, so it gets more useful as you fill in the rest of the app.",
+        "cta": "Open Coach"
+      },
+      "personality": {
+        "title": "Personality assessments",
+        "body": "Big Five (OCEAN), RIASEC (Holland Codes), Schwartz Values (PVQ-21), and Work Locus of Control (Spector WLCS). Each takes 4–8 minutes. Results feed the coach's context — high Conscientiousness gets structured advice, high external WLCS gets agency-anchored framings, and so on. Optional, but the coach gets sharper with them.",
+        "cta": "Take an assessment"
+      },
+      "board": {
+        "title": "Job Board",
+        "body": "Kanban tracker for the real opportunities you're considering. Each job carries an AI fit assessment, a tailored CV, a cover letter, and interview prep — all generated from your Strategy Library. Move jobs through the statuses as your search progresses.",
+        "cta": "Open Board"
+      },
+      "home": {
+        "title": "Home dashboard",
+        "body": "The momentum surface. Daily mood check-in feeds your coach context over time. Today's focus suggests where to spend energy now. Wins this week celebrates concrete progress. Since last visit shows what's changed (deltas are stable for 5 minutes so rapid reloads don't reset the baseline). On weekends, a one-line weekly reflection.",
+        "cta": "Open Home"
+      },
+      "settings": {
+        "title": "Settings, language, data export",
+        "body": "Change your name and interface / CV language. Export everything you've ever entered as a single JSON file (Career Base, achievements, master CVs, jobs, coach sessions, personality results). Delete your account permanently from here.",
+        "cta": "Open Settings"
+      }
+    },
+    "footer": {
+      "stillStuck": "Still stuck?",
+      "body": "Send a quick note and we'll get back to you.",
+      "sendFeedback": "Send feedback"
     }
   },
   "jobs": {

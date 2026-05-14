@@ -84,6 +84,7 @@
     "accountMenu": "Menú de cuenta",
     "settings": "Ajustes",
     "billing": "Facturación",
+    "help": "Ayuda",
     "sendFeedback": "Enviar comentarios",
     "signOut": "Cerrar sesión",
     "feedback": "Comentarios",
@@ -223,6 +224,62 @@
       "hint": "Queda entre tú y tu coach.",
       "placeholder": "Qué te sorprendió, qué funcionó, qué intentarías diferente…",
       "lastWeek": "Semana pasada"
+    },
+    "welcome": {
+      "headline": "¿Nuevo por aquí? Dedica 2 minutos a ver cómo encaja Clarumen.",
+      "body": "Hemos preparado una guía breve para cada sección — Base de Carrera, Coach, Tablero y todo lo demás.",
+      "cta": "Ver la guía",
+      "dismiss": "Cerrar"
+    }
+  },
+  "help": {
+    "title": "Cómo funciona Clarumen",
+    "subtitle": "Todo lo que necesitas saber para usar la app.",
+    "intro": {
+      "title": "La visión general",
+      "body": "Clarumen te ayuda a llevar una búsqueda de empleo reflexiva. El flujo: captura tu carrera con tus propias palabras (Base de Carrera), conviértela en activos reutilizables (Biblioteca de Estrategia), conversa sobre dirección y decisiones con el coach (Coach), y sigue las oportunidades reales en el pipeline con CV y cartas adaptados (Tablero).\n\nSi estás afinando tu búsqueda, empieza por la Base de Carrera. Si todavía estás definiendo la dirección, empieza por el Coach — usará todo lo que hayas introducido hasta ahora."
+    },
+    "sections": {
+      "careerBase": {
+        "title": "Base de Carrera",
+        "body": "Tu historial profesional estructurado — puestos, fechas, resúmenes, logros. Importa un CV reciente para arrancar, o construye la cronología desde cero. Todo lo demás en la app (CV maestros, adaptación, contexto del coach) lee desde aquí, así que vale la pena hacerlo bien una vez.",
+        "cta": "Abrir Base de Carrera"
+      },
+      "strategy": {
+        "title": "Biblioteca de Estrategia",
+        "body": "Activos reutilizables construidos sobre la Base de Carrera: hasta tres CV maestros (ángulos distintos para públicos distintos), una biblioteca de logros (las historias más fuertes de tu carrera, estructuradas), una declaración de posicionamiento y un perfil de LinkedIn. El agente de adaptación lee desde aquí cuando ajusta un CV para un puesto específico.",
+        "cta": "Abrir Biblioteca de Estrategia"
+      },
+      "coach": {
+        "title": "Coach de Carrera",
+        "body": "Una sesión de coaching de múltiples turnos — no un chatbot. Trae un área de enfoque, conversa a fondo y pide una síntesis cuando hayas profundizado lo suficiente (normalmente 4+ turnos). El coach usa tu Base de Carrera, logros, resultados de personalidad y estado de ánimo reciente cuando interviene, así que se vuelve más útil a medida que rellenas el resto de la app.",
+        "cta": "Abrir Coach"
+      },
+      "personality": {
+        "title": "Tests de personalidad",
+        "body": "Big Five (OCEAN), RIASEC (Códigos de Holland), Valores de Schwartz (PVQ-21) y Locus of Control en el trabajo (Spector WLCS). Cada uno toma 4–8 minutos. Los resultados alimentan el contexto del coach — alta Responsabilidad recibe consejos estructurados, alto WLCS externo recibe encuadres anclados en la agencia, etc. Opcionales, pero el coach gana precisión con ellos.",
+        "cta": "Hacer un test"
+      },
+      "board": {
+        "title": "Tablero de Empleo",
+        "body": "Tablero kanban para las oportunidades reales que estás considerando. Cada puesto lleva una evaluación de fit con IA, un CV adaptado, una carta de presentación y preparación de entrevista — todo generado desde tu Biblioteca de Estrategia. Mueve los puestos por los estados según avanza tu búsqueda.",
+        "cta": "Abrir Tablero"
+      },
+      "home": {
+        "title": "Dashboard de Inicio",
+        "body": "La superficie de momentum. El check-in diario de ánimo alimenta el contexto del coach con el tiempo. Enfoque de hoy sugiere dónde gastar energía ahora. Victorias de la semana celebra el progreso concreto. Desde tu última visita muestra qué ha cambiado (los deltas son estables durante 5 minutos, así las recargas rápidas no resetean la línea base). Los fines de semana, una reflexión semanal de una línea.",
+        "cta": "Abrir Inicio"
+      },
+      "settings": {
+        "title": "Ajustes, idioma, exportar datos",
+        "body": "Cambia tu nombre y el idioma de la interfaz / CV. Exporta todo lo que has introducido en un único archivo JSON (Base de Carrera, logros, CV maestros, ofertas, sesiones del coach, resultados de personalidad). Elimina tu cuenta de forma permanente desde aquí.",
+        "cta": "Abrir Ajustes"
+      }
+    },
+    "footer": {
+      "stillStuck": "¿Sigues atascado?",
+      "body": "Envíanos una nota rápida y te responderemos.",
+      "sendFeedback": "Enviar comentarios"
     }
   },
   "jobs": {
