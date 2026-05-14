@@ -845,3 +845,74 @@ Non-blocker suggestions worth queuing:
 **Lesson.** When using `func.date(timestamptz_column)` as a daily-idempotency predicate, always verify the Postgres session timezone is pinned to UTC — or replace the predicate entirely with an explicit UTC half-open range to eliminate the dependency on environment configuration. The cost of "this works on my machine" bugs scales with the number of environments (dev SQLite, CI Postgres, prod Postgres on TrueNAS) — pin the boundary in Python where the runtime is deterministic.
 
 **Refs.** Commits `ed2217f` (db) → `e1f7973` (api) → `50935a0` (agents) → `30beda6` (home) → `2ff7ca1` (docs). Open follow-ups tracked: timezone fix, interview-wins signal fix, test coverage, CLAUDE.md head bump, native-speaker IT/ES/FR review.
+
+---
+
+## 2026-05-14 — Postmortem: drop recent_activity panel (commit `97e2560`)
+
+**Context.** Surgical removal of the `recent_activity` panel from `/home`. The user asked "what's the difference between wins this week and recent activity?", we walked through the actual overlap (achievements logged this week appeared in both; jobs applied this week appeared in both with different labels), and chose option A: drop recent activity entirely since wins-this-week is the better-framed time-bounded surface and older items are reachable via Board/Strategy.
+
+**What shipped.**
+- Backend: `get_home_summary` no longer computes `recent_activity`; the response field is gone.
+- Frontend: `HomeSummary` type loses the field; the render block is removed from `Home.tsx`.
+- i18n: orphan `home.recentActivity` key removed from en/it/es/fr in lockstep.
+- Net: 6 files changed, +4 / −59. Smaller surface, less duplication.
+
+**What surprised us.** Reviewer verdict 🟢 ship-it, no blockers. The removal was confirmed surgically complete — `Achievement` import correctly retained for `since_last_visit` (lines 222–224) and `wins_this_week` (lines 288–291); `Link`/`Card`/`CardContent` imports in `Home.tsx` still in active use by the stats grid. Two non-blocker observations:
+- Future imports in `Home.tsx` will become orphans if the stats grid is extracted to a dedicated component — flag for the next refactor.
+- Editing four locale JSON files by hand in lockstep is fragile; a JSON-lint step in CI would prevent structural damage from slipping through.
+- Reviewer recommended a separate `/decision` entry on top of this postmortem because the choice was a deliberate product trade-off (user picked option A from three presented alternatives), distinct from the engineering lesson.
+
+**Lesson.** When a panel duplicates another, "remove" beats "dedupe in code". Less code, fewer overlapping mental models for the reader, no fork-decay risk. The cost of the second panel was real even though the implementation looked tidy: the user had to spend cognitive effort working out the distinction before they could trust the dashboard. If you can frame the question as "if this didn't exist, would we add it back?" — and the answer is "no" — remove it rather than refine it.
+
+**Refs.** Commit `97e2560`. Reviewer note: a separate `/decision` entry capturing the product rationale (Home page surfaces are momentum/motivation/mood; activity-feed data is available elsewhere) is warranted.
+
+---
+
+## 2026-05-14 — Home page surfaces: wins-this-week + since-last-visit only, no general activity feed
+
+**Status.** Accepted.
+
+**Context.** Two panels competed for the same screen real estate on `/home`: `wins_this_week` (ISO-week, action-flavoured: "Applied to X at Y", "Logged: Z") and `recent_activity` (all-time chronological dump of jobs + achievements, just titles). The overlap was substantive — achievements logged this week appeared in both with different labels; jobs applied this week appeared in both with different framing. The reader had to spend cognitive effort working out the distinction before they could trust the dashboard. The home redesign ADR (immediately above) set up `/home` around three pillars — momentum, motivation, mood — and a generic activity feed didn't belong to any of them cleanly.
+
+**Decision.** The Home page surfaces are aligned to the three pillars. Activity is surfaced *only* through the momentum lens: `wins_this_week` is time-bounded to the ISO week and framed positively. General "things you did" lists are reachable via the Board (jobs) and Strategy (achievements) pages, which are better-tuned to that browsing intent. We will not bring back an all-time activity feed on `/home`.
+
+**Consequences.**
+- Backend: one fewer field on the `/home-summary` response (`recent_activity`); one fewer query loop in `get_home_summary`.
+- Frontend: one fewer render block in `Home.tsx`; one fewer i18n key set (`home.recentActivity` removed from en/it/es/fr).
+- Future temptation to add a generic "recent" feed on `/home` should be redirected to whichever existing page (Board / Strategy) the data belongs on, or to a new pillar-aligned panel (e.g. another mood/momentum/motivation slice).
+- If the team ever wants a unified "activity log" view, it should live on its own route (`/activity` or similar) — not on `/home`.
+- The pattern generalises: when a panel duplicates content reachable elsewhere with no pillar-aligned framing, remove rather than dedupe in code.
+
+**Refs.** Commit `97e2560`. Related ADRs in this file: "Home page redesigned around momentum / motivation / mood pillars" (2026-05-14) and the postmortem entry "drop recent_activity panel" (2026-05-14, immediately preceding).
+
+---
+
+## 2026-05-14 — Customer-facing in-app help: `/help` page + welcome banner on `/home`
+
+**Status.** Accepted.
+
+**Context.** First-time users had no orientation surface beyond the one-question onboarding and the adaptive Today's-focus card on `/home`. The Optimizer route drops them on `/career-base?tab=import`; the Searcher route drops them on `/coach`. Neither answers "what is this whole app, and how do the pieces fit together?". Empty-state copy on individual pages does some work, but a user landing on the dashboard for the first time has no doc to read.
+
+**Decision.** Two surfaces, both customer-facing:
+
+1. A dedicated `/help` page organised by feature (one card per surface: Career Base, Strategy Library, Coach, Personality, Board, Home, Settings) with an intro card explaining the overall flow and a footer card linking to the Feedback dialog. Linked from the account dropdown alongside Settings and Billing.
+2. A first-visit welcome banner on `/home` pointing at `/help`. Dismissible. Dismissal stored in `localStorage` under `clarumen_welcome_dismissed_at`.
+
+**Explicitly rejected:**
+- **Multi-step modal tour.** Tours get dismissed reflexively (Nielsen-Norman data), die after first dismissal, and drift out of sync with the actual UI faster than docs do.
+- **Per-page contextual hints / `?` icons.** Adds visual noise across nine surfaces; state explosion (one dismissal flag per page per user); doesn't help users who want to read about a feature *before* they're on its page.
+- **Expanding the coach to a product-help agent.** Tempting but conflates strategy-coaching scope with FAQ duty, which the existing safety guardrails are explicitly built to prevent. Revisit if `/help` proves insufficient.
+
+**Tradeoffs noted.**
+- **Welcome-banner dismissal lives in `localStorage`, not the DB.** Sacrifices cross-device consistency in exchange for zero migration + zero new endpoint. "Fresh device sees it once" is acceptable behaviour — actually a feature for the day-3 user returning on a different machine who might want a refresher.
+- **Help content lives in i18n keys, not a markdown file.** Translates with the rest of the UI from day one; cost is slightly more verbose authoring than markdown. The mechanical IT/ES/FR translations in this commit carry the same native-speaker-review caveat as the rest of the i18n surface.
+- **Footer of `/help` reuses the existing `FeedbackDialog`** as the escape hatch rather than a static "email us" link — keeps the feedback path coherent with the rest of the app.
+
+**Consequences.**
+- Two new files: `frontend/src/pages/Help.tsx` and `frontend/src/components/home/WelcomeBanner.tsx`.
+- Modified: `frontend/src/App.tsx` (route), `frontend/src/components/Layout.tsx` (dropdown + `HelpCircle` icon), `frontend/src/pages/Home.tsx` (render banner), `frontend/src/i18n/locales/{en,it,es,fr}.json` (new `help.*` namespace + `home.welcome.*` + `layout.help`).
+- Zero backend changes; zero new migrations; zero new endpoints.
+- Open follow-ups: native-speaker review of new IT/ES/FR `help.*` strings (carryover from prior i18n adds); a `/help` analytics layer to see which sections get visited (defer until we have real users); screenshots / GIFs (defer until text proves insufficient).
+
+**Refs.** Commits TBD (this entry committed alongside the two implementation commits).
