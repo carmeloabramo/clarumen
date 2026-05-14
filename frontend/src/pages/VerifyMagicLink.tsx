@@ -19,22 +19,18 @@ export default function VerifyMagicLink() {
       return
     }
 
-    api.get<{ ok: boolean }>(`/auth/verify?token=${encodeURIComponent(token)}`)
-      .then(async () => {
-        // Phase 1.8: no more profile picker. New accounts (intent_path
-        // empty) land on /onboarding to set their Optimizer/Searcher path;
-        // returning users go straight to /home. Fetch account so we know
-        // which one this is — the ja_session cookie was set by the verify
-        // call above, so /accounts/me will resolve.
-        try {
-          const me = await api.get<{ intent_path: string }>('/accounts/me')
-          nav(me.intent_path ? '/home' : '/onboarding', { replace: true })
-        } catch {
-          // If /accounts/me fails for any reason, fall through to /home
-          // — RequireAccount will redirect to /login if the session is
-          // genuinely broken, which is the right next step anyway.
-          nav('/home', { replace: true })
-        }
+    api
+      .get<{ ok: boolean; is_new_account: boolean }>(
+        `/auth/verify?token=${encodeURIComponent(token)}`,
+      )
+      .then((res) => {
+        // Phase 1.8: no more profile picker. Route on is_new_account from
+        // the verify response — accounts < 15 min old get onboarding, the
+        // rest land on /home directly. The previous version checked
+        // accounts.intent_path, which incorrectly forced existing users
+        // with empty intent_path (legacy accounts predating onboarding)
+        // through the optimizer/searcher classification on every login.
+        nav(res.is_new_account ? '/onboarding' : '/home', { replace: true })
       })
       .catch((err) => {
         setError(err instanceof ApiError ? err.message : t('auth.verify.failedFallback'))

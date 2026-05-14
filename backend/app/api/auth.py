@@ -144,15 +144,23 @@ def verify_magic_link(
     # Analytics: signup vs login disambiguated by account age. Magic-token TTL
     # is 15 min, so an account < 15 min old + a successful verify means this
     # is the first-ever verify for that account → signup. Otherwise it's a
-    # returning user logging in.
+    # returning user logging in. The same boolean drives the frontend's
+    # post-verify routing: signups go to /onboarding, logins to /home,
+    # regardless of whether accounts.intent_path is set (existing accounts
+    # may carry an empty intent_path because they predate the onboarding flow).
     from app.services.analytics import track
     account = db.get(Account, row.account_id)
+    is_new_account = False
     if account is not None:
-        age = now - account.created_at
-        event = "signup_completed" if age < timedelta(minutes=15) else "login_completed"
+        is_new_account = (now - account.created_at) < timedelta(minutes=15)
+        event = "signup_completed" if is_new_account else "login_completed"
         track(event, account_id=row.account_id)
 
-    return {"ok": True, "account_id": str(row.account_id)}
+    return {
+        "ok": True,
+        "account_id": str(row.account_id),
+        "is_new_account": is_new_account,
+    }
 
 
 @router.post("/logout")
