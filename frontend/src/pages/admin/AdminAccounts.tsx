@@ -115,7 +115,23 @@ function MetricsPanel({ accountId }: { accountId: string }) {
       .finally(() => setLoading(false))
   }, [accountId])
 
-  if (loading) return <div className="text-xs text-muted-foreground py-3 px-4">Loading…</div>
+  if (loading) {
+    return (
+      <div className="bg-muted/30 border-b border-border px-4 py-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-2">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-3/4" />
+          <Skeleton className="h-3 w-2/3" />
+        </div>
+        <div className="space-y-2">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-3/4" />
+        </div>
+      </div>
+    )
+  }
   if (!data) return null
 
   return (

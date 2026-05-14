@@ -52,7 +52,7 @@ _PROFILE_SCOPED_TABLES = [
     ("coach_sessions", None),
     ("career_roles", None),
     ("agent_refusals", None),
-    ("usage", None),
+    ("llm_usage", None),
 ]
 
 

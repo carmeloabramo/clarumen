@@ -13,6 +13,7 @@ from app.db import get_db
 from app.models.account import Account, MagicToken, generate_token, hash_token
 from app.services import mailer
 from app.services.mailer import SUPPORTED_LANGUAGES
+from app.services.seed import seed_account_defaults
 from app.services.session import (
     COOKIE_NAME,
     decode_account,
@@ -82,11 +83,11 @@ def request_magic_link(body: RequestBody, db: Session = Depends(get_db)) -> dict
 
     # Seed the strategy library on first signup so the account has the default
     # CV slots + achievement/positioning docs ready when the user lands on home.
-    # Idempotent — the seeder checks for existing rows. Runs after commit so a
-    # failure here doesn't block magic-link delivery.
+    # Idempotent on two layers: pre-check (existing MasterCV row) + IntegrityError
+    # fallback if a concurrent magic-link request races past the pre-check. Runs
+    # after commit so a seeding failure doesn't block magic-link delivery.
     if is_new_account:
         try:
-            from app.api.accounts import seed_account_defaults
             seed_account_defaults(db, account.id)
         except Exception:
             import logging

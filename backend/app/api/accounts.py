@@ -30,12 +30,7 @@ from app.models.strategy import (
 )
 from app.services import rate_limit
 from app.services.pdf import PDF_DIR
-from app.services.seed import (
-    CV_SLOTS,
-    DEFAULT_ACHIEVEMENTS,
-    DEFAULT_CV_TITLES,
-    DEFAULT_POSITIONING,
-)
+from app.services.seed import CV_SLOTS, DEFAULT_CV_TITLES
 from app.services.session import COOKIE_NAME
 
 
@@ -47,31 +42,6 @@ def _json_serial(obj: object) -> object:
     if isinstance(obj, Decimal):
         return float(obj)
     raise TypeError(f"Not JSON serializable: {type(obj)}")
-
-
-def seed_account_defaults(db: Session, account_id: UUID) -> None:
-    """Seed the strategy library for a freshly-created account: 3 master CV
-    slots, achievement doc, positioning doc, LinkedIn doc, career base doc.
-    Idempotent — checks for existing rows first."""
-    existing = db.execute(
-        select(MasterCV.id).where(MasterCV.account_id == account_id).limit(1)
-    ).scalar_one_or_none()
-    if existing:
-        return
-    for slot in CV_SLOTS:
-        db.add(
-            MasterCV(
-                account_id=account_id,
-                variant=slot,
-                title=DEFAULT_CV_TITLES[slot],
-                content_md="",
-            )
-        )
-    db.add(CareerBaseDoc(account_id=account_id, content_md=""))
-    db.add(AchievementDoc(account_id=account_id, content_md=DEFAULT_ACHIEVEMENTS))
-    db.add(PositioningDoc(account_id=account_id, content_md=DEFAULT_POSITIONING))
-    db.add(LinkedInDoc(account_id=account_id, content_md=""))
-    db.commit()
 
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])

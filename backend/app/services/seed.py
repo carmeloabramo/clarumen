@@ -499,3 +499,59 @@ DEFAULT_CV_TITLES: dict[str, str] = {
     "slot_2": "Variant 2",
     "slot_3": "Variant 3",
 }
+
+
+def seed_account_defaults(db, account_id) -> None:
+    """Seed the strategy library for a freshly-created account: 3 master CV
+    slots, achievement doc, positioning doc, LinkedIn doc, career base doc.
+
+    Idempotent on two layers:
+    1. Pre-check: if any MasterCV row already exists for this account, return
+       immediately (the common case after the first signup).
+    2. Race fallback: if a concurrent magic-link request passes the pre-check
+       at the same time, the `UNIQUE(account_id, variant)` constraint on
+       master_cvs raises ``IntegrityError`` on the second insert — caught,
+       rolled back, treated as a no-op. The race window is tiny (one or two
+       commit cycles), so swallowing here is correct: the other request
+       has already seeded a complete strategy library.
+
+    Used by ``app.api.auth.request_magic_link`` on first signup. Lives in
+    services/ rather than api/ to keep auth.py from reaching cross-package
+    into the accounts router for a setup helper.
+    """
+    from sqlalchemy import select
+    from sqlalchemy.exc import IntegrityError
+    from app.models.strategy import (
+        AchievementDoc,
+        CareerBaseDoc,
+        LinkedInDoc,
+        MasterCV,
+        PositioningDoc,
+    )
+
+    existing = db.execute(
+        select(MasterCV.id).where(MasterCV.account_id == account_id).limit(1)
+    ).scalar_one_or_none()
+    if existing:
+        return
+
+    for slot in CV_SLOTS:
+        db.add(
+            MasterCV(
+                account_id=account_id,
+                variant=slot,
+                title=DEFAULT_CV_TITLES[slot],
+                content_md="",
+            )
+        )
+    db.add(CareerBaseDoc(account_id=account_id, content_md=""))
+    db.add(AchievementDoc(account_id=account_id, content_md=DEFAULT_ACHIEVEMENTS))
+    db.add(PositioningDoc(account_id=account_id, content_md=DEFAULT_POSITIONING))
+    db.add(LinkedInDoc(account_id=account_id, content_md=""))
+    try:
+        db.commit()
+    except IntegrityError:
+        # A concurrent magic-link request for the same brand-new account
+        # beat us to the seed. The other request's commit has already
+        # populated the strategy library — nothing to do.
+        db.rollback()

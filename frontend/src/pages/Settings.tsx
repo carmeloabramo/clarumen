@@ -66,6 +66,16 @@ export default function Settings() {
     try {
       const updated = await api.patch<Account>('/accounts/me', { name, avatar })
       setAccount(updated)
+      // Flush the module-scoped cache so Layout.tsx (avatar badge) and any
+      // other reader of useAccount() picks up the new name/avatar without a
+      // page reload. The useAccount cache only stores the language subset, so
+      // we re-derive that here.
+      invalidateAccount({
+        id: updated.id,
+        email: updated.email,
+        interface_language: updated.interface_language,
+        cv_language: updated.cv_language,
+      })
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
     } catch (e: unknown) {

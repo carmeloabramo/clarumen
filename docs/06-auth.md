@@ -4,21 +4,22 @@ Passwordless email authentication using magic links. No passwords stored, no OAu
 
 ## Overview
 
-Authentication is two-stage:
+Authentication is single-stage (one account = one user, per the Phase 1.8 collapse):
 
-1. **Account session** — proves who you are (email verified via magic link). Long-lived (30 days). Stored in `account_session` cookie.
-2. **Profile session** — tracks which profile is active within the account. Short-lived (8 hours). Stored in `profile_session` cookie.
+- **Account session** — proves who you are (email verified via magic link). Long-lived (30 days). Stored in `ja_session` cookie (HTTP-only, SameSite=Lax, `Secure` set dynamically when the request arrived over HTTPS).
 
-Both cookies are HTTP-only, SameSite=Lax. The `Secure` flag is set dynamically based on whether the incoming request arrived over HTTPS.
+Until 2026-05-14 the model had a second `ja_profile` cookie for switching between profiles inside one account. That layer is gone — the cookie isn't set, the picker UI is deleted, and the route guards collapsed accordingly. See `docs/13-decisions.md` (2026-05-14, Phase 1.8 ADR).
 
 ## Login flow
 
 ```
 1. User enters email on /
-   → POST /api/auth/request {email}
+   → POST /api/auth/request {email, interface_language?, cv_language?}
 
 2. Backend:
-   - Find or create Account by email
+   - Find or create Account by email (new accounts get the language prefs from the request)
+   - On first creation, seed_account_defaults() inserts the strategy library
+     (3 master CV slots + achievement/positioning/career-base/linkedin docs)
    - Generate 32-byte random token
    - Store SHA-256(token) in magic_tokens table (TTL: 15 min, single-use)
    - Send email via Resend: link is GET /api/auth/verify?token=<raw_token>
@@ -30,57 +31,61 @@ Both cookies are HTTP-only, SameSite=Lax. The `Secure` flag is set dynamically b
 4. Backend:
    - Hash the token, look up magic_tokens (must be unused and not expired)
    - Mark token as used
-   - Set account_session cookie (signed, contains account_id)
-   - Redirect to /select-profile (or /profiles/new if account has no profiles)
+   - Set ja_session cookie (signed, contains account_id; 30-day max-age)
+   - Emit signup_completed or login_completed analytics event
+     (disambiguated by account age: <15 min = signup, else login)
 
-5. User selects a profile
-   → POST /api/profiles/switch/{profile_id}
-
-6. Backend:
-   - Verify profile belongs to current account
-   - Set profile_session cookie (contains profile_id)
-   - Return ProfileOut
-
-7. User is now fully authenticated. Subsequent requests carry both cookies.
+5. Frontend redirects to /home (or /onboarding if accounts.intent_path is empty).
+   Subsequent requests carry ja_session and the FastAPI deps resolve the account.
 ```
 
 ## Logout
 
-- **Profile logout** — `POST /api/profiles/logout` — deletes `profile_session` cookie only. User returns to profile picker.
-- **Full logout** — `POST /api/auth/logout` — deletes both cookies. User must re-authenticate with email.
+- `POST /api/auth/logout` — deletes the `ja_session` cookie. User must re-authenticate via email.
 
 ## Route protection
 
 **Backend** — `app/api/deps.py`:
 
 ```python
-current_account(request, db) -> Account
-    # Reads and validates account_session cookie
+current_account_id(session) -> UUID
+    # Reads and validates ja_session cookie
     # Raises 401 if missing or invalid
 
-current_profile(account, db) -> Profile
-    # Reads profile_session cookie
-    # Verifies profile.account_id == account.id
-    # Raises 401 if missing, invalid, or mismatched
+require_admin(aid, db) -> UUID
+    # Checks accounts.is_admin == True. 403 otherwise.
+
+require_admin_account(aid, db) -> Account
+    # Same check, but returns the loaded Account row (avoids a second db.get).
+
+require_active_subscription(aid, db) -> UUID
+    # Checks accounts.subscription_status == "active". 402 otherwise.
 ```
 
 **Frontend** — `src/components/RequireAccount.tsx`:
 
 ```
-<RequireAccount>  → checks for account_session presence
-                     redirects to / if absent
-  <Layout>        → checks for profile_session presence
-                     redirects to /select-profile if absent
+<RequireAccount>  → fetches /api/auth/me to confirm session
+                     redirects to /login if missing or invalid
+  <Layout>        → renders the authenticated app shell
 ```
 
 ## Database schema
 
 ```sql
--- Accounts table (migration 0014)
+-- Accounts table (migration 0014, expanded by 0033 to absorb the former Profile fields)
 accounts (
-  id          UUID PRIMARY KEY,
-  email       VARCHAR(255) UNIQUE NOT NULL,
-  created_at  TIMESTAMPTZ DEFAULT now()
+  id                    UUID PRIMARY KEY,
+  email                 VARCHAR(255) UNIQUE NOT NULL,
+  name                  VARCHAR(120)  NOT NULL DEFAULT '',
+  avatar                VARCHAR(8)    NOT NULL DEFAULT '',
+  is_admin              BOOLEAN       NOT NULL DEFAULT false,
+  subscription_status   VARCHAR(20)   NOT NULL DEFAULT 'active',
+  intent_answer         TEXT          NOT NULL DEFAULT '',
+  intent_path           VARCHAR(16)   NOT NULL DEFAULT '',
+  interface_language    VARCHAR(5)    NOT NULL DEFAULT 'en',
+  cv_language           VARCHAR(5)    NOT NULL DEFAULT 'en',
+  created_at            TIMESTAMPTZ DEFAULT now()
 )
 
 -- Magic tokens (single-use, 15 min TTL)
@@ -93,19 +98,20 @@ magic_tokens (
   created_at  TIMESTAMPTZ DEFAULT now()
 )
 -- Index on token_hash
-
--- Profiles linked to accounts
-profiles.account_id UUID REFERENCES accounts(id) ON DELETE CASCADE
 ```
+
+The legacy `profiles` table was dropped in migration 0033. Every former `profile_id` FK across 14 tables now points at `accounts(id)` directly with `ON DELETE CASCADE`.
 
 ## Key files
 
 | File | Role |
 |------|------|
-| `backend/app/api/auth.py` | `/api/auth` route handlers |
-| `backend/app/services/session.py` | Cookie read/write (itsdangerous TimestampSigner) |
+| `backend/app/api/auth.py` | `/api/auth` route handlers + first-signup seeding hook |
+| `backend/app/api/accounts.py` | `/api/accounts/me/*` (profile, home-summary, intent, export, delete) |
+| `backend/app/services/session.py` | Cookie read/write (itsdangerous URLSafeSerializer) |
+| `backend/app/services/seed.py` | `seed_account_defaults()` — strategy library bootstrap |
 | `backend/app/services/mailer.py` | Sends magic-link emails via Resend |
-| `backend/app/api/deps.py` | `current_account`, `current_profile` dependencies |
+| `backend/app/api/deps.py` | `current_account_id`, `require_admin`, `require_active_subscription` |
 | `backend/app/models/account.py` | `Account`, `MagicToken` ORM models |
 | `frontend/src/pages/Login.tsx` | Email entry form |
 | `frontend/src/pages/VerifyMagicLink.tsx` | Token verification landing page |
