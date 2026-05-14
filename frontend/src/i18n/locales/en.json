@@ -175,7 +175,9 @@
       "addFirstJobSub": "Start tracking roles you are considering",
       "reviewPipeline": "Review your pipeline",
       "reviewPipelineSub_one": "{{count}} role in progress",
-      "reviewPipelineSub_other": "{{count}} roles in progress"
+      "reviewPipelineSub_other": "{{count}} roles in progress",
+      "logAchievement": "Log a new achievement",
+      "logAchievementSub": "Capture a recent win while it's fresh"
     },
     "stats": {
       "careerBase": "Career Base",
@@ -183,7 +185,44 @@
       "careerBaseEmpty": "Empty",
       "masterCvs": "Master CVs",
       "jobsTracked": "Jobs tracked",
-      "tierARoles": "Tier A roles"
+      "tierARoles": "Tier A roles",
+      "careerFoundation": "Career foundation",
+      "positioningVariants": "Positioning variants",
+      "pipeline": "Pipeline",
+      "topFitRoles": "Top-fit roles"
+    },
+    "todayFocus": {
+      "prompt": "What feels most alive to work on today?"
+    },
+    "mood": {
+      "prompt": "How's the job hunt feeling today?",
+      "hint": "One tap. Feeds your coach context over time.",
+      "notePlaceholder": "Optional one-line note (200 chars)",
+      "tapToLog": "Tap a face to log.",
+      "score1": "Rough",
+      "score2": "Heavy",
+      "score3": "Neutral",
+      "score4": "Good",
+      "score5": "Great"
+    },
+    "wins": {
+      "title": "Wins this week",
+      "empty": "No wins logged this week yet — they'll show up here as you go."
+    },
+    "sinceLastVisit": {
+      "title": "Since your last visit",
+      "firstVisit": "Welcome — this is your first visit.",
+      "empty": "Welcome back — nothing new since you were last here.",
+      "achievements": "achievements",
+      "jobs": "jobs",
+      "coach": "coach sessions",
+      "personality": "personality tests"
+    },
+    "weeklyReflection": {
+      "prompt": "One thing you learned this week about your search.",
+      "hint": "Stays between you and your coach.",
+      "placeholder": "What surprised you, what worked, what you'd try differently…",
+      "lastWeek": "Last week"
     },
     "recentActivity": "Recent activity"
   },

@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
+import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { Account } from '../types'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import MoodCheckIn from '../components/home/MoodCheckIn'
+import MoodSparkline from '../components/home/MoodSparkline'
+import WinsPanel from '../components/home/WinsPanel'
+import SinceLastVisitStrip from '../components/home/SinceLastVisitStrip'
+import WeeklyReflection from '../components/home/WeeklyReflection'
+import TodayFocusCard, { FocusTile } from '../components/home/TodayFocusCard'
+
+type MoodEntry = { date: string; score: number }
+type MoodToday = { score: number; note: string | null; logged_at: string }
 
 type HomeSummary = {
   career_base_filled: boolean
@@ -15,9 +23,21 @@ type HomeSummary = {
   open_coach_session_id: string | null
   jobs_by_tier: { a: number; b: number; c: number }
   recent_activity: Array<{ kind: string; label: string; ts: string; href: string }>
+  mood: { today: MoodToday | null; history_14d: MoodEntry[] }
+  since_last_visit: {
+    last_visit_at: string | null
+    new_achievements: number
+    new_jobs: number
+    new_coach_activity: number
+    completed_personality_tests: string[]
+  }
+  wins_this_week: Array<{ kind: string; label: string; ts: string; href: string | null }>
+  weekly_reflection: {
+    current_week_start: string
+    current_content: string | null
+    last_week_content: string | null
+  }
 }
-
-type NextAction = { label: string; sub: string; href: string }
 
 function greetingKey(): 'home.greetingMorning' | 'home.greetingAfternoon' | 'home.greetingEvening' {
   const h = new Date().getHours()
@@ -26,25 +46,55 @@ function greetingKey(): 'home.greetingMorning' | 'home.greetingAfternoon' | 'hom
   return 'home.greetingEvening'
 }
 
-function computeNextAction(account: Account, summary: HomeSummary, t: TFunction): NextAction {
-  const jobsTotal = summary.jobs_by_tier.a + summary.jobs_by_tier.b + summary.jobs_by_tier.c
+function buildFocusTiles(account: Account, summary: HomeSummary, t: TFunction): FocusTile[] {
+  const tiles: FocusTile[] = []
   if (!summary.career_base_filled) {
-    return { label: t('home.actions.buildCareerBase'), sub: t('home.actions.buildCareerBaseSub'), href: '/career-base' }
+    tiles.push({
+      label: t('home.actions.buildCareerBase'),
+      sub: t('home.actions.buildCareerBaseSub'),
+      href: '/career-base',
+    })
   }
   if (summary.open_coach_session_id) {
-    return { label: t('home.actions.resumeCoach'), sub: t('home.actions.resumeCoachSub'), href: '/coach' }
+    tiles.push({
+      label: t('home.actions.resumeCoach'),
+      sub: t('home.actions.resumeCoachSub'),
+      href: '/coach',
+    })
+  } else if (account.intent_path === 'searcher' || summary.career_base_filled) {
+    tiles.push({
+      label: t('home.actions.startCoach'),
+      sub: t('home.actions.startCoachSub'),
+      href: '/coach',
+    })
   }
-  if (account.intent_path === 'searcher') {
-    return { label: t('home.actions.startCoach'), sub: t('home.actions.startCoachSub'), href: '/coach' }
+  if (summary.career_base_filled) {
+    tiles.push({
+      label: t('home.actions.logAchievement'),
+      sub: t('home.actions.logAchievementSub'),
+      href: '/strategy',
+    })
   }
-  if (jobsTotal === 0) {
-    return { label: t('home.actions.addFirstJob'), sub: t('home.actions.addFirstJobSub'), href: '/board' }
-  }
-  return {
-    label: t('home.actions.reviewPipeline'),
-    sub: t('home.actions.reviewPipelineSub', { count: jobsTotal }),
-    href: '/board',
-  }
+  const jobsTotal = summary.jobs_by_tier.a + summary.jobs_by_tier.b + summary.jobs_by_tier.c
+  tiles.push(
+    jobsTotal === 0
+      ? {
+          label: t('home.actions.addFirstJob'),
+          sub: t('home.actions.addFirstJobSub'),
+          href: '/board',
+        }
+      : {
+          label: t('home.actions.reviewPipeline'),
+          sub: t('home.actions.reviewPipelineSub', { count: jobsTotal }),
+          href: '/board',
+        }
+  )
+  return tiles.slice(0, 3)
+}
+
+function isWeekendUtc(d: Date): boolean {
+  const day = d.getUTCDay()
+  return day === 6 || day === 0
 }
 
 export default function Home() {
@@ -69,51 +119,83 @@ export default function Home() {
     )
   }
 
-  const action = computeNextAction(account, summary, t)
-  const jobsTotal = summary.jobs_by_tier.a + summary.jobs_by_tier.b + summary.jobs_by_tier.c
+  const onMoodLogged = (m: MoodToday) => {
+    setSummary({
+      ...summary,
+      mood: {
+        today: m,
+        history_14d: [
+          ...summary.mood.history_14d.filter((p) => p.date !== m.logged_at.slice(0, 10)),
+          { date: m.logged_at.slice(0, 10), score: m.score },
+        ],
+      },
+    })
+  }
+  const onReflectionSaved = (content: string) => {
+    setSummary({ ...summary, weekly_reflection: { ...summary.weekly_reflection, current_content: content } })
+  }
 
-  const stats: Array<{ label: string; value: string | number }> = [
-    { label: t('home.stats.careerBase'), value: summary.career_base_filled ? t('home.stats.careerBaseReady') : t('home.stats.careerBaseEmpty') },
-    { label: t('home.stats.masterCvs'), value: summary.strategy_counts.cvs },
-    { label: t('home.stats.jobsTracked'), value: jobsTotal },
-    { label: t('home.stats.tierARoles'), value: summary.jobs_by_tier.a },
+  const tiles = buildFocusTiles(account, summary, t)
+  const jobsTotal = summary.jobs_by_tier.a + summary.jobs_by_tier.b + summary.jobs_by_tier.c
+  const stats = [
+    {
+      label: t('home.stats.careerFoundation'),
+      value: summary.career_base_filled ? t('home.stats.careerBaseReady') : t('home.stats.careerBaseEmpty'),
+      href: '/career-base',
+    },
+    { label: t('home.stats.positioningVariants'), value: summary.strategy_counts.cvs, href: '/strategy' },
+    { label: t('home.stats.pipeline'), value: jobsTotal, href: '/board' },
+    { label: t('home.stats.topFitRoles'), value: summary.jobs_by_tier.a, href: '/board' },
   ]
 
+  const showReflection =
+    summary.weekly_reflection.current_content === null && isWeekendUtc(new Date())
+
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-8">
+    <div className="p-6 max-w-3xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <p className="text-2xl font-semibold text-foreground">
           {t('home.greetingWith', { greeting: t(greetingKey()), name: account.name })}
         </p>
-        {account.intent_path && (
-          <Badge variant="secondary" className="capitalize">
-            {account.intent_path}
-          </Badge>
-        )}
+        <div className="flex items-center gap-3">
+          {summary.mood.history_14d.length >= 2 && (
+            <MoodSparkline points={summary.mood.history_14d} />
+          )}
+          {account.intent_path && (
+            <Badge variant="secondary" className="capitalize">
+              {account.intent_path}
+            </Badge>
+          )}
+        </div>
       </div>
 
-      <Link
-        to={action.href}
-        className="group block rounded-lg p-8 text-primary-foreground bg-primary hover:bg-primary/90 transition-colors"
-      >
-        <p className="text-xs uppercase tracking-wide mb-2 opacity-80">{t('home.nextStep')}</p>
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xl font-semibold mb-1">{action.label}</p>
-            <p className="text-sm opacity-80">{action.sub}</p>
-          </div>
-          <ArrowRight className="h-5 w-5 opacity-70 group-hover:translate-x-1 transition-transform" />
-        </div>
-      </Link>
+      {summary.mood.today === null && <MoodCheckIn onLogged={onMoodLogged} />}
+
+      <TodayFocusCard tiles={tiles} />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <WinsPanel wins={summary.wins_this_week} />
+        <SinceLastVisitStrip data={summary.since_last_visit} />
+      </div>
+
+      {showReflection && (
+        <WeeklyReflection
+          initialContent={summary.weekly_reflection.current_content}
+          lastWeekContent={summary.weekly_reflection.last_week_content}
+          onSaved={onReflectionSaved}
+        />
+      )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {stats.map(stat => (
-          <Card key={stat.label}>
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground mb-1">{stat.label}</p>
-              <p className="font-semibold text-foreground">{stat.value}</p>
-            </CardContent>
-          </Card>
+          <Link key={stat.label} to={stat.href} className="block">
+            <Card className="hover:border-primary transition-colors h-full">
+              <CardContent className="p-4">
+                <p className="text-xs text-muted-foreground mb-1">{stat.label}</p>
+                <p className="font-semibold text-foreground">{stat.value}</p>
+              </CardContent>
+            </Card>
+          </Link>
         ))}
       </div>
 

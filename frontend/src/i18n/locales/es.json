@@ -175,7 +175,9 @@
       "addFirstJobSub": "Empieza a seguir los puestos que te interesan",
       "reviewPipeline": "Revisa tu pipeline",
       "reviewPipelineSub_one": "{{count}} puesto en curso",
-      "reviewPipelineSub_other": "{{count}} puestos en curso"
+      "reviewPipelineSub_other": "{{count}} puestos en curso",
+      "logAchievement": "Registra un nuevo logro",
+      "logAchievementSub": "Captura una victoria reciente mientras está fresca"
     },
     "stats": {
       "careerBase": "Base de Carrera",
@@ -183,7 +185,44 @@
       "careerBaseEmpty": "Vacía",
       "masterCvs": "CV maestros",
       "jobsTracked": "Ofertas seguidas",
-      "tierARoles": "Puestos de tier A"
+      "tierARoles": "Puestos de tier A",
+      "careerFoundation": "Base de carrera",
+      "positioningVariants": "Variantes de posicionamiento",
+      "pipeline": "Pipeline",
+      "topFitRoles": "Puestos más afines"
+    },
+    "todayFocus": {
+      "prompt": "¿Qué te resulta más vivo trabajar hoy?"
+    },
+    "mood": {
+      "prompt": "¿Cómo va la búsqueda hoy?",
+      "hint": "Un toque. Alimenta el contexto del coach con el tiempo.",
+      "notePlaceholder": "Nota opcional de una línea (200 caracteres)",
+      "tapToLog": "Toca una cara para registrar.",
+      "score1": "Dura",
+      "score2": "Pesada",
+      "score3": "Neutra",
+      "score4": "Buena",
+      "score5": "Genial"
+    },
+    "wins": {
+      "title": "Victorias de esta semana",
+      "empty": "Aún no hay victorias esta semana — aparecerán aquí a medida que avances."
+    },
+    "sinceLastVisit": {
+      "title": "Desde tu última visita",
+      "firstVisit": "Bienvenido — esta es tu primera visita.",
+      "empty": "Bienvenido de vuelta — nada nuevo desde la última vez.",
+      "achievements": "logros",
+      "jobs": "ofertas",
+      "coach": "sesiones de coaching",
+      "personality": "tests de personalidad"
+    },
+    "weeklyReflection": {
+      "prompt": "Una cosa que aprendiste esta semana sobre tu búsqueda.",
+      "hint": "Queda entre tú y tu coach.",
+      "placeholder": "Qué te sorprendió, qué funcionó, qué intentarías diferente…",
+      "lastWeek": "Semana pasada"
     },
     "recentActivity": "Actividad reciente"
   },

@@ -175,7 +175,9 @@
       "addFirstJobSub": "Commencez à suivre les postes qui vous intéressent",
       "reviewPipeline": "Passez en revue votre pipeline",
       "reviewPipelineSub_one": "{{count}} poste en cours",
-      "reviewPipelineSub_other": "{{count}} postes en cours"
+      "reviewPipelineSub_other": "{{count}} postes en cours",
+      "logAchievement": "Enregistrez une nouvelle réussite",
+      "logAchievementSub": "Capturez une victoire récente pendant qu'elle est fraîche"
     },
     "stats": {
       "careerBase": "Socle Carrière",
@@ -183,7 +185,44 @@
       "careerBaseEmpty": "Vide",
       "masterCvs": "CV maîtres",
       "jobsTracked": "Offres suivies",
-      "tierARoles": "Postes tier A"
+      "tierARoles": "Postes tier A",
+      "careerFoundation": "Socle de carrière",
+      "positioningVariants": "Variantes de positionnement",
+      "pipeline": "Pipeline",
+      "topFitRoles": "Postes les plus adaptés"
+    },
+    "todayFocus": {
+      "prompt": "Sur quoi avez-vous le plus envie de travailler aujourd'hui ?"
+    },
+    "mood": {
+      "prompt": "Comment se passe la recherche aujourd'hui ?",
+      "hint": "Un tap. Nourrit le contexte du coach au fil du temps.",
+      "notePlaceholder": "Note d'une ligne optionnelle (200 caractères)",
+      "tapToLog": "Tapez une émotion pour enregistrer.",
+      "score1": "Rude",
+      "score2": "Lourde",
+      "score3": "Neutre",
+      "score4": "Bonne",
+      "score5": "Excellente"
+    },
+    "wins": {
+      "title": "Victoires de la semaine",
+      "empty": "Aucune victoire enregistrée cette semaine — elles apparaîtront ici au fur et à mesure."
+    },
+    "sinceLastVisit": {
+      "title": "Depuis votre dernière visite",
+      "firstVisit": "Bienvenue — c'est votre première visite.",
+      "empty": "Bon retour — rien de nouveau depuis la dernière fois.",
+      "achievements": "réussites",
+      "jobs": "offres",
+      "coach": "sessions de coaching",
+      "personality": "tests de personnalité"
+    },
+    "weeklyReflection": {
+      "prompt": "Une chose que vous avez apprise cette semaine sur votre recherche.",
+      "hint": "Reste entre vous et votre coach.",
+      "placeholder": "Ce qui vous a surpris, ce qui a marché, ce que vous tenteriez autrement…",
+      "lastWeek": "Semaine dernière"
     },
     "recentActivity": "Activité récente"
   },
