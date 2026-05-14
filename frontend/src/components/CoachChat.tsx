@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { AlertTriangle, Info } from 'lucide-react'
 import { api, ApiError } from '../api'
+import { parseCoachError, type CoachError } from '../lib/coachErrors'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -28,12 +30,43 @@ type Props = {
 
 const MAX_CHARS = 4000
 
+function CoachErrorBanner({
+  error,
+  onStartFresh,
+}: {
+  error: CoachError
+  onStartFresh?: () => void
+}) {
+  const informational = error.kind === 'budget_exceeded'
+  const Icon = informational ? Info : AlertTriangle
+  return (
+    <Alert
+      variant={informational ? 'default' : 'destructive'}
+      className={cn(
+        error.kind === 'off_topic' &&
+          'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-900 text-amber-900 dark:text-amber-200',
+        error.kind === 'budget_exceeded' && 'bg-muted/40 border-border text-foreground',
+      )}
+    >
+      <Icon className="h-4 w-4" />
+      <AlertDescription className="flex items-center justify-between gap-3">
+        <span>{error.message}</span>
+        {error.kind === 'session_cap' && onStartFresh && (
+          <button onClick={onStartFresh} className="underline font-medium shrink-0">
+            Start fresh
+          </button>
+        )}
+      </AlertDescription>
+    </Alert>
+  )
+}
+
 export default function CoachChat({ context, placeholder, openingHint, className }: Props) {
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<CoachError | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
 
   // Resume any open session for this context; otherwise lazy-create on first send
@@ -44,8 +77,13 @@ export default function CoachChat({ context, placeholder, openingHint, className
         setSessionId(s.id)
         setMessages(s.messages)
       })
-      .catch(() => {
-        // 404 = no open session yet, that's fine
+      .catch(e => {
+        // 404 = no open session yet, that's fine. Anything else is a real
+        // problem (auth expired, server down) and shouldn't be silenced —
+        // surface it as a generic error so the user knows the panel isn't
+        // healthy before they start typing.
+        if (e instanceof ApiError && e.status === 404) return
+        setError(parseCoachError(e))
       })
   }, [context])
 
@@ -72,15 +110,19 @@ export default function CoachChat({ context, placeholder, openingHint, className
       setMessages(s.messages)
     } catch (e) {
       setMessages(snapshot)
-      if (e instanceof ApiError) {
-        const detail = e.detail as { message?: string } | undefined
-        setError(detail?.message ?? e.message)
-      } else {
-        setError(e instanceof Error ? e.message : 'Something went wrong')
-      }
+      setError(parseCoachError(e))
     } finally {
       setLoading(false)
     }
+  }
+
+  const startFresh = async () => {
+    if (sessionId) {
+      await api.post(`/coach/sessions/${sessionId}/close`, {}).catch(() => null)
+    }
+    setSessionId(null)
+    setMessages([])
+    setError(null)
   }
 
   const empty = messages.length === 0 && !loading
@@ -118,11 +160,7 @@ export default function CoachChat({ context, placeholder, openingHint, className
             </div>
           </div>
         )}
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+        {error && <CoachErrorBanner error={error} onStartFresh={startFresh} />}
         <div ref={bottomRef} />
       </div>
 

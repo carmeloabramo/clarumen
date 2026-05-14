@@ -66,6 +66,11 @@ def coach_synthesize(
     account_id: UUID | None = None,
 ) -> dict:
     synthesis_messages = messages + [{"role": "user", "content": _prompt(db, "coach_synthesis")}]
+    # context is intentionally omitted: synthesis is the strategy-library flow
+    # that belongs on the dedicated /coach page. The career_base addendum
+    # explicitly tells the coach not to offer synthesis from the floating
+    # panel, and a non-default context block here would dilute the
+    # synthesis prompt's focus on directions + achievements + positioning.
     system = _build_system(db, profile_id, account_id)
     out = call(
         "coach_synthesize", db, profile_id,

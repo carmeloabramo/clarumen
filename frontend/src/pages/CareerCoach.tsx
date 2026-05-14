@@ -3,8 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
-import { api, ApiError } from '../api'
+import { api } from '../api'
 import MarkdownField from '../components/MarkdownField'
+import { parseCoachError, type CoachError } from '../lib/coachErrors'
 import type { CareerBase } from '../types'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -43,10 +44,6 @@ type CoachSession = {
 
 type Drafts = Record<string, string>
 
-type CoachErrorKind = 'off_topic' | 'session_cap' | 'budget_exceeded' | 'too_long' | 'insufficient_depth' | 'generic'
-
-type CoachError = { kind: CoachErrorKind; message: string }
-
 const MAX_CHARS = 4000
 const NEAR_CAP_TURNS = 45  // soft warning before the 50-turn default
 
@@ -77,31 +74,9 @@ function CoachErrorBanner({ error, onStartFresh }: { error: CoachError; onStartF
   )
 }
 
-// parseCoachError and relativeTime live outside React, so they use the
-// module-level `i18n` import rather than useTranslation(). Safe because
-// i18n.init() resolves synchronously with bundled resources (see i18n/index.ts).
-function parseCoachError(e: unknown): CoachError {
-  if (e instanceof ApiError) {
-    const detail = e.detail as { code?: string; message?: string } | undefined
-    if (e.status === 429 && detail?.code === 'session_cap') {
-      return { kind: 'session_cap', message: detail.message ?? i18n.t('careerCoach.errors.sessionCapDefault') }
-    }
-    if (e.status === 429 && detail?.code === 'budget_exceeded') {
-      return { kind: 'budget_exceeded', message: detail.message ?? i18n.t('careerCoach.errors.budgetExceededDefault') }
-    }
-    if (e.status === 422 && detail?.code === 'off_topic') {
-      return { kind: 'off_topic', message: detail.message ?? i18n.t('careerCoach.errors.offTopicDefault') }
-    }
-    if (e.status === 400 && detail?.code === 'insufficient_depth') {
-      return { kind: 'insufficient_depth', message: detail.message ?? i18n.t('careerCoach.errors.insufficientDepthDefault') }
-    }
-    if (e.status === 422) {
-      return { kind: 'too_long', message: i18n.t('careerCoach.errors.tooLong') }
-    }
-  }
-  return { kind: 'generic', message: e instanceof Error ? e.message : i18n.t('careerCoach.errors.genericFallback') }
-}
-
+// relativeTime lives outside React, so it uses the module-level `i18n`
+// import rather than useTranslation(). Safe because i18n.init() resolves
+// synchronously with bundled resources (see i18n/index.ts).
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime()
   const mins = Math.floor(diff / 60000)
