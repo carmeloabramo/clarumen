@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Outlet } from 'react-router-dom'
 import { api } from '../../api'
-import { Profile } from '../../types'
+import { Account } from '../../types'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
 export default function AdminLayout() {
-  const [profile, setProfile] = useState<Profile | null | undefined>(undefined)
+  const [account, setAccount] = useState<Account | null | undefined>(undefined)
 
   useEffect(() => {
-    api.get<Profile>('/profiles/me').then(setProfile).catch(() => setProfile(null))
+    api.get<Account>('/accounts/me').then(setAccount).catch(() => setAccount(null))
   }, [])
 
-  if (profile === undefined) {
+  if (account === undefined) {
     return (
       <div className="p-6 max-w-5xl mx-auto space-y-4">
         <Skeleton className="h-8 w-32" />
@@ -21,12 +21,12 @@ export default function AdminLayout() {
       </div>
     )
   }
-  if (!profile || !profile.is_admin) return <Navigate to="/board" replace />
+  if (!account || !account.is_admin) return <Navigate to="/board" replace />
 
   const tabs: [string, string][] = [
     ['/admin', 'Usage'],
     ['/admin/prompts', 'Prompts'],
-    ['/admin/profiles', 'Profiles'],
+    ['/admin/accounts', 'Accounts'],
     ['/admin/settings', 'Settings'],
     ['/admin/health', 'Health'],
     ['/admin/feedback', 'Feedback'],

@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { api } from '../api'
-import { Profile } from '../types'
+import { Account } from '../types'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -26,7 +26,7 @@ function greetingKey(): 'home.greetingMorning' | 'home.greetingAfternoon' | 'hom
   return 'home.greetingEvening'
 }
 
-function computeNextAction(profile: Profile, summary: HomeSummary, t: TFunction): NextAction {
+function computeNextAction(account: Account, summary: HomeSummary, t: TFunction): NextAction {
   const jobsTotal = summary.jobs_by_tier.a + summary.jobs_by_tier.b + summary.jobs_by_tier.c
   if (!summary.career_base_filled) {
     return { label: t('home.actions.buildCareerBase'), sub: t('home.actions.buildCareerBaseSub'), href: '/career-base' }
@@ -34,7 +34,7 @@ function computeNextAction(profile: Profile, summary: HomeSummary, t: TFunction)
   if (summary.open_coach_session_id) {
     return { label: t('home.actions.resumeCoach'), sub: t('home.actions.resumeCoachSub'), href: '/coach' }
   }
-  if (profile.intent_path === 'searcher') {
+  if (account.intent_path === 'searcher') {
     return { label: t('home.actions.startCoach'), sub: t('home.actions.startCoachSub'), href: '/coach' }
   }
   if (jobsTotal === 0) {
@@ -49,15 +49,15 @@ function computeNextAction(profile: Profile, summary: HomeSummary, t: TFunction)
 
 export default function Home() {
   const { t } = useTranslation()
-  const [profile, setProfile] = useState<Profile | null>(null)
+  const [account, setAccount] = useState<Account | null>(null)
   const [summary, setSummary] = useState<HomeSummary | null>(null)
 
   useEffect(() => {
-    api.get<Profile>('/profiles/me').then(setProfile).catch(() => null)
-    api.get<HomeSummary>('/profiles/me/home-summary').then(setSummary).catch(() => null)
+    api.get<Account>('/accounts/me').then(setAccount).catch(() => null)
+    api.get<HomeSummary>('/accounts/me/home-summary').then(setSummary).catch(() => null)
   }, [])
 
-  if (!profile || !summary) {
+  if (!account || !summary) {
     return (
       <div className="p-6 max-w-3xl mx-auto space-y-8">
         <Skeleton className="h-8 w-64" />
@@ -69,7 +69,7 @@ export default function Home() {
     )
   }
 
-  const action = computeNextAction(profile, summary, t)
+  const action = computeNextAction(account, summary, t)
   const jobsTotal = summary.jobs_by_tier.a + summary.jobs_by_tier.b + summary.jobs_by_tier.c
 
   const stats: Array<{ label: string; value: string | number }> = [
@@ -83,11 +83,11 @@ export default function Home() {
     <div className="p-6 max-w-3xl mx-auto space-y-8">
       <div className="flex items-center justify-between">
         <p className="text-2xl font-semibold text-foreground">
-          {t('home.greetingWith', { greeting: t(greetingKey()), name: profile.name })}
+          {t('home.greetingWith', { greeting: t(greetingKey()), name: account.name })}
         </p>
-        {profile.intent_path && (
+        {account.intent_path && (
           <Badge variant="secondary" className="capitalize">
-            {profile.intent_path}
+            {account.intent_path}
           </Badge>
         )}
       </div>

@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useNavigate, useOutletContext } from 'react-rout
 import { LogOut, AlertTriangle, MessageSquare } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
-import { Profile } from '../types'
+import { Account } from '../types'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -26,11 +26,11 @@ export default function Layout() {
   const nav = useNavigate()
   const { t } = useTranslation()
   const ctx = useOutletContext<AccountCtx>() ?? {}
-  const [profile, setProfile] = useState<Profile | null>(null)
+  const [me, setMe] = useState<Account | null>(null)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
 
   useEffect(() => {
-    api.get<Profile>('/profiles/me').then(setProfile).catch(() => null)
+    api.get<Account>('/accounts/me').then(setMe).catch(() => null)
   }, [])
 
   const logout = async () => {
@@ -40,7 +40,7 @@ export default function Layout() {
 
   return (
     <div className="min-h-full flex flex-col bg-background text-foreground">
-      {profile && profile.subscription_status !== 'active' && (
+      {me && me.subscription_status !== 'active' && (
         <Alert className="rounded-none border-x-0 border-t-0 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900 text-amber-900 dark:text-amber-200 px-6 py-2">
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription className="flex items-center justify-between w-full ml-2">
@@ -62,7 +62,7 @@ export default function Layout() {
           <NavTab to="/strategy">{t('layout.nav.strategy')}</NavTab>
           <NavTab to="/coach">{t('layout.nav.coach')}</NavTab>
           <NavTab to="/personality">{t('layout.nav.personality')}</NavTab>
-          {profile?.is_admin && <NavTab to="/admin">{t('layout.nav.admin')}</NavTab>}
+          {me?.is_admin && <NavTab to="/admin">{t('layout.nav.admin')}</NavTab>}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
@@ -71,15 +71,15 @@ export default function Layout() {
               <Button variant="ghost" size="icon" aria-label={t('layout.accountMenu')}>
                 <Avatar className="h-8 w-8">
                   <AvatarFallback className="text-xs">
-                    {profile?.avatar || profile?.name?.slice(0, 2).toUpperCase() || '👤'}
+                    {me?.avatar || me?.name?.slice(0, 2).toUpperCase() || '👤'}
                   </AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
-              {profile && (
+              {me && (
                 <>
-                  <DropdownMenuLabel>{profile.name}</DropdownMenuLabel>
+                  <DropdownMenuLabel>{me.name}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                 </>
               )}

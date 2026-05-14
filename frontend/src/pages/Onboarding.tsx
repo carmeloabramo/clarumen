@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
-import { Profile } from '../types'
+import { Account } from '../types'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 
@@ -19,28 +19,28 @@ export default function Onboarding() {
   const [classifyFailed, setClassifyFailed] = useState(false)
   const [classifying, setClassifying] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [profileId, setProfileId] = useState<string | null>(null)
+  const [ready, setReady] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
-    api.get<Profile>('/profiles/me').then((p) => {
-      if (p.intent_path) {
+    api.get<Account>('/accounts/me').then((a) => {
+      if (a.intent_path) {
         nav('/home', { replace: true })
       } else {
-        setProfileId(p.id)
+        setReady(true)
         textareaRef.current?.focus()
       }
     })
   }, [nav])
 
   const classify = async () => {
-    if (!profileId) return
+    if (!ready) return
     setClassifying(true)
     setError(null)
     setClassifyFailed(false)
     try {
       const res = await api.post<{ path: string; rationale: string }>(
-        `/profiles/${profileId}/classify-intent`,
+        '/accounts/me/classify-intent',
         { answer }
       )
       const path = res.path === 'optimizer' || res.path === 'searcher' ? res.path : null
@@ -57,11 +57,11 @@ export default function Onboarding() {
   }
 
   const confirm = async (path: Path) => {
-    if (!profileId) return
+    if (!ready) return
     setStep('saving')
     setError(null)
     try {
-      await api.patch(`/profiles/${profileId}/intent`, { answer, path })
+      await api.patch('/accounts/me/intent', { answer, path })
       if (path === 'optimizer') {
         nav('/career-base?tab=import', { replace: true })
       } else {
@@ -73,7 +73,7 @@ export default function Onboarding() {
     }
   }
 
-  if (!profileId) return null
+  if (!ready) return null
 
   return (
     <div className="min-h-screen bg-background flex items-start justify-center pt-24 px-6">

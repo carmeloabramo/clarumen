@@ -28,15 +28,14 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
-type AdminProfile = {
+type AdminAccount = {
   id: string
+  email: string
   name: string
   avatar: string
   is_admin: boolean
   subscription_status: string
   created_at: string
-  account_id: string | null
-  account_email: string | null
   llm_calls_30d: number
   llm_cost_cents_30d: number
   jobs_total: number
@@ -46,7 +45,6 @@ type AdminProfile = {
 type DeletePreview = {
   account_id: string
   email: string
-  profiles: number
   jobs: number
   coach_sessions: number
   feedback: number
@@ -55,7 +53,7 @@ type DeletePreview = {
 
 type AgentRow = { agent: string; calls: number; cost_cents: number }
 
-type ProfileMetrics = {
+type AccountMetrics = {
   llm: {
     total_calls: number
     total_input_tokens: number
@@ -78,6 +76,7 @@ type ProfileMetrics = {
   }
   personality: { kind: string; taken_at: string }[]
 }
+
 
 function relativeTime(iso: string | null): string {
   if (!iso) return 'Never'
@@ -105,16 +104,16 @@ function DocRow({ label, iso }: { label: string; iso: string | null }) {
   )
 }
 
-function MetricsPanel({ profileId }: { profileId: string }) {
-  const [data, setData] = useState<ProfileMetrics | null>(null)
+function MetricsPanel({ accountId }: { accountId: string }) {
+  const [data, setData] = useState<AccountMetrics | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    api.get<ProfileMetrics>(`/admin/profiles/${profileId}/metrics`)
+    api.get<AccountMetrics>(`/admin/accounts/${accountId}/metrics`)
       .then(setData)
       .catch(() => toast.error('Failed to load metrics'))
       .finally(() => setLoading(false))
-  }, [profileId])
+  }, [accountId])
 
   if (loading) return <div className="text-xs text-muted-foreground py-3 px-4">Loading…</div>
   if (!data) return null
@@ -192,8 +191,8 @@ function MetricsPanel({ profileId }: { profileId: string }) {
   )
 }
 
-export default function AdminProfiles() {
-  const [profiles, setProfiles] = useState<AdminProfile[]>([])
+export default function AdminAccounts() {
+  const [accounts, setAccounts] = useState<AdminAccount[]>([])
   const [loading, setLoading] = useState(true)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [deleteTarget, setDeleteTarget] = useState<{ accountId: string; email: string } | null>(null)
@@ -202,13 +201,13 @@ export default function AdminProfiles() {
   const [confirmText, setConfirmText] = useState('')
 
   useEffect(() => {
-    api.get<AdminProfile[]>('/admin/profiles').then(setProfiles).finally(() => setLoading(false))
+    api.get<AdminAccount[]>('/admin/accounts').then(setAccounts).finally(() => setLoading(false))
   }, [])
 
   const patch = async (id: string, body: Partial<{ is_admin: boolean; subscription_status: string }>) => {
     try {
-      const updated = await api.patch<AdminProfile>(`/admin/profiles/${id}`, body)
-      setProfiles((prev) => prev.map((p) => (p.id === id ? { ...p, ...updated } : p)))
+      const updated = await api.patch<AdminAccount>(`/admin/accounts/${id}`, body)
+      setAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, ...updated } : a)))
       toast.success('Updated')
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Update failed')
@@ -233,13 +232,10 @@ export default function AdminProfiles() {
     setDeleting(true)
     try {
       await api.delete(`/admin/accounts/${deleteTarget.accountId}`)
-      const goneIds = profiles
-        .filter((p) => p.account_id === deleteTarget.accountId)
-        .map((p) => p.id)
-      setProfiles((prev) => prev.filter((p) => p.account_id !== deleteTarget.accountId))
+      setAccounts((prev) => prev.filter((a) => a.id !== deleteTarget.accountId))
       setExpanded((prev) => {
         const next = new Set(prev)
-        goneIds.forEach((id) => next.delete(id))
+        next.delete(deleteTarget.accountId)
         return next
       })
       toast.success(`Deleted ${deleteTarget.email}`)
@@ -273,7 +269,7 @@ export default function AdminProfiles() {
       <TableHeader>
         <TableRow>
           <TableHead className="w-6"></TableHead>
-          <TableHead>Profile</TableHead>
+          <TableHead>Account</TableHead>
           <TableHead>Email</TableHead>
           <TableHead>Created</TableHead>
           <TableHead>Calls (30d)</TableHead>
@@ -286,26 +282,26 @@ export default function AdminProfiles() {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {profiles.map((p) => (
-          <Fragment key={p.id}>
-            <TableRow className="cursor-pointer" onClick={() => toggle(p.id)}>
+        {accounts.map((a) => (
+          <Fragment key={a.id}>
+            <TableRow className="cursor-pointer" onClick={() => toggle(a.id)}>
               <TableCell className="text-muted-foreground">
-                {expanded.has(p.id) ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                {expanded.has(a.id) ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               </TableCell>
               <TableCell>
-                <span className="mr-2">{p.avatar || '👤'}</span>
-                <span className="font-medium text-foreground">{p.name}</span>
+                <span className="mr-2">{a.avatar || '👤'}</span>
+                <span className="font-medium text-foreground">{a.name || '(no name)'}</span>
               </TableCell>
-              <TableCell className="text-muted-foreground text-xs">{p.account_email || '—'}</TableCell>
-              <TableCell className="text-muted-foreground">{new Date(p.created_at).toLocaleDateString()}</TableCell>
-              <TableCell className="text-foreground">{p.llm_calls_30d}</TableCell>
-              <TableCell className="text-foreground">{fmtCost(p.llm_cost_cents_30d)}</TableCell>
-              <TableCell className="text-foreground">{p.jobs_total}</TableCell>
-              <TableCell className="text-muted-foreground">{relativeTime(p.last_active_at)}</TableCell>
+              <TableCell className="text-muted-foreground text-xs">{a.email}</TableCell>
+              <TableCell className="text-muted-foreground">{new Date(a.created_at).toLocaleDateString()}</TableCell>
+              <TableCell className="text-foreground">{a.llm_calls_30d}</TableCell>
+              <TableCell className="text-foreground">{fmtCost(a.llm_cost_cents_30d)}</TableCell>
+              <TableCell className="text-foreground">{a.jobs_total}</TableCell>
+              <TableCell className="text-muted-foreground">{relativeTime(a.last_active_at)}</TableCell>
               <TableCell onClick={(e) => e.stopPropagation()}>
                 <Select
-                  value={p.subscription_status}
-                  onValueChange={(v) => patch(p.id, { subscription_status: v })}
+                  value={a.subscription_status}
+                  onValueChange={(v) => patch(a.id, { subscription_status: v })}
                 >
                   <SelectTrigger className="h-7 w-24 text-xs">
                     <SelectValue />
@@ -319,29 +315,27 @@ export default function AdminProfiles() {
               <TableCell onClick={(e) => e.stopPropagation()}>
                 <input
                   type="checkbox"
-                  checked={p.is_admin}
-                  onChange={(e) => patch(p.id, { is_admin: e.target.checked })}
+                  checked={a.is_admin}
+                  onChange={(e) => patch(a.id, { is_admin: e.target.checked })}
                   className="cursor-pointer accent-primary h-4 w-4"
                 />
               </TableCell>
               <TableCell onClick={(e) => e.stopPropagation()}>
-                {p.account_id && p.account_email && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10"
-                    onClick={() => openDelete(p.account_id!, p.account_email!)}
-                    aria-label="Delete account"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10"
+                  onClick={() => openDelete(a.id, a.email)}
+                  aria-label="Delete account"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
               </TableCell>
             </TableRow>
-            {expanded.has(p.id) && (
+            {expanded.has(a.id) && (
               <TableRow>
                 <TableCell colSpan={11} className="p-0">
-                  <MetricsPanel profileId={p.id} />
+                  <MetricsPanel accountId={a.id} />
                 </TableCell>
               </TableRow>
             )}
@@ -373,7 +367,6 @@ export default function AdminProfiles() {
             <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
               <div className="font-mono font-medium text-foreground">{preview.email}</div>
               <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-                <li>{preview.profiles} profile{preview.profiles === 1 ? '' : 's'}</li>
                 <li>{preview.jobs} job{preview.jobs === 1 ? '' : 's'}</li>
                 <li>{preview.coach_sessions} coach session{preview.coach_sessions === 1 ? '' : 's'}</li>
                 <li>{preview.llm_calls} LLM call{preview.llm_calls === 1 ? '' : 's'} (deleted)</li>

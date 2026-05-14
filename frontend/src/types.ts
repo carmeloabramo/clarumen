@@ -1,10 +1,15 @@
-export type Profile = {
+/** Authenticated account — replaces the former Profile type (Phase 1.8 collapse).
+ * One account = one user = one career direction. */
+export type Account = {
   id: string
+  email: string
   name: string
   avatar: string
   is_admin: boolean
   subscription_status: 'active' | 'inactive'
   intent_path: 'optimizer' | 'searcher' | ''
+  interface_language: string
+  cv_language: string
 }
 
 export type CVSlot = 'slot_1' | 'slot_2' | 'slot_3'

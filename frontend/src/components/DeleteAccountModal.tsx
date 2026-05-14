@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Profile } from '../types'
+import { Account } from '../types'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -16,19 +16,19 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 type Props = {
-  profile: Profile
+  account: Account
   onClose: () => void
   onExport: () => void
 }
 
-export default function DeleteProfileModal({ profile, onClose, onExport }: Props) {
+export default function DeleteAccountModal({ account, onClose, onExport }: Props) {
   const { t } = useTranslation()
   const [confirmInput, setConfirmInput] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const nav = useNavigate()
 
-  const matches = confirmInput === profile.name
+  const matches = confirmInput.trim().toLowerCase() === account.email.toLowerCase()
 
   const rawItems = t('components.deleteProfileModal.items', { returnObjects: true })
   const items: string[] = Array.isArray(rawItems) ? rawItems : []
@@ -38,11 +38,11 @@ export default function DeleteProfileModal({ profile, onClose, onExport }: Props
     setDeleting(true)
     setError(null)
     try {
-      const res = await fetch(`/api/profiles/${profile.id}`, {
+      const res = await fetch('/api/accounts/me', {
         method: 'DELETE',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirm_name: confirmInput }),
+        body: JSON.stringify({ confirm_email: confirmInput.trim() }),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
@@ -60,11 +60,9 @@ export default function DeleteProfileModal({ profile, onClose, onExport }: Props
     <Dialog open onOpenChange={(open) => !open && !deleting && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('components.deleteProfileModal.title')}</DialogTitle>
+          <DialogTitle>Delete account</DialogTitle>
           <DialogDescription className="pt-2">
-            {t('components.deleteProfileModal.descriptionPrefix')}
-            <strong className="text-foreground">{profile.name}</strong>
-            {t('components.deleteProfileModal.descriptionSuffix')}
+            This will permanently delete <strong className="text-foreground">{account.email}</strong> and everything associated with it.
           </DialogDescription>
         </DialogHeader>
 
@@ -83,15 +81,14 @@ export default function DeleteProfileModal({ profile, onClose, onExport }: Props
         </p>
 
         <div className="space-y-1.5">
-          <Label htmlFor="confirm-name" className="text-sm text-muted-foreground">
-            {t('components.deleteProfileModal.confirmPrompt')}
-            <strong className="text-foreground">{profile.name}</strong>
+          <Label htmlFor="confirm-email" className="text-sm text-muted-foreground">
+            Type your email to confirm: <strong className="text-foreground">{account.email}</strong>
           </Label>
           <Input
-            id="confirm-name"
+            id="confirm-email"
             value={confirmInput}
             onChange={(e) => setConfirmInput(e.target.value)}
-            placeholder={profile.name}
+            placeholder={account.email}
             autoFocus
           />
         </div>

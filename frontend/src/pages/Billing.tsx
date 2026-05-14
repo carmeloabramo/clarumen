@@ -2,20 +2,20 @@ import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
-import { Profile } from '../types'
+import { Account } from '../types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 
 export default function Billing() {
   const { t } = useTranslation()
-  const [profile, setProfile] = useState<Profile | null>(null)
+  const [account, setAccount] = useState<Account | null>(null)
 
   useEffect(() => {
-    api.get<Profile>('/profiles/me').then(setProfile).catch(() => null)
+    api.get<Account>('/accounts/me').then(setAccount).catch(() => null)
   }, [])
 
-  const status = profile?.subscription_status ?? null
+  const status = account?.subscription_status ?? null
 
   const rawFeatures = t('landing.features', { returnObjects: true })
   const features: string[] = Array.isArray(rawFeatures) ? rawFeatures : []

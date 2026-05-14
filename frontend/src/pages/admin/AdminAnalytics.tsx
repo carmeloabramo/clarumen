@@ -16,7 +16,6 @@ import { cn } from '@/lib/utils'
 type FunnelRow = {
   cohort_week: string  // ISO date (Monday of the week)
   cohort_size: number
-  profile_created: number
   job_created: number
   job_assessed: number
   coach_message_sent: number
@@ -30,7 +29,6 @@ type RecentEvent = {
   created_at: string
   event: string
   account_id: string | null
-  profile_id: string | null
   properties: Record<string, unknown>
 }
 
@@ -47,7 +45,6 @@ type MilestoneKey = Exclude<keyof FunnelRow, 'cohort_week'>
 
 const MILESTONES: { key: MilestoneKey; label: string }[] = [
   { key: 'cohort_size', label: 'Signups' },
-  { key: 'profile_created', label: 'Profile' },
   { key: 'job_created', label: 'Job' },
   { key: 'job_assessed', label: 'Assessment' },
   { key: 'coach_message_sent', label: 'Coach' },

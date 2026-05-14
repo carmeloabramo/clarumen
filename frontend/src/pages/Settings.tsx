@@ -3,8 +3,8 @@ import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { invalidateAccount } from '../hooks/useAccount'
-import DeleteProfileModal from '../components/DeleteProfileModal'
-import { Profile } from '../types'
+import DeleteAccountModal from '../components/DeleteAccountModal'
+import { Account } from '../types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -23,16 +23,9 @@ import {
   type SupportedLanguage,
 } from '../i18n/languages'
 
-type Account = {
-  id: string
-  email: string
-  interface_language: string
-  cv_language: string
-}
 
 export default function Settings() {
   const { t, i18n } = useTranslation()
-  const [profile, setProfile] = useState<Profile | null>(null)
   const [account, setAccount] = useState<Account | null>(null)
   const [name, setName] = useState('')
   const [avatar, setAvatar] = useState('')
@@ -46,14 +39,10 @@ export default function Settings() {
   const [deleteModal, setDeleteModal] = useState(false)
 
   useEffect(() => {
-    Promise.all([
-      api.get<Profile>('/profiles/me'),
-      api.get<Account>('/auth/me'),
-    ]).then(([p, a]) => {
-      setProfile(p)
-      setName(p.name)
-      setAvatar(p.avatar)
+    api.get<Account>('/accounts/me').then((a) => {
       setAccount(a)
+      setName(a.name)
+      setAvatar(a.avatar)
       const iface = (SUPPORTED_UI_LANGUAGES as readonly string[]).includes(a.interface_language)
         ? (a.interface_language as SupportedLanguage)
         : 'en'
@@ -72,10 +61,11 @@ export default function Settings() {
   }, [])
 
   const save = async () => {
-    if (!profile) return
+    if (!account) return
     setError(null)
     try {
-      await api.patch<Profile>(`/profiles/${profile.id}`, { name, avatar })
+      const updated = await api.patch<Account>('/accounts/me', { name, avatar })
+      setAccount(updated)
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
     } catch (e: unknown) {
@@ -87,14 +77,24 @@ export default function Settings() {
     if (!account) return
     setSavingLanguage(true)
     try {
-      const updated = await api.patch<Account>('/auth/me', {
+      const updated = await api.patch<{
+        id: string
+        email: string
+        interface_language: string
+        cv_language: string
+      }>('/auth/me', {
         interface_language: interfaceLanguage,
         cv_language: cvLanguage,
       })
-      setAccount(updated)
+      setAccount({ ...account, interface_language: updated.interface_language, cv_language: updated.cv_language })
       // Refresh the module-scoped cache so TailoringView / CoverLetterView see
       // the new cv_language without a full page reload.
-      invalidateAccount(updated)
+      invalidateAccount({
+        id: updated.id,
+        email: updated.email,
+        interface_language: updated.interface_language,
+        cv_language: updated.cv_language,
+      })
       if (updated.interface_language !== i18n.language?.split('-')[0]) {
         await i18n.changeLanguage(updated.interface_language)
       }
@@ -107,10 +107,10 @@ export default function Settings() {
   }
 
   const exportData = async () => {
-    if (!profile) return
+    if (!account) return
     setExporting(true)
     try {
-      const res = await fetch(`/api/profiles/${profile.id}/export`, { credentials: 'same-origin' })
+      const res = await fetch('/api/accounts/me/export', { credentials: 'same-origin' })
       if (!res.ok) throw new Error(`Export failed: HTTP ${res.status}`)
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
@@ -248,7 +248,7 @@ export default function Settings() {
 
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-foreground">Delete this profile</p>
+            <p className="text-sm font-medium text-foreground">Delete this account</p>
             <p className="text-xs text-muted-foreground mt-0.5">
               Permanently removes all career data, CVs, jobs, and generated files. Cannot be undone.
             </p>
@@ -264,9 +264,9 @@ export default function Settings() {
         </div>
       </div>
 
-      {deleteModal && profile && (
-        <DeleteProfileModal
-          profile={profile}
+      {deleteModal && account && (
+        <DeleteAccountModal
+          account={account}
           onClose={() => setDeleteModal(false)}
           onExport={exportData}
         />
