@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { X } from 'lucide-react'
 import { api, ApiError } from '../api'
 import { Button } from '@/components/ui/button'
@@ -29,32 +29,27 @@ export type Achievement = {
   role_id: string | null
 }
 
-type RoleOption = { id: string; company: string; title: string }
+export type RoleOption = { id: string; company: string; title: string }
 
 type Props = {
   initial?: Achievement
+  // Roles are owned by the parent (fetched once per page mount) so opening
+  // the modal multiple times doesn't re-fetch /career-base/roles.
+  roles: RoleOption[]
   onClose: () => void
   onSaved: (item: Achievement) => void
 }
 
 const NO_ROLE_VALUE = '__none__'
 
-export default function AchievementEditModal({ initial, onClose, onSaved }: Props) {
+export default function AchievementEditModal({ initial, roles, onClose, onSaved }: Props) {
   const [title, setTitle] = useState(initial?.title ?? '')
   const [context, setContext] = useState(initial?.context ?? '')
   const [metric, setMetric] = useState(initial?.metric ?? '')
   const [skillsInput, setSkillsInput] = useState((initial?.skills ?? []).join(', '))
   const [roleId, setRoleId] = useState<string>(initial?.role_id ?? NO_ROLE_VALUE)
-  const [roles, setRoles] = useState<RoleOption[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    api
-      .get<Array<{ id: string; company: string; title: string }>>('/career-base/roles')
-      .then((rs) => setRoles(rs.map((r) => ({ id: r.id, company: r.company, title: r.title }))))
-      .catch(() => setRoles([]))
-  }, [])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()

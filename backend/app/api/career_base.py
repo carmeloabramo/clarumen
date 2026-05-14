@@ -266,8 +266,13 @@ def create_role(
     db.add(role)
     db.commit()
     db.refresh(role)
+    # Snapshot the response BEFORE sync_career_base_doc commits a second
+    # time. SQLAlchemy's default expire_on_commit=True expires ORM
+    # attributes on every commit, so any attribute access in _to_out()
+    # after the sync call would trigger a lazy reload SELECT per write.
+    out = _to_out(role)
     sync_career_base_doc(db, aid)
-    return _to_out(role)
+    return out
 
 
 @router.put("/roles/{role_id}", response_model=RoleOut)
@@ -292,8 +297,9 @@ def update_role(
     role.achievements = [a.model_dump() for a in body.achievements]
     db.commit()
     db.refresh(role)
+    out = _to_out(role)  # snapshot before sync's second commit expires attrs
     sync_career_base_doc(db, aid)
-    return _to_out(role)
+    return out
 
 
 @router.delete("/roles/{role_id}", status_code=204)

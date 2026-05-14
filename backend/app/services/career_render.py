@@ -80,6 +80,13 @@ def sync_career_base_doc(db: Session, account_id: UUID) -> None:
     write paths after any role create/update/delete commits, so that
     _strategy_context keeps reading a current snapshot without itself
     needing to know about career_roles.
+
+    Documented staleness gap: this sync runs on role mutations, not on
+    field-level reads of company/title from other tables. The Phase 1.7
+    ADR explicitly accepts that achievement cards linked to a role show
+    the role's labels frozen at last-edit time until the achievement is
+    re-saved. Cross-table triggers would solve the staleness at the cost
+    of coupling the agent-context layer to schema details — rejected.
     """
     md = render_career_base_md(db, account_id)
     row = db.execute(
@@ -144,6 +151,14 @@ def sync_achievement_doc(db: Session, account_id: UUID) -> None:
     """Regenerate achievement_docs.content_md from the structured achievements
     table. Called by the achievements API write paths so _strategy_context
     continues reading the same column without learning about the new table.
+
+    Staleness note: the role labels embedded in each achievement
+    ("_at <Company — Title>_") are frozen at the last `sync_achievement_doc`
+    call. If the user renames the role, achievement cards still show the
+    old label until any achievement linked to that role is re-saved. Same
+    documented gap as sync_career_base_doc — rejected fixing it via a
+    role-write trigger because that would re-couple the agent-context
+    layer to the structural change Phase 1.7 deliberately isolated.
     """
     md = render_achievement_doc_md(db, account_id)
     row = db.execute(

@@ -194,7 +194,10 @@ class AchievementIn(BaseModel):
     title: str = Field(min_length=1, max_length=300)
     context: str | None = Field(default=None, max_length=2000)
     metric: str | None = Field(default=None, max_length=600)
-    skills: list[str] = Field(default_factory=list)
+    # Cap matches the frontend `slice(0, 12)` in AchievementEditModal. The
+    # prompt asks for ≤6; 12 is a generous server-side guardrail against a
+    # crafted PUT that bypasses the UI.
+    skills: list[str] = Field(default_factory=list, max_length=12)
     role_id: UUID | None = None
 
 
@@ -261,8 +264,11 @@ def create_achievement(
     db.add(item)
     db.commit()
     db.refresh(item)
+    # Snapshot the response BEFORE sync_achievement_doc commits a second
+    # time. expire_on_commit=True would otherwise lazy-reload via SELECT.
+    out = AchievementOut.model_validate(item)
     sync_achievement_doc(db, aid)
-    return AchievementOut.model_validate(item)
+    return out
 
 
 @router.put("/achievements/items/{item_id}", response_model=AchievementOut)
@@ -283,8 +289,9 @@ def update_achievement(
     item.role_id = body.role_id
     db.commit()
     db.refresh(item)
+    out = AchievementOut.model_validate(item)  # snapshot before sync's second commit
     sync_achievement_doc(db, aid)
-    return AchievementOut.model_validate(item)
+    return out
 
 
 @router.delete("/achievements/items/{item_id}", status_code=204)

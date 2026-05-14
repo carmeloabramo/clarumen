@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
 import { Achievements, CV_SLOTS, CVSlot, LinkedIn, MasterCV, Positioning } from '../types'
-import AchievementEditModal, { type Achievement } from '../components/AchievementEditModal'
+import AchievementEditModal, { type Achievement, type RoleOption } from '../components/AchievementEditModal'
 import MarkdownField from '../components/MarkdownField'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -134,13 +134,26 @@ function AchievementsTab() {
   const { t } = useTranslation()
   const [items, setItems] = useState<Achievement[] | null>(null)
   const [legacyDoc, setLegacyDoc] = useState<Achievements | null>(null)
+  const [roles, setRoles] = useState<RoleOption[]>([])
   const [extracting, setExtracting] = useState(false)
   const [hasBeenExtracted, setHasBeenExtracted] = useState(false)
   const [editing, setEditing] = useState<Achievement | null | undefined>(undefined)
 
   useEffect(() => {
     api.get<Achievement[]>('/strategy/achievements/items').then(setItems).catch(() => setItems([]))
-    api.get<Achievements>('/strategy/achievements').then(setLegacyDoc).catch(() => null)
+    api.get<Achievements>('/strategy/achievements').then(setLegacyDoc).catch(e => {
+      // Surface unexpected failures so a transient 502 doesn't silently hide
+      // the migration banner for a user who actually has legacy content.
+      if (e instanceof ApiError && e.status !== 404) {
+        toast.error('Could not check for legacy achievements: ' + e.message)
+      }
+    })
+    // Roles are fetched once per tab mount and passed into the modal as a
+    // prop — opening the modal N times must not trigger N identical fetches.
+    api
+      .get<RoleOption[]>('/career-base/roles')
+      .then(setRoles)
+      .catch(() => setRoles([]))
   }, [])
 
   const runExtraction = async () => {
@@ -250,6 +263,7 @@ function AchievementsTab() {
       {editing !== undefined && (
         <AchievementEditModal
           initial={editing ?? undefined}
+          roles={roles}
           onClose={() => setEditing(undefined)}
           onSaved={handleSaved}
         />

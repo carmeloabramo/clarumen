@@ -611,3 +611,28 @@ Plus four suggestions, including a verification that all other table names in `_
 
 **Refs.** Reviewed range `HEAD~3..HEAD` = `4ddcb2a`, `0e071b7`, `b800d1d`. Open follow-ups: (a) add `Session` + `UUID` type hints on `seed_account_defaults` and lift `from sqlalchemy import select`, `from sqlalchemy.exc import IntegrityError`, and the model imports to module level in `app/services/seed.py`; (b) drop `@tiptap/react` from `docs/04-frontend.md`'s stack list and remove `TipTapEditor.tsx` from the file tree; (c) add a one-sentence flag-retirement note next to the "five-phase rollout behind VITE_STRUCTURED_PROFILE" line in `docs/09-roadmap.md`.
 
+## 2026-05-14 — Phase 1.7 Phase C postmortem: two blockers + four minors
+
+**Context.** Code-reviewer pass on the Phase C landing range (`HEAD~5..HEAD`: model + migration + render + extract + API + frontend + docs). Verdict 🟡 ship-with-notes. The structural work was confirmed clean — `hasBeenExtracted` flag correctly carried over from Phase A, `_verify_role_belongs_to_account` guard placement is correct (called on create + update, correctly absent from delete + extract since extract forces `role_id=None`), the `NO_ROLE_VALUE` sentinel in the frontend Select is properly resolved to `null` on submit.
+
+**What surprised us.** Two real blockers and four worth-fixing suggestions:
+
+- **🔴 Double `db.commit()` + lazy reload on every write response.** `create_achievement` / `update_achievement` do `db.commit()` + `db.refresh(item)`, then call `sync_achievement_doc(db, aid)` which runs a second `db.commit()` to persist the regenerated `content_md`. SQLAlchemy's default `expire_on_commit=True` expires every ORM attribute on the second commit, so the subsequent `AchievementOut.model_validate(item)` triggers a lazy reload — an extra `SELECT * FROM achievements WHERE id = ...` per write. **Phase A's `career_base.py` has the same bug** (the `_to_out(role)` call after `sync_career_base_doc` accesses attributes that have been expired). Fix in both files: capture the response object immediately after `db.refresh()` and *before* the sync call.
+- **🔴 `AchievementEditModal` re-fetches `/career-base/roles` on every modal open.** `useEffect` with `[]` deps means each modal mount triggers a network round-trip. Adding 10 achievements = 10 identical authenticated GETs in one session. The roles list is stable for the page lifetime. Fix: lift `roles` state into `AchievementTab` (fetch once on tab mount) and pass it as a prop into the modal.
+
+**Suggestions:**
+- Server-side skill-count cap missing on `AchievementIn.skills` (`list[str]` is unbounded; frontend caps at 12). The prompt asks for ≤6 but a crafted PUT could send 100. Add a Pydantic `max_length=12` to mirror the UI.
+- `sync_achievement_doc` has a documented-but-unfixed staleness gap: if the user renames a `CareerRole` (company/title), achievements linked to that role still hold the old labels in their cached `content_md` until one of them is edited. Phase A's `sync_career_base_doc` has the same property; the ADR explicitly accepted it. Worth a one-line comment in `sync_achievement_doc` so the next reader doesn't try to "fix" it with a cross-table trigger.
+- `legacyDoc` fetch error is silently swallowed with `.catch(() => null)` — a transient 502 makes a user with legacy data look like a clean slate (no migration banner). Minor.
+- `window.confirm` for the delete prompt is inconsistent with the project's `DeleteAccountModal` pattern. Carried-over Phase A convention; will close as one batch.
+- i18n: AchievementEditModal + AchievementCard add another ~15 hardcoded English strings to the pre-launch translation debt. Explicit decision per the open ADR follow-up — not a regression.
+
+**Lesson.** When a write endpoint commits its primary row and then calls a sync helper that also commits, capture the Pydantic response object *immediately after* `db.refresh()` and *before* the sync call. SQLAlchemy's `expire_on_commit=True` will otherwise expire the ORM attributes on the second commit and silently trigger a lazy `SELECT` on every write. The bug is invisible at low traffic and shows up only when the per-write query count is profiled. Phase A's Postmortem covered the variant where a value is read *after* a single commit (we fixed that with a `kind = fb.kind` local). The double-commit variant is the same lesson generalised: any time control flow crosses a commit boundary, snapshot what you need before you cross.
+
+**Refs.** Reviewed range `HEAD~5..HEAD` = `b41b624`, `8c3b7fb`, `fb37970`, `81cd6dd`, `7df24c0`. Open follow-ups (in priority order):
+- (a) **Both blockers in one commit**: move `_to_out(role)` / `AchievementOut.model_validate(item)` *before* the `sync_*_doc` call in `career_base.py` (4 spots: create_role, update_role) and `strategy.py` (2 spots: create_achievement, update_achievement); lift the `/career-base/roles` fetch out of `AchievementEditModal.tsx` into `AchievementTab`'s state with a prop.
+- (b) Add `Field(max_length=12)` to `AchievementIn.skills` in `strategy.py`.
+- (c) One-line comment in `sync_achievement_doc` (and the parallel `sync_career_base_doc`) noting the role-rename staleness as a documented gap.
+- (d) Surface `legacyDoc` fetch errors as a toast rather than silently swallowing them — apply the same pattern across Phase A's `CareerBase.tsx` for consistency.
+- (e) Carried forward: `window.confirm` → shadcn AlertDialog batch (Phase A, B, C all use `window.confirm` now); IT/ES/FR translations for the Phase A/B/C new keys (pre-launch task).
+
