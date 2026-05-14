@@ -7,6 +7,7 @@ import logging
 import os
 import time
 import uuid as _uuid_mod
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
@@ -15,6 +16,8 @@ from anthropic import Anthropic, APIConnectionError, RateLimitError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.mood import MoodLog
+from app.models.reflection import WeeklyReflection
 from app.models.strategy import (
     AchievementDoc,
     CareerBaseDoc,
@@ -225,6 +228,56 @@ def _strategy_context(db: Session, account_id: UUID) -> str:
             else:
                 label = "strongly external"
             parts.append(f"Work Locus of Control (Spector WLCS): {ext:.0f}/100 — {label}")
+
+    # Current emotional state — appended only when data exists so the
+    # prompt-cache key stays stable for users who don't use these surfaces.
+    now = datetime.now(timezone.utc)
+    recent_mood = (
+        db.execute(
+            select(MoodLog)
+            .where(MoodLog.account_id == account_id, MoodLog.created_at >= now - timedelta(days=7))
+            .order_by(MoodLog.created_at.asc())
+        )
+        .scalars()
+        .all()
+    )
+    latest_reflection = db.execute(
+        select(WeeklyReflection)
+        .where(WeeklyReflection.account_id == account_id)
+        .order_by(WeeklyReflection.week_start.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    if recent_mood or latest_reflection:
+        parts.append("\n## Current emotional state")
+        parts.append(
+            "Reading guide: this is how the candidate is feeling right now. "
+            "Acknowledge it warmly when the conversation invites it; don't open every reply with mood. "
+            "If mood is low or trending down, lean into validation before suggestions; "
+            "if mood is high, match the energy and push for commitment."
+        )
+        if recent_mood:
+            latest = recent_mood[-1]
+            avg7 = sum(m.score for m in recent_mood) / len(recent_mood)
+            if len(recent_mood) >= 2:
+                first_half = recent_mood[: len(recent_mood) // 2]
+                second_half = recent_mood[len(recent_mood) // 2 :]
+                avg_first = sum(m.score for m in first_half) / len(first_half)
+                avg_second = sum(m.score for m in second_half) / len(second_half)
+                delta = avg_second - avg_first
+                trend = "rising" if delta > 0.3 else "falling" if delta < -0.3 else "flat"
+            else:
+                trend = "flat"
+            parts.append(
+                f"Latest mood: {latest.score}/5 (logged {latest.created_at.date().isoformat()}). "
+                f"7-day average: {avg7:.1f}/5. Trend: {trend}."
+            )
+            if latest.note:
+                parts.append(f"Note from the candidate today: {latest.note}")
+        if latest_reflection:
+            parts.append(
+                f"Most recent weekly reflection (week of {latest_reflection.week_start.isoformat()}):"
+            )
+            parts.append(latest_reflection.content)
     return "\n".join(parts)
 
 
