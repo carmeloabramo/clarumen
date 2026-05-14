@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents import LLMError
+from app.agents import cv_composer as cv_composer_agent
 from app.agents import enrich as enrich_agent
 from app.agents import linkedin as linkedin_agent
 from app.api.deps import current_account_id, require_active_subscription
@@ -27,11 +28,29 @@ class MasterCVOut(BaseModel):
     variant: str
     title: str
     content_md: str
+    # Phase E configuration fields. Frontend sends these on PUT; compose
+    # endpoint reads them. Order in `role_ids` is the display order on the
+    # composed CV. `achievement_ids_by_role` maps role UUID string ->
+    # list of achievement UUID strings (JSON-friendly shape).
+    role_ids: list[UUID] = Field(default_factory=list)
+    achievement_ids_by_role: dict[str, list[str]] = Field(default_factory=dict)
+    target_audience: str | None = None
+    positioning_override: str | None = None
+
+    model_config = {"from_attributes": True}
 
 
 class MasterCVUpdate(BaseModel):
+    """Partial-update body for PUT /strategy/master-cvs/{slot}. Every field
+    is optional — frontend sends only what changed. The content_md path
+    stays open so the user can hand-tune the LLM-composed output without
+    re-running the composer."""
     title: str | None = None
     content_md: str | None = None
+    role_ids: list[UUID] | None = None
+    achievement_ids_by_role: dict[str, list[str]] | None = None
+    target_audience: str | None = Field(default=None, max_length=500)
+    positioning_override: str | None = Field(default=None, max_length=4000)
 
 
 class AchievementsOut(BaseModel):
@@ -231,10 +250,83 @@ def list_master_cvs(
         .scalars()
         .all()
     )
-    return [
-        MasterCVOut(id=r.id, variant=r.variant, title=r.title, content_md=r.content_md)
-        for r in rows
-    ]
+    return [MasterCVOut.model_validate(r) for r in rows]
+
+
+def _validate_cv_configuration(
+    db: Session,
+    account_id: UUID,
+    role_ids: list[UUID] | None,
+    achievement_ids_by_role: dict[str, list[str]] | None,
+) -> None:
+    """Phase E validation: every role_id must belong to the account; every
+    key in achievement_ids_by_role must appear in role_ids; every
+    achievement UUID must belong to the account AND its row's role_id must
+    match the key it appears under. Mirrors _verify_role_belongs_to_account
+    from Phase C, extended to the per-role achievement mapping.
+    """
+    if role_ids:
+        owned = set(
+            db.execute(
+                select(CareerRole.id).where(
+                    CareerRole.account_id == account_id, CareerRole.id.in_(role_ids)
+                )
+            ).scalars().all()
+        )
+        for rid in role_ids:
+            if rid not in owned:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"role_id {rid} does not belong to this account",
+                )
+
+    if achievement_ids_by_role:
+        role_id_strs = {str(rid) for rid in (role_ids or [])}
+        ach_uuid_strs: set[str] = set()
+        for role_uuid_str, ach_uuids in achievement_ids_by_role.items():
+            if role_id_strs and role_uuid_str not in role_id_strs:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"achievement_ids_by_role key {role_uuid_str} is not in role_ids — "
+                        "every key must reference a role you selected for this CV"
+                    ),
+                )
+            for s in ach_uuids:
+                ach_uuid_strs.add(s)
+
+        if ach_uuid_strs:
+            try:
+                ach_uuids_set = {UUID(s) for s in ach_uuid_strs}
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"achievement_ids_by_role contains non-UUID value: {exc}",
+                ) from exc
+            rows = db.execute(
+                select(Achievement.id, Achievement.role_id).where(
+                    Achievement.account_id == account_id,
+                    Achievement.id.in_(ach_uuids_set),
+                )
+            ).all()
+            owned_with_role = {aid_: rid_ for aid_, rid_ in rows}
+            for role_uuid_str, ach_uuids in achievement_ids_by_role.items():
+                role_uuid = UUID(role_uuid_str)
+                for s in ach_uuids:
+                    a_uuid = UUID(s)
+                    if a_uuid not in owned_with_role:
+                        raise HTTPException(
+                            status_code=422,
+                            detail=f"achievement_id {a_uuid} does not belong to this account",
+                        )
+                    if owned_with_role[a_uuid] != role_uuid:
+                        raise HTTPException(
+                            status_code=422,
+                            detail=(
+                                f"achievement_id {a_uuid} is not linked to role {role_uuid} — "
+                                "fix the role link in the Achievements tab first"
+                            ),
+                        )
 
 
 @router.put("/master-cvs/{slot}", response_model=MasterCVOut)
@@ -251,13 +343,72 @@ def update_master_cv(
     ).scalar_one_or_none()
     if not row:
         raise HTTPException(status_code=404, detail="Slot not found")
+
+    # Validate configuration against the candidate's actual roles/achievements
+    # BEFORE we touch the row, so a 422 doesn't leave a half-updated record.
+    effective_role_ids = body.role_ids if body.role_ids is not None else list(row.role_ids)
+    effective_achievements = (
+        body.achievement_ids_by_role
+        if body.achievement_ids_by_role is not None
+        else dict(row.achievement_ids_by_role)
+    )
+    _validate_cv_configuration(db, aid, effective_role_ids, effective_achievements)
+
     if body.title is not None:
         row.title = body.title
     if body.content_md is not None:
         row.content_md = body.content_md
+    if body.role_ids is not None:
+        row.role_ids = body.role_ids
+    if body.achievement_ids_by_role is not None:
+        row.achievement_ids_by_role = body.achievement_ids_by_role
+    if body.target_audience is not None:
+        row.target_audience = body.target_audience or None
+    if body.positioning_override is not None:
+        row.positioning_override = body.positioning_override or None
     db.commit()
     db.refresh(row)
-    return MasterCVOut(id=row.id, variant=row.variant, title=row.title, content_md=row.content_md)
+    return MasterCVOut.model_validate(row)
+
+
+@router.post("/master-cvs/{slot}/compose", response_model=MasterCVOut)
+def compose_master_cv(
+    slot: str,
+    aid: UUID = Depends(current_account_id),
+    _sub: UUID = Depends(require_active_subscription),
+    db: Session = Depends(get_db),
+) -> MasterCVOut:
+    """Run the cv_composer agent against the slot's saved configuration and
+    persist the result into content_md. The configuration must have been
+    saved via PUT before calling this — compose doesn't take a request body;
+    it reads what was previously stored. This makes compose idempotent and
+    cacheable (same config → same prompt → same result modulo LLM nondet).
+    """
+    if slot not in CV_SLOTS:
+        raise HTTPException(status_code=400, detail=f"Invalid slot, must be one of {CV_SLOTS}")
+    rate_limit.check(aid)
+    row = db.execute(
+        select(MasterCV).where(MasterCV.account_id == aid, MasterCV.variant == slot)
+    ).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="Slot not found")
+
+    try:
+        md = cv_composer_agent.compose_master_cv(
+            db,
+            aid,
+            role_ids=list(row.role_ids),
+            achievement_ids_by_role=dict(row.achievement_ids_by_role),
+            target_audience=row.target_audience,
+            positioning_override=row.positioning_override,
+        )
+    except LLMError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+    row.content_md = md
+    db.commit()
+    db.refresh(row)
+    return MasterCVOut.model_validate(row)
 
 
 @router.get("/achievements", response_model=AchievementsOut)
