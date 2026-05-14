@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { MessageCircle } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import CoachChat from './CoachChat'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,6 +18,7 @@ type Props = {
 }
 
 export default function FloatingCoach({ context, openingHint, placeholder }: Props) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
 
   return (
@@ -24,7 +26,7 @@ export default function FloatingCoach({ context, openingHint, placeholder }: Pro
       <Button
         onClick={() => setOpen(true)}
         className="fixed bottom-6 right-6 rounded-full h-12 w-12 p-0 shadow-lg z-30"
-        aria-label="Ask the coach"
+        aria-label={t('floatingCoach.openAria')}
       >
         <MessageCircle className="h-5 w-5" />
       </Button>
@@ -35,9 +37,9 @@ export default function FloatingCoach({ context, openingHint, placeholder }: Pro
           className="flex flex-col p-0 w-full sm:max-w-md sm:w-[28rem]"
         >
           <SheetHeader className="px-4 py-3 border-b border-border">
-            <SheetTitle>Coach</SheetTitle>
+            <SheetTitle>{t('floatingCoach.title')}</SheetTitle>
             <SheetDescription className="text-xs">
-              Ask for help while you edit. Closes anytime — the conversation is kept.
+              {t('floatingCoach.subtitle')}
             </SheetDescription>
           </SheetHeader>
           <div className="flex-1 min-h-0">

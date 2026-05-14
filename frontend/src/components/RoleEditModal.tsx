@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
 import { Button } from '@/components/ui/button'
 import {
@@ -61,6 +62,7 @@ function emptyPayload(): RolePayload {
 }
 
 export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
+  const { t } = useTranslation()
   const [form, setForm] = useState<RolePayload>(() =>
     initial
       ? {
@@ -104,11 +106,11 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
     e.preventDefault()
     setError(null)
     if (!form.company.trim() || !form.title.trim() || !form.start_date) {
-      setError('Company, title, and start date are required.')
+      setError(t('careerBase.roleModal.errorRequired'))
       return
     }
     if (form.end_date && form.end_date < form.start_date) {
-      setError('End date cannot be before start date.')
+      setError(t('careerBase.roleModal.errorDateOrder'))
       return
     }
     setBusy(true)
@@ -131,7 +133,7 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
         : await api.post<Role>('/career-base/roles', payload)
       onSaved(saved)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to save role')
+      setError(err instanceof ApiError ? err.message : t('careerBase.roleModal.errorSaveFailed'))
       setBusy(false)
     }
   }
@@ -140,12 +142,14 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
     <Dialog open onOpenChange={open => !open && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{initial ? 'Edit role' : 'Add role'}</DialogTitle>
+          <DialogTitle>
+            {initial ? t('careerBase.roleModal.titleEdit') : t('careerBase.roleModal.titleAdd')}
+          </DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="company">Company</Label>
+              <Label htmlFor="company">{t('careerBase.roleModal.company')}</Label>
               <Input
                 id="company"
                 value={form.company}
@@ -155,7 +159,7 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="title">Title</Label>
+              <Label htmlFor="title">{t('careerBase.roleModal.jobTitle')}</Label>
               <Input
                 id="title"
                 value={form.title}
@@ -168,7 +172,7 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="start-date">Start date</Label>
+              <Label htmlFor="start-date">{t('careerBase.roleModal.startDate')}</Label>
               <Input
                 id="start-date"
                 type="date"
@@ -178,7 +182,7 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="end-date">End date</Label>
+              <Label htmlFor="end-date">{t('careerBase.roleModal.endDate')}</Label>
               <Input
                 id="end-date"
                 type="date"
@@ -196,35 +200,35 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
                   }}
                   className="h-4 w-4 rounded border-border accent-primary"
                 />
-                I currently work here
+                {t('careerBase.roleModal.currentRole')}
               </label>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="location">Location (optional)</Label>
+              <Label htmlFor="location">{t('careerBase.roleModal.location')}</Label>
               <Input
                 id="location"
                 value={form.location ?? ''}
                 onChange={e => set('location', e.target.value)}
-                placeholder="Berlin, Germany"
+                placeholder={t('careerBase.roleModal.locationPlaceholder')}
                 maxLength={200}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="employment-type">Employment type (optional)</Label>
+              <Label htmlFor="employment-type">{t('careerBase.roleModal.employmentType')}</Label>
               <Select
                 value={form.employment_type ?? ''}
                 onValueChange={v => set('employment_type', v || null)}
               >
                 <SelectTrigger id="employment-type">
-                  <SelectValue placeholder="—" />
+                  <SelectValue placeholder={t('careerBase.roleModal.employmentTypePlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {EMPLOYMENT_TYPES.map(t => (
-                    <SelectItem key={t} value={t}>
-                      {t}
+                  {EMPLOYMENT_TYPES.map(et => (
+                    <SelectItem key={et} value={et}>
+                      {et}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -233,27 +237,27 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="summary">Summary (optional)</Label>
+            <Label htmlFor="summary">{t('careerBase.roleModal.summary')}</Label>
             <Textarea
               id="summary"
               value={form.summary ?? ''}
               onChange={e => set('summary', e.target.value)}
               rows={4}
               maxLength={4000}
-              placeholder="What did you actually do here? One paragraph is plenty."
+              placeholder={t('careerBase.roleModal.summaryPlaceholder')}
             />
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label>Achievements</Label>
+              <Label>{t('careerBase.roleModal.achievements')}</Label>
               <Button type="button" variant="outline" size="sm" onClick={addAchievement}>
-                <Plus className="h-3 w-3" /> Add achievement
+                <Plus className="h-3 w-3" /> {t('careerBase.roleModal.addAchievement')}
               </Button>
             </div>
             {form.achievements.length === 0 && (
               <p className="text-xs text-muted-foreground">
-                Add what you accomplished here. Numbers help.
+                {t('careerBase.roleModal.achievementsHint')}
               </p>
             )}
             {form.achievements.map((a, idx) => (
@@ -263,7 +267,7 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
                     value={a.text}
                     onChange={e => updateAchievement(idx, { text: e.target.value })}
                     rows={2}
-                    placeholder="Cut p95 latency by 60%"
+                    placeholder={t('careerBase.roleModal.achievementPlaceholder')}
                     className="flex-1"
                     maxLength={600}
                   />
@@ -272,7 +276,7 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
                     variant="ghost"
                     size="icon"
                     onClick={() => removeAchievement(idx)}
-                    aria-label="Remove achievement"
+                    aria-label={t('careerBase.roleModal.removeAchievementAria')}
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -280,7 +284,7 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
                 <Input
                   value={a.metric ?? ''}
                   onChange={e => updateAchievement(idx, { metric: e.target.value || null })}
-                  placeholder="Metric (optional) — e.g. from 800ms to 320ms"
+                  placeholder={t('careerBase.roleModal.metricPlaceholder')}
                   maxLength={300}
                 />
               </div>
@@ -291,10 +295,14 @@ export default function RoleEditModal({ initial, onClose, onSaved }: Props) {
 
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
-              Cancel
+              {t('careerBase.roleModal.cancel')}
             </Button>
             <Button type="submit" disabled={busy}>
-              {busy ? 'Saving…' : initial ? 'Save changes' : 'Add role'}
+              {busy
+                ? t('careerBase.roleModal.saving')
+                : initial
+                ? t('careerBase.roleModal.saveChanges')
+                : t('careerBase.roleModal.titleAdd')}
             </Button>
           </DialogFooter>
         </form>

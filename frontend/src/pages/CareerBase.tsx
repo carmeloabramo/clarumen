@@ -121,8 +121,8 @@ export default function CareerBase() {
       {STRUCTURED_PROFILE && (
         <FloatingCoach
           context="career_base"
-          openingHint="Hi — I can help you tighten a role description, pull out missing metrics, or pick the right achievement to add. What are you working on?"
-          placeholder="Ask about a role you're editing…"
+          openingHint={t('floatingCoach.openingHintCareerBase')}
+          placeholder={t('floatingCoach.placeholderCareerBase')}
         />
       )}
     </div>
@@ -133,12 +133,12 @@ export default function CareerBase() {
 // Roles panel — structured timeline (VITE_STRUCTURED_PROFILE)
 // ---------------------------------------------------------------------------
 
-function formatDateRange(start: string, end: string | null, locale: string): string {
+function formatDateRange(start: string, end: string | null, locale: string, presentLabel: string): string {
   const fmt = (iso: string) => {
     const d = new Date(iso)
     return d.toLocaleDateString(locale, { month: 'short', year: 'numeric' })
   }
-  return `${fmt(start)} – ${end ? fmt(end) : 'Present'}`
+  return `${fmt(start)} – ${end ? fmt(end) : presentLabel}`
 }
 
 function RolesPanel({
@@ -148,6 +148,7 @@ function RolesPanel({
   hasLegacyContent: boolean
   onImportClick: () => void
 }) {
+  const { t } = useTranslation()
   const [roles, setRoles] = useState<Role[] | null>(null)
   const [extracting, setExtracting] = useState(false)
   const [hasBeenExtracted, setHasBeenExtracted] = useState(false)
@@ -170,12 +171,12 @@ function RolesPanel({
       // fresh page load. Survives the stale-parent-doc edge case where
       // `hasLegacyContent` would otherwise stay truthy after a no-op extract.
       setHasBeenExtracted(true)
-      toast.success(
-        `Reformatted ${res.created} role${res.created === 1 ? '' : 's'}` +
-          (res.skipped > 0 ? ` (${res.skipped} couldn't be parsed)` : ''),
-      )
+      const base = t('careerBase.timeline.reformatSuccess', { count: res.created })
+      const suffix =
+        res.skipped > 0 ? t('careerBase.timeline.reformatSkippedSuffix', { count: res.skipped }) : ''
+      toast.success(base + suffix)
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Reformatting failed')
+      toast.error(e instanceof ApiError ? e.message : t('careerBase.timeline.reformatFailed'))
     } finally {
       setExtracting(false)
     }
@@ -191,17 +192,22 @@ function RolesPanel({
       return next.sort(byStartDateDesc)
     })
     setEditing(undefined)
-    toast.success('Role saved')
+    toast.success(t('careerBase.timeline.roleSaved'))
   }
 
   const handleDelete = async (role: Role) => {
-    if (!window.confirm(`Delete "${role.title} at ${role.company}"?`)) return
+    if (
+      !window.confirm(
+        t('careerBase.timeline.deleteConfirm', { title: role.title, company: role.company }),
+      )
+    )
+      return
     try {
       await api.delete(`/career-base/roles/${role.id}`)
       setRoles(prev => (prev ? prev.filter(r => r.id !== role.id) : prev))
-      toast.success('Role deleted')
+      toast.success(t('careerBase.timeline.roleDeleted'))
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Delete failed')
+      toast.error(e instanceof ApiError ? e.message : t('careerBase.timeline.deleteFailed'))
     }
   }
 
@@ -223,12 +229,11 @@ function RolesPanel({
         <Alert className="bg-primary/5 border-primary/30">
           <Sparkles className="h-4 w-4" />
           <AlertDescription className="flex items-center justify-between gap-4">
-            <span>
-              We've improved CareerBase. Reformat your existing content into roles you can edit
-              one at a time — it takes a few seconds.
-            </span>
+            <span>{t('careerBase.timeline.migrationBanner')}</span>
             <Button onClick={runExtraction} disabled={extracting} size="sm">
-              {extracting ? 'Reformatting…' : 'Reformat my career base'}
+              {extracting
+                ? t('careerBase.timeline.reformatting')
+                : t('careerBase.timeline.reformatButton')}
             </Button>
           </AlertDescription>
         </Alert>
@@ -237,21 +242,21 @@ function RolesPanel({
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
           {roles.length === 0
-            ? 'No roles yet — add your first one.'
-            : `${roles.length} role${roles.length === 1 ? '' : 's'}`}
+            ? t('careerBase.timeline.noRolesYet')
+            : t('careerBase.timeline.rolesCount', { count: roles.length })}
         </p>
         <Button size="sm" onClick={() => setEditing(null)}>
-          <Plus className="h-4 w-4" /> Add role
+          <Plus className="h-4 w-4" /> {t('careerBase.timeline.addRole')}
         </Button>
       </div>
 
       {roles.length === 0 && !showMigration && (
         <div className="border border-dashed border-border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          Start by adding a role above, or{' '}
+          {t('careerBase.timeline.emptyStatePrefix')}
           <button onClick={onImportClick} className="underline text-primary">
-            import from a CV file
+            {t('careerBase.timeline.emptyStateLink')}
           </button>
-          .
+          {t('careerBase.timeline.emptyStateSuffix')}
         </div>
       )}
 
@@ -293,7 +298,7 @@ function RoleCard({
   onEdit: () => void
   onDelete: () => void
 }) {
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation()
   return (
     <div className="group border border-border rounded-lg p-4 hover:border-primary/40 transition-colors">
       <div className="flex items-start justify-between gap-4">
@@ -301,7 +306,7 @@ function RoleCard({
           <h3 className="font-semibold text-foreground">{role.title}</h3>
           <p className="text-sm text-foreground">{role.company}</p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mt-1">
-            <span>{formatDateRange(role.start_date, role.end_date, i18n.language)}</span>
+            <span>{formatDateRange(role.start_date, role.end_date, i18n.language, t('careerBase.timeline.present'))}</span>
             {role.location && (
               <span className="inline-flex items-center gap-1">
                 <MapPin className="h-3 w-3" /> {role.location}
@@ -322,14 +327,19 @@ function RoleCard({
           )}
         </div>
         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <Button variant="ghost" size="icon" onClick={onEdit} aria-label="Edit role">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onEdit}
+            aria-label={t('careerBase.timeline.editRoleAria')}
+          >
             <Pencil className="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
             onClick={onDelete}
-            aria-label="Delete role"
+            aria-label={t('careerBase.timeline.deleteRoleAria')}
             className="text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
           >
             <Trash2 className="h-4 w-4" />

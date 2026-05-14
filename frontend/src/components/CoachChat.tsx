@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Info } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
 import { parseCoachError, type CoachError } from '../lib/coachErrors'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -37,6 +38,7 @@ function CoachErrorBanner({
   error: CoachError
   onStartFresh?: () => void
 }) {
+  const { t } = useTranslation()
   const informational = error.kind === 'budget_exceeded'
   const Icon = informational ? Info : AlertTriangle
   return (
@@ -53,7 +55,7 @@ function CoachErrorBanner({
         <span>{error.message}</span>
         {error.kind === 'session_cap' && onStartFresh && (
           <button onClick={onStartFresh} className="underline font-medium shrink-0">
-            Start fresh
+            {t('coachChat.startFresh')}
           </button>
         )}
       </AlertDescription>
@@ -62,6 +64,7 @@ function CoachErrorBanner({
 }
 
 export default function CoachChat({ context, placeholder, openingHint, className }: Props) {
+  const { t } = useTranslation()
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
@@ -177,7 +180,7 @@ export default function CoachChat({ context, placeholder, openingHint, className
             }}
             rows={2}
             maxLength={MAX_CHARS}
-            placeholder={placeholder ?? 'Ask the coach…'}
+            placeholder={placeholder ?? t('coachChat.placeholderDefault')}
             disabled={loading}
             className="resize-none flex-1"
           />
@@ -186,7 +189,7 @@ export default function CoachChat({ context, placeholder, openingHint, className
             onClick={() => input.trim() && send(input.trim())}
             disabled={loading || !input.trim()}
           >
-            Send
+            {t('coachChat.send')}
           </Button>
         </div>
         <div
