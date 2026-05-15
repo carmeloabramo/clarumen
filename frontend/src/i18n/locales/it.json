@@ -267,7 +267,7 @@
       },
       "home": {
         "title": "Dashboard Home",
-        "body": "La superficie del momentum. Il check-in umore quotidiano alimenta il contesto del coach nel tempo. Focus di oggi suggerisce dove spendere energia adesso. Vittorie della settimana celebra i progressi concreti. Dall'ultima visita mostra cosa è cambiato (i delta sono stabili per 5 minuti, così i ricaricamenti rapidi non azzerano la baseline). Nel weekend, una riflessione settimanale di una riga.",
+        "body": "La superficie del momentum della tua settimana. Vittorie della settimana elenca i progressi concreti da lunedì — candidature inviate, lavori passati a Colloquio, achievement registrati e sessioni di coach chiuse (più recenti prima, fino a 8 voci). Il check-in umore quotidiano alimenta il contesto del coach nel tempo. Focus di oggi suggerisce dove spendere energia adesso. Dall'ultima visita mostra cosa è cambiato (i delta restano stabili per 5 minuti, così i ricaricamenti rapidi non azzerano la baseline). Nel weekend, una riflessione settimanale di una riga.",
         "cta": "Apri Home"
       },
       "settings": {

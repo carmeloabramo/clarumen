@@ -267,7 +267,7 @@
       },
       "home": {
         "title": "Dashboard de Inicio",
-        "body": "La superficie de momentum. El check-in diario de ánimo alimenta el contexto del coach con el tiempo. Enfoque de hoy sugiere dónde gastar energía ahora. Victorias de la semana celebra el progreso concreto. Desde tu última visita muestra qué ha cambiado (los deltas son estables durante 5 minutos, así las recargas rápidas no resetean la línea base). Los fines de semana, una reflexión semanal de una línea.",
+        "body": "La superficie de momentum de tu semana. Victorias de la semana enumera el progreso concreto desde el lunes — candidaturas enviadas, trabajos que pasaron a Entrevista, logros registrados y sesiones de coach cerradas (más recientes primero, hasta 8 entradas). El check-in diario de ánimo alimenta el contexto del coach con el tiempo. Enfoque de hoy sugiere dónde gastar energía ahora. Desde tu última visita muestra qué ha cambiado (los deltas se mantienen estables durante 5 minutos, así las recargas rápidas no resetean la línea base). Los fines de semana, una reflexión semanal de una línea.",
         "cta": "Abrir Inicio"
       },
       "settings": {

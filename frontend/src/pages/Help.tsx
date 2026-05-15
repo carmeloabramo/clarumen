@@ -47,6 +47,24 @@ type SectionStrings = {
 
 const SECTIONS: ReadonlyArray<{ key: SectionKey; href: string; i18n: SectionStrings }> = [
   {
+    key: 'home',
+    href: '/home',
+    i18n: {
+      title: 'help.sections.home.title',
+      body: 'help.sections.home.body',
+      cta: 'help.sections.home.cta',
+    },
+  },
+  {
+    key: 'board',
+    href: '/board',
+    i18n: {
+      title: 'help.sections.board.title',
+      body: 'help.sections.board.body',
+      cta: 'help.sections.board.cta',
+    },
+  },
+  {
     key: 'careerBase',
     href: '/career-base',
     i18n: {
@@ -80,24 +98,6 @@ const SECTIONS: ReadonlyArray<{ key: SectionKey; href: string; i18n: SectionStri
       title: 'help.sections.personality.title',
       body: 'help.sections.personality.body',
       cta: 'help.sections.personality.cta',
-    },
-  },
-  {
-    key: 'board',
-    href: '/board',
-    i18n: {
-      title: 'help.sections.board.title',
-      body: 'help.sections.board.body',
-      cta: 'help.sections.board.cta',
-    },
-  },
-  {
-    key: 'home',
-    href: '/home',
-    i18n: {
-      title: 'help.sections.home.title',
-      body: 'help.sections.home.body',
-      cta: 'help.sections.home.cta',
     },
   },
   {
