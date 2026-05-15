@@ -11,8 +11,7 @@ React 18 SPA. Built with Vite, typed with TypeScript, styled with Tailwind CSS +
 - **lucide-react** icons
 - **sonner** for toast notifications
 - **next-themes** for light/dark/system theme management
-- **@tiptap/react** rich-text editor (Career Base)
-- **@uiw/react-md-editor** markdown editor (Strategy library, Coach synthesis)
+- **@uiw/react-md-editor** markdown editor (Strategy library, Coach synthesis, Cover letter, Interview prep, Offer decision recommended-lean, Promotion development plan)
 - **@dnd-kit** drag-and-drop (Kanban board)
 - **@tremor/react** charts (installed, not yet adopted broadly)
 

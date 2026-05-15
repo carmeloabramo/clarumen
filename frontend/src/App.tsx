@@ -1,36 +1,61 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+
+// Eagerly imported pages — every authenticated user hits these on the
+// main paths, so lazy-loading just shifts the cost to first navigation
+// without saving anything for the typical visit. Public auth pages
+// (Landing, Login, VerifyMagicLink) stay eager so the unauthenticated
+// shell renders without a loader flash.
 import Landing from './pages/Landing'
 import Login from './pages/Login'
 import VerifyMagicLink from './pages/VerifyMagicLink'
-import Onboarding from './pages/Onboarding'
-import StrategyLibrary from './pages/StrategyLibrary'
+import Home from './pages/Home'
 import KanbanBoard from './pages/KanbanBoard'
 import JobDetail from './pages/JobDetail'
 import OfferDecisionView from './pages/OfferDecisionView'
 import PromotionCoachView from './pages/PromotionCoachView'
 import CareerBase from './pages/CareerBase'
+import StrategyLibrary from './pages/StrategyLibrary'
 import CareerCoach from './pages/CareerCoach'
-import PersonalityTests from './pages/PersonalityTests'
 import Settings from './pages/Settings'
-import Billing from './pages/Billing'
-import Home from './pages/Home'
-import Help from './pages/Help'
-import AdminLayout from './pages/admin/AdminLayout'
-import AdminUsage from './pages/admin/AdminUsage'
-import AdminPrompts from './pages/admin/AdminPrompts'
-import AdminAccounts from './pages/admin/AdminAccounts'
-import AdminHealth from './pages/admin/AdminHealth'
-import AdminSettings from './pages/admin/AdminSettings'
-import AdminFeedback from './pages/admin/AdminFeedback'
-import AdminAnalytics from './pages/admin/AdminAnalytics'
+
+// Lazy-loaded pages — rarely visited (admin tools, onboarding-once,
+// billing, help, personality assessments). Splits ~250-300 kB out of
+// the initial bundle. The single Suspense boundary below shows a
+// Skeleton fallback for the brief load on first navigation.
+const Onboarding = lazy(() => import('./pages/Onboarding'))
+const PersonalityTests = lazy(() => import('./pages/PersonalityTests'))
+const Billing = lazy(() => import('./pages/Billing'))
+const Help = lazy(() => import('./pages/Help'))
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
+const AdminUsage = lazy(() => import('./pages/admin/AdminUsage'))
+const AdminPrompts = lazy(() => import('./pages/admin/AdminPrompts'))
+const AdminAccounts = lazy(() => import('./pages/admin/AdminAccounts'))
+const AdminHealth = lazy(() => import('./pages/admin/AdminHealth'))
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'))
+const AdminFeedback = lazy(() => import('./pages/admin/AdminFeedback'))
+const AdminAnalytics = lazy(() => import('./pages/admin/AdminAnalytics'))
+
 import Layout from './components/Layout'
 import RequireAccount from './components/RequireAccount'
 import PasswordGate from './components/PasswordGate'
+import { Skeleton } from '@/components/ui/skeleton'
+
+function RouteFallback() {
+  return (
+    <div className="p-6 max-w-5xl mx-auto space-y-4">
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="h-4 w-96" />
+      <Skeleton className="h-64 w-full" />
+    </div>
+  )
+}
 
 export default function App() {
   return (
     <PasswordGate>
     <BrowserRouter>
+      <Suspense fallback={<RouteFallback />}>
       <Routes>
         {/* Public */}
         <Route path="/" element={<Landing />} />
@@ -69,6 +94,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </BrowserRouter>
     </PasswordGate>
   )
