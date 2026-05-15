@@ -144,11 +144,6 @@ export default function CoverLetterView({ job, onChange }: Props) {
       <p className="text-xs text-muted-foreground mb-2">
         {t('jobs.coverLetterHint')}
       </p>
-      {account && !account.name?.trim() && job.cover_letter_md && (
-        <p className="text-xs text-muted-foreground mb-2">
-          {t('jobs.downloads.addNameForFilenames')}
-        </p>
-      )}
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
       {job.cover_letter_md ? (
         <Card>

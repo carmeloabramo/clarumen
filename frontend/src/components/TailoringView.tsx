@@ -157,11 +157,6 @@ export default function TailoringView({ job, onChange }: Props) {
           )}
         </div>
       </div>
-      {account && !account.name?.trim() && (
-        <p className="text-xs text-muted-foreground mb-2">
-          {t('jobs.downloads.addNameForFilenames')}
-        </p>
-      )}
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">

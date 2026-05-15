@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { useAccount } from '../hooks/useAccount'
 import { cn } from '@/lib/utils'
 
 type Tab = 'overview' | 'assessment' | 'tailor' | 'cover' | 'prep' | 'raw' | 'structured'
@@ -200,6 +201,7 @@ function StarRating({ value, onChange }: { value: number | ''; onChange: (v: num
 
 function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) {
   const { t } = useTranslation()
+  const { account } = useAccount()
   const [notes, setNotes] = useState(job.notes)
   const [energy, setEnergy] = useState<number | ''>(job.energy_rating ?? '')
   const dash = t('jobs.detail.overview.dash')
@@ -242,6 +244,11 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
             />
           </div>
           <Button size="sm" onClick={save}>{t('common.save')}</Button>
+          {account && !account.name?.trim() && (
+            <p className="text-xs text-muted-foreground pt-1">
+              {t('jobs.downloads.addNameForFilenames')}
+            </p>
+          )}
         </CardContent>
       </Card>
     </div>

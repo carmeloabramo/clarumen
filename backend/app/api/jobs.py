@@ -11,9 +11,8 @@ from fastapi.responses import FileResponse
 
 from app.agents import LLMError
 from app.agents import assessor, cover_letter, interview, normalizer, tailoring
-from app.api.deps import current_account_id, require_active_subscription
+from app.api.deps import current_account, current_account_id, require_active_subscription
 from app.db import get_db
-from app.models.account import Account
 from app.models.job import Job, JobEvent
 from app.schemas.assessment import Assessment, ValidationError, render_markdown
 from app.services import pdf, rate_limit
@@ -364,10 +363,6 @@ def update_tailored_cv(
     return {"ok": True}
 
 
-class RenderPdfBody(BaseModel):
-    template_key: str = "modern_minimalist"
-
-
 class CvRenderBody(BaseModel):
     format: Literal["pdf", "docx"]
     template_key: str = "modern_minimalist"  # ignored for docx; kept for pdf
@@ -375,39 +370,6 @@ class CvRenderBody(BaseModel):
 
 class CoverLetterRenderBody(BaseModel):
     format: Literal["pdf", "docx"]
-
-
-def _account_name(db: Session, aid: UUID) -> str | None:
-    a = db.get(Account, aid)
-    return a.name if a else None
-
-
-@router.post("/{job_id}/render-pdf")
-def render_pdf(
-    job_id: UUID,
-    body: RenderPdfBody,
-    aid: UUID = Depends(current_account_id),
-    db: Session = Depends(get_db),
-) -> dict:
-    """Deprecated — use POST /jobs/{id}/cv/render with format='pdf'. Kept for
-    one release as a thin shim so older frontend bundles keep working."""
-    j = _job_for_account(db, job_id, aid)
-    if not j.tailored_cv_md.strip():
-        raise HTTPException(status_code=400, detail="No tailored CV markdown to render")
-    try:
-        path = pdf.render_cv(
-            account_id=aid,
-            job_id=j.id,
-            markdown=j.tailored_cv_md,
-            template_key=body.template_key,
-        )
-    except pdf.PDFError as e:
-        raise HTTPException(status_code=500, detail=f"PDF render failed: {e}") from e
-    j.tailored_cv_pdf_path = path
-    db.add(JobEvent(job_id=j.id, event_type="pdf_rendered",
-                    payload_json={"template": body.template_key}))
-    db.commit()
-    return {"ok": True, "path": path}
 
 
 @router.post("/{job_id}/cv/render")
@@ -496,26 +458,26 @@ def _file_response(path: str, media_type: str, filename: str) -> FileResponse:
 @router.get("/{job_id}/cv.pdf")
 def serve_cv_pdf(
     job_id: UUID,
-    aid: UUID = Depends(current_account_id),
+    account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> FileResponse:
-    j = _job_for_account(db, job_id, aid)
+    j = _job_for_account(db, job_id, account.id)
     if not j.tailored_cv_pdf_path:
         raise HTTPException(status_code=404, detail="No PDF rendered yet")
-    name = pdf.candidate_filename(_account_name(db, aid), j.company, "CV", "pdf")
+    name = pdf.candidate_filename(account.name, j.company, "CV", "pdf")
     return _file_response(j.tailored_cv_pdf_path, "application/pdf", name)
 
 
 @router.get("/{job_id}/cv.docx")
 def serve_cv_docx(
     job_id: UUID,
-    aid: UUID = Depends(current_account_id),
+    account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> FileResponse:
-    j = _job_for_account(db, job_id, aid)
+    j = _job_for_account(db, job_id, account.id)
     if not j.tailored_cv_docx_path:
         raise HTTPException(status_code=404, detail="No DOCX rendered yet")
-    name = pdf.candidate_filename(_account_name(db, aid), j.company, "CV", "docx")
+    name = pdf.candidate_filename(account.name, j.company, "CV", "docx")
     return _file_response(
         j.tailored_cv_docx_path,
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -526,26 +488,26 @@ def serve_cv_docx(
 @router.get("/{job_id}/cover-letter.pdf")
 def serve_cover_letter_pdf(
     job_id: UUID,
-    aid: UUID = Depends(current_account_id),
+    account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> FileResponse:
-    j = _job_for_account(db, job_id, aid)
+    j = _job_for_account(db, job_id, account.id)
     if not j.cover_letter_pdf_path:
         raise HTTPException(status_code=404, detail="No PDF rendered yet")
-    name = pdf.candidate_filename(_account_name(db, aid), j.company, "cover_letter", "pdf")
+    name = pdf.candidate_filename(account.name, j.company, "cover_letter", "pdf")
     return _file_response(j.cover_letter_pdf_path, "application/pdf", name)
 
 
 @router.get("/{job_id}/cover-letter.docx")
 def serve_cover_letter_docx(
     job_id: UUID,
-    aid: UUID = Depends(current_account_id),
+    account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> FileResponse:
-    j = _job_for_account(db, job_id, aid)
+    j = _job_for_account(db, job_id, account.id)
     if not j.cover_letter_docx_path:
         raise HTTPException(status_code=404, detail="No DOCX rendered yet")
-    name = pdf.candidate_filename(_account_name(db, aid), j.company, "cover_letter", "docx")
+    name = pdf.candidate_filename(account.name, j.company, "cover_letter", "docx")
     return _file_response(
         j.cover_letter_docx_path,
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

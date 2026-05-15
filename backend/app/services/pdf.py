@@ -14,7 +14,14 @@ from pathlib import Path
 from uuid import UUID
 
 from markdown_it import MarkdownIt
-from weasyprint import HTML
+
+# WeasyPrint is imported lazily inside the render functions that need it
+# (render_cv, render_cover_letter_pdf). It pulls in heavy native deps —
+# Cairo, Pango, GDK-Pixbuf — that aren't installed in test environments
+# or on developer machines that don't render PDFs locally. Same lazy
+# pattern as `pypandoc` inside `_render_docx`. Keeping the slug + filename
+# helpers importable without the native stack means `tests/services/
+# test_pdf_slug.py` runs anywhere pytest does.
 
 PDF_DIR = Path(os.environ.get("PDF_DIR", "/data/pdfs"))
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates" / "cv"
@@ -64,6 +71,7 @@ def render_cv(*, account_id: UUID, job_id: UUID, markdown: str, template_key: st
     out_path = _out_dir(account_id) / f"{job_id}.pdf"
 
     try:
+        from weasyprint import HTML  # noqa: PLC0415 — lazy native-dep import
         HTML(string=html).write_pdf(str(out_path))
     except Exception as e:  # WeasyPrint raises various
         raise PDFError(str(e)) from e
@@ -83,6 +91,7 @@ def render_cover_letter_pdf(*, account_id: UUID, job_id: UUID, markdown: str) ->
 
     out_path = _out_dir(account_id) / f"{job_id}_cover.pdf"
     try:
+        from weasyprint import HTML  # noqa: PLC0415 — lazy native-dep import
         HTML(string=html).write_pdf(str(out_path))
     except Exception as e:
         raise PDFError(str(e)) from e

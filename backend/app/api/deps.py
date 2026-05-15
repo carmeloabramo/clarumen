@@ -48,6 +48,24 @@ def require_admin_account(
     return a
 
 
+def current_account(
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+):
+    """Like ``current_account_id`` but returns the loaded ``Account``.
+
+    Use when the endpoint needs Account fields beyond the id (e.g. the
+    candidate's ``name`` for a download filename) — avoids a redundant
+    ``db.get(Account, aid)`` round-trip when the row is already authenticated.
+    Mirrors the ``require_admin`` / ``require_admin_account`` pair.
+    """
+    from app.models.account import Account
+    a = db.get(Account, aid)
+    if not a:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account not found")
+    return a
+
+
 def require_active_subscription(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
