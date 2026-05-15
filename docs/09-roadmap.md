@@ -130,7 +130,7 @@ Also: new `agent_refusals(id, profile_id, agent, raw_input, reason, created_at)`
   - `POST /api/feedback` endpoint, no auth requirement beyond active session
   - Migration `0017_feedback.py`
 - **Admin**:
-  - New `/admin/feedback` route (sub-page in `AdminLayout`)
+  - New `/admin/feedback` route (sub-page in `AdminShell`, formerly `AdminLayout`)
   - Table: kind badge, profile, text, URL, created_at, optional email
   - Reply path: click an email link in the row → opens user's mail client. No in-app reply yet.
   - Per-row delete with confirm + bulk CSV export at `GET /admin/feedback.csv` (added May 13, 2026).

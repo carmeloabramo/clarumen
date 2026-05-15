@@ -46,7 +46,7 @@ frontend/
 │   │   ├── Settings.tsx
 │   │   ├── Billing.tsx
 │   │   └── admin/
-│   │       ├── AdminLayout.tsx
+│   │       ├── AdminShell.tsx       # was AdminLayout — sidebar control-plane shell, no user navbar
 │   │       ├── AdminUsage.tsx
 │   │       ├── AdminPrompts.tsx
 │   │       ├── AdminAccounts.tsx   # was AdminProfiles (Phase 1.8 collapse)
@@ -120,12 +120,16 @@ frontend/
     /personality       PersonalityTests
     /settings          Settings
     /billing           Billing
-    /admin             AdminLayout (is_admin only, redirects otherwise)
+    /admin             AdminShell — sibling of Layout, NOT nested under it
+                       (is_admin only, redirects to /board otherwise)
+                       Own sidebar chrome via shadcn Sidebar primitive
       (index)          AdminUsage
       /prompts         AdminPrompts
-      /profiles        AdminProfiles
+      /accounts        AdminAccounts   # was /profiles AdminProfiles (Phase 1.8 collapse)
       /settings        AdminSettings
       /health          AdminHealth
+      /feedback        AdminFeedback
+      /analytics       AdminAnalytics
 
 * → redirect to /
 ```
@@ -154,7 +158,7 @@ Phase 1.5 introduced 4-language UI support (EN / IT / ES / FR) via `react-i18nex
 - **Adding a key**: edit `en.json` (canonical), then mirror in `it.json` / `es.json` / `fr.json`. Missing keys fall back to EN silently — visible only if EN is also missing.
 - **Account language sync**: `useAccount` hook (`frontend/src/hooks/useAccount.ts`) fetches `/auth/me` once per session (module-scoped cache). Settings page calls `i18n.changeLanguage` after a PATCH so the UI flips live.
 - **Per-job CV language override**: `LanguageConfirmDialog` triggers from `TailoringView` and `CoverLetterView` when `job.detected_language` differs from `account.cv_language`. The user picks; the chosen language is passed to the API as `target_language`. Master CV is never auto-translated.
-- **Admin stays English** — admin pages (`frontend/src/pages/admin/*`) intentionally use hardcoded strings. Translating admin tooling for ~10 internal users isn't worth the maintenance cost.
+- **Admin: shell translated, page contents stay English.** The AdminShell sidebar (section labels, page labels, "Back to app") and the dropdown entry from the user menu are translated into all four locales — that's the part a non-EN admin would land in first. The admin page bodies themselves (table headers, button labels, helper text inside `AdminUsage` / `AdminPrompts` / `AdminAccounts` / etc.) intentionally use hardcoded English; translating admin internals for ~10 internal users isn't worth the maintenance cost. New admin shell keys live under `admin.sidebar.*`.
 - **Don't write `"Loading…"`** as a translated string. Loading states use `<Skeleton>` from `@/components/ui/skeleton`.
 - **Dynamic keys**: prefer an explicit `Record<Enum, TranslationKey>` map when the key path is built from an enum or union. Template literals (`` t(`foo.${id}`) ``) widen to `string` at the call site and bypass the `CustomTypeOptions` compile-time validation, even with `as const`. Example: `frontend/src/pages/KanbanBoard.tsx::STATUS_KEYS` uses `satisfies Record<JobStatus, string>` so adding a future `JobStatus` value without a matching locale key trips a TS error at definition time.
 - **`returnObjects: true` consumers need a runtime `Array.isArray` guard.** The `i18next.d.ts` augmentation validates that the *key path* exists; it does NOT validate that non-English locales return the same *shape*. A future locale shipping the key as a string instead of an array crashes `.map()` at render with no TS warning. Pattern:
