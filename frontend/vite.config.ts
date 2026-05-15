@@ -17,12 +17,14 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    // Raised from the 500 kB default — after manualChunks below the
-    // main app chunk lands around 600-700 kB, so a 700 kB warning
-    // floor catches genuine regressions without crying wolf on every
-    // build. Drop back toward 500 only if/when we further split MDEditor
-    // and the kanban dnd-kit usage behind their own lazy loaders.
-    chunkSizeWarningLimit: 700,
+    // Raised to 1100 to accommodate the md-editor chunk's accepted
+    // ~1,062 kB ceiling. Setting the limit lower than the actual
+    // ceiling silently fires every build for a known reason and trains
+    // the team to ignore the warning — losing its regression-detection
+    // value. Drop back toward 700 once md-editor is lazy-loaded with
+    // its consuming pages (queued follow-up: JobDetail, CareerCoach,
+    // StrategyLibrary, OfferDecisionView, PromotionCoachView).
+    chunkSizeWarningLimit: 1100,
     rollupOptions: {
       output: {
         // Manual vendor chunking. Each group has long browser-cache

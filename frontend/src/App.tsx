@@ -1,11 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
-// Eagerly imported pages — every authenticated user hits these on the
-// main paths, so lazy-loading just shifts the cost to first navigation
-// without saving anything for the typical visit. Public auth pages
-// (Landing, Login, VerifyMagicLink) stay eager so the unauthenticated
-// shell renders without a loader flash.
 import Landing from './pages/Landing'
 import Login from './pages/Login'
 import VerifyMagicLink from './pages/VerifyMagicLink'
@@ -18,11 +13,23 @@ import CareerBase from './pages/CareerBase'
 import StrategyLibrary from './pages/StrategyLibrary'
 import CareerCoach from './pages/CareerCoach'
 import Settings from './pages/Settings'
+import Layout from './components/Layout'
+import RequireAccount from './components/RequireAccount'
+import PasswordGate from './components/PasswordGate'
+import { Skeleton } from '@/components/ui/skeleton'
 
-// Lazy-loaded pages — rarely visited (admin tools, onboarding-once,
-// billing, help, personality assessments). Splits ~250-300 kB out of
-// the initial bundle. The single Suspense boundary below shows a
-// Skeleton fallback for the brief load on first navigation.
+// Eager imports above are pages every authenticated user hits on the main
+// paths — lazy-loading those just shifts cost to first navigation without
+// saving anything for the typical visit. Public auth pages (Landing, Login,
+// VerifyMagicLink) stay eager so the unauthenticated shell renders without
+// a loader flash. Layout/RequireAccount/PasswordGate are framework chrome.
+//
+// Lazy below: rarely visited routes (admin tools, onboarding-once, billing,
+// help, personality assessments). Splits ~250-300 kB out of the initial
+// bundle. The Suspense boundary inside Layout (see Layout.tsx) renders the
+// fallback within the chrome so first navigation to /admin, /billing,
+// /help shows the nav header rather than a layoutless skeleton flash.
+// Onboarding lives outside Layout, so it gets its own boundary below.
 const Onboarding = lazy(() => import('./pages/Onboarding'))
 const PersonalityTests = lazy(() => import('./pages/PersonalityTests'))
 const Billing = lazy(() => import('./pages/Billing'))
@@ -35,11 +42,6 @@ const AdminHealth = lazy(() => import('./pages/admin/AdminHealth'))
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'))
 const AdminFeedback = lazy(() => import('./pages/admin/AdminFeedback'))
 const AdminAnalytics = lazy(() => import('./pages/admin/AdminAnalytics'))
-
-import Layout from './components/Layout'
-import RequireAccount from './components/RequireAccount'
-import PasswordGate from './components/PasswordGate'
-import { Skeleton } from '@/components/ui/skeleton'
 
 function RouteFallback() {
   return (
@@ -55,7 +57,6 @@ export default function App() {
   return (
     <PasswordGate>
     <BrowserRouter>
-      <Suspense fallback={<RouteFallback />}>
       <Routes>
         {/* Public */}
         <Route path="/" element={<Landing />} />
@@ -65,7 +66,14 @@ export default function App() {
 
         {/* Requires account session */}
         <Route element={<RequireAccount />}>
-          <Route path="/onboarding" element={<Onboarding />} />
+          <Route
+            path="/onboarding"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <Onboarding />
+              </Suspense>
+            }
+          />
 
           <Route element={<Layout />}>
             <Route path="/home" element={<Home />} />
@@ -94,7 +102,6 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      </Suspense>
     </BrowserRouter>
     </PasswordGate>
   )

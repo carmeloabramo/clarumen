@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useOutletContext } from 'react-router-dom'
+import { Skeleton } from '@/components/ui/skeleton'
 import { LogOut, AlertTriangle, MessageSquare, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
@@ -110,7 +111,9 @@ export default function Layout() {
         </div>
       </header>
       <main className="flex-1 overflow-auto">
-        <Outlet context={ctx} />
+        <Suspense fallback={<LayoutContentFallback />}>
+          <Outlet context={ctx} />
+        </Suspense>
       </main>
 
       <FeedbackDialog
@@ -120,6 +123,16 @@ export default function Layout() {
       />
 
       <Toaster />
+    </div>
+  )
+}
+
+function LayoutContentFallback() {
+  return (
+    <div className="p-6 max-w-5xl mx-auto space-y-4">
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="h-4 w-96" />
+      <Skeleton className="h-64 w-full" />
     </div>
   )
 }
