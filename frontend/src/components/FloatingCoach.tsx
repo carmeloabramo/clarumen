@@ -1,6 +1,8 @@
+import { useRef } from 'react'
 import { MessageCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import CoachChat from './CoachChat'
+import { api } from '../api'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -10,21 +12,57 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 
+const MIN_USER_TURNS_FOR_EXTRACTION = 2
+
 type Props = {
   context: 'coach' | 'career_base'
   open: boolean
   onOpenChange: (open: boolean) => void
   openingHint?: string
   placeholder?: string
+  /** Fires after the drawer closes if the conversation produced new
+   * extractor proposals. The host (e.g. CareerBase) refreshes its
+   * pending-proposals state and surfaces the review sheet + pill. */
+  onProposalsExtracted?: () => void
 }
 
-export default function FloatingCoach({ context, open, onOpenChange, openingHint, placeholder }: Props) {
+export default function FloatingCoach({
+  context,
+  open,
+  onOpenChange,
+  openingHint,
+  placeholder,
+  onProposalsExtracted,
+}: Props) {
   const { t } = useTranslation()
+  const sessionRef = useRef<{ id: string | null; userTurns: number }>({
+    id: null,
+    userTurns: 0,
+  })
+
+  const handleOpenChange = (next: boolean) => {
+    onOpenChange(next)
+    // Fire the extractor in the background when the drawer closes — never
+    // block the close itself. Skip when the conversation is too short to
+    // be worth Sonnet tokens (matches the agent's MIN_USER_TURNS).
+    if (!next && sessionRef.current.id && sessionRef.current.userTurns >= MIN_USER_TURNS_FOR_EXTRACTION) {
+      const sid = sessionRef.current.id
+      ;(async () => {
+        try {
+          await api.post(`/coach/sessions/${sid}/extract`, {})
+          onProposalsExtracted?.()
+        } catch {
+          // Silent failure — never bother the user about the extractor not
+          // running. The next conversation can re-trigger it.
+        }
+      })()
+    }
+  }
 
   return (
     <>
       <Button
-        onClick={() => onOpenChange(true)}
+        onClick={() => handleOpenChange(true)}
         className="fixed bottom-6 right-6 rounded-full h-12 px-5 shadow-lg z-30 gap-2 whitespace-nowrap shrink-0"
         aria-label={t('floatingCoach.openAria')}
       >
@@ -32,7 +70,7 @@ export default function FloatingCoach({ context, open, onOpenChange, openingHint
         <span aria-hidden="true">{t('floatingCoach.buttonLabel')}</span>
       </Button>
 
-      <Sheet open={open} onOpenChange={onOpenChange}>
+      <Sheet open={open} onOpenChange={handleOpenChange}>
         <SheetContent
           side="right"
           className="flex flex-col p-0 w-full sm:max-w-md sm:w-[28rem]"
@@ -48,6 +86,9 @@ export default function FloatingCoach({ context, open, onOpenChange, openingHint
               context={context}
               openingHint={openingHint}
               placeholder={placeholder}
+              onSessionChange={(id, userTurns) => {
+                sessionRef.current = { id, userTurns }
+              }}
             />
           </div>
         </SheetContent>

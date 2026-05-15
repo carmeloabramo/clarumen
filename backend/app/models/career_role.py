@@ -36,3 +36,10 @@ class CareerRole(Base):
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False
     )
+    # Bumped explicitly by the role API handlers (update_role,
+    # regenerate_role_bullets) when the user manually edits a role. Read by
+    # the coach_extractor to demote Refine/Remove proposals on recently-
+    # edited fields to soft suggestions (1h cooldown). Distinct from
+    # `updated_at`, which fires on any write — including extractor-applied
+    # proposals — and would defeat the cooldown purpose.
+    user_edited_at: Mapped[datetime | None] = mapped_column(nullable=True)

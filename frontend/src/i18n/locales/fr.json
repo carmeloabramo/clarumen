@@ -524,6 +524,32 @@
       "errorSaveFailed": "Échec de l'enregistrement du rôle"
     }
   },
+  "coachProposals": {
+    "title": "Suggestions de votre chat avec le coach",
+    "subtitle": "Examinez une par une — acceptez ce qui reflète ce que vous avez dit, écartez le reste.",
+    "empty": "Aucune suggestion à examiner.",
+    "pendingPill": "{{count}} suggestion de votre dernier chat avec le coach",
+    "pendingPill_other": "{{count}} suggestions de votre dernier chat avec le coach",
+    "review": "Examiner",
+    "currentlyHave": "Actuellement :",
+    "suggestedChange": "Proposé :",
+    "softSuggestion": "Vous avez modifié ce champ récemment — c'est juste une info, pas un changement recommandé.",
+    "edit": "Modifier",
+    "dismiss": "Écarter",
+    "keep": "Garder",
+    "accepted": "Appliqué au rôle",
+    "error": "Une erreur est survenue",
+    "intent": {
+      "add": "Ajouter à",
+      "refine": "Affiner dans",
+      "remove": "Retirer de"
+    },
+    "acceptCta": {
+      "add": "Ajouter",
+      "refine": "Accepter le changement",
+      "remove": "Retirer"
+    }
+  },
   "floatingCoach": {
     "openAria": "Demander au coach",
     "buttonLabel": "Coach",

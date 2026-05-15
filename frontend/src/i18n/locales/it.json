@@ -524,6 +524,32 @@
       "errorSaveFailed": "Salvataggio del ruolo fallito"
     }
   },
+  "coachProposals": {
+    "title": "Suggerimenti dalla chat con il coach",
+    "subtitle": "Esamina uno alla volta — accetta ciò che riflette quello che hai detto, scarta il resto.",
+    "empty": "Nessun suggerimento da rivedere.",
+    "pendingPill": "{{count}} suggerimento dall'ultima chat con il coach",
+    "pendingPill_other": "{{count}} suggerimenti dall'ultima chat con il coach",
+    "review": "Rivedi",
+    "currentlyHave": "Attualmente:",
+    "suggestedChange": "Proposto:",
+    "softSuggestion": "Hai modificato questo campo di recente — è solo un promemoria, non un cambio consigliato.",
+    "edit": "Modifica",
+    "dismiss": "Scarta",
+    "keep": "Mantieni",
+    "accepted": "Applicato al ruolo",
+    "error": "Qualcosa è andato storto",
+    "intent": {
+      "add": "Aggiungi a",
+      "refine": "Affina in",
+      "remove": "Rimuovi da"
+    },
+    "acceptCta": {
+      "add": "Aggiungi",
+      "refine": "Accetta modifica",
+      "remove": "Rimuovi"
+    }
+  },
   "floatingCoach": {
     "openAria": "Chiedi al coach",
     "buttonLabel": "Coach",

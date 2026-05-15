@@ -524,6 +524,32 @@
       "errorSaveFailed": "Failed to save role"
     }
   },
+  "coachProposals": {
+    "title": "Suggestions from your coach chat",
+    "subtitle": "Review one by one — accept what reflects what you said, dismiss the rest.",
+    "empty": "No suggestions to review.",
+    "pendingPill": "{{count}} suggestion from your last coach chat",
+    "pendingPill_other": "{{count}} suggestions from your last coach chat",
+    "review": "Review",
+    "currentlyHave": "Currently:",
+    "suggestedChange": "Suggested:",
+    "softSuggestion": "You edited this recently — this is just a heads-up, not a recommended change.",
+    "edit": "Edit",
+    "dismiss": "Dismiss",
+    "keep": "Keep it",
+    "accepted": "Applied to your role",
+    "error": "Something went wrong",
+    "intent": {
+      "add": "Add to",
+      "refine": "Refine in",
+      "remove": "Remove from"
+    },
+    "acceptCta": {
+      "add": "Add",
+      "refine": "Accept change",
+      "remove": "Remove"
+    }
+  },
   "floatingCoach": {
     "openAria": "Ask the coach",
     "buttonLabel": "Coach",

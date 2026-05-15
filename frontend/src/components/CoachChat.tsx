@@ -27,6 +27,10 @@ type Props = {
    * Not persisted — purely a UX hint that vanishes once a real session exists. */
   openingHint?: string
   className?: string
+  /** Notifies the parent whenever the active session id changes (resume, lazy
+   * create, start fresh). Lets a host component fire side effects keyed to the
+   * session — for example POST /coach/sessions/{id}/extract on drawer close. */
+  onSessionChange?: (sessionId: string | null, userTurnCount: number) => void
 }
 
 const MAX_CHARS = 4000
@@ -63,7 +67,7 @@ function CoachErrorBanner({
   )
 }
 
-export default function CoachChat({ context, placeholder, openingHint, className }: Props) {
+export default function CoachChat({ context, placeholder, openingHint, className, onSessionChange }: Props) {
   const { t } = useTranslation()
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
@@ -93,6 +97,16 @@ export default function CoachChat({ context, placeholder, openingHint, className
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading])
+
+  // Notify the host whenever the (sessionId, userTurnCount) pair changes so
+  // it can decide whether to fire post-conversation side effects like the
+  // coach extractor. Counting user turns specifically (not total messages)
+  // matches the extractor's MIN_USER_TURNS threshold.
+  useEffect(() => {
+    if (!onSessionChange) return
+    const userTurns = messages.filter(m => m.role === 'user').length
+    onSessionChange(sessionId, userTurns)
+  }, [sessionId, messages, onSessionChange])
 
   const ensureSession = async (): Promise<string> => {
     if (sessionId) return sessionId

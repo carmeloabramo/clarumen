@@ -524,6 +524,32 @@
       "errorSaveFailed": "No se pudo guardar el rol"
     }
   },
+  "coachProposals": {
+    "title": "Sugerencias de tu chat con el coach",
+    "subtitle": "Revisa una por una — acepta lo que refleja lo que dijiste, descarta el resto.",
+    "empty": "No hay sugerencias para revisar.",
+    "pendingPill": "{{count}} sugerencia de tu última chat con el coach",
+    "pendingPill_other": "{{count}} sugerencias de tu última chat con el coach",
+    "review": "Revisar",
+    "currentlyHave": "Actualmente:",
+    "suggestedChange": "Propuesto:",
+    "softSuggestion": "Editaste este campo hace poco — esto es solo un aviso, no un cambio recomendado.",
+    "edit": "Editar",
+    "dismiss": "Descartar",
+    "keep": "Mantener",
+    "accepted": "Aplicado al puesto",
+    "error": "Algo salió mal",
+    "intent": {
+      "add": "Añadir a",
+      "refine": "Afinar en",
+      "remove": "Quitar de"
+    },
+    "acceptCta": {
+      "add": "Añadir",
+      "refine": "Aceptar cambio",
+      "remove": "Quitar"
+    }
+  },
   "floatingCoach": {
     "openAria": "Pregunta al coach",
     "buttonLabel": "Coach",

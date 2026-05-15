@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { MapPin, MessageCircle, Pencil, Plus, Sparkles, Trash2, Upload, X } from 'lucide-react'
+import { MapPin, MessageCircle, Pencil, Plus, Sparkles, Sparkle, Trash2, Upload, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
 import FloatingCoach from '../components/FloatingCoach'
+import CoachProposalsReview, { type Proposal } from '../components/CoachProposalsReview'
 import RoleEditModal, {
   type LinkedAchievement,
   type Role,
@@ -31,6 +32,26 @@ export default function CareerBase() {
   const [coachOpen, setCoachOpen] = useState(false)
   const [coachHint, setCoachHint] = useState<string | undefined>(undefined)
   const [showImportNudge, setShowImportNudge] = useState(false)
+  const [proposals, setProposals] = useState<Proposal[] | null>(null)
+  const [proposalsLoading, setProposalsLoading] = useState(false)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const [rolesRefreshKey, setRolesRefreshKey] = useState(0)
+
+  const refreshProposals = useCallback(async () => {
+    setProposalsLoading(true)
+    try {
+      const list = await api.get<Proposal[]>('/coach/proposals?status=pending')
+      setProposals(list)
+    } catch {
+      setProposals([])
+    } finally {
+      setProposalsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    refreshProposals()
+  }, [refreshProposals])
 
   useEffect(() => {
     api.get<CareerBaseType>('/career-base').then((d) => {
@@ -134,10 +155,26 @@ export default function CareerBase() {
               </div>
             </Alert>
           )}
+          {proposals && proposals.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setReviewOpen(true)}
+              className="w-full text-left text-sm rounded-md border border-primary/30 bg-primary/5 px-3 py-2 hover:bg-primary/10 transition-colors flex items-center gap-2"
+            >
+              <Sparkle className="h-4 w-4 text-primary" />
+              <span className="flex-1">
+                {t('coachProposals.pendingPill', { count: proposals.length })}
+              </span>
+              <span className="text-xs text-primary underline">
+                {t('coachProposals.review')}
+              </span>
+            </button>
+          )}
           <RolesPanel
             hasLegacyContent={!isEmpty}
             onImportClick={() => setTab('import')}
             onAskCoach={handleAskCoach}
+            refreshKey={rolesRefreshKey}
           />
         </TabsContent>
 
@@ -152,6 +189,26 @@ export default function CareerBase() {
         onOpenChange={setCoachOpen}
         openingHint={coachHint ?? t('floatingCoach.openingHintCareerBase')}
         placeholder={t('floatingCoach.placeholderCareerBase')}
+        onProposalsExtracted={() => {
+          // Brief delay matches the backend extractor latency budget. Once
+          // proposals land, refresh the list and pop the review sheet so
+          // the user sees the suggestions in flow rather than as a stale
+          // pill they have to discover.
+          setTimeout(() => {
+            refreshProposals().then(() => setReviewOpen(true))
+          }, 500)
+        }}
+      />
+
+      <CoachProposalsReview
+        open={reviewOpen}
+        onOpenChange={setReviewOpen}
+        proposals={proposals}
+        loading={proposalsLoading}
+        onResolved={() => {
+          refreshProposals()
+          setRolesRefreshKey(k => k + 1)
+        }}
       />
     </div>
   )
@@ -173,10 +230,15 @@ function RolesPanel({
   hasLegacyContent,
   onImportClick,
   onAskCoach,
+  refreshKey,
 }: {
   hasLegacyContent: boolean
   onImportClick: () => void
   onAskCoach?: (role: Role) => void
+  /** Bumped by the parent when an external action (e.g. accepting a coach
+   * proposal) mutated a role. Triggers a re-fetch so the timeline shows
+   * the latest bullets without a full page reload. */
+  refreshKey?: number
 }) {
   const { t } = useTranslation()
   const [roles, setRoles] = useState<Role[] | null>(null)
@@ -202,7 +264,7 @@ function RolesPanel({
         setAchievementsByRole(byRole)
       })
       .catch(() => setAchievementsByRole({}))
-  }, [])
+  }, [refreshKey])
 
   const runExtraction = async () => {
     setExtracting(true)
