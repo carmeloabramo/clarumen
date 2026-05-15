@@ -104,6 +104,10 @@ The coach prompt is built around four formal frameworks rather than ad-hoc rules
 
 The frontend dispatches its synthesis-rendering component on `synthesis_kind`, never sniffs the JSON shape. Per-context prompt addendums (`_CONTEXT_ADDENDUM_KIND` in `coach.py`) load the right system-block instructions for each scenario; addendum + synthesis prompt are co-versioned so framework drift can't happen between turn-time guidance and synthesis-time guidance.
 
+**API-vs-DB allowlist pattern (b1ab650 postmortem lesson).** The DB CHECK constraint on `coach_sessions.context` is **forward-looking** — it covers `'promotion'` even though Phase 2 hasn't shipped, so the next migration doesn't need to re-touch the constraint. The API-level `_ALLOWED_CONTEXTS` set in `backend/app/api/coach.py` is **pinned to fully-implemented contexts** — those with a complete chain (prompt template + synthesis dispatch entry + frontend renderer). When Phase 2 ships, add `'promotion'` to `_ALLOWED_CONTEXTS` atomically with its addendum and renderer. The DB is the floor; the API is the contract.
+
+**Prompt template versioning.** Prompts seeded via migration (e.g. `coach_offer_decision_addendum` in 0045) carry an explicit `version` column. When wording is tightened (e.g. 0046 added an unprompted-quote rule to address a fabrication-guard edge case), the migration uses a `_replace_template` helper that updates the canonical row + inserts a paired `prompt_template_versions` row for audit. Downgrade restores the prior version; the v2 audit row stays (forward-only history). The `/admin/prompts` UI can also edit prompts in place, but version-bumping migrations remain the canonical record.
+
 The SCOPE block (career-related topics only, polite refusal otherwise) is unchanged from Phase 1.6 #1 — the Haiku topic classifier in `agents/topic_classifier.py` is tuned to match it exactly.
 
 ## The `call()` wrapper as LLM safety harness
