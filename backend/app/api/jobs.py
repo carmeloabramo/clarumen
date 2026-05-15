@@ -325,6 +325,11 @@ def tailor(
         raise HTTPException(status_code=502, detail=f"Tailor failed: {e}") from e
     j.tailored_cv_md = md.strip()
     j.cv_variant_used = body.variant
+    # Regenerated markdown invalidates any previously rendered PDF/DOCX —
+    # those files were built from the prior content and would silently
+    # surface as "Download" buttons on next page load if not cleared.
+    j.tailored_cv_pdf_path = None
+    j.tailored_cv_docx_path = None
     db.add(JobEvent(job_id=j.id, event_type="tailored", payload_json={"variant": body.variant}))
     db.commit()
 
@@ -351,6 +356,10 @@ def update_tailored_cv(
 ) -> dict:
     j = _job_for_account(db, job_id, aid)
     j.tailored_cv_md = body.markdown
+    # Manual edit invalidates the previously rendered files (same reason as
+    # in /tailor — see the comment there).
+    j.tailored_cv_pdf_path = None
+    j.tailored_cv_docx_path = None
     db.commit()
     return {"ok": True}
 
@@ -447,17 +456,18 @@ def render_cover_letter_doc(
     db: Session = Depends(get_db),
 ) -> dict:
     j = _job_for_account(db, job_id, aid)
-    if not (j.cover_letter_md or "").strip():
+    md = (j.cover_letter_md or "").strip()
+    if not md:
         raise HTTPException(status_code=400, detail="No cover letter markdown to render")
     try:
         if body.format == "pdf":
             path = pdf.render_cover_letter_pdf(
-                account_id=aid, job_id=j.id, markdown=j.cover_letter_md,
+                account_id=aid, job_id=j.id, markdown=md,
             )
             j.cover_letter_pdf_path = path
         else:
             path = pdf.render_cover_letter_docx(
-                account_id=aid, job_id=j.id, markdown=j.cover_letter_md,
+                account_id=aid, job_id=j.id, markdown=md,
             )
             j.cover_letter_docx_path = path
     except pdf.PDFError as e:
@@ -578,6 +588,10 @@ def gen_cover_letter(
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Cover letter failed: {e}") from e
     j.cover_letter_md = md.strip()
+    # Regenerated markdown invalidates any previously rendered PDF/DOCX —
+    # those files were built from the prior content.
+    j.cover_letter_pdf_path = None
+    j.cover_letter_docx_path = None
     db.add(JobEvent(job_id=j.id, event_type="cover_letter_generated", payload_json={"variant": body.variant}))
     db.commit()
     db.refresh(j)

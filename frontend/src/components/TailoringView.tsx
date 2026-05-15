@@ -50,6 +50,11 @@ export default function TailoringView({ job, onChange }: Props) {
       if (targetLanguage) body.target_language = targetLanguage
       const res = await api.post<{ markdown: string }>(`/jobs/${job.id}/tailor`, body)
       setMd(res.markdown)
+      // Re-tailoring invalidates any previously rendered PDF/DOCX (they were
+      // built from the prior markdown). Clear the ready-flags so the
+      // Download buttons disappear until the user re-renders.
+      setPdfUrl(null)
+      setDocxReady(false)
       onChange()
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(null) }
@@ -69,6 +74,10 @@ export default function TailoringView({ job, onChange }: Props) {
     setBusy('save'); setError(null)
     try {
       await api.put(`/jobs/${job.id}/tailored-cv`, { markdown: md })
+      // Manual edits to the markdown invalidate any previously rendered
+      // PDF/DOCX — same reasoning as fireTailor.
+      setPdfUrl(null)
+      setDocxReady(false)
       onChange()
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(null) }

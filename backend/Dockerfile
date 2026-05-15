@@ -4,7 +4,8 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
-# WeasyPrint system deps (for M4)
+# WeasyPrint system deps (for M4) + pandoc (markdown→DOCX via pypandoc, used
+# by the cover-letter and tailored-CV download endpoints — see services/pdf.py).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
         libpango-1.0-0 \
@@ -15,6 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         fonts-inter \
         fonts-dejavu \
         fonts-liberation \
+        pandoc \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
