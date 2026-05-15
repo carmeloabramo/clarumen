@@ -20,7 +20,7 @@ from app.db import get_db
 from app.models.account import Account
 from app.models.achievement import Achievement
 from app.models.coach_session import CoachSession
-from app.models.job import Job
+from app.models.job import Job, JobEvent
 from app.models.mood import MoodLog
 from app.models.reflection import WeeklyReflection
 from app.models.strategy import (
@@ -266,22 +266,36 @@ def get_home_summary(
             "ts": j.applied_at.isoformat() if j.applied_at else "",
             "href": f"/jobs/{j.id}",
         })
-    # TODO: replace with a real status_changed_at column or a job_events
-    # row keyed to the interview transition. Today we gate on applied_at
-    # so the wins list at least constrains to jobs that moved forward in
-    # the pipeline this week — Job.updated_at fires on any row edit and
-    # would surface spurious interview wins.
-    interview_jobs = [
-        j for j in jobs
-        if j.status == "interview"
-        and j.applied_at is not None
-        and j.applied_at >= week_start_dt
-    ]
-    for j in interview_jobs:
+    # Interview wins: query JobEvent rows where the user actually moved a
+    # job INTO the "interview" status this week. Matches the help copy
+    # ("jobs that moved into Interview this week") exactly. Filtering
+    # server-side on payload_json->>'to' avoids pulling the full event
+    # history into Python. Legacy jobs that transitioned to Interview
+    # before status_change events were introduced (pre-0017) won't
+    # surface — acceptable for a panel that only looks 7 days back.
+    interview_event_rows = db.execute(
+        select(JobEvent, Job)
+        .join(Job, Job.id == JobEvent.job_id)
+        .where(
+            Job.account_id == aid,
+            JobEvent.event_type == "status_change",
+            JobEvent.payload_json["to"].astext == "interview",
+            JobEvent.created_at >= week_start_dt,
+        )
+        .order_by(JobEvent.created_at.asc())
+    ).all()
+    # Dedupe by job_id — a job that bounced in/out of Interview this
+    # week should appear once with its earliest transition timestamp,
+    # not N times.
+    seen_interview_jobs: set[UUID] = set()
+    for ev, j in interview_event_rows:
+        if j.id in seen_interview_jobs:
+            continue
+        seen_interview_jobs.add(j.id)
         wins.append({
             "kind": "interview",
             "label": f'Interview: {j.title or "role"} at {j.company or "company"}',
-            "ts": j.applied_at.isoformat() if j.applied_at else "",
+            "ts": ev.created_at.isoformat(),
             "href": f"/jobs/{j.id}",
         })
     new_ach_week = db.execute(

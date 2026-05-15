@@ -23,6 +23,12 @@ from app.services.session import (
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 _TOKEN_TTL_MINUTES = 15
+# Signup-vs-login analytics derives from the token TTL: a still-valid
+# token implies the account can be at most _TOKEN_TTL_MINUTES old at
+# successful verify. A young account + a successful verify == this is
+# the first verify for that account == signup. Coupling them in code so
+# changing the TTL automatically moves the signup window.
+_FRESH_SIGNUP_WINDOW = timedelta(minutes=_TOKEN_TTL_MINUTES)
 
 
 def _is_secure(request: Request) -> bool:
@@ -142,10 +148,9 @@ def verify_magic_link(
         max_age=60 * 60 * 24 * 30,
     )
 
-    # Analytics: signup vs login disambiguated by account age. Magic-token TTL
-    # is 15 min, so an account < 15 min old + a successful verify means this
-    # is the first-ever verify for that account → signup. Otherwise it's a
-    # returning user logging in. The same boolean drives the frontend's
+    # Analytics: signup vs login disambiguated by account age — see the
+    # _FRESH_SIGNUP_WINDOW comment at the top of the module for the
+    # coupling rationale. The same boolean drives the frontend's
     # post-verify routing: signups go to /onboarding, logins to /home,
     # regardless of whether accounts.intent_path is set (existing accounts
     # may carry an empty intent_path because they predate the onboarding flow).
@@ -153,7 +158,7 @@ def verify_magic_link(
     account = db.get(Account, row.account_id)
     is_new_account = False
     if account is not None:
-        is_new_account = (now - account.created_at) < timedelta(minutes=15)
+        is_new_account = (now - account.created_at) < _FRESH_SIGNUP_WINDOW
         event = "signup_completed" if is_new_account else "login_completed"
         track(event, account_id=row.account_id)
 
