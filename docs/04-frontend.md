@@ -189,7 +189,7 @@ toast.error('Something went wrong')
 toast('Plain message')
 ```
 
-The `<Toaster />` is mounted once in `Layout.tsx`. Positioned bottom-right by default.
+The `<Toaster />` is mounted in `Layout.tsx` (covers all user routes) AND in `AdminShell.tsx` (covers `/admin/*`). Two mounts are required because the two route trees are siblings — Layout unmounts entirely on admin navigation, so its Toaster goes with it. Sonner is mount-idempotent and the trees are mutually exclusive, so dual mount is safe. Positioned bottom-right by default.
 
 ## Adding a page
 

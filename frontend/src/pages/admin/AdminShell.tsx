@@ -16,6 +16,7 @@ import {
 import { api } from '../../api'
 import { Account } from '../../types'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Toaster } from '@/components/ui/sonner'
 import {
   Sidebar,
   SidebarContent,
@@ -58,6 +59,12 @@ const SECTIONS = [
   },
 ] as const
 
+// Path → translation key for the per-page title in the admin top bar.
+// Uses `as const satisfies Record<...>` per the codebase convention
+// (docs/04-frontend.md, KanbanBoard.tsx::STATUS_KEYS) — `as const` keeps
+// literal types for the i18next strict-typing path; `satisfies` ensures
+// every entry's value is a string at definition time and lets us derive
+// AdminPath from the keys without losing the literal-string narrowing.
 const PAGE_TITLE_KEY = {
   '/admin': 'admin.sidebar.usage',
   '/admin/health': 'admin.sidebar.health',
@@ -66,7 +73,7 @@ const PAGE_TITLE_KEY = {
   '/admin/settings': 'admin.sidebar.settings',
   '/admin/accounts': 'admin.sidebar.accounts',
   '/admin/analytics': 'admin.sidebar.analytics',
-} as const
+} as const satisfies Record<string, string>
 
 type AdminPath = keyof typeof PAGE_TITLE_KEY
 
@@ -75,12 +82,20 @@ export default function AdminShell() {
   const location = useLocation()
   const [account, setAccount] = useState<Account | null | undefined>(undefined)
 
+  // AdminShell is a sibling of <Layout>, not a child — there is no shared
+  // OutletContext to read me from. Fetching independently is structurally
+  // correct, not a duplication to consolidate.
   useEffect(() => {
     api.get<Account>('/accounts/me').then(setAccount).catch(() => setAccount(null))
   }, [])
 
   useEffect(() => {
     const titleKey = PAGE_TITLE_KEY[location.pathname as AdminPath]
+    if (!titleKey && import.meta.env.DEV) {
+      console.warn(
+        `[AdminShell] No PAGE_TITLE_KEY entry for ${location.pathname} — add one alongside the new admin route.`,
+      )
+    }
     document.title = titleKey
       ? `[Admin] Clarumen — ${t(titleKey)}`
       : '[Admin] Clarumen'
@@ -170,6 +185,11 @@ export default function AdminShell() {
           </Suspense>
         </main>
       </SidebarInset>
+      {/* Mounted here, not in Layout — AdminShell is a sibling of <Layout>,
+          so Layout's <Toaster> is unmounted on /admin/* routes. Without
+          this, sonner toast() calls in AdminPrompts/Accounts/Settings/
+          Feedback fire silently. */}
+      <Toaster />
     </SidebarProvider>
   )
 }
