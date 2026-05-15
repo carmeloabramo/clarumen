@@ -25,11 +25,11 @@ export default function FloatingCoach({ context, open, onOpenChange, openingHint
     <>
       <Button
         onClick={() => onOpenChange(true)}
-        className="fixed bottom-6 right-6 rounded-full h-12 px-5 shadow-lg z-30 gap-2"
+        className="fixed bottom-6 right-6 rounded-full h-12 px-5 shadow-lg z-30 gap-2 whitespace-nowrap shrink-0"
         aria-label={t('floatingCoach.openAria')}
       >
         <MessageCircle className="h-5 w-5" />
-        <span>{t('floatingCoach.buttonLabel')}</span>
+        <span aria-hidden="true">{t('floatingCoach.buttonLabel')}</span>
       </Button>
 
       <Sheet open={open} onOpenChange={onOpenChange}>
