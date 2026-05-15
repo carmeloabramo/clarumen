@@ -658,6 +658,7 @@
     "addCurrentRoleCta": "Apri Career Base",
     "backToCareerBase": "Torna a Career Base",
     "noSessionYet": "Manda prima un messaggio al coach per avviare una sessione.",
+    "extractFailedNote": "Non siamo riusciti a estrarre automaticamente i suggerimenti da questa conversazione — il piano di sviluppo è comunque qui. Apri Career Base o Strategy per aggiungere insight manualmente.",
     "priority": {
       "high": "Alta",
       "medium": "Media",

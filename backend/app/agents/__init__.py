@@ -283,9 +283,38 @@ def _strategy_context(db: Session, account_id: UUID) -> str:
 
     # Current role (development target) — for the promotion scenario.
     # Only injected when the user has a role with end_date IS NULL (i.e.
-    # they have a current job). Cache-key-stable for accounts without a
-    # current role. The promotion addendum points the model at this
-    # section; other contexts ignore it.
+    # they have a current job). The promotion addendum points the model
+    # at this section; other contexts ignore it.
+    #
+    # Cache-key behaviour (read both halves before "optimising"):
+    #   STABLE for accounts without a current role — block isn't injected
+    #   at all, so the strategy-context bytes don't change on the role-
+    #   edit path.
+    #   UNSTABLE on every edit to the current role's title, company,
+    #   start_date, summary, or summary_bullets — the embedded fields
+    #   change, the strategy-context string changes, and the 5-min
+    #   prompt cache (cache_control: ephemeral) is invalidated for
+    #   every concurrent LLM call. The promotion scenario makes
+    #   mid-session edits much more likely than offer_decision (the
+    #   user is explicitly thinking about the role they're in). With
+    #   Opus 4.7 as the default model, every invalidation costs full
+    #   uncached input tokens — material billing impact.
+    #
+    # Do NOT "fix" this by making the injection promotion-context-only
+    # to keep the cache stable for other contexts: the addendum
+    # mechanism is built on the assumption that the strategy block is
+    # context-independent. Per-context strategy injection breaks the
+    # byte-stability guarantee that other addendums (career_base,
+    # offer_decision, future) depend on.
+    #
+    # Mirror behaviour for offers-section ~30 lines below.
+    #
+    # Tie-breaker: "most recently started" wins among concurrent roles
+    # (the data model allows multiple roles with end_date IS NULL —
+    # career overlap is a real case). Frontend `roles.find(r => r.end_date
+    # === null)` agrees with this ordering today via the
+    # `byStartDateDesc` sort applied to the GET /career-base/roles
+    # response — pin that contract if the API's order ever changes.
     current_role = db.execute(
         select(CareerRole)
         .where(CareerRole.account_id == account_id, CareerRole.end_date.is_(None))

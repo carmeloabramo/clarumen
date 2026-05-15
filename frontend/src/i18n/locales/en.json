@@ -658,6 +658,7 @@
     "addCurrentRoleCta": "Open Career Base",
     "backToCareerBase": "Back to Career Base",
     "noSessionYet": "Send the coach a message first to start a session.",
+    "extractFailedNote": "We couldn't auto-extract proposals from this conversation — your development plan is still here. Open Career Base or Strategy to add insights manually.",
     "priority": {
       "high": "High",
       "medium": "Medium",

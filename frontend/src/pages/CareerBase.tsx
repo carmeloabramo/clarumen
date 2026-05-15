@@ -366,13 +366,10 @@ function RolesPanel({
       )}
 
       {(() => {
+        // Find current role; component handles its own dismissal state.
         const currentRole = roles.find(r => r.end_date === null)
         if (!currentRole) return null
-        const storageKey = `clarumen_promotion_nudge_dismissed_role_${currentRole.id}`
-        if (typeof window !== 'undefined' && window.localStorage.getItem(storageKey)) {
-          return null
-        }
-        return <PromotionNudge roleId={currentRole.id} storageKey={storageKey} />
+        return <PromotionNudge key={currentRole.id} roleId={currentRole.id} />
       })()}
 
       <div className="space-y-3">
@@ -403,9 +400,17 @@ function RolesPanel({
   )
 }
 
-function PromotionNudge({ roleId, storageKey }: { roleId: string; storageKey: string }) {
+function PromotionNudge({ roleId }: { roleId: string }) {
   const { t } = useTranslation()
-  const [dismissed, setDismissed] = useState(false)
+  // Per-role dismissal: each current role gets its own flag so the nudge
+  // re-appears when the user changes jobs (mounts a new role with a
+  // different id). Lazy-initialiser pattern matches the KanbanBoard
+  // multi-offer banner — localStorage is read once on mount, not on
+  // every render.
+  const storageKey = `clarumen_promotion_nudge_dismissed_role_${roleId}`
+  const [dismissed, setDismissed] = useState(
+    () => typeof window !== 'undefined' && !!window.localStorage.getItem(storageKey),
+  )
   if (dismissed) return null
   const dismiss = () => {
     if (typeof window !== 'undefined') {
@@ -413,7 +418,6 @@ function PromotionNudge({ roleId, storageKey }: { roleId: string; storageKey: st
     }
     setDismissed(true)
   }
-  void roleId  // reserved for future per-role context routing
   return (
     <Alert className="bg-primary/5 border-primary/30 pr-2 flex items-start gap-3">
       <Target className="h-4 w-4 mt-0.5" />

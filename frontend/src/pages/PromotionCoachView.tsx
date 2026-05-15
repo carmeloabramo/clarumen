@@ -80,7 +80,13 @@ export default function PromotionCoachView() {
       // proposals from the conversation surface in CoachProposalsReview
       // on /career-base + /strategy. No-op if the conversation didn't
       // produce extractable proposals (the extractor returns []).
-      api.post(`/coach/sessions/${session.id}/extract`, {}).catch(() => null)
+      // Surface a soft toast on failure — the development plan itself
+      // succeeded, so don't alarm the user, but flag that the
+      // proposal-surfacing path didn't run so they know to look at
+      // /career-base manually if they want extracted insights.
+      api
+        .post(`/coach/sessions/${session.id}/extract`, {})
+        .catch(() => toast.info(t('promotion.extractFailedNote')))
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('common.error'))
     } finally {
@@ -111,6 +117,15 @@ export default function PromotionCoachView() {
         </Button>
         <Alert>
           <AlertTitle>{t('promotion.noCurrentRoleTitle')}</AlertTitle>
+          {/*
+            AlertDescription wraps a Button-as-Link here intentionally.
+            shadcn's AlertDescription renders as a div, and the routing
+            CTA reads more naturally inside the description block than
+            as a separate region. Other Alerts in the codebase put the
+            button outside; this one is a single clear call-to-action
+            on a routing notice (no surrounding controls), so the
+            in-description placement is the deliberate exception.
+          */}
           <AlertDescription className="space-y-2">
             <p>{t('promotion.noCurrentRoleBody')}</p>
             <Button asChild size="sm">
