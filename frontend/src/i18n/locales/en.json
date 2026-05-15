@@ -526,6 +526,7 @@
   },
   "floatingCoach": {
     "openAria": "Ask the coach",
+    "buttonLabel": "Coach",
     "title": "Coach",
     "subtitle": "Ask for help while you edit. Closes anytime — the conversation is kept.",
     "openingHintCareerBase": "Hi — I can help you tighten a role description, pull out missing metrics, or pick the right achievement to add. What are you working on?",

@@ -526,6 +526,7 @@
   },
   "floatingCoach": {
     "openAria": "Demander au coach",
+    "buttonLabel": "Coach",
     "title": "Coach",
     "subtitle": "Demandez de l'aide pendant que vous modifiez. Refermez quand vous voulez — la conversation est conservée.",
     "openingHintCareerBase": "Bonjour — je peux vous aider à resserrer la description d'un rôle, faire ressortir les métriques manquantes, ou choisir la bonne réalisation à ajouter. Sur quoi travaillez-vous ?",
