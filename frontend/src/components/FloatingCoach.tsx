@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { MessageCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import CoachChat from './CoachChat'
@@ -13,25 +12,26 @@ import {
 
 type Props = {
   context: 'coach' | 'career_base'
+  open: boolean
+  onOpenChange: (open: boolean) => void
   openingHint?: string
   placeholder?: string
 }
 
-export default function FloatingCoach({ context, openingHint, placeholder }: Props) {
+export default function FloatingCoach({ context, open, onOpenChange, openingHint, placeholder }: Props) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
 
   return (
     <>
       <Button
-        onClick={() => setOpen(true)}
+        onClick={() => onOpenChange(true)}
         className="fixed bottom-6 right-6 rounded-full h-12 w-12 p-0 shadow-lg z-30"
         aria-label={t('floatingCoach.openAria')}
       >
         <MessageCircle className="h-5 w-5" />
       </Button>
 
-      <Sheet open={open} onOpenChange={setOpen}>
+      <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side="right"
           className="flex flex-col p-0 w-full sm:max-w-md sm:w-[28rem]"

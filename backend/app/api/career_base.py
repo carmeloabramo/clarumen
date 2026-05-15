@@ -33,21 +33,6 @@ class RawTextIn(BaseModel):
     raw_text: str = Field(min_length=10)
 
 
-class MessageIn(BaseModel):
-    role: str
-    content: str
-
-
-class EnrichTurnIn(BaseModel):
-    career_base_md: str
-    messages: list[MessageIn]
-
-
-class EnrichApplyIn(BaseModel):
-    career_base_md: str
-    messages: list[MessageIn]
-
-
 EmploymentType = Literal["full-time", "part-time", "contract", "freelance", "internship"]
 
 
@@ -177,37 +162,6 @@ def import_from_text(
     rate_limit.check(aid)
     try:
         content_md = enrich_agent.clean_career_base(db, aid, body.raw_text)
-    except LLMError as e:
-        raise HTTPException(status_code=502, detail=str(e))
-    return CareerBaseOut(content_md=content_md)
-
-
-@router.post("/enrich/turn")
-def enrich_turn(
-    body: EnrichTurnIn,
-    aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
-    db: Session = Depends(get_db),
-) -> dict:
-    messages = [m.model_dump() for m in body.messages]
-    try:
-        reply = enrich_agent.enrich_turn(db, aid, body.career_base_md, messages)
-    except LLMError as e:
-        raise HTTPException(status_code=502, detail=str(e))
-    return {"content": reply}
-
-
-@router.post("/enrich/apply", response_model=CareerBaseOut)
-def enrich_apply(
-    body: EnrichApplyIn,
-    aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
-    db: Session = Depends(get_db),
-) -> CareerBaseOut:
-    rate_limit.check(aid)
-    messages = [m.model_dump() for m in body.messages]
-    try:
-        content_md = enrich_agent.enrich_apply(db, aid, body.career_base_md, messages)
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
     return CareerBaseOut(content_md=content_md)

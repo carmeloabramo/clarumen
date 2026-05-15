@@ -440,8 +440,16 @@
     "emptyAlertSuffix": " pour téléverser votre CV ou coller votre historique de carrière, puis éditez et affinez ici.",
     "tabs": {
       "edit": "Modifier",
-      "import": "Importer",
-      "enrich": "Enrichir"
+      "import": "Importer"
+    },
+    "discovery": {
+      "editOrAskCoach": "Modifiez les rôles directement ci-dessous, ou ouvrez le coach (en bas à droite) pour qu'il vous aide à les affiner."
+    },
+    "firstImportNudge": {
+      "title": "Career base importée.",
+      "body": "Besoin d'aide pour étoffer des rôles précis avec des métriques et du contexte ? Le coach peut vous guider pas à pas.",
+      "askCoach": "Demander au coach",
+      "dismiss": "Fermer"
     },
     "importPanel": {
       "description": "Téléversez votre CV existant ou collez du texte de carrière brut. L'IA le restructurera et nettoiera — sans ajouter d'informations. Vous reverrez le résultat dans l'éditeur avant de sauvegarder.",
@@ -454,22 +462,6 @@
       "cleanReview": "Nettoyer et relire",
       "processingFailed": "Échec du traitement",
       "disclaimer": "L'IA restructure et reformate uniquement — elle n'ajoute jamais de faits ni n'embellit. Les sections ambiguës sont marquées [?] pour que vous les complétiez."
-    },
-    "enrichPanel": {
-      "emptyPrefix": "Votre Career Base est vide. ",
-      "emptyLink": "Ajoutez d'abord votre historique de carrière",
-      "emptySuffix": " — la session d'enrichissement fonctionne en posant des questions ciblées sur des rôles et projets spécifiques de votre Career Base. ",
-      "emptyGoToImport": "Aller à Importer.",
-      "intro": "L'IA lira votre Career Base et posera des questions ciblées pour faire émerger plus de détail — chiffres précis, contexte business, votre contribution personnelle. Les réponses restent dans la conversation jusqu'à ce que vous cliquiez sur « Appliquer à Career Base ».",
-      "startUserMessage": "Commençons — relisez ma Career Base et posez-moi votre première question.",
-      "start": "Démarrer la session d'enrichissement",
-      "inputPlaceholder": "Répondre… (Entrée pour envoyer, Shift+Entrée pour nouvelle ligne)",
-      "send": "Envoyer",
-      "apply": "Appliquer à Career Base",
-      "applying": "Application…",
-      "applyTitle": "Générer une Career Base mise à jour à partir de cette conversation",
-      "errorFallback": "Une erreur est survenue",
-      "applyFailed": "Échec de l'application"
     },
     "timeline": {
       "migrationBanner": "Nous avons amélioré Career Base. Reformatez votre contenu existant en rôles que vous pouvez modifier un par un — cela prend quelques secondes.",
@@ -516,6 +508,7 @@
       "bulletsPreviewBody": "Vérifiez que les puces reflètent ce que vous avez écrit. Modifiez le texte ou régénérez si quelque chose ne va pas.",
       "bulletsPreviewLooksGood": "Ça me va — fermer",
       "bulletsPreviewReedit": "Modifier le texte",
+      "askCoachDeeper": "Demander au coach d'approfondir ce rôle",
       "achievements": "Réalisations",
       "addAchievement": "Ajouter une réalisation",
       "achievementsHint": "Ajoutez ce que vous avez accompli ici. Les chiffres aident.",
@@ -536,6 +529,8 @@
     "title": "Coach",
     "subtitle": "Demandez de l'aide pendant que vous modifiez. Refermez quand vous voulez — la conversation est conservée.",
     "openingHintCareerBase": "Bonjour — je peux vous aider à resserrer la description d'un rôle, faire ressortir les métriques manquantes, ou choisir la bonne réalisation à ajouter. Sur quoi travaillez-vous ?",
+    "openingHintCareerBaseFirstImport": "Bienvenue — votre career base est en place. On la parcourt rôle par rôle pour extraire les métriques, le périmètre et l'impact que les recruteurs lisent vraiment ? Dites-moi par quel rôle commencer.",
+    "openingHintCareerBaseDeeperRole": "Approfondissons {{title}} chez {{company}}. Quelle a été la victoire la plus concrète dans ce rôle — un chiffre, un lancement, un problème résolu ? Je vous aide à en faire une puce plus percutante.",
     "placeholderCareerBase": "Posez une question sur un rôle que vous modifiez…"
   },
   "coachChat": {

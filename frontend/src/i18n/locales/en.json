@@ -440,8 +440,16 @@
     "emptyAlertSuffix": " to upload your CV or paste your career history, then edit and refine here.",
     "tabs": {
       "edit": "Edit",
-      "import": "Import",
-      "enrich": "Enrich"
+      "import": "Import"
+    },
+    "discovery": {
+      "editOrAskCoach": "Edit roles directly below, or open the coach (bottom right) and ask for help refining them."
+    },
+    "firstImportNudge": {
+      "title": "Career base imported.",
+      "body": "Want help fleshing out specific roles with metrics and context? The coach can walk you through it.",
+      "askCoach": "Ask the coach",
+      "dismiss": "Dismiss"
     },
     "importPanel": {
       "description": "Upload your existing CV or paste raw career text. The AI will restructure and clean it — without adding any information. You'll review the result in the editor before saving.",
@@ -454,22 +462,6 @@
       "cleanReview": "Clean and review",
       "processingFailed": "Processing failed",
       "disclaimer": "The AI restructures and reformats only — it never adds facts or embellishes. Ambiguous sections are flagged with [?] for you to fill in."
-    },
-    "enrichPanel": {
-      "emptyPrefix": "Your Career Base is empty. ",
-      "emptyLink": "Add your career history first",
-      "emptySuffix": " — the Enrich session works by asking targeted questions about specific roles and projects in your Career Base. ",
-      "emptyGoToImport": "Go to Import.",
-      "intro": "The AI will read your Career Base and ask targeted questions to draw out richer detail — specific numbers, business context, your personal contribution. Answers stay in the conversation until you click \"Apply to Career Base\".",
-      "startUserMessage": "Let's start — review my Career Base and ask me your first question.",
-      "start": "Start enrichment session",
-      "inputPlaceholder": "Reply… (Enter to send, Shift+Enter for new line)",
-      "send": "Send",
-      "apply": "Apply to Career Base",
-      "applying": "Applying…",
-      "applyTitle": "Generate updated Career Base from this conversation",
-      "errorFallback": "Something went wrong",
-      "applyFailed": "Apply failed"
     },
     "timeline": {
       "migrationBanner": "We've improved CareerBase. Reformat your existing content into roles you can edit one at a time — it takes a few seconds.",
@@ -516,6 +508,7 @@
       "bulletsPreviewBody": "Check that the bullets match what you wrote. Re-edit the prose or regenerate if anything feels off.",
       "bulletsPreviewLooksGood": "Looks good — close",
       "bulletsPreviewReedit": "Re-edit prose",
+      "askCoachDeeper": "Ask the coach to dig deeper on this role",
       "achievements": "Achievements",
       "addAchievement": "Add achievement",
       "achievementsHint": "Add what you accomplished here. Numbers help.",
@@ -536,6 +529,8 @@
     "title": "Coach",
     "subtitle": "Ask for help while you edit. Closes anytime — the conversation is kept.",
     "openingHintCareerBase": "Hi — I can help you tighten a role description, pull out missing metrics, or pick the right achievement to add. What are you working on?",
+    "openingHintCareerBaseFirstImport": "Welcome — your career base is in. Want to walk through it role by role and pull out the metrics, scope, and impact that recruiters actually read for? Tell me which role to start with.",
+    "openingHintCareerBaseDeeperRole": "Let's go deeper on {{title}} at {{company}}. What was the most concrete win in this role — a number, a launch, a problem you solved? I'll help you turn it into a stronger bullet.",
     "placeholderCareerBase": "Ask about a role you're editing…"
   },
   "coachChat": {

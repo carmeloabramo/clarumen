@@ -440,8 +440,16 @@
     "emptyAlertSuffix": " per caricare il tuo CV o incollare la tua storia di carriera, poi modificala e affinala qui.",
     "tabs": {
       "edit": "Modifica",
-      "import": "Importa",
-      "enrich": "Arricchisci"
+      "import": "Importa"
+    },
+    "discovery": {
+      "editOrAskCoach": "Modifica i ruoli direttamente qui sotto, oppure apri il coach (in basso a destra) e chiedi aiuto per affinarli."
+    },
+    "firstImportNudge": {
+      "title": "Career base importata.",
+      "body": "Vuoi aiuto per arricchire ruoli specifici con metriche e contesto? Il coach può guidarti passo passo.",
+      "askCoach": "Chiedi al coach",
+      "dismiss": "Chiudi"
     },
     "importPanel": {
       "description": "Carica il tuo CV esistente o incolla del testo grezzo di carriera. L'IA lo ristrutturerà e ripulirà — senza aggiungere informazioni. Rivedrai il risultato nell'editor prima di salvare.",
@@ -454,22 +462,6 @@
       "cleanReview": "Pulisci e rivedi",
       "processingFailed": "Elaborazione fallita",
       "disclaimer": "L'IA solo ristruttura e riformatta — non aggiunge mai fatti né abbellisce. Le sezioni ambigue sono contrassegnate con [?] da completare."
-    },
-    "enrichPanel": {
-      "emptyPrefix": "La tua Career Base è vuota. ",
-      "emptyLink": "Aggiungi prima la tua storia di carriera",
-      "emptySuffix": " — la sessione di arricchimento funziona facendo domande mirate su ruoli e progetti specifici nella tua Career Base. ",
-      "emptyGoToImport": "Vai a Importa.",
-      "intro": "L'IA leggerà la tua Career Base e farà domande mirate per estrarre dettagli più ricchi — numeri specifici, contesto di business, il tuo contributo personale. Le risposte restano nella conversazione finché non clicchi \"Applica alla Career Base\".",
-      "startUserMessage": "Iniziamo — rivedi la mia Career Base e fammi la prima domanda.",
-      "start": "Inizia sessione di arricchimento",
-      "inputPlaceholder": "Rispondi… (Invio per inviare, Shift+Invio per nuova riga)",
-      "send": "Invia",
-      "apply": "Applica alla Career Base",
-      "applying": "Applicando…",
-      "applyTitle": "Genera una Career Base aggiornata da questa conversazione",
-      "errorFallback": "Qualcosa è andato storto",
-      "applyFailed": "Applicazione fallita"
     },
     "timeline": {
       "migrationBanner": "Abbiamo migliorato la Career Base. Riformatta i contenuti esistenti in ruoli che puoi modificare uno alla volta — ci vogliono pochi secondi.",
@@ -516,6 +508,7 @@
       "bulletsPreviewBody": "Verifica che i punti riflettano ciò che hai scritto. Modifica il testo o rigenera se qualcosa non torna.",
       "bulletsPreviewLooksGood": "Va bene — chiudi",
       "bulletsPreviewReedit": "Modifica il testo",
+      "askCoachDeeper": "Chiedi al coach di approfondire questo ruolo",
       "achievements": "Risultati",
       "addAchievement": "Aggiungi risultato",
       "achievementsHint": "Aggiungi cosa hai ottenuto qui. I numeri aiutano.",
@@ -536,6 +529,8 @@
     "title": "Coach",
     "subtitle": "Chiedi aiuto mentre modifichi. Chiudi quando vuoi — la conversazione viene conservata.",
     "openingHintCareerBase": "Ciao — posso aiutarti a rifinire la descrizione di un ruolo, far emergere metriche mancanti, o scegliere il risultato giusto da aggiungere. A cosa stai lavorando?",
+    "openingHintCareerBaseFirstImport": "Benvenuto — la tua career base è caricata. Vuoi che la attraversiamo ruolo per ruolo per tirare fuori metriche, scope e impatto che i recruiter leggono davvero? Dimmi da quale ruolo iniziare.",
+    "openingHintCareerBaseDeeperRole": "Approfondiamo {{title}} in {{company}}. Qual è stato il risultato più concreto in questo ruolo — un numero, un lancio, un problema risolto? Ti aiuto a trasformarlo in un punto più forte.",
     "placeholderCareerBase": "Chiedi di un ruolo che stai modificando…"
   },
   "coachChat": {

@@ -58,6 +58,10 @@ type Props = {
   linkedAchievements?: LinkedAchievement[]
   onClose: () => void
   onSaved: (role: Role) => void
+  /** Optional handoff to a contextual coach session for this role. When
+   * provided, the bullet-preview footer renders a tertiary link that
+   * closes the modal and invokes this callback. */
+  onAskCoach?: (role: Role) => void
 }
 
 const EMPLOYMENT_TYPES = ['full-time', 'part-time', 'contract', 'freelance', 'internship'] as const
@@ -74,7 +78,7 @@ function emptyPayload(): RolePayload {
   }
 }
 
-export default function RoleEditModal({ initial, linkedAchievements = [], onClose, onSaved }: Props) {
+export default function RoleEditModal({ initial, linkedAchievements = [], onClose, onSaved, onAskCoach }: Props) {
   const { t } = useTranslation()
   const [form, setForm] = useState<RolePayload>(() =>
     initial
@@ -180,32 +184,48 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
             </ul>
             {error && <p className="text-sm text-destructive">{error}</p>}
           </div>
-          <DialogFooter className="gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setPreviewRole(null)}
-              disabled={regenerating}
-            >
-              {t('careerBase.roleModal.bulletsPreviewReedit')}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={regenerate}
-              disabled={regenerating}
-            >
-              {regenerating
-                ? t('careerBase.roleModal.restructuring')
-                : t('careerBase.roleModal.regenerateBullets')}
-            </Button>
-            <Button
-              type="button"
-              onClick={() => onSaved(previewRole)}
-              disabled={regenerating}
-            >
-              {t('careerBase.roleModal.bulletsPreviewLooksGood')}
-            </Button>
+          <DialogFooter className="gap-2 sm:justify-between">
+            {onAskCoach ? (
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs"
+                onClick={() => onAskCoach(previewRole)}
+                disabled={regenerating}
+              >
+                {t('careerBase.roleModal.askCoachDeeper')}
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setPreviewRole(null)}
+                disabled={regenerating}
+              >
+                {t('careerBase.roleModal.bulletsPreviewReedit')}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={regenerate}
+                disabled={regenerating}
+              >
+                {regenerating
+                  ? t('careerBase.roleModal.restructuring')
+                  : t('careerBase.roleModal.regenerateBullets')}
+              </Button>
+              <Button
+                type="button"
+                onClick={() => onSaved(previewRole)}
+                disabled={regenerating}
+              >
+                {t('careerBase.roleModal.bulletsPreviewLooksGood')}
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { MapPin, Pencil, Plus, Sparkles, Trash2, Upload } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { MapPin, MessageCircle, Pencil, Plus, Sparkles, Trash2, Upload, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
@@ -17,8 +17,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
-type Tab = 'edit' | 'import' | 'enrich'
-type Message = { role: 'user' | 'assistant'; content: string }
+type Tab = 'edit' | 'import'
+
+const NUDGE_KEY = 'clarumen_career_enrich_nudge_dismissed_at'
 
 export default function CareerBase() {
   const { t } = useTranslation()
@@ -27,6 +28,9 @@ export default function CareerBase() {
   const [tab, setTab] = useState<Tab>(initialTab)
   const [doc, setDoc] = useState<CareerBaseType | null>(null)
   const [loading, setLoading] = useState(true)
+  const [coachOpen, setCoachOpen] = useState(false)
+  const [coachHint, setCoachHint] = useState<string | undefined>(undefined)
+  const [showImportNudge, setShowImportNudge] = useState(false)
 
   useEffect(() => {
     api.get<CareerBaseType>('/career-base').then((d) => {
@@ -35,14 +39,39 @@ export default function CareerBase() {
     })
   }, [])
 
-  // Import / Enrich both produce a refreshed content_md on the server. Push
-  // the new value into local state so RolesPanel's `hasLegacyContent` prop
-  // flips truthy and the "Reformat my career base" migration banner appears
-  // — the user one-click extracts that markdown into structured roles.
+  // Import produces a refreshed content_md on the server. Push the new value
+  // into local state so RolesPanel's `hasLegacyContent` prop flips truthy
+  // and the "Reformat my career base" migration banner appears — the user
+  // one-click extracts that markdown into structured roles. Also surfaces
+  // the first-import coach nudge unless the user has dismissed it before.
   const handleNewContent = (md: string) => {
     setDoc({ content_md: md })
     setTab('edit')
     window.scrollTo(0, 0)
+    if (typeof window !== 'undefined' && !window.localStorage.getItem(NUDGE_KEY)) {
+      setShowImportNudge(true)
+    }
+  }
+
+  const dismissImportNudge = () => {
+    setShowImportNudge(false)
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(NUDGE_KEY, new Date().toISOString())
+    }
+  }
+
+  const openCoachWithHint = (hint: string) => {
+    setCoachHint(hint)
+    setCoachOpen(true)
+  }
+
+  const onAskCoachForRole = (role: Role) => {
+    openCoachWithHint(
+      t('floatingCoach.openingHintCareerBaseDeeperRole', {
+        title: role.title,
+        company: role.company,
+      }),
+    )
   }
 
   if (loading) {
@@ -69,33 +98,63 @@ export default function CareerBase() {
         <TabsList>
           <TabsTrigger value="edit">{t('careerBase.tabs.edit')}</TabsTrigger>
           <TabsTrigger value="import">{t('careerBase.tabs.import')}</TabsTrigger>
-          <TabsTrigger value="enrich">{t('careerBase.tabs.enrich')}</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="edit" className="mt-5">
+        <TabsContent value="edit" className="mt-5 space-y-4">
+          <p className="text-sm text-muted-foreground">
+            {t('careerBase.discovery.editOrAskCoach')}
+          </p>
+          {showImportNudge && (
+            <Alert className="bg-primary/5 border-primary/30 pr-2">
+              <MessageCircle className="h-4 w-4" />
+              <AlertDescription className="flex items-center justify-between gap-3">
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-foreground">
+                    {t('careerBase.firstImportNudge.title')}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {t('careerBase.firstImportNudge.body')}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      openCoachWithHint(t('floatingCoach.openingHintCareerBaseFirstImport'))
+                      dismissImportNudge()
+                    }}
+                  >
+                    {t('careerBase.firstImportNudge.askCoach')}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={dismissImportNudge}
+                    aria-label={t('careerBase.firstImportNudge.dismiss')}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
           <RolesPanel
             hasLegacyContent={!isEmpty}
             onImportClick={() => setTab('import')}
+            onAskCoach={onAskCoachForRole}
           />
         </TabsContent>
 
         <TabsContent value="import" className="mt-5">
           <ImportPanel onLoad={handleNewContent} />
         </TabsContent>
-
-        <TabsContent value="enrich" className="mt-5">
-          <EnrichPanel
-            careerBaseMd={doc?.content_md ?? ''}
-            onLoad={handleNewContent}
-            isEmpty={isEmpty}
-            onSwitchToImport={() => setTab('import')}
-          />
-        </TabsContent>
       </Tabs>
 
       <FloatingCoach
         context="career_base"
-        openingHint={t('floatingCoach.openingHintCareerBase')}
+        open={coachOpen}
+        onOpenChange={setCoachOpen}
+        openingHint={coachHint ?? t('floatingCoach.openingHintCareerBase')}
         placeholder={t('floatingCoach.placeholderCareerBase')}
       />
     </div>
@@ -117,9 +176,11 @@ function formatDateRange(start: string, end: string | null, locale: string, pres
 function RolesPanel({
   hasLegacyContent,
   onImportClick,
+  onAskCoach,
 }: {
   hasLegacyContent: boolean
   onImportClick: () => void
+  onAskCoach: (role: Role) => void
 }) {
   const { t } = useTranslation()
   const [roles, setRoles] = useState<Role[] | null>(null)
@@ -267,6 +328,10 @@ function RolesPanel({
           linkedAchievements={editing ? (achievementsByRole[editing.id] ?? []) : []}
           onClose={() => setEditing(undefined)}
           onSaved={handleSaved}
+          onAskCoach={(role) => {
+            handleSaved(role)
+            onAskCoach(role)
+          }}
         />
       )}
     </div>
@@ -477,171 +542,3 @@ function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Enrich panel
-// ---------------------------------------------------------------------------
-
-function EnrichPanel({
-  careerBaseMd,
-  onLoad,
-  isEmpty,
-  onSwitchToImport,
-}: {
-  careerBaseMd: string
-  onLoad: (md: string) => void
-  isEmpty: boolean
-  onSwitchToImport: () => void
-}) {
-  const { t } = useTranslation()
-  const [messages, setMessages] = useState<Message[]>([])
-  const [input, setInput] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [applying, setApplying] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const bottomRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, loading])
-
-  if (isEmpty) {
-    return (
-      <div className="max-w-2xl text-sm text-muted-foreground">
-        {t('careerBase.enrichPanel.emptyPrefix')}
-        <button onClick={onSwitchToImport} className="underline">
-          {t('careerBase.enrichPanel.emptyLink')}
-        </button>
-        {t('careerBase.enrichPanel.emptySuffix')}
-        <Link to="/career-base" className="underline">{t('careerBase.enrichPanel.emptyGoToImport')}</Link>
-      </div>
-    )
-  }
-
-  const send = async (text: string) => {
-    setError(null)
-    const next: Message[] = [...messages, { role: 'user', content: text }]
-    setMessages(next)
-    setInput('')
-    setLoading(true)
-    try {
-      const res = await api.post<{ content: string }>('/career-base/enrich/turn', {
-        career_base_md: careerBaseMd,
-        messages: next,
-      })
-      setMessages([...next, { role: 'assistant', content: res.content }])
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t('careerBase.enrichPanel.errorFallback'))
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const applyToCareerBase = async () => {
-    setApplying(true)
-    setError(null)
-    try {
-      const res = await api.post<{ content_md: string }>('/career-base/enrich/apply', {
-        career_base_md: careerBaseMd,
-        messages,
-      })
-      onLoad(res.content_md)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t('careerBase.enrichPanel.applyFailed'))
-    } finally {
-      setApplying(false)
-    }
-  }
-
-  const started = messages.length > 0
-
-  return (
-    <div className="flex flex-col" style={{ height: 'calc(100vh - 240px)', minHeight: '500px' }}>
-      {!started && (
-        <div className="mb-4 text-sm text-muted-foreground max-w-2xl">
-          {t('careerBase.enrichPanel.intro')}
-        </div>
-      )}
-
-      <div className="flex-1 overflow-y-auto space-y-4 mb-4">
-        {messages.map((m, i) => (
-          <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div
-              className={cn(
-                'max-w-[75%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap',
-                m.role === 'user'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-card border border-border text-card-foreground'
-              )}
-            >
-              {m.content}
-            </div>
-          </div>
-        ))}
-        {loading && (
-          <div className="flex justify-start">
-            <div className="bg-card border border-border rounded-lg px-4 py-3">
-              <span className="flex gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:0ms]" />
-                <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:150ms]" />
-                <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:300ms]" />
-              </span>
-            </div>
-          </div>
-        )}
-        {error && <p className="text-sm text-destructive text-center">{error}</p>}
-        <div ref={bottomRef} />
-      </div>
-
-      <div className="border-t border-border pt-3">
-        {!started && (
-          <Button
-            onClick={() => send(t('careerBase.enrichPanel.startUserMessage'))}
-            disabled={loading}
-            className="w-full mb-3"
-            size="lg"
-          >
-            {t('careerBase.enrichPanel.start')}
-          </Button>
-        )}
-
-        {started && (
-          <div className="flex gap-2">
-            <Textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !loading) {
-                  e.preventDefault()
-                  if (input.trim()) send(input.trim())
-                }
-              }}
-              rows={2}
-              placeholder={t('careerBase.enrichPanel.inputPlaceholder')}
-              disabled={loading}
-              className="flex-1 resize-none"
-            />
-            <div className="flex flex-col gap-2">
-              <Button
-                size="sm"
-                onClick={() => input.trim() && send(input.trim())}
-                disabled={loading || !input.trim()}
-              >
-                {t('careerBase.enrichPanel.send')}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={applyToCareerBase}
-                disabled={applying || loading || messages.length < 4}
-                title={t('careerBase.enrichPanel.applyTitle')}
-                className="text-xs"
-              >
-                {applying ? t('careerBase.enrichPanel.applying') : t('careerBase.enrichPanel.apply')}
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
