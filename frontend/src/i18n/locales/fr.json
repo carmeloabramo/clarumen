@@ -88,6 +88,7 @@
     "sendFeedback": "Envoyer un retour",
     "signOut": "Déconnexion",
     "feedback": "Retour",
+    "adminMenu": "Administration",
     "subscriptionInactive": "Votre abonnement n'est pas actif. Les fonctions IA sont en pause."
   },
   "auth": {
@@ -844,5 +845,22 @@
     "sending": "Envoi en cours…",
     "success": "Merci — retour reçu.",
     "error": "Impossible d'envoyer le retour"
+  },
+  "admin": {
+    "sidebar": {
+      "sections": {
+        "operations": "Opérations",
+        "configuration": "Configuration",
+        "peopleActivity": "Personnes et activité"
+      },
+      "usage": "Utilisation",
+      "health": "État",
+      "feedback": "Retours",
+      "prompts": "Prompts",
+      "settings": "Paramètres",
+      "accounts": "Comptes",
+      "analytics": "Analytique",
+      "backToApp": "Retour à l'app"
+    }
   }
 }

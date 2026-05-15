@@ -88,6 +88,7 @@
     "sendFeedback": "Send feedback",
     "signOut": "Sign out",
     "feedback": "Feedback",
+    "adminMenu": "Admin",
     "subscriptionInactive": "Your subscription is inactive. LLM features are paused."
   },
   "auth": {
@@ -844,5 +845,22 @@
     "sending": "Sending…",
     "success": "Thanks — feedback received.",
     "error": "Could not send feedback"
+  },
+  "admin": {
+    "sidebar": {
+      "sections": {
+        "operations": "Operations",
+        "configuration": "Configuration",
+        "peopleActivity": "People & activity"
+      },
+      "usage": "Usage",
+      "health": "Health",
+      "feedback": "Feedback",
+      "prompts": "Prompts",
+      "settings": "Settings",
+      "accounts": "Accounts",
+      "analytics": "Analytics",
+      "backToApp": "Back to app"
+    }
   }
 }

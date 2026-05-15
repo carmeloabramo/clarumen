@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useOutletContext } from 'react-router-dom'
 import { Skeleton } from '@/components/ui/skeleton'
-import { LogOut, AlertTriangle, MessageSquare, User } from 'lucide-react'
+import { LogOut, AlertTriangle, MessageSquare, Shield, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Account } from '../types'
@@ -62,7 +62,6 @@ export default function Layout() {
           <NavTab to="/strategy">{t('layout.nav.strategy')}</NavTab>
           <NavTab to="/coach">{t('layout.nav.coach')}</NavTab>
           <NavTab to="/personality">{t('layout.nav.personality')}</NavTab>
-          {me?.is_admin && <NavTab to="/admin">{t('layout.nav.admin')}</NavTab>}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <Button
@@ -101,6 +100,17 @@ export default function Layout() {
                 <MessageSquare className="mr-2 h-4 w-4" />
                 {t('layout.sendFeedback')}
               </DropdownMenuItem>
+              {me?.is_admin && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link to="/admin">
+                      <Shield className="mr-2 h-4 w-4" />
+                      {t('layout.adminMenu')}
+                    </Link>
+                  </DropdownMenuItem>
+                </>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={logout}>
                 <LogOut className="mr-2 h-4 w-4" />

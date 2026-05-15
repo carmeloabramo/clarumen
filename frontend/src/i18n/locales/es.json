@@ -88,6 +88,7 @@
     "sendFeedback": "Enviar comentarios",
     "signOut": "Cerrar sesión",
     "feedback": "Comentarios",
+    "adminMenu": "Administración",
     "subscriptionInactive": "Tu suscripción no está activa. Las funciones de IA están en pausa."
   },
   "auth": {
@@ -844,5 +845,22 @@
     "sending": "Enviando…",
     "success": "Gracias — comentario recibido.",
     "error": "No se ha podido enviar el comentario"
+  },
+  "admin": {
+    "sidebar": {
+      "sections": {
+        "operations": "Operaciones",
+        "configuration": "Configuración",
+        "peopleActivity": "Personas y actividad"
+      },
+      "usage": "Uso",
+      "health": "Estado",
+      "feedback": "Comentarios",
+      "prompts": "Prompts",
+      "settings": "Ajustes",
+      "accounts": "Cuentas",
+      "analytics": "Analíticas",
+      "backToApp": "Volver a la app"
+    }
   }
 }

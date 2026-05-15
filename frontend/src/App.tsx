@@ -34,7 +34,7 @@ const Onboarding = lazy(() => import('./pages/Onboarding'))
 const PersonalityTests = lazy(() => import('./pages/PersonalityTests'))
 const Billing = lazy(() => import('./pages/Billing'))
 const Help = lazy(() => import('./pages/Help'))
-const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
+const AdminShell = lazy(() => import('./pages/admin/AdminShell'))
 const AdminUsage = lazy(() => import('./pages/admin/AdminUsage'))
 const AdminPrompts = lazy(() => import('./pages/admin/AdminPrompts'))
 const AdminAccounts = lazy(() => import('./pages/admin/AdminAccounts'))
@@ -88,15 +88,20 @@ export default function App() {
             <Route path="/settings" element={<Settings />} />
             <Route path="/billing" element={<Billing />} />
             <Route path="/help" element={<Help />} />
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<AdminUsage />} />
-              <Route path="prompts" element={<AdminPrompts />} />
-              <Route path="accounts" element={<AdminAccounts />} />
-              <Route path="settings" element={<AdminSettings />} />
-              <Route path="health" element={<AdminHealth />} />
-              <Route path="feedback" element={<AdminFeedback />} />
-              <Route path="analytics" element={<AdminAnalytics />} />
-            </Route>
+          </Route>
+
+          {/* Admin lives outside the user Layout — its own AdminShell sidebar
+              renders the chrome. Same auth (RequireAccount), same session,
+              but the user navbar is hidden so admin reads as a control plane
+              rather than a tab inside the regular app. */}
+          <Route path="/admin" element={<AdminShell />}>
+            <Route index element={<AdminUsage />} />
+            <Route path="prompts" element={<AdminPrompts />} />
+            <Route path="accounts" element={<AdminAccounts />} />
+            <Route path="settings" element={<AdminSettings />} />
+            <Route path="health" element={<AdminHealth />} />
+            <Route path="feedback" element={<AdminFeedback />} />
+            <Route path="analytics" element={<AdminAnalytics />} />
           </Route>
         </Route>
 

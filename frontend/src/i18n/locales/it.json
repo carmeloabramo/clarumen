@@ -88,6 +88,7 @@
     "sendFeedback": "Invia feedback",
     "signOut": "Esci",
     "feedback": "Feedback",
+    "adminMenu": "Amministrazione",
     "subscriptionInactive": "Il tuo abbonamento non è attivo. Le funzioni AI sono sospese."
   },
   "auth": {
@@ -844,5 +845,22 @@
     "sending": "Invio in corso…",
     "success": "Grazie — feedback ricevuto.",
     "error": "Impossibile inviare il feedback"
+  },
+  "admin": {
+    "sidebar": {
+      "sections": {
+        "operations": "Operazioni",
+        "configuration": "Configurazione",
+        "peopleActivity": "Persone e attività"
+      },
+      "usage": "Utilizzo",
+      "health": "Stato",
+      "feedback": "Feedback",
+      "prompts": "Prompt",
+      "settings": "Impostazioni",
+      "accounts": "Account",
+      "analytics": "Analitiche",
+      "backToApp": "Torna all'app"
+    }
   }
 }
