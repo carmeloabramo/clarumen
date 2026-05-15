@@ -10,7 +10,7 @@ import RoleEditModal, {
   type Role,
 } from '../components/RoleEditModal'
 import type { CareerBase as CareerBaseType } from '../types'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -65,7 +65,7 @@ export default function CareerBase() {
     setCoachOpen(true)
   }
 
-  const onAskCoachForRole = (role: Role) => {
+  const handleAskCoach = (role: Role) => {
     openCoachWithHint(
       t('floatingCoach.openingHintCareerBaseDeeperRole', {
         title: role.title,
@@ -105,43 +105,39 @@ export default function CareerBase() {
             {t('careerBase.discovery.editOrAskCoach')}
           </p>
           {showImportNudge && (
-            <Alert className="bg-primary/5 border-primary/30 pr-2">
-              <MessageCircle className="h-4 w-4" />
-              <AlertDescription className="flex items-center justify-between gap-3">
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-foreground">
-                    {t('careerBase.firstImportNudge.title')}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {t('careerBase.firstImportNudge.body')}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      openCoachWithHint(t('floatingCoach.openingHintCareerBaseFirstImport'))
-                      dismissImportNudge()
-                    }}
-                  >
-                    {t('careerBase.firstImportNudge.askCoach')}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={dismissImportNudge}
-                    aria-label={t('careerBase.firstImportNudge.dismiss')}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              </AlertDescription>
+            <Alert className="bg-primary/5 border-primary/30 pr-2 flex items-start gap-3">
+              <MessageCircle className="h-4 w-4 mt-0.5" />
+              <div className="flex-1">
+                <AlertTitle>{t('careerBase.firstImportNudge.title')}</AlertTitle>
+                <AlertDescription>
+                  {t('careerBase.firstImportNudge.body')}
+                </AlertDescription>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    openCoachWithHint(t('floatingCoach.openingHintCareerBaseFirstImport'))
+                    dismissImportNudge()
+                  }}
+                >
+                  {t('careerBase.firstImportNudge.askCoach')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={dismissImportNudge}
+                  aria-label={t('careerBase.firstImportNudge.dismiss')}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
             </Alert>
           )}
           <RolesPanel
             hasLegacyContent={!isEmpty}
             onImportClick={() => setTab('import')}
-            onAskCoach={onAskCoachForRole}
+            onAskCoach={handleAskCoach}
           />
         </TabsContent>
 
@@ -180,7 +176,7 @@ function RolesPanel({
 }: {
   hasLegacyContent: boolean
   onImportClick: () => void
-  onAskCoach: (role: Role) => void
+  onAskCoach?: (role: Role) => void
 }) {
   const { t } = useTranslation()
   const [roles, setRoles] = useState<Role[] | null>(null)
@@ -328,10 +324,10 @@ function RolesPanel({
           linkedAchievements={editing ? (achievementsByRole[editing.id] ?? []) : []}
           onClose={() => setEditing(undefined)}
           onSaved={handleSaved}
-          onAskCoach={(role) => {
+          onAskCoach={onAskCoach ? (role) => {
             handleSaved(role)
             onAskCoach(role)
-          }}
+          } : undefined}
         />
       )}
     </div>
