@@ -1,3 +1,5 @@
+import json
+import re
 from datetime import datetime
 from uuid import UUID, uuid4
 
@@ -9,15 +11,20 @@ from sqlalchemy.orm import Session
 from app.agents import BudgetExceeded, LLMError
 from app.agents import coach as coach_agent
 from app.agents import topic_classifier
-from app.agents.coach_extractor import extract_role_proposals
+from app.agents.coach_extractor import extract_proposals as run_extractor
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
+from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.coach_extraction import CoachExtractionProposal
 from app.models.coach_session import CoachSession
+from app.models.strategy import PositioningDoc
 from app.services.agent_refusals import log_refusal
 from app.services.coach_config import get_coach_config
-from app.services.career_render import sync_career_base_doc
+from app.services.career_render import sync_achievement_doc, sync_career_base_doc
+
+_PARAGRAPH_SEP_REGEX = r"\n\s*\n"
+_PLACEHOLDER_UUID = UUID("00000000-0000-0000-0000-000000000000")
 
 router = APIRouter(prefix="/coach", tags=["coach"])
 
@@ -242,14 +249,57 @@ class ProposalOut(BaseModel):
     soft_suggestion: bool
     coach_session_id: UUID
     # Display context — populated server-side so the review UI doesn't need
-    # a second fetch per proposal.
+    # a second fetch per proposal. Each proposal type populates a different
+    # subset; the frontend card variant decides which to render based on
+    # target_table.
     role_title: str | None = None
     role_company: str | None = None
+    achievement_title: str | None = None
+    positioning_excerpt: str | None = None
 
     model_config = {"from_attributes": True}
 
 
-def _proposal_to_out(p: CoachExtractionProposal, role: CareerRole | None) -> ProposalOut:
+def _achievement_title_from_proposal(p: CoachExtractionProposal) -> str | None:
+    """Extract the title from the achievement JSON payload — for `add` it's
+    in proposed_value, for `remove` it's in previous_value (the row may have
+    been deleted by another path), for `refine` we prefer the new title in
+    proposed_value falling back to previous."""
+    for raw in (p.proposed_value, p.previous_value):
+        if not raw:
+            continue
+        try:
+            data = json.loads(raw)
+        except (json.JSONDecodeError, TypeError):
+            continue
+        title = data.get("title") if isinstance(data, dict) else None
+        if isinstance(title, str) and title.strip():
+            return title.strip()[:80]
+    return None
+
+
+def _positioning_excerpt(p: CoachExtractionProposal) -> str | None:
+    """First 60 chars of the most-relevant text on the proposal — what
+    we'll show on the card so the user knows which paragraph this targets
+    without rendering the full text twice."""
+    source = p.proposed_value or p.previous_value
+    if not source:
+        return None
+    cleaned = source.strip().replace("\n", " ")
+    return cleaned[:60] + ("…" if len(cleaned) > 60 else "")
+
+
+def _proposal_to_out(
+    p: CoachExtractionProposal,
+    *,
+    role: CareerRole | None = None,
+) -> ProposalOut:
+    achievement_title = (
+        _achievement_title_from_proposal(p) if p.target_table == "achievements" else None
+    )
+    positioning_excerpt = (
+        _positioning_excerpt(p) if p.target_table == "positioning_docs" else None
+    )
     return ProposalOut(
         id=p.id,
         target_table=p.target_table,
@@ -266,10 +316,17 @@ def _proposal_to_out(p: CoachExtractionProposal, role: CareerRole | None) -> Pro
         coach_session_id=p.coach_session_id,
         role_title=role.title if role else None,
         role_company=role.company if role else None,
+        achievement_title=achievement_title,
+        positioning_excerpt=positioning_excerpt,
     )
 
 
 def _hydrate(db: Session, proposals: list[CoachExtractionProposal]) -> list[ProposalOut]:
+    """Batch-load any related rows the cards need so the review UI does
+    one fetch, not one per proposal. Today only role proposals need a
+    related-row lookup; achievement title is parsed from the proposal
+    JSON itself (see _achievement_title_from_proposal) and positioning
+    excerpt is parsed from previous/proposed_value directly."""
     role_ids = {p.target_id for p in proposals if p.target_table == "career_roles"}
     roles_by_id: dict[UUID, CareerRole] = {}
     if role_ids:
@@ -277,7 +334,7 @@ def _hydrate(db: Session, proposals: list[CoachExtractionProposal]) -> list[Prop
             select(CareerRole).where(CareerRole.id.in_(role_ids))
         ).scalars().all()
         roles_by_id = {r.id: r for r in rows}
-    return [_proposal_to_out(p, roles_by_id.get(p.target_id)) for p in proposals]
+    return [_proposal_to_out(p, role=roles_by_id.get(p.target_id)) for p in proposals]
 
 
 @router.post("/sessions/{session_id}/extract", response_model=list[ProposalOut])
@@ -298,7 +355,7 @@ def extract_proposals(
     if session.account_id != aid:
         raise HTTPException(status_code=403, detail="Forbidden")
 
-    proposals = extract_role_proposals(db, aid, session_id)
+    proposals = run_extractor(db, aid, session_id)
 
     # If the extractor returned nothing (LLM unhelpful, network blip,
     # conversation too short), preserve any pending proposals from a prior
@@ -370,19 +427,63 @@ def accept_proposal(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> ProposalOut:
+    """Apply a pending proposal to the relevant target table.
+    Dispatches by ``target_table`` to one of three private helpers.
+    Each helper bumps the target row's ``user_edited_at`` (the cooldown
+    semantics are symmetric — accepting a proposal counts as "the user
+    just touched this field" and prevents the next conversation from
+    immediately proposing changes to it again)."""
     p = db.get(CoachExtractionProposal, proposal_id)
     if not p or p.account_id != aid:
         raise HTTPException(status_code=404, detail="Proposal not found")
     if p.status != "pending":
         raise HTTPException(status_code=409, detail=f"Proposal is {p.status}, not pending")
-    if p.target_table != "career_roles" or p.field != "summary_bullets":
-        # Phase 1 only knows how to apply role bullet changes. Future
-        # surfaces will branch here.
+
+    role: CareerRole | None = None
+    if p.target_table == "career_roles" and p.field == "summary_bullets":
+        role = _apply_role_bullet(db, p, aid)
+    elif p.target_table == "achievements" and p.field == "achievement":
+        _apply_achievement(db, p, aid)
+    elif p.target_table == "positioning_docs" and p.field == "content_md":
+        _apply_positioning_paragraph(db, p, aid)
+    else:
         raise HTTPException(
             status_code=422,
-            detail=f"Cannot apply target_table={p.target_table} field={p.field} in Phase 1",
+            detail=f"Cannot apply target_table={p.target_table} field={p.field}",
         )
 
+    p.status = "accepted"
+    p.resolved_at = datetime.utcnow()
+    db.commit()
+    db.refresh(p)
+    return _proposal_to_out(p, role=role)
+
+
+@router.post("/proposals/{proposal_id}/reject", response_model=ProposalOut)
+def reject_proposal(
+    proposal_id: UUID,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> ProposalOut:
+    p = db.get(CoachExtractionProposal, proposal_id)
+    if not p or p.account_id != aid:
+        raise HTTPException(status_code=404, detail="Proposal not found")
+    if p.status != "pending":
+        raise HTTPException(status_code=409, detail=f"Proposal is {p.status}, not pending")
+    p.status = "rejected"
+    p.resolved_at = datetime.utcnow()
+    db.commit()
+    db.refresh(p)
+    role = db.get(CareerRole, p.target_id) if p.target_table == "career_roles" else None
+    return _proposal_to_out(p, role=role)
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Accept-side appliers (one per target surface)
+# ──────────────────────────────────────────────────────────────────────────
+
+
+def _apply_role_bullet(db: Session, p: CoachExtractionProposal, aid: UUID) -> CareerRole:
     role = db.get(CareerRole, p.target_id)
     if not role or role.account_id != aid:
         raise HTTPException(status_code=410, detail="Target role no longer exists")
@@ -414,29 +515,116 @@ def accept_proposal(
 
     role.summary_bullets = bullets
     role.user_edited_at = datetime.utcnow()
-    p.status = "accepted"
-    p.resolved_at = datetime.utcnow()
-    db.commit()
-    db.refresh(p)
-    db.refresh(role)
     sync_career_base_doc(db, aid)
-    return _proposal_to_out(p, role)
+    return role
 
 
-@router.post("/proposals/{proposal_id}/reject", response_model=ProposalOut)
-def reject_proposal(
-    proposal_id: UUID,
-    aid: UUID = Depends(current_account_id),
-    db: Session = Depends(get_db),
-) -> ProposalOut:
-    p = db.get(CoachExtractionProposal, proposal_id)
-    if not p or p.account_id != aid:
-        raise HTTPException(status_code=404, detail="Proposal not found")
-    if p.status != "pending":
-        raise HTTPException(status_code=409, detail=f"Proposal is {p.status}, not pending")
-    p.status = "rejected"
-    p.resolved_at = datetime.utcnow()
-    db.commit()
-    db.refresh(p)
-    role = db.get(CareerRole, p.target_id) if p.target_table == "career_roles" else None
-    return _proposal_to_out(p, role)
+def _apply_achievement(db: Session, p: CoachExtractionProposal, aid: UUID) -> None:
+    """Apply an achievement add/refine/remove. Achievement payloads travel
+    as JSON in proposed_value (see coach_extractor._validate_achievement_json
+    for the schema)."""
+    now = datetime.utcnow()
+
+    if p.intent == "add":
+        if not p.proposed_value:
+            raise HTTPException(status_code=410, detail="Proposed achievement payload missing")
+        try:
+            data = json.loads(p.proposed_value)
+        except (json.JSONDecodeError, TypeError) as e:
+            raise HTTPException(status_code=422, detail=f"Invalid achievement payload: {e}") from e
+        item = Achievement(
+            id=uuid4(),
+            account_id=aid,
+            role_id=UUID(data["role_id"]) if data.get("role_id") else None,
+            title=data.get("title", ""),
+            context=data.get("context"),
+            metric=data.get("metric"),
+            skills=data.get("skills") or [],
+            user_edited_at=now,
+        )
+        db.add(item)
+    else:
+        item = db.get(Achievement, p.target_id)
+        if not item or item.account_id != aid:
+            raise HTTPException(status_code=410, detail="Target achievement no longer exists")
+
+        if p.intent == "refine":
+            if not p.proposed_value:
+                raise HTTPException(status_code=410, detail="Proposed achievement payload missing")
+            try:
+                data = json.loads(p.proposed_value)
+            except (json.JSONDecodeError, TypeError) as e:
+                raise HTTPException(status_code=422, detail=f"Invalid achievement payload: {e}") from e
+            item.title = data.get("title", item.title)
+            item.context = data.get("context")
+            item.metric = data.get("metric")
+            item.skills = data.get("skills") or []
+            item.role_id = UUID(data["role_id"]) if data.get("role_id") else None
+            item.user_edited_at = now
+        else:  # remove
+            db.delete(item)
+
+    sync_achievement_doc(db, aid)
+
+
+def _apply_positioning_paragraph(db: Session, p: CoachExtractionProposal, aid: UUID) -> None:
+    """Apply a positioning add/refine/remove at paragraph granularity.
+    Lazy-creates the PositioningDoc row when the user is enriching
+    positioning for the first time via coach (target_id == placeholder)."""
+    now = datetime.utcnow()
+
+    doc: PositioningDoc | None
+    if p.target_id == _PLACEHOLDER_UUID:
+        # First-time positioning via coach: only "add" is meaningful.
+        if p.intent != "add" or not p.proposed_value:
+            raise HTTPException(
+                status_code=410,
+                detail="Positioning doc was created elsewhere or proposed value missing",
+            )
+        existing = db.execute(
+            select(PositioningDoc).where(PositioningDoc.account_id == aid)
+        ).scalar_one_or_none()
+        if existing is not None:
+            doc = existing  # someone else created it between extract + accept
+        else:
+            doc = PositioningDoc(
+                account_id=aid,
+                content_md=p.proposed_value.strip(),
+                user_edited_at=now,
+            )
+            db.add(doc)
+            return
+    else:
+        doc = db.get(PositioningDoc, p.target_id)
+        if not doc or doc.account_id != aid:
+            raise HTTPException(status_code=410, detail="Target positioning doc no longer exists")
+
+    paragraphs = [p_.strip() for p_ in re.split(_PARAGRAPH_SEP_REGEX, doc.content_md or "") if p_.strip()]
+
+    if p.intent == "add":
+        if not p.proposed_value:
+            raise HTTPException(status_code=410, detail="Proposed paragraph missing")
+        paragraphs.append(p.proposed_value.strip())
+    elif p.intent == "refine":
+        if (
+            p.target_index is not None
+            and 0 <= p.target_index < len(paragraphs)
+            and p.proposed_value
+        ):
+            paragraphs[p.target_index] = p.proposed_value.strip()
+        else:
+            raise HTTPException(
+                status_code=410,
+                detail="Target paragraph no longer exists at the proposed index",
+            )
+    else:  # remove
+        if p.target_index is not None and 0 <= p.target_index < len(paragraphs):
+            paragraphs.pop(p.target_index)
+        else:
+            raise HTTPException(
+                status_code=410,
+                detail="Target paragraph no longer exists at the proposed index",
+            )
+
+    doc.content_md = "\n\n".join(paragraphs)
+    doc.user_edited_at = now

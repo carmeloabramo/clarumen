@@ -37,3 +37,10 @@ class Achievement(Base):
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False
     )
+    # Bumped explicitly by the achievement API handlers (create / update /
+    # delete) when the user manually edits a row. Read by the
+    # coach_extractor to demote Refine/Remove proposals on recently-
+    # edited achievements to soft suggestions (1h cooldown). Distinct
+    # from `updated_at`, which fires on any write — including extractor-
+    # applied proposals — and would defeat the cooldown purpose.
+    user_edited_at: Mapped[datetime | None] = mapped_column(nullable=True)

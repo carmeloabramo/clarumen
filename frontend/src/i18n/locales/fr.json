@@ -553,12 +553,28 @@
     "intent": {
       "add": "Ajouter à",
       "refine": "Affiner dans",
-      "remove": "Retirer de"
+      "remove": "Retirer de",
+      "achievementsAdd": "Ajouter une réalisation",
+      "achievementsRefine": "Affiner la réalisation",
+      "achievementsRemove": "Retirer la réalisation",
+      "positioningAdd": "Ajouter au positionnement",
+      "positioningRefine": "Affiner le positionnement",
+      "positioningRemove": "Retirer du positionnement"
     },
     "acceptCta": {
       "add": "Ajouter",
       "refine": "Accepter le changement",
-      "remove": "Retirer"
+      "remove": "Retirer",
+      "achievementsAdd": "Ajouter à la bibliothèque",
+      "achievementsRefine": "Mettre à jour la réalisation",
+      "achievementsRemove": "Retirer",
+      "positioningAdd": "Ajouter un paragraphe",
+      "positioningRefine": "Mettre à jour le positionnement",
+      "positioningRemove": "Retirer le paragraphe"
+    },
+    "targetLabel": {
+      "achievement": "Bibliothèque de réalisations",
+      "positioning": "Positionnement"
     }
   },
   "floatingCoach": {

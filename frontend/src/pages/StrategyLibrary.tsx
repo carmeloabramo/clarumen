@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Loader2, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Loader2, Pencil, Plus, Sparkle, Sparkles, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
 import { Achievements, CV_SLOTS, CVSlot, LinkedIn, MasterCV, Positioning } from '../types'
 import AchievementEditModal, { type Achievement, type RoleOption } from '../components/AchievementEditModal'
+import CoachProposalsReview, { type Proposal } from '../components/CoachProposalsReview'
 import MarkdownField from '../components/MarkdownField'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -21,10 +22,50 @@ type Tab = 'cvs' | 'achievements' | 'positioning' | 'linkedin'
 export default function StrategyLibrary() {
   const { t } = useTranslation()
   const [tab, setTab] = useState<Tab>('cvs')
+  const [proposals, setProposals] = useState<Proposal[] | null>(null)
+  const [proposalsLoading, setProposalsLoading] = useState(false)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  // Coach-driven enrichment proposals can target any of three surfaces
+  // (career_roles, achievements, positioning_docs). The pending pill +
+  // review sheet are mounted on both /career-base and /strategy so the
+  // user sees pending proposals on whichever page they happen to be on.
+  const refreshProposals = useCallback(async () => {
+    setProposalsLoading(true)
+    try {
+      const list = await api.get<Proposal[]>('/coach/proposals?status=pending')
+      setProposals(list)
+    } catch {
+      setProposals([])
+    } finally {
+      setProposalsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    refreshProposals()
+  }, [refreshProposals])
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
       <h1 className="text-2xl font-semibold mb-4 text-foreground">{t('strategyLibrary.title')}</h1>
+
+      {proposals && proposals.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setReviewOpen(true)}
+          className="w-full text-left text-sm rounded-md border border-primary/30 bg-primary/5 px-3 py-2 hover:bg-primary/10 transition-colors flex items-center gap-2 mb-4"
+        >
+          <Sparkle className="h-4 w-4 text-primary" />
+          <span className="flex-1">
+            {t('coachProposals.pendingPill', { count: proposals.length })}
+          </span>
+          <span className="text-xs text-primary underline">
+            {t('coachProposals.review')}
+          </span>
+        </button>
+      )}
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="w-full">
         <TabsList>
@@ -38,15 +79,29 @@ export default function StrategyLibrary() {
           <MasterCVs />
         </TabsContent>
         <TabsContent value="achievements" className="mt-6">
-          <AchievementsTab />
+          <AchievementsTab key={`ach-${refreshKey}`} />
         </TabsContent>
         <TabsContent value="positioning" className="mt-6">
-          <PositioningTab />
+          <PositioningTab key={`pos-${refreshKey}`} />
         </TabsContent>
         <TabsContent value="linkedin" className="mt-6">
           <LinkedInTab />
         </TabsContent>
       </Tabs>
+
+      <CoachProposalsReview
+        open={reviewOpen}
+        onOpenChange={setReviewOpen}
+        proposals={proposals}
+        loading={proposalsLoading}
+        onResolved={() => {
+          refreshProposals()
+          // Bumping the key remounts the achievement list / positioning
+          // editor so the newly-applied change shows without a manual
+          // reload. Cheap because the panels just re-fetch on mount.
+          setRefreshKey(k => k + 1)
+        }}
+      />
     </div>
   )
 }

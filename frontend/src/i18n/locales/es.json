@@ -553,12 +553,28 @@
     "intent": {
       "add": "Añadir a",
       "refine": "Afinar en",
-      "remove": "Quitar de"
+      "remove": "Quitar de",
+      "achievementsAdd": "Añadir logro",
+      "achievementsRefine": "Afinar logro",
+      "achievementsRemove": "Quitar logro",
+      "positioningAdd": "Añadir al posicionamiento",
+      "positioningRefine": "Afinar el posicionamiento",
+      "positioningRemove": "Quitar del posicionamiento"
     },
     "acceptCta": {
       "add": "Añadir",
       "refine": "Aceptar cambio",
-      "remove": "Quitar"
+      "remove": "Quitar",
+      "achievementsAdd": "Añadir a la biblioteca",
+      "achievementsRefine": "Actualizar logro",
+      "achievementsRemove": "Quitar",
+      "positioningAdd": "Añadir párrafo",
+      "positioningRefine": "Actualizar posicionamiento",
+      "positioningRemove": "Quitar párrafo"
+    },
+    "targetLabel": {
+      "achievement": "Biblioteca de logros",
+      "positioning": "Posicionamiento"
     }
   },
   "floatingCoach": {

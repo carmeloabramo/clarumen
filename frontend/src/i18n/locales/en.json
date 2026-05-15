@@ -553,12 +553,28 @@
     "intent": {
       "add": "Add to",
       "refine": "Refine in",
-      "remove": "Remove from"
+      "remove": "Remove from",
+      "achievementsAdd": "Add achievement",
+      "achievementsRefine": "Refine achievement",
+      "achievementsRemove": "Remove achievement",
+      "positioningAdd": "Add to positioning",
+      "positioningRefine": "Refine positioning",
+      "positioningRemove": "Remove from positioning"
     },
     "acceptCta": {
       "add": "Add",
       "refine": "Accept change",
-      "remove": "Remove"
+      "remove": "Remove",
+      "achievementsAdd": "Add to library",
+      "achievementsRefine": "Update achievement",
+      "achievementsRemove": "Remove",
+      "positioningAdd": "Add paragraph",
+      "positioningRefine": "Update positioning",
+      "positioningRemove": "Remove paragraph"
+    },
+    "targetLabel": {
+      "achievement": "Achievement library",
+      "positioning": "Positioning"
     }
   },
   "floatingCoach": {
