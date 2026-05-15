@@ -16,6 +16,7 @@ from anthropic import Anthropic, APIConnectionError, APIStatusError, RateLimitEr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.career_role import CareerRole
 from app.models.job import Job
 from app.models.mood import MoodLog
 from app.models.reflection import WeeklyReflection
@@ -279,6 +280,39 @@ def _strategy_context(db: Session, account_id: UUID) -> str:
                 f"Most recent weekly reflection (week of {latest_reflection.week_start.isoformat()}):"
             )
             parts.append(latest_reflection.content)
+
+    # Current role (development target) — for the promotion scenario.
+    # Only injected when the user has a role with end_date IS NULL (i.e.
+    # they have a current job). Cache-key-stable for accounts without a
+    # current role. The promotion addendum points the model at this
+    # section; other contexts ignore it.
+    current_role = db.execute(
+        select(CareerRole)
+        .where(CareerRole.account_id == account_id, CareerRole.end_date.is_(None))
+        .order_by(CareerRole.start_date.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    if current_role is not None:
+        bullets_block = "\n".join(
+            f"  - {b}" for b in (current_role.summary_bullets or [])
+        )
+        parts.append("\n## Current role (development target)")
+        parts.append(
+            "Reading guide for the model: when the user is in promotion / "
+            "growth-in-place mode, this is the role they want to grow into "
+            "the next level of. Anchor advice to this role specifically — "
+            "do not propose moves to other companies unless the user "
+            "explicitly opens that door."
+        )
+        parts.append(
+            f"role_id: {current_role.id}\n"
+            f"title: {current_role.title}\n"
+            f"company: {current_role.company}\n"
+            f"started: {current_role.start_date.isoformat()}\n"
+            f"summary: {current_role.summary or '(empty)'}"
+        )
+        if bullets_block:
+            parts.append(f"current bullets:\n{bullets_block}")
 
     # Current job offers (decision context). Only injected when there are
     # >=2 jobs in 'offer' status — keeps the prompt-cache key stable for

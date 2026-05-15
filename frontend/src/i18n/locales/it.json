@@ -467,6 +467,12 @@
       "askCoach": "Chiedi al coach",
       "dismiss": "Chiudi"
     },
+    "promotionNudge": {
+      "title": "Vuoi crescere in questo ruolo?",
+      "body": "Avvia una conversazione di coaching per mappare le tue lacune di competenze, gli stakeholder chiave e un piano a 90 giorni verso il livello successivo.",
+      "cta": "Avvia una conversazione di sviluppo",
+      "dismiss": "Chiudi"
+    },
     "importPanel": {
       "description": "Carica il tuo CV esistente o incolla del testo grezzo di carriera. L'IA lo ristrutturerà e ripulirà — senza aggiungere informazioni. Rivedrai il risultato nell'editor prima di salvare.",
       "uploadFile": "Carica file",
@@ -625,6 +631,52 @@
     "coach": {
       "openingHint": "Hai più offerte davanti a te. Dimmi di cosa tratta ciascuna e cosa ti tira in direzioni diverse — oppure parti dalla tua prima preoccupazione.",
       "placeholder": "Discuti la decisione…"
+    }
+  },
+  "promotion": {
+    "title": "Cresci nel tuo ruolo attuale",
+    "subtitle": "Mappa le lacune di competenze, gli stakeholder chiave e un piano a 90 giorni che ti porti al livello successivo — senza cambiare lavoro.",
+    "currentRole": "Il ruolo in cui stai crescendo",
+    "coachHeader": "Discuti la tua crescita",
+    "synthesisHeader": "Il tuo piano di sviluppo",
+    "synthesizeCta": "Genera il piano di sviluppo",
+    "targetRoleLabel": "Obiettivo",
+    "capabilityGapsTitle": "Lacune di competenze",
+    "stakeholderMapTitle": "Mappa degli stakeholder",
+    "stretchProjectsTitle": "Progetti di stretch",
+    "checkpoints90dTitle": "Checkpoint a 90 giorni",
+    "planMarkdownTitle": "Piano completo (pronto da copiare)",
+    "currentEvidence": "Cosa sai già fare oggi",
+    "gapEvidence": "Cosa manca ancora",
+    "nextMove": "Prossima mossa",
+    "targets": "Obiettivo",
+    "weekN": "Settimana {{week}}",
+    "startedAt": "Iniziato {{date}}",
+    "editRole": "Modifica ruolo",
+    "noCurrentRoleTitle": "Aggiungi prima il tuo ruolo attuale.",
+    "noCurrentRoleBody": "Questa pagina ti coachifica sulla crescita nel ruolo che ricopri ora. Aggiungi (o togli la data di fine al) tuo ruolo attuale in Career Base per iniziare.",
+    "addCurrentRoleCta": "Apri Career Base",
+    "backToCareerBase": "Torna a Career Base",
+    "noSessionYet": "Manda prima un messaggio al coach per avviare una sessione.",
+    "priority": {
+      "high": "Alta",
+      "medium": "Media",
+      "low": "Bassa"
+    },
+    "visibility": {
+      "high": "Alta visibilità",
+      "medium": "Media visibilità",
+      "low": "Bassa visibilità"
+    },
+    "stakeholderRole": {
+      "manager": "Manager",
+      "skip": "Skip-level",
+      "peer": "Pari grado",
+      "cross_functional": "Partner cross-funzionali"
+    },
+    "coach": {
+      "openingHint": "Stai restando in questo ruolo e vuoi crescere. Qual è la versione di te stesso fra 12 mesi che questa conversazione dovrebbe aiutare a costruire? Oppure — qual è il blocco più concreto verso il prossimo livello?",
+      "placeholder": "Discuti la tua crescita…"
     }
   },
   "personalityTests": {

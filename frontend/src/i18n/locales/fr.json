@@ -467,6 +467,12 @@
       "askCoach": "Demander au coach",
       "dismiss": "Fermer"
     },
+    "promotionNudge": {
+      "title": "Envie de grandir dans ce rôle ?",
+      "body": "Lancez une conversation de coaching pour cartographier vos lacunes de compétences, vos parties prenantes clés et un plan à 90 jours vers le niveau supérieur.",
+      "cta": "Lancer une conversation de développement",
+      "dismiss": "Fermer"
+    },
     "importPanel": {
       "description": "Téléversez votre CV existant ou collez du texte de carrière brut. L'IA le restructurera et nettoiera — sans ajouter d'informations. Vous reverrez le résultat dans l'éditeur avant de sauvegarder.",
       "uploadFile": "Téléverser un fichier",
@@ -625,6 +631,52 @@
     "coach": {
       "openingHint": "Vous avez plusieurs offres devant vous. Dites-moi ce qu'est chacune et ce qui vous tire dans des directions différentes — ou plongez directement dans votre première préoccupation.",
       "placeholder": "Discutez la décision…"
+    }
+  },
+  "promotion": {
+    "title": "Grandissez dans votre poste actuel",
+    "subtitle": "Cartographiez les lacunes de compétences, les parties prenantes clés et un plan à 90 jours qui vous mène au niveau supérieur — sans changer d'employeur.",
+    "currentRole": "Le poste où vous grandissez",
+    "coachHeader": "Discutez votre croissance",
+    "synthesisHeader": "Votre plan de développement",
+    "synthesizeCta": "Générer mon plan de développement",
+    "targetRoleLabel": "Objectif",
+    "capabilityGapsTitle": "Lacunes de compétences",
+    "stakeholderMapTitle": "Carte des parties prenantes",
+    "stretchProjectsTitle": "Projets de stretch",
+    "checkpoints90dTitle": "Jalons à 90 jours",
+    "planMarkdownTitle": "Plan complet (prêt à copier)",
+    "currentEvidence": "Ce que vous savez déjà faire",
+    "gapEvidence": "Ce qui manque encore",
+    "nextMove": "Prochaine action",
+    "targets": "Objectif",
+    "weekN": "Semaine {{week}}",
+    "startedAt": "Commencé en {{date}}",
+    "editRole": "Modifier le rôle",
+    "noCurrentRoleTitle": "Ajoutez d'abord votre rôle actuel.",
+    "noCurrentRoleBody": "Cette page vous coache sur la croissance dans le rôle que vous occupez actuellement. Ajoutez (ou retirez la date de fin de) votre rôle actuel sur Career Base pour commencer.",
+    "addCurrentRoleCta": "Ouvrir Career Base",
+    "backToCareerBase": "Retour à Career Base",
+    "noSessionYet": "Envoyez d'abord un message au coach pour démarrer une session.",
+    "priority": {
+      "high": "Élevée",
+      "medium": "Moyenne",
+      "low": "Faible"
+    },
+    "visibility": {
+      "high": "Visibilité élevée",
+      "medium": "Visibilité moyenne",
+      "low": "Visibilité faible"
+    },
+    "stakeholderRole": {
+      "manager": "Manager",
+      "skip": "Skip-level",
+      "peer": "Pairs",
+      "cross_functional": "Partenaires cross-fonctionnels"
+    },
+    "coach": {
+      "openingHint": "Vous restez dans ce rôle et voulez grandir. Quelle est la version de vous-même dans 12 mois que cette conversation devrait aider à construire ? Ou — quel est le blocage le plus concret vers votre prochain niveau ?",
+      "placeholder": "Discutez votre croissance…"
     }
   },
   "personalityTests": {

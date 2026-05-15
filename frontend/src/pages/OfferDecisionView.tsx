@@ -73,6 +73,11 @@ export default function OfferDecisionView() {
         {},
       )
       setSession(next)
+      // Fire the extractor for symmetry with PromotionCoachView. No-op
+      // for offer_decision sessions (the API early-returns []), but
+      // keeps the synthesise → extract pattern uniform across both
+      // dedicated coach pages.
+      api.post(`/coach/sessions/${session.id}/extract`, {}).catch(() => null)
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('common.error'))
     } finally {

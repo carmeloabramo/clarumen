@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { MapPin, MessageCircle, Pencil, Plus, Sparkles, Sparkle, Trash2, Upload, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { MapPin, MessageCircle, Pencil, Plus, Sparkles, Sparkle, Target, Trash2, Upload, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
@@ -365,6 +365,16 @@ function RolesPanel({
         </div>
       )}
 
+      {(() => {
+        const currentRole = roles.find(r => r.end_date === null)
+        if (!currentRole) return null
+        const storageKey = `clarumen_promotion_nudge_dismissed_role_${currentRole.id}`
+        if (typeof window !== 'undefined' && window.localStorage.getItem(storageKey)) {
+          return null
+        }
+        return <PromotionNudge roleId={currentRole.id} storageKey={storageKey} />
+      })()}
+
       <div className="space-y-3">
         {roles.map(role => (
           <RoleCard
@@ -390,6 +400,43 @@ function RolesPanel({
         />
       )}
     </div>
+  )
+}
+
+function PromotionNudge({ roleId, storageKey }: { roleId: string; storageKey: string }) {
+  const { t } = useTranslation()
+  const [dismissed, setDismissed] = useState(false)
+  if (dismissed) return null
+  const dismiss = () => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(storageKey, new Date().toISOString())
+    }
+    setDismissed(true)
+  }
+  void roleId  // reserved for future per-role context routing
+  return (
+    <Alert className="bg-primary/5 border-primary/30 pr-2 flex items-start gap-3">
+      <Target className="h-4 w-4 mt-0.5" />
+      <div className="flex-1">
+        <AlertTitle>{t('careerBase.promotionNudge.title')}</AlertTitle>
+        <AlertDescription>
+          {t('careerBase.promotionNudge.body')}
+        </AlertDescription>
+      </div>
+      <div className="flex items-center gap-1 shrink-0">
+        <Button asChild size="sm">
+          <Link to="/grow-here">{t('careerBase.promotionNudge.cta')}</Link>
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={dismiss}
+          aria-label={t('careerBase.promotionNudge.dismiss')}
+        >
+          <X className="h-4 w-4" />
+        </Button>
+      </div>
+    </Alert>
   )
 }
 

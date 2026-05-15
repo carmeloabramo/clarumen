@@ -16,7 +16,7 @@ from app.agents.safety import check_distress, crisis_message
 _CONTEXT_ADDENDUM_KIND = {
     "career_base": "coach_career_base_addendum",
     "offer_decision": "coach_offer_decision_addendum",
-    # 'promotion' will land in Phase 2 → coach_promotion_addendum.
+    "promotion": "coach_promotion_addendum",
 }
 
 # Synthesis prompt routing per context. Default falls through to
@@ -26,7 +26,7 @@ _SYNTHESIS_KIND_BY_CONTEXT = {
     "coach": "coach_synthesis",
     "career_base": "coach_synthesis",  # career_base reuses the direction synthesis
     "offer_decision": "coach_offer_decision_synthesis",
-    # 'promotion' will land in Phase 2 → coach_promotion_synthesis.
+    "promotion": "coach_promotion_synthesis",
 }
 
 

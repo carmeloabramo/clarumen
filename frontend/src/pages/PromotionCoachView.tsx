@@ -1,0 +1,190 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { ArrowLeft, Sparkles } from 'lucide-react'
+import { toast } from 'sonner'
+import { api, ApiError } from '../api'
+import CoachChat from '../components/CoachChat'
+import CurrentRoleSummary from '../components/CurrentRoleSummary'
+import DevelopmentPlanView, { type DevelopmentPlan } from '../components/DevelopmentPlanView'
+import { Role } from '../components/RoleEditModal'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+
+type CoachSession = {
+  id: string
+  phase: 'chat' | 'synthesis'
+  messages: Array<{ role: 'user' | 'assistant'; content: string }>
+  synthesis: unknown
+  synthesis_kind: string | null
+  context: string
+  status: string
+}
+
+/** Promotion / growth-in-place coaching page. Reached from the
+ * `/career-base` nudge card next to the user's current role.
+ *
+ * Shape:
+ * - Top: read-only CurrentRoleSummary so the user knows which role
+ *   this conversation targets.
+ * - Middle: synthesise button + status.
+ * - Bottom: CoachChat with context='promotion' OR DevelopmentPlanView
+ *   once synthesis lands.
+ */
+export default function PromotionCoachView() {
+  const { t } = useTranslation()
+  const nav = useNavigate()
+  const [currentRole, setCurrentRole] = useState<Role | null | undefined>(undefined)
+  const [session, setSession] = useState<CoachSession | null>(null)
+  const [synthesizing, setSynthesizing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // Fetch the user's roles, pick the one with end_date===null. Mirrors
+  // the server-side query inside _strategy_context for symmetry.
+  useEffect(() => {
+    api
+      .get<Role[]>('/career-base/roles')
+      .then((roles) => {
+        const current = roles.find((r) => r.end_date === null) ?? null
+        setCurrentRole(current)
+      })
+      .catch(() => setCurrentRole(null))
+  }, [])
+
+  // Resume any open promotion session OR rely on CoachChat to lazy-create.
+  useEffect(() => {
+    api
+      .get<CoachSession>('/coach/sessions/current?context=promotion')
+      .then(setSession)
+      .catch((e) => {
+        if (e instanceof ApiError && e.status === 404) return
+        setError(e.message)
+      })
+  }, [])
+
+  const synthesize = async () => {
+    if (!session) {
+      toast.error(t('promotion.noSessionYet'))
+      return
+    }
+    setSynthesizing(true)
+    setError(null)
+    try {
+      const next = await api.post<CoachSession>(
+        `/coach/sessions/${session.id}/synthesize`,
+        {},
+      )
+      setSession(next)
+      // Fire the extractor so any achievement / role-bullet / positioning
+      // proposals from the conversation surface in CoachProposalsReview
+      // on /career-base + /strategy. No-op if the conversation didn't
+      // produce extractable proposals (the extractor returns []).
+      api.post(`/coach/sessions/${session.id}/extract`, {}).catch(() => null)
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : t('common.error'))
+    } finally {
+      setSynthesizing(false)
+    }
+  }
+
+  if (currentRole === undefined) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto space-y-4">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    )
+  }
+
+  if (currentRole === null) {
+    return (
+      <div className="p-6 max-w-3xl mx-auto space-y-4">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => nav('/career-base')}
+          className="-ml-3"
+        >
+          <ArrowLeft className="h-4 w-4" /> {t('promotion.backToCareerBase')}
+        </Button>
+        <Alert>
+          <AlertTitle>{t('promotion.noCurrentRoleTitle')}</AlertTitle>
+          <AlertDescription className="space-y-2">
+            <p>{t('promotion.noCurrentRoleBody')}</p>
+            <Button asChild size="sm">
+              <Link to="/career-base">{t('promotion.addCurrentRoleCta')}</Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      </div>
+    )
+  }
+
+  const synthesisReady =
+    session?.phase === 'synthesis' &&
+    session.synthesis_kind === 'promotion' &&
+    session.synthesis !== null
+
+  return (
+    <div className="p-6 max-w-4xl mx-auto space-y-6">
+      <div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => nav('/career-base')}
+          className="-ml-3 mb-2 text-muted-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" /> {t('promotion.backToCareerBase')}
+        </Button>
+        <h1 className="text-2xl font-semibold text-foreground">{t('promotion.title')}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t('promotion.subtitle')}</p>
+      </div>
+
+      <section>
+        <h2 className="text-sm font-medium text-muted-foreground mb-2">
+          {t('promotion.currentRole')}
+        </h2>
+        <CurrentRoleSummary role={currentRole} />
+      </section>
+
+      {synthesisReady ? (
+        <section>
+          <h2 className="text-sm font-medium text-muted-foreground mb-2">
+            {t('promotion.synthesisHeader')}
+          </h2>
+          <DevelopmentPlanView plan={session!.synthesis as DevelopmentPlan} />
+        </section>
+      ) : (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-medium text-muted-foreground">
+              {t('promotion.coachHeader')}
+            </h2>
+            <Button onClick={synthesize} disabled={synthesizing} size="sm">
+              <Sparkles className="h-4 w-4" />
+              {synthesizing ? t('common.generating') : t('promotion.synthesizeCta')}
+            </Button>
+          </div>
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          <div className="border border-border rounded-lg overflow-hidden h-[60vh]">
+            <CoachChat
+              context="promotion"
+              openingHint={t('promotion.coach.openingHint')}
+              placeholder={t('promotion.coach.placeholder')}
+              onSessionChange={(id) => {
+                if (id && id !== session?.id) {
+                  api
+                    .get<CoachSession>('/coach/sessions/current?context=promotion')
+                    .then(setSession)
+                    .catch(() => null)
+                }
+              }}
+            />
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}

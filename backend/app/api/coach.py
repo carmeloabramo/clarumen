@@ -36,6 +36,7 @@ _SYNTHESIS_KIND_FALLBACK = {
     "coach": "directions",
     "career_base": "directions",
     "offer_decision": "offer_decision",
+    "promotion": "promotion",
 }
 
 router = APIRouter(prefix="/coach", tags=["coach"])
@@ -43,11 +44,11 @@ router = APIRouter(prefix="/coach", tags=["coach"])
 
 # API-level allowlist of contexts with a complete implementation chain
 # (prompt template + synthesis dispatch + frontend renderer). The DB
-# CHECK in migration 0045 is forward-looking and also accepts 'promotion'
-# — but the API stays pinned to fully-shipped contexts. When Phase 2
-# ships, add 'promotion' here atomically with its addendum + synthesis +
-# /grow-here entry point. The DB is the floor; the API is the contract.
-_ALLOWED_CONTEXTS = {"coach", "career_base", "offer_decision"}
+# CHECK in migration 0045 is forward-looking; the API stays pinned to
+# fully-shipped contexts. Phase 2 (promotion) added here atomically with
+# its addendum + synthesis + /grow-here entry point + frontend renderer
+# in migration 0047. The DB is the floor; the API is the contract.
+_ALLOWED_CONTEXTS = {"coach", "career_base", "offer_decision", "promotion"}
 
 
 class CoachSessionOut(BaseModel):
@@ -221,12 +222,19 @@ def synthesize_session(
         raise HTTPException(status_code=502, detail=str(e))
     if isinstance(result, dict) and result.get("error") == "insufficient_depth":
         # The error message is per-context — direction synthesis needs
-        # energiser/drain/constraint; offer_decision needs criteria + per-offer fears.
+        # energiser/drain/constraint; offer_decision needs criteria + per-offer
+        # fears; promotion needs target role + capability gap + stakeholder.
         if session.context == "offer_decision":
             depth_message = (
                 "Not enough of your own words yet for a grounded recommendation. Keep "
                 "chatting — the coach will produce a synthesis once you've named at "
                 "least 3 decision criteria and at least one fear or regret per offer."
+            )
+        elif session.context == "promotion":
+            depth_message = (
+                "Not enough of your own words yet for a grounded development plan. Keep "
+                "chatting — the coach will produce a plan once you've named your target "
+                "role, at least one capability gap, and at least one key stakeholder."
             )
         else:
             depth_message = (

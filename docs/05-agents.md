@@ -100,7 +100,7 @@ The coach prompt is built around four formal frameworks rather than ad-hoc rules
 |---|---|---|---|
 | `coach`, `career_base` | `coach_synthesis` | `directions` | `{directions[], achievements_md, positioning_md}` (the original) |
 | `offer_decision` | `coach_offer_decision_synthesis` | `offer_decision` | `{kind, value_fit_matrix[], per_offer_risks[], premortem_narratives[], due_diligence_questions[], recommended_lean}` |
-| `promotion` (Phase 2 — queued) | `coach_promotion_synthesis` | `promotion` | TBD when Phase 2 ships |
+| `promotion` | `coach_promotion_synthesis` | `promotion` | `{kind, target_role, capability_gaps[], stakeholder_map[], stretch_projects[], checkpoints_90d[], development_plan_md}` |
 
 The frontend dispatches its synthesis-rendering component on `synthesis_kind`, never sniffs the JSON shape. Per-context prompt addendums (`_CONTEXT_ADDENDUM_KIND` in `coach.py`) load the right system-block instructions for each scenario; addendum + synthesis prompt are co-versioned so framework drift can't happen between turn-time guidance and synthesis-time guidance.
 
