@@ -297,7 +297,14 @@
         "rejected": "Rifiutata"
       },
       "fitBadge": "Affinità {{score}}/10",
-      "tierBadge": "Tier {{tier}}"
+      "tierBadge": "Tier {{tier}}",
+      "multiOfferBanner": {
+        "title": "{{count}} offerte sul tavolo",
+        "title_one": "1 offerta sul tavolo",
+        "body": "Hai {{count}} offerte in gioco in questo momento. Il coach può aiutarti a confrontarle — affinità con i tuoi valori, rischi, pre-mortem e una raccomandazione ragionata.",
+        "cta": "Confronta queste offerte",
+        "dismiss": "Chiudi"
+      }
     },
     "detail": {
       "back": "Torna alla bacheca",
@@ -592,6 +599,32 @@
     "send": "Invia",
     "startFresh": "Ricomincia",
     "genericError": "Qualcosa è andato storto"
+  },
+  "offerDecision": {
+    "title": "Decidi tra le tue offerte",
+    "subtitle": "Confronta {{count}} offerte fianco a fianco e ragiona la decisione con il coach.",
+    "comparing": "Cosa stai confrontando",
+    "coachHeader": "Discuti la decisione",
+    "synthesisHeader": "La tua sintesi decisionale",
+    "synthesizeCta": "Ottieni la sintesi",
+    "valueFitTitle": "Matrice di affinità con i valori",
+    "risksTitle": "Rischi per offerta",
+    "premortemTitle": "Narrative di pre-mortem",
+    "dueDiligenceTitle": "Domande di due diligence",
+    "recommendedLeanTitle": "Inclinazione consigliata",
+    "mitigation": "Mitigazione",
+    "interestBadge": "Interesse {{value}}/5",
+    "openJobDetail": "Apri dettaglio annuncio",
+    "noOffersYet": "Nessuna offerta in gioco al momento.",
+    "noSessionYet": "Manda prima un messaggio al coach per avviare una sessione.",
+    "notReadyTitle": "Non hai ancora più offerte.",
+    "notReadyBody": "Questa vista appare quando hai almeno 2 lavori nella colonna Offerta della board.",
+    "backToBoard": "Torna alla board",
+    "recordYourChoice": "Registra la tua scelta sulla board",
+    "coach": {
+      "openingHint": "Hai più offerte davanti a te. Dimmi di cosa tratta ciascuna e cosa ti tira in direzioni diverse — oppure parti dalla tua prima preoccupazione.",
+      "placeholder": "Discuti la decisione…"
+    }
   },
   "personalityTests": {
     "title": "Test di personalità",

@@ -297,7 +297,14 @@
         "rejected": "Refusée"
       },
       "fitBadge": "Adéquation {{score}}/10",
-      "tierBadge": "Tier {{tier}}"
+      "tierBadge": "Tier {{tier}}",
+      "multiOfferBanner": {
+        "title": "{{count}} offres sur la table",
+        "title_one": "1 offre sur la table",
+        "body": "Vous avez {{count}} offres en jeu en ce moment. Le coach peut vous aider à les comparer — adéquation avec vos valeurs, risques, pre-mortem et une recommandation argumentée.",
+        "cta": "Comparer ces offres",
+        "dismiss": "Fermer"
+      }
     },
     "detail": {
       "back": "Retour au tableau",
@@ -592,6 +599,32 @@
     "send": "Envoyer",
     "startFresh": "Recommencer",
     "genericError": "Une erreur est survenue"
+  },
+  "offerDecision": {
+    "title": "Décidez entre vos offres",
+    "subtitle": "Comparez {{count}} offres côte à côte et travaillez la décision avec le coach.",
+    "comparing": "Ce que vous comparez",
+    "coachHeader": "Discutez la décision",
+    "synthesisHeader": "Votre synthèse de décision",
+    "synthesizeCta": "Obtenir ma synthèse",
+    "valueFitTitle": "Matrice d'adéquation aux valeurs",
+    "risksTitle": "Risques par offre",
+    "premortemTitle": "Récits pre-mortem",
+    "dueDiligenceTitle": "Questions de due diligence",
+    "recommendedLeanTitle": "Inclinaison recommandée",
+    "mitigation": "Atténuation",
+    "interestBadge": "Intérêt {{value}}/5",
+    "openJobDetail": "Ouvrir le détail de l'offre",
+    "noOffersYet": "Aucune offre en jeu pour le moment.",
+    "noSessionYet": "Envoyez d'abord un message au coach pour démarrer une session.",
+    "notReadyTitle": "Vous n'avez pas encore plusieurs offres.",
+    "notReadyBody": "Cette vue apparaît lorsque vous avez au moins 2 postes dans la colonne Offre du board.",
+    "backToBoard": "Retour au board",
+    "recordYourChoice": "Enregistrez votre choix sur le board",
+    "coach": {
+      "openingHint": "Vous avez plusieurs offres devant vous. Dites-moi ce qu'est chacune et ce qui vous tire dans des directions différentes — ou plongez directement dans votre première préoccupation.",
+      "placeholder": "Discutez la décision…"
+    }
   },
   "personalityTests": {
     "title": "Tests de personnalité",

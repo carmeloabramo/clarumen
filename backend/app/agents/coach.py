@@ -15,6 +15,18 @@ from app.agents.safety import check_distress, crisis_message
 
 _CONTEXT_ADDENDUM_KIND = {
     "career_base": "coach_career_base_addendum",
+    "offer_decision": "coach_offer_decision_addendum",
+    # 'promotion' will land in Phase 2 → coach_promotion_addendum.
+}
+
+# Synthesis prompt routing per context. Default falls through to
+# 'coach_synthesis' (the original find-a-direction synthesis). New
+# scenarios add an entry here + ship the prompt template via migration.
+_SYNTHESIS_KIND_BY_CONTEXT = {
+    "coach": "coach_synthesis",
+    "career_base": "coach_synthesis",  # career_base reuses the direction synthesis
+    "offer_decision": "coach_offer_decision_synthesis",
+    # 'promotion' will land in Phase 2 → coach_promotion_synthesis.
 }
 
 
@@ -60,14 +72,22 @@ def coach_synthesize(
     db: Session,
     account_id: UUID,
     messages: list[dict[str, str]],
+    context: str = "coach",
 ) -> dict:
-    synthesis_messages = messages + [{"role": "user", "content": get_prompt(db, "coach_synthesis")}]
-    # context is intentionally omitted: synthesis is the strategy-library flow
-    # that belongs on the dedicated /coach page. The career_base addendum
-    # explicitly tells the coach not to offer synthesis from the floating
-    # panel, and a non-default context block here would dilute the
-    # synthesis prompt's focus on directions + achievements + positioning.
-    system = _build_system(db, account_id)
+    """Run synthesis for a coach session. Dispatches to the right
+    synthesis prompt + system block by context. The original "find a
+    direction" flow keeps its behaviour (context='coach' or
+    'career_base' both route to coach_synthesis); offer_decision +
+    future promotion get their own synthesis prompts that produce a
+    different JSON shape — frontend dispatches on the discriminator
+    (coach_sessions.synthesis_kind, set by the API caller).
+    """
+    synthesis_kind = _SYNTHESIS_KIND_BY_CONTEXT.get(context, "coach_synthesis")
+    synthesis_messages = messages + [{"role": "user", "content": get_prompt(db, synthesis_kind)}]
+    # The system block carries the per-context addendum so the synthesis
+    # prompt operates against the right framing (e.g. offer_decision
+    # synthesis must NOT receive the direction-discovery base addendum).
+    system = _build_system(db, account_id, context=context)
     out = call(
         "coach_synthesize", db, account_id,
         system_blocks=system,

@@ -297,7 +297,14 @@
         "rejected": "Rejected"
       },
       "fitBadge": "Fit {{score}}/10",
-      "tierBadge": "Tier {{tier}}"
+      "tierBadge": "Tier {{tier}}",
+      "multiOfferBanner": {
+        "title": "{{count}} offers on the table",
+        "title_one": "1 offer on the table",
+        "body": "You have {{count}} offers in play right now. The coach can help you compare them — value-fit, risks, pre-mortem, and a reasoned lean.",
+        "cta": "Compare these offers",
+        "dismiss": "Dismiss"
+      }
     },
     "detail": {
       "back": "Back to board",
@@ -592,6 +599,32 @@
     "send": "Send",
     "startFresh": "Start fresh",
     "genericError": "Something went wrong"
+  },
+  "offerDecision": {
+    "title": "Decide between your offers",
+    "subtitle": "Compare {{count}} offers side by side and work through the decision with the coach.",
+    "comparing": "What you're comparing",
+    "coachHeader": "Talk through the decision",
+    "synthesisHeader": "Your decision-support synthesis",
+    "synthesizeCta": "Get my synthesis",
+    "valueFitTitle": "Value-fit matrix",
+    "risksTitle": "Risks per offer",
+    "premortemTitle": "Pre-mortem narratives",
+    "dueDiligenceTitle": "Due-diligence questions",
+    "recommendedLeanTitle": "Recommended lean",
+    "mitigation": "Mitigation",
+    "interestBadge": "Interest {{value}}/5",
+    "openJobDetail": "Open job detail",
+    "noOffersYet": "No offers in play right now.",
+    "noSessionYet": "Send the coach a message first to start a session.",
+    "notReadyTitle": "You don't have multiple offers yet.",
+    "notReadyBody": "This view appears once you have at least 2 jobs in the Offer column on the board.",
+    "backToBoard": "Back to board",
+    "recordYourChoice": "Record your choice on the board",
+    "coach": {
+      "openingHint": "You have multiple offers in front of you. Tell me what each one is about and what's pulling you in different directions — or dive straight into your first big concern.",
+      "placeholder": "Talk through the decision…"
+    }
   },
   "personalityTests": {
     "title": "Personality tests",

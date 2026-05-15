@@ -94,6 +94,16 @@ The coach prompt is built around four formal frameworks rather than ad-hoc rules
 
 **Synthesis output contract**: every direction's `rationale` field must contain ≥2 verbatim user quotes in double quotation marks; directions without real quote support are dropped. This kills fabricated rationales.
 
+**Per-context synthesis routing (added 2026-05-15).** `coach_synthesize` dispatches by `coach_sessions.context` to the right synthesis prompt template:
+
+| `context` value | Synthesis prompt | `synthesis_kind` written | Output shape |
+|---|---|---|---|
+| `coach`, `career_base` | `coach_synthesis` | `directions` | `{directions[], achievements_md, positioning_md}` (the original) |
+| `offer_decision` | `coach_offer_decision_synthesis` | `offer_decision` | `{kind, value_fit_matrix[], per_offer_risks[], premortem_narratives[], due_diligence_questions[], recommended_lean}` |
+| `promotion` (Phase 2 — queued) | `coach_promotion_synthesis` | `promotion` | TBD when Phase 2 ships |
+
+The frontend dispatches its synthesis-rendering component on `synthesis_kind`, never sniffs the JSON shape. Per-context prompt addendums (`_CONTEXT_ADDENDUM_KIND` in `coach.py`) load the right system-block instructions for each scenario; addendum + synthesis prompt are co-versioned so framework drift can't happen between turn-time guidance and synthesis-time guidance.
+
 The SCOPE block (career-related topics only, polite refusal otherwise) is unchanged from Phase 1.6 #1 — the Haiku topic classifier in `agents/topic_classifier.py` is tuned to match it exactly.
 
 ## The `call()` wrapper as LLM safety harness

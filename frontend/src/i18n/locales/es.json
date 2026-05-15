@@ -297,7 +297,14 @@
         "rejected": "Rechazada"
       },
       "fitBadge": "Encaje {{score}}/10",
-      "tierBadge": "Tier {{tier}}"
+      "tierBadge": "Tier {{tier}}",
+      "multiOfferBanner": {
+        "title": "{{count}} ofertas sobre la mesa",
+        "title_one": "1 oferta sobre la mesa",
+        "body": "Tienes {{count}} ofertas en juego ahora mismo. El coach puede ayudarte a compararlas — encaje con tus valores, riesgos, pre-mortem y una recomendación razonada.",
+        "cta": "Comparar estas ofertas",
+        "dismiss": "Cerrar"
+      }
     },
     "detail": {
       "back": "Volver al tablero",
@@ -592,6 +599,32 @@
     "send": "Enviar",
     "startFresh": "Empezar de nuevo",
     "genericError": "Algo salió mal"
+  },
+  "offerDecision": {
+    "title": "Decide entre tus ofertas",
+    "subtitle": "Compara {{count}} ofertas lado a lado y razona la decisión con el coach.",
+    "comparing": "Lo que estás comparando",
+    "coachHeader": "Comenta la decisión",
+    "synthesisHeader": "Tu síntesis de decisión",
+    "synthesizeCta": "Obtener mi síntesis",
+    "valueFitTitle": "Matriz de encaje con valores",
+    "risksTitle": "Riesgos por oferta",
+    "premortemTitle": "Narrativas de pre-mortem",
+    "dueDiligenceTitle": "Preguntas de due diligence",
+    "recommendedLeanTitle": "Inclinación recomendada",
+    "mitigation": "Mitigación",
+    "interestBadge": "Interés {{value}}/5",
+    "openJobDetail": "Abrir detalle del puesto",
+    "noOffersYet": "No hay ofertas en juego ahora mismo.",
+    "noSessionYet": "Envía primero un mensaje al coach para iniciar una sesión.",
+    "notReadyTitle": "Aún no tienes varias ofertas.",
+    "notReadyBody": "Esta vista aparece cuando tienes al menos 2 trabajos en la columna Oferta de la board.",
+    "backToBoard": "Volver a la board",
+    "recordYourChoice": "Registra tu elección en la board",
+    "coach": {
+      "openingHint": "Tienes varias ofertas delante. Dime de qué trata cada una y qué te tira en direcciones distintas — o ve directamente a tu primera preocupación.",
+      "placeholder": "Comenta la decisión…"
+    }
   },
   "personalityTests": {
     "title": "Tests de personalidad",

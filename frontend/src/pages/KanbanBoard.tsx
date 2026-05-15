@@ -8,16 +8,22 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import { useNavigate } from 'react-router-dom'
-import { Plus } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Plus, Sparkle, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Job, JobStatus } from '../types'
 import AddJobModal from '../components/AddJobModal'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+
+// localStorage flag for the multi-offer banner. Keyed against the count
+// so adding a new offer to the set re-surfaces the banner — same shape
+// as the WelcomeBanner pattern.
+const OFFER_NUDGE_KEY = 'clarumen_offer_decision_dismissed_count'
 
 const COLUMN_IDS: JobStatus[] = ['to_assess', 'applied', 'interview', 'offer', 'rejected']
 
@@ -74,6 +80,25 @@ export default function KanbanBoard() {
     })
   }
 
+  // Multi-offer banner — surfaces when the user has >=2 jobs in 'offer'
+  // status. Dismissed value stores the count it was dismissed at; if a
+  // new offer joins (count increases), the banner re-appears.
+  const [dismissedAtCount, setDismissedAtCount] = useState<number | null>(() => {
+    if (typeof window === 'undefined') return null
+    const v = window.localStorage.getItem(OFFER_NUDGE_KEY)
+    return v ? Number(v) : null
+  })
+  const offerCount = jobs.filter((j) => j.status === 'offer').length
+  const showOfferBanner =
+    offerCount >= 2 && (dismissedAtCount === null || offerCount > dismissedAtCount)
+
+  const dismissOfferBanner = () => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(OFFER_NUDGE_KEY, String(offerCount))
+    }
+    setDismissedAtCount(offerCount)
+  }
+
   const q = search.toLowerCase()
   const filteredJobs = jobs.filter((j) =>
     !q || `${j.title} ${j.company}`.toLowerCase().includes(q)
@@ -117,6 +142,31 @@ export default function KanbanBoard() {
       </div>
 
       {error && <p className="text-sm text-destructive mb-3">{error}</p>}
+
+      {showOfferBanner && (
+        <Alert className="mb-4 bg-primary/5 border-primary/30 pr-2 flex items-start gap-3">
+          <Sparkle className="h-4 w-4 mt-0.5" />
+          <div className="flex-1">
+            <AlertTitle>{t('jobs.board.multiOfferBanner.title')}</AlertTitle>
+            <AlertDescription>
+              {t('jobs.board.multiOfferBanner.body', { count: offerCount })}
+            </AlertDescription>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <Button asChild size="sm">
+              <Link to="/decide-offer">{t('jobs.board.multiOfferBanner.cta')}</Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={dismissOfferBanner}
+              aria-label={t('jobs.board.multiOfferBanner.dismiss')}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </Alert>
+      )}
 
       {jobs.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center">

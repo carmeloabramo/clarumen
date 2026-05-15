@@ -6,6 +6,7 @@ import Onboarding from './pages/Onboarding'
 import StrategyLibrary from './pages/StrategyLibrary'
 import KanbanBoard from './pages/KanbanBoard'
 import JobDetail from './pages/JobDetail'
+import OfferDecisionView from './pages/OfferDecisionView'
 import CareerBase from './pages/CareerBase'
 import CareerCoach from './pages/CareerCoach'
 import PersonalityTests from './pages/PersonalityTests'
@@ -44,6 +45,7 @@ export default function App() {
             <Route path="/home" element={<Home />} />
             <Route path="/board" element={<KanbanBoard />} />
             <Route path="/jobs/:id" element={<JobDetail />} />
+            <Route path="/decide-offer" element={<OfferDecisionView />} />
             <Route path="/career-base" element={<CareerBase />} />
             <Route path="/strategy" element={<StrategyLibrary />} />
             <Route path="/coach" element={<CareerCoach />} />

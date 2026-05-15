@@ -278,6 +278,49 @@ def _strategy_context(db: Session, account_id: UUID) -> str:
                 f"Most recent weekly reflection (week of {latest_reflection.week_start.isoformat()}):"
             )
             parts.append(latest_reflection.content)
+
+    # Current job offers (decision context). Only injected when there are
+    # >=2 jobs in 'offer' status — keeps the prompt-cache key stable for
+    # accounts that aren't currently in the offer-decision scenario. The
+    # offer_decision addendum reads this section; other contexts ignore
+    # it (no harm, just extra cached tokens).
+    from app.models.job import Job  # noqa: PLC0415 — avoid circular import at module load
+
+    offers = db.execute(
+        select(Job)
+        .where(Job.account_id == account_id, Job.status == "offer")
+        .order_by(Job.created_at.asc())
+    ).scalars().all()
+    if len(offers) >= 2:
+        parts.append("\n## Current job offers (decision context)")
+        parts.append(
+            "Reading guide for the model: when the user is in offer-decision mode, these are "
+            "the offers they are choosing between. Do not propose alternatives outside this "
+            "set unless the user explicitly opens that door. Each offer carries a job_id you "
+            "must reference verbatim in any synthesis output."
+        )
+        for i, j in enumerate(offers, start=1):
+            comp_range = ""
+            if j.comp_min is not None or j.comp_max is not None:
+                lo = f"{j.comp_min}" if j.comp_min is not None else "?"
+                hi = f"{j.comp_max}" if j.comp_max is not None else "?"
+                comp_range = f"{lo}–{hi} {j.currency or ''}".strip()
+            fit = f"{j.fit_score}/10" if j.fit_score is not None else "—"
+            tier = j.tier or "—"
+            energy = f"{j.energy_rating}/5" if j.energy_rating is not None else "—"
+            notes_excerpt = (j.notes or "").strip()[:300]
+            parts.append(
+                f"\n### Offer {i} — {j.title or '(untitled)'} at {j.company or '(unknown)'}"
+            )
+            parts.append(
+                f"job_id: {j.id}\n"
+                f"location: {j.location or '—'}\n"
+                f"comp range: {comp_range or '—'}\n"
+                f"detected_language: {j.detected_language or '—'}\n"
+                f"fit_score: {fit} · tier: {tier} · interest: {energy}"
+            )
+            if notes_excerpt:
+                parts.append(f"notes: {notes_excerpt}")
     return "\n".join(parts)
 
 

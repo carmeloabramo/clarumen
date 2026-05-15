@@ -15,7 +15,7 @@ import {
 const MIN_USER_TURNS_FOR_EXTRACTION = 2
 
 type Props = {
-  context: 'coach' | 'career_base'
+  context: 'coach' | 'career_base' | 'offer_decision' | 'promotion'
   open: boolean
   onOpenChange: (open: boolean) => void
   openingHint?: string

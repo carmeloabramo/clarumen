@@ -61,6 +61,17 @@ Before opening the password gate.
   - Type-safety patterns established across the extractions: (a) scalar keys auto-validated via `i18next.d.ts` augmentation; (b) dynamic keys use `Record<Enum, TranslationKey>` map, not template literals (KanbanBoard postmortem); (c) `returnObjects: true` consumers wrap in `Array.isArray` guards (Landing postmortem). Worth documenting in `docs/04-frontend.md`.
   - Pending before opening the language switcher to non-EN users: (i) founder IT spot-check across all extracted pages; (ii) consider whether validated translations of the psychometric instruments are worth sourcing (separate scope).
 
+## Phase 1.9 — Coach scenarios (May 15, 2026)
+
+The original coach was built around finding a new career direction. Two real user scenarios sit outside that frame:
+
+1. **Multi-offer decision support** — user has 2+ offers, needs to choose. Coach helps with value-fit scoring (Schwartz mapping), WRAP framework (widen, reality-test, attain distance via pre-mortem, prepare to be wrong), regret minimisation, prospect-theory bias awareness. Synthesis output is a decision-support artefact: value-fit matrix, per-offer risks, pre-mortem narratives, due-diligence questions, recommended lean (with mandatory verbatim user quotes).
+2. **Promotion / growth-in-place** (Phase 2 — queued) — user is staying, wants to grow. Coach uses development-coaching modality (ICF "Facilitates Client Growth", Dweck growth-mindset, Goldsmith feed-forward, stakeholder mapping). Synthesis output is a development plan, not CV variants.
+
+**Foundation + Phase 1 (Offer decision) shipped May 15, 2026.** Migration `0045_coach_session_constraints` adds CHECK on `coach_sessions.context`, `synthesis_kind` discriminator column, and seeds the offer-decision prompts (`coach_offer_decision_addendum`, `coach_offer_decision_synthesis`). `_strategy_context` injects the user's current `status='offer'` jobs as a system block when ≥2 offers exist (cache-key-stable for accounts not in the scenario). `coach_synthesize` becomes context-aware. Frontend: new `<OfferDecisionView>` page at `/decide-offer`, `<OfferComparisonTable>` for side-by-side comparison, `<OfferDecisionSynthesisView>` rendering the new synthesis JSON shape. Auto-trigger banner on `/board` when ≥2 offers present (dismissible per count via localStorage). Coach extractor early-returns `[]` for offer_decision sessions (no field-level edits to apply).
+
+**Phase 2 (Promotion) — queued.** Will reuse the same scaffold (`coach_promotion_addendum`, `coach_promotion_synthesis`, `synthesis_kind='promotion'`, entry-point card on `/career-base` next to the current role). The CHECK constraint already includes `'promotion'` so no further migration needed.
+
 ## Phase 1.6.x — Job detail UX batch (May 15, 2026)
 
 Six-item ship hardening the job detail page (`/jobs/{id}`):

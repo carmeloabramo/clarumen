@@ -29,7 +29,7 @@ _PLACEHOLDER_UUID = UUID("00000000-0000-0000-0000-000000000000")
 router = APIRouter(prefix="/coach", tags=["coach"])
 
 
-_ALLOWED_CONTEXTS = {"coach", "career_base"}
+_ALLOWED_CONTEXTS = {"coach", "career_base", "offer_decision", "promotion"}
 
 
 class CoachSessionOut(BaseModel):
@@ -38,6 +38,7 @@ class CoachSessionOut(BaseModel):
     focus_notes: str
     messages: list
     synthesis: dict | None
+    synthesis_kind: str | None
     status: str
     context: str
     created_at: datetime
@@ -191,7 +192,7 @@ def synthesize_session(
     session = _get_open_session(db, session_id, aid)
     msgs = list(session.messages)
     try:
-        result = coach_agent.coach_synthesize(db, aid, msgs)
+        result = coach_agent.coach_synthesize(db, aid, msgs, context=session.context)
     except BudgetExceeded as e:
         log_refusal(db, aid, "coach", "<synthesize>", "budget_exceeded")
         raise HTTPException(
@@ -201,14 +202,33 @@ def synthesize_session(
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
     if isinstance(result, dict) and result.get("error") == "insufficient_depth":
+        # The error message is per-context — direction synthesis needs
+        # energiser/drain/constraint; offer_decision needs criteria + per-offer fears.
+        if session.context == "offer_decision":
+            depth_message = (
+                "Not enough of your own words yet for a grounded recommendation. Keep "
+                "chatting — the coach will produce a synthesis once you've named at "
+                "least 3 decision criteria and at least one fear or regret per offer."
+            )
+        else:
+            depth_message = (
+                "Not enough of your own words yet for a grounded synthesis. Keep "
+                "chatting — the coach will pull a synthesis together once you've "
+                "shared a concrete energiser, drain, and constraint."
+            )
         raise HTTPException(
             status_code=400,
-            detail={
-                "code": "insufficient_depth",
-                "message": "Not enough of your own words yet for a grounded synthesis. Keep chatting — the coach will pull a synthesis together once you've shared a concrete energiser, drain, and constraint.",
-            },
+            detail={"code": "insufficient_depth", "message": depth_message},
         )
     session.synthesis = result
+    # Discriminator on the JSONB so the frontend can dispatch cleanly.
+    # Defaults to 'directions' when the synthesis came from the original
+    # find-a-direction flow; the offer_decision synthesis prompt is
+    # instructed to include a top-level "kind": "offer_decision" field
+    # but we set the column from the context anyway as the source of truth.
+    session.synthesis_kind = result.get("kind") if isinstance(result, dict) and result.get("kind") else (
+        "offer_decision" if session.context == "offer_decision" else "directions"
+    )
     session.phase = "synthesis"
     session.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -354,6 +374,13 @@ def extract_proposals(
         raise HTTPException(status_code=404, detail="Session not found")
     if session.account_id != aid:
         raise HTTPException(status_code=403, detail="Forbidden")
+
+    # Offer-decision sessions don't extract: there are no field-level
+    # edits to apply (achievements/positioning/role bullets are not the
+    # artefact of an offer-comparison conversation). Early-return [] so
+    # the frontend's drawer-close trigger silently no-ops.
+    if session.context == "offer_decision":
+        return []
 
     proposals = run_extractor(db, aid, session_id)
 

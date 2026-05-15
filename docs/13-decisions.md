@@ -1137,3 +1137,16 @@ The `accounts.intent_set_at` drop was correctly characterised as YAGNI — `bool
 **Lesson.** When a table is introduced as an append-only event log (e.g. `job_events`), add a compound index on `(job_id, event_type, created_at)` in the same migration that creates it. Event tables grow faster than entity tables and their query patterns are predictable from day one. Adding the index later via a separate migration works but means the query operates on a degrading scan window for the duration the index is missing — and at single-digit users today, no one notices the regression. The cost is paid in a later migration + a moment of "wait, why is /home suddenly slow?". Cheaper to index up-front.
 
 **Refs.** Commit `181a846`. Open follow-ups from this review: (1) blocker — add `(job_id, event_type, created_at DESC)` partial index on `job_events` via a new migration; (2) verify the `status_change` event writer always populates `payload_json`; (3) prune the duplicated comment at `auth.py` line ~153 to a one-line cross-reference; (4) Group D (native-speaker IT/ES/FR review) still queued from earlier triage — now the only remaining item from the original four-group set.
+
+
+## 2026-05-15 — chore(i18n): IT/ES/FR polish pass on recently-added strings (Group D)
+
+**Context.** Closes the recurring native-speaker review queue item that has carried over for ~10 ships since May 12. Best-effort polish on strings added in the past two weeks.
+
+**What shipped.** 9 string edits across 3 locale files (4 IT, 4 ES, 1 FR). IT: subtitle double-relative cleanup, bare-gerund "Strutturazione…" → "Strutturazione in corso…", literal "la attraversiamo" → idiomatic "ripercorrerla", "Vota" → "Valuta" (correct verb register for star ratings). ES: gender fix on `pendingPill` + `_other` ("chat" is masculine), subtitle double-`lo que` cleanup, "directamente abajo" → "aquí abajo", "Dime por qué puesto" → "Dime por cuál" (original parsed as "for what reason job"). FR: same subtitle double-relative pattern as ES/IT.
+
+**What surprised us.** Code-reviewer 🟢 ship-it. No blockers. The only mechanical risk in a locale-only patch — placeholder drift — held: every `{{count}}` and `{{value}}` survived the touch. The ES gender fix correctly hit both singular and plural keys in one go, avoiding the half-fix pattern. Two non-blocking suggestions: ES `que la repasemos` is grammatically fine but slightly formal vs the new IT/FR register; the IT "Strutturazione in corso…" vs "Sto strutturando…" call is a 30-second self-check the user (IT-fluent) can resolve without a full review.
+
+**Lesson.** —
+
+**Refs.** Commit `5d5321c`. Strings left alone (documented in commit message, not bugs): "Coach" loanword across all four locales (locked decision); "scope"/"périmètre" loanwords; "Libreria achievement" elision; "achievement" loanword in acceptCta keys. Real native review still warranted for ES verb choices in longer hints + FR informal-register match against the wider product, but the surface area is now noticeably smaller.
