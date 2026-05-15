@@ -535,7 +535,7 @@
   },
   "coachProposals": {
     "title": "Suggestions de votre chat avec le coach",
-    "subtitle": "Examinez une par une — acceptez ce qui reflète ce que vous avez dit, écartez le reste.",
+    "subtitle": "Examinez une par une — acceptez ce qui reflète vos paroles, écartez le reste.",
     "empty": "Aucune suggestion à examiner.",
     "pendingPill": "{{count}} suggestion de votre dernier chat avec le coach",
     "pendingPill_other": "{{count}} suggestions de votre dernier chat avec le coach",

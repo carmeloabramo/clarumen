@@ -324,7 +324,7 @@
         "created": "Creato",
         "applied": "Candidato il",
         "energyRating": "Interesse",
-        "rateAria": "Vota il tuo interesse con {{value}} stelle",
+        "rateAria": "Valuta il tuo interesse con {{value}} stelle",
         "notes": "Note",
         "notesPlaceholder": "Cosa non è nell'annuncio? Fascia di stipendio, nome del responsabile, contatto del recruiter, cose che hai notato nella tua ricerca…",
         "dash": "—"
@@ -511,7 +511,7 @@
       "summaryPlaceholder": "Cosa hai fatto davvero in questo ruolo? Un breve paragrafo va bene.",
       "summaryRequired": "Il riepilogo è obbligatorio: ci serve per strutturarlo in punti.",
       "summaryHelper": "Lo trasformeremo in elenco puntato al salvataggio.",
-      "restructuring": "Strutturazione…",
+      "restructuring": "Strutturazione in corso…",
       "regenerateBullets": "Rigenera i punti",
       "bulletsPreviewTitle": "Ecco come abbiamo strutturato il riepilogo",
       "bulletsPreviewBody": "Verifica che i punti riflettano ciò che hai scritto. Modifica il testo o rigenera se qualcosa non torna.",
@@ -535,7 +535,7 @@
   },
   "coachProposals": {
     "title": "Suggerimenti dalla chat con il coach",
-    "subtitle": "Esamina uno alla volta — accetta ciò che riflette quello che hai detto, scarta il resto.",
+    "subtitle": "Esamina uno alla volta — accetta ciò che riflette le tue parole, scarta il resto.",
     "empty": "Nessun suggerimento da rivedere.",
     "pendingPill": "{{count}} suggerimento dall'ultima chat con il coach",
     "pendingPill_other": "{{count}} suggerimenti dall'ultima chat con il coach",
@@ -583,7 +583,7 @@
     "title": "Coach",
     "subtitle": "Chiedi aiuto mentre modifichi. Chiudi quando vuoi — la conversazione viene conservata.",
     "openingHintCareerBase": "Ciao — posso aiutarti a rifinire la descrizione di un ruolo, far emergere metriche mancanti, o scegliere il risultato giusto da aggiungere. A cosa stai lavorando?",
-    "openingHintCareerBaseFirstImport": "Benvenuto — la tua career base è caricata. Vuoi che la attraversiamo ruolo per ruolo per tirare fuori metriche, scope e impatto che i recruiter leggono davvero? Dimmi da quale ruolo iniziare.",
+    "openingHintCareerBaseFirstImport": "Benvenuto — la tua career base è caricata. Vuoi ripercorrerla ruolo per ruolo per tirare fuori metriche, scope e impatto che i recruiter leggono davvero? Dimmi da quale ruolo iniziare.",
     "openingHintCareerBaseDeeperRole": "Approfondiamo {{title}} in {{company}}. Qual è stato il risultato più concreto in questo ruolo — un numero, un lancio, un problema risolto? Ti aiuto a trasformarlo in un punto più forte.",
     "placeholderCareerBase": "Chiedi di un ruolo che stai modificando…"
   },

@@ -452,7 +452,7 @@
       "import": "Importar"
     },
     "discovery": {
-      "editOrAskCoach": "Edita los puestos directamente abajo, o abre el coach (abajo a la derecha) y pídele ayuda para refinarlos."
+      "editOrAskCoach": "Edita los puestos aquí abajo, o abre el coach (abajo a la derecha) y pídele ayuda para refinarlos."
     },
     "firstImportNudge": {
       "title": "Career base importada.",
@@ -535,10 +535,10 @@
   },
   "coachProposals": {
     "title": "Sugerencias de tu chat con el coach",
-    "subtitle": "Revisa una por una — acepta lo que refleja lo que dijiste, descarta el resto.",
+    "subtitle": "Revisa una por una — acepta lo que refleja tus palabras, descarta el resto.",
     "empty": "No hay sugerencias para revisar.",
-    "pendingPill": "{{count}} sugerencia de tu última chat con el coach",
-    "pendingPill_other": "{{count}} sugerencias de tu última chat con el coach",
+    "pendingPill": "{{count}} sugerencia de tu último chat con el coach",
+    "pendingPill_other": "{{count}} sugerencias de tu último chat con el coach",
     "review": "Revisar",
     "currentlyHave": "Actualmente:",
     "suggestedChange": "Propuesto:",
@@ -583,7 +583,7 @@
     "title": "Coach",
     "subtitle": "Pide ayuda mientras editas. Ciérralo cuando quieras — la conversación se guarda.",
     "openingHintCareerBase": "Hola — puedo ayudarte a afinar la descripción de un rol, sacar métricas que falten, o elegir el logro adecuado para añadir. ¿En qué estás trabajando?",
-    "openingHintCareerBaseFirstImport": "Bienvenido — tu career base ya está cargada. ¿Quieres que la repasemos puesto por puesto y saquemos métricas, alcance e impacto que los reclutadores leen de verdad? Dime por qué puesto empezar.",
+    "openingHintCareerBaseFirstImport": "Bienvenido — tu career base ya está cargada. ¿Quieres que la repasemos puesto por puesto y saquemos métricas, alcance e impacto que los reclutadores leen de verdad? Dime por cuál empezar.",
     "openingHintCareerBaseDeeperRole": "Vamos a profundizar en {{title}} en {{company}}. ¿Cuál fue el logro más concreto en este puesto — un número, un lanzamiento, un problema resuelto? Te ayudo a convertirlo en una viñeta más fuerte.",
     "placeholderCareerBase": "Pregunta sobre un rol que estás editando…"
   },
