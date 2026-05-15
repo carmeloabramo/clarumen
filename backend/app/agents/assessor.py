@@ -33,7 +33,7 @@ def assess_job(
         "assessor", db, account_id,
         system_blocks=system,
         user_text=f"# Job ad\n\n{job_text}",
-        max_tokens=8000,
+        max_tokens=16000,
         thinking_budget=_THINKING_BUDGET,
     )
     try:

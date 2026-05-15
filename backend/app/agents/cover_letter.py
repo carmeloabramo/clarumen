@@ -43,10 +43,13 @@ def write_cover_letter(
     if directive:
         system.append({"type": "text", "text": directive})
     user = f"# Selected baseline CV (variant: {variant})\n\n{cv.content_md}\n\n# Job ad\n\n{job_text}"
+    # Anthropic constraint: max_tokens must be strictly greater than
+    # thinking_budget. With _THINKING_BUDGET = 2000, max_tokens needs
+    # to be above that with headroom for the actual letter.
     return call(
         "cover_letter", db, account_id,
         system_blocks=system,
         user_text=user,
-        max_tokens=2000,
+        max_tokens=4000,
         thinking_budget=_THINKING_BUDGET,
     )

@@ -12,7 +12,7 @@ from typing import Any
 from uuid import UUID
 
 import httpx
-from anthropic import Anthropic, APIConnectionError, RateLimitError
+from anthropic import Anthropic, APIConnectionError, APIStatusError, RateLimitError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -392,6 +392,15 @@ def call(
             last_exc = exc
             if attempt == 0:
                 time.sleep(2)
+        except APIStatusError as exc:
+            # 4xx from the Anthropic API (bad request, auth, etc.) — not
+            # retryable. Wrap as LLMError so route handlers degrade to a
+            # clean 502 instead of a 500. Without this catch, e.g. a
+            # max_tokens <= thinking_budget misconfig escapes uncaught
+            # and bubbles all the way to FastAPI's default 500 handler.
+            latency_ms = int((time.monotonic() - t0) * 1000)
+            _record_usage(account_id, agent_name, model, 0, 0, latency_ms, False, request_id)
+            raise LLMError(f"LLM rejected request ({exc.status_code}): {exc}") from exc
         except LLMError:
             raise
 
