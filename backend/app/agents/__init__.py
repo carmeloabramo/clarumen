@@ -16,6 +16,7 @@ from anthropic import Anthropic, APIConnectionError, APIStatusError, RateLimitEr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.job import Job
 from app.models.mood import MoodLog
 from app.models.reflection import WeeklyReflection
 from app.models.strategy import (
@@ -284,8 +285,6 @@ def _strategy_context(db: Session, account_id: UUID) -> str:
     # accounts that aren't currently in the offer-decision scenario. The
     # offer_decision addendum reads this section; other contexts ignore
     # it (no harm, just extra cached tokens).
-    from app.models.job import Job  # noqa: PLC0415 — avoid circular import at module load
-
     offers = db.execute(
         select(Job)
         .where(Job.account_id == account_id, Job.status == "offer")

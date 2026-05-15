@@ -164,12 +164,13 @@ function ValueFitMatrix({
   matrix: OfferDecisionSynthesis['value_fit_matrix']
   offers: Job[]
 }) {
+  const { t } = useTranslation()
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-muted-foreground">
-            <th className="py-2 pr-3 font-medium">Criterion</th>
+            <th className="py-2 pr-3 font-medium">{t('offerDecision.criterionHeader')}</th>
             {offers.map((o) => (
               <th key={o.id} className="py-2 px-2 font-medium whitespace-nowrap">
                 {o.company || '(unknown)'}

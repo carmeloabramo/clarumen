@@ -164,7 +164,7 @@ export default function OfferDecisionView() {
             </Button>
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
-          <div className="border border-border rounded-lg overflow-hidden" style={{ height: '60vh' }}>
+          <div className="border border-border rounded-lg overflow-hidden h-[60vh]">
             <CoachChat
               context="offer_decision"
               openingHint={t('offerDecision.coach.openingHint')}

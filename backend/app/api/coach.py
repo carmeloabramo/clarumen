@@ -26,10 +26,28 @@ from app.services.career_render import sync_achievement_doc, sync_career_base_do
 _PARAGRAPH_SEP_REGEX = r"\n\s*\n"
 _PLACEHOLDER_UUID = UUID("00000000-0000-0000-0000-000000000000")
 
+# Fallback synthesis_kind per context — used when the LLM output doesn't
+# include an explicit "kind" field (the offer_decision synthesis prompt
+# does, but the directions synthesis predates the discriminator). Keeping
+# this in sync with _SYNTHESIS_KIND_BY_CONTEXT in agents/coach.py: when
+# Phase 2 adds 'promotion', add the entry here in the same change so the
+# fallback can't silently mislabel new contexts as 'directions'.
+_SYNTHESIS_KIND_FALLBACK = {
+    "coach": "directions",
+    "career_base": "directions",
+    "offer_decision": "offer_decision",
+}
+
 router = APIRouter(prefix="/coach", tags=["coach"])
 
 
-_ALLOWED_CONTEXTS = {"coach", "career_base", "offer_decision", "promotion"}
+# API-level allowlist of contexts with a complete implementation chain
+# (prompt template + synthesis dispatch + frontend renderer). The DB
+# CHECK in migration 0045 is forward-looking and also accepts 'promotion'
+# — but the API stays pinned to fully-shipped contexts. When Phase 2
+# ships, add 'promotion' here atomically with its addendum + synthesis +
+# /grow-here entry point. The DB is the floor; the API is the contract.
+_ALLOWED_CONTEXTS = {"coach", "career_base", "offer_decision"}
 
 
 class CoachSessionOut(BaseModel):
@@ -222,12 +240,14 @@ def synthesize_session(
         )
     session.synthesis = result
     # Discriminator on the JSONB so the frontend can dispatch cleanly.
-    # Defaults to 'directions' when the synthesis came from the original
-    # find-a-direction flow; the offer_decision synthesis prompt is
-    # instructed to include a top-level "kind": "offer_decision" field
-    # but we set the column from the context anyway as the source of truth.
-    session.synthesis_kind = result.get("kind") if isinstance(result, dict) and result.get("kind") else (
-        "offer_decision" if session.context == "offer_decision" else "directions"
+    # Prefer the LLM-emitted "kind" when present (the offer_decision
+    # synthesis prompt is instructed to include it); otherwise fall back
+    # to the per-context table so a future context (Phase 2 promotion)
+    # added to the dispatch tables can't silently get mislabelled as
+    # 'directions'.
+    emitted_kind = result.get("kind") if isinstance(result, dict) else None
+    session.synthesis_kind = emitted_kind or _SYNTHESIS_KIND_FALLBACK.get(
+        session.context, "directions"
     )
     session.phase = "synthesis"
     session.updated_at = datetime.now(timezone.utc)
