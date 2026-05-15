@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -13,6 +13,7 @@ from app.agents import LLMError
 from app.agents import assessor, cover_letter, interview, normalizer, tailoring
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
+from app.models.account import Account
 from app.models.job import Job, JobEvent
 from app.schemas.assessment import Assessment, ValidationError, render_markdown
 from app.services import pdf, rate_limit
@@ -69,8 +70,11 @@ class JobDetailOut(JobOut):
     assessment_md: str
     tailored_cv_md: str
     tailored_cv_pdf_path: str | None
+    tailored_cv_docx_path: str | None
     interview_prep_md: str
     cover_letter_md: str | None
+    cover_letter_pdf_path: str | None
+    cover_letter_docx_path: str | None
     detected_language: str | None
 
     @classmethod
@@ -84,8 +88,11 @@ class JobDetailOut(JobOut):
             assessment_md=j.assessment_md,
             tailored_cv_md=j.tailored_cv_md,
             tailored_cv_pdf_path=j.tailored_cv_pdf_path,
+            tailored_cv_docx_path=j.tailored_cv_docx_path,
             interview_prep_md=j.interview_prep_md,
             cover_letter_md=j.cover_letter_md,
+            cover_letter_pdf_path=j.cover_letter_pdf_path,
+            cover_letter_docx_path=j.cover_letter_docx_path,
             detected_language=j.detected_language,
         )
 
@@ -352,6 +359,20 @@ class RenderPdfBody(BaseModel):
     template_key: str = "modern_minimalist"
 
 
+class CvRenderBody(BaseModel):
+    format: Literal["pdf", "docx"]
+    template_key: str = "modern_minimalist"  # ignored for docx; kept for pdf
+
+
+class CoverLetterRenderBody(BaseModel):
+    format: Literal["pdf", "docx"]
+
+
+def _account_name(db: Session, aid: UUID) -> str | None:
+    a = db.get(Account, aid)
+    return a.name if a else None
+
+
 @router.post("/{job_id}/render-pdf")
 def render_pdf(
     job_id: UUID,
@@ -359,6 +380,8 @@ def render_pdf(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> dict:
+    """Deprecated — use POST /jobs/{id}/cv/render with format='pdf'. Kept for
+    one release as a thin shim so older frontend bundles keep working."""
     j = _job_for_account(db, job_id, aid)
     if not j.tailored_cv_md.strip():
         raise HTTPException(status_code=400, detail="No tailored CV markdown to render")
@@ -378,8 +401,90 @@ def render_pdf(
     return {"ok": True, "path": path}
 
 
+@router.post("/{job_id}/cv/render")
+def render_cv_unified(
+    job_id: UUID,
+    body: CvRenderBody,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> dict:
+    j = _job_for_account(db, job_id, aid)
+    if not j.tailored_cv_md.strip():
+        raise HTTPException(status_code=400, detail="No tailored CV markdown to render")
+    try:
+        if body.format == "pdf":
+            path = pdf.render_cv(
+                account_id=aid,
+                job_id=j.id,
+                markdown=j.tailored_cv_md,
+                template_key=body.template_key,
+            )
+            j.tailored_cv_pdf_path = path
+            db.add(JobEvent(
+                job_id=j.id, event_type="pdf_rendered",
+                payload_json={"template": body.template_key, "kind": "cv"},
+            ))
+        else:
+            path = pdf.render_cv_docx(
+                account_id=aid, job_id=j.id, markdown=j.tailored_cv_md,
+            )
+            j.tailored_cv_docx_path = path
+            db.add(JobEvent(
+                job_id=j.id, event_type="docx_rendered",
+                payload_json={"kind": "cv"},
+            ))
+    except pdf.PDFError as e:
+        raise HTTPException(status_code=500, detail=f"{body.format.upper()} render failed: {e}") from e
+    db.commit()
+    return {"ok": True, "format": body.format, "path": path}
+
+
+@router.post("/{job_id}/cover-letter/render")
+def render_cover_letter_doc(
+    job_id: UUID,
+    body: CoverLetterRenderBody,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> dict:
+    j = _job_for_account(db, job_id, aid)
+    if not (j.cover_letter_md or "").strip():
+        raise HTTPException(status_code=400, detail="No cover letter markdown to render")
+    try:
+        if body.format == "pdf":
+            path = pdf.render_cover_letter_pdf(
+                account_id=aid, job_id=j.id, markdown=j.cover_letter_md,
+            )
+            j.cover_letter_pdf_path = path
+        else:
+            path = pdf.render_cover_letter_docx(
+                account_id=aid, job_id=j.id, markdown=j.cover_letter_md,
+            )
+            j.cover_letter_docx_path = path
+    except pdf.PDFError as e:
+        raise HTTPException(status_code=500, detail=f"{body.format.upper()} render failed: {e}") from e
+    db.add(JobEvent(
+        job_id=j.id,
+        event_type=f"cover_letter_{body.format}_rendered",
+        payload_json=None,
+    ))
+    db.commit()
+    return {"ok": True, "format": body.format, "path": path}
+
+
+def _file_response(path: str, media_type: str, filename: str) -> FileResponse:
+    """Wrap FileResponse with a Content-Disposition header that overrides
+    the OS filename of the rendered artefact (e.g. {job_id}.pdf) with the
+    candidate-friendly download name (e.g. Carmelo_Abramo_CV_Acme.pdf).
+    Matters for both browser downloads and email attachments."""
+    return FileResponse(
+        path,
+        media_type=media_type,
+        filename=filename,  # FastAPI emits Content-Disposition: attachment; filename="..."
+    )
+
+
 @router.get("/{job_id}/cv.pdf")
-def serve_pdf(
+def serve_cv_pdf(
     job_id: UUID,
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
@@ -387,7 +492,55 @@ def serve_pdf(
     j = _job_for_account(db, job_id, aid)
     if not j.tailored_cv_pdf_path:
         raise HTTPException(status_code=404, detail="No PDF rendered yet")
-    return FileResponse(j.tailored_cv_pdf_path, media_type="application/pdf")
+    name = pdf.candidate_filename(_account_name(db, aid), j.company, "CV", "pdf")
+    return _file_response(j.tailored_cv_pdf_path, "application/pdf", name)
+
+
+@router.get("/{job_id}/cv.docx")
+def serve_cv_docx(
+    job_id: UUID,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    j = _job_for_account(db, job_id, aid)
+    if not j.tailored_cv_docx_path:
+        raise HTTPException(status_code=404, detail="No DOCX rendered yet")
+    name = pdf.candidate_filename(_account_name(db, aid), j.company, "CV", "docx")
+    return _file_response(
+        j.tailored_cv_docx_path,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        name,
+    )
+
+
+@router.get("/{job_id}/cover-letter.pdf")
+def serve_cover_letter_pdf(
+    job_id: UUID,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    j = _job_for_account(db, job_id, aid)
+    if not j.cover_letter_pdf_path:
+        raise HTTPException(status_code=404, detail="No PDF rendered yet")
+    name = pdf.candidate_filename(_account_name(db, aid), j.company, "cover_letter", "pdf")
+    return _file_response(j.cover_letter_pdf_path, "application/pdf", name)
+
+
+@router.get("/{job_id}/cover-letter.docx")
+def serve_cover_letter_docx(
+    job_id: UUID,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    j = _job_for_account(db, job_id, aid)
+    if not j.cover_letter_docx_path:
+        raise HTTPException(status_code=404, detail="No DOCX rendered yet")
+    name = pdf.candidate_filename(_account_name(db, aid), j.company, "cover_letter", "docx")
+    return _file_response(
+        j.cover_letter_docx_path,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        name,
+    )
 
 
 @router.post("/{job_id}/interview-prep", response_model=JobDetailOut)

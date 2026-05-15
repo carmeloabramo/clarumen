@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import MDEditor from '@uiw/react-md-editor'
+import { Download } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
@@ -25,9 +26,11 @@ export default function CoverLetterView({ job, onChange }: Props) {
     (job.cv_variant_used as CVSlot) ||
       ((job.assessment_json?.overall.recommended_cv_slot as CVSlot) ?? 'slot_1')
   )
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'gen' | 'pdf' | 'docx' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [langDialogOpen, setLangDialogOpen] = useState(false)
+  const [pdfReady, setPdfReady] = useState<boolean>(!!job.cover_letter_pdf_path)
+  const [docxReady, setDocxReady] = useState<boolean>(!!job.cover_letter_docx_path)
   const { resolvedTheme } = useTheme()
   const { account } = useAccount()
 
@@ -40,16 +43,34 @@ export default function CoverLetterView({ job, onChange }: Props) {
   )
 
   const fireApi = async (targetLanguage?: string) => {
-    setBusy(true); setError(null)
+    setBusy('gen'); setError(null)
     try {
       const body: Record<string, string> = { variant }
       if (targetLanguage) body.target_language = targetLanguage
       await api.post(`/jobs/${job.id}/cover-letter`, body)
+      // Regenerated cover letter invalidates any previously rendered
+      // PDF/DOCX (they were built from the prior markdown).
+      setPdfReady(false)
+      setDocxReady(false)
       onChange()
     } catch (e) {
       setError((e as Error).message)
     } finally {
-      setBusy(false)
+      setBusy(null)
+    }
+  }
+
+  const renderDoc = async (format: 'pdf' | 'docx') => {
+    setBusy(format); setError(null)
+    try {
+      await api.post(`/jobs/${job.id}/cover-letter/render`, { format })
+      if (format === 'pdf') setPdfReady(true)
+      else setDocxReady(true)
+      onChange()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(null)
     }
   }
 
@@ -78,13 +99,56 @@ export default function CoverLetterView({ job, onChange }: Props) {
             })}
           </SelectContent>
         </Select>
-        <Button onClick={run} disabled={busy} size="sm">
-          {busy ? t('common.generating') : job.cover_letter_md ? t('common.regenerate') : t('common.generate')}
+        <Button onClick={run} disabled={busy !== null} size="sm">
+          {busy === 'gen' ? t('common.generating') : job.cover_letter_md ? t('common.regenerate') : t('common.generate')}
         </Button>
-        <p className="text-xs text-muted-foreground ml-2">
-          {t('jobs.coverLetterHint')}
-        </p>
+        {job.cover_letter_md && (
+          <>
+            <Button
+              onClick={() => renderDoc('pdf')}
+              disabled={busy !== null}
+              variant="outline"
+              size="sm"
+            >
+              {busy === 'pdf' ? t('common.rendering') : t('jobs.downloads.preparePdf')}
+            </Button>
+            <Button
+              onClick={() => renderDoc('docx')}
+              disabled={busy !== null}
+              variant="outline"
+              size="sm"
+            >
+              {busy === 'docx' ? t('common.rendering') : t('jobs.downloads.prepareDocx')}
+            </Button>
+          </>
+        )}
+        <div className="flex items-center gap-2 ml-auto">
+          {pdfReady && (
+            <Button asChild variant="ghost" size="sm">
+              <a href={`/api/jobs/${job.id}/cover-letter.pdf?t=${Date.now()}`}>
+                <Download className="h-4 w-4" />
+                {t('jobs.downloads.downloadPdf')}
+              </a>
+            </Button>
+          )}
+          {docxReady && (
+            <Button asChild variant="ghost" size="sm">
+              <a href={`/api/jobs/${job.id}/cover-letter.docx?t=${Date.now()}`}>
+                <Download className="h-4 w-4" />
+                {t('jobs.downloads.downloadDocx')}
+              </a>
+            </Button>
+          )}
+        </div>
       </div>
+      <p className="text-xs text-muted-foreground mb-2">
+        {t('jobs.coverLetterHint')}
+      </p>
+      {account && !account.name?.trim() && job.cover_letter_md && (
+        <p className="text-xs text-muted-foreground mb-2">
+          {t('jobs.downloads.addNameForFilenames')}
+        </p>
+      )}
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
       {job.cover_letter_md ? (
         <Card>

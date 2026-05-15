@@ -74,12 +74,18 @@ export default function TailoringView({ job, onChange }: Props) {
     finally { setBusy(null) }
   }
 
-  const renderPdf = async () => {
-    setBusy('pdf'); setError(null)
+  const [docxReady, setDocxReady] = useState<boolean>(!!job.tailored_cv_docx_path)
+
+  const renderDoc = async (format: 'pdf' | 'docx') => {
+    setBusy(format); setError(null)
     try {
       await api.put(`/jobs/${job.id}/tailored-cv`, { markdown: md })
-      await api.post(`/jobs/${job.id}/render-pdf`, { template_key: template })
-      setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
+      await api.post(`/jobs/${job.id}/cv/render`, { format, template_key: template })
+      if (format === 'pdf') {
+        setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
+      } else {
+        setDocxReady(true)
+      }
       onChange()
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(null) }
@@ -117,18 +123,36 @@ export default function TailoringView({ job, onChange }: Props) {
         <Button onClick={saveMd} disabled={busy !== null} variant="outline" size="sm">
           {t('jobs.tailoring.saveMarkdown')}
         </Button>
-        <Button onClick={renderPdf} disabled={busy !== null || !md} variant="outline" size="sm">
-          {busy === 'pdf' ? t('common.rendering') : t('jobs.tailoring.renderPdf')}
+        <Button onClick={() => renderDoc('pdf')} disabled={busy !== null || !md} variant="outline" size="sm">
+          {busy === 'pdf' ? t('common.rendering') : t('jobs.downloads.preparePdf')}
         </Button>
-        {pdfUrl && (
-          <Button asChild variant="ghost" size="sm" className="ml-auto">
-            <a href={pdfUrl} download={`${job.company || 'cv'}.pdf`}>
-              <Download className="h-4 w-4" />
-              {t('jobs.tailoring.downloadPdf')}
-            </a>
-          </Button>
-        )}
+        <Button onClick={() => renderDoc('docx')} disabled={busy !== null || !md} variant="outline" size="sm">
+          {busy === 'docx' ? t('common.rendering') : t('jobs.downloads.prepareDocx')}
+        </Button>
+        <div className="flex items-center gap-2 ml-auto">
+          {pdfUrl && (
+            <Button asChild variant="ghost" size="sm">
+              <a href={`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`}>
+                <Download className="h-4 w-4" />
+                {t('jobs.downloads.downloadPdf')}
+              </a>
+            </Button>
+          )}
+          {docxReady && (
+            <Button asChild variant="ghost" size="sm">
+              <a href={`/api/jobs/${job.id}/cv.docx?t=${Date.now()}`}>
+                <Download className="h-4 w-4" />
+                {t('jobs.downloads.downloadDocx')}
+              </a>
+            </Button>
+          )}
+        </div>
       </div>
+      {account && !account.name?.trim() && (
+        <p className="text-xs text-muted-foreground mb-2">
+          {t('jobs.downloads.addNameForFilenames')}
+        </p>
+      )}
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">

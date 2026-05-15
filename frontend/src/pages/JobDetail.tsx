@@ -71,7 +71,7 @@ export default function JobDetail() {
               className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-0.5"
             >
               <ExternalLink className="h-3 w-3" />
-              {job.source_url}
+              {t('jobs.detail.openOriginalAd')}
             </a>
           )}
         </div>
@@ -87,8 +87,8 @@ export default function JobDetail() {
           <TabsTrigger value="tailor">{t('jobs.detail.tabs.tailor')}</TabsTrigger>
           <TabsTrigger value="cover">{t('jobs.detail.tabs.cover')}</TabsTrigger>
           <TabsTrigger value="prep">{t('jobs.detail.tabs.prep')}</TabsTrigger>
-          <TabsTrigger value="raw">{t('jobs.detail.tabs.raw')}</TabsTrigger>
           <TabsTrigger value="structured">{t('jobs.detail.tabs.structured')}</TabsTrigger>
+          <TabsTrigger value="raw">{t('jobs.detail.tabs.raw')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-5">
@@ -233,7 +233,13 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="notes" className="text-xs uppercase tracking-wide text-muted-foreground">{t('jobs.detail.overview.notes')}</Label>
-            <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={6} />
+            <Textarea
+              id="notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={6}
+              placeholder={t('jobs.detail.overview.notesPlaceholder')}
+            />
           </div>
           <Button size="sm" onClick={save}>{t('common.save')}</Button>
         </CardContent>

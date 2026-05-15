@@ -305,6 +305,7 @@
       "delete": "Supprimer",
       "deleteConfirm": "Supprimer cette offre ?",
       "postedIn": "Publiée en {{language}}",
+      "openOriginalAd": "Annonce originale",
       "tabs": {
         "overview": "Vue d'ensemble",
         "assessment": "Évaluation",
@@ -322,9 +323,10 @@
         "recommendedCv": "CV recommandé",
         "created": "Créée",
         "applied": "Postulée le",
-        "energyRating": "Niveau d'énergie",
-        "rateAria": "Noter {{value}}",
+        "energyRating": "Intérêt",
+        "rateAria": "Notez votre intérêt sur {{value}} étoiles",
         "notes": "Notes",
+        "notesPlaceholder": "Ce qui n'est pas dans l'annonce ? Fourchette de salaire, nom du responsable, contact du recruteur, ce que vous avez remarqué dans vos recherches…",
         "dash": "—"
       },
       "structured": {
@@ -371,6 +373,13 @@
       "useDetected": "Utiliser {{language}} (comme l'offre)"
     },
     "coverLetterHint": "Corps de lettre de motivation de 350 mots maximum. Vous ajoutez la formule d'appel et la signature.",
+    "downloads": {
+      "preparePdf": "Préparer PDF",
+      "prepareDocx": "Préparer DOCX",
+      "downloadPdf": "Télécharger PDF",
+      "downloadDocx": "Télécharger DOCX",
+      "addNameForFilenames": "Ajoutez votre nom dans Paramètres → les téléchargements porteront votre nom (ex. Marie_Durand_CV_Acme.pdf) pour que les recruteurs reconnaissent votre fichier au premier coup d'œil."
+    },
     "tailoring": {
       "templates": {
         "classicExecutive": "Exécutif Classique",

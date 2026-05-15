@@ -305,6 +305,7 @@
       "delete": "Elimina",
       "deleteConfirm": "Eliminare questo lavoro?",
       "postedIn": "Pubblicato in {{language}}",
+      "openOriginalAd": "Annuncio originale",
       "tabs": {
         "overview": "Panoramica",
         "assessment": "Valutazione",
@@ -322,9 +323,10 @@
         "recommendedCv": "CV consigliato",
         "created": "Creato",
         "applied": "Candidato il",
-        "energyRating": "Voto energia",
-        "rateAria": "Vota {{value}}",
+        "energyRating": "Interesse",
+        "rateAria": "Vota il tuo interesse con {{value}} stelle",
         "notes": "Note",
+        "notesPlaceholder": "Cosa non è nell'annuncio? Fascia di stipendio, nome del responsabile, contatto del recruiter, cose che hai notato nella tua ricerca…",
         "dash": "—"
       },
       "structured": {
@@ -371,6 +373,13 @@
       "useDetected": "Usa {{language}} (come l'annuncio)"
     },
     "coverLetterHint": "Lettera di presentazione di max 350 parole. Aggiungi tu il saluto e la firma.",
+    "downloads": {
+      "preparePdf": "Prepara PDF",
+      "prepareDocx": "Prepara DOCX",
+      "downloadPdf": "Scarica PDF",
+      "downloadDocx": "Scarica DOCX",
+      "addNameForFilenames": "Aggiungi il tuo nome in Impostazioni → i download avranno il tuo nome (es. Mario_Rossi_CV_Acme.pdf) così i recruiter riconoscono subito il tuo file."
+    },
     "tailoring": {
       "templates": {
         "classicExecutive": "Esecutivo Classico",

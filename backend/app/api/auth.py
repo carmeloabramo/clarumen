@@ -44,6 +44,7 @@ class RequestBody(BaseModel):
 class AccountOut(BaseModel):
     id: UUID
     email: str
+    name: str
     interface_language: str
     cv_language: str
 
@@ -186,6 +187,7 @@ def me(
     return AccountOut(
         id=account.id,
         email=account.email,
+        name=account.name,
         interface_language=account.interface_language,
         cv_language=account.cv_language,
     )
@@ -221,6 +223,7 @@ def update_me(
     return AccountOut(
         id=account.id,
         email=account.email,
+        name=account.name,
         interface_language=account.interface_language,
         cv_language=account.cv_language,
     )

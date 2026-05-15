@@ -305,6 +305,7 @@
       "delete": "Delete",
       "deleteConfirm": "Delete this job?",
       "postedIn": "Posted in {{language}}",
+      "openOriginalAd": "Original job ad",
       "tabs": {
         "overview": "Overview",
         "assessment": "Assessment",
@@ -322,9 +323,10 @@
         "recommendedCv": "Recommended CV",
         "created": "Created",
         "applied": "Applied",
-        "energyRating": "Energy rating",
-        "rateAria": "Rate {{value}}",
+        "energyRating": "Interest",
+        "rateAria": "Rate your interest as {{value}} stars",
         "notes": "Notes",
+        "notesPlaceholder": "What's not in the ad? Salary range, hiring manager's name, recruiter contact, things you noticed in your research…",
         "dash": "—"
       },
       "structured": {
@@ -371,6 +373,13 @@
       "useDetected": "Use {{language}} (matches the JD)"
     },
     "coverLetterHint": "≤350-word cover letter body. You add the salutation and sign-off.",
+    "downloads": {
+      "preparePdf": "Prepare PDF",
+      "prepareDocx": "Prepare DOCX",
+      "downloadPdf": "Download PDF",
+      "downloadDocx": "Download DOCX",
+      "addNameForFilenames": "Add your name in Settings → downloads will be named with your name (e.g. John_Smith_CV_Acme.pdf) so recruiters can spot your file at a glance."
+    },
     "tailoring": {
       "templates": {
         "classicExecutive": "Classic Executive",

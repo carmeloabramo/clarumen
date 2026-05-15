@@ -36,10 +36,13 @@ class Job(Base):
 
     tailored_cv_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     tailored_cv_pdf_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    tailored_cv_docx_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     assessment_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     assessment_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     interview_prep_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     cover_letter_md: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cover_letter_pdf_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cover_letter_docx_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     detected_language: Mapped[str | None] = mapped_column(String(5), nullable=True)
 
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="")

@@ -16,7 +16,7 @@ export type Account = {
  * CoverLetterView read `cv_language` without pulling the full account row. */
 export type AccountSummary = Pick<
   Account,
-  'id' | 'email' | 'interface_language' | 'cv_language'
+  'id' | 'email' | 'name' | 'interface_language' | 'cv_language'
 >
 
 export type CVSlot = 'slot_1' | 'slot_2' | 'slot_3'
@@ -74,8 +74,11 @@ export type JobDetail = Job & {
   assessment_md: string
   tailored_cv_md: string
   tailored_cv_pdf_path: string | null
+  tailored_cv_docx_path: string | null
   interview_prep_md: string
   cover_letter_md: string | null
+  cover_letter_pdf_path: string | null
+  cover_letter_docx_path: string | null
   detected_language: string | null
 }
 

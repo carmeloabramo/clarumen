@@ -67,6 +67,7 @@ export default function Settings() {
       invalidateAccount({
         id: updated.id,
         email: updated.email,
+        name: updated.name,
         interface_language: updated.interface_language,
         cv_language: updated.cv_language,
       })
@@ -84,6 +85,7 @@ export default function Settings() {
       const updated = await api.patch<{
         id: string
         email: string
+        name: string
         interface_language: string
         cv_language: string
       }>('/auth/me', {
@@ -96,6 +98,7 @@ export default function Settings() {
       invalidateAccount({
         id: updated.id,
         email: updated.email,
+        name: updated.name,
         interface_language: updated.interface_language,
         cv_language: updated.cv_language,
       })

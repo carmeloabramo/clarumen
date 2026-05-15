@@ -2,6 +2,10 @@
 
 Three deployment targets. All use docker-compose.
 
+## System dependencies
+
+The backend image needs `pandoc` installed (used by `pypandoc` for the markdown→DOCX export of tailored CVs and cover letters). On Debian/Ubuntu base images: `apt-get install -y pandoc`. The package is ~50MB. Without it, the `/jobs/{id}/cv/render` and `/jobs/{id}/cover-letter/render` endpoints return 500 with a clear "is pandoc installed on the server?" message — the rest of the app keeps working. WeasyPrint stays in use for PDF rendering.
+
 ## Local development
 
 ```bash

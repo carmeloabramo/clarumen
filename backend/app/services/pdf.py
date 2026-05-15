@@ -1,8 +1,15 @@
-"""Render Markdown CV to PDF via WeasyPrint."""
+"""Render Markdown CV / cover-letter to PDF (WeasyPrint) and DOCX (pypandoc).
+
+Filename helpers also live here — same module owns "what to call the file
+served back to the user" so the convention can't drift between renderers.
+"""
 
 from __future__ import annotations
 
 import os
+import re
+import subprocess
+import unicodedata
 from pathlib import Path
 from uuid import UUID
 
@@ -38,6 +45,12 @@ def _wrap_html(body_html: str, css: str) -> str:
 """
 
 
+def _out_dir(account_id: UUID) -> Path:
+    out = PDF_DIR / str(account_id)
+    out.mkdir(parents=True, exist_ok=True)
+    return out
+
+
 def render_cv(*, account_id: UUID, job_id: UUID, markdown: str, template_key: str) -> str:
     if template_key not in VALID_TEMPLATES:
         raise PDFError(f"Unknown template '{template_key}'")
@@ -48,12 +61,102 @@ def render_cv(*, account_id: UUID, job_id: UUID, markdown: str, template_key: st
     body_html = _md.render(markdown)
     html = _wrap_html(body_html, css)
 
-    out_dir = PDF_DIR / str(account_id)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    out_path = out_dir / f"{job_id}.pdf"
+    out_path = _out_dir(account_id) / f"{job_id}.pdf"
 
     try:
         HTML(string=html).write_pdf(str(out_path))
     except Exception as e:  # WeasyPrint raises various
         raise PDFError(str(e)) from e
     return str(out_path)
+
+
+def render_cover_letter_pdf(*, account_id: UUID, job_id: UUID, markdown: str) -> str:
+    """Cover letters use a single plain template (no per-letter style picker
+    today). Reuses the modern_minimalist CSS so the typography matches the
+    CV by default."""
+    css_path = TEMPLATES_DIR / "modern_minimalist.css"
+    if not css_path.exists():
+        raise PDFError(f"CSS template missing: {css_path}")
+    css = css_path.read_text(encoding="utf-8")
+    body_html = _md.render(markdown)
+    html = _wrap_html(body_html, css)
+
+    out_path = _out_dir(account_id) / f"{job_id}_cover.pdf"
+    try:
+        HTML(string=html).write_pdf(str(out_path))
+    except Exception as e:
+        raise PDFError(str(e)) from e
+    return str(out_path)
+
+
+def _render_docx(*, markdown: str, out_path: Path) -> None:
+    """Convert Markdown to DOCX via pandoc (pypandoc shells out to the
+    system pandoc binary). Raises PDFError if pandoc is missing or fails
+    so callers get a uniform error type alongside the PDF path."""
+    try:
+        import pypandoc  # noqa: PLC0415 — keep heavyweight import lazy
+    except ImportError as e:
+        raise PDFError("DOCX export requires pypandoc — pip install pypandoc") from e
+    try:
+        pypandoc.convert_text(
+            markdown,
+            "docx",
+            format="markdown",
+            outputfile=str(out_path),
+            extra_args=["--standalone"],
+        )
+    except (OSError, RuntimeError, subprocess.SubprocessError) as e:
+        raise PDFError(
+            "DOCX export failed — is pandoc installed on the server? "
+            f"({e})"
+        ) from e
+
+
+def render_cv_docx(*, account_id: UUID, job_id: UUID, markdown: str) -> str:
+    out_path = _out_dir(account_id) / f"{job_id}.docx"
+    _render_docx(markdown=markdown, out_path=out_path)
+    return str(out_path)
+
+
+def render_cover_letter_docx(*, account_id: UUID, job_id: UUID, markdown: str) -> str:
+    out_path = _out_dir(account_id) / f"{job_id}_cover.docx"
+    _render_docx(markdown=markdown, out_path=out_path)
+    return str(out_path)
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Filename convention
+# ──────────────────────────────────────────────────────────────────────────
+
+
+def _slug(s: str | None) -> str:
+    """Slugify for use in download filenames.
+
+    Recruiters routinely receive 200+ CVs all named "cv.pdf" or "resume_v3.pdf".
+    A self-identifying filename like "Carmelo_Abramo_CV_Acme.pdf" is
+    findable in their inbox, professional, and lets them spot the candidate
+    among many. ASCII-only output keeps the name portable across email
+    clients + filesystems regardless of the user's locale.
+    """
+    if not s:
+        return ""
+    # Decompose accents (é → e), drop combining marks, ASCII-fold.
+    decomposed = unicodedata.normalize("NFKD", s)
+    ascii_only = decomposed.encode("ascii", "ignore").decode("ascii")
+    # Replace whitespace with underscore, strip anything that isn't
+    # [A-Za-z0-9_-], collapse repeats, trim.
+    cleaned = re.sub(r"\s+", "_", ascii_only)
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "", cleaned)
+    cleaned = re.sub(r"_+", "_", cleaned).strip("_-")
+    return cleaned
+
+
+def candidate_filename(
+    account_name: str | None,
+    company: str | None,
+    kind: str,           # "CV" or "cover_letter"
+    extension: str,      # "pdf" or "docx"
+) -> str:
+    candidate = _slug(account_name) or "Candidate"
+    company_part = _slug(company) or "company"
+    return f"{candidate}_{kind}_{company_part}.{extension}"

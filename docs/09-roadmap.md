@@ -61,6 +61,21 @@ Before opening the password gate.
   - Type-safety patterns established across the extractions: (a) scalar keys auto-validated via `i18next.d.ts` augmentation; (b) dynamic keys use `Record<Enum, TranslationKey>` map, not template literals (KanbanBoard postmortem); (c) `returnObjects: true` consumers wrap in `Array.isArray` guards (Landing postmortem). Worth documenting in `docs/04-frontend.md`.
   - Pending before opening the language switcher to non-EN users: (i) founder IT spot-check across all extracted pages; (ii) consider whether validated translations of the psychometric instruments are worth sourcing (separate scope).
 
+## Phase 1.6.x — Job detail UX batch (May 15, 2026)
+
+Six-item ship hardening the job detail page (`/jobs/{id}`):
+- Tab order: Structured moved before Raw (raw is the fallback; structured is what users scan).
+- Cover letter PDF + DOCX downloads (previously markdown-only).
+- Tailored CV DOCX download alongside the existing PDF.
+- Filename convention `{candidate_slug}_{CV|cover_letter}_{company_slug}.{pdf|docx}` set via `Content-Disposition` on all four endpoints — recruiters can spot the file in their inbox.
+- "Energy rating" → "Interest" (label-only; column stays `energy_rating`).
+- Notes textarea gets a multi-line placeholder with concrete examples.
+- Source URL renders as "Original job ad ↗" hyperlink instead of the raw URL.
+
+New backend endpoints: `POST /jobs/{id}/cv/render` (unified PDF/DOCX), `POST /jobs/{id}/cover-letter/render`, `GET /jobs/{id}/cv.docx`, `GET /jobs/{id}/cover-letter.{pdf,docx}`. Existing `/render-pdf` kept as a shim for one release.
+
+Migration `0042_job_doc_paths` adds three nullable Text columns. `pypandoc` added to deps; `pandoc` becomes a system dependency on the backend image (see `docs/07-deployment.md`). Native-speaker IT/ES/FR review of new copy queued.
+
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
 Before public launch. These protect the LLM budget, create the user feedback loop, and raise the perceived quality of every LLM output. Ordered by launch risk — top item ships first.

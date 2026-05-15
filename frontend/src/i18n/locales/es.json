@@ -305,6 +305,7 @@
       "delete": "Eliminar",
       "deleteConfirm": "¿Eliminar esta oferta?",
       "postedIn": "Publicada en {{language}}",
+      "openOriginalAd": "Anuncio original",
       "tabs": {
         "overview": "Resumen",
         "assessment": "Evaluación",
@@ -322,9 +323,10 @@
         "recommendedCv": "CV recomendado",
         "created": "Creada",
         "applied": "Aplicada el",
-        "energyRating": "Nivel de energía",
-        "rateAria": "Valorar {{value}}",
+        "energyRating": "Interés",
+        "rateAria": "Valora tu interés con {{value}} estrellas",
         "notes": "Notas",
+        "notesPlaceholder": "¿Qué no está en el anuncio? Rango salarial, nombre del responsable, contacto del reclutador, cosas que has notado al investigar…",
         "dash": "—"
       },
       "structured": {
@@ -371,6 +373,13 @@
       "useDetected": "Usar {{language}} (como la oferta)"
     },
     "coverLetterHint": "Cuerpo de carta de presentación de máximo 350 palabras. Tú añades el saludo y la despedida.",
+    "downloads": {
+      "preparePdf": "Preparar PDF",
+      "prepareDocx": "Preparar DOCX",
+      "downloadPdf": "Descargar PDF",
+      "downloadDocx": "Descargar DOCX",
+      "addNameForFilenames": "Añade tu nombre en Ajustes → las descargas llevarán tu nombre (p. ej. Maria_Lopez_CV_Acme.pdf) para que los reclutadores reconozcan tu archivo al instante."
+    },
     "tailoring": {
       "templates": {
         "classicExecutive": "Ejecutivo Clásico",
