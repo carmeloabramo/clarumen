@@ -72,6 +72,12 @@ def render_cv(*, account_id: UUID, job_id: UUID, markdown: str, template_key: st
 
     try:
         from weasyprint import HTML  # noqa: PLC0415 — lazy native-dep import
+    except ImportError as e:
+        raise PDFError(
+            "PDF export requires WeasyPrint — pip install weasyprint plus the "
+            "Cairo / Pango / GDK-Pixbuf system libraries (see backend/Dockerfile)."
+        ) from e
+    try:
         HTML(string=html).write_pdf(str(out_path))
     except Exception as e:  # WeasyPrint raises various
         raise PDFError(str(e)) from e
@@ -92,6 +98,12 @@ def render_cover_letter_pdf(*, account_id: UUID, job_id: UUID, markdown: str) ->
     out_path = _out_dir(account_id) / f"{job_id}_cover.pdf"
     try:
         from weasyprint import HTML  # noqa: PLC0415 — lazy native-dep import
+    except ImportError as e:
+        raise PDFError(
+            "PDF export requires WeasyPrint — pip install weasyprint plus the "
+            "Cairo / Pango / GDK-Pixbuf system libraries (see backend/Dockerfile)."
+        ) from e
+    try:
         HTML(string=html).write_pdf(str(out_path))
     except Exception as e:
         raise PDFError(str(e)) from e

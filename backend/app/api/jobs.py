@@ -13,6 +13,7 @@ from app.agents import LLMError
 from app.agents import assessor, cover_letter, interview, normalizer, tailoring
 from app.api.deps import current_account, current_account_id, require_active_subscription
 from app.db import get_db
+from app.models.account import Account
 from app.models.job import Job, JobEvent
 from app.schemas.assessment import Assessment, ValidationError, render_markdown
 from app.services import pdf, rate_limit
@@ -458,7 +459,7 @@ def _file_response(path: str, media_type: str, filename: str) -> FileResponse:
 @router.get("/{job_id}/cv.pdf")
 def serve_cv_pdf(
     job_id: UUID,
-    account = Depends(current_account),
+    account: Account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> FileResponse:
     j = _job_for_account(db, job_id, account.id)
@@ -471,7 +472,7 @@ def serve_cv_pdf(
 @router.get("/{job_id}/cv.docx")
 def serve_cv_docx(
     job_id: UUID,
-    account = Depends(current_account),
+    account: Account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> FileResponse:
     j = _job_for_account(db, job_id, account.id)
@@ -488,7 +489,7 @@ def serve_cv_docx(
 @router.get("/{job_id}/cover-letter.pdf")
 def serve_cover_letter_pdf(
     job_id: UUID,
-    account = Depends(current_account),
+    account: Account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> FileResponse:
     j = _job_for_account(db, job_id, account.id)
@@ -501,7 +502,7 @@ def serve_cover_letter_pdf(
 @router.get("/{job_id}/cover-letter.docx")
 def serve_cover_letter_docx(
     job_id: UUID,
-    account = Depends(current_account),
+    account: Account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> FileResponse:
     j = _job_for_account(db, job_id, account.id)

@@ -6,6 +6,7 @@ from fastapi import Cookie, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.models.account import Account
 from app.services.session import COOKIE_NAME, decode_account
 
 
@@ -25,7 +26,6 @@ def require_admin(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> UUID:
-    from app.models.account import Account
     a = db.get(Account, aid)
     if not a or not a.is_admin:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin only")
@@ -35,13 +35,12 @@ def require_admin(
 def require_admin_account(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
-):
+) -> Account:
     """Like ``require_admin`` but returns the loaded ``Account``.
 
     Use when the endpoint needs other Account fields — avoids a second
     ``db.get(Account, aid)`` round-trip.
     """
-    from app.models.account import Account
     a = db.get(Account, aid)
     if not a or not a.is_admin:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin only")
@@ -51,7 +50,7 @@ def require_admin_account(
 def current_account(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
-):
+) -> Account:
     """Like ``current_account_id`` but returns the loaded ``Account``.
 
     Use when the endpoint needs Account fields beyond the id (e.g. the
@@ -59,7 +58,6 @@ def current_account(
     ``db.get(Account, aid)`` round-trip when the row is already authenticated.
     Mirrors the ``require_admin`` / ``require_admin_account`` pair.
     """
-    from app.models.account import Account
     a = db.get(Account, aid)
     if not a:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account not found")
@@ -70,7 +68,6 @@ def require_active_subscription(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> UUID:
-    from app.models.account import Account
     a = db.get(Account, aid)
     if not a or a.subscription_status != "active":
         raise HTTPException(status_code=402, detail="Active subscription required")

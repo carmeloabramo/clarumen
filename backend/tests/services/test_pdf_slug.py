@@ -81,3 +81,18 @@ def test_candidate_filename_both_empty() -> None:
         candidate_filename(None, None, "CV", "pdf")
         == "Candidate_CV_company.pdf"
     )
+
+
+def test_candidate_filename_diacritics_end_to_end() -> None:
+    """Exercises the NFKD-decompose path through the public API rather than
+    via _slug directly. Refactor-resilient: if _slug ever gets inlined or
+    renamed, this test stays meaningful because it asserts the contract a
+    real caller (the download endpoints) actually depends on."""
+    assert (
+        candidate_filename("François Müller", "Société Générale", "CV", "pdf")
+        == "Francois_Muller_CV_Societe_Generale.pdf"
+    )
+    assert (
+        candidate_filename("José-María", "Açai Co.", "cover_letter", "docx")
+        == "Jose-Maria_cover_letter_Acai_Co.docx"
+    )
