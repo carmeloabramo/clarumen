@@ -267,7 +267,7 @@
       },
       "home": {
         "title": "Dashboard Home",
-        "body": "La superficie del momentum della tua settimana. Vittorie della settimana elenca i progressi concreti da lunedì — candidature inviate, lavori passati a Colloquio, achievement registrati e sessioni di coach chiuse (più recenti prima, fino a 8 voci). Il check-in umore quotidiano alimenta il contesto del coach nel tempo. Focus di oggi suggerisce dove spendere energia adesso. Dall'ultima visita mostra cosa è cambiato (i delta restano stabili per 5 minuti, così i ricaricamenti rapidi non azzerano la baseline). Nel weekend, una riflessione settimanale di una riga.",
+        "body": "La superficie del momentum della tua settimana. Vittorie della settimana elenca i progressi concreti da lunedì — candidature inviate, candidature di questa settimana ora in fase di Colloquio, achievement registrati e sessioni di coach chiuse (più recenti prima, fino a 8 voci). Il check-in umore quotidiano alimenta il contesto del coach nel tempo. Focus di oggi suggerisce dove spendere energia adesso. Dall'ultima visita mostra cosa è cambiato (i delta restano stabili per 5 minuti, così i ricaricamenti rapidi non azzerano la baseline). Nel weekend, una riflessione settimanale di una riga.",
         "cta": "Apri Home"
       },
       "settings": {
@@ -506,8 +506,16 @@
       "locationPlaceholder": "Milano, Italia",
       "employmentType": "Tipo di contratto (opzionale)",
       "employmentTypePlaceholder": "—",
-      "summary": "Riepilogo (opzionale)",
-      "summaryPlaceholder": "Cosa hai fatto qui davvero? Un paragrafo è sufficiente.",
+      "summary": "Riepilogo",
+      "summaryPlaceholder": "Cosa hai fatto davvero in questo ruolo? Un breve paragrafo va bene.",
+      "summaryRequired": "Il riepilogo è obbligatorio: ci serve per strutturarlo in punti.",
+      "summaryHelper": "Lo trasformeremo in elenco puntato al salvataggio.",
+      "restructuring": "Strutturazione…",
+      "regenerateBullets": "Rigenera i punti",
+      "bulletsPreviewTitle": "Ecco come abbiamo strutturato il riepilogo",
+      "bulletsPreviewBody": "Verifica che i punti riflettano ciò che hai scritto. Modifica il testo o rigenera se qualcosa non torna.",
+      "bulletsPreviewLooksGood": "Va bene — chiudi",
+      "bulletsPreviewReedit": "Modifica il testo",
       "achievements": "Risultati",
       "addAchievement": "Aggiungi risultato",
       "achievementsHint": "Aggiungi cosa hai ottenuto qui. I numeri aiutano.",

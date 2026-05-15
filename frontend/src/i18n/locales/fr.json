@@ -267,7 +267,7 @@
       },
       "home": {
         "title": "Tableau de bord Accueil",
-        "body": "La surface du momentum de votre semaine. Victoires de la semaine liste les progrès concrets depuis lundi — candidatures envoyées, postes passés à Entretien, réalisations enregistrées et sessions de coach clôturées (les plus récentes d'abord, jusqu'à 8 entrées). Le check-in quotidien d'humeur nourrit le contexte du coach dans le temps. Focus du jour suggère où dépenser de l'énergie maintenant. Depuis votre dernière visite montre ce qui a changé (les deltas restent stables pendant 5 minutes, donc les rechargements rapides ne réinitialisent pas la ligne de base). Les week-ends, une réflexion hebdomadaire d'une ligne.",
+        "body": "La surface du momentum de votre semaine. Victoires de la semaine liste les progrès concrets depuis lundi — candidatures envoyées, candidatures de cette semaine désormais en Entretien, réalisations enregistrées et sessions de coach clôturées (les plus récentes d'abord, jusqu'à 8 entrées). Le check-in quotidien d'humeur nourrit le contexte du coach dans le temps. Focus du jour suggère où dépenser de l'énergie maintenant. Depuis votre dernière visite montre ce qui a changé (les deltas restent stables pendant 5 minutes, donc les rechargements rapides ne réinitialisent pas la ligne de base). Les week-ends, une réflexion hebdomadaire d'une ligne.",
         "cta": "Ouvrir Accueil"
       },
       "settings": {
@@ -506,8 +506,16 @@
       "locationPlaceholder": "Paris, France",
       "employmentType": "Type de contrat (facultatif)",
       "employmentTypePlaceholder": "—",
-      "summary": "Résumé (facultatif)",
-      "summaryPlaceholder": "Qu'avez-vous vraiment fait ici ? Un paragraphe suffit.",
+      "summary": "Résumé",
+      "summaryPlaceholder": "Qu'avez-vous vraiment fait dans ce poste ? Un court paragraphe suffit.",
+      "summaryRequired": "Le résumé est obligatoire : il nous sert à le structurer en puces.",
+      "summaryHelper": "Nous le restructurerons en puces à l'enregistrement.",
+      "restructuring": "Restructuration…",
+      "regenerateBullets": "Régénérer les puces",
+      "bulletsPreviewTitle": "Voici comment nous avons restructuré votre résumé",
+      "bulletsPreviewBody": "Vérifiez que les puces reflètent ce que vous avez écrit. Modifiez le texte ou régénérez si quelque chose ne va pas.",
+      "bulletsPreviewLooksGood": "Ça me va — fermer",
+      "bulletsPreviewReedit": "Modifier le texte",
       "achievements": "Réalisations",
       "addAchievement": "Ajouter une réalisation",
       "achievementsHint": "Ajoutez ce que vous avez accompli ici. Les chiffres aident.",

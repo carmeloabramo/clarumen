@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import LLMError
 from app.agents import enrich as enrich_agent
+from app.agents.role_summary_restructurer import restructure_role_summary
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.career_role import CareerRole
@@ -60,7 +61,7 @@ class RoleIn(BaseModel):
     end_date: date | None = None
     location: str | None = Field(default=None, max_length=200)
     employment_type: EmploymentType | None = None
-    summary: str | None = Field(default=None, max_length=4000)
+    summary: str = Field(min_length=1, max_length=4000)
     # Tolerate but ignore an `achievements` field from frontends that haven't
     # been updated yet — drops silently via Pydantic's default extra='ignore'.
     # If a future PUT body uses `extra='forbid'` we'd surface the deprecation
@@ -83,6 +84,7 @@ class RoleOut(BaseModel):
     location: str | None
     employment_type: str | None
     summary: str | None
+    summary_bullets: list[str] = []
 
     model_config = {"from_attributes": True}
 
@@ -257,6 +259,7 @@ def create_role(
         location=body.location,
         employment_type=body.employment_type,
         summary=body.summary,
+        summary_bullets=restructure_role_summary(body.summary),
     )
     db.add(role)
     db.commit()
@@ -288,12 +291,32 @@ def update_role(
     role.end_date = body.end_date
     role.location = body.location
     role.employment_type = body.employment_type
+    summary_changed = (role.summary or "") != body.summary
     role.summary = body.summary
+    if summary_changed:
+        role.summary_bullets = restructure_role_summary(body.summary)
     db.commit()
     db.refresh(role)
     out = _to_out(role)  # snapshot before sync's second commit expires attrs
     sync_career_base_doc(db, aid)
     return out
+
+
+@router.post("/roles/{role_id}/regenerate-bullets", response_model=RoleOut)
+def regenerate_role_bullets(
+    role_id: UUID,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> RoleOut:
+    role = db.get(CareerRole, role_id)
+    if not role or role.account_id != aid:
+        raise HTTPException(status_code=404, detail="Role not found")
+    if not role.summary:
+        raise HTTPException(status_code=422, detail="Role has no summary to restructure")
+    role.summary_bullets = restructure_role_summary(role.summary)
+    db.commit()
+    db.refresh(role)
+    return _to_out(role)
 
 
 @router.delete("/roles/{role_id}", status_code=204)
@@ -344,6 +367,13 @@ def extract_roles_from_markdown(
         if not isinstance(entry, dict):
             skipped += 1
             continue
+        # The extractor LLM may omit summaries; keep the row instead of
+        # dropping it (the user can refine it post-import). RoleIn now
+        # requires a non-empty summary, so synthesise a placeholder.
+        if not (entry.get("summary") or "").strip():
+            entry["summary"] = (
+                f"{entry.get('title', 'Role')} at {entry.get('company', 'company')}"
+            )
         try:
             parsed = RoleIn(**entry)
         except ValidationError:
@@ -363,6 +393,7 @@ def extract_roles_from_markdown(
                 location=parsed.location,
                 employment_type=parsed.employment_type,
                 summary=parsed.summary,
+                summary_bullets=restructure_role_summary(parsed.summary),
             )
         )
         created += 1

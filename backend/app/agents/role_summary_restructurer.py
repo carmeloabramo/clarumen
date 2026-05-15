@@ -1,0 +1,85 @@
+"""Restructure a free-flow role summary into 3-6 short bullet points.
+
+Used by Career Base on save (and by migration 0040 for backfill). The user
+writes prose into the summary textarea; we keep the prose as canonical and
+derive a bullet projection for display on the timeline card.
+
+Bypasses ``agents.__init__.call()`` for the same reasons safety.py and
+topic_classifier.py do: this is a small, synchronous, Haiku-only text
+reshape that does not need budget gating or per-account usage charging
+(it runs even for migration backfill, where there's no logged-in user
+context). Failure must never block a save — returns ``[]`` on any error.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+
+import httpx
+from anthropic import Anthropic
+
+log = logging.getLogger(__name__)
+
+RESTRUCTURER_MODEL = "claude-haiku-4-5-20251001"
+
+_SYSTEM = """You restructure a free-flow role description into a short bullet list.
+
+Rules:
+- Output 3 to 6 bullets. Never more, never fewer (if the prose is too thin for 3, repeat the strongest signal as a single bullet rather than padding).
+- Each bullet is at most 120 characters, action-oriented, and starts with a verb when possible.
+- Preserve the user's voice, facts, numbers, technologies, and proper nouns exactly.
+- Never invent responsibilities, metrics, dates, employers, or technologies the prose does not mention.
+- Drop filler ("I was responsible for", "My role involved") — keep the substance.
+- Keep the original language of the prose. If the prose is in Italian, write Italian bullets.
+
+Respond ONLY with JSON in this exact shape:
+{"bullets": ["...", "...", "..."]}
+"""
+
+
+def restructure_role_summary(prose: str) -> list[str]:
+    """Return a list of 3-6 short bullets derived from ``prose``.
+
+    Returns an empty list on any failure (missing API key, network error,
+    parse failure, empty input). Callers should persist the empty list and
+    the raw prose so the UI can fall back to the line-clamped display.
+    """
+    text = (prose or "").strip()
+    if not text:
+        return []
+
+    api_key = os.environ.get("ANTHROPIC_API_KEY", "")
+    if not api_key:
+        return []
+
+    try:
+        client = Anthropic(
+            api_key=api_key,
+            timeout=httpx.Timeout(connect=5.0, read=20.0, write=5.0, pool=5.0),
+        )
+        msg = client.messages.create(
+            model=RESTRUCTURER_MODEL,
+            max_tokens=400,
+            system=_SYSTEM,
+            messages=[{"role": "user", "content": text[:4000]}],
+        )
+        raw = msg.content[0].text if msg.content else "{}"
+        raw = raw.strip().strip("`")
+        if raw.startswith("json\n"):
+            raw = raw[5:]
+        data = json.loads(raw)
+        bullets = data.get("bullets") or []
+        if not isinstance(bullets, list):
+            return []
+        cleaned: list[str] = []
+        for b in bullets:
+            if not isinstance(b, str):
+                continue
+            s = b.strip().lstrip("-•*").strip()
+            if s:
+                cleaned.append(s[:120])
+        return cleaned[:6]
+    except Exception:
+        log.warning("role_summary_restructurer failed (non-critical)", exc_info=True)
+        return []

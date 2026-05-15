@@ -267,7 +267,7 @@
       },
       "home": {
         "title": "Dashboard de Inicio",
-        "body": "La superficie de momentum de tu semana. Victorias de la semana enumera el progreso concreto desde el lunes — candidaturas enviadas, trabajos que pasaron a Entrevista, logros registrados y sesiones de coach cerradas (más recientes primero, hasta 8 entradas). El check-in diario de ánimo alimenta el contexto del coach con el tiempo. Enfoque de hoy sugiere dónde gastar energía ahora. Desde tu última visita muestra qué ha cambiado (los deltas se mantienen estables durante 5 minutos, así las recargas rápidas no resetean la línea base). Los fines de semana, una reflexión semanal de una línea.",
+        "body": "La superficie de momentum de tu semana. Victorias de la semana enumera el progreso concreto desde el lunes — candidaturas enviadas, candidaturas de esta semana ahora en Entrevista, logros registrados y sesiones de coach cerradas (más recientes primero, hasta 8 entradas). El check-in diario de ánimo alimenta el contexto del coach con el tiempo. Enfoque de hoy sugiere dónde gastar energía ahora. Desde tu última visita muestra qué ha cambiado (los deltas se mantienen estables durante 5 minutos, así las recargas rápidas no resetean la línea base). Los fines de semana, una reflexión semanal de una línea.",
         "cta": "Abrir Inicio"
       },
       "settings": {
@@ -506,8 +506,16 @@
       "locationPlaceholder": "Madrid, España",
       "employmentType": "Tipo de contrato (opcional)",
       "employmentTypePlaceholder": "—",
-      "summary": "Resumen (opcional)",
-      "summaryPlaceholder": "¿Qué hiciste realmente aquí? Un párrafo basta.",
+      "summary": "Resumen",
+      "summaryPlaceholder": "¿Qué hiciste realmente en este puesto? Un párrafo corto basta.",
+      "summaryRequired": "El resumen es obligatorio: lo necesitamos para estructurarlo en viñetas.",
+      "summaryHelper": "Lo reestructuraremos en viñetas al guardar.",
+      "restructuring": "Reestructurando…",
+      "regenerateBullets": "Regenerar viñetas",
+      "bulletsPreviewTitle": "Así hemos reestructurado tu resumen",
+      "bulletsPreviewBody": "Comprueba que las viñetas reflejen lo que escribiste. Edita el texto o regenera si algo no cuadra.",
+      "bulletsPreviewLooksGood": "Está bien — cerrar",
+      "bulletsPreviewReedit": "Editar el texto",
       "achievements": "Logros",
       "addAchievement": "Añadir logro",
       "achievementsHint": "Añade lo que conseguiste aquí. Los números ayudan.",

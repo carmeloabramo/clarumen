@@ -941,3 +941,18 @@ Non-blocker observations worth noting:
 **Lesson.** When a component uses a union type to drive dynamic i18n lookups, the type safety of the union does not extend to the translation layer. Template-literal keys (`t(\`help.sections.${key}.title\`)`) compile fine but bypass the `i18next.d.ts` augmentation that catches missing locale entries at build time. Use an explicit `Record<Enum, TranslationKey>` (or per-leaf type union) so the compiler validates the full lookup path. The KanbanBoard postmortem already established this pattern — it should be the default for any new component that maps over a typed enum into i18n keys.
 
 **Refs.** Commits `1e7b156` (help page) → `7d5367b` (welcome banner) → `98d7ad6` (ADR) → fix-forward commit for the two blockers (this one). Open follow-ups still queued: native-speaker review of new IT/ES/FR `help.*` strings; `/help` analytics layer to see which sections get visited; screenshots/GIFs if text proves insufficient.
+
+
+## 2026-05-15 — docs(help): reorder sections to match nav + expand wins-this-week explainer
+
+**Context.** The /help page mentioned "Wins this week" only as a half-sentence inside the Home section, and section order on /help did not match the top-nav order, making the page feel arbitrary to scan.
+
+**What shipped.**
+- Reordered the `SECTIONS` array in `frontend/src/pages/Help.tsx` to mirror nav order: home, board, careerBase, strategy, coach, personality, settings. No type or logic changes — just array order.
+- Rewrote `help.sections.home.body` in en/it/es/fr to enumerate the four sources of "Wins this week" (applications submitted, jobs that moved into Interview, achievements logged, closed coach sessions), scoped to the current ISO week, capped at 8 entries. Kept the surrounding notes on mood check-in, today's focus, since-last-visit debounce, and weekend reflection.
+
+**What surprised us.** Code-reviewer flagged a soft mismatch between the new copy and the backend reality: the en body says "jobs that moved into Interview", but `backend/app/api/accounts.py:274-286` actually gates interview wins on `applied_at >= week_start_dt` (not on a status-change timestamp), so a job applied to this week and currently in Interview surfaces — even if the transition happened earlier. The backend already has a TODO acknowledging this; the gap is invisible in the common case but the copy slightly overpromises.
+
+**Lesson.** When help/docs copy describes backend behaviour, cross-reference the implementation before shipping — especially where a TODO comment signals that current semantics differ from the intuitive description. The "intuitive English" version of a piece of logic is often what we wish the code did, not what it does. Either tighten the copy to match the code, or land the code change first and write the copy against the new behaviour.
+
+**Refs.** Commit `6052e5a`. Open follow-ups still queued from the prior help postmortem: native-speaker review of IT/ES/FR `help.*` strings (now expanded by this commit); replace the `applied_at`-based interview-win gate with a real `status_changed_at` column or `job_events` row, then revisit this copy.

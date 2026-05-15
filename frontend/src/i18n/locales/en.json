@@ -267,7 +267,7 @@
       },
       "home": {
         "title": "Home dashboard",
-        "body": "The momentum surface for your week. Wins this week lists concrete progress since Monday — jobs you applied to, jobs that moved into Interview, achievements you logged, and coach sessions you closed (newest first, up to 8 entries). Daily mood check-in feeds your coach context over time. Today's focus suggests where to spend energy now. Since last visit shows what's changed (deltas hold for 5 minutes so rapid reloads don't reset the baseline). On weekends, a one-line weekly reflection.",
+        "body": "The momentum surface for your week. Wins this week lists concrete progress since Monday — jobs you applied to, jobs you applied to this week that are now at Interview, achievements you logged, and coach sessions you closed (newest first, up to 8 entries). Daily mood check-in feeds your coach context over time. Today's focus suggests where to spend energy now. Since last visit shows what's changed (deltas hold for 5 minutes so rapid reloads don't reset the baseline). On weekends, a one-line weekly reflection.",
         "cta": "Open Home"
       },
       "settings": {
@@ -506,8 +506,16 @@
       "locationPlaceholder": "Berlin, Germany",
       "employmentType": "Employment type (optional)",
       "employmentTypePlaceholder": "—",
-      "summary": "Summary (optional)",
-      "summaryPlaceholder": "What did you actually do here? One paragraph is plenty.",
+      "summary": "Summary",
+      "summaryPlaceholder": "What did you actually do in this role? A short paragraph is fine.",
+      "summaryRequired": "A summary is required so we can structure it into bullets.",
+      "summaryHelper": "We'll restructure this into bullets when you save.",
+      "restructuring": "Restructuring…",
+      "regenerateBullets": "Regenerate bullets",
+      "bulletsPreviewTitle": "Here's how we restructured your summary",
+      "bulletsPreviewBody": "Check that the bullets match what you wrote. Re-edit the prose or regenerate if anything feels off.",
+      "bulletsPreviewLooksGood": "Looks good — close",
+      "bulletsPreviewReedit": "Re-edit prose",
       "achievements": "Achievements",
       "addAchievement": "Add achievement",
       "achievementsHint": "Add what you accomplished here. Numbers help.",

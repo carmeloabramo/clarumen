@@ -38,10 +38,10 @@ export type RolePayload = {
   end_date: string | null
   location: string | null
   employment_type: string | null
-  summary: string | null
+  summary: string
 }
 
-export type Role = RolePayload & { id: string }
+export type Role = RolePayload & { id: string; summary_bullets: string[] }
 
 type Props = {
   initial?: Role
@@ -63,7 +63,7 @@ function emptyPayload(): RolePayload {
     end_date: null,
     location: null,
     employment_type: null,
-    summary: null,
+    summary: '',
   }
 }
 
@@ -84,16 +84,25 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
   )
   const [currentRole, setCurrentRole] = useState(initial ? initial.end_date === null : false)
   const [busy, setBusy] = useState(false)
+  const [regenerating, setRegenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [previewRole, setPreviewRole] = useState<Role | null>(null)
 
   const set = <K extends keyof RolePayload>(key: K, value: RolePayload[K]) =>
     setForm(prev => ({ ...prev, [key]: value }))
+
+  const summaryUnchanged =
+    !!initial && initial.summary === form.summary
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
     if (!form.company.trim() || !form.title.trim() || !form.start_date) {
       setError(t('careerBase.roleModal.errorRequired'))
+      return
+    }
+    if (!form.summary.trim()) {
+      setError(t('careerBase.roleModal.summaryRequired'))
       return
     }
     if (form.end_date && form.end_date < form.start_date) {
@@ -105,17 +114,95 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
       ...form,
       end_date: currentRole ? null : form.end_date,
       location: form.location?.trim() || null,
-      summary: form.summary?.trim() || null,
+      summary: form.summary.trim(),
     }
     try {
       const saved = initial
         ? await api.put<Role>(`/career-base/roles/${initial.id}`, payload)
         : await api.post<Role>('/career-base/roles', payload)
-      onSaved(saved)
+      // If the restructurer produced bullets, show the preview so the
+      // user can sanity-check the LLM's interpretation before the bullets
+      // become the canonical card display. If bullets are empty (LLM
+      // unavailable, parse failure), skip the preview — there's nothing
+      // to review and the card will fall back to the prose anyway.
+      if (saved.summary_bullets.length > 0) {
+        setPreviewRole(saved)
+        setBusy(false)
+      } else {
+        onSaved(saved)
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('careerBase.roleModal.errorSaveFailed'))
       setBusy(false)
     }
+  }
+
+  const regenerate = async () => {
+    const id = previewRole?.id ?? initial?.id
+    if (!id) return
+    setError(null)
+    setRegenerating(true)
+    try {
+      const updated = await api.post<Role>(
+        `/career-base/roles/${id}/regenerate-bullets`,
+        {},
+      )
+      setPreviewRole(updated)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t('careerBase.roleModal.errorSaveFailed'))
+    } finally {
+      setRegenerating(false)
+    }
+  }
+
+  if (previewRole) {
+    return (
+      <Dialog open onOpenChange={open => !open && onClose()}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t('careerBase.roleModal.bulletsPreviewTitle')}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              {t('careerBase.roleModal.bulletsPreviewBody')}
+            </p>
+            <ul className="list-disc pl-5 space-y-1 text-sm text-foreground">
+              {previewRole.summary_bullets.map((b, i) => (
+                <li key={i}>{b}</li>
+              ))}
+            </ul>
+            {error && <p className="text-sm text-destructive">{error}</p>}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setPreviewRole(null)}
+              disabled={regenerating}
+            >
+              {t('careerBase.roleModal.bulletsPreviewReedit')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={regenerate}
+              disabled={regenerating}
+            >
+              {regenerating
+                ? t('careerBase.roleModal.restructuring')
+                : t('careerBase.roleModal.regenerateBullets')}
+            </Button>
+            <Button
+              type="button"
+              onClick={() => onSaved(previewRole)}
+              disabled={regenerating}
+            >
+              {t('careerBase.roleModal.bulletsPreviewLooksGood')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    )
   }
 
   return (
@@ -217,15 +304,35 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="summary">{t('careerBase.roleModal.summary')}</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="summary">
+                {t('careerBase.roleModal.summary')} <span className="text-destructive">*</span>
+              </Label>
+              {initial && summaryUnchanged && (
+                <button
+                  type="button"
+                  onClick={regenerate}
+                  disabled={regenerating || busy}
+                  className="text-xs underline text-primary disabled:opacity-50"
+                >
+                  {regenerating
+                    ? t('careerBase.roleModal.restructuring')
+                    : t('careerBase.roleModal.regenerateBullets')}
+                </button>
+              )}
+            </div>
             <Textarea
               id="summary"
-              value={form.summary ?? ''}
+              value={form.summary}
               onChange={e => set('summary', e.target.value)}
               rows={4}
               maxLength={4000}
+              required
               placeholder={t('careerBase.roleModal.summaryPlaceholder')}
             />
+            <p className="text-xs text-muted-foreground">
+              {t('careerBase.roleModal.summaryHelper')}
+            </p>
           </div>
 
           {initial && (
@@ -271,7 +378,7 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
             </Button>
             <Button type="submit" disabled={busy}>
               {busy
-                ? t('careerBase.roleModal.saving')
+                ? t('careerBase.roleModal.restructuring')
                 : initial
                 ? t('careerBase.roleModal.saveChanges')
                 : t('careerBase.roleModal.addRoleButton')}

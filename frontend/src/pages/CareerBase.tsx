@@ -309,9 +309,15 @@ function RoleCard({
               <span className="capitalize">{role.employment_type}</span>
             )}
           </div>
-          {role.summary && (
+          {role.summary_bullets.length > 0 ? (
+            <ul className="list-disc pl-5 text-sm text-muted-foreground mt-2 space-y-0.5">
+              {role.summary_bullets.map((b, i) => (
+                <li key={i}>{b}</li>
+              ))}
+            </ul>
+          ) : role.summary ? (
             <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{role.summary}</p>
-          )}
+          ) : null}
           {linkedAchievementCount > 0 && (
             <p className="text-xs text-muted-foreground mt-2">
               {linkedAchievementCount} achievement
