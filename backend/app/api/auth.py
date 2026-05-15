@@ -148,12 +148,10 @@ def verify_magic_link(
         max_age=60 * 60 * 24 * 30,
     )
 
-    # Analytics: signup vs login disambiguated by account age — see the
-    # _FRESH_SIGNUP_WINDOW comment at the top of the module for the
-    # coupling rationale. The same boolean drives the frontend's
-    # post-verify routing: signups go to /onboarding, logins to /home,
-    # regardless of whether accounts.intent_path is set (existing accounts
-    # may carry an empty intent_path because they predate the onboarding flow).
+    # Signup vs login disambiguated via _FRESH_SIGNUP_WINDOW (see module
+    # top). The same boolean drives the frontend's post-verify routing:
+    # signups → /onboarding, logins → /home (existing accounts may carry
+    # an empty intent_path because they predate the onboarding flow).
     from app.services.analytics import track
     account = db.get(Account, row.account_id)
     is_new_account = False
