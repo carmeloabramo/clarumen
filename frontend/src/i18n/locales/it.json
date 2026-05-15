@@ -535,6 +535,8 @@
     "suggestedChange": "Proposto:",
     "softSuggestion": "Hai modificato questo campo di recente — è solo un promemoria, non un cambio consigliato.",
     "edit": "Modifica",
+    "editPending": "Salva o annulla la modifica prima di accettare.",
+    "cancelEdit": "Annulla modifica",
     "dismiss": "Scarta",
     "keep": "Mantieni",
     "accepted": "Applicato al ruolo",

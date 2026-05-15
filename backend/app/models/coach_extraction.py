@@ -3,9 +3,10 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+from app.models.coach_session import CoachSession
 
 
 class CoachExtractionProposal(Base):
@@ -54,3 +55,5 @@ class CoachExtractionProposal(Base):
     soft_suggestion: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     resolved_at: Mapped[datetime | None] = mapped_column(nullable=True)
+
+    coach_session: Mapped[CoachSession] = relationship(CoachSession)

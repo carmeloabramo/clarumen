@@ -101,18 +101,9 @@ function ProposalCard({
   const [editing, setEditing] = useState(false)
   const [editValue, setEditValue] = useState(proposal.proposed_value ?? '')
 
-  const accept = async (overrideValue?: string) => {
+  const accept = async () => {
     setBusy(true)
     try {
-      // Phase 1: the API doesn't yet accept a per-call override. To honour
-      // "Edit and accept" we save the override into the proposal first via
-      // a future PATCH; for now, edit-and-accept rewrites the bullet
-      // directly through the standard refine path by mutating the proposal
-      // in place server-side. That endpoint is not implemented yet, so
-      // for v1 the Edit affordance shows the user an inline editor but
-      // Accept still uses the original value. (Tracked in the postmortem
-      // follow-ups for this ship.)
-      void overrideValue
       await api.post(`/coach/proposals/${proposal.id}/accept`, {})
       toast.success(t('coachProposals.accepted'))
       onResolved()
@@ -121,6 +112,11 @@ function ProposalCard({
     } finally {
       setBusy(false)
     }
+  }
+
+  const cancelEdit = () => {
+    setEditing(false)
+    setEditValue(proposal.proposed_value ?? '')
   }
 
   const reject = async () => {
@@ -202,6 +198,11 @@ function ProposalCard({
         </div>
       </div>
 
+      {editing && (
+        <p className="text-xs text-muted-foreground italic pt-1">
+          {t('coachProposals.editPending')}
+        </p>
+      )}
       <div className="flex items-center justify-end gap-2 pt-1">
         {proposal.intent === 'refine' && !editing && (
           <Button
@@ -213,11 +214,21 @@ function ProposalCard({
             {t('coachProposals.edit')}
           </Button>
         )}
+        {editing && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={cancelEdit}
+            disabled={busy}
+          >
+            {t('coachProposals.cancelEdit')}
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="sm"
           onClick={reject}
-          disabled={busy}
+          disabled={busy || editing}
         >
           <X className="h-4 w-4" />
           {proposal.intent === 'remove'
@@ -226,8 +237,8 @@ function ProposalCard({
         </Button>
         <Button
           size="sm"
-          onClick={() => accept(editing ? editValue : undefined)}
-          disabled={busy || (editing && !editValue.trim())}
+          onClick={accept}
+          disabled={busy || editing}
         >
           <Check className="h-4 w-4" />
           {t(`coachProposals.acceptCta.${proposal.intent}`)}

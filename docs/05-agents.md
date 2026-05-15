@@ -144,6 +144,17 @@ If a new safety check (input sanitization, output schema, fallback chain, etc.) 
 
 The `safety.py` and `topic_classifier.py` modules are the two exceptions: they're cheap synchronous Haiku checks that run *before* `call()` is invoked, intentionally outside the wrapper. They're allowed to bypass the budget cap because they're the cap enforcement mechanism for off-topic / unsafe inputs.
 
+**Bypass roster** (frozen — adding a fifth bypass is a conscious decision, not a pattern-match):
+
+| Agent | Model | Why it bypasses `call()` |
+|---|---|---|
+| `safety.py` | Haiku 4.5 | Pre-flight gate; *is* the budget enforcer — can't be subject to it |
+| `topic_classifier.py` | Haiku 4.5 | Pre-flight gate; same reason as `safety.py` |
+| `role_summary_restructurer.py` | Haiku 4.5 | Runs from migration backfill where there's no logged-in account context for budget gating |
+| `coach_extractor.py` | Sonnet 4.6 | Background trigger on drawer close; the default Opus model + per-account budget gate are the wrong primitives for fire-and-forget extraction |
+
+If a fifth agent wants to bypass, the question to ask is: does its execution context genuinely make the wrapper's primitives wrong (no account, no budget gate, fire-and-forget background work), or is bypassing just convenient? Only the former is acceptable.
+
 ## Adding an agent
 
 1. Create `backend/app/agents/my_task.py`

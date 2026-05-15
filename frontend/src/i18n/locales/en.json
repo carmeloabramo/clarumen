@@ -535,6 +535,8 @@
     "suggestedChange": "Suggested:",
     "softSuggestion": "You edited this recently — this is just a heads-up, not a recommended change.",
     "edit": "Edit",
+    "editPending": "Save or cancel your edit before accepting.",
+    "cancelEdit": "Cancel edit",
     "dismiss": "Dismiss",
     "keep": "Keep it",
     "accepted": "Applied to your role",

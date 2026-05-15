@@ -190,13 +190,10 @@ export default function CareerBase() {
         openingHint={coachHint ?? t('floatingCoach.openingHintCareerBase')}
         placeholder={t('floatingCoach.placeholderCareerBase')}
         onProposalsExtracted={() => {
-          // Brief delay matches the backend extractor latency budget. Once
-          // proposals land, refresh the list and pop the review sheet so
-          // the user sees the suggestions in flow rather than as a stale
-          // pill they have to discover.
-          setTimeout(() => {
-            refreshProposals().then(() => setReviewOpen(true))
-          }, 500)
+          // The /extract POST already blocks on Sonnet completion before
+          // firing this callback, so proposals are persisted by the time
+          // we get here — no need for a setTimeout. Pull and show.
+          refreshProposals().then(() => setReviewOpen(true))
         }}
       />
 

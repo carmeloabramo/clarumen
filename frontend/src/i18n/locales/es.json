@@ -535,6 +535,8 @@
     "suggestedChange": "Propuesto:",
     "softSuggestion": "Editaste este campo hace poco — esto es solo un aviso, no un cambio recomendado.",
     "edit": "Editar",
+    "editPending": "Guarda o cancela tu edición antes de aceptar.",
+    "cancelEdit": "Cancelar edición",
     "dismiss": "Descartar",
     "keep": "Mantener",
     "accepted": "Aplicado al puesto",

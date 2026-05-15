@@ -284,6 +284,7 @@ def _hydrate(db: Session, proposals: list[CoachExtractionProposal]) -> list[Prop
 def extract_proposals(
     session_id: UUID,
     aid: UUID = Depends(current_account_id),
+    _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> list[ProposalOut]:
     """Run the extractor against a coach session. Replaces any pending
@@ -298,6 +299,24 @@ def extract_proposals(
         raise HTTPException(status_code=403, detail="Forbidden")
 
     proposals = extract_role_proposals(db, aid, session_id)
+
+    # If the extractor returned nothing (LLM unhelpful, network blip,
+    # conversation too short), preserve any pending proposals from a prior
+    # run — silently wiping them on a no-op call would feel like the
+    # feature broke. The replace semantics only fire when there is fresh
+    # output to replace them with.
+    if not proposals:
+        # Re-hydrate the still-pending rows so the caller sees the current
+        # state, not an empty list.
+        existing = db.execute(
+            select(CoachExtractionProposal)
+            .where(
+                CoachExtractionProposal.coach_session_id == session_id,
+                CoachExtractionProposal.status == "pending",
+            )
+            .order_by(CoachExtractionProposal.created_at.desc())
+        ).scalars().all()
+        return _hydrate(db, list(existing))
 
     # Replace pending proposals from prior runs of this session — if the
     # user closes the drawer twice without new turns we want the latest

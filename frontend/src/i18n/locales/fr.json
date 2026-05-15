@@ -535,6 +535,8 @@
     "suggestedChange": "Proposé :",
     "softSuggestion": "Vous avez modifié ce champ récemment — c'est juste une info, pas un changement recommandé.",
     "edit": "Modifier",
+    "editPending": "Enregistrez ou annulez votre modification avant d'accepter.",
+    "cancelEdit": "Annuler la modification",
     "dismiss": "Écarter",
     "keep": "Garder",
     "accepted": "Appliqué au rôle",
