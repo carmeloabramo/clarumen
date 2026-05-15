@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+// `Sparkle` (filled, single) is the coach-proposals pending pill icon —
+// distinct from `Sparkles` (outline, three) used elsewhere in this page
+// for AI-generated content affordances. Both are intentional.
 import { Loader2, Pencil, Plus, Sparkle, Sparkles, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'

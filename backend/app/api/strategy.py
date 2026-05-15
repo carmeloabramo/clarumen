@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Annotated
 from uuid import UUID, uuid4
 
@@ -459,7 +459,7 @@ def update_positioning(
     row = db.execute(
         select(PositioningDoc).where(PositioningDoc.account_id == aid)
     ).scalar_one_or_none()
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     if not row:
         row = PositioningDoc(
             account_id=aid, content_md=body.content_md, user_edited_at=now,
@@ -545,7 +545,7 @@ def create_achievement(
         context=body.context,
         metric=body.metric,
         skills=body.skills,
-        user_edited_at=datetime.utcnow(),
+        user_edited_at=datetime.now(timezone.utc),
     )
     db.add(item)
     db.commit()
@@ -573,7 +573,7 @@ def update_achievement(
     item.metric = body.metric
     item.skills = body.skills
     item.role_id = body.role_id
-    item.user_edited_at = datetime.utcnow()
+    item.user_edited_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(item)
     out = AchievementOut.model_validate(item)  # snapshot before sync's second commit

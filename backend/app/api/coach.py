@@ -1,6 +1,6 @@
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -167,7 +167,7 @@ def send_message(
         raise HTTPException(status_code=502, detail=str(e))
     msgs.append({"role": "assistant", "content": reply})
     session.messages = msgs
-    session.updated_at = datetime.utcnow()
+    session.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(session)
 
@@ -210,7 +210,7 @@ def synthesize_session(
         )
     session.synthesis = result
     session.phase = "synthesis"
-    session.updated_at = datetime.utcnow()
+    session.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(session)
     return session
@@ -224,7 +224,7 @@ def close_session(
 ) -> dict:
     session = _get_open_session(db, session_id, aid)
     session.status = "closed"
-    session.updated_at = datetime.utcnow()
+    session.updated_at = datetime.now(timezone.utc)
     db.commit()
     return {"ok": True}
 
@@ -452,8 +452,16 @@ def accept_proposal(
             detail=f"Cannot apply target_table={p.target_table} field={p.field}",
         )
 
+    # Ordering note (verified after the af5219c postmortem): the apply
+    # helpers each call sync_*_doc, which commits internally. SQLAlchemy
+    # autoflush ensures the helper's mutation is flushed to the DB before
+    # the SELECT inside sync_* runs, so the regenerated content_md
+    # reflects post-mutation state — including for the achievement
+    # delete path (autoflush issues the DELETE before sync re-reads).
+    # The outer commit below is a no-op for the data the helper already
+    # committed and only persists the proposal status update.
     p.status = "accepted"
-    p.resolved_at = datetime.utcnow()
+    p.resolved_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(p)
     return _proposal_to_out(p, role=role)
@@ -471,7 +479,7 @@ def reject_proposal(
     if p.status != "pending":
         raise HTTPException(status_code=409, detail=f"Proposal is {p.status}, not pending")
     p.status = "rejected"
-    p.resolved_at = datetime.utcnow()
+    p.resolved_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(p)
     role = db.get(CareerRole, p.target_id) if p.target_table == "career_roles" else None
@@ -514,16 +522,36 @@ def _apply_role_bullet(db: Session, p: CoachExtractionProposal, aid: UUID) -> Ca
             )
 
     role.summary_bullets = bullets
-    role.user_edited_at = datetime.utcnow()
+    role.user_edited_at = datetime.now(timezone.utc)
     sync_career_base_doc(db, aid)
     return role
+
+
+def _resolve_achievement_role_id(db: Session, raw_role_id, aid: UUID) -> UUID | None:
+    """Resolve and ownership-check a role_id from an achievement payload.
+    The extractor's _validate_achievement_json already drops links to
+    unknown UUIDs, but that guard only fires at extraction time. A
+    manually-crafted or replayed accept request with a valid UUID
+    belonging to another account's role would slip through without
+    re-checking here. Returns None for missing/invalid input or
+    cross-account role IDs."""
+    if not raw_role_id:
+        return None
+    try:
+        role_uuid = UUID(str(raw_role_id))
+    except (ValueError, AttributeError):
+        return None
+    role = db.get(CareerRole, role_uuid)
+    if not role or role.account_id != aid:
+        return None
+    return role_uuid
 
 
 def _apply_achievement(db: Session, p: CoachExtractionProposal, aid: UUID) -> None:
     """Apply an achievement add/refine/remove. Achievement payloads travel
     as JSON in proposed_value (see coach_extractor._validate_achievement_json
     for the schema)."""
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
 
     if p.intent == "add":
         if not p.proposed_value:
@@ -535,7 +563,7 @@ def _apply_achievement(db: Session, p: CoachExtractionProposal, aid: UUID) -> No
         item = Achievement(
             id=uuid4(),
             account_id=aid,
-            role_id=UUID(data["role_id"]) if data.get("role_id") else None,
+            role_id=_resolve_achievement_role_id(db, data.get("role_id"), aid),
             title=data.get("title", ""),
             context=data.get("context"),
             metric=data.get("metric"),
@@ -559,7 +587,7 @@ def _apply_achievement(db: Session, p: CoachExtractionProposal, aid: UUID) -> No
             item.context = data.get("context")
             item.metric = data.get("metric")
             item.skills = data.get("skills") or []
-            item.role_id = UUID(data["role_id"]) if data.get("role_id") else None
+            item.role_id = _resolve_achievement_role_id(db, data.get("role_id"), aid)
             item.user_edited_at = now
         else:  # remove
             db.delete(item)
@@ -571,7 +599,7 @@ def _apply_positioning_paragraph(db: Session, p: CoachExtractionProposal, aid: U
     """Apply a positioning add/refine/remove at paragraph granularity.
     Lazy-creates the PositioningDoc row when the user is enriching
     positioning for the first time via coach (target_id == placeholder)."""
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
 
     doc: PositioningDoc | None
     if p.target_id == _PLACEHOLDER_UUID:
@@ -584,16 +612,34 @@ def _apply_positioning_paragraph(db: Session, p: CoachExtractionProposal, aid: U
         existing = db.execute(
             select(PositioningDoc).where(PositioningDoc.account_id == aid)
         ).scalar_one_or_none()
-        if existing is not None:
-            doc = existing  # someone else created it between extract + accept
-        else:
-            doc = PositioningDoc(
-                account_id=aid,
-                content_md=p.proposed_value.strip(),
-                user_edited_at=now,
+        if existing is not None and (existing.content_md or "").strip():
+            # Race: between extract and accept, the user (or another path)
+            # created a positioning doc with content. The proposal's
+            # implicit precondition was "no doc exists" — silently
+            # appending to a doc the user already wrote is a correctness
+            # violation (they accepted "your first positioning statement",
+            # not "append to your existing one"). 410 with a routing hint.
+            raise HTTPException(
+                status_code=410,
+                detail=(
+                    "Positioning doc was created with content elsewhere — "
+                    "open /strategy to review and re-do this change there."
+                ),
             )
-            db.add(doc)
+        if existing is not None:
+            # Existing doc but empty (rare — user opened the editor and
+            # saved blank). Treat the same as no doc: write the new
+            # paragraph as the canonical first content.
+            existing.content_md = p.proposed_value.strip()
+            existing.user_edited_at = now
             return
+        doc = PositioningDoc(
+            account_id=aid,
+            content_md=p.proposed_value.strip(),
+            user_edited_at=now,
+        )
+        db.add(doc)
+        return
     else:
         doc = db.get(PositioningDoc, p.target_id)
         if not doc or doc.account_id != aid:

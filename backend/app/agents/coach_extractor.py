@@ -503,8 +503,3 @@ def _clean_positioning_proposal(
         "previous_value": previous_value,
         "_edited_at": positioning.user_edited_at,
     }
-
-
-# Backwards-compat alias — the v1 coach API imported `extract_role_proposals`.
-# Will be removed after one release once the import in coach.py is updated.
-extract_role_proposals = extract_proposals
