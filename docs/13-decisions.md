@@ -978,3 +978,31 @@ Non-blocking suggestions: `RoleOut.summary` is still `str | None` while the fron
 **Lesson.** When a migration or fallback path injects a synthesised value to satisfy a newly required field, downstream LLM-generators that operate on that field must be skipped for those rows — otherwise the model fabricates derived content from non-user-authored input, and the result silently misrepresents the entity throughout the UI. Mandatory fields are not just a validation contract; they are a content provenance signal that the rest of the pipeline relies on. Backfill placeholders need a parallel skip-flag for any agent that consumes the field.
 
 **Refs.** Commit `e94e91c`. Open follow-ups from this review: (1) add `sync_career_base_doc` to `regenerate_role_bullets` for pattern consistency; (2) skip `restructure_role_summary` when summary was synthesised in extract-from-markdown; (3) reconcile `RoleOut.summary` nullability with the frontend type; (4) swap inline regenerate `<button>` to `<Button variant="link">`; (5) native-speaker IT/ES/FR review of the 8 new `careerBase.roleModal.*` keys.
+
+
+## 2026-05-15 — refactor(career-base): drop Enrich tab, route enrichment through the floating coach
+
+**Context.** The dedicated Enrich tab on /career-base became vestigial after Phase 1.7 Phase A landed structured roles, and especially after the recent mandatory-summary + LLM bullets work (e94e91c) which moved all editing into per-role flows. The tab's `apply` action targeted markdown the user no longer maintains directly; the FloatingCoach already on the page covered the same conversational ground without forcing tab-switches.
+
+**What shipped.**
+- Deleted the Enrich tab + EnrichPanel component (~165 lines), the `/career-base/enrich/turn` and `/career-base/enrich/apply` backend routes, the Pydantic schemas (`MessageIn`, `EnrichTurnIn`, `EnrichApplyIn`), and the `enrich_turn` / `enrich_apply` agent functions + their `ENRICH_*` prompts.
+- Refactored FloatingCoach from self-controlled to externally-controlled (`open` / `onOpenChange` props) so the parent can open the drawer programmatically with a per-moment opening hint.
+- Added two contextual nudges in CareerBase: (a) one-time dismissible Alert card after first import, gated by `localStorage.clarumen_career_enrich_nudge_dismissed_at`; (b) a tertiary "Ask the coach to dig deeper on this role" link in the post-save bullet preview footer of RoleEditModal that closes the modal and opens the coach with a hint that names the just-saved role.
+- Always-on one-line discovery hint above the timeline pointing users at the coach.
+- 14 `careerBase.enrichPanel.*` keys dropped across en/it/es/fr; 8 new keys added (discovery hint, 4 firstImportNudge keys, askCoachDeeper, two new floatingCoach opening hints — one with `{{title}}`/`{{company}}` interpolation).
+- Roadmap: second follow-up entry under Phase 1.7 Phase A.
+- Net -207 lines.
+
+**What surprised us.** Code-reviewer issued 🟡 ship-with-notes with no blockers — every concern flagged ahead of time resolved cleanly:
+1. **Orphan prompt_templates seed rows** for `enrich_turn` / `enrich_apply` left in the DB are correct under the project's forward-only migration discipline. The rows are inert (no caller); a DELETE migration would create downgrade asymmetry with no operational benefit.
+2. **localStorage check ordering** on the first-import nudge is correct: `setShowImportNudge(true)` only fires when `getItem(NUDGE_KEY)` is falsy; dismissal writes the ISO timestamp; subsequent imports in any session see a truthy value and the nudge stays suppressed.
+3. **Two-state ordering in React 18 strict mode** — `handleSaved` (close modal) followed by `onAskCoach` (open coach + set hint) batches automatically into a single render commit. No intermediate stale state.
+4. **`sm:justify-between` footer with `<span />` placeholder** — degrades gracefully. At `< sm`, `DialogFooter` is `flex-col-reverse` so `sm:justify-between` doesn't apply and the empty span takes no visual space; at `sm:` and wider, the span acts as a flex spacer that pushes the button group right.
+
+Non-blocking suggestions: `onAskCoachForRole` could be renamed `handleAskCoach` for naming consistency with the adjacent `handle*` functions; `RolesPanel.onAskCoach` could be optional (currently non-optional but the only caller always passes it — forward-compatibility cost is small if RolesPanel is ever extracted); the first-import nudge Alert composes its title as a raw `<p>` rather than the `AlertTitle` primitive (works either way, but `AlertTitle`+`AlertDescription` would mirror how other alerts in the codebase compose).
+
+**Lesson.** When converting a component from self-controlled to externally-controlled (removing internal `useState`, adding `open`/`onOpenChange` props), do a grep for all call sites before the commit — the controlled API is a breaking interface change, and a consumer that was missed won't fail at compile time if the props are additive. Defaulting the new props to optional is the safest migration path; making them required forces every consumer to opt in at the same moment, which is fine when there is exactly one caller (this case) but a trap when there are several.
+
+A second meta-lesson, on top of the "remove beats dedupe" pattern from the recent_activity removal: vestigial features rarely announce themselves. The Enrich tab worked, the agent ran, the LLM responded — nothing was broken at runtime. It only became deletable once the data model underneath it changed (structured roles, mandatory summary, derived bullets) and the original write target (free-text `content_md`) was no longer the canonical edit surface. Periodically re-asking "what does this feature write to, and is anyone still reading from there?" catches these earlier than waiting for them to feel obviously redundant.
+
+**Refs.** Commit `f0e2895`. Open follow-ups from this review: (1) optional rename of `onAskCoachForRole` → `handleAskCoach`; (2) loosen `RolesPanel.onAskCoach` to optional if RolesPanel is ever extracted to its own file; (3) compose the import nudge Alert with `AlertTitle` + `AlertDescription` for cross-codebase consistency; (4) native-speaker IT/ES/FR review of the 8 new `careerBase.*` and `floatingCoach.openingHintCareerBase*` keys.
