@@ -41,7 +41,14 @@ export type RolePayload = {
   summary: string
 }
 
-export type Role = RolePayload & { id: string; summary_bullets: string[] }
+// `summary` is `string | null` on the read side because legacy rows in the
+// DB pre-date the new mandatory rule. Write side (RolePayload) requires a
+// non-empty string — the API enforces it via Pydantic min_length=1.
+export type Role = Omit<RolePayload, 'summary'> & {
+  id: string
+  summary: string | null
+  summary_bullets: string[]
+}
 
 type Props = {
   initial?: Role
@@ -78,7 +85,7 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
           end_date: initial.end_date,
           location: initial.location,
           employment_type: initial.employment_type,
-          summary: initial.summary,
+          summary: initial.summary ?? '',
         }
       : emptyPayload(),
   )
@@ -92,7 +99,7 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
     setForm(prev => ({ ...prev, [key]: value }))
 
   const summaryUnchanged =
-    !!initial && initial.summary === form.summary
+    !!initial && (initial.summary ?? '') === form.summary
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -309,16 +316,18 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
                 {t('careerBase.roleModal.summary')} <span className="text-destructive">*</span>
               </Label>
               {initial && summaryUnchanged && (
-                <button
+                <Button
                   type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0 text-xs"
                   onClick={regenerate}
                   disabled={regenerating || busy}
-                  className="text-xs underline text-primary disabled:opacity-50"
                 >
                   {regenerating
                     ? t('careerBase.roleModal.restructuring')
                     : t('careerBase.roleModal.regenerateBullets')}
-                </button>
+                </Button>
               )}
             </div>
             <Textarea

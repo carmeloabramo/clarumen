@@ -316,7 +316,9 @@ def regenerate_role_bullets(
     role.summary_bullets = restructure_role_summary(role.summary)
     db.commit()
     db.refresh(role)
-    return _to_out(role)
+    out = _to_out(role)  # snapshot before sync's second commit expires attrs
+    sync_career_base_doc(db, aid)
+    return out
 
 
 @router.delete("/roles/{role_id}", status_code=204)
@@ -370,7 +372,11 @@ def extract_roles_from_markdown(
         # The extractor LLM may omit summaries; keep the row instead of
         # dropping it (the user can refine it post-import). RoleIn now
         # requires a non-empty summary, so synthesise a placeholder.
-        if not (entry.get("summary") or "").strip():
+        # Track whether the summary was synthesised — never feed a
+        # placeholder to the restructurer or it will fabricate bullets
+        # from a string the user never wrote.
+        summary_synthesised = not (entry.get("summary") or "").strip()
+        if summary_synthesised:
             entry["summary"] = (
                 f"{entry.get('title', 'Role')} at {entry.get('company', 'company')}"
             )
@@ -393,7 +399,7 @@ def extract_roles_from_markdown(
                 location=parsed.location,
                 employment_type=parsed.employment_type,
                 summary=parsed.summary,
-                summary_bullets=restructure_role_summary(parsed.summary),
+                summary_bullets=[] if summary_synthesised else restructure_role_summary(parsed.summary),
             )
         )
         created += 1
