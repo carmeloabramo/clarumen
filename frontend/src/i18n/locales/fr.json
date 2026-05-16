@@ -459,6 +459,12 @@
       "edit": "Modifier",
       "import": "Importer"
     },
+    "roleCard": {
+      "achievementsToggle": "Réussites liées ({{count}})",
+      "viewAll": "Voir toutes dans les réussites",
+      "none": "Aucune réussite pour l'instant.",
+      "addOne": "En ajouter une"
+    },
     "discovery": {
       "editOrAskCoach": "Modifiez les rôles directement ci-dessous, ou ouvrez le coach (en bas à droite) pour qu'il vous aide à les affiner."
     },
@@ -882,17 +888,39 @@
       "slotTitlePlaceholder": "Nommez cette variante de CV",
       "emptyPrefix": "Ce slot est vide. Lancez le ",
       "coachLink": "Career Coach",
-      "emptySuffix": " pour générer un brouillon, ou rédigez votre CV ci-dessous."
+      "emptySuffix": " pour générer un brouillon, ou rédigez votre CV ci-dessous.",
+      "generatedCvLabel": "CV généré — affinez à la main ci-dessous si besoin",
+      "staleBanner": "Votre bibliothèque de stratégie a changé depuis que ce CV a été composé.",
+      "recompose": "Recomposer",
+      "editAdvanced": "Modifier le brut (avancé)",
+      "doneEditing": "Modification terminée",
+      "revert": "Revenir à la dernière génération",
+      "revertConfirmTitle": "Revenir à la dernière génération ?",
+      "revertConfirmBody": "Vos modifications manuelles seront remplacées par le résultat d'une nouvelle compose sur la configuration enregistrée. Ce n'est pas annulable.",
+      "notComposedYet": "Aucun CV composé pour l'instant. Configurez ci-dessus puis cliquez sur Composer le CV."
     },
     "achievements": {
       "emptyPrefix": "Votre bibliothèque de réalisations est vide. Lancez le ",
       "coachLink": "Career Coach",
-      "emptySuffix": " pour extraire les réalisations de votre Career Base."
+      "emptySuffix": " pour extraire les réalisations de votre Career Base.",
+      "filteredBy": "Filtré par rôle : {{role}}",
+      "clearFilter": "Effacer le filtre",
+      "viewInRole": "Voir dans le rôle"
     },
     "positioning": {
       "emptyPrefix": "Votre énoncé de positionnement est vide. Lancez le ",
       "coachLink": "Career Coach",
-      "emptySuffix": " pour en générer un depuis votre Career Base et votre stratégie."
+      "emptySuffix": " pour en générer un depuis votre Career Base et votre stratégie.",
+      "edit": "Modifier",
+      "doneEditing": "Modification terminée",
+      "draftFromCoach": "Obtenir un brouillon du coach",
+      "draftEmpty": "Aucune session coach fermée pour l'instant — terminez d'abord une session Career Coach.",
+      "draftApplied": "Appliqué. Vous pouvez continuer à modifier ci-dessous.",
+      "draftModalTitle": "Brouillon de votre coach",
+      "draftModalBody": "Le positionnement le plus récemment synthétisé par votre dernière session coach fermée.",
+      "draftReplace": "Remplacer",
+      "draftAppend": "Ajouter à la suite",
+      "placeholder": "Cliquez sur Modifier pour commencer votre positionnement, ou Obtenir un brouillon du coach pour en importer un."
     },
     "linkedin": {
       "intro": "Génère titre, à propos, descriptions d'expérience et compétences depuis votre bibliothèque de stratégie. Modifiez librement après la génération.",

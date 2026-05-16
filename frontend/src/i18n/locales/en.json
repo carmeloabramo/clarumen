@@ -459,6 +459,12 @@
       "edit": "Edit",
       "import": "Import"
     },
+    "roleCard": {
+      "achievementsToggle": "Linked achievements ({{count}})",
+      "viewAll": "View all in achievements",
+      "none": "No achievements yet.",
+      "addOne": "Add one"
+    },
     "discovery": {
       "editOrAskCoach": "Edit roles directly below, or open the coach (bottom right) and ask for help refining them."
     },
@@ -882,17 +888,39 @@
       "slotTitlePlaceholder": "Name this CV variant",
       "emptyPrefix": "This slot is empty. Run the ",
       "coachLink": "Career Coach",
-      "emptySuffix": " to generate a draft, or write your CV below."
+      "emptySuffix": " to generate a draft, or write your CV below.",
+      "generatedCvLabel": "Generated CV — hand-tune below if needed",
+      "staleBanner": "Your strategy library has changed since this CV was composed.",
+      "recompose": "Recompose",
+      "editAdvanced": "Edit raw (advanced)",
+      "doneEditing": "Done editing",
+      "revert": "Revert to last generated",
+      "revertConfirmTitle": "Revert to last generated?",
+      "revertConfirmBody": "Your manual edits will be replaced by the result of re-running compose against the saved configuration. This can't be undone.",
+      "notComposedYet": "No CV composed yet. Configure above and click Compose CV."
     },
     "achievements": {
       "emptyPrefix": "Your achievement library is empty. Run the ",
       "coachLink": "Career Coach",
-      "emptySuffix": " to extract achievements from your Career Base."
+      "emptySuffix": " to extract achievements from your Career Base.",
+      "filteredBy": "Filtered by role: {{role}}",
+      "clearFilter": "Clear filter",
+      "viewInRole": "View in role"
     },
     "positioning": {
       "emptyPrefix": "Your positioning statement is empty. Run the ",
       "coachLink": "Career Coach",
-      "emptySuffix": " to generate one from your Career Base and strategy."
+      "emptySuffix": " to generate one from your Career Base and strategy.",
+      "edit": "Edit",
+      "doneEditing": "Done editing",
+      "draftFromCoach": "Get draft from coach",
+      "draftEmpty": "No closed coach session yet — finish a Career Coach session first.",
+      "draftApplied": "Applied. Edit further below.",
+      "draftModalTitle": "Draft from your coach",
+      "draftModalBody": "The latest synthesised positioning from your most recently closed coach session.",
+      "draftReplace": "Replace",
+      "draftAppend": "Append",
+      "placeholder": "Click Edit to start your positioning statement, or Get draft from coach to import one."
     },
     "linkedin": {
       "intro": "Generates headline, about, experience blurbs, and skills from your strategy library. Edit freely after generation.",

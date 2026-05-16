@@ -43,6 +43,19 @@ export type Positioning = { content_md: string }
 
 export type LinkedIn = { content_md: string }
 
+export type CoachSynthesis = {
+  directions?: Array<{ slot?: string; title?: string; rationale?: string; cv_md?: string }>
+  achievements_md?: string
+  positioning_md?: string
+}
+
+export type LatestSynthesisResponse = {
+  session_id: string
+  synthesis_kind: string
+  synthesis: CoachSynthesis
+  closed_at: string | null
+}
+
 export type TestKind = 'big5' | 'riasec' | 'schwartz' | 'wlcs'
 
 export type PersonalityResult = {

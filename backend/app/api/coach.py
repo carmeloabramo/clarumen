@@ -107,6 +107,39 @@ def get_current_session(
     return row
 
 
+@router.get("/sessions/latest-closed-synthesis")
+def latest_closed_synthesis(
+    aid: UUID = Depends(current_account_id),
+    kind: str = "directions",
+    db: Session = Depends(get_db),
+) -> dict:
+    """Returns the most recently closed coach session's synthesis JSONB
+    for the given synthesis_kind. Powers the "Get draft from coach"
+    button on the Strategy Library positioning tab — see T2b in the
+    May 16 audit ship plan. 404 when no closed session of that kind
+    exists yet.
+    """
+    row = db.execute(
+        select(CoachSession)
+        .where(
+            CoachSession.account_id == aid,
+            CoachSession.status == "closed",
+            CoachSession.synthesis_kind == kind,
+            CoachSession.synthesis.is_not(None),
+        )
+        .order_by(CoachSession.updated_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="No closed synthesis")
+    return {
+        "session_id": str(row.id),
+        "synthesis_kind": row.synthesis_kind,
+        "synthesis": row.synthesis,
+        "closed_at": row.updated_at.isoformat() if row.updated_at else None,
+    }
+
+
 @router.post("/sessions", response_model=CoachSessionOut)
 def create_session(
     body: StartSessionIn,

@@ -459,6 +459,12 @@
       "edit": "Editar",
       "import": "Importar"
     },
+    "roleCard": {
+      "achievementsToggle": "Logros vinculados ({{count}})",
+      "viewAll": "Ver todos en logros",
+      "none": "Aún no hay logros.",
+      "addOne": "Añade uno"
+    },
     "discovery": {
       "editOrAskCoach": "Edita los puestos aquí abajo, o abre el coach (abajo a la derecha) y pídele ayuda para refinarlos."
     },
@@ -882,17 +888,39 @@
       "slotTitlePlaceholder": "Nombra esta variante de CV",
       "emptyPrefix": "Este slot está vacío. Ejecuta el ",
       "coachLink": "Career Coach",
-      "emptySuffix": " para generar un borrador, o escribe tu CV abajo."
+      "emptySuffix": " para generar un borrador, o escribe tu CV abajo.",
+      "generatedCvLabel": "CV generado — ajústalo a mano abajo si hace falta",
+      "staleBanner": "Tu biblioteca de estrategia ha cambiado desde que compusiste este CV.",
+      "recompose": "Recomponer",
+      "editAdvanced": "Editar en crudo (avanzado)",
+      "doneEditing": "Edición terminada",
+      "revert": "Volver a la última generación",
+      "revertConfirmTitle": "¿Volver a la última generación?",
+      "revertConfirmBody": "Tus ediciones manuales serán sustituidas por el resultado de volver a ejecutar compose sobre la configuración guardada. No se puede deshacer.",
+      "notComposedYet": "Ningún CV compuesto todavía. Configura arriba y haz clic en Componer CV."
     },
     "achievements": {
       "emptyPrefix": "Tu biblioteca de logros está vacía. Ejecuta el ",
       "coachLink": "Career Coach",
-      "emptySuffix": " para extraer logros de tu Career Base."
+      "emptySuffix": " para extraer logros de tu Career Base.",
+      "filteredBy": "Filtrado por puesto: {{role}}",
+      "clearFilter": "Quitar filtro",
+      "viewInRole": "Ver en el puesto"
     },
     "positioning": {
       "emptyPrefix": "Tu declaración de posicionamiento está vacía. Ejecuta el ",
       "coachLink": "Career Coach",
-      "emptySuffix": " para generar una desde tu Career Base y tu estrategia."
+      "emptySuffix": " para generar una desde tu Career Base y tu estrategia.",
+      "edit": "Editar",
+      "doneEditing": "Edición terminada",
+      "draftFromCoach": "Obtener borrador del coach",
+      "draftEmpty": "Aún no hay una sesión de coach cerrada — termina primero una sesión de Career Coach.",
+      "draftApplied": "Aplicado. Puedes seguir editando abajo.",
+      "draftModalTitle": "Borrador de tu coach",
+      "draftModalBody": "El posicionamiento sintetizado más reciente de tu última sesión de coach cerrada.",
+      "draftReplace": "Reemplazar",
+      "draftAppend": "Añadir al final",
+      "placeholder": "Haz clic en Editar para comenzar tu declaración de posicionamiento, o en Obtener borrador del coach para importar una."
     },
     "linkedin": {
       "intro": "Genera titular, sobre mí, descripciones de experiencia y habilidades desde tu biblioteca de estrategia. Edita libremente tras la generación.",

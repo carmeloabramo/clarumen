@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { MapPin, MessageCircle, Pencil, Plus, Sparkles, Sparkle, Target, Trash2, Upload, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, MapPin, MessageCircle, Pencil, Plus, Sparkles, Sparkle, Target, Trash2, Upload, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
@@ -377,7 +377,7 @@ function RolesPanel({
           <RoleCard
             key={role.id}
             role={role}
-            linkedAchievementCount={(achievementsByRole[role.id] ?? []).length}
+            linkedAchievements={achievementsByRole[role.id] ?? []}
             onEdit={() => setEditing(role)}
             onDelete={() => handleDelete(role)}
           />
@@ -453,18 +453,45 @@ function byStartDateDesc(a: Role, b: Role): number {
 
 function RoleCard({
   role,
-  linkedAchievementCount,
+  linkedAchievements,
   onEdit,
   onDelete,
 }: {
   role: Role
-  linkedAchievementCount: number
+  linkedAchievements: LinkedAchievement[]
   onEdit: () => void
   onDelete: () => void
 }) {
   const { i18n, t } = useTranslation()
+  const [searchParams] = useSearchParams()
+  const [expanded, setExpanded] = useState(false)
+  const [highlight, setHighlight] = useState(false)
+  const cardRef = useRef<HTMLDivElement | null>(null)
+
+  // T1d inbound: when the URL carries ?roleId=THIS, scroll the card into view
+  // and apply a transient highlight ring so the arrival point is obvious.
+  // 100ms delay lets the role list finish rendering before we scroll.
+  useEffect(() => {
+    if (searchParams.get('roleId') !== role.id) return
+    const timer = window.setTimeout(() => {
+      cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      setHighlight(true)
+      window.setTimeout(() => setHighlight(false), 2000)
+    }, 100)
+    return () => window.clearTimeout(timer)
+  }, [searchParams, role.id])
+
+  const count = linkedAchievements.length
+  const preview = linkedAchievements.slice(0, 3)
   return (
-    <div className="group border border-border rounded-lg p-4 hover:border-primary/40 transition-colors">
+    <div
+      ref={cardRef}
+      id={`role-${role.id}`}
+      className={cn(
+        'group border rounded-lg p-4 transition-colors',
+        highlight ? 'border-primary ring-2 ring-primary/40' : 'border-border hover:border-primary/40',
+      )}
+    >
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
           <h3 className="font-semibold text-foreground">{role.title}</h3>
@@ -489,10 +516,47 @@ function RoleCard({
           ) : role.summary ? (
             <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{role.summary}</p>
           ) : null}
-          {linkedAchievementCount > 0 && (
-            <p className="text-xs text-muted-foreground mt-2">
-              {linkedAchievementCount} achievement
-              {linkedAchievementCount === 1 ? '' : 's'}
+
+          {/* T1a: linked achievements expander */}
+          {count > 0 ? (
+            <div className="mt-3">
+              <button
+                onClick={() => setExpanded(e => !e)}
+                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                {t('careerBase.roleCard.achievementsToggle', { count })}
+              </button>
+              {expanded && (
+                <ul className="mt-2 space-y-1.5 pl-4">
+                  {preview.map(a => (
+                    <li key={a.id} className="text-sm">
+                      <span className="text-foreground">{a.title}</span>
+                      {a.metric && (
+                        <span className="text-muted-foreground italic"> — {a.metric}</span>
+                      )}
+                    </li>
+                  ))}
+                  <li className="text-xs">
+                    <Link
+                      to={`/strategy?tab=achievements&roleId=${role.id}&role=${encodeURIComponent(role.title)}`}
+                      className="text-primary hover:underline"
+                    >
+                      {t('careerBase.roleCard.viewAll')} →
+                    </Link>
+                  </li>
+                </ul>
+              )}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground/70 mt-3">
+              {t('careerBase.roleCard.none')}{' '}
+              <Link
+                to="/strategy?tab=achievements"
+                className="text-primary hover:underline"
+              >
+                {t('careerBase.roleCard.addOne')} →
+              </Link>
             </p>
           )}
         </div>

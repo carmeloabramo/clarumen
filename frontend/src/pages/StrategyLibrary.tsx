@@ -1,19 +1,38 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 // `Sparkle` (filled, single) is the coach-proposals pending pill icon —
 // distinct from `Sparkles` (outline, three) used elsewhere in this page
 // for AI-generated content affordances. Both are intentional.
-import { Loader2, Pencil, Plus, Sparkle, Sparkles, Trash2 } from 'lucide-react'
+import { AlertCircle, ExternalLink, Loader2, Pencil, Plus, Sparkle, Sparkles, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
-import { Achievements, CV_SLOTS, CVSlot, LinkedIn, MasterCV, Positioning } from '../types'
+import { Achievements, CV_SLOTS, CVSlot, LatestSynthesisResponse, LinkedIn, MasterCV, Positioning } from '../types'
 import AchievementEditModal, { type Achievement, type RoleOption } from '../components/AchievementEditModal'
 import CoachProposalsReview, { type Proposal } from '../components/CoachProposalsReview'
 import MarkdownField from '../components/MarkdownField'
+import MarkdownView from '../components/MarkdownView'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -22,9 +41,15 @@ import { Textarea } from '@/components/ui/textarea'
 
 type Tab = 'cvs' | 'achievements' | 'positioning' | 'linkedin'
 
+const VALID_TABS: Tab[] = ['cvs', 'achievements', 'positioning', 'linkedin']
+
 export default function StrategyLibrary() {
   const { t } = useTranslation()
-  const [tab, setTab] = useState<Tab>('cvs')
+  const [searchParams] = useSearchParams()
+  const urlTab = searchParams.get('tab') as Tab | null
+  const [tab, setTab] = useState<Tab>(
+    urlTab && VALID_TABS.includes(urlTab) ? urlTab : 'cvs',
+  )
   const [proposals, setProposals] = useState<Proposal[] | null>(null)
   const [proposalsLoading, setProposalsLoading] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
@@ -133,6 +158,10 @@ function MasterCVs() {
   const [savingConfig, setSavingConfig] = useState(false)
   const [composing, setComposing] = useState(false)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  // T1c: lock the markdown editor by default. Only one slot can be in
+  // edit-raw mode at a time (per-page state, not per-row).
+  const [editingSlot, setEditingSlot] = useState<CVSlot | null>(null)
+  const [revertConfirm, setRevertConfirm] = useState<CVSlot | null>(null)
 
   // Fetch CVs + roles + achievements once on mount. Lessons from Phase C
   // postmortem: parent owns the related-row fetches; per-slot tab switches
@@ -405,28 +434,114 @@ function MasterCVs() {
 
       <div>
         <Label className="text-xs uppercase tracking-wide text-muted-foreground mb-1.5 block">
-          Generated CV — hand-tune below if needed
+          {t('strategyLibrary.masterCvs.generatedCvLabel')}
         </Label>
+
+        {/* T2a-fe: staleness banner when the configuration has changed
+            since the last compose. Hidden when content_md is empty
+            (never-composed slots can't be stale). */}
+        {cv.is_stale && cv.content_md?.trim() && (
+          <Alert className="mb-3 bg-yellow-50 border-yellow-300 dark:bg-yellow-950/30 dark:border-yellow-800">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription className="flex items-center justify-between gap-3">
+              <span>{t('strategyLibrary.masterCvs.staleBanner')}</span>
+              <Button size="sm" variant="outline" onClick={compose} disabled={composing}>
+                {composing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {t('strategyLibrary.masterCvs.recompose')}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
         {cv.content_md?.trim() ? (
-          <MarkdownField value={cv.content_md} onSave={saveContent} height={500} />
+          editingSlot === cv.variant ? (
+            <div className="space-y-2">
+              <div className="flex justify-end">
+                <Button variant="outline" size="sm" onClick={() => setEditingSlot(null)}>
+                  {t('strategyLibrary.masterCvs.doneEditing')}
+                </Button>
+              </div>
+              <MarkdownField value={cv.content_md} onSave={saveContent} height={500} />
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex justify-end gap-2">
+                {roleIds.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setRevertConfirm(cv.variant)}
+                    className="text-muted-foreground"
+                  >
+                    {t('strategyLibrary.masterCvs.revert')}
+                  </Button>
+                )}
+                <Button variant="outline" size="sm" onClick={() => setEditingSlot(cv.variant)}>
+                  <Pencil className="h-3.5 w-3.5" />
+                  {t('strategyLibrary.masterCvs.editAdvanced')}
+                </Button>
+              </div>
+              <div className="border border-border rounded-md p-4 bg-background">
+                <MarkdownView value={cv.content_md} />
+              </div>
+            </div>
+          )
         ) : (
           <div className="border border-dashed border-border rounded-lg p-10 text-center text-sm text-muted-foreground">
-            No CV composed yet. Configure above and click <strong>Compose CV</strong>.
+            {t('strategyLibrary.masterCvs.notComposedYet')}
           </div>
         )}
       </div>
+
+      {/* T1c: revert confirm dialog. Revert = re-run compose against the
+          saved configuration (role_ids, achievement_ids_by_role, etc.).
+          No snapshot column — equivalent output modulo LLM nondeterminism,
+          which is acceptable for an explicit revert action. */}
+      <AlertDialog open={revertConfirm !== null} onOpenChange={(open) => { if (!open) setRevertConfirm(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('strategyLibrary.masterCvs.revertConfirmTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('strategyLibrary.masterCvs.revertConfirmBody')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { setRevertConfirm(null); compose() }}
+            >
+              {t('strategyLibrary.masterCvs.revert')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
 
 function AchievementsTab() {
   const { t } = useTranslation()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const filterRoleId = searchParams.get('roleId')
+  const filterRoleTitle = searchParams.get('role')
   const [items, setItems] = useState<Achievement[] | null>(null)
   const [legacyDoc, setLegacyDoc] = useState<Achievements | null>(null)
   const [roles, setRoles] = useState<RoleOption[]>([])
   const [extracting, setExtracting] = useState(false)
   const [hasBeenExtracted, setHasBeenExtracted] = useState(false)
   const [editing, setEditing] = useState<Achievement | null | undefined>(undefined)
+
+  const clearRoleFilter = () => {
+    const next = new URLSearchParams(searchParams)
+    next.delete('roleId')
+    next.delete('role')
+    setSearchParams(next, { replace: true })
+  }
+
+  const filteredItems = useMemo(() => {
+    if (!items) return null
+    return filterRoleId ? items.filter(i => i.role_id === filterRoleId) : items
+  }, [items, filterRoleId])
 
   useEffect(() => {
     api.get<Achievement[]>('/strategy/achievements/items').then(setItems).catch(() => setItems([]))
@@ -500,6 +615,8 @@ function AchievementsTab() {
   const hasLegacyContent = !!legacyDoc?.content_md?.trim()
   const showMigration = items.length === 0 && hasLegacyContent && !hasBeenExtracted
 
+  const display = filteredItems ?? []
+
   return (
     <div className="space-y-4">
       {showMigration && (
@@ -517,11 +634,26 @@ function AchievementsTab() {
         </Alert>
       )}
 
+      {/* T1d outbound: when arriving from a role card with ?roleId=... */}
+      {filterRoleId && (
+        <Alert className="bg-primary/5 border-primary/30">
+          <AlertDescription className="flex items-center justify-between gap-3">
+            <span className="text-sm">
+              {t('strategyLibrary.achievements.filteredBy', { role: filterRoleTitle ?? '' })}
+            </span>
+            <Button variant="ghost" size="sm" onClick={clearRoleFilter} className="h-7">
+              <X className="h-3.5 w-3.5" />
+              {t('strategyLibrary.achievements.clearFilter')}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          {items.length === 0
+          {display.length === 0
             ? 'No achievements yet — add your first.'
-            : `${items.length} achievement${items.length === 1 ? '' : 's'}`}
+            : `${display.length} achievement${display.length === 1 ? '' : 's'}`}
         </p>
         <Button size="sm" onClick={() => setEditing(null)}>
           <Plus className="h-4 w-4" /> Add achievement
@@ -539,7 +671,7 @@ function AchievementsTab() {
       )}
 
       <div className="grid gap-3 md:grid-cols-2">
-        {items.map(item => (
+        {display.map(item => (
           <AchievementCard
             key={item.id}
             item={item}
@@ -570,6 +702,7 @@ function AchievementCard({
   onEdit: () => void
   onDelete: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <div className="group border border-border rounded-lg p-4 hover:border-primary/40 transition-colors">
       <div className="flex items-start justify-between gap-2">
@@ -604,6 +737,15 @@ function AchievementCard({
           ))}
         </div>
       )}
+      {item.role_id && (
+        <Link
+          to={`/career-base?roleId=${item.role_id}`}
+          className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline mt-2"
+        >
+          <ExternalLink className="h-3 w-3" />
+          {t('strategyLibrary.achievements.viewInRole')}
+        </Link>
+      )}
     </div>
   )
 }
@@ -611,22 +753,124 @@ function AchievementCard({
 function PositioningTab() {
   const { t } = useTranslation()
   const [doc, setDoc] = useState<Positioning | null>(null)
+  const [isEditing, setIsEditing] = useState(false)
+  // T2b: coach draft modal state. `null` = closed.
+  const [coachDraft, setCoachDraft] = useState<string | null>(null)
+  const [loadingDraft, setLoadingDraft] = useState(false)
   useEffect(() => { api.get<Positioning>('/strategy/positioning').then(setDoc) }, [])
+
   const save = async (md: string) => {
     const next = await api.put<Positioning>('/strategy/positioning', { content_md: md })
     setDoc(next)
   }
+
+  const fetchCoachDraft = async () => {
+    setLoadingDraft(true)
+    try {
+      const resp = await api.get<LatestSynthesisResponse>(
+        '/coach/sessions/latest-closed-synthesis',
+      )
+      const md = resp.synthesis?.positioning_md?.trim()
+      if (!md) {
+        toast.error(t('strategyLibrary.positioning.draftEmpty'))
+        return
+      }
+      setCoachDraft(md)
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) {
+        toast.error(t('strategyLibrary.positioning.draftEmpty'))
+      } else {
+        toast.error(e instanceof ApiError ? e.message : 'Could not fetch coach draft')
+      }
+    } finally {
+      setLoadingDraft(false)
+    }
+  }
+
+  const applyDraft = async (mode: 'replace' | 'append') => {
+    if (!coachDraft || !doc) return
+    const next =
+      mode === 'replace'
+        ? coachDraft
+        : (doc.content_md.trim() ? `${doc.content_md}\n\n---\n\n${coachDraft}` : coachDraft)
+    await save(next)
+    setCoachDraft(null)
+    setIsEditing(true) // surface the result in editable form for further tweaks
+    toast.success(t('strategyLibrary.positioning.draftApplied'))
+  }
+
   if (!doc) return <Skeleton className="h-80 w-full" />
+
+  const hasContent = !!doc.content_md?.trim()
+
   return (
     <>
-      {!doc.content_md?.trim() && (
+      {!hasContent && !isEditing && (
         <p className="text-sm text-muted-foreground mb-3">
           {t('strategyLibrary.positioning.emptyPrefix')}
           <a href="/coach" className="underline">{t('strategyLibrary.positioning.coachLink')}</a>
           {t('strategyLibrary.positioning.emptySuffix')}
         </p>
       )}
-      <MarkdownField value={doc.content_md} onSave={save} height={400} />
+
+      <div className="flex items-center justify-end gap-2 mb-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={fetchCoachDraft}
+          disabled={loadingDraft}
+        >
+          {loadingDraft && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          <Sparkles className="h-3.5 w-3.5" />
+          {t('strategyLibrary.positioning.draftFromCoach')}
+        </Button>
+        {isEditing ? (
+          <Button variant="outline" size="sm" onClick={() => setIsEditing(false)}>
+            {t('strategyLibrary.positioning.doneEditing')}
+          </Button>
+        ) : (
+          <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
+            <Pencil className="h-3.5 w-3.5" />
+            {t('strategyLibrary.positioning.edit')}
+          </Button>
+        )}
+      </div>
+
+      {isEditing ? (
+        <MarkdownField value={doc.content_md} onSave={save} height={400} />
+      ) : hasContent ? (
+        <div className="border border-border rounded-md p-4 bg-background">
+          <MarkdownView value={doc.content_md} />
+        </div>
+      ) : (
+        <div className="border border-dashed border-border rounded-lg p-10 text-center text-sm text-muted-foreground">
+          {t('strategyLibrary.positioning.placeholder')}
+        </div>
+      )}
+
+      {/* T2b draft modal */}
+      <Dialog open={coachDraft !== null} onOpenChange={(open) => { if (!open) setCoachDraft(null) }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{t('strategyLibrary.positioning.draftModalTitle')}</DialogTitle>
+            <DialogDescription>
+              {t('strategyLibrary.positioning.draftModalBody')}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-80 overflow-y-auto border border-border rounded-md p-3 bg-muted/30">
+            {coachDraft && <MarkdownView value={coachDraft} />}
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setCoachDraft(null)}>{t('common.cancel')}</Button>
+            <Button variant="outline" onClick={() => applyDraft('append')}>
+              {t('strategyLibrary.positioning.draftAppend')}
+            </Button>
+            <Button onClick={() => applyDraft('replace')}>
+              {t('strategyLibrary.positioning.draftReplace')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }
