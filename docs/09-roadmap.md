@@ -118,6 +118,31 @@ New deps: `react-markdown` added explicitly to `frontend/package.json` (was prev
 
 Migration head: `0052_seed_linkedin_prompt`.
 
+## Phase 1.5.m — Mobile responsiveness Phase 1 (May 16, 2026)
+
+Make the web app usable on phones. Primary scenario: a user opens Clarumen on their phone during a work break and chats with the AI career coach. Secondary: quick job-board status check, reading a tailored CV, jotting a note on a role. No native iOS/Android app is planned — the web app is the only surface, so it must be a first-class mobile experience.
+
+Audit done by a mobile-dev Explore agent + a UX Explore agent. Findings: app was desktop-first; top nav was a fixed 6-tab bar with no responsive treatment (broken at <640px); Kanban rendered 5 columns side-by-side via `repeat(n, minmax(0, 1fr))` (unreadable and drag-hostile on touch); role/achievement action buttons used `opacity-0 group-hover:opacity-100` (invisible on touch); dialogs used `max-w-lg` with no Sheet fallback (overlay 90% of a 375px screen); icon buttons were 40px (below Apple HIG 44px); container padding was a flat `p-6` everywhere (wasted width on phones); `useIsMobile()` hook existed but was only wired into the shadcn sidebar.
+
+**Shipped (commit `9cb7a39`):**
+- **Top nav** — `Layout.tsx` hides the 6-tab horizontal nav on <md and exposes a hamburger that opens a right-side `Sheet` containing the 6 destinations plus Settings / Help / Billing / Feedback / Admin / Sign out. Header padding `px-3 sm:px-6`. Desktop nav unchanged at ≥md.
+- **Coach surface** — `CoachChat.tsx` input row stacks `flex-col sm:flex-row`; send button is `w-full sm:w-auto`; auto-scroll gated to within 80px of the bottom (no more yanking when the user reads older messages); character counter became an absolutely-positioned overlay (>50% of limit only); footer padding respects `env(safe-area-inset-bottom)`. `FloatingCoach.tsx` FAB is icon-only on <sm and uses `bottom-[max(1rem,env(safe-area-inset-bottom))]`.
+- **Kanban** — `KanbanBoard.tsx` branches on `useIsMobile()`. Mobile renders a vertical `MobileJobList` grouped by status with sticky section headers; no `DndContext` is mounted on mobile (drag-and-drop is desktop-only). Each `MobileJobCard` taps to navigate to JobDetail with a `MoreVertical` dropdown for changing status without leaving the board. Search input `w-full sm:w-56`.
+- **ResponsiveDialog** — new `components/ui/responsive-dialog.tsx` switches between a centered `Dialog` (desktop) and a bottom `Sheet` (mobile, `max-h-[92dvh]`, safe-area padding). Drop-in API matching the underlying primitives. Applied to `AddJobModal` and `RoleEditModal` (the two highest-friction modals); other modals (`AchievementEditModal`, `DeleteAccountModal`, `LanguageConfirmDialog`, `FeedbackDialog`) deferred to Phase 2.
+- **Density + viewport** — `p-6` → `p-3 sm:p-6` on Home, CareerBase, StrategyLibrary, JobDetail, KanbanBoard, CareerCoach. `100vh` → `100dvh` on CareerCoach chat (handles iOS address-bar collapse). Viewport meta gets `viewport-fit=cover` so `env(safe-area-inset-*)` reports non-zero on notched iOS.
+- **Touch targets** — `button.tsx` `size="icon"` bumped from 40px → 44px (Apple HIG minimum) globally. Role + achievement action buttons in CareerBase + StrategyLibrary are now always visible on mobile (kept the hover-reveal on `md:`). StrategyLibrary checkboxes 16px → 20px.
+- **i18n** — `layout.openMenu` and `jobs.board.changeStatus` added to en/it/es/fr.
+
+**Out of scope (Phase 2 mobile):**
+- Job Detail 7-tab redesign (scrollable tab strip or `Select` on mobile).
+- Personality test answer grid (`grid-cols-5/6` Likert buttons → vertical stack on mobile).
+- Magic-link mobile flow improvements (resend, deep-link).
+- Remaining modal→Sheet conversions.
+- Onboarding textarea + keyboard handling.
+- Bottom-tab-bar evaluation (Phase 1 uses hamburger; bottom bar trades reachability for vertical space — revisit after real-user phone usage).
+
+Verification carried out: `npm run build` green. Manual smoke at 375×667 / 390×844 in DevTools mobile mode pending on a real iOS device for safe-area + `100dvh` confirmation.
+
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
 Before public launch. These protect the LLM budget, create the user feedback loop, and raise the perceived quality of every LLM output. Ordered by launch risk — top item ships first.
