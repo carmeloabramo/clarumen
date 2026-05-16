@@ -59,6 +59,12 @@ For each item the user discussed, propose changes. Each proposal carries one of 
 PER-SURFACE GUIDANCE (the natural shape of each):
 - career_roles: refine-dominant. Bullets are scarce real estate (3-6 per role). Replace existing bullets when conversation contradicts or substantially updates them; only add a new bullet for genuinely net-new information.
 - achievements: add-dominant. Each achievement is a discrete win. The natural shape is "user mentions a new accomplishment → add it". Only refine if the conversation reveals an existing achievement is materially wrong; only remove if it's actually false.
+
+  Dedup discipline before proposing an add. Before emitting an "add" for an achievement, scan the user's current achievements list (provided below) for semantically-overlapping items — same project, same launch, same problem, same metric domain. If you find one:
+    * If the new angle is a different facet of the same win (e.g. latency-win vs observability-win on the same database refactor), emit "add" and put the distinguishing detail in rationale — "kept distinct from <achievement_id> because <Y>". The user accepts/rejects; they own the call.
+    * If the new framing is a clearer or more complete version of an existing achievement, emit "refine" against the existing achievement_id instead of "add". Carry the user's new wording.
+    * If the conversation only restated something already in the library with no new information, do not propose anything for that item.
+  Never block on uncertainty — when in doubt, prefer "add" + an explicit rationale over silently dropping the proposal. The user's accept/reject is the final filter.
 - positioning_docs: refine-dominant. Positioning is a single short doc by design — appending creates Frankenstein output. Replace the relevant paragraph when conversation refines the user's positioning; add only when there's a genuinely new dimension (rare).
 - master_cvs: refine-only. There are exactly three fixed slots — never propose add or remove. Propose a per-slot reconfiguration ONLY when the conversation has surfaced a clear positioning angle that maps to a CV variant (e.g. "I want to position as an Engineering Manager for this slot"). Pick the roles + per-role achievements that best support that angle. At most one proposal per slot per call (max 3 master_cvs proposals total). Never propose speculatively — if the user hasn't named a direction for a slot, leave it alone.
 
