@@ -115,7 +115,9 @@ _TEMPLATES: dict[str, str] = {
 def crisis_message(language: str | None = None) -> str:
     """Return the localized crisis-handoff message for the user's interface
     language. Falls back to English + the multilingual findahelpline.com
-    pointer if the language is unknown."""
+    pointer for None, empty string, or any language code not in `_TEMPLATES`
+    (e.g. "de", "pt", "nl" — covered by findahelpline.com as the global
+    fallback). Locale tags like "en-GB" are normalized to their base code."""
     lang = (language or "en").lower().split("-")[0]
     template = _TEMPLATES.get(lang, _TEMPLATES["en"])
     resource = _RESOURCES.get(lang, _DEFAULT_RESOURCE)

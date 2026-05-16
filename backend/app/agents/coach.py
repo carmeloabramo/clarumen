@@ -61,7 +61,15 @@ def coach_turn(
     # the latest one. Distress trajectory often emerges across turns ("I'm
     # fine" → "actually I haven't slept" → "what's the point") and the
     # classifier needs the trajectory, not only the latest line.
-    recent_user_turns = [m["content"] for m in messages if m["role"] == "user"][-3:]
+    # `m["content"]` can legitimately be None on tool-result messages per the
+    # Anthropic SDK contract, so narrow to str before the join below — an
+    # un-guarded join would raise TypeError before the `if distress_input`
+    # short-circuit had a chance to fire.
+    recent_user_turns = [
+        m["content"]
+        for m in messages
+        if m["role"] == "user" and isinstance(m.get("content"), str)
+    ][-3:]
     distress_input = "\n\n---\n\n".join(recent_user_turns)
     if distress_input and check_distress(distress_input):
         # Localize the crisis handoff to the user's interface language. The

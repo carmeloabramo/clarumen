@@ -16,6 +16,11 @@ CLASSIFIER_MODEL = "claude-haiku-4-5-20251001"
 
 _SYSTEM = """You classify whether a user message in a CAREER COACHING chat is on-topic.
 
+The input may be head+tail sampled with a "[...truncated...]" bridge marker
+in the middle when the original exceeds the window. When you see this marker,
+assess on-topic status from both halves — do not treat the marker itself as
+content. Off-topic content can hide in either half.
+
 On-topic includes: career direction, job search, role fit, CV/resume questions,
 interview prep, work-life balance, professional development, salary negotiation,
 career transitions, values clarification related to work, work-related wellbeing,

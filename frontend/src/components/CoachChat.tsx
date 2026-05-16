@@ -189,7 +189,7 @@ export default function CoachChat({ context, placeholder, openingHint, className
         <div ref={bottomRef} />
       </div>
 
-      <div className="border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col sm:flex-row gap-2">
+      <div className="border-t border-border p-3 flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
           <Textarea
             value={input}
@@ -229,7 +229,7 @@ export default function CoachChat({ context, placeholder, openingHint, className
         </Button>
       </div>
 
-      <div className="px-3 pb-2 text-[10px] text-muted-foreground/70 text-center">
+      <div className="px-3 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[10px] text-muted-foreground/70 text-center">
         {t('coachChat.helplineFooterPrefix')}{' '}
         <a
           href="https://findahelpline.com"
