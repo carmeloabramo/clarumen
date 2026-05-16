@@ -869,6 +869,24 @@ Non-blocker suggestions worth queuing:
 
 ---
 
+## 2026-05-16 — fix(career-base): name role + company in promotion nudge title
+
+**Context.** The Career Base promotion-nudge banner ("Want to grow in this role?") sat above the role list with no reference to which role it meant. For users with multi-role timelines, the referent was ambiguous — could be the current role, the whole career path, or any specific job.
+
+**What shipped.**
+- `PromotionNudge` in `frontend/src/pages/CareerBase.tsx` extended with `title` and `company` props; passed through from the already-guarded `currentRole` at the call site.
+- `t('careerBase.promotionNudge.title', { title, company })` interpolates the values into the banner.
+- All four locale titles updated in lockstep (EN/IT/ES/FR) — e.g. EN: "Want to grow as {{title}} at {{company}}?". Body, CTA, and dismiss strings unchanged.
+- Net: 5 files, +7 / −7.
+
+**What surprised us.** Reviewer verdict 🟢 ship-it, no blockers. Good points called out: all four locales updated together (no orphans), the `if (!currentRole) return null` guard at the call site means the new `string`-typed props are never undefined at the component boundary, and the French typographic space before `?` is correctly preserved. Non-blocker: empty-string degradation — TypeScript `string` does not rule out `""`, so a role saved with blank `title`/`company` would render "Want to grow as  at ?". Today the role form validates required fields, but it's an implicit dependency.
+
+**Lesson.** When promoting an i18n string from static to interpolated (`{{var}}`), the new TS prop type catches `undefined` but not `""`. If the backing data model allows blank strings — or might in the future — guard at the call site (`title || t('common.thisRole')`) rather than trusting the validator. Add an "empty-interpolation" smoke check to the locale-edit checklist alongside the existing four-language lockstep check.
+
+**Refs.** Commit `3a33248`.
+
+---
+
 ## 2026-05-14 — Home page surfaces: wins-this-week + since-last-visit only, no general activity feed
 
 **Status.** Accepted.
