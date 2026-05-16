@@ -941,7 +941,22 @@
       "draftModalBody": "Il posizionamento più recente sintetizzato dall'ultima sessione coach chiusa.",
       "draftReplace": "Sostituisci",
       "draftAppend": "Aggiungi in coda",
-      "placeholder": "Clicca Modifica per iniziare il tuo statement di posizionamento, o Ottieni bozza dal coach per importarne uno."
+      "placeholder": "Clicca Modifica per iniziare il tuo statement di posizionamento, o Ottieni bozza dal coach per importarne uno.",
+      "sections": {
+        "coreNarrative": {
+          "label": "Narrativa centrale",
+          "help": "Il filo della tua storia — chi sei, cosa fai, dove stai andando."
+        },
+        "strengths": {
+          "label": "Punti di forza",
+          "help": "Ciò che fai e si accumula nel tempo — capacità che vuoi che i recruiter ricordino."
+        },
+        "avoid": {
+          "label": "Cosa evitare",
+          "help": "Ruoli, framing o segnali da evitare in CV e colloqui."
+        },
+        "fallbackNotice": "Questo posizionamento non corrisponde alle sezioni standard — modifica come markdown libero."
+      }
     },
     "linkedin": {
       "intro": "Genera headline, about, descrizioni delle esperienze e competenze dalla tua libreria di strategia. Modifica liberamente dopo la generazione.",

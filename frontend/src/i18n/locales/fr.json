@@ -941,7 +941,22 @@
       "draftModalBody": "Le positionnement le plus récemment synthétisé par votre dernière session coach fermée.",
       "draftReplace": "Remplacer",
       "draftAppend": "Ajouter à la suite",
-      "placeholder": "Cliquez sur Modifier pour commencer votre positionnement, ou Obtenir un brouillon du coach pour en importer un."
+      "placeholder": "Cliquez sur Modifier pour commencer votre positionnement, ou Obtenir un brouillon du coach pour en importer un.",
+      "sections": {
+        "coreNarrative": {
+          "label": "Récit central",
+          "help": "Le fil de votre histoire — qui vous êtes, ce que vous faites, où vous allez."
+        },
+        "strengths": {
+          "label": "Points forts",
+          "help": "Ce que vous faites qui s'accumule — capacités que vous voulez que les recruteurs retiennent."
+        },
+        "avoid": {
+          "label": "À éviter",
+          "help": "Rôles, cadrages ou signaux à éviter dans les CV et entretiens."
+        },
+        "fallbackNotice": "Ce positionnement ne correspond pas aux sections standard — édition en markdown libre."
+      }
     },
     "linkedin": {
       "intro": "Génère titre, à propos, descriptions d'expérience et compétences depuis votre bibliothèque de stratégie. Modifiez librement après la génération.",

@@ -941,7 +941,22 @@
       "draftModalBody": "The latest synthesised positioning from your most recently closed coach session.",
       "draftReplace": "Replace",
       "draftAppend": "Append",
-      "placeholder": "Click Edit to start your positioning statement, or Get draft from coach to import one."
+      "placeholder": "Click Edit to start your positioning statement, or Get draft from coach to import one.",
+      "sections": {
+        "coreNarrative": {
+          "label": "Core narrative",
+          "help": "The throughline of your story — who you are, what you do, where you're heading."
+        },
+        "strengths": {
+          "label": "Strengths",
+          "help": "What you do that compounds — capabilities you want recruiters to remember."
+        },
+        "avoid": {
+          "label": "What to avoid",
+          "help": "Roles, framings, or signals to steer clear of in CVs and interviews."
+        },
+        "fallbackNotice": "This positioning doesn't match the standard sections — editing as freeform markdown."
+      }
     },
     "linkedin": {
       "intro": "Generates headline, about, experience blurbs, and skills from your strategy library. Edit freely after generation.",

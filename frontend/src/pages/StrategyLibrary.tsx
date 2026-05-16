@@ -12,6 +12,7 @@ import AchievementEditModal, { type Achievement, type RoleOption } from '../comp
 import CoachProposalsReview, { type Proposal } from '../components/CoachProposalsReview'
 import MarkdownField from '../components/MarkdownField'
 import MarkdownView from '../components/MarkdownView'
+import PositioningSectionedEditor from '../components/PositioningSectionedEditor'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   AlertDialog,
@@ -918,7 +919,7 @@ function PositioningTab() {
       </div>
 
       {isEditing ? (
-        <MarkdownField value={doc.content_md} onSave={save} height={400} />
+        <PositioningSectionedEditor value={doc.content_md} onSave={save} />
       ) : hasContent ? (
         <div className="border border-border rounded-md p-4 bg-background">
           <MarkdownView value={doc.content_md} />

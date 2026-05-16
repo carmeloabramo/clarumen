@@ -941,7 +941,22 @@
       "draftModalBody": "El posicionamiento sintetizado más reciente de tu última sesión de coach cerrada.",
       "draftReplace": "Reemplazar",
       "draftAppend": "Añadir al final",
-      "placeholder": "Haz clic en Editar para comenzar tu declaración de posicionamiento, o en Obtener borrador del coach para importar una."
+      "placeholder": "Haz clic en Editar para comenzar tu declaración de posicionamiento, o en Obtener borrador del coach para importar una.",
+      "sections": {
+        "coreNarrative": {
+          "label": "Narrativa central",
+          "help": "El hilo de tu historia — quién eres, qué haces, hacia dónde vas."
+        },
+        "strengths": {
+          "label": "Fortalezas",
+          "help": "Lo que haces que se acumula — capacidades que quieres que los reclutadores recuerden."
+        },
+        "avoid": {
+          "label": "Qué evitar",
+          "help": "Roles, encuadres o señales a evitar en CV y entrevistas."
+        },
+        "fallbackNotice": "Este posicionamiento no coincide con las secciones estándar — editando como markdown libre."
+      }
     },
     "linkedin": {
       "intro": "Genera titular, sobre mí, descripciones de experiencia y habilidades desde tu biblioteca de estrategia. Edita libremente tras la generación.",
