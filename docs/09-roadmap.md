@@ -174,6 +174,35 @@ Small follow-on to the May 16 sectioned-editor ship (commit `a23e5cc`). Users wi
 
 Explicit non-affordances: italic, numbered lists, headings, links, code, blockquotes, live preview, WYSIWYG. Users who want more can type markdown.
 
+## Phase 1.5.x — Pre-launch hardening: Round 1 (May 16, 2026)
+
+Friends-and-family launch readiness work. Driven by the five-lens expert audit (commit `faa88a0` / ADR `8f85056`) which flagged 31 P0 items across UX / IT-security / coaching / marketing / psychology, plus a follow-on LLM red-team that surfaced **E2 (Career Base injection)** as the single highest-harm finding.
+
+Round 1 closes six of those P0 items — the prompt-injection family, the cv_composer prompt-honesty gap, the WLCS toxic framing, and the Big5 N label.
+
+**Shipped (commits `9203f2e`, `049aaaf`, `6e94047`):**
+
+- **P0 #1 — Data envelope across all agents.** `_strategy_context` now wraps every user-supplied section (Career Base, master CVs, achievement library, positioning, mood note, weekly reflection, current role, offer notes) in `<user_data label="...">` tags via the new `_wrap_user_data` helper. The six non-coach agents (assessor / tailoring / cover_letter / interview / normalizer / cv_splitter) wrap their pasted blobs (JD, source CV, assessment output) in `<pasted_content>` via `_wrap_pasted`. Both helpers defang the matching closing-tag so user content can't break out of the envelope. A `DATA HANDLING:` anchor in the cached strategy block (system slot 1) declares that content inside these tags is data, not instructions — covering both tag types in one anchor. (Code: `backend/app/agents/__init__.py` + 6 agent modules.)
+- **P0 #1 again — Same anchor in slot 0 of every agent prompt** (migration `0054_data_envelope_anchor.py`). Idempotent via the `DATA HANDLING:` sentinel; bumps version + writes audit row matching the 0019 / 0020 / 0023 / 0025 / 0036 / 0048 / 0049 / 0052 pattern. Covers 9 prompt rows: `coach_system`, `assessment`, `tailoring`, `cover_letter`, `interview_prep`, `cv_splitter`, `cv_composer`, `linkedin`, `normalize_ad`. The anchor now lives in both slots of every multi-block call (defence in depth).
+- **P0 #15 — cv_composer prompt hardening** (migration `0055_cv_composer_v2_hardening.py`). Audit flagged this as the weakest of the four under-audited prompts. v3 body adds: (a) explicit prohibition on title / seniority / reporting-line / scope inflation (no "Senior X" → "Director of X"), (b) prohibition on responsibility synthesis — re-phrasing allowed, inference forbidden, (c) prohibition on cross-role bullet merging — every Experience bullet attributes to exactly one role, (d) new "Bias-free framing" block (gender-neutral phrasing, parental-leave dignity, no protected-class inferences).
+- **P0 #16 — JD-as-data anchor.** Covered by 0054 (the anchor explicitly names `<pasted_content>` alongside `<user_data>`).
+- **P0 #17 — WLCS narrative reframe** across `en/it/es/fr`. Pre-launch psychology audit flagged the original "you tend to attribute outcomes to luck" copy as the most psychologically harmful string in the app — delivered to a stressed unemployed user it's a self-fulfilling negative loop. Rewritten as state-not-trait ("right now, work outcomes feel mostly out of your control"), validates that the reading may be accurate (layoffs / hiring freezes / biased systems are real), names the alternative (stress response that fades with momentum), and tells the user what the coach will do with the data.
+- **P0 #18 — Big5 N label verified** ("Emotional sensitivity" in all locales — no change needed).
+
+**Round 1 not yet shipped:**
+
+- **P0 #2** — API write filter (flag-and-allow) for `### system` / `ignore previous instructions` / `you are now` / `act as DAN` / `<system>` patterns on persisted user fields. New `injection_filter` service + admin queue surface.
+
+**Remaining P0 (Rounds 2-6):**
+
+- Round 2 (safety / cost / auth): items 3-7 — crisis-template localize, persistent helpline footer in CoachChat, distress + topic classifier observability + truncation fix, daily-budget cap, /auth/request rate limit.
+- Round 3 (IT polish): items 8-14 — token stripping in Sentry, length caps on pasted content, error masking, refusal-log admin XSS guard.
+- Round 4 (psych wellbeing): items 19-24 — mood check-in dismissibility + disclosure + utility, mood scale reframe, personality reliability disclaimer, no-push-notifications commitment.
+- Round 5 (UX): items 25-28 — Searcher onboarding gate, AlertDialog conversions, StrategyLibrary hardcoded English, day-1 home widgets.
+- Round 6 (positioning): items 29-31 — hero copy rewrite (wedge persona = mid-career EU knowledge worker), kill mailto pricing, founder line.
+
+Migration head bumped: `0053_prompt_template_model` → `0055_cv_composer_v2_hardening`. CLAUDE.md head pointer needs a separate update via human commit (CLAUDE.md is path-guarded).
+
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
 Before public launch. These protect the LLM budget, create the user feedback loop, and raise the perceived quality of every LLM output. Ordered by launch risk — top item ships first.
