@@ -63,11 +63,13 @@ export default function FloatingCoach({
     <>
       <Button
         onClick={() => handleOpenChange(true)}
-        className="fixed bottom-6 right-6 rounded-full h-12 px-5 shadow-lg z-30 gap-2 whitespace-nowrap shrink-0"
+        className="fixed right-4 sm:right-6 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 rounded-full h-12 w-12 sm:w-auto sm:px-5 shadow-lg z-30 sm:gap-2 shrink-0"
         aria-label={t('floatingCoach.openAria')}
       >
         <MessageCircle className="h-5 w-5" />
-        <span aria-hidden="true">{t('floatingCoach.buttonLabel')}</span>
+        <span className="hidden sm:inline" aria-hidden="true">
+          {t('floatingCoach.buttonLabel')}
+        </span>
       </Button>
 
       <Sheet open={open} onOpenChange={handleOpenChange}>

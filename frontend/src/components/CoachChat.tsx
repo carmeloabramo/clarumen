@@ -75,6 +75,7 @@ export default function CoachChat({ context, placeholder, openingHint, className
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<CoachError | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   // Resume any open session for this context; otherwise lazy-create on first send
   useEffect(() => {
@@ -94,8 +95,15 @@ export default function CoachChat({ context, placeholder, openingHint, className
       })
   }, [context])
 
+  // Only auto-scroll if the user is already near the bottom — otherwise an
+  // incoming message would yank them away from older content they're reading.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const el = scrollRef.current
+    if (!el) return
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
+    if (distanceFromBottom < 80) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    }
   }, [messages, loading])
 
   // Notify the host whenever the (sessionId, userTurnCount) pair changes so
@@ -146,7 +154,7 @@ export default function CoachChat({ context, placeholder, openingHint, className
 
   return (
     <div className={cn('flex flex-col h-full', className)}>
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3">
         {empty && openingHint && (
           <div className="bg-muted/40 border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground">
             {openingHint}
@@ -181,8 +189,8 @@ export default function CoachChat({ context, placeholder, openingHint, className
         <div ref={bottomRef} />
       </div>
 
-      <div className="border-t border-border p-3 space-y-1">
-        <div className="flex gap-2">
+      <div className="border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col sm:flex-row gap-2">
+        <div className="relative flex-1">
           <Textarea
             value={input}
             onChange={e => setInput(e.target.value)}
@@ -196,26 +204,29 @@ export default function CoachChat({ context, placeholder, openingHint, className
             maxLength={MAX_CHARS}
             placeholder={placeholder ?? t('coachChat.placeholderDefault')}
             disabled={loading}
-            className="resize-none flex-1"
+            className="resize-none w-full pr-16"
           />
-          <Button
-            size="sm"
-            onClick={() => input.trim() && send(input.trim())}
-            disabled={loading || !input.trim()}
-          >
-            {t('coachChat.send')}
-          </Button>
-        </div>
-        <div
-          className={cn(
-            'text-xs text-right tabular-nums',
-            input.length > MAX_CHARS * 0.9
-              ? 'text-amber-600 dark:text-amber-400'
-              : 'text-muted-foreground/60',
+          {input.length > MAX_CHARS * 0.5 && (
+            <div
+              className={cn(
+                'pointer-events-none absolute bottom-1.5 right-2 text-[10px] tabular-nums',
+                input.length > MAX_CHARS * 0.9
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-muted-foreground/60',
+              )}
+            >
+              {input.length} / {MAX_CHARS}
+            </div>
           )}
-        >
-          {input.length} / {MAX_CHARS}
         </div>
+        <Button
+          size="sm"
+          onClick={() => input.trim() && send(input.trim())}
+          disabled={loading || !input.trim()}
+          className="w-full sm:w-auto"
+        >
+          {t('coachChat.send')}
+        </Button>
       </div>
     </div>
   )

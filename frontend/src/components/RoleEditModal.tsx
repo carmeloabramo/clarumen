@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
 import { Button } from '@/components/ui/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from '@/components/ui/responsive-dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -168,11 +168,11 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
 
   if (previewRole) {
     return (
-      <Dialog open onOpenChange={open => !open && onClose()}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{t('careerBase.roleModal.bulletsPreviewTitle')}</DialogTitle>
-          </DialogHeader>
+      <ResponsiveDialog open onOpenChange={open => !open && onClose()}>
+        <ResponsiveDialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{t('careerBase.roleModal.bulletsPreviewTitle')}</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
               {t('careerBase.roleModal.bulletsPreviewBody')}
@@ -184,7 +184,7 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
             </ul>
             {error && <p className="text-sm text-destructive">{error}</p>}
           </div>
-          <DialogFooter className="gap-2 sm:justify-between">
+          <ResponsiveDialogFooter className="gap-2 sm:justify-between">
             {onAskCoach ? (
               <Button
                 type="button"
@@ -226,20 +226,20 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
                 {t('careerBase.roleModal.bulletsPreviewLooksGood')}
               </Button>
             </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     )
   }
 
   return (
-    <Dialog open onOpenChange={open => !open && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
+    <ResponsiveDialog open onOpenChange={open => !open && onClose()}>
+      <ResponsiveDialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>
             {initial ? t('careerBase.roleModal.titleEdit') : t('careerBase.roleModal.titleAdd')}
-          </DialogTitle>
-        </DialogHeader>
+          </ResponsiveDialogTitle>
+        </ResponsiveDialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -401,7 +401,7 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
 
           {error && <p className="text-sm text-destructive">{error}</p>}
 
-          <DialogFooter>
+          <ResponsiveDialogFooter>
             <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
               {t('careerBase.roleModal.cancel')}
             </Button>
@@ -412,9 +412,9 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
                 ? t('careerBase.roleModal.saveChanges')
                 : t('careerBase.roleModal.addRoleButton')}
             </Button>
-          </DialogFooter>
+          </ResponsiveDialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

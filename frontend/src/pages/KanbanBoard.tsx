@@ -9,7 +9,7 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { Link, useNavigate } from 'react-router-dom'
-import { Plus, Sparkle, X } from 'lucide-react'
+import { MoreVertical, Plus, Sparkle, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Job, JobStatus } from '../types'
@@ -17,7 +17,16 @@ import AddJobModal from '../components/AddJobModal'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 
 // localStorage flag for the multi-offer banner. Keyed against the count
@@ -41,6 +50,7 @@ const STATUS_KEYS = {
 
 export default function KanbanBoard() {
   const { t } = useTranslation()
+  const isMobile = useIsMobile()
   const [jobs, setJobs] = useState<Job[]>([])
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -57,10 +67,7 @@ export default function KanbanBoard() {
 
   useEffect(() => { reload() }, [])
 
-  const onDragEnd = async (e: DragEndEvent) => {
-    const jobId = String(e.active.id)
-    const target = e.over?.id as JobStatus | undefined
-    if (!target) return
+  const changeStatus = async (jobId: string, target: JobStatus) => {
     const job = jobs.find((j) => j.id === jobId)
     if (!job || job.status === target) return
     setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status: target } : j)))
@@ -70,6 +77,13 @@ export default function KanbanBoard() {
       setError((err as Error).message)
       reload()
     }
+  }
+
+  const onDragEnd = async (e: DragEndEvent) => {
+    const jobId = String(e.active.id)
+    const target = e.over?.id as JobStatus | undefined
+    if (!target) return
+    await changeStatus(jobId, target)
   }
 
   const toggleCol = (id: JobStatus) => {
@@ -107,7 +121,7 @@ export default function KanbanBoard() {
   const visibleCols = columns.filter((c) => !hiddenCols.has(c.id))
 
   return (
-    <div className="p-6">
+    <div className="p-3 sm:p-6">
       <div className="flex items-center justify-between mb-3">
         <h1 className="text-2xl font-semibold text-foreground">{t('jobs.board.title')}</h1>
         <Button onClick={() => setAdding(true)}>
@@ -121,7 +135,7 @@ export default function KanbanBoard() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t('jobs.board.searchPlaceholder')}
-          className="w-56"
+          className="w-full sm:w-56"
         />
         <div className="flex gap-1 flex-wrap">
           {columns.map((col) => (
@@ -176,6 +190,13 @@ export default function KanbanBoard() {
             {t('jobs.board.addJob')}
           </Button>
         </div>
+      ) : isMobile ? (
+        <MobileJobList
+          visibleCols={visibleCols}
+          filteredJobs={filteredJobs}
+          onChangeStatus={changeStatus}
+          columns={columns}
+        />
       ) : (
         <DndContext sensors={sensors} onDragEnd={onDragEnd}>
           <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${visibleCols.length}, minmax(0, 1fr))` }}>
@@ -215,6 +236,121 @@ function Column({ id, label, jobs }: { id: JobStatus; label: string; jobs: Job[]
           <JobCard key={j.id} job={j} />
         ))}
       </div>
+    </div>
+  )
+}
+
+function MobileJobList({
+  visibleCols,
+  filteredJobs,
+  onChangeStatus,
+  columns,
+}: {
+  visibleCols: { id: JobStatus; label: string }[]
+  filteredJobs: Job[]
+  onChangeStatus: (jobId: string, target: JobStatus) => void
+  columns: { id: JobStatus; label: string }[]
+}) {
+  return (
+    <div className="space-y-5">
+      {visibleCols.map((col) => {
+        const list = filteredJobs.filter((j) => j.status === col.id)
+        if (list.length === 0) return null
+        return (
+          <section key={col.id}>
+            <div className="sticky top-0 bg-background z-10 flex items-baseline gap-2 border-b border-border py-2 mb-2">
+              <h2 className="text-sm font-medium text-foreground">{col.label}</h2>
+              <span className="text-xs text-muted-foreground">{list.length}</span>
+            </div>
+            <div className="space-y-2">
+              {list.map((j) => (
+                <MobileJobCard
+                  key={j.id}
+                  job={j}
+                  columns={columns}
+                  onChangeStatus={onChangeStatus}
+                />
+              ))}
+            </div>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
+function MobileJobCard({
+  job,
+  columns,
+  onChangeStatus,
+}: {
+  job: Job
+  columns: { id: JobStatus; label: string }[]
+  onChangeStatus: (jobId: string, target: JobStatus) => void
+}) {
+  const { t } = useTranslation()
+  const nav = useNavigate()
+  const tierVariant =
+    job.tier === 'A'
+      ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300'
+      : job.tier === 'B'
+      ? 'bg-blue-100 text-blue-900 dark:bg-blue-950/50 dark:text-blue-300'
+      : 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300'
+
+  return (
+    <div
+      onClick={() => nav(`/jobs/${job.id}`)}
+      className={cn(
+        'bg-card border border-border rounded-md p-3 text-sm shadow-sm flex gap-2 items-start',
+        job.status === 'rejected' && 'opacity-60'
+      )}
+    >
+      <div className="flex-1 min-w-0">
+        <div className="font-medium line-clamp-2 text-card-foreground">
+          {job.title || t('jobs.board.untitled')}
+        </div>
+        <div className="text-xs text-muted-foreground truncate">{job.company}</div>
+        {job.location && (
+          <div className="text-xs text-muted-foreground/80 truncate">{job.location}</div>
+        )}
+        <div className="flex flex-wrap gap-2 mt-2 text-xs">
+          {job.fit_score !== null && (
+            <Badge variant="secondary" className="font-normal">
+              {t('jobs.board.fitBadge', { score: job.fit_score })}
+            </Badge>
+          )}
+          {job.tier && (
+            <span className={cn('rounded px-1.5 py-0.5 font-medium', tierVariant)}>
+              {t('jobs.board.tierBadge', { tier: job.tier })}
+            </span>
+          )}
+        </div>
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0 -mr-1 -mt-1"
+            aria-label={t('jobs.board.changeStatus')}
+          >
+            <MoreVertical className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+          <DropdownMenuLabel>{t('jobs.board.changeStatus')}</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {columns.map((col) => (
+            <DropdownMenuItem
+              key={col.id}
+              disabled={col.id === job.status}
+              onClick={() => onChangeStatus(job.id, col.id)}
+            >
+              {col.label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   )
 }

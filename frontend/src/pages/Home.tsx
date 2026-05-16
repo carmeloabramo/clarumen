@@ -109,7 +109,7 @@ export default function Home() {
 
   if (!account || !summary) {
     return (
-      <div className="p-6 max-w-3xl mx-auto space-y-8">
+      <div className="p-3 sm:p-6 max-w-3xl mx-auto space-y-8">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-32 w-full" />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -152,7 +152,7 @@ export default function Home() {
     summary.weekly_reflection.current_content === null && isWeekendUtc(new Date())
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-6">
+    <div className="p-3 sm:p-6 max-w-3xl mx-auto space-y-6">
       <WelcomeBanner />
       <div className="flex items-center justify-between">
         <p className="text-2xl font-semibold text-foreground">

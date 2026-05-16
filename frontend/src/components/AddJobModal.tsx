@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Button } from '@/components/ui/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from '@/components/ui/responsive-dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -39,11 +39,11 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{t('components.addJobModal.title')}</DialogTitle>
-        </DialogHeader>
+    <ResponsiveDialog open onOpenChange={(open) => !open && onClose()}>
+      <ResponsiveDialogContent className="max-w-2xl">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>{t('components.addJobModal.title')}</ResponsiveDialogTitle>
+        </ResponsiveDialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="source-url">{t('components.addJobModal.sourceUrlLabel')}</Label>
@@ -67,16 +67,16 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
             />
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
-          <DialogFooter>
+          <ResponsiveDialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
               {t('components.addJobModal.cancel')}
             </Button>
             <Button type="submit" disabled={busy || text.length < 10}>
               {busy ? t('components.addJobModal.importing') : t('components.addJobModal.add')}
             </Button>
-          </DialogFooter>
+          </ResponsiveDialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

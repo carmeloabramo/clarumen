@@ -97,7 +97,7 @@ export default function CareerBase() {
 
   if (loading) {
     return (
-      <div className="p-6 max-w-5xl mx-auto space-y-4">
+      <div className="p-3 sm:p-6 max-w-5xl mx-auto space-y-4">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-96" />
         <Skeleton className="h-10 w-full" />
@@ -109,7 +109,7 @@ export default function CareerBase() {
   const isEmpty = !doc?.content_md?.trim()
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
+    <div className="p-3 sm:p-6 max-w-5xl mx-auto">
       <div className="mb-4">
         <h1 className="text-2xl font-semibold mb-1 text-foreground">{t('careerBase.title')}</h1>
         <p className="text-sm text-muted-foreground">{t('careerBase.subtitle')}</p>
@@ -566,7 +566,7 @@ function RoleCard({
             </p>
           )}
         </div>
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center gap-1 text-muted-foreground md:opacity-0 md:group-hover:opacity-100 transition-opacity">
           <Button
             variant="ghost"
             size="icon"

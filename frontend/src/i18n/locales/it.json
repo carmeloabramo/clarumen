@@ -82,6 +82,7 @@
       "admin": "Admin"
     },
     "accountMenu": "Menu account",
+    "openMenu": "Apri menu",
     "settings": "Impostazioni",
     "billing": "Fatturazione",
     "help": "Aiuto",
@@ -288,6 +289,7 @@
       "title": "Bacheca",
       "addJob": "Aggiungi lavoro",
       "searchPlaceholder": "Cerca per titolo o azienda…",
+      "changeStatus": "Cambia stato",
       "emptyState": "Ancora nessun lavoro. Aggiungi il primo per iniziare.",
       "untitled": "(senza titolo)",
       "statuses": {

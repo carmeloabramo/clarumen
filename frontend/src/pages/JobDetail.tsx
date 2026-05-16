@@ -40,7 +40,7 @@ export default function JobDetail() {
   if (error) return <p className="p-6 text-destructive">{error}</p>
   if (!job) {
     return (
-      <div className="p-6 max-w-5xl mx-auto space-y-4">
+      <div className="p-3 sm:p-6 max-w-5xl mx-auto space-y-4">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="h-10 w-full" />
@@ -50,7 +50,7 @@ export default function JobDetail() {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
+    <div className="p-3 sm:p-6 max-w-5xl mx-auto">
       <Button variant="ghost" size="sm" onClick={() => nav('/board')} className="-ml-3 mb-3 text-muted-foreground">
         <ArrowLeft className="h-4 w-4" />
         {t('jobs.detail.back')}

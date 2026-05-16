@@ -295,7 +295,7 @@ export default function CareerCoach() {
   if (phase === 'chat') {
     const turnCount = Math.floor(messages.length / 2)
     return (
-      <div className="flex flex-col h-[calc(100vh-57px)] bg-background">
+      <div className="flex flex-col h-[calc(100dvh-57px)] bg-background">
         {resumedAt && (
           <div className="text-xs text-muted-foreground text-center py-1.5 border-b border-border bg-muted/30">
             {t('careerCoach.resumedFrom', { time: relativeTime(resumedAt) })}
@@ -306,7 +306,7 @@ export default function CareerCoach() {
             {t('careerCoach.nearCapWarning')}
           </div>
         )}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 max-w-3xl mx-auto w-full">
+        <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-4 max-w-3xl mx-auto w-full">
           {messages.map((m, i) => (
             <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
               <div
@@ -336,7 +336,7 @@ export default function CareerCoach() {
           <div ref={bottomRef} />
         </div>
 
-        <div className="border-t border-border bg-background px-6 py-3 max-w-3xl mx-auto w-full">
+        <div className="border-t border-border bg-background px-3 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-w-3xl mx-auto w-full">
           <div className="flex gap-2">
             <div className="flex-1 flex flex-col gap-1">
               <Textarea

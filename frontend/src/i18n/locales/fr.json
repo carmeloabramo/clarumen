@@ -82,6 +82,7 @@
       "admin": "Admin"
     },
     "accountMenu": "Menu compte",
+    "openMenu": "Ouvrir le menu",
     "settings": "Paramètres",
     "billing": "Facturation",
     "help": "Aide",
@@ -288,6 +289,7 @@
       "title": "Tableau",
       "addJob": "Ajouter une offre",
       "searchPlaceholder": "Rechercher par titre ou entreprise…",
+      "changeStatus": "Changer le statut",
       "emptyState": "Pas encore d'offre. Ajoutez la première pour commencer.",
       "untitled": "(sans titre)",
       "statuses": {
