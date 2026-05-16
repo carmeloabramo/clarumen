@@ -1413,3 +1413,29 @@ Non-blocking notes: the LinkedInTab `primarySlot` fetch's `.catch(() => setPrima
 **Lesson.** — (clean mechanical migration; the pattern is already captured from the 0019/0046/0048 postmortems and 2026-05-12 prompt-template versioning decision).
 
 **Refs.** Commits `81ddd35` (LINKEDIN_SYSTEM migration), `23f161e` (CLAUDE.md head bump). No open follow-ups.
+
+## 2026-05-16 — Positioning sectioned editor + fallback (supersedes the May 14 "no positioning fields" ADR)
+
+**Status.** Accepted. **Supersedes** the May 14 Phase 1.7 ADR (line 505 of this file) that rejected restructuring positioning into fields.
+
+**Context.** User feedback flagged the positioning markdown editor (`@uiw/react-md-editor` via `MarkdownField`) as too heavy for a 3-4 paragraph statement and assuming markdown literacy the average user doesn't have. The Phase 1.7 ADR had earlier rejected positioning-as-fields on the premise that "positioning is one short paragraph (elevator pitch + value prop) — adding fields adds chrome without LLM benefit." That premise no longer holds: coach synthesis (per `0019_seed_coach_prompts.py`) now produces positioning as three named sections (`## Core narrative` / `## Strengths` / `## What to avoid`), the seed default uses the same shape, and the doc is no longer one paragraph but a structured prose document. The "no fields" decision was correct for the world it was written in; this commit supersedes it for the world coach synthesis produced.
+
+**What shipped (commit `a23e5cc`).** New `frontend/src/components/PositioningSectionedEditor.tsx` (~200 LOC) replaces `MarkdownField` only on the Strategy Library Positioning tab. Auto-detects the canonical shape and renders three labeled `<Textarea>` controls with helper text under each. Falls back to a single raw-markdown textarea + small notice when any non-canonical H2 is present. Save reassembles to canonical form, normalising `## Avoid` → `## What to avoid` on first save (intentional drift toward standard). `MarkdownField` stays in the codebase — still the right primitive for master CV `content_md` editing where the full toolbar is justified. No backend changes, no migration, no new deps. 7 i18n keys × 4 locales.
+
+Parser logic, exported as a pure function for testability: empty input → sectioned mode with empty fields; only canonical H2s → sectioned mode with content bucketed; any non-canonical H2 → fallback mode with raw markdown (no partial parsing — content with structure we can't round-trip stays untouched); no H2s at all → sectioned mode with everything in the Core narrative bucket.
+
+Downstream consumers unchanged: `_strategy_context`, `coach_extractor` (paragraph-split), LinkedIn agent's primary-block path, CV composer — all continue reading `positioning.content_md` as markdown. The on-the-wire format hasn't changed.
+
+**What surprised us.** Reviewer (🟡 ship with notes) raised one real blocker and several minor notes.
+
+(1) **Undisclosed ADR reversal** — the May 14 Phase 1.7 entry explicitly rejected positioning-as-fields. Without this supersession entry, the ship contradicts a standing decision in the file the project treats as canonical for "why is X like this?" — the next session reading the audit-trail would see one decision in the log and the opposite shape in the code. The right fix is exactly what this entry does: log the supersession explicitly, naming the premise change (single-paragraph → three-section coach output) that invalidated the original decision.
+
+Non-blocking notes the reviewer flagged: placeholder text + help paragraph under each Textarea show the same i18n string (intentional double-surface, but worth dropping the placeholder); the save button uses a raw styled `<button>` rather than the shadcn `<Button>` primitive (copied from `MarkdownField`'s pattern — consistency drift either way, not blocking); `parsePositioning` / `reassemblePositioning` are pure exports begging for a 4-5 case unit test (worth doing when test infrastructure next gets touched).
+
+Also flagged but verified false: reviewer worried that `save` doesn't reset `isEditing`, causing a UX regression. Confirmed the old `MarkdownField` had the same behaviour — the user uses the "Done editing" button to leave edit mode, not the save click. No regression.
+
+**Confirmed correct (didn't need changing):** parser/reassembler split as separate pure exports (testable in isolation); fallback-mode bail on any non-canonical H2 rather than partial parsing (round-trip-safe); `## Avoid` ↔ `## What to avoid` normalisation centralised in one place; the choice to keep `MarkdownField` for master CV editing (where toolbar features like tables and longer lists are legitimate); the choice not to touch `_strategy_context` or any downstream consumer (the on-the-wire format is identical — only the input UI changed).
+
+**Lesson.** When a decision logged in `docs/13-decisions.md` is being reversed, the supersession ADR must be written in the same commit that ships the reversal — not deferred as a follow-up. Otherwise the project's "single source of truth for past decisions" silently contradicts the code. This is a more general version of the rule already followed for migration heads and the project conventions: when state in a tracked file no longer matches reality, fix the tracking in the same ship.
+
+**Refs.** Commits `a23e5cc` (sectioned editor), `1a156e1` (roadmap polish). Supersedes the May 14 Phase 1.7 ADR entry rejecting positioning-as-fields. Open follow-ups: (1) drop the redundant placeholder/help duplication in each Textarea (cosmetic — pick up next time PositioningSectionedEditor is touched); (2) align the save button to use the shadcn `<Button>` primitive instead of the raw styled `<button>`, alongside the same change in `MarkdownField` for consistency; (3) add unit tests for `parsePositioning` and `reassemblePositioning` next time test infrastructure gets a polish pass.

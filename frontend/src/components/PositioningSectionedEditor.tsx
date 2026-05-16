@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 
@@ -158,48 +159,45 @@ export default function PositioningSectionedEditor({ value, onSave }: Props) {
             <Label htmlFor="pos-core">
               {t('strategyLibrary.positioning.sections.coreNarrative.label')}
             </Label>
+            <p className="text-xs text-muted-foreground">
+              {t('strategyLibrary.positioning.sections.coreNarrative.help')}
+            </p>
             <Textarea
               id="pos-core"
               value={parsed.coreNarrative}
               onChange={e => updateSection('coreNarrative', e.target.value)}
               rows={5}
-              placeholder={t('strategyLibrary.positioning.sections.coreNarrative.help')}
             />
-            <p className="text-xs text-muted-foreground">
-              {t('strategyLibrary.positioning.sections.coreNarrative.help')}
-            </p>
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="pos-strengths">
               {t('strategyLibrary.positioning.sections.strengths.label')}
             </Label>
+            <p className="text-xs text-muted-foreground">
+              {t('strategyLibrary.positioning.sections.strengths.help')}
+            </p>
             <Textarea
               id="pos-strengths"
               value={parsed.strengths}
               onChange={e => updateSection('strengths', e.target.value)}
               rows={4}
-              placeholder={t('strategyLibrary.positioning.sections.strengths.help')}
             />
-            <p className="text-xs text-muted-foreground">
-              {t('strategyLibrary.positioning.sections.strengths.help')}
-            </p>
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="pos-avoid">
               {t('strategyLibrary.positioning.sections.avoid.label')}
             </Label>
+            <p className="text-xs text-muted-foreground">
+              {t('strategyLibrary.positioning.sections.avoid.help')}
+            </p>
             <Textarea
               id="pos-avoid"
               value={parsed.avoid}
               onChange={e => updateSection('avoid', e.target.value)}
               rows={3}
-              placeholder={t('strategyLibrary.positioning.sections.avoid.help')}
             />
-            <p className="text-xs text-muted-foreground">
-              {t('strategyLibrary.positioning.sections.avoid.help')}
-            </p>
           </div>
         </>
       ) : (
@@ -216,19 +214,15 @@ export default function PositioningSectionedEditor({ value, onSave }: Props) {
         </>
       )}
 
-      <div className="flex justify-end gap-2 text-xs">
+      <div className="flex justify-end gap-2 items-center">
         {dirty && (
-          <span className="text-amber-600 dark:text-amber-400 self-center">
+          <span className="text-xs text-amber-600 dark:text-amber-400">
             {t('components.markdownField.unsavedChanges')}
           </span>
         )}
-        <button
-          onClick={save}
-          disabled={!dirty || saving}
-          className="bg-primary text-primary-foreground rounded px-3 py-1 disabled:opacity-50 hover:bg-primary/90 transition-colors"
-        >
+        <Button size="sm" onClick={save} disabled={!dirty || saving}>
           {saving ? t('components.markdownField.saving') : t('components.markdownField.save')}
-        </button>
+        </Button>
       </div>
     </div>
   )
