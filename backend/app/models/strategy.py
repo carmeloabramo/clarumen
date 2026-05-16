@@ -37,6 +37,10 @@ class MasterCV(Base):
     target_audience: Mapped[str | None] = mapped_column(String(500), nullable=True)
     positioning_override: Mapped[str | None] = mapped_column(Text, nullable=True)
     content_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # Set by cv_composer.compose_master_cv when writing back content_md.
+    # NULL means never composed. Drives the staleness banner — see
+    # api/strategy.py::_master_cv_is_stale.
+    composed_at: Mapped[datetime | None] = mapped_column(nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False
     )

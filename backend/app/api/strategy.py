@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.agents import LLMError
@@ -37,6 +37,13 @@ class MasterCVOut(BaseModel):
     achievement_ids_by_role: dict[str, list[str]] = Field(default_factory=dict)
     target_audience: str | None = None
     positioning_override: str | None = None
+    # Derived staleness flag. True when content_md was composed before the
+    # most recent change to a row this slot depends on (selected career
+    # roles, selected achievements, the account's positioning doc). The
+    # frontend renders a "Recompose" banner when true. Computed by the
+    # list endpoint, not stored. Never-composed slots return False (no
+    # banner, nothing to compare against).
+    is_stale: bool = False
 
     model_config = {"from_attributes": True}
 
@@ -242,6 +249,57 @@ def extract_linkedin_from_markdown(
     return LinkedInExtractResult(extracted=True)
 
 
+def _master_cv_is_stale(db: Session, account_id: UUID, row: MasterCV) -> bool:
+    """A slot is stale when content_md was composed before the most recent
+    change to a row it depends on. Never-composed slots are not stale (the
+    user hasn't asked for a banner; they haven't composed yet).
+
+    Dependencies considered:
+    - career_roles in `role_ids` (their updated_at)
+    - achievements in `achievement_ids_by_role` (their updated_at)
+    - the account's positioning_doc (its updated_at)
+
+    The check uses MAX(updated_at) across the union; one query per kind
+    keeps the SQL readable. At master-CV scale (≤5 slots, ≤dozens of rows
+    each), the cost is negligible.
+    """
+    composed_at = row.composed_at
+    if composed_at is None:
+        return False
+
+    role_ids = list(row.role_ids or [])
+    if role_ids:
+        max_role = db.execute(
+            select(func.max(CareerRole.updated_at)).where(CareerRole.id.in_(role_ids))
+        ).scalar_one_or_none()
+        if max_role is not None and max_role > composed_at:
+            return True
+
+    ach_uuid_strs: set[str] = set()
+    for ach_uuids in (row.achievement_ids_by_role or {}).values():
+        for s in ach_uuids:
+            ach_uuid_strs.add(s)
+    if ach_uuid_strs:
+        try:
+            ach_uuids_set = {UUID(s) for s in ach_uuid_strs}
+        except (TypeError, ValueError):
+            ach_uuids_set = set()
+        if ach_uuids_set:
+            max_ach = db.execute(
+                select(func.max(Achievement.updated_at)).where(Achievement.id.in_(ach_uuids_set))
+            ).scalar_one_or_none()
+            if max_ach is not None and max_ach > composed_at:
+                return True
+
+    pos = db.execute(
+        select(PositioningDoc).where(PositioningDoc.account_id == account_id)
+    ).scalar_one_or_none()
+    if pos is not None and pos.updated_at > composed_at:
+        return True
+
+    return False
+
+
 @router.get("/master-cvs", response_model=list[MasterCVOut])
 def list_master_cvs(
     aid: UUID = Depends(current_account_id), db: Session = Depends(get_db)
@@ -251,7 +309,12 @@ def list_master_cvs(
         .scalars()
         .all()
     )
-    return [MasterCVOut.model_validate(r) for r in rows]
+    out: list[MasterCVOut] = []
+    for r in rows:
+        m = MasterCVOut.model_validate(r)
+        m.is_stale = _master_cv_is_stale(db, aid, r)
+        out.append(m)
+    return out
 
 
 def _validate_cv_configuration(
@@ -407,9 +470,12 @@ def compose_master_cv(
         raise HTTPException(status_code=502, detail=str(e))
 
     row.content_md = md
+    row.composed_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(row)
-    return MasterCVOut.model_validate(row)
+    out = MasterCVOut.model_validate(row)
+    out.is_stale = _master_cv_is_stale(db, aid, row)
+    return out
 
 
 @router.get("/achievements", response_model=AchievementsOut)

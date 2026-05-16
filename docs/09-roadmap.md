@@ -87,6 +87,15 @@ New backend endpoints: `POST /jobs/{id}/cv/render` (unified PDF/DOCX), `POST /jo
 
 Migration `0042_job_doc_paths` adds three nullable Text columns. `pypandoc` added to deps; `pandoc` becomes a system dependency on the backend image (see `docs/07-deployment.md`). Native-speaker IT/ES/FR review of new copy queued.
 
+## Phase 1.6.y — Career library + personality polish (May 16, 2026)
+
+Two-item ship from the four-lens audit of Career Base + Strategy Library + Personality Tests:
+
+- **Master CV staleness tracking (T2a).** Migration `0050_master_cvs_composed_at` adds nullable `composed_at` to `master_cvs`. `compose_master_cv` writes the timestamp on persist. `GET /strategy/master-cvs` returns a derived `is_stale` boolean — true when `composed_at IS NULL` or any related `career_roles` / `achievements` / `positioning_docs` row has `updated_at > composed_at`. Frontend banner (T2a frontend) to follow in the next batch — backend is shipped now so the data is correct from the moment the column lands. No auto-recompose: the user owns when to spend the LLM call.
+- **Personality test copy → i18n with narrative interpretations (T1b).** Hardcoded test names, descriptions, dimension labels, and result interpretations moved out of `PersonalityTests.tsx` into `personalityTests.tests.{big5,riasec,schwartz,wlcs}.*` in en/it/es/fr (IT/ES/FR machine-translated, queued for native review). Per the psychology lens: leads with value-to-user, drops instrument acronyms (IPIP, PVQ-21, WLCS, RIASEC) from user-facing copy, normalises anxiety on time/format, adds 2-sentence narrative interpretations per dimension per band (high/mid/low) so users no longer see bare percentages. Dimension labels rewritten in plain language (e.g. Neuroticism → "Emotional sensitivity"). Dynamic-key i18n lookup uses single-literal `as const` cast per the codebase convention.
+
+Deferred from the same audit (Tier 3, revisit after this lives): coach-driven master CV configuration via a new proposal kind; LinkedIn primary-direction picker tied to a CV slot; achievement dedup polish in the coach extractor prompt. Tier 1 follow-ups still pending in the next batch: achievements on role cards (T1a), master CV editor lock + revert (T1c), bidirectional achievement↔role linking (T1d), staleness banner frontend (T2a-fe), positioning render-by-default + "Get draft from coach" (T2b).
+
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
 Before public launch. These protect the LLM budget, create the user feedback loop, and raise the perceived quality of every LLM output. Ordered by launch risk — top item ships first.
