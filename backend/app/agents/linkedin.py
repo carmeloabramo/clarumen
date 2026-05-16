@@ -3,27 +3,15 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.agents import _extract_json, _strategy_context, call
+from app.agents import _extract_json, _strategy_context, call, get_prompt
 from app.models.strategy import MasterCV
 
-LINKEDIN_SYSTEM = """You are writing LinkedIn profile content for a candidate based on their strategy library.
-
-Generate content for three sections. Return ONLY a JSON object with this exact shape — no prose, no code fences:
-
-{
-  "headline": "string — max 220 chars, punchy positioning statement that goes under the candidate's name on LinkedIn. Lead with value, not job title.",
-  "about": "string — max 2600 chars, first-person narrative bio. Hook in first line. Cover expertise, track record, what drives them, what they are looking for.",
-  "top_skills": ["string", ...]
-}
-
-Rules:
-- Stay truthful — re-emphasise, never invent.
-- First-person for About.
-- top_skills: 10-15 items, ranked by relevance to positioning. Mix hard and soft. LinkedIn surfaces the top 3 prominently.
-- Headline: lead with value, not job title.
-- Do NOT emit an Experience section. LinkedIn's Experience renders from the candidate's structured career roles separately.
-
-LinkedIn is one consolidated profile, not three variants. When a "Primary CV direction" block is provided at the top of the context, use it as the primary framing for headline, about, and top_skills. Treat the rest of the strategy context (other CV variants, full career history, achievements library) as supporting evidence — never as competing framings. When no Primary CV direction block is present, synthesise across the full strategy library as before."""
+# The LinkedIn system prompt now lives in the prompt_templates table
+# (kind='linkedin'), seeded by migration 0052_seed_linkedin_prompt and
+# editable via /admin/prompts. get_prompt() handles a 60s in-process
+# cache and raises LLMError if the row is missing. Matches the pattern
+# every other user-facing agent prompt uses (cv_composer, coach_synthesis,
+# tailoring, normalizer, assessor, interview, cover_letter).
 
 
 def generate_linkedin(db: Session, account_id: UUID) -> dict:
@@ -69,7 +57,7 @@ def generate_linkedin(db: Session, account_id: UUID) -> dict:
         strategy = primary_block + strategy
 
     system = [
-        {"type": "text", "text": LINKEDIN_SYSTEM},
+        {"type": "text", "text": get_prompt(db, "linkedin")},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
     out = call(
