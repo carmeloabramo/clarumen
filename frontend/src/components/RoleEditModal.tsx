@@ -166,80 +166,76 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
     }
   }
 
-  if (previewRole) {
-    return (
-      <ResponsiveDialog open onOpenChange={open => !open && onClose()}>
-        <ResponsiveDialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>{t('careerBase.roleModal.bulletsPreviewTitle')}</ResponsiveDialogTitle>
-          </ResponsiveDialogHeader>
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              {t('careerBase.roleModal.bulletsPreviewBody')}
-            </p>
-            <ul className="list-disc pl-5 space-y-1 text-sm text-foreground">
-              {previewRole.summary_bullets.map((b, i) => (
-                <li key={i}>{b}</li>
-              ))}
-            </ul>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-          </div>
-          <ResponsiveDialogFooter className="gap-2 sm:justify-between">
-            {onAskCoach ? (
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                className="h-auto p-0 text-xs"
-                onClick={() => onAskCoach(previewRole)}
-                disabled={regenerating}
-              >
-                {t('careerBase.roleModal.askCoachDeeper')}
-              </Button>
-            ) : (
-              <span />
-            )}
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setPreviewRole(null)}
-                disabled={regenerating}
-              >
-                {t('careerBase.roleModal.bulletsPreviewReedit')}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={regenerate}
-                disabled={regenerating}
-              >
-                {regenerating
-                  ? t('careerBase.roleModal.restructuring')
-                  : t('careerBase.roleModal.regenerateBullets')}
-              </Button>
-              <Button
-                type="button"
-                onClick={() => onSaved(previewRole)}
-                disabled={regenerating}
-              >
-                {t('careerBase.roleModal.bulletsPreviewLooksGood')}
-              </Button>
-            </div>
-          </ResponsiveDialogFooter>
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
-    )
-  }
-
   return (
     <ResponsiveDialog open onOpenChange={open => !open && onClose()}>
       <ResponsiveDialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>
-            {initial ? t('careerBase.roleModal.titleEdit') : t('careerBase.roleModal.titleAdd')}
-          </ResponsiveDialogTitle>
-        </ResponsiveDialogHeader>
+        {previewRole ? (
+          <>
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogTitle>{t('careerBase.roleModal.bulletsPreviewTitle')}</ResponsiveDialogTitle>
+            </ResponsiveDialogHeader>
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                {t('careerBase.roleModal.bulletsPreviewBody')}
+              </p>
+              <ul className="list-disc pl-5 space-y-1 text-sm text-foreground">
+                {previewRole.summary_bullets.map((b, i) => (
+                  <li key={i}>{b}</li>
+                ))}
+              </ul>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+            </div>
+            <ResponsiveDialogFooter className="gap-2 sm:justify-between">
+              {onAskCoach ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0 text-xs"
+                  onClick={() => onAskCoach(previewRole)}
+                  disabled={regenerating}
+                >
+                  {t('careerBase.roleModal.askCoachDeeper')}
+                </Button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setPreviewRole(null)}
+                  disabled={regenerating}
+                >
+                  {t('careerBase.roleModal.bulletsPreviewReedit')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={regenerate}
+                  disabled={regenerating}
+                >
+                  {regenerating
+                    ? t('careerBase.roleModal.restructuring')
+                    : t('careerBase.roleModal.regenerateBullets')}
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => onSaved(previewRole)}
+                  disabled={regenerating}
+                >
+                  {t('careerBase.roleModal.bulletsPreviewLooksGood')}
+                </Button>
+              </div>
+            </ResponsiveDialogFooter>
+          </>
+        ) : (
+          <>
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogTitle>
+                {initial ? t('careerBase.roleModal.titleEdit') : t('careerBase.roleModal.titleAdd')}
+              </ResponsiveDialogTitle>
+            </ResponsiveDialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -401,19 +397,21 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
 
           {error && <p className="text-sm text-destructive">{error}</p>}
 
-          <ResponsiveDialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
-              {t('careerBase.roleModal.cancel')}
-            </Button>
-            <Button type="submit" disabled={busy}>
-              {busy
-                ? t('careerBase.roleModal.restructuring')
-                : initial
-                ? t('careerBase.roleModal.saveChanges')
-                : t('careerBase.roleModal.addRoleButton')}
-            </Button>
-          </ResponsiveDialogFooter>
-        </form>
+              <ResponsiveDialogFooter>
+                <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+                  {t('careerBase.roleModal.cancel')}
+                </Button>
+                <Button type="submit" disabled={busy}>
+                  {busy
+                    ? t('careerBase.roleModal.restructuring')
+                    : initial
+                    ? t('careerBase.roleModal.saveChanges')
+                    : t('careerBase.roleModal.addRoleButton')}
+                </Button>
+              </ResponsiveDialogFooter>
+            </form>
+          </>
+        )}
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )

@@ -149,42 +149,21 @@ export default function Layout() {
                 <SheetTitle>{me?.name ?? 'Clarumen'}</SheetTitle>
               </SheetHeader>
               <nav className="flex flex-col px-2 py-3 gap-0.5 text-sm">
-                <MobileNavLink to="/home" onNavigate={() => setMobileNavOpen(false)}>
-                  {t('layout.nav.home')}
-                </MobileNavLink>
-                <MobileNavLink to="/board" onNavigate={() => setMobileNavOpen(false)}>
-                  {t('layout.nav.board')}
-                </MobileNavLink>
-                <MobileNavLink to="/career-base" onNavigate={() => setMobileNavOpen(false)}>
-                  {t('layout.nav.careerBase')}
-                </MobileNavLink>
-                <MobileNavLink to="/strategy" onNavigate={() => setMobileNavOpen(false)}>
-                  {t('layout.nav.strategy')}
-                </MobileNavLink>
-                <MobileNavLink to="/coach" onNavigate={() => setMobileNavOpen(false)}>
-                  {t('layout.nav.coach')}
-                </MobileNavLink>
-                <MobileNavLink to="/personality" onNavigate={() => setMobileNavOpen(false)}>
-                  {t('layout.nav.personality')}
-                </MobileNavLink>
+                <MobileNavLink to="/home">{t('layout.nav.home')}</MobileNavLink>
+                <MobileNavLink to="/board">{t('layout.nav.board')}</MobileNavLink>
+                <MobileNavLink to="/career-base">{t('layout.nav.careerBase')}</MobileNavLink>
+                <MobileNavLink to="/strategy">{t('layout.nav.strategy')}</MobileNavLink>
+                <MobileNavLink to="/coach">{t('layout.nav.coach')}</MobileNavLink>
+                <MobileNavLink to="/personality">{t('layout.nav.personality')}</MobileNavLink>
               </nav>
               <div className="mt-auto border-t border-border px-2 py-3 flex flex-col gap-0.5 text-sm">
-                <MobileNavLink to="/settings" onNavigate={() => setMobileNavOpen(false)}>
-                  {t('layout.settings')}
-                </MobileNavLink>
-                <MobileNavLink to="/help" onNavigate={() => setMobileNavOpen(false)}>
-                  {t('layout.help')}
-                </MobileNavLink>
-                <MobileNavLink to="/billing" onNavigate={() => setMobileNavOpen(false)}>
-                  {t('layout.billing')}
-                </MobileNavLink>
+                <MobileNavLink to="/settings">{t('layout.settings')}</MobileNavLink>
+                <MobileNavLink to="/help">{t('layout.help')}</MobileNavLink>
+                <MobileNavLink to="/billing">{t('layout.billing')}</MobileNavLink>
                 <SheetClose asChild>
                   <button
                     type="button"
-                    onClick={() => {
-                      setMobileNavOpen(false)
-                      setFeedbackOpen(true)
-                    }}
+                    onClick={() => setFeedbackOpen(true)}
                     className="flex items-center gap-2 px-3 py-2 rounded-md text-left text-muted-foreground hover:text-foreground hover:bg-accent"
                   >
                     <MessageSquare className="h-4 w-4" />
@@ -192,22 +171,21 @@ export default function Layout() {
                   </button>
                 </SheetClose>
                 {me?.is_admin && (
-                  <MobileNavLink to="/admin" onNavigate={() => setMobileNavOpen(false)}>
+                  <MobileNavLink to="/admin">
                     <Shield className="mr-2 h-4 w-4 inline" />
                     {t('layout.adminMenu')}
                   </MobileNavLink>
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileNavOpen(false)
-                    void logout()
-                  }}
-                  className="flex items-center gap-2 px-3 py-2 rounded-md text-left text-muted-foreground hover:text-foreground hover:bg-accent"
-                >
-                  <LogOut className="h-4 w-4" />
-                  {t('layout.signOut')}
-                </button>
+                <SheetClose asChild>
+                  <button
+                    type="button"
+                    onClick={() => void logout()}
+                    className="flex items-center gap-2 px-3 py-2 rounded-md text-left text-muted-foreground hover:text-foreground hover:bg-accent"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    {t('layout.signOut')}
+                  </button>
+                </SheetClose>
               </div>
             </SheetContent>
           </Sheet>
@@ -261,26 +239,25 @@ function NavTab({ to, children }: { to: string; children: React.ReactNode }) {
 function MobileNavLink({
   to,
   children,
-  onNavigate,
 }: {
   to: string
   children: React.ReactNode
-  onNavigate: () => void
 }) {
   return (
-    <NavLink
-      to={to}
-      onClick={onNavigate}
-      className={({ isActive }) =>
-        cn(
-          'px-3 py-2 rounded-md transition-colors',
-          isActive
-            ? 'bg-secondary text-secondary-foreground font-medium'
-            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-        )
-      }
-    >
-      {children}
-    </NavLink>
+    <SheetClose asChild>
+      <NavLink
+        to={to}
+        className={({ isActive }) =>
+          cn(
+            'px-3 py-2 rounded-md transition-colors',
+            isActive
+              ? 'bg-secondary text-secondary-foreground font-medium'
+              : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+          )
+        }
+      >
+        {children}
+      </NavLink>
+    </SheetClose>
   )
 }

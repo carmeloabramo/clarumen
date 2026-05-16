@@ -337,7 +337,7 @@ function MobileJobCard({
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+        <DropdownMenuContent align="end">
           <DropdownMenuLabel>{t('jobs.board.changeStatus')}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {columns.map((col) => (
