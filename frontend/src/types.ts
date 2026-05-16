@@ -28,6 +28,11 @@ export type MasterCV = {
   variant: CVSlot
   title: string
   content_md: string
+  role_ids: string[]
+  achievement_ids_by_role: Record<string, string[]>
+  target_audience: string | null
+  positioning_override: string | null
+  is_stale: boolean
 }
 
 export type CareerBase = { content_md: string }

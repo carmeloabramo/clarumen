@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -40,9 +40,9 @@ class MasterCV(Base):
     # Set by cv_composer.compose_master_cv when writing back content_md.
     # NULL means never composed. Drives the staleness banner — see
     # api/strategy.py::_master_cv_is_stale.
-    composed_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    composed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), onupdate=func.now(), nullable=False
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
 
@@ -58,7 +58,7 @@ class AchievementDoc(Base):
     )
     content_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     updated_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), onupdate=func.now(), nullable=False
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
 
@@ -74,7 +74,7 @@ class PositioningDoc(Base):
     )
     content_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     updated_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), onupdate=func.now(), nullable=False
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
     # Bumped explicitly by the positioning PUT handler when the user
     # manually edits the doc. Read by the coach_extractor to demote
@@ -82,7 +82,7 @@ class PositioningDoc(Base):
     # suggestions (1h cooldown). Distinct from `updated_at`, which fires
     # on any write — including extractor-applied proposals — and would
     # defeat the cooldown purpose.
-    user_edited_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    user_edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class LinkedInDoc(Base):
@@ -97,7 +97,7 @@ class LinkedInDoc(Base):
     )
     content_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     updated_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), onupdate=func.now(), nullable=False
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
 
@@ -113,7 +113,7 @@ class CareerBaseDoc(Base):
     )
     content_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     updated_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), onupdate=func.now(), nullable=False
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
 
@@ -128,7 +128,7 @@ class PersonalityResult(Base):
     test_kind: Mapped[str] = mapped_column(String(20), nullable=False)
     scores: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     taken_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), onupdate=func.now(), nullable=False
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
 
@@ -141,7 +141,7 @@ class PromptTemplate(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False, default="")
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     updated_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), onupdate=func.now(), nullable=False
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
 
@@ -158,7 +158,9 @@ class PromptTemplateVersion(Base):
     kind: Mapped[str] = mapped_column(String(40), nullable=False)
     version: Mapped[int] = mapped_column(Integer, nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
     created_by_account_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("accounts.id", ondelete="SET NULL"),

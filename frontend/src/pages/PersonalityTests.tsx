@@ -2,6 +2,16 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import type { PersonalityResult, TestKind } from '../types'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -484,6 +494,7 @@ export default function PersonalityTests() {
   const [results, setResults] = useState<PersonalityResult[]>([])
   const [loading, setLoading] = useState(true)
   const [resetting, setResetting] = useState<string | null>(null)
+  const [resetTarget, setResetTarget] = useState<string | null>(null)
 
   useEffect(() => {
     api.get<PersonalityResult[]>('/personality/results').then((r) => {
@@ -498,9 +509,11 @@ export default function PersonalityTests() {
     window.scrollTo(0, 0)
   }
 
-  const handleReset = async (kind: string) => {
-    if (!confirm(t('personalityTests.resetConfirm'))) return
+  const handleResetConfirmed = async () => {
+    const kind = resetTarget
+    if (!kind) return
     setResetting(kind)
+    setResetTarget(null)
     try {
       await api.delete(`/personality/results/${kind}`)
       setResults((prev) => prev.filter((r) => r.test_kind !== kind))
@@ -568,7 +581,7 @@ export default function PersonalityTests() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleReset(test.kind)}
+                        onClick={() => setResetTarget(test.kind)}
                         disabled={resetting === test.kind}
                         className="text-xs h-auto py-1 text-muted-foreground hover:text-destructive"
                       >
@@ -591,6 +604,24 @@ export default function PersonalityTests() {
           )
         })}
       </div>
+
+      <AlertDialog open={resetTarget !== null} onOpenChange={(open) => { if (!open) setResetTarget(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('personalityTests.reset')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('personalityTests.resetConfirm')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleResetConfirmed}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {t('personalityTests.reset')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

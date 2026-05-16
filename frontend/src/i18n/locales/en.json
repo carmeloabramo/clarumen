@@ -856,7 +856,7 @@
         "name": "What drives your outcomes",
         "description": "How much you attribute work outcomes to your own effort versus outside forces. About 3 minutes — useful for spotting where to act and where to accept.",
         "dims": {
-          "external": "External locus of control"
+          "external": "How much your outcomes feel within your control"
         },
         "narratives": {
           "external": {

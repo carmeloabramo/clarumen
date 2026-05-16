@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import ForeignKey, String, Text, func
+from sqlalchemy import DateTime, ForeignKey, String, Text, func
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -33,9 +33,11 @@ class Achievement(Base):
     skills: Mapped[list[str]] = mapped_column(
         ARRAY(String), nullable=False, default=list, server_default="{}"
     )
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
     updated_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), onupdate=func.now(), nullable=False
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
     # Bumped explicitly by the achievement API handlers (create / update /
     # delete) when the user manually edits a row. Read by the
@@ -43,4 +45,4 @@ class Achievement(Base):
     # edited achievements to soft suggestions (1h cooldown). Distinct
     # from `updated_at`, which fires on any write — including extractor-
     # applied proposals — and would defeat the cooldown purpose.
-    user_edited_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    user_edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

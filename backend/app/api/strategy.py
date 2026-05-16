@@ -291,10 +291,10 @@ def _master_cv_is_stale(db: Session, account_id: UUID, row: MasterCV) -> bool:
             if max_ach is not None and max_ach > composed_at:
                 return True
 
-    pos = db.execute(
-        select(PositioningDoc).where(PositioningDoc.account_id == account_id)
+    pos_updated_at = db.execute(
+        select(PositioningDoc.updated_at).where(PositioningDoc.account_id == account_id)
     ).scalar_one_or_none()
-    if pos is not None and pos.updated_at > composed_at:
+    if pos_updated_at is not None and pos_updated_at > composed_at:
         return True
 
     return False

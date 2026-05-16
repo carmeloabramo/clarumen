@@ -856,7 +856,7 @@
         "name": "Ce qui motive vos résultats",
         "description": "À quel point vous attribuez les résultats à votre effort plutôt qu'à des forces externes. Environ 3 minutes — utile pour repérer où agir et où accepter.",
         "dims": {
-          "external": "Locus de contrôle externe"
+          "external": "À quel point vos résultats vous semblent sous votre contrôle"
         },
         "narratives": {
           "external": {

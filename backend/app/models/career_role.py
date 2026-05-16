@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Date, ForeignKey, String, Text, func
+from sqlalchemy import Date, DateTime, ForeignKey, String, Text, func
 from sqlalchemy.dialects.postgresql import ARRAY as PG_ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -32,9 +32,11 @@ class CareerRole(Base):
     # Achievements linked to a role now live in the Achievement model
     # (Phase C) with role_id = this_role.id; query via
     # select(Achievement).where(role_id=...) rather than off the role row.
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
     updated_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), onupdate=func.now(), nullable=False
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
     # Bumped explicitly by the role API handlers (update_role,
     # regenerate_role_bullets) when the user manually edits a role. Read by
@@ -42,4 +44,4 @@ class CareerRole(Base):
     # edited fields to soft suggestions (1h cooldown). Distinct from
     # `updated_at`, which fires on any write — including extractor-applied
     # proposals — and would defeat the cooldown purpose.
-    user_edited_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    user_edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

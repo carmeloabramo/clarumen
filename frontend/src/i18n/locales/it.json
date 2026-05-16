@@ -856,7 +856,7 @@
         "name": "Cosa guida i tuoi risultati",
         "description": "Quanto attribuisci i risultati al tuo impegno rispetto a forze esterne. Circa 3 minuti — utile per capire dove agire e dove accettare.",
         "dims": {
-          "external": "Locus di controllo esterno"
+          "external": "Quanto i risultati ti sembrano sotto il tuo controllo"
         },
         "narratives": {
           "external": {

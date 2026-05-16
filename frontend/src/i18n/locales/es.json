@@ -856,7 +856,7 @@
         "name": "Qué impulsa tus resultados",
         "description": "Cuánto atribuyes los resultados a tu esfuerzo frente a fuerzas externas. Unos 3 minutos — útil para ver dónde actuar y dónde aceptar.",
         "dims": {
-          "external": "Locus de control externo"
+          "external": "Cuánto sientes que tus resultados están bajo tu control"
         },
         "narratives": {
           "external": {
