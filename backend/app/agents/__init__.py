@@ -520,6 +520,14 @@ def call(
     effort: str | None = None
     if prompt_kind:
         try:
+            # The discarded `_content` is intentional: this call only
+            # reads routing metadata. The agent has already fetched
+            # `content` upstream via `get_prompt(db, kind)` at system-
+            # block assembly time, so the cache slot is already warm —
+            # this destructure just reads model + thinking_effort from
+            # the same cache entry without a second SELECT. Do NOT
+            # "clean up" by replacing the tuple destructure with a
+            # direct getter; the cache contract is a single 4-tuple.
             _content, override_model, override_effort = _load_prompt_row(db, prompt_kind)
             if override_model:
                 model = override_model

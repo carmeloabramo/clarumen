@@ -21,6 +21,12 @@ Backfill in two passes:
      thinking_effort column (high / medium / low). After this ship,
      thinking_budget is dropped from call() entirely.
 
+NOTE: `assessment` appears in BOTH backfill passes — it's intentionally
+routed to Sonnet 4.6 AND gets thinking_effort='medium'. Sonnet supports
+adaptive thinking just like Opus does; the assessor needs structured
+rubric reasoning that benefits from a thinking pass even on the cheaper
+model. Don't "deduplicate" this — both columns matter independently.
+
 The four hardcoded-model agents (safety, topic_classifier,
 role_summary_restructurer, coach_extractor) bypass the routing system
 entirely so these columns are irrelevant for them.
@@ -74,6 +80,10 @@ def upgrade() -> None:
     # opted into extended thinking. The three synthesis prompts get
     # "high" (deepest career reasoning Clarumen does); the rest get
     # "medium" or "low" by output bound.
+    # NOTE: `assessment` is in both passes by design — Sonnet 4.6
+    # supports adaptive thinking, and the assessor's structured rubric
+    # benefits from a thinking pass even on the cheaper model. The two
+    # columns are independent dimensions of the routing.
     effort_by_kind = {
         "coach_synthesis": "high",
         "coach_offer_decision_synthesis": "high",

@@ -56,11 +56,14 @@ class PromptOut(BaseModel):
 
 class PromptUpdate(BaseModel):
     content: str
-    # Optional — when omitted on PUT, the existing value is preserved.
-    # When explicitly None, the override is cleared (falls back to system
-    # default). The two-state pattern (omitted vs explicit None) is
-    # handled by reading the request body directly; Pydantic's default
-    # `None` would conflate the two. See upsert_prompt below.
+    # Always-overwrite contract: every PUT writes content, model, and
+    # thinking_effort to the row. The frontend (AdminPrompts.tsx) always
+    # sends all three from its draft state, so partial updates never
+    # happen via the UI. A client that omits `model` or `thinking_effort`
+    # WILL clear the override back to NULL (system default) — this is
+    # documented, not accidental. If finer-grained PATCH-like semantics
+    # are ever needed, switch to `body.model_fields_set` here and require
+    # callers to PATCH instead of PUT.
     model: str | None = None
     thinking_effort: str | None = None
 
@@ -197,14 +200,18 @@ def revert_prompt(
     if not target:
         raise HTTPException(status_code=404, detail="Version not found")
     if target.content == row.content:
-        return PromptOut(kind=row.kind, content=row.content, version=row.version, updated_at=row.updated_at)
+        # Route through _prompt_to_out so model + thinking_effort survive
+        # the no-op early exit (bare PromptOut constructor would drop them
+        # and the frontend's `updated.model ?? DEFAULT_SENTINEL` would
+        # silently snap a Sonnet-routed prompt back to "System default").
+        return _prompt_to_out(row)
     _archive_current(db, row, admin.id)
     row.content = target.content
     row.version += 1
     db.commit()
     db.refresh(row)
     _PROMPT_CACHE.pop(kind, None)
-    return PromptOut(kind=row.kind, content=row.content, version=row.version, updated_at=row.updated_at)
+    return _prompt_to_out(row)
 
 
 # ── Accounts (admin view) ────────────────────────────────────────────────────
