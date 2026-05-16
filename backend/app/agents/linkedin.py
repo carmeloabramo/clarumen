@@ -1,8 +1,10 @@
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents import _extract_json, _strategy_context, call
+from app.models.strategy import MasterCV
 
 LINKEDIN_SYSTEM = """You are writing LinkedIn profile content for a candidate based on their strategy library.
 
@@ -19,15 +21,44 @@ Rules:
 - First-person for About.
 - top_skills: 10-15 items, ranked by relevance to positioning. Mix hard and soft. LinkedIn surfaces the top 3 prominently.
 - Headline: lead with value, not job title.
-- Do NOT emit an Experience section. LinkedIn's Experience renders from the candidate's structured career roles separately."""
+- Do NOT emit an Experience section. LinkedIn's Experience renders from the candidate's structured career roles separately.
+
+LinkedIn is one consolidated profile, not three variants. When a "Primary CV direction" block is provided at the top of the context, use it as the primary framing for headline, about, and top_skills. Treat the rest of the strategy context (other CV variants, full career history, achievements library) as supporting evidence — never as competing framings. When no Primary CV direction block is present, synthesise across the full strategy library as before."""
 
 
 def generate_linkedin(db: Session, account_id: UUID) -> dict:
     """Generate structured LinkedIn fields (headline + about + top_skills)
     from the candidate's strategy library. Returns the dict directly so the
     API layer can persist into the LinkedInProfile row without an
-    intermediate markdown round-trip."""
+    intermediate markdown round-trip.
+
+    Audit Tier 3 #2: when one master_cvs row has is_linkedin_primary = TRUE,
+    that slot's content_md is prepended as a distinguished framing block.
+    The all-slots context dump still follows but the prompt instructs the
+    model to lean on the primary block. No primary set → behaviour falls
+    back to today's all-slots synthesis (no breaking change).
+    """
+    primary = db.execute(
+        select(MasterCV).where(
+            MasterCV.account_id == account_id,
+            MasterCV.is_linkedin_primary.is_(True),
+        )
+    ).scalar_one_or_none()
+
     strategy = _strategy_context(db, account_id)
+    if primary is not None and (primary.content_md or "").strip():
+        # Prepended block — distinguished from the all-slots dump that
+        # follows so the model has a clear "lean on this" target.
+        primary_block = (
+            f"# Primary CV direction (use this framing for headline, about, top skills)\n\n"
+            f"Slot: {primary.variant}"
+            + (f' — "{primary.title}"' if (primary.title or "").strip() else "")
+            + "\n\n"
+            f"{primary.content_md.strip()}\n\n"
+            f"---\n\n"
+        )
+        strategy = primary_block + strategy
+
     system = [
         {"type": "text", "text": LINKEDIN_SYSTEM},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},

@@ -909,7 +909,11 @@
       "revertConfirmBody": "Your manual edits will be replaced by the result of re-running compose against the saved configuration. This can't be undone.",
       "notComposedYet": "No CV composed yet. Configure above and click Compose CV.",
       "askCoachToConfigure": "This slot has no roles selected yet — the coach can pick a configuration based on your conversation.",
-      "askCoachCta": "Ask coach"
+      "askCoachCta": "Ask coach",
+      "makeLinkedInPrimary": "Make LinkedIn primary",
+      "linkedinPrimaryActive": "LinkedIn primary",
+      "linkedinPrimaryToast": "{{slot}} is now your LinkedIn primary direction.",
+      "linkedinPrimaryClearedToast": "Cleared LinkedIn primary."
     },
     "achievements": {
       "emptyPrefix": "Your achievement library is empty. Run the ",
@@ -940,7 +944,11 @@
     },
     "linkedin": {
       "intro": "Generates headline, about, experience blurbs, and skills from your strategy library. Edit freely after generation.",
-      "generationFailed": "Generation failed"
+      "generationFailed": "Generation failed",
+      "generatedFromSlot": "Generated from your {{slot}} CV — the primary direction.",
+      "changePrimaryLink": "Change primary",
+      "noPrimarySetBanner": "No primary CV direction picked. LinkedIn generation will pull from all three slots — pick a primary for a more focused profile.",
+      "pickPrimaryCta": "Pick primary"
     }
   },
   "billing": {

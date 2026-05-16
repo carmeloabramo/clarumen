@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.agents import LLMError
@@ -44,6 +44,14 @@ class MasterCVOut(BaseModel):
     # list endpoint, not stored. Never-composed slots return False (no
     # banner, nothing to compare against).
     is_stale: bool = False
+    # Audit Tier 3 #2: at most one row per account can be TRUE (enforced
+    # via partial unique index in migration 0051). The LinkedIn agent
+    # uses this slot's content_md as a distinguished framing block when
+    # set; falls back to the all-slots context when no slot is primary.
+    # Managed via dedicated POST set-/unset-linkedin-primary endpoints,
+    # not via PUT — keeps the demote-siblings side effect out of the
+    # generic update path.
+    is_linkedin_primary: bool = False
 
     model_config = {"from_attributes": True}
 
@@ -471,6 +479,68 @@ def compose_master_cv(
 
     row.content_md = md
     row.composed_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(row)
+    out = MasterCVOut.model_validate(row)
+    out.is_stale = _master_cv_is_stale(db, aid, row)
+    return out
+
+
+@router.post("/master-cvs/{slot}/set-linkedin-primary", response_model=MasterCVOut)
+def set_linkedin_primary(
+    slot: str,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> MasterCVOut:
+    """Audit Tier 3 #2: mark this slot as the LinkedIn primary direction.
+    Atomically demotes any current primary for the same account, then
+    promotes this slot. Two writes in one transaction; the partial unique
+    index on master_cvs is the safety net but the demote-first flow gives
+    the user the expected "switch primary" UX rather than a 409.
+    """
+    if slot not in CV_SLOTS:
+        raise HTTPException(status_code=400, detail=f"Invalid slot, must be one of {CV_SLOTS}")
+    row = db.execute(
+        select(MasterCV).where(MasterCV.account_id == aid, MasterCV.variant == slot)
+    ).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="Slot not found")
+    # Demote any sibling currently flagged primary. Ignored on slots that
+    # are already FALSE; partial unique index doesn't care about FALSE rows.
+    db.execute(
+        update(MasterCV)
+        .where(
+            MasterCV.account_id == aid,
+            MasterCV.variant != slot,
+            MasterCV.is_linkedin_primary.is_(True),
+        )
+        .values(is_linkedin_primary=False)
+    )
+    row.is_linkedin_primary = True
+    db.commit()
+    db.refresh(row)
+    out = MasterCVOut.model_validate(row)
+    out.is_stale = _master_cv_is_stale(db, aid, row)
+    return out
+
+
+@router.post("/master-cvs/{slot}/unset-linkedin-primary", response_model=MasterCVOut)
+def unset_linkedin_primary(
+    slot: str,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> MasterCVOut:
+    """Clear the LinkedIn primary flag on this slot. No-op if already
+    FALSE. Leaves the account with no primary set — LinkedIn generation
+    reverts to the all-slots fallback until the user picks one again."""
+    if slot not in CV_SLOTS:
+        raise HTTPException(status_code=400, detail=f"Invalid slot, must be one of {CV_SLOTS}")
+    row = db.execute(
+        select(MasterCV).where(MasterCV.account_id == aid, MasterCV.variant == slot)
+    ).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="Slot not found")
+    row.is_linkedin_primary = False
     db.commit()
     db.refresh(row)
     out = MasterCVOut.model_validate(row)

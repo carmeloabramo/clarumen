@@ -41,6 +41,14 @@ class MasterCV(Base):
     # NULL means never composed. Drives the staleness banner — see
     # api/strategy.py::_master_cv_is_stale.
     composed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # At most one row per account_id can have is_linkedin_primary = TRUE
+    # (enforced via partial unique index `uq_master_cv_linkedin_primary_per_account`
+    # in migration 0051). The LinkedIn generator reads this row's content_md
+    # as a distinguished framing block — see backend/app/agents/linkedin.py.
+    # When no slot is primary, generation falls back to the all-slots context.
+    is_linkedin_primary: Mapped[bool] = mapped_column(
+        nullable=False, default=False, server_default="false"
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )

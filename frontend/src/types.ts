@@ -33,6 +33,7 @@ export type MasterCV = {
   target_audience: string | null
   positioning_override: string | null
   is_stale: boolean
+  is_linkedin_primary: boolean
 }
 
 export type CareerBase = { content_md: string }

@@ -909,7 +909,11 @@
       "revertConfirmBody": "Tus ediciones manuales serán sustituidas por el resultado de volver a ejecutar compose sobre la configuración guardada. No se puede deshacer.",
       "notComposedYet": "Ningún CV compuesto todavía. Configura arriba y haz clic en Componer CV.",
       "askCoachToConfigure": "Este slot aún no tiene puestos seleccionados — el coach puede proponer una configuración a partir de tu conversación.",
-      "askCoachCta": "Pedir al coach"
+      "askCoachCta": "Pedir al coach",
+      "makeLinkedInPrimary": "Marcar como principal de LinkedIn",
+      "linkedinPrimaryActive": "Principal de LinkedIn",
+      "linkedinPrimaryToast": "{{slot}} es ahora tu dirección principal de LinkedIn.",
+      "linkedinPrimaryClearedToast": "Dirección principal de LinkedIn eliminada."
     },
     "achievements": {
       "emptyPrefix": "Tu biblioteca de logros está vacía. Ejecuta el ",
@@ -940,7 +944,11 @@
     },
     "linkedin": {
       "intro": "Genera titular, sobre mí, descripciones de experiencia y habilidades desde tu biblioteca de estrategia. Edita libremente tras la generación.",
-      "generationFailed": "Generación fallida"
+      "generationFailed": "Generación fallida",
+      "generatedFromSlot": "Generado desde tu CV {{slot}} — la dirección principal.",
+      "changePrimaryLink": "Cambiar principal",
+      "noPrimarySetBanner": "Sin dirección de CV principal elegida. La generación de LinkedIn usará los tres slots — elige una principal para un perfil más enfocado.",
+      "pickPrimaryCta": "Elegir principal"
     }
   },
   "billing": {

@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 // `Sparkle` (filled, single) is the coach-proposals pending pill icon —
 // distinct from `Sparkles` (outline, three) used elsewhere in this page
 // for AI-generated content affordances. Both are intentional.
-import { AlertCircle, ExternalLink, Loader2, Pencil, Plus, Sparkle, Sparkles, Trash2, X } from 'lucide-react'
+import { AlertCircle, ExternalLink, Loader2, Pencil, Plus, Sparkle, Sparkles, Star, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
@@ -38,6 +38,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
 
 type Tab = 'cvs' | 'achievements' | 'positioning' | 'linkedin'
 
@@ -157,6 +158,7 @@ function MasterCVs() {
   const [achievements, setAchievements] = useState<Achievement[]>([])
   const [savingConfig, setSavingConfig] = useState(false)
   const [composing, setComposing] = useState(false)
+  const [savingPrimary, setSavingPrimary] = useState(false)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   // T1c: lock the markdown editor by default. Only one slot can be in
   // edit-raw mode at a time (per-page state, not per-row).
@@ -274,6 +276,29 @@ function MasterCVs() {
     setCvs(prev => prev.map(c => (c.variant === next.variant ? next : c)))
   }
 
+  const togglePrimary = async () => {
+    if (!cv) return
+    setSavingPrimary(true)
+    const endpoint = cv.is_linkedin_primary ? 'unset-linkedin-primary' : 'set-linkedin-primary'
+    try {
+      const next = await api.post<MasterCVFull>(`/strategy/master-cvs/${cv.variant}/${endpoint}`, {})
+      // Promoting one slot demotes any sibling; refetch the full list so
+      // every slot's is_linkedin_primary stays in sync in the UI.
+      const fresh = await api.get<MasterCVFull[]>('/strategy/master-cvs')
+      setCvs(fresh)
+      if (next.is_linkedin_primary) {
+        const label = next.title?.trim() || next.variant.replace('_', ' ')
+        toast.success(t('strategyLibrary.masterCvs.linkedinPrimaryToast', { slot: label }))
+      } else {
+        toast.success(t('strategyLibrary.masterCvs.linkedinPrimaryClearedToast'))
+      }
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : 'Save failed')
+    } finally {
+      setSavingPrimary(false)
+    }
+  }
+
   if (cvs.length === 0) {
     return (
       <div className="space-y-4">
@@ -293,6 +318,7 @@ function MasterCVs() {
           const slotCv = cvs.find(c => c.variant === slot)
           const label = slotCv?.title?.trim() || slot.replace('_', ' ')
           const empty = !slotCv?.content_md?.trim()
+          const primary = !!slotCv?.is_linkedin_primary
           return (
             <Button
               key={slot}
@@ -302,6 +328,12 @@ function MasterCVs() {
               title={empty ? t('strategyLibrary.masterCvs.emptySlotTooltip') : undefined}
               className={empty ? 'italic opacity-70' : ''}
             >
+              {primary && (
+                <Star
+                  className="h-3 w-3 fill-current"
+                  aria-label={t('strategyLibrary.masterCvs.linkedinPrimaryActive')}
+                />
+              )}
               {label}{empty && ' ·'}
             </Button>
           )
@@ -442,7 +474,22 @@ function MasterCVs() {
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-2 pt-2">
+      <div className="flex items-center justify-end gap-2 pt-2 flex-wrap">
+        {/* Audit Tier 3 #2: LinkedIn primary toggle. Promote demotes any
+            current primary atomically server-side. */}
+        <Button
+          variant={cv.is_linkedin_primary ? 'default' : 'outline'}
+          size="sm"
+          onClick={togglePrimary}
+          disabled={savingPrimary || savingConfig || composing}
+          className="mr-auto"
+        >
+          {savingPrimary && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          <Star className={cn('h-3.5 w-3.5', cv.is_linkedin_primary && 'fill-current')} />
+          {cv.is_linkedin_primary
+            ? t('strategyLibrary.masterCvs.linkedinPrimaryActive')
+            : t('strategyLibrary.masterCvs.makeLinkedInPrimary')}
+        </Button>
         <Button variant="outline" onClick={saveConfig} disabled={savingConfig || composing}>
           {savingConfig && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           Save config
@@ -907,6 +954,7 @@ function LinkedInTab() {
   const { t } = useTranslation()
   const [profile, setProfile] = useState<LinkedInProfileData | null>(null)
   const [legacyDoc, setLegacyDoc] = useState<LinkedIn | null>(null)
+  const [primarySlot, setPrimarySlot] = useState<MasterCV | null>(null)
   const [headline, setHeadline] = useState('')
   const [about, setAbout] = useState('')
   const [skillsInput, setSkillsInput] = useState('')
@@ -940,6 +988,13 @@ function LinkedInTab() {
         toast.error('Could not check for legacy LinkedIn content: ' + e.message)
       }
     })
+    // Audit Tier 3 #2: fetch all master CV slots to find the primary
+    // (the row with is_linkedin_primary=TRUE). Pure read for the source
+    // banner — actual management lives in the CVs tab.
+    api
+      .get<MasterCV[]>('/strategy/master-cvs')
+      .then(rows => setPrimarySlot(rows.find(r => r.is_linkedin_primary) ?? null))
+      .catch(() => setPrimarySlot(null))
   }, [])
 
   const applyResult = (p: LinkedInProfileData) => {
@@ -1036,6 +1091,35 @@ function LinkedInTab() {
             </span>
             <Button onClick={runExtraction} disabled={extracting} size="sm">
               {extracting ? 'Reformatting…' : 'Reformat my draft'}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Audit Tier 3 #2: source banner showing which CV slot drives the
+          framing (or nudging the user to pick one). Read-only — primary
+          management lives in the CVs tab. */}
+      {primarySlot ? (
+        <Alert className="bg-primary/5 border-primary/30">
+          <Star className="h-4 w-4 fill-current" />
+          <AlertDescription className="flex items-center justify-between gap-3">
+            <span className="text-sm">
+              {t('strategyLibrary.linkedin.generatedFromSlot', {
+                slot: primarySlot.title?.trim() || primarySlot.variant.replace('_', ' '),
+              })}
+            </span>
+            <Link to="/strategy?tab=cvs" className="text-sm text-primary underline">
+              {t('strategyLibrary.linkedin.changePrimaryLink')}
+            </Link>
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <Alert className="bg-primary/5 border-primary/30">
+          <Star className="h-4 w-4" />
+          <AlertDescription className="flex items-center justify-between gap-3">
+            <span className="text-sm">{t('strategyLibrary.linkedin.noPrimarySetBanner')}</span>
+            <Button asChild size="sm">
+              <Link to="/strategy?tab=cvs">{t('strategyLibrary.linkedin.pickPrimaryCta')}</Link>
             </Button>
           </AlertDescription>
         </Alert>
