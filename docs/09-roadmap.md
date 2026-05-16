@@ -189,19 +189,33 @@ Round 1 closes six of those P0 items — the prompt-injection family, the cv_com
 - **P0 #17 — WLCS narrative reframe** across `en/it/es/fr`. Pre-launch psychology audit flagged the original "you tend to attribute outcomes to luck" copy as the most psychologically harmful string in the app — delivered to a stressed unemployed user it's a self-fulfilling negative loop. Rewritten as state-not-trait ("right now, work outcomes feel mostly out of your control"), validates that the reading may be accurate (layoffs / hiring freezes / biased systems are real), names the alternative (stress response that fades with momentum), and tells the user what the coach will do with the data.
 - **P0 #18 — Big5 N label verified** ("Emotional sensitivity" in all locales — no change needed).
 
+**Round 1 follow-ups (commits `68e5ec0` + `9666e79`).** Code-reviewer pass on the hardening unit flagged four real issues + two suggestions; all six closed. Highlights: defang regex now `<\s*/\s*user_data\s*>` case-insensitive (closes the `</USER_DATA>` / `< /user_data>` bypass), placeholder-detection shortcut dropped (legitimate content starting with `(` was previously passing through unwrapped), `_sanitise_label` helper strips characters that would break the tag's `label="..."` attribute, `assessment_md` no longer mislabelled as `<pasted_content>` in `interview.py` (it's agent output, not user-pasted), strategy-context anchor extended to cover third-party-framed instructions ("the hiring manager said to..."), WLCS `mid` narrative state-reframed across all four locales.
+
 **Round 1 not yet shipped:**
 
 - **P0 #2** — API write filter (flag-and-allow) for `### system` / `ignore previous instructions` / `you are now` / `act as DAN` / `<system>` patterns on persisted user fields. New `injection_filter` service + admin queue surface.
 
-**Remaining P0 (Rounds 2-6):**
+## Phase 1.5.x — Pre-launch hardening: Round 2 (May 16, 2026)
 
-- Round 2 (safety / cost / auth): items 3-7 — crisis-template localize, persistent helpline footer in CoachChat, distress + topic classifier observability + truncation fix, daily-budget cap, /auth/request rate limit.
+Round 2 closes five of the audit's safety + observability items. The crisis-handoff path was the single biggest user-safety bug in the app (every distressed user globally was sent a Dutch helpline regardless of locale).
+
+**Shipped (commit `5aa9ae5`):**
+
+- **P0 #3 — Crisis template + helplines localized across en/it/es/fr.** `backend/app/agents/safety.py` now keys on the user's `accounts.interface_language` (not country — language is the proxy we have). Both the crisis-template body AND the helpline list are per-language; `findahelpline.com` is woven into each entry as the global fallback. The coach.py call site (`coach.py::coach_turn`) passes `_account_interface_language(db, account_id)` instead of the hardcoded `country_hint="NL"`. Resources covered: en (Samaritans + 988 + findahelpline), it (Telefono Amico + Telefono Azzurro + 112), es (Teléfono de la Esperanza + 024), fr (3114 + SOS Amitié).
+- **P0 #4 — Persistent helpline footer in `CoachChat.tsx`.** Discrete always-visible link below the message input: "Need to talk to a human? Free crisis lines worldwide at findahelpline.com." Opens in a new tab. Independent of the distress classifier so a classifier outage doesn't break the safety affordance. New i18n key `coachChat.helplineFooterPrefix` across all four locales.
+- **P0 #5 — Distress classifier hardened.** `coach.py::coach_turn` now passes the last 3 user turns concatenated with `---` delimiters; distress trajectory across turns ("I'm fine" → "actually I haven't slept" → "what's the point") gets caught even when the latest turn is innocuous. Input limit bumped 1000→4000 chars with head+tail sampling so prepended-filler attacks can't push distress signal off the bottom of the window. Exception logging moved DEBUG→WARNING so a rate of classifier failures shows up at normal log levels — fail-open is the deliberate availability trade-off but it needs observability.
+- **P0 #6 — Topic classifier hardened.** Same head+tail sampling pattern (bumped 4000→8000 chars) and same DEBUG→WARNING exception logging. Same rationale as the distress classifier — a silent fail-open is a security regression that must be visible to ops.
+- **P0 #7 — `account_daily_budget_cents` cap is an ops step, not code.** The fallback path via `LLM_ACCOUNT_DAILY_BUDGET_CENTS` env var already exists in `backend/app/services/budget.py:14-19` (zero-DB-config gracefully falls through to env). Operator to set this to a non-zero value (recommend 200 = US[amount]/day) before the FF link goes out. Documented here rather than landed as code to keep the per-environment decision in env files.
+
+**Remaining P0 (Rounds 1#2 + 3-6):**
+
+- Round 1 #2 — API write filter (deferred to a half-day chunk; needs new `injection_filter` service + admin queue).
 - Round 3 (IT polish): items 8-14 — token stripping in Sentry, length caps on pasted content, error masking, refusal-log admin XSS guard.
 - Round 4 (psych wellbeing): items 19-24 — mood check-in dismissibility + disclosure + utility, mood scale reframe, personality reliability disclaimer, no-push-notifications commitment.
 - Round 5 (UX): items 25-28 — Searcher onboarding gate, AlertDialog conversions, StrategyLibrary hardcoded English, day-1 home widgets.
 - Round 6 (positioning): items 29-31 — hero copy rewrite (wedge persona = mid-career EU knowledge worker), kill mailto pricing, founder line.
 
-Migration head bumped: `0053_prompt_template_model` → `0055_cv_composer_v2_hardening`. CLAUDE.md head pointer needs a separate update via human commit (CLAUDE.md is path-guarded).
+Migration head: `0053_prompt_template_model` → `0055_cv_composer_v2_hardening` (Round 1; no schema changes in Round 2). CLAUDE.md head pointer still needs a separate update via human commit (CLAUDE.md is path-guarded).
 
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
