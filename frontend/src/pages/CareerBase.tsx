@@ -470,15 +470,21 @@ function RoleCard({
 
   // T1d inbound: when the URL carries ?roleId=THIS, scroll the card into view
   // and apply a transient highlight ring so the arrival point is obvious.
-  // 100ms delay lets the role list finish rendering before we scroll.
+  // 100ms delay lets the role list finish rendering before we scroll. Both
+  // timers are captured in the cleanup so neither can fire into a dead
+  // component if the card unmounts mid-window.
   useEffect(() => {
     if (searchParams.get('roleId') !== role.id) return
-    const timer = window.setTimeout(() => {
+    let inner: number | null = null
+    const outer = window.setTimeout(() => {
       cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       setHighlight(true)
-      window.setTimeout(() => setHighlight(false), 2000)
+      inner = window.setTimeout(() => setHighlight(false), 2000)
     }, 100)
-    return () => window.clearTimeout(timer)
+    return () => {
+      window.clearTimeout(outer)
+      if (inner !== null) window.clearTimeout(inner)
+    }
   }, [searchParams, role.id])
 
   const count = linkedAchievements.length

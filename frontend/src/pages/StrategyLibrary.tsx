@@ -161,6 +161,11 @@ function MasterCVs() {
   // T1c: lock the markdown editor by default. Only one slot can be in
   // edit-raw mode at a time (per-page state, not per-row).
   const [editingSlot, setEditingSlot] = useState<CVSlot | null>(null)
+  // `revertConfirm` holds the slot the confirm refers to. The action
+  // intentionally closes over the active slot's `compose` function rather
+  // than reading this value — the component renders only one slot at a
+  // time, so the closure is always pointing at the right one. The stored
+  // slot is for display/aria only.
   const [revertConfirm, setRevertConfirm] = useState<CVSlot | null>(null)
 
   // Fetch CVs + roles + achievements once on mount. Lessons from Phase C
@@ -652,11 +657,11 @@ function AchievementsTab() {
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
           {display.length === 0
-            ? 'No achievements yet — add your first.'
-            : `${display.length} achievement${display.length === 1 ? '' : 's'}`}
+            ? t('strategyLibrary.achievements.noneYet')
+            : t('strategyLibrary.achievements.count', { count: display.length })}
         </p>
         <Button size="sm" onClick={() => setEditing(null)}>
-          <Plus className="h-4 w-4" /> Add achievement
+          <Plus className="h-4 w-4" /> {t('strategyLibrary.achievements.addAchievement')}
         </Button>
       </div>
 

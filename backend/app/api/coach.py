@@ -49,6 +49,23 @@ router = APIRouter(prefix="/coach", tags=["coach"])
 # its addendum + synthesis + /grow-here entry point + frontend renderer
 # in migration 0047. The DB is the floor; the API is the contract.
 _ALLOWED_CONTEXTS = {"coach", "career_base", "offer_decision", "promotion"}
+# Synthesis kinds the latest-closed-synthesis endpoint will surface.
+# Mirrors the values written by /sessions/{id}/synthesize via the
+# context→kind fallback table. Same allowlist discipline as
+# _ALLOWED_CONTEXTS — keeps the GET filter from being an open string.
+_ALLOWED_SYNTHESIS_KINDS = {"directions", "offer_decision", "promotion"}
+
+
+class LatestSynthesisOut(BaseModel):
+    """Response shape for GET /coach/sessions/latest-closed-synthesis.
+    Mirrors the TypeScript `LatestSynthesisResponse` in
+    `frontend/src/types.ts`. `synthesis` is the raw JSONB blob and
+    varies per kind (directions / offer_decision / promotion)."""
+
+    session_id: UUID
+    synthesis_kind: str
+    synthesis: dict
+    closed_at: datetime | None
 
 
 class CoachSessionOut(BaseModel):
@@ -107,18 +124,20 @@ def get_current_session(
     return row
 
 
-@router.get("/sessions/latest-closed-synthesis")
+@router.get("/sessions/latest-closed-synthesis", response_model=LatestSynthesisOut)
 def latest_closed_synthesis(
     aid: UUID = Depends(current_account_id),
     kind: str = "directions",
     db: Session = Depends(get_db),
-) -> dict:
+) -> LatestSynthesisOut:
     """Returns the most recently closed coach session's synthesis JSONB
     for the given synthesis_kind. Powers the "Get draft from coach"
     button on the Strategy Library positioning tab — see T2b in the
     May 16 audit ship plan. 404 when no closed session of that kind
     exists yet.
     """
+    if kind not in _ALLOWED_SYNTHESIS_KINDS:
+        raise HTTPException(status_code=422, detail=f"Unknown synthesis kind: {kind}")
     row = db.execute(
         select(CoachSession)
         .where(
@@ -132,12 +151,12 @@ def latest_closed_synthesis(
     ).scalar_one_or_none()
     if row is None:
         raise HTTPException(status_code=404, detail="No closed synthesis")
-    return {
-        "session_id": str(row.id),
-        "synthesis_kind": row.synthesis_kind,
-        "synthesis": row.synthesis,
-        "closed_at": row.updated_at.isoformat() if row.updated_at else None,
-    }
+    return LatestSynthesisOut(
+        session_id=row.id,
+        synthesis_kind=row.synthesis_kind or kind,
+        synthesis=row.synthesis or {},
+        closed_at=row.updated_at,
+    )
 
 
 @router.post("/sessions", response_model=CoachSessionOut)

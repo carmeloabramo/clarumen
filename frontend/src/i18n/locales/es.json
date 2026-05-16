@@ -905,7 +905,11 @@
       "emptySuffix": " para extraer logros de tu Career Base.",
       "filteredBy": "Filtrado por puesto: {{role}}",
       "clearFilter": "Quitar filtro",
-      "viewInRole": "Ver en el puesto"
+      "viewInRole": "Ver en el puesto",
+      "noneYet": "Aún no hay logros — añade el primero.",
+      "count": "{{count}} logro",
+      "count_other": "{{count}} logros",
+      "addAchievement": "Añadir logro"
     },
     "positioning": {
       "emptyPrefix": "Tu declaración de posicionamiento está vacía. Ejecuta el ",

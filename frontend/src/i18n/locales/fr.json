@@ -905,7 +905,11 @@
       "emptySuffix": " pour extraire les réalisations de votre Career Base.",
       "filteredBy": "Filtré par rôle : {{role}}",
       "clearFilter": "Effacer le filtre",
-      "viewInRole": "Voir dans le rôle"
+      "viewInRole": "Voir dans le rôle",
+      "noneYet": "Aucune réussite pour l'instant — ajoutez la première.",
+      "count": "{{count}} réussite",
+      "count_other": "{{count}} réussites",
+      "addAchievement": "Ajouter une réussite"
     },
     "positioning": {
       "emptyPrefix": "Votre énoncé de positionnement est vide. Lancez le ",

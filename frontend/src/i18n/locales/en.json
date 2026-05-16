@@ -905,7 +905,11 @@
       "emptySuffix": " to extract achievements from your Career Base.",
       "filteredBy": "Filtered by role: {{role}}",
       "clearFilter": "Clear filter",
-      "viewInRole": "View in role"
+      "viewInRole": "View in role",
+      "noneYet": "No achievements yet — add your first.",
+      "count": "{{count}} achievement",
+      "count_other": "{{count}} achievements",
+      "addAchievement": "Add achievement"
     },
     "positioning": {
       "emptyPrefix": "Your positioning statement is empty. Run the ",

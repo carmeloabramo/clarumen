@@ -905,7 +905,11 @@
       "emptySuffix": " per estrarre i risultati dalla tua Career Base.",
       "filteredBy": "Filtrato per ruolo: {{role}}",
       "clearFilter": "Rimuovi filtro",
-      "viewInRole": "Vedi nel ruolo"
+      "viewInRole": "Vedi nel ruolo",
+      "noneYet": "Nessun risultato ancora — aggiungi il primo.",
+      "count": "{{count}} risultato",
+      "count_other": "{{count}} risultati",
+      "addAchievement": "Aggiungi risultato"
     },
     "positioning": {
       "emptyPrefix": "Il tuo statement di posizionamento è vuoto. Avvia il ",
