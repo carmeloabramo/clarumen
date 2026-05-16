@@ -8,6 +8,8 @@ from app.agents import (
     _account_cv_language,
     _language_directive,
     _strategy_context,
+    _wrap_pasted,
+    _wrap_user_data,
     call,
     get_prompt,
 )
@@ -39,7 +41,12 @@ def write_cover_letter(
     directive = _language_directive(lang)
     if directive:
         system.append({"type": "text", "text": directive})
-    user = f"# Selected baseline CV (variant: {variant})\n\n{cv.content_md}\n\n# Job ad\n\n{job_text}"
+    cv_block = _wrap_user_data(f"master_cv_{variant}", cv.content_md or "")
+    jd_block = _wrap_pasted("job_ad", job_text)
+    user = (
+        f"# Selected baseline CV (variant: {variant})\n\n{cv_block}\n\n"
+        f"# Job ad\n\n{jd_block}"
+    )
     return call(
         "cover_letter", db, account_id,
         system_blocks=system,

@@ -6,6 +6,7 @@ from app.agents import (
     _account_interface_language,
     _language_directive,
     _strategy_context,
+    _wrap_pasted,
     call,
     get_prompt,
 )
@@ -25,7 +26,9 @@ def interview_prep(
     directive = _language_directive(_account_interface_language(db, account_id))
     if directive:
         system.append({"type": "text", "text": directive})
-    user = f"# Job ad\n\n{job_text}\n\n# Assessment\n\n{assessment_md}"
+    jd_block = _wrap_pasted("job_ad", job_text)
+    assessment_block = _wrap_pasted("assessment_output", assessment_md)
+    user = f"# Job ad\n\n{jd_block}\n\n# Assessment\n\n{assessment_block}"
     return call(
         "interview", db, account_id,
         system_blocks=system,

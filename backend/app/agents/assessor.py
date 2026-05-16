@@ -8,6 +8,7 @@ from app.agents import (
     _extract_json,
     _language_directive,
     _strategy_context,
+    _wrap_pasted,
     call,
     get_prompt,
 )
@@ -26,10 +27,11 @@ def assess_job(
     directive = _language_directive(_account_interface_language(db, account_id))
     if directive:
         system.append({"type": "text", "text": directive})
+    jd_block = _wrap_pasted("job_ad", job_text)
     out = call(
         "assessor", db, account_id,
         system_blocks=system,
-        user_text=f"# Job ad\n\n{job_text}",
+        user_text=f"# Job ad\n\n{jd_block}",
         max_tokens=16000,
         prompt_kind="assessment",
     )
@@ -39,7 +41,7 @@ def assess_job(
         out2 = call(
             "assessor", db, account_id,
             system_blocks=system,
-            user_text=f"# Job ad\n\n{job_text}\n\nReturn ONLY a single valid JSON object matching the schema. No prose.",
+            user_text=f"# Job ad\n\n{jd_block}\n\nReturn ONLY a single valid JSON object matching the schema. No prose.",
             max_tokens=8000,
             prompt_kind="assessment",
         )
