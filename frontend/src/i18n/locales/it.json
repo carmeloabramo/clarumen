@@ -908,7 +908,7 @@
       "revertConfirmTitle": "Ripristinare all'ultima generazione?",
       "revertConfirmBody": "Le tue modifiche manuali verranno sostituite dal risultato di una nuova compose sulla configurazione salvata. Non è annullabile.",
       "notComposedYet": "Nessun CV ancora composto. Configura qui sopra e clicca Componi CV.",
-      "askCoachToConfigure": "Non sei sicuro di quali ruoli e risultati mettere qui? Lascia che il coach scelga un angolo di posizionamento per questo slot.",
+      "askCoachToConfigure": "Questo slot non ha ancora ruoli selezionati — il coach può proporre una configurazione basata sulla tua conversazione.",
       "askCoachCta": "Chiedi al coach"
     },
     "achievements": {

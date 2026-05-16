@@ -908,7 +908,7 @@
       "revertConfirmTitle": "¿Volver a la última generación?",
       "revertConfirmBody": "Tus ediciones manuales serán sustituidas por el resultado de volver a ejecutar compose sobre la configuración guardada. No se puede deshacer.",
       "notComposedYet": "Ningún CV compuesto todavía. Configura arriba y haz clic en Componer CV.",
-      "askCoachToConfigure": "¿No sabes qué puestos y logros van aquí? Deja que el coach elija un ángulo de posicionamiento para este slot.",
+      "askCoachToConfigure": "Este slot aún no tiene puestos seleccionados — el coach puede proponer una configuración a partir de tu conversación.",
       "askCoachCta": "Pedir al coach"
     },
     "achievements": {

@@ -73,7 +73,15 @@ function tryParseMasterCV(raw: string | null): MasterCVPayload | null {
       data &&
       typeof data === 'object' &&
       typeof data.variant === 'string' &&
-      Array.isArray(data.role_ids)
+      Array.isArray(data.role_ids) &&
+      // achievement_ids_by_role is optional on previous_value (empty
+      // slots) but when present must be an object — not an array, not
+      // a primitive. Tighter than the original variant+role_ids gate
+      // so the MasterCVPayload cast stays honest as the type grows.
+      (data.achievement_ids_by_role === undefined ||
+        (typeof data.achievement_ids_by_role === 'object' &&
+          data.achievement_ids_by_role !== null &&
+          !Array.isArray(data.achievement_ids_by_role)))
     ) {
       return data as MasterCVPayload
     }

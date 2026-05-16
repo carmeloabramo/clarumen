@@ -187,20 +187,21 @@ def _build_user_prompt(
     parts.append("\n# Current master CV slots\n")
     if not master_cvs:
         parts.append("(none)")
-    for cv in master_cvs:
-        title = (cv.title or "").strip() or "(untitled)"
-        audience = (cv.target_audience or "").strip() or "(none)"
-        role_ids_str = ", ".join(str(rid) for rid in (cv.role_ids or [])) or "(none)"
-        ach_map = cv.achievement_ids_by_role or {}
-        ach_str = json.dumps(ach_map) if ach_map else "{}"
-        parts.append(
-            f"master_cv_id: {cv.id}\n"
-            f"variant: {cv.variant}\n"
-            f"title: {title}\n"
-            f"target_audience: {audience}\n"
-            f"role_ids: [{role_ids_str}]\n"
-            f"achievement_ids_by_role: {ach_str}\n"
-        )
+    else:
+        for cv in master_cvs:
+            title = (cv.title or "").strip() or "(untitled)"
+            audience = (cv.target_audience or "").strip() or "(none)"
+            role_ids_str = ", ".join(str(rid) for rid in (cv.role_ids or [])) or "(none)"
+            ach_map = cv.achievement_ids_by_role or {}
+            ach_str = json.dumps(ach_map) if ach_map else "{}"
+            parts.append(
+                f"master_cv_id: {cv.id}\n"
+                f"variant: {cv.variant}\n"
+                f"title: {title}\n"
+                f"target_audience: {audience}\n"
+                f"role_ids: [{role_ids_str}]\n"
+                f"achievement_ids_by_role: {ach_str}\n"
+            )
 
     return "\n".join(parts)
 

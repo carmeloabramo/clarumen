@@ -908,7 +908,7 @@
       "revertConfirmTitle": "Revert to last generated?",
       "revertConfirmBody": "Your manual edits will be replaced by the result of re-running compose against the saved configuration. This can't be undone.",
       "notComposedYet": "No CV composed yet. Configure above and click Compose CV.",
-      "askCoachToConfigure": "Not sure which roles and achievements belong here? Let the coach pick a positioning angle for this slot.",
+      "askCoachToConfigure": "This slot has no roles selected yet — the coach can pick a configuration based on your conversation.",
       "askCoachCta": "Ask coach"
     },
     "achievements": {

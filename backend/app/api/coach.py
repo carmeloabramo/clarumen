@@ -835,6 +835,11 @@ def _apply_master_cv_config(db: Session, p: CoachExtractionProposal, aid: UUID) 
             detail="achievement_ids_by_role must be an object keyed by role UUID",
         )
     # Coerce inner lists to plain string lists (JSONB persists strings).
+    # UUID-validate every key + every value so this branch matches the
+    # discipline _clean_master_cv_proposal applies at extraction time.
+    # _validate_cv_configuration only checks key membership in role_ids
+    # (not key UUID format), so without this pass a malformed string
+    # could land in the JSONB column even though it's unreachable today.
     ach_map: dict[str, list[str]] = {}
     for key, lst in ach_map_raw.items():
         if not isinstance(lst, list):
@@ -842,7 +847,23 @@ def _apply_master_cv_config(db: Session, p: CoachExtractionProposal, aid: UUID) 
                 status_code=422,
                 detail=f"achievement_ids_by_role[{key!r}] must be a list",
             )
-        ach_map[str(key)] = [str(x) for x in lst]
+        try:
+            key_canonical = str(UUID(str(key)))
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"achievement_ids_by_role key {key!r} is not a valid UUID: {exc}",
+            ) from exc
+        clean_list: list[str] = []
+        for v in lst:
+            try:
+                clean_list.append(str(UUID(str(v))))
+            except (ValueError, TypeError) as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"achievement_ids_by_role[{key_canonical!r}] contains non-UUID value: {exc}",
+                ) from exc
+        ach_map[key_canonical] = clean_list
 
     # Validate ownership + linkage. Raises 422 on any violation.
     _validate_cv_configuration(db, aid, role_ids, ach_map)
@@ -853,3 +874,10 @@ def _apply_master_cv_config(db: Session, p: CoachExtractionProposal, aid: UUID) 
     # tab so the user knows the new configuration needs an explicit
     # Recompose to flow through to content_md.
     cv.composed_at = None
+    # Commit immediately so this branch matches the convention every
+    # other apply helper follows (via sync_*_doc, which commits
+    # internally). The outer accept_proposal will commit again to
+    # persist the proposal status update — a cheap no-op for the cv
+    # row already written here.
+    db.commit()
+    db.refresh(cv)

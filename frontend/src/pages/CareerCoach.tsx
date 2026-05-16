@@ -127,6 +127,12 @@ export default function CareerCoach() {
         // ?hint=cv_configure is set by the empty-slot nudge on the Strategy
         // Library CVs tab and seeds the focus-notes textarea so the coach
         // opens on the right topic.
+        //
+        // The hint is intentionally scoped to this .catch() branch (no
+        // open session): when a session is already open we don't want to
+        // overwrite the user's existing focus notes mid-conversation.
+        // Treat the hint as one-shot, fired only when the coach is being
+        // opened fresh from a Strategy Library entry point.
         const hint = searchParams.get('hint')
         if (hint === 'cv_configure') {
           setNotes(t('careerCoach.hint.cvConfigure'))
