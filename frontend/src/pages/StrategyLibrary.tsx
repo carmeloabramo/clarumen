@@ -476,12 +476,25 @@ function MasterCVs() {
 
       <div className="flex items-center justify-end gap-2 pt-2 flex-wrap">
         {/* Audit Tier 3 #2: LinkedIn primary toggle. Promote demotes any
-            current primary atomically server-side. */}
+            current primary atomically server-side. Disabled on
+            uncomposed slots — the LinkedIn generator falls back to
+            all-slots when the primary's content_md is empty, which
+            would make the "Generated from <slot>" banner misleading. */}
         <Button
           variant={cv.is_linkedin_primary ? 'default' : 'outline'}
           size="sm"
           onClick={togglePrimary}
-          disabled={savingPrimary || savingConfig || composing}
+          disabled={
+            savingPrimary ||
+            savingConfig ||
+            composing ||
+            (!cv.is_linkedin_primary && !cv.content_md?.trim())
+          }
+          title={
+            !cv.is_linkedin_primary && !cv.content_md?.trim()
+              ? t('strategyLibrary.masterCvs.linkedinPrimaryNeedsContent')
+              : undefined
+          }
           className="mr-auto"
         >
           {savingPrimary && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -990,11 +1003,19 @@ function LinkedInTab() {
     })
     // Audit Tier 3 #2: fetch all master CV slots to find the primary
     // (the row with is_linkedin_primary=TRUE). Pure read for the source
-    // banner — actual management lives in the CVs tab.
+    // banner — actual management lives in the CVs tab. Surface a toast
+    // on failure rather than silently leaving the banner in the "no
+    // primary set" state — matches the legacyDoc fetch pattern above
+    // so a 401/500 isn't mis-read as a content-state.
     api
       .get<MasterCV[]>('/strategy/master-cvs')
       .then(rows => setPrimarySlot(rows.find(r => r.is_linkedin_primary) ?? null))
-      .catch(() => setPrimarySlot(null))
+      .catch(e => {
+        setPrimarySlot(null)
+        if (e instanceof ApiError && e.status !== 404) {
+          toast.error('Could not load primary CV direction: ' + e.message)
+        }
+      })
   }, [])
 
   const applyResult = (p: LinkedInProfileData) => {

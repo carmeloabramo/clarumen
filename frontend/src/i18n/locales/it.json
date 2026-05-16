@@ -913,7 +913,8 @@
       "makeLinkedInPrimary": "Imposta come primario LinkedIn",
       "linkedinPrimaryActive": "Primario LinkedIn",
       "linkedinPrimaryToast": "{{slot}} è ora la tua direzione primaria su LinkedIn.",
-      "linkedinPrimaryClearedToast": "Direzione primaria LinkedIn rimossa."
+      "linkedinPrimaryClearedToast": "Direzione primaria LinkedIn rimossa.",
+      "linkedinPrimaryNeedsContent": "Componi questo slot prima di impostarlo come primario LinkedIn."
     },
     "achievements": {
       "emptyPrefix": "La tua libreria dei risultati è vuota. Avvia il ",

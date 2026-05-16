@@ -37,15 +37,24 @@ def generate_linkedin(db: Session, account_id: UUID) -> dict:
     The all-slots context dump still follows but the prompt instructs the
     model to lean on the primary block. No primary set → behaviour falls
     back to today's all-slots synthesis (no breaking change).
-    """
-    primary = db.execute(
-        select(MasterCV).where(
-            MasterCV.account_id == account_id,
-            MasterCV.is_linkedin_primary.is_(True),
-        )
-    ).scalar_one_or_none()
 
-    strategy = _strategy_context(db, account_id)
+    Single read for both the primary-block and the all-slots dump: the
+    master CV rows are pulled here once and passed into _strategy_context
+    via the optional ``master_cvs`` kwarg, eliminating the duplicate
+    SELECT + read-ordering race that the prior implementation had.
+    """
+    cvs = (
+        db.execute(
+            select(MasterCV)
+            .where(MasterCV.account_id == account_id)
+            .order_by(MasterCV.variant)
+        )
+        .scalars()
+        .all()
+    )
+    primary = next((cv for cv in cvs if cv.is_linkedin_primary), None)
+
+    strategy = _strategy_context(db, account_id, master_cvs=list(cvs))
     if primary is not None and (primary.content_md or "").strip():
         # Prepended block — distinguished from the all-slots dump that
         # follows so the model has a clear "lean on this" target.

@@ -913,7 +913,8 @@
       "makeLinkedInPrimary": "Marcar como principal de LinkedIn",
       "linkedinPrimaryActive": "Principal de LinkedIn",
       "linkedinPrimaryToast": "{{slot}} es ahora tu dirección principal de LinkedIn.",
-      "linkedinPrimaryClearedToast": "Dirección principal de LinkedIn eliminada."
+      "linkedinPrimaryClearedToast": "Dirección principal de LinkedIn eliminada.",
+      "linkedinPrimaryNeedsContent": "Compón este slot antes de marcarlo como principal de LinkedIn."
     },
     "achievements": {
       "emptyPrefix": "Tu biblioteca de logros está vacía. Ejecuta el ",

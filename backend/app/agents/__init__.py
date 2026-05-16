@@ -143,15 +143,33 @@ def _language_directive(language: str | None) -> str | None:
     )
 
 
-def _strategy_context(db: Session, account_id: UUID) -> str:
+def _strategy_context(
+    db: Session,
+    account_id: UUID,
+    *,
+    master_cvs: list[MasterCV] | None = None,
+) -> str:
+    """Assemble the per-account strategy context block. Optional
+    `master_cvs` lets callers pass a precomputed list — used by
+    `linkedin.py` to avoid issuing a duplicate `SELECT master_cvs` when
+    the agent has already loaded the rows to identify the primary slot.
+    When None, queries the rows internally as before (all other callers
+    take this path)."""
     career_base = db.execute(
         select(CareerBaseDoc).where(CareerBaseDoc.account_id == account_id)
     ).scalar_one_or_none()
-    cvs = (
-        db.execute(select(MasterCV).where(MasterCV.account_id == account_id).order_by(MasterCV.variant))
-        .scalars()
-        .all()
-    )
+    if master_cvs is not None:
+        cvs = master_cvs
+    else:
+        cvs = (
+            db.execute(
+                select(MasterCV)
+                .where(MasterCV.account_id == account_id)
+                .order_by(MasterCV.variant)
+            )
+            .scalars()
+            .all()
+        )
     achievements = db.execute(
         select(AchievementDoc).where(AchievementDoc.account_id == account_id)
     ).scalar_one_or_none()

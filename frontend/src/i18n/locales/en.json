@@ -913,7 +913,8 @@
       "makeLinkedInPrimary": "Make LinkedIn primary",
       "linkedinPrimaryActive": "LinkedIn primary",
       "linkedinPrimaryToast": "{{slot}} is now your LinkedIn primary direction.",
-      "linkedinPrimaryClearedToast": "Cleared LinkedIn primary."
+      "linkedinPrimaryClearedToast": "Cleared LinkedIn primary.",
+      "linkedinPrimaryNeedsContent": "Compose this slot before marking it LinkedIn primary."
     },
     "achievements": {
       "emptyPrefix": "Your achievement library is empty. Run the ",
