@@ -143,6 +143,24 @@ Audit done by a mobile-dev Explore agent + a UX Explore agent. Findings: app was
 
 Verification carried out: `npm run build` green. Manual smoke at 375×667 / 390×844 in DevTools mobile mode pending on a real iOS device for safe-area + `100dvh` confirmation.
 
+## Phase 1.5.m.2 — Mobile responsiveness Phase 2 (May 16, 2026)
+
+Picks up the items Phase 1 explicitly deferred. Goal: secondary mobile surfaces no longer leak desktop assumptions.
+
+**Shipped (commit `075e833`):**
+- Four remaining modals migrated to `ResponsiveDialog`: `AchievementEditModal`, `DeleteAccountModal`, `LanguageConfirmDialog`, `FeedbackDialog`. All bottom-sheet on `<md`, centered `Dialog` unchanged on desktop.
+- `JobDetail.tsx`: 7-tab strip replaced by a shadcn `<Select>` on `useIsMobile()`. `<Tabs>` root continues to own `value`/`onValueChange` state; only the control element branches. New `TAB_KEYS` constant + `jobs.detail.tabSelectorAria` i18n key (en/it/es/fr).
+- `PersonalityTests.tsx`: Likert grid (`grid-cols-5`/`grid-cols-6`) switches to vertical `flex flex-col gap-1.5` on mobile with readable labels (`px-3 py-2.5 text-sm text-left`). Window-level keyboard shortcuts (number keys + Arrow keys) unaffected — state-driven, not DOM-positional.
+- `Onboarding.tsx`: `min-h-screen` → `min-h-[100dvh]`; padding `pt-24 px-6` → `pt-12 sm:pt-24 px-3 sm:px-6`. New `continueButtonRef` + textarea `onFocus` handler that calls `scrollIntoView({ block: 'nearest', behavior: 'smooth' })` on the Continue button after a 300ms delay (iOS soft-keyboard animation duration).
+- `Login.tsx`: extracted `sendMagicLink()` shared helper for initial submit + resend paths. New 30s client-side `cooldown` state (ticks down via `useEffect` + `setTimeout`, no server change). "Resend email" button on the check-inbox card with live countdown ("Resend in 28s" → "Resend email"). "Same-browser" hint paragraph addressing the mail-app→browser switch failure mode on mobile. Four new `auth.signup.*` i18n keys (`resend`, `resending`, `resendIn`, `sameBrowserHint`) across en/it/es/fr with `{{seconds}}` interpolation.
+- `Landing.tsx` + `PasswordGate.tsx`: `min-h-screen` → `min-h-[100dvh]`. Aligns with Phase 1's `100dvh` move on the coach surface.
+
+**Deferred to Phase 3:**
+- `mobile_nav_open` analytics event (gated on a frontend `track()` helper — separate scope, not yet built).
+- Bottom-tab-bar evaluation (gated on the analytics signal above).
+- Real-device smoke verification on iPhone + Android (manual checklist; DevTools mobile mode emulates layout but not the iOS address-bar dynamics or soft-keyboard timing).
+- PWA install / service worker, magic-link deep-link app association.
+
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
 Before public launch. These protect the LLM budget, create the user feedback loop, and raise the perceived quality of every LLM output. Ordered by launch risk — top item ships first.
