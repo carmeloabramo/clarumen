@@ -26,9 +26,13 @@ def interview_prep(
     directive = _language_directive(_account_interface_language(db, account_id))
     if directive:
         system.append({"type": "text", "text": directive})
+    # `assessment_md` is the assessor agent's own output (post-_extract_json
+    # + API formatting), not content the user pasted. Don't wrap it in
+    # <pasted_content> — that tag is reserved for user-supplied form input,
+    # and mislabelling it here makes the anchor wording wrong. The JD on the
+    # other hand IS user-pasted via JobCreate.raw_text → normalize_ad → DB.
     jd_block = _wrap_pasted("job_ad", job_text)
-    assessment_block = _wrap_pasted("assessment_output", assessment_md)
-    user = f"# Job ad\n\n{jd_block}\n\n# Assessment\n\n{assessment_block}"
+    user = f"# Job ad\n\n{jd_block}\n\n# Assessment\n\n{assessment_md}"
     return call(
         "interview", db, account_id,
         system_blocks=system,
