@@ -65,6 +65,7 @@ def generate_linkedin(db: Session, account_id: UUID) -> dict:
         system_blocks=system,
         user_text="Generate LinkedIn profile content based on the strategy library above.",
         max_tokens=4000,
+        prompt_kind="linkedin",
     )
     data = _extract_json(out)
     return {

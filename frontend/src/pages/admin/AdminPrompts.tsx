@@ -4,8 +4,40 @@ import { api } from '../../api'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
-type Prompt = { kind: string; content: string; version: number; updated_at: string }
+// Sentinel for the "System default" option in the Select. Maps to NULL
+// on save. Radix Select disallows empty-string values, hence the sentinel.
+const DEFAULT_SENTINEL = '__default__'
+
+const MODEL_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: DEFAULT_SENTINEL, label: 'System default (Opus 4.7)' },
+  { value: 'claude-opus-4-7', label: 'Opus 4.7 (highest reasoning)' },
+  { value: 'claude-sonnet-4-6', label: 'Sonnet 4.6 (balanced)' },
+  { value: 'claude-haiku-4-5-20251001', label: 'Haiku 4.5 (cheapest)' },
+]
+
+const EFFORT_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: DEFAULT_SENTINEL, label: 'No thinking' },
+  { value: 'low', label: 'Adaptive — low effort' },
+  { value: 'medium', label: 'Adaptive — medium effort' },
+  { value: 'high', label: 'Adaptive — high effort' },
+]
+
+type Prompt = {
+  kind: string
+  content: string
+  version: number
+  updated_at: string
+  model: string | null
+  thinking_effort: string | null
+}
 type PromptVersion = {
   version: number
   content: string
@@ -45,6 +77,8 @@ export default function AdminPrompts() {
   const [prompts, setPrompts] = useState<Prompt[]>([])
   const [active, setActive] = useState<string>('')
   const [draft, setDraft] = useState('')
+  const [modelDraft, setModelDraft] = useState<string>(DEFAULT_SENTINEL)
+  const [effortDraft, setEffortDraft] = useState<string>(DEFAULT_SENTINEL)
   const [saving, setSaving] = useState(false)
   const [versions, setVersions] = useState<PromptVersion[]>([])
   const [selectedVersion, setSelectedVersion] = useState<number | null>(null)
@@ -54,8 +88,11 @@ export default function AdminPrompts() {
     api.get<Prompt[]>('/admin/prompts').then((rows) => {
       setPrompts(rows)
       if (rows.length > 0 && !active) {
-        setActive(rows[0].kind)
-        setDraft(rows[0].content)
+        const first = rows[0]
+        setActive(first.kind)
+        setDraft(first.content)
+        setModelDraft(first.model ?? DEFAULT_SENTINEL)
+        setEffortDraft(first.thinking_effort ?? DEFAULT_SENTINEL)
       }
     })
   }, [])
@@ -74,13 +111,20 @@ export default function AdminPrompts() {
     if (p) {
       setActive(kind)
       setDraft(p.content)
+      setModelDraft(p.model ?? DEFAULT_SENTINEL)
+      setEffortDraft(p.thinking_effort ?? DEFAULT_SENTINEL)
     }
   }
 
   const save = async () => {
     setSaving(true)
     try {
-      const updated = await api.put<Prompt>(`/admin/prompts/${active}`, { content: draft })
+      const body = {
+        content: draft,
+        model: modelDraft === DEFAULT_SENTINEL ? null : modelDraft,
+        thinking_effort: effortDraft === DEFAULT_SENTINEL ? null : effortDraft,
+      }
+      const updated = await api.put<Prompt>(`/admin/prompts/${active}`, body)
       setPrompts((prev) => prev.map((p) => (p.kind === active ? updated : p)))
       const fresh = await api.get<PromptVersion[]>(`/admin/prompts/${active}/versions`)
       setVersions(fresh)
@@ -99,6 +143,8 @@ export default function AdminPrompts() {
       const updated = await api.post<Prompt>(`/admin/prompts/${active}/revert/${version}`, {})
       setPrompts((prev) => prev.map((p) => (p.kind === active ? updated : p)))
       setDraft(updated.content)
+      setModelDraft(updated.model ?? DEFAULT_SENTINEL)
+      setEffortDraft(updated.thinking_effort ?? DEFAULT_SENTINEL)
       const fresh = await api.get<PromptVersion[]>(`/admin/prompts/${active}/versions`)
       setVersions(fresh)
       setSelectedVersion(null)
@@ -134,6 +180,42 @@ export default function AdminPrompts() {
       {active && activePrompt && (
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-4">
           <div className="space-y-3">
+            <div className="flex gap-3 flex-wrap items-end">
+              <div className="space-y-1 min-w-[260px]">
+                <label className="text-xs font-medium text-muted-foreground">Model</label>
+                <Select value={modelDraft} onValueChange={setModelDraft}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MODEL_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1 min-w-[260px]">
+                <label className="text-xs font-medium text-muted-foreground">Thinking effort</label>
+                <Select value={effortDraft} onValueChange={setEffortDraft}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {EFFORT_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-xs text-muted-foreground italic max-w-md">
+                System default = Opus 4.7 with no thinking. Effort enables
+                adaptive thinking and hints depth; the model decides on its own.
+              </p>
+            </div>
             {diff ? (
               <div className="font-mono text-xs border border-border rounded-md p-3 bg-muted/30 max-h-[480px] overflow-auto">
                 <div className="text-muted-foreground mb-2">

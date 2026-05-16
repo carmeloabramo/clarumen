@@ -34,9 +34,6 @@ from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.strategy import PositioningDoc
 
-_THINKING_BUDGET = 4_000
-
-
 def _format_user_prompt(
     *,
     target_audience: str | None,
@@ -194,7 +191,7 @@ def compose_master_cv(
         system_blocks=system,
         user_text=user_text,
         max_tokens=6000,
-        thinking_budget=_THINKING_BUDGET,
+        prompt_kind="cv_composer",
     )
     if not md.strip():
         raise LLMError("cv_composer returned empty markdown")

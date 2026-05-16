@@ -11,9 +11,6 @@ from app.agents import (
     get_prompt,
 )
 
-_THINKING_BUDGET = 2_000
-
-
 def split_cv_into_variants(
     db: Session,
     account_id: UUID,
@@ -28,7 +25,7 @@ def split_cv_into_variants(
         system_blocks=system,
         user_text=f"# Source CV\n\n{raw_cv_text}",
         max_tokens=12000,
-        thinking_budget=_THINKING_BUDGET,
+        prompt_kind="cv_splitter",
     )
     data = _extract_json(out)
     raw = data.get("variants", [])

@@ -13,9 +13,6 @@ from app.agents import (
 )
 from app.models.strategy import MasterCV
 
-_THINKING_BUDGET = 4_000
-
-
 def tailor_cv(
     db: Session,
     account_id: UUID,
@@ -48,5 +45,5 @@ def tailor_cv(
         system_blocks=system,
         user_text=user,
         max_tokens=6000,
-        thinking_budget=_THINKING_BUDGET,
+        prompt_kind="tailoring",
     )

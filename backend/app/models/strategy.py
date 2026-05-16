@@ -148,6 +148,14 @@ class PromptTemplate(Base):
     kind: Mapped[str] = mapped_column(String(40), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False, default="")
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    # Per-prompt model override. NULL = use the system default
+    # (LLM_MODEL env var, claude-opus-4-7). Admin-editable via
+    # /admin/prompts. Allowed values are whitelisted at the API layer.
+    model: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # Per-prompt adaptive-thinking effort knob. NULL = no
+    # output_config.effort sent (model uses its own default). Allowed
+    # values: "low" | "medium" | "high".
+    thinking_effort: Mapped[str | None] = mapped_column(String(20), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )

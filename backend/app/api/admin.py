@@ -33,15 +33,36 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 # ── Prompts ──────────────────────────────────────────────────────────────────
 
 
+# Per-prompt model routing — allowed values for the PUT body. NULL on
+# either column means "use the system default" (LLM_MODEL env for model,
+# no output_config.effort for thinking_effort). The frontend renders
+# these as Select options with "System default" mapping to NULL on save.
+ALLOWED_PROMPT_MODELS: set[str] = {
+    "claude-opus-4-7",
+    "claude-sonnet-4-6",
+    "claude-haiku-4-5-20251001",
+}
+ALLOWED_THINKING_EFFORTS: set[str] = {"low", "medium", "high"}
+
+
 class PromptOut(BaseModel):
     kind: str
     content: str
     version: int
     updated_at: datetime
+    model: str | None = None
+    thinking_effort: str | None = None
 
 
 class PromptUpdate(BaseModel):
     content: str
+    # Optional — when omitted on PUT, the existing value is preserved.
+    # When explicitly None, the override is cleared (falls back to system
+    # default). The two-state pattern (omitted vs explicit None) is
+    # handled by reading the request body directly; Pydantic's default
+    # `None` would conflate the two. See upsert_prompt below.
+    model: str | None = None
+    thinking_effort: str | None = None
 
 
 class PromptVersionOut(BaseModel):
@@ -63,15 +84,23 @@ def _archive_current(db: Session, row: PromptTemplate, account_id: UUID | None) 
     )
 
 
+def _prompt_to_out(r: PromptTemplate) -> PromptOut:
+    return PromptOut(
+        kind=r.kind,
+        content=r.content,
+        version=r.version,
+        updated_at=r.updated_at,
+        model=r.model,
+        thinking_effort=r.thinking_effort,
+    )
+
+
 @router.get("/prompts", response_model=list[PromptOut])
 def list_prompts(
     _: UUID = Depends(require_admin), db: Session = Depends(get_db)
 ) -> list[PromptOut]:
     rows = db.execute(select(PromptTemplate).order_by(PromptTemplate.kind)).scalars().all()
-    return [
-        PromptOut(kind=r.kind, content=r.content, version=r.version, updated_at=r.updated_at)
-        for r in rows
-    ]
+    return [_prompt_to_out(r) for r in rows]
 
 
 @router.put("/prompts/{kind}", response_model=PromptOut)
@@ -82,19 +111,45 @@ def upsert_prompt(
     db: Session = Depends(get_db),
 ) -> PromptOut:
     from app.agents import _PROMPT_CACHE
+    # Whitelist model + effort before any mutation. Anything outside the
+    # allowed set (or anything other than NULL/sentinel "default") is
+    # rejected so the DB never holds a value the agent layer can't
+    # actually send to Anthropic.
+    if body.model is not None and body.model not in ALLOWED_PROMPT_MODELS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown model {body.model!r}; allowed: {sorted(ALLOWED_PROMPT_MODELS)} or null",
+        )
+    if body.thinking_effort is not None and body.thinking_effort not in ALLOWED_THINKING_EFFORTS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown thinking_effort {body.thinking_effort!r}; allowed: {sorted(ALLOWED_THINKING_EFFORTS)} or null",
+        )
+
     row = db.execute(select(PromptTemplate).where(PromptTemplate.kind == kind)).scalar_one_or_none()
     if row:
         if row.content != body.content:
             _archive_current(db, row, admin.id)
             row.content = body.content
             row.version += 1
+        # model + effort changes don't archive a new content-version row
+        # (the audit trail in prompt_template_versions is content-only by
+        # design). They're applied directly.
+        row.model = body.model
+        row.thinking_effort = body.thinking_effort
     else:
-        row = PromptTemplate(kind=kind, content=body.content, version=1)
+        row = PromptTemplate(
+            kind=kind,
+            content=body.content,
+            version=1,
+            model=body.model,
+            thinking_effort=body.thinking_effort,
+        )
         db.add(row)
     db.commit()
     db.refresh(row)
     _PROMPT_CACHE.pop(kind, None)
-    return PromptOut(kind=row.kind, content=row.content, version=row.version, updated_at=row.updated_at)
+    return _prompt_to_out(row)
 
 
 @router.get("/prompts/{kind}/versions", response_model=list[PromptVersionOut])

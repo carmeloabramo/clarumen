@@ -10,9 +10,6 @@ from app.agents import (
     get_prompt,
 )
 
-_THINKING_BUDGET = 6_000
-
-
 def interview_prep(
     db: Session,
     account_id: UUID,
@@ -29,14 +26,10 @@ def interview_prep(
     if directive:
         system.append({"type": "text", "text": directive})
     user = f"# Job ad\n\n{job_text}\n\n# Assessment\n\n{assessment_md}"
-    # Anthropic constraint: max_tokens must be strictly greater than
-    # thinking_budget (max_tokens covers thinking + visible output). With
-    # _THINKING_BUDGET = 6000, max_tokens needs to be above that with
-    # headroom for the actual prep markdown.
     return call(
         "interview", db, account_id,
         system_blocks=system,
         user_text=user,
         max_tokens=10000,
-        thinking_budget=_THINKING_BUDGET,
+        prompt_kind="interview_prep",
     )

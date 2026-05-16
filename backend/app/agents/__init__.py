@@ -31,7 +31,11 @@ from app.models.strategy import (
 
 log = logging.getLogger(__name__)
 
-_PROMPT_CACHE: dict[str, tuple[str, float]] = {}
+# Per-kind cache: (content, model_override, thinking_effort, fetched_at).
+# `model_override` and `thinking_effort` are NULLable in the DB; NULL → use
+# the system default (LLM_MODEL env) and no output_config.effort respectively.
+# 60s TTL — admin edits propagate to generation within a minute.
+_PROMPT_CACHE: dict[str, tuple[str, str | None, str | None, float]] = {}
 _PROMPT_TTL = 60.0
 
 
@@ -58,22 +62,29 @@ def _default_model() -> str:
     return os.environ.get("LLM_MODEL", "claude-opus-4-7")
 
 
-def get_prompt(db: Session, kind: str) -> str:
-    """Load a prompt template from the prompt_templates table with a 60s
-    in-process cache. Used by every agent module to fetch its system prompt
-    via a DB-editable row (see /admin/prompts). Public despite the bare name
-    because it's the canonical cross-module entry point — every agent file
-    in app/agents/ depends on it.
+def _load_prompt_row(db: Session, kind: str) -> tuple[str, str | None, str | None]:
+    """Cache-aware lookup that returns (content, model_override, thinking_effort).
+    Caches the full triple so per-call routing in ``call()`` doesn't issue a
+    second SELECT. 60s TTL.
     """
     now = time.monotonic()
     hit = _PROMPT_CACHE.get(kind)
-    if hit and now - hit[1] < _PROMPT_TTL:
-        return hit[0]
+    if hit and now - hit[3] < _PROMPT_TTL:
+        return hit[0], hit[1], hit[2]
     row = db.execute(select(PromptTemplate).where(PromptTemplate.kind == kind)).scalar_one_or_none()
     if not row:
         raise LLMError(f"Prompt template '{kind}' not found")
-    _PROMPT_CACHE[kind] = (row.content, now)
-    return row.content
+    _PROMPT_CACHE[kind] = (row.content, row.model, row.thinking_effort, now)
+    return row.content, row.model, row.thinking_effort
+
+
+def get_prompt(db: Session, kind: str) -> str:
+    """Load a prompt template's content from the prompt_templates table.
+    Thin wrapper over ``_load_prompt_row`` for the content-only call sites
+    (every agent module that builds system_blocks). The model + thinking
+    metadata is read separately by ``call()`` via the same cache.
+    """
+    return _load_prompt_row(db, kind)[0]
 
 
 _LANGUAGE_NAMES: dict[str, str] = {
@@ -470,8 +481,31 @@ def call(
     user_text: str | None = None,
     messages: list[dict[str, str]] | None = None,
     max_tokens: int = 8000,
-    thinking_budget: int | None = None,
+    prompt_kind: str | None = None,
 ) -> str:
+    """Make an LLM call routed through this module's budget / usage /
+    retry layer. ``agent_name`` is recorded in the LLMUsage log for
+    cost analytics; ``prompt_kind`` (optional) drives per-prompt model
+    and thinking-effort routing — when set and the matching
+    prompt_templates row carries non-NULL ``model`` or
+    ``thinking_effort``, those override the system defaults.
+
+    Routing details:
+      - model: NULL in DB → ``_default_model()`` (LLM_MODEL env var,
+        claude-opus-4-7). Set in DB → use that model verbatim.
+      - thinking_effort: NULL → no thinking config sent (Opus 4.7 does
+        not think by default). Set → ``thinking={"type": "adaptive"}``
+        plus ``output_config={"effort": <value>}``. ``low`` / ``medium``
+        / ``high`` are the only allowed values; the API layer
+        validates before write.
+
+    ``agent_name`` and ``prompt_kind`` are intentionally separate: most
+    agents (linkedin, cv_composer, tailoring, etc.) use the same string
+    for both, but coach + assessor + the multi-context synthesis paths
+    have an ``agent_name`` for logging that differs from the prompt
+    kind. See coach.py for the synthesis_kind variable that flows in
+    here as ``prompt_kind``.
+    """
     if user_text is None and messages is None:
         raise ValueError("Either user_text or messages must be provided")
 
@@ -479,7 +513,22 @@ def call(
     _budget.check(db, account_id)
 
     request_id = str(_uuid_mod.uuid4())[:8]
+    # Per-prompt routing. When prompt_kind is supplied we attempt a
+    # cached lookup; missing rows silently fall back to defaults
+    # (lets agents pass prompt_kind even before a template is seeded).
     model = _default_model()
+    effort: str | None = None
+    if prompt_kind:
+        try:
+            _content, override_model, override_effort = _load_prompt_row(db, prompt_kind)
+            if override_model:
+                model = override_model
+            if override_effort:
+                effort = override_effort
+        except LLMError:
+            # Template row not seeded yet — keep defaults.
+            pass
+
     client = Anthropic(
         api_key=_api_key(),
         timeout=httpx.Timeout(connect=10.0, read=120.0, write=30.0, pool=5.0),
@@ -491,17 +540,13 @@ def call(
         "system": system_blocks,
         "messages": msgs,
     }
-    if thinking_budget:
-        # Opus 4.7 dropped {"type": "enabled", "budget_tokens": N} in
-        # favour of adaptive thinking, where the model decides how much
-        # to think on its own. Per-prompt `output_config.effort` ("low" /
-        # "medium" / "high") will land in Ship B; for now this restores
-        # functionality across all six agents that pass thinking_budget
-        # (interview, cv_composer, cover_letter, coach, cv_splitter,
-        # assessor). The budget_tokens value is intentionally ignored —
-        # callers can keep passing it for backward compat, but adaptive
-        # thinking ignores numeric budgets.
+    if effort:
+        # Adaptive thinking — the model decides depth; effort hints
+        # how much budget to allow. Opus 4.7's new shape; replaces the
+        # legacy {"type": "enabled", "budget_tokens": N} dropped in
+        # commit 26c71de.
         kwargs["thinking"] = {"type": "adaptive"}
+        kwargs["output_config"] = {"effort": effort}
 
     log.info("llm.call agent=%s account=%s request_id=%s", agent_name, account_id, request_id)
     t0 = time.monotonic()
@@ -528,7 +573,7 @@ def call(
             # 4xx from the Anthropic API (bad request, auth, etc.) — not
             # retryable. Wrap as LLMError so route handlers degrade to a
             # clean 502 instead of a 500. Without this catch, e.g. a
-            # max_tokens <= thinking_budget misconfig escapes uncaught
+            # invalid_request_error from a stale thinking shape escapes uncaught
             # and bubbles all the way to FastAPI's default 500 handler.
             latency_ms = int((time.monotonic() - t0) * 1000)
             _record_usage(account_id, agent_name, model, 0, 0, latency_ms, False, request_id)

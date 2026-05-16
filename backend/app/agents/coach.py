@@ -62,7 +62,7 @@ def coach_turn(
         return crisis_message(country_hint="NL")
 
     system = _build_system(db, account_id, context=context)
-    reply = call("coach", db, account_id, system_blocks=system, messages=messages, max_tokens=1000)
+    reply = call("coach", db, account_id, system_blocks=system, messages=messages, max_tokens=1000, prompt_kind="coach_system")
     if not reply:
         raise LLMError("Empty coach response")
     return reply
@@ -93,6 +93,6 @@ def coach_synthesize(
         system_blocks=system,
         messages=synthesis_messages,
         max_tokens=12000,
-        thinking_budget=8000,
+        prompt_kind=synthesis_kind,
     )
     return _extract_json(out)

@@ -38,6 +38,7 @@ def extract_linkedin_from_md(db: Session, account_id: UUID, linkedin_md: str) ->
         system_blocks=system,
         user_text=linkedin_md,
         max_tokens=4000,
+        prompt_kind="linkedin_extract",
     )
     if not reply:
         raise LLMError("Empty extraction response")
@@ -70,6 +71,7 @@ def extract_achievements_from_md(db: Session, account_id: UUID, achievements_md:
         system_blocks=system,
         user_text=achievements_md,
         max_tokens=8000,
+        prompt_kind="achievements_extract",
     )
     if not reply:
         raise LLMError("Empty extraction response")
@@ -102,6 +104,7 @@ def extract_roles_from_md(db: Session, account_id: UUID, career_base_md: str) ->
         system_blocks=system,
         user_text=career_base_md,
         max_tokens=8000,
+        prompt_kind="career_base_extract",
     )
     if not reply:
         raise LLMError("Empty extraction response")

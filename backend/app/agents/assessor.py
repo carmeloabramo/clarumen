@@ -12,9 +12,6 @@ from app.agents import (
     get_prompt,
 )
 
-_THINKING_BUDGET = 12_000
-
-
 def assess_job(
     db: Session,
     account_id: UUID,
@@ -34,7 +31,7 @@ def assess_job(
         system_blocks=system,
         user_text=f"# Job ad\n\n{job_text}",
         max_tokens=16000,
-        thinking_budget=_THINKING_BUDGET,
+        prompt_kind="assessment",
     )
     try:
         return _extract_json(out)
@@ -44,6 +41,6 @@ def assess_job(
             system_blocks=system,
             user_text=f"# Job ad\n\n{job_text}\n\nReturn ONLY a single valid JSON object matching the schema. No prose.",
             max_tokens=8000,
-            thinking_budget=_THINKING_BUDGET,
+            prompt_kind="assessment",
         )
         return _extract_json(out2)
