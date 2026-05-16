@@ -65,16 +65,19 @@ def request_magic_link(
     # Pre-launch security audit P0 #8: rate-limit /auth/request on both
     # email AND originating IP. Closes (a) mailbox-bomb (sending unlimited
     # magic-link emails to one user) and (b) account-enumeration via
-    # response-timing on the new-account branch. Limits are intentionally
-    # generous so legitimate "I lost the email, resend" loops still work
-    # within a session, but anything industrial-scale trips the cap.
-    rate_limit.check_keyed(
-        "auth_email", email, max_calls=3, window_seconds=3600,
-        detail="Too many magic-link requests for this email — please try again in an hour.",
-    )
+    # response-timing on the new-account branch. IP check fires FIRST —
+    # the common bot-many-emails-one-IP attack hits the IP cap (10/hr)
+    # before it has burned through three distinct email buckets, so the
+    # cheaper check short-circuits the more expensive one. Limits are
+    # intentionally generous so legitimate "I lost the email, resend"
+    # loops still work within a session.
     rate_limit.check_keyed(
         "auth_ip", rate_limit.client_ip(request), max_calls=10, window_seconds=3600,
         detail="Too many magic-link requests from your network — please try again in an hour.",
+    )
+    rate_limit.check_keyed(
+        "auth_email", email, max_calls=3, window_seconds=3600,
+        detail="Too many magic-link requests for this email — please try again in an hour.",
     )
 
     requested_interface = body.interface_language if body.interface_language in SUPPORTED_LANGUAGES else None

@@ -20,6 +20,12 @@ class AgentRefusal(Base):
         index=True,
     )
     agent: Mapped[str] = mapped_column(Text, nullable=False)
+    # NOTE: rows written from 2026-05-16 onward (commit 963f5f0) are HTML-
+    # escaped at write time in `services/agent_refusals.log_refusal`. Rows
+    # written before that date are raw user input and may contain HTML or
+    # markdown tokens. Any admin viewer that renders this column as HTML/
+    # markdown must either (a) gate on `created_at >= '2026-05-16'` and
+    # render legacy rows as plain text, or (b) re-escape at render time.
     raw_input: Mapped[str] = mapped_column(Text, nullable=False)
     reason: Mapped[str] = mapped_column(Text, nullable=False, index=True)
     classifier_response: Mapped[dict | None] = mapped_column(JSONB, nullable=True)

@@ -17,6 +17,7 @@ past one worker on Fly. Tracked in `docs/12-cloud-migration-checklist.md`.
 
 from __future__ import annotations
 
+import os
 import time
 from collections import defaultdict, deque
 from threading import Lock
@@ -72,16 +73,30 @@ def check_keyed(
         bucket.append(now)
 
 
+# CF-Connecting-IP is only trustworthy when the app is ACTUALLY behind
+# Cloudflare (CF strips + re-sets the header at the edge). In any other
+# deployment path (local dev, future direct-Fly deploy, staging without
+# the WAF) an attacker can pass this header themselves and pin the rate-
+# limit bucket to an arbitrary value, defeating the per-IP cap. Default
+# `false`; production deployment sets `TRUST_CF_CONNECTING_IP=true` in
+# .env after confirming the CF proxy is enforced.
+_TRUST_CF_CONNECTING_IP = os.environ.get("TRUST_CF_CONNECTING_IP", "").lower() in (
+    "1", "true", "yes",
+)
+
+
 def client_ip(request: Request) -> str:
     """Extract the client IP from forwarding headers, falling back to the
-    socket peer. CF-Connecting-IP is Cloudflare's canonical client header
-    (set by the WAF, can be trusted at the edge); X-Forwarded-For is the
-    standards-track fallback; request.client.host is the direct peer (which
-    is nginx / Cloudflare in production, not the user's IP — so it's a
-    last-resort fingerprint, not the real client)."""
-    cf = request.headers.get("cf-connecting-ip", "").strip()
-    if cf:
-        return cf
+    socket peer. Trust order, when `TRUST_CF_CONNECTING_IP=true`:
+    CF-Connecting-IP → X-Forwarded-For → request.client.host. When the
+    env flag is unset/false (default), CF-Connecting-IP is ignored — an
+    attacker on a non-CF deployment could otherwise spoof it. X-Forwarded-
+    For is the standards-track fallback; request.client.host is the direct
+    peer (which is nginx / Cloudflare in production, not the user's IP)."""
+    if _TRUST_CF_CONNECTING_IP:
+        cf = request.headers.get("cf-connecting-ip", "").strip()
+        if cf:
+            return cf
     xff = request.headers.get("x-forwarded-for", "").strip()
     if xff:
         # First IP in the chain is the originating client per RFC 7239.

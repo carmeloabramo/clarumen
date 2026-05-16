@@ -37,10 +37,17 @@ def _scrub_url(url: str) -> str:
     return _SENSITIVE_QUERY_PARAMS.sub(lambda m: m.group(0).split("=", 1)[0] + "=[REDACTED]", url)
 
 
-def _sentry_before_send(event: dict, _hint: dict) -> dict:
+def _sentry_before_send(event: dict, _hint: dict) -> dict | None:
     """Strip magic-link tokens (and other obviously-sensitive query params)
     from anything Sentry would persist. Scrubs both the top-level request
-    URL and the breadcrumbs that captured pre-error HTTP transitions."""
+    URL and the breadcrumbs that captured pre-error HTTP transitions.
+
+    Fails CLOSED on scrub error — returns None to drop the event entirely.
+    A scrub-hook bug or a future Sentry SDK shape change would otherwise
+    silently re-open the exact token-leak vulnerability this hook was
+    written to close. Dropping the event is a recoverable loss (the error
+    is also in application logs via log.warning); a leaked magic-link
+    token in Sentry is not."""
     try:
         req = event.get("request") or {}
         if isinstance(req.get("url"), str):
@@ -53,8 +60,9 @@ def _sentry_before_send(event: dict, _hint: dict) -> dict:
             data = crumb.get("data") or {}
             if isinstance(data.get("url"), str):
                 data["url"] = _scrub_url(data["url"])
-    except Exception:  # pragma: no cover — never let scrubbing kill error reports
-        log.warning("Sentry before_send scrub failed (event still sent)", exc_info=True)
+    except Exception:  # pragma: no cover
+        log.warning("Sentry before_send scrub failed (event dropped)", exc_info=True)
+        return None
     return event
 
 
