@@ -877,15 +877,15 @@
       },
       "wlcs": {
         "name": "Qué impulsa tus resultados",
-        "description": "Cuánto atribuyes los resultados a tu esfuerzo frente a fuerzas externas. Unos 3 minutos — útil para ver dónde actuar y dónde aceptar.",
+        "description": "Una foto de cuánto sientes ahora mismo que los resultados laborales están bajo tu control. Suele cambiar con las circunstancias (un mercado difícil, un buen jefe, una racha de impulso) y no es un rasgo fijo. Unos 3 minutos.",
         "dims": {
           "external": "Cuánto sientes que tus resultados están bajo tu control"
         },
         "narratives": {
           "external": {
-            "high": "Tiendes a atribuir los resultados a la suerte, los contactos o fuerzas fuera de tu control. Útil para aceptar lo que no alcanzas — pero cuida no invertir poco en acciones que sí moverían la aguja.",
+            "high": "Ahora mismo los resultados laborales se sienten en gran medida fuera de tu control — moldeados más por el mercado, el momento o la suerte que por el esfuerzo. Puede ser una lectura precisa de una situación difícil (despidos, congelaciones de contratación y sesgos sistémicos son reales) o una respuesta al estrés que se atenúa cuando vuelve el impulso. El coach anclará los consejos en acciones que controlas directamente, tomando en serio el contexto externo.",
             "mid": "Equilibras la agencia personal con la conciencia de factores externos. Reconoces tu esfuerzo sin ignorar el contexto.",
-            "low": "Crees firmemente que tu esfuerzo determina tus resultados. Útil para tomar iniciativa — pero cuida no culparte cuando los factores externos sí son la causa."
+            "low": "Ahora mismo ves los resultados laborales como impulsados sobre todo por tu propio esfuerzo. Útil para tomar iniciativa — pero cuida no asumir la culpa de cosas genuinamente fuera de tu control (condiciones de mercado, congelaciones de contratación, roles que no encajan)."
           }
         }
       }

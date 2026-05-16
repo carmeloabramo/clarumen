@@ -877,15 +877,15 @@
       },
       "wlcs": {
         "name": "Cosa guida i tuoi risultati",
-        "description": "Quanto attribuisci i risultati al tuo impegno rispetto a forze esterne. Circa 3 minuti — utile per capire dove agire e dove accettare.",
+        "description": "Una fotografia di quanto i risultati lavorativi ti sembrino sotto il tuo controllo in questo momento. Spesso cambia con le circostanze (un mercato difficile, un buon manager, un periodo di slancio) e non è un tratto fisso. Circa 3 minuti.",
         "dims": {
           "external": "Quanto i risultati ti sembrano sotto il tuo controllo"
         },
         "narratives": {
           "external": {
-            "high": "Tendi ad attribuire i risultati a fortuna, conoscenze o forze fuori dal tuo controllo. Utile per accettare ciò che non puoi raggiungere — ma attento a non sotto-investire in azioni che farebbero davvero la differenza.",
+            "high": "In questo momento i risultati lavorativi ti sembrano per lo più fuori dal tuo controllo — più legati al mercato, al tempismo o alla fortuna che all'impegno. Può essere una lettura accurata di una situazione difficile (licenziamenti, blocchi delle assunzioni e sistemi pregiudizievoli sono reali) o una risposta allo stress che si attenua quando torna lo slancio. Il coach ancorerà i consigli ad azioni che controlli direttamente, prendendo sul serio il contesto esterno.",
             "mid": "Bilanci agency personale e consapevolezza dei fattori esterni. Riconosci il tuo impegno senza ignorare il contesto.",
-            "low": "Credi fortemente che l'impegno determini i risultati. Utile per prendere iniziativa — ma attento a non incolparti troppo quando i fattori esterni sono davvero la causa."
+            "low": "In questo momento vedi i risultati lavorativi come guidati soprattutto dal tuo impegno. Utile per prendere iniziativa — ma attento a non addossarti la colpa di cose davvero fuori dal tuo controllo (condizioni di mercato, blocchi delle assunzioni, ruoli che non sono il giusto fit)."
           }
         }
       }

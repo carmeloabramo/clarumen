@@ -877,15 +877,15 @@
       },
       "wlcs": {
         "name": "What drives your outcomes",
-        "description": "How much you attribute work outcomes to your own effort versus outside forces. About 3 minutes — useful for spotting where to act and where to accept.",
+        "description": "A snapshot of how much work outcomes currently feel within your control. This often shifts with circumstances (a tough market, a great manager, a stretch of momentum) and is not a fixed trait. About 3 minutes.",
         "dims": {
           "external": "How much your outcomes feel within your control"
         },
         "narratives": {
           "external": {
-            "high": "You tend to attribute outcomes to luck, connections, or forces beyond your control. Useful for accepting what's outside your reach — but watch for under-investing in actions that would actually move the needle.",
+            "high": "Right now, work outcomes feel mostly out of your control — shaped by markets, timing, or luck more than effort. That can be an accurate read of a tough situation (layoffs, hiring freezes, and biased systems are real) or a stress response that fades as momentum returns. The coach will anchor advice to actions you directly control while taking the external context seriously.",
             "mid": "You balance personal agency with awareness of external factors. You credit your effort without ignoring context.",
-            "low": "You strongly believe your effort determines your outcomes. Useful for taking initiative — but watch for over-blaming yourself when external factors really are the cause."
+            "low": "Right now, you see work outcomes as driven mostly by your own effort. Useful for taking initiative — but watch for taking on blame for things genuinely outside your control (market conditions, hiring freezes, bad role fits)."
           }
         }
       }

@@ -877,15 +877,15 @@
       },
       "wlcs": {
         "name": "Ce qui motive vos résultats",
-        "description": "À quel point vous attribuez les résultats à votre effort plutôt qu'à des forces externes. Environ 3 minutes — utile pour repérer où agir et où accepter.",
+        "description": "Un instantané de la mesure dans laquelle les résultats au travail vous semblent sous votre contrôle en ce moment. Cela change souvent avec les circonstances (un marché difficile, un bon manager, une période de dynamique) et n'est pas un trait figé. Environ 3 minutes.",
         "dims": {
           "external": "À quel point vos résultats vous semblent sous votre contrôle"
         },
         "narratives": {
           "external": {
-            "high": "Vous tendez à attribuer les résultats à la chance, aux relations ou à des forces hors de votre contrôle. Utile pour accepter ce qui vous échappe — mais attention à ne pas sous-investir dans des actions qui feraient réellement bouger les choses.",
+            "high": "En ce moment, les résultats au travail vous semblent largement hors de votre contrôle — façonnés davantage par le marché, le timing ou la chance que par l'effort. Cela peut être une lecture juste d'une situation difficile (licenciements, gels d'embauche et biais systémiques sont réels) ou une réponse au stress qui s'atténue quand la dynamique revient. Le coach ancrera les conseils dans des actions que vous contrôlez directement, en prenant le contexte externe au sérieux.",
             "mid": "Vous équilibrez agentivité personnelle et conscience des facteurs externes. Vous créditez votre effort sans ignorer le contexte.",
-            "low": "Vous croyez fermement que votre effort détermine vos résultats. Utile pour prendre l'initiative — mais attention à ne pas trop vous blâmer quand les facteurs externes sont vraiment en cause."
+            "low": "En ce moment, vous voyez les résultats au travail comme étant surtout portés par votre propre effort. Utile pour prendre l'initiative — mais attention à ne pas vous blâmer pour des choses véritablement hors de votre contrôle (conditions de marché, gels d'embauche, rôles mal adaptés)."
           }
         }
       }
