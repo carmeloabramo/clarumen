@@ -700,7 +700,173 @@
     "resetting": "Reimpostazione…",
     "resetConfirm": "Reimpostare questo risultato? Questa azione non può essere annullata.",
     "testMeta": "{{count}} domande · ~{{minutes}} min",
-    "lastTaken": "Ultimo svolgimento {{date}}"
+    "lastTaken": "Ultimo svolgimento {{date}}",
+    "tests": {
+      "big5": {
+        "name": "Come ti muovi naturalmente",
+        "description": "Cinque tratti fondamentali che modellano il tuo stile di lavoro. Circa 8 minuti — rispondi onestamente, non ci sono risposte giuste.",
+        "dims": {
+          "O": "Apertura alle nuove idee",
+          "C": "Coscienziosità",
+          "E": "Estroversione",
+          "A": "Gradevolezza",
+          "N": "Sensibilità emotiva"
+        },
+        "narratives": {
+          "O": {
+            "high": "Sei attratto da novità, idee astratte e territori inesplorati. Ti troverai meglio in ruoli che premiano esplorazione e reinvenzione, meno in quelli che impongono convenzione.",
+            "mid": "Bilanci curiosità e convenzione — aperto a nuovi approcci ben fondati, ma non insegui la novità per se stessa.",
+            "low": "Preferisci il collaudato allo sperimentale. Renderai bene in ruoli con metodi chiari e prassi consolidata."
+          },
+          "C": {
+            "high": "Pianifichi, porti a termine, curi i dettagli. Forte in ruoli dove affidabilità e disciplina si accumulano — lavoro esecutivo, scadenze stringenti.",
+            "mid": "Sei organizzato quando serve e flessibile quando non serve. Ti adatti sia ad ambienti strutturati sia a quelli fluidi.",
+            "low": "Preferisci la flessibilità a piani rigidi. Lavoro creativo, esplorativo o a cambi rapidi ti sarà più naturale di ruoli molto procedurali."
+          },
+          "E": {
+            "high": "Le persone, la conversazione e la visibilità ti danno energia. Renderai bene in ruoli di collaborazione, presentazione o contatto esterno.",
+            "mid": "Ti muovi a tuo agio tra lavoro sociale e individuale — puoi guidare in gruppo ma ti ricarichi in contesti più tranquilli.",
+            "low": "Lavori meglio nella concentrazione e nel silenzio. Ruoli con lavoro profondo, contribuzione individuale o comunicazione scritta ti si addicono."
+          },
+          "A": {
+            "high": "Sei collaborativo, empatico, capace di tenere insieme le relazioni. Forte in ruoli di coesione di squadra e lavoro centrato sulle persone.",
+            "mid": "Bilanci cooperazione e franchezza. Sai sostenere la tua posizione senza travolgere la stanza.",
+            "low": "Sei a tuo agio col disaccordo e disposto a contestare. Forte in ruoli di revisione critica, negoziazione o difesa degli standard."
+          },
+          "N": {
+            "high": "Cogli stress e correnti emotive in fretta — segnale utile, ma attento alla rimuginazione. Cerca ruoli a ritmo stabile più che caotici.",
+            "mid": "Senti la pressione senza esserne travolto. Quasi tutti gli ambienti professionali rientreranno nella tua zona di comfort.",
+            "low": "Resti lucido sotto pressione e ti riprendi rapidamente dagli intoppi. Forte in ruoli ad alta posta, ambigui o volatili."
+          }
+        }
+      },
+      "riasec": {
+        "name": "Che tipo di lavoro ti attira",
+        "description": "Sei temi di interesse lavorativo che mappano carriere e ambienti. Circa 5 minuti — valuta quanto ti attrae ogni attività, non quanto sei già abile.",
+        "dims": {
+          "R": "Pratico & manuale",
+          "I": "Analitico & investigativo",
+          "A": "Creativo & espressivo",
+          "S": "Persone & servizio",
+          "E": "Leadership & influenza",
+          "C": "Ordine & struttura"
+        },
+        "narratives": {
+          "R": {
+            "high": "Sei attratto dal lavoro concreto e manuale — costruire, riparare, far funzionare. Ti terranno energico ruoli con coinvolgimento fisico o meccanico.",
+            "mid": "Apprezzi il lavoro pratico a tratti senza averne bisogno per tutta la giornata.",
+            "low": "Il lavoro fisico e manuale non è la tua attrazione — ruoli astratti o interpersonali ti calzano meglio."
+          },
+          "I": {
+            "high": "Sei attratto da analisi, ricerca e dal capire come funzionano le cose. Ti coinvolgeranno ruoli con dati, teoria o problem-solving complesso.",
+            "mid": "Ti piace il lavoro analitico in dosi — abbastanza da restare lucido, senza farne il tuo unico focus.",
+            "low": "Lunghi tratti di analisi o ricerca non ti caricano. Preferirai ruoli con azione o interazione."
+          },
+          "A": {
+            "high": "Sei attratto dall'espressione creativa e dal lavoro originale. Ti si addicono ruoli con design, scrittura, performance o creazione aperta.",
+            "mid": "Apprezzi il lavoro creativo come una modalità tra le altre — sai passare tra espressione e struttura.",
+            "low": "Il lavoro creativo aperto non ti tira. Preferirai brief più chiari e output definiti."
+          },
+          "S": {
+            "high": "Ti dà energia aiutare, insegnare o supportare gli altri. Ti si addicono ruoli in cura, educazione o sviluppo delle persone.",
+            "mid": "Apprezzi il lavoro con le persone in dosi senza averne bisogno come modalità primaria.",
+            "low": "Aiutare gli altri non è la tua spinta principale. Preferirai ruoli più individuali o tecnici."
+          },
+          "E": {
+            "high": "Sei attratto dal guidare, persuadere e influenzare. Ti si addicono ruoli in vendita, management, imprenditoria o advocacy visibile.",
+            "mid": "Sai entrare in ruoli di influenza quando serve, senza cercarli costantemente.",
+            "low": "Persuasione e leadership visibile non ti attirano. Preferirai ruoli dove parla il lavoro, non la tua voce."
+          },
+          "C": {
+            "high": "Sei attratto da ordine, accuratezza e sistemi ben definiti. Ti si addicono ruoli con struttura, registri, compliance o disciplina di dettaglio.",
+            "mid": "Apprezzi la struttura ma sai lavorare anche in contesti fluidi.",
+            "low": "Il lavoro molto procedurale non ti attira. Preferirai ruoli con ambiguità e spazio per impostare il tuo approccio."
+          }
+        }
+      },
+      "schwartz": {
+        "name": "I tuoi valori fondamentali",
+        "description": "Dieci valori che orientano in silenzio le tue scelte. Circa 4 minuti — non ci sono valori migliori o peggiori, conoscere i tuoi rende più chiari i compromessi di carriera.",
+        "dims": {
+          "sd": "Autodirezione",
+          "uni": "Equità & apertura",
+          "ben": "Cura dei vicini",
+          "ach": "Realizzazione",
+          "sti": "Novità & avventura",
+          "hed": "Piacere & godimento",
+          "pow": "Potere & status",
+          "sec": "Sicurezza & stabilità",
+          "con": "Conformità & regole",
+          "tra": "Tradizione"
+        },
+        "narratives": {
+          "sd": {
+            "high": "L'autonomia ti è profondamente importante. Ti si addicono ruoli con alta agency; il lavoro sotto stretta supervisione ti pesa.",
+            "mid": "Apprezzi un po' di indipendenza senza aver bisogno di autonomia totale.",
+            "low": "Sei a tuo agio lavorando dentro una direzione data. Linee guida chiare le percepisci come sostegno, non come restrizione."
+          },
+          "uni": {
+            "high": "Ti stanno a cuore equità, bene collettivo, giustizia. Ruoli con missione o impatto sociale ti sembreranno significativi.",
+            "mid": "Ti importa dell'equità senza che sia il tuo driver centrale.",
+            "low": "Il framing del bene collettivo non ti tira. Valuterai i ruoli più sul fit diretto che sul linguaggio di missione."
+          },
+          "ben": {
+            "high": "La lealtà verso le persone vicine conta. Peserai team e famiglia molto nelle mosse di carriera.",
+            "mid": "Bilanci lealtà personale e obiettivi individuali.",
+            "low": "Le considerazioni di lealtà personale non dominano le tue scelte. Puoi muoverti più liberamente per ragioni di carriera."
+          },
+          "ach": {
+            "high": "La realizzazione visibile conta. Ti soddisferanno ruoli dove il successo è misurabile e riconosciuto fuori.",
+            "mid": "Ti importa della realizzazione senza che ti consumi.",
+            "low": "I segnali esterni di successo non sono la tua spinta principale. Probabilmente daresti priorità ad altri fattori."
+          },
+          "sti": {
+            "high": "Sei attratto da novità e sfida. Ti terranno coinvolto ruoli con varietà, nuovi problemi o cambiamento.",
+            "mid": "Apprezzi le novità in dosi senza aver bisogno di varietà costante.",
+            "low": "Un lavoro stabile e prevedibile ti si addice più di ambienti in costante cambiamento."
+          },
+          "hed": {
+            "high": "Godimento e qualità della vita ti importano. Peserai molto l'equilibrio vita-lavoro e la soddisfazione quotidiana.",
+            "mid": "Bilanci godimento e altre priorità senza sacrificare nessuno.",
+            "low": "Sei disposto a rimandare il piacere per obiettivi di lungo termine. Ruoli esigenti o sacrificanti ti pesano meno."
+          },
+          "pow": {
+            "high": "Status e influenza contano. Ti soddisferanno ruoli con autorità, visibilità o controllo di risorse.",
+            "mid": "Ti importa dell'influenza senza che sia centrale.",
+            "low": "Lo status gerarchico non ti tira. Valuterai i ruoli sul lavoro stesso, non sulla posizione che offrono."
+          },
+          "sec": {
+            "high": "La stabilità conta. Peserai molto durata, reddito prevedibile e riduzione del rischio nelle mosse di carriera.",
+            "mid": "Apprezzi la sicurezza accanto ad altri fattori senza essere avverso al rischio.",
+            "low": "Sei a tuo agio col rischio e l'incertezza. Ambienti startup o volatili non ti turbano."
+          },
+          "con": {
+            "high": "Apprezzi regole e condotta appropriata. Ti si addicono organizzazioni strutturate con aspettative chiare.",
+            "mid": "Rispetti le regole senza esserne rigido.",
+            "low": "Sei a tuo agio nel piegare le norme. Ruoli o organizzazioni meno convenzionali ti sembreranno naturali."
+          },
+          "tra": {
+            "high": "Tradizione e continuità contano. Organizzazioni affermate o ambiti con prassi di lunga data ti sembreranno giusti.",
+            "mid": "Apprezzi la tradizione senza esserne vincolato.",
+            "low": "La tradizione non è la tua àncora. Percorsi nuovi o non convenzionali non ti sembreranno rischiosi per quel motivo."
+          }
+        }
+      },
+      "wlcs": {
+        "name": "Cosa guida i tuoi risultati",
+        "description": "Quanto attribuisci i risultati al tuo impegno rispetto a forze esterne. Circa 3 minuti — utile per capire dove agire e dove accettare.",
+        "dims": {
+          "external": "Locus di controllo esterno"
+        },
+        "narratives": {
+          "external": {
+            "high": "Tendi ad attribuire i risultati a fortuna, conoscenze o forze fuori dal tuo controllo. Utile per accettare ciò che non puoi raggiungere — ma attento a non sotto-investire in azioni che farebbero davvero la differenza.",
+            "mid": "Bilanci agency personale e consapevolezza dei fattori esterni. Riconosci il tuo impegno senza ignorare il contesto.",
+            "low": "Credi fortemente che l'impegno determini i risultati. Utile per prendere iniziativa — ma attento a non incolparti troppo quando i fattori esterni sono davvero la causa."
+          }
+        }
+      }
+    }
   },
   "strategyLibrary": {
     "title": "Libreria di strategia",

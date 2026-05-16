@@ -700,7 +700,173 @@
     "resetting": "Restableciendo…",
     "resetConfirm": "¿Restablecer este resultado? Esta acción no se puede deshacer.",
     "testMeta": "{{count}} preguntas · ~{{minutes}} min",
-    "lastTaken": "Última realización {{date}}"
+    "lastTaken": "Última realización {{date}}",
+    "tests": {
+      "big5": {
+        "name": "Cómo te desenvuelves de forma natural",
+        "description": "Cinco rasgos básicos que dan forma a tu estilo de trabajo. Unos 8 minutos — responde con honestidad, no hay respuestas correctas.",
+        "dims": {
+          "O": "Apertura a nuevas ideas",
+          "C": "Responsabilidad",
+          "E": "Extraversión",
+          "A": "Amabilidad",
+          "N": "Sensibilidad emocional"
+        },
+        "narratives": {
+          "O": {
+            "high": "Te atraen la novedad, las ideas abstractas y los terrenos desconocidos. Te irá mejor en roles que premian la exploración y la reinvención, menos en los que exigen convención.",
+            "mid": "Equilibras curiosidad y convención — abierto a nuevos enfoques bien fundamentados, pero no persigues lo nuevo por sí mismo.",
+            "low": "Prefieres lo probado a lo experimental. Rendirás bien en roles con métodos claros y prácticas establecidas."
+          },
+          "C": {
+            "high": "Planificas, cumples y cuidas los detalles. Encaja muy bien en roles donde la fiabilidad y la disciplina se acumulan — trabajo de ejecución con plazos exigentes.",
+            "mid": "Eres organizado cuando importa y flexible cuando no. Te adaptas tanto a entornos estructurados como fluidos.",
+            "low": "Prefieres la flexibilidad a los planes rígidos. El trabajo creativo, exploratorio o de cambios rápidos te resultará más natural."
+          },
+          "E": {
+            "high": "Las personas, la conversación y la visibilidad te dan energía. Rendirás bien en roles de colaboración, presentación o cara al público.",
+            "mid": "Te mueves con comodidad entre lo social y lo individual — puedes liderar en grupo pero te recargas en contextos más tranquilos.",
+            "low": "Trabajas mejor en concentración y silencio. Te convienen roles con trabajo profundo, contribución individual o comunicación escrita."
+          },
+          "A": {
+            "high": "Eres colaborador, empático y bueno manteniendo intactas las relaciones. Encaja en roles de cohesión de equipo y trabajo centrado en personas.",
+            "mid": "Equilibras cooperación y franqueza. Sabes defender tu postura sin arrollar a la sala.",
+            "low": "Te sientes cómodo con el desacuerdo y dispuesto a contradecir. Encajas en revisión crítica, negociación o defensa de estándares."
+          },
+          "N": {
+            "high": "Captas estrés y corrientes emocionales rápido — señal útil, pero cuida la rumiación. Busca roles con ritmo estable más que caóticos.",
+            "mid": "Sientes la presión sin verte desbordado. La mayoría de entornos profesionales caerá dentro de tu zona cómoda.",
+            "low": "Mantienes la calma bajo presión y te recuperas rápido. Encajas en roles de alto riesgo, ambiguos o volátiles."
+          }
+        }
+      },
+      "riasec": {
+        "name": "Qué tipo de trabajo te atrae",
+        "description": "Seis temas de interés laboral que mapean carreras y entornos. Unos 5 minutos — valora cuánto te atrae cada actividad, no lo hábil que ya seas.",
+        "dims": {
+          "R": "Manual & práctico",
+          "I": "Analítico & investigativo",
+          "A": "Creativo & expresivo",
+          "S": "Personas & servicio",
+          "E": "Liderazgo & influencia",
+          "C": "Orden & estructura"
+        },
+        "narratives": {
+          "R": {
+            "high": "Te atrae el trabajo tangible y manual — construir, reparar, operar. Te mantendrán activo roles con implicación física o mecánica.",
+            "mid": "Disfrutas el trabajo práctico a ratos sin necesitarlo como foco principal.",
+            "low": "El trabajo físico no es tu atractivo — roles abstractos o interpersonales encajan mejor."
+          },
+          "I": {
+            "high": "Te atraen el análisis, la investigación y entender cómo funcionan las cosas. Te enganchan roles con datos, teoría o resolución compleja.",
+            "mid": "Te gusta el trabajo analítico en dosis — lo justo para mantenerte ágil sin que sea tu único foco.",
+            "low": "Largos tramos de análisis o investigación no te energizan. Preferirás roles con acción o interacción."
+          },
+          "A": {
+            "high": "Te atrae la expresión creativa y el trabajo original. Encajan roles con diseño, escritura, performance o creación abierta.",
+            "mid": "Te gusta lo creativo como una modalidad entre otras — sabes pasar de la expresión a la estructura.",
+            "low": "El trabajo creativo abierto no te tira. Preferirás briefs más claros y salidas definidas."
+          },
+          "S": {
+            "high": "Te da energía ayudar, enseñar o apoyar a otros. Encajan roles en cuidado, educación o desarrollo de personas.",
+            "mid": "Disfrutas el trabajo con personas en dosis sin necesitarlo como modalidad principal.",
+            "low": "Ayudar a otros no es tu pulsión principal. Preferirás roles más individuales o técnicos."
+          },
+          "E": {
+            "high": "Te atrae liderar, persuadir e influir. Encajan roles en ventas, dirección, emprendimiento o defensa pública.",
+            "mid": "Puedes asumir roles de influencia cuando hace falta, sin buscarlos constantemente.",
+            "low": "La persuasión y el liderazgo visible no te tiran. Preferirás roles donde hable el trabajo, no tu voz."
+          },
+          "C": {
+            "high": "Te atraen el orden, la precisión y los sistemas bien definidos. Encajan roles con estructura, registros, cumplimiento o disciplina de detalle.",
+            "mid": "Aprecias la estructura pero sabes trabajar en contextos fluidos.",
+            "low": "El trabajo muy procedimental no te atrae. Preferirás roles con ambigüedad y margen para fijar tu enfoque."
+          }
+        }
+      },
+      "schwartz": {
+        "name": "Tus valores fundamentales",
+        "description": "Diez valores que orientan en silencio tus decisiones. Unos 4 minutos — no hay valores mejores ni peores, conocer los tuyos hace más claros los compromisos de carrera.",
+        "dims": {
+          "sd": "Autodirección",
+          "uni": "Equidad & amplitud",
+          "ben": "Cuidado de los cercanos",
+          "ach": "Logro",
+          "sti": "Novedad & aventura",
+          "hed": "Placer & disfrute",
+          "pow": "Poder & estatus",
+          "sec": "Seguridad & estabilidad",
+          "con": "Conformidad & normas",
+          "tra": "Tradición"
+        },
+        "narratives": {
+          "sd": {
+            "high": "La autonomía te importa profundamente. Encajan roles con alta agencia; el trabajo muy supervisado te pesará.",
+            "mid": "Valoras algo de independencia sin necesitar autonomía total.",
+            "low": "Te sientes cómodo trabajando dentro de una dirección dada. La guía clara la sentirás como apoyo, no como restricción."
+          },
+          "uni": {
+            "high": "Te importan la equidad, el bien común y la justicia. Roles con misión o impacto social te resultarán significativos.",
+            "mid": "Te importa la equidad sin que sea tu motor central.",
+            "low": "El marco del bien común no te tira. Evaluarás roles más por encaje directo que por lenguaje de misión."
+          },
+          "ben": {
+            "high": "La lealtad a personas cercanas cuenta. Pesarás mucho equipo y familia en los movimientos de carrera.",
+            "mid": "Equilibras lealtad personal y objetivos individuales.",
+            "low": "La lealtad personal no domina tus decisiones. Puedes moverte con más libertad por razones de carrera."
+          },
+          "ach": {
+            "high": "El logro visible cuenta. Te satisfarán roles donde el éxito sea medible y reconocido fuera.",
+            "mid": "Te importa el logro sin que te consuma.",
+            "low": "Las señales externas de éxito no son tu motor. Probablemente priorizarás otros factores sobre estatus o reconocimiento."
+          },
+          "sti": {
+            "high": "Te atraen la novedad y el reto. Te mantendrán enganchado roles con variedad, problemas nuevos o cambio.",
+            "mid": "Disfrutas lo nuevo en dosis sin necesitar variedad constante.",
+            "low": "Un trabajo estable y predecible te encaja mejor que entornos en cambio constante."
+          },
+          "hed": {
+            "high": "El disfrute y la calidad de vida te importan. Pesarás mucho el equilibrio vida-trabajo y la satisfacción diaria.",
+            "mid": "Equilibras disfrute y otras prioridades sin sacrificar ninguno.",
+            "low": "Estás dispuesto a aplazar placer por metas de largo plazo. Roles exigentes o sacrificados te pesan menos."
+          },
+          "pow": {
+            "high": "El estatus y la influencia cuentan. Te satisfarán roles con autoridad, visibilidad o control de recursos.",
+            "mid": "Te importa la influencia sin que sea central.",
+            "low": "El estatus jerárquico no te tira. Evaluarás roles por el trabajo, no por la posición que ofrecen."
+          },
+          "sec": {
+            "high": "La estabilidad cuenta. Pesarás mucho duración, ingreso predecible y reducción de riesgo en movimientos de carrera.",
+            "mid": "Valoras la seguridad junto con otros factores sin ser averso al riesgo.",
+            "low": "Te sientes cómodo con el riesgo y la incertidumbre. Entornos startup o volátiles no te inquietan."
+          },
+          "con": {
+            "high": "Valoras las normas y la conducta adecuada. Encajan organizaciones estructuradas con expectativas claras.",
+            "mid": "Respetas las normas sin ser rígido con ellas.",
+            "low": "Te sientes cómodo flexionando normas. Roles u organizaciones menos convencionales te parecerán naturales."
+          },
+          "tra": {
+            "high": "La tradición y la continuidad cuentan. Organizaciones consolidadas o ámbitos con práctica de largo recorrido te encajarán.",
+            "mid": "Aprecias la tradición sin estar atado a ella.",
+            "low": "La tradición no es tu ancla. Caminos nuevos o no convencionales no te parecerán arriesgados por esa razón."
+          }
+        }
+      },
+      "wlcs": {
+        "name": "Qué impulsa tus resultados",
+        "description": "Cuánto atribuyes los resultados a tu esfuerzo frente a fuerzas externas. Unos 3 minutos — útil para ver dónde actuar y dónde aceptar.",
+        "dims": {
+          "external": "Locus de control externo"
+        },
+        "narratives": {
+          "external": {
+            "high": "Tiendes a atribuir los resultados a la suerte, los contactos o fuerzas fuera de tu control. Útil para aceptar lo que no alcanzas — pero cuida no invertir poco en acciones que sí moverían la aguja.",
+            "mid": "Equilibras la agencia personal con la conciencia de factores externos. Reconoces tu esfuerzo sin ignorar el contexto.",
+            "low": "Crees firmemente que tu esfuerzo determina tus resultados. Útil para tomar iniciativa — pero cuida no culparte cuando los factores externos sí son la causa."
+          }
+        }
+      }
+    }
   },
   "strategyLibrary": {
     "title": "Biblioteca de estrategia",

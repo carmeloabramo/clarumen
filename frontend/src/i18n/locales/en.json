@@ -700,7 +700,173 @@
     "resetting": "Resetting…",
     "resetConfirm": "Reset this test result? This cannot be undone.",
     "testMeta": "{{count}} questions · ~{{minutes}} min",
-    "lastTaken": "Last taken {{date}}"
+    "lastTaken": "Last taken {{date}}",
+    "tests": {
+      "big5": {
+        "name": "How you naturally show up",
+        "description": "Five core traits that shape your work style. About 8 minutes — rate each statement honestly, there are no right answers.",
+        "dims": {
+          "O": "Openness to new ideas",
+          "C": "Conscientiousness",
+          "E": "Extraversion",
+          "A": "Agreeableness",
+          "N": "Emotional sensitivity"
+        },
+        "narratives": {
+          "O": {
+            "high": "You're drawn to novelty, abstract ideas, and unfamiliar territory. Roles that reward exploration and reinvention will suit you better than ones that demand convention.",
+            "mid": "You balance curiosity with convention — open to new approaches when well-grounded, but not chasing novelty for its own sake.",
+            "low": "You prefer the proven over the experimental. You'll do well in roles with clear methods and established practice."
+          },
+          "C": {
+            "high": "You plan, follow through, and care about details. Strong fit for roles where reliability and discipline compound — execution-heavy, deadline-driven work.",
+            "mid": "You're organised when it matters and flexible when it doesn't. Adapts to either structured or fluid environments.",
+            "low": "You prefer flexibility over rigid plans. Creative, exploratory, or fast-pivoting work will feel more natural than highly procedural roles."
+          },
+          "E": {
+            "high": "You're energised by people, conversation, and visibility. You'll do well in roles with collaboration, presentation, or external-facing exposure.",
+            "mid": "You move comfortably between social and solo work — can lead in groups but recharge in quieter contexts.",
+            "low": "You do your best work in focus and quiet. Roles with deep work, independent contribution, or written-first communication will suit you."
+          },
+          "A": {
+            "high": "You're cooperative, empathic, and good at keeping relationships intact. Strong fit for team-glue roles, collaboration, and people-heavy work.",
+            "mid": "You balance cooperation with directness. You can advocate for your position without bulldozing the room.",
+            "low": "You're comfortable with disagreement and willing to push back. Strong fit for critical review, negotiation, or holding the line on standards."
+          },
+          "N": {
+            "high": "You pick up on stress and emotional currents quickly — useful signal, but watch for over-rumination. Look for roles with steady tempo over chaotic ones.",
+            "mid": "You feel pressure without being overwhelmed by it. Most professional environments will sit within your comfortable range.",
+            "low": "You stay even under pressure and recover quickly from setbacks. Strong fit for high-stakes, ambiguous, or volatile roles."
+          }
+        }
+      },
+      "riasec": {
+        "name": "What kind of work pulls you",
+        "description": "Six work-interest themes that map to careers and environments. About 5 minutes — rate how much each activity appeals to you, not how skilled you currently are.",
+        "dims": {
+          "R": "Hands-on & practical",
+          "I": "Analytical & investigative",
+          "A": "Creative & expressive",
+          "S": "People & service",
+          "E": "Leadership & influence",
+          "C": "Organising & structured"
+        },
+        "narratives": {
+          "R": {
+            "high": "You're drawn to tangible, hands-on work — building, fixing, operating. Roles with physical or mechanical engagement will keep you energised.",
+            "mid": "You enjoy practical work some of the time without needing it as your full-day focus.",
+            "low": "Hands-on physical work isn't your draw — abstract or interpersonal roles will fit better."
+          },
+          "I": {
+            "high": "You're pulled toward analysis, research, and figuring out how things work. Roles with data, theory, or complex problem-solving will engage you most.",
+            "mid": "You like analytical work in moderation — enough to stay sharp without making it your sole focus.",
+            "low": "Long stretches of analysis or research don't energise you. You'll prefer roles with action or interaction over investigation."
+          },
+          "A": {
+            "high": "You're drawn to creative expression and original work. Roles with design, writing, performance, or open-ended creation will suit you.",
+            "mid": "You like creative work as one mode among several — you can shift between expression and structure.",
+            "low": "Open-ended creative work isn't your pull. You'll prefer roles with clearer briefs and defined outputs."
+          },
+          "S": {
+            "high": "You're energised by helping, teaching, or supporting others. Roles in care, education, or people-development will fit your natural draw.",
+            "mid": "You enjoy people-facing work in moderation without needing it as your primary mode.",
+            "low": "People-helping work isn't your main draw. You'll prefer roles with more individual or technical focus."
+          },
+          "E": {
+            "high": "You're drawn to leading, persuading, and influencing. Roles in sales, management, entrepreneurship, or visible advocacy will fit.",
+            "mid": "You can step into influence roles when needed without seeking them constantly.",
+            "low": "Persuasion and visible leadership don't pull at you. You'll prefer roles where the work speaks louder than your voice."
+          },
+          "C": {
+            "high": "You're drawn to order, accuracy, and well-defined systems. Roles with structure, records, compliance, or detail discipline will suit you.",
+            "mid": "You appreciate structure but can work in fluid contexts when needed.",
+            "low": "Highly procedural work doesn't appeal. You'll prefer roles with ambiguity and room to set your own approach."
+          }
+        }
+      },
+      "schwartz": {
+        "name": "Your core values",
+        "description": "Ten values that quietly shape your choices. About 4 minutes — there are no better or worse values, knowing yours makes career trade-offs clearer.",
+        "dims": {
+          "sd": "Self-direction",
+          "uni": "Fairness & breadth",
+          "ben": "Care for close ones",
+          "ach": "Achievement",
+          "sti": "Novelty & adventure",
+          "hed": "Pleasure & enjoyment",
+          "pow": "Power & status",
+          "sec": "Security & stability",
+          "con": "Conformity & rules",
+          "tra": "Tradition"
+        },
+        "narratives": {
+          "sd": {
+            "high": "Autonomy matters deeply to you. Roles with high agency will fit; tightly-supervised work will chafe.",
+            "mid": "You value some independence without needing total autonomy.",
+            "low": "You're comfortable working within established direction. Clear guidance will feel supportive, not restrictive."
+          },
+          "uni": {
+            "high": "You care about fairness, broader good, and equity. Mission-aligned roles or work with social impact will feel meaningful.",
+            "mid": "You care about fairness without it being your central driver.",
+            "low": "Broader-good framing doesn't pull at you. You'll evaluate roles more on direct fit than mission language."
+          },
+          "ben": {
+            "high": "Loyalty to close people matters. You'll weigh team and family considerations heavily in career moves.",
+            "mid": "You balance personal loyalty with individual goals.",
+            "low": "Personal-loyalty considerations don't dominate your choices. You can move more freely for career reasons."
+          },
+          "ach": {
+            "high": "Visible accomplishment matters. Roles where success is measurable and externally recognised will satisfy this drive.",
+            "mid": "You care about achievement without it being all-consuming.",
+            "low": "External markers of success aren't your main driver. You'll likely prioritise other factors over status or recognition."
+          },
+          "sti": {
+            "high": "You're drawn to novelty and challenge. Roles with variety, new problems, or change will keep you engaged.",
+            "mid": "You enjoy new things in moderation without needing constant variety.",
+            "low": "Stable, predictable work suits you better than constantly-changing environments."
+          },
+          "hed": {
+            "high": "Enjoyment and quality of life matter. You'll weight work-life balance and day-to-day satisfaction heavily.",
+            "mid": "You balance enjoyment with other priorities without sacrificing either.",
+            "low": "You're willing to defer pleasure for longer-term goals. Demanding or sacrificing roles won't faze you as much."
+          },
+          "pow": {
+            "high": "Status and influence matter. Roles with authority, visibility, or control over resources will satisfy this driver.",
+            "mid": "You care about influence without it being central.",
+            "low": "Hierarchical status doesn't pull at you. You'll evaluate roles on work itself, not on the perch they offer."
+          },
+          "sec": {
+            "high": "Stability matters. You'll weigh tenure, predictable income, and risk reduction heavily in career moves.",
+            "mid": "You value security alongside other factors without being risk-averse.",
+            "low": "You're comfortable with risk and uncertainty. Startup or volatile environments won't unsettle you."
+          },
+          "con": {
+            "high": "You value rules and proper conduct. Structured organisations with clear expectations will suit you.",
+            "mid": "You respect rules without being rigid about them.",
+            "low": "You're comfortable bending norms. Less-conventional roles or organisations will feel natural."
+          },
+          "tra": {
+            "high": "Tradition and continuity matter. Established organisations or fields with long-standing practice will feel right.",
+            "mid": "You appreciate tradition without being bound by it.",
+            "low": "Tradition isn't your anchor. New or unconventional paths won't feel risky for that reason alone."
+          }
+        }
+      },
+      "wlcs": {
+        "name": "What drives your outcomes",
+        "description": "How much you attribute work outcomes to your own effort versus outside forces. About 3 minutes — useful for spotting where to act and where to accept.",
+        "dims": {
+          "external": "External locus of control"
+        },
+        "narratives": {
+          "external": {
+            "high": "You tend to attribute outcomes to luck, connections, or forces beyond your control. Useful for accepting what's outside your reach — but watch for under-investing in actions that would actually move the needle.",
+            "mid": "You balance personal agency with awareness of external factors. You credit your effort without ignoring context.",
+            "low": "You strongly believe your effort determines your outcomes. Useful for taking initiative — but watch for over-blaming yourself when external factors really are the cause."
+          }
+        }
+      }
+    }
   },
   "strategyLibrary": {
     "title": "Strategy library",

@@ -700,7 +700,173 @@
     "resetting": "Réinitialisation…",
     "resetConfirm": "Réinitialiser ce résultat ? Cette action ne peut pas être annulée.",
     "testMeta": "{{count}} questions · ~{{minutes}} min",
-    "lastTaken": "Dernière passation {{date}}"
+    "lastTaken": "Dernière passation {{date}}",
+    "tests": {
+      "big5": {
+        "name": "Comment vous fonctionnez naturellement",
+        "description": "Cinq traits centraux qui façonnent votre style de travail. Environ 8 minutes — répondez honnêtement, il n'y a pas de bonnes réponses.",
+        "dims": {
+          "O": "Ouverture aux idées nouvelles",
+          "C": "Conscience professionnelle",
+          "E": "Extraversion",
+          "A": "Agréabilité",
+          "N": "Sensibilité émotionnelle"
+        },
+        "narratives": {
+          "O": {
+            "high": "Vous êtes attiré par la nouveauté, les idées abstraites et les terrains inconnus. Vous rendrez mieux dans des rôles qui récompensent l'exploration et la réinvention, moins dans ceux qui exigent la convention.",
+            "mid": "Vous équilibrez curiosité et convention — ouvert aux approches neuves bien fondées, sans courir après la nouveauté pour elle-même.",
+            "low": "Vous préférez l'éprouvé à l'expérimental. Vous rendrez bien dans des rôles aux méthodes claires et aux pratiques établies."
+          },
+          "C": {
+            "high": "Vous planifiez, vous menez à terme, vous soignez les détails. Bon ajustement aux rôles où fiabilité et discipline s'accumulent — exécution à fortes échéances.",
+            "mid": "Vous êtes organisé quand il le faut et flexible sinon. Vous vous adaptez aussi bien aux environnements structurés qu'aux fluides.",
+            "low": "Vous préférez la souplesse aux plans rigides. Le travail créatif, exploratoire ou à pivots rapides vous sera plus naturel."
+          },
+          "E": {
+            "high": "Les gens, la conversation et la visibilité vous donnent de l'énergie. Vous rendrez bien dans des rôles de collaboration, de présentation ou en contact externe.",
+            "mid": "Vous passez à l'aise entre travail social et solo — vous pouvez mener en groupe mais vous rechargez dans des contextes plus calmes.",
+            "low": "Vous travaillez mieux en concentration et au calme. Les rôles à travail profond, contribution individuelle ou communication écrite vous conviennent."
+          },
+          "A": {
+            "high": "Vous êtes coopératif, empathique, et savez préserver les relations. Bon ajustement aux rôles de cohésion d'équipe et de travail centré sur les personnes.",
+            "mid": "Vous équilibrez coopération et franchise. Vous savez défendre votre position sans écraser la salle.",
+            "low": "Vous êtes à l'aise avec le désaccord et prêt à contester. Bon ajustement à la revue critique, la négociation ou la défense des standards."
+          },
+          "N": {
+            "high": "Vous captez rapidement stress et courants émotionnels — signal utile, mais attention à la rumination. Cherchez des rôles à rythme stable plutôt que chaotique.",
+            "mid": "Vous sentez la pression sans en être submergé. La plupart des environnements professionnels resteront dans votre zone de confort.",
+            "low": "Vous restez stable sous pression et récupérez vite des contrariétés. Bon ajustement aux rôles à fort enjeu, ambigus ou volatils."
+          }
+        }
+      },
+      "riasec": {
+        "name": "Quel type de travail vous attire",
+        "description": "Six thèmes d'intérêt professionnel qui cartographient carrières et environnements. Environ 5 minutes — évaluez combien chaque activité vous attire, pas votre habileté actuelle.",
+        "dims": {
+          "R": "Pratique & manuel",
+          "I": "Analytique & investigatif",
+          "A": "Créatif & expressif",
+          "S": "Personnes & service",
+          "E": "Leadership & influence",
+          "C": "Ordre & structure"
+        },
+        "narratives": {
+          "R": {
+            "high": "Vous êtes attiré par le travail tangible et manuel — construire, réparer, opérer. Les rôles avec engagement physique ou mécanique vous garderont en énergie.",
+            "mid": "Vous appréciez le travail pratique par moments sans en avoir besoin toute la journée.",
+            "low": "Le travail physique manuel n'est pas votre attrait — les rôles abstraits ou interpersonnels vous conviennent mieux."
+          },
+          "I": {
+            "high": "Vous êtes attiré par l'analyse, la recherche et la compréhension du fonctionnement des choses. Les rôles avec données, théorie ou résolution complexe vous engagent.",
+            "mid": "Vous aimez l'analytique en doses — assez pour rester affûté sans en faire votre seul focus.",
+            "low": "De longues plages d'analyse ou de recherche ne vous énergisent pas. Vous préférerez des rôles avec action ou interaction."
+          },
+          "A": {
+            "high": "Vous êtes attiré par l'expression créative et le travail original. Les rôles avec design, écriture, performance ou création ouverte vous conviendront.",
+            "mid": "Vous aimez le créatif comme un mode parmi d'autres — vous passez de l'expression à la structure.",
+            "low": "Le travail créatif ouvert ne vous tire pas. Vous préférerez des briefs plus clairs et des livrables définis."
+          },
+          "S": {
+            "high": "Aider, enseigner ou soutenir les autres vous donne de l'énergie. Les rôles en soin, éducation ou développement des personnes vous correspondent.",
+            "mid": "Vous appréciez le travail avec les personnes en doses sans en avoir besoin comme mode principal.",
+            "low": "Aider les autres n'est pas votre moteur principal. Vous préférerez des rôles plus individuels ou techniques."
+          },
+          "E": {
+            "high": "Vous êtes attiré par diriger, persuader, influencer. Les rôles en vente, management, entrepreneuriat ou plaidoyer visible vous conviennent.",
+            "mid": "Vous savez prendre des rôles d'influence quand il le faut, sans les chercher constamment.",
+            "low": "La persuasion et le leadership visibles ne vous tirent pas. Vous préférerez des rôles où c'est le travail qui parle, pas votre voix."
+          },
+          "C": {
+            "high": "Vous êtes attiré par l'ordre, l'exactitude et les systèmes bien définis. Les rôles avec structure, registres, conformité ou discipline de détail vous conviennent.",
+            "mid": "Vous appréciez la structure mais savez travailler dans des contextes fluides.",
+            "low": "Le travail très procédural ne vous attire pas. Vous préférerez des rôles avec ambiguïté et marge pour fixer votre approche."
+          }
+        }
+      },
+      "schwartz": {
+        "name": "Vos valeurs centrales",
+        "description": "Dix valeurs qui orientent en silence vos choix. Environ 4 minutes — il n'y a pas de valeurs meilleures ou pires, connaître les vôtres rend les arbitrages de carrière plus clairs.",
+        "dims": {
+          "sd": "Autonomie de direction",
+          "uni": "Équité & ouverture",
+          "ben": "Soin des proches",
+          "ach": "Réussite",
+          "sti": "Nouveauté & aventure",
+          "hed": "Plaisir & jouissance",
+          "pow": "Pouvoir & statut",
+          "sec": "Sécurité & stabilité",
+          "con": "Conformité & règles",
+          "tra": "Tradition"
+        },
+        "narratives": {
+          "sd": {
+            "high": "L'autonomie compte profondément. Les rôles à forte agentivité vous conviennent ; le travail très supervisé vous pèsera.",
+            "mid": "Vous appréciez une certaine indépendance sans avoir besoin d'autonomie totale.",
+            "low": "Vous êtes à l'aise dans une direction donnée. Une guidance claire vous semblera un soutien, pas une contrainte."
+          },
+          "uni": {
+            "high": "L'équité, le bien commun et la justice vous tiennent à cœur. Les rôles à mission ou à impact social vous sembleront porteurs de sens.",
+            "mid": "L'équité vous importe sans être votre moteur central.",
+            "low": "Le cadrage du bien commun ne vous tire pas. Vous évaluerez les rôles sur l'ajustement direct plus que sur le langage de mission."
+          },
+          "ben": {
+            "high": "La loyauté envers vos proches compte. Vous pèserez fortement équipe et famille dans vos mouvements de carrière.",
+            "mid": "Vous équilibrez loyauté personnelle et objectifs individuels.",
+            "low": "La loyauté personnelle ne domine pas vos choix. Vous pouvez bouger plus librement pour des raisons de carrière."
+          },
+          "ach": {
+            "high": "La réussite visible compte. Les rôles où le succès est mesurable et reconnu de l'extérieur vous satisferont.",
+            "mid": "La réussite vous importe sans vous consumer.",
+            "low": "Les signaux externes de succès ne sont pas votre moteur. Vous prioriserez probablement d'autres facteurs sur le statut."
+          },
+          "sti": {
+            "high": "La nouveauté et le défi vous attirent. Les rôles à variété, problèmes nouveaux ou changement vous engagent.",
+            "mid": "Vous appréciez le nouveau en doses sans avoir besoin de variété constante.",
+            "low": "Un travail stable et prévisible vous convient mieux qu'un environnement en changement permanent."
+          },
+          "hed": {
+            "high": "Le plaisir et la qualité de vie comptent. Vous pèserez fortement l'équilibre vie-travail et la satisfaction quotidienne.",
+            "mid": "Vous équilibrez plaisir et autres priorités sans sacrifier l'un ou l'autre.",
+            "low": "Vous êtes prêt à différer le plaisir pour des objectifs de long terme. Les rôles exigeants ou sacrificiels vous pèsent moins."
+          },
+          "pow": {
+            "high": "Le statut et l'influence comptent. Les rôles avec autorité, visibilité ou contrôle de ressources vous satisferont.",
+            "mid": "L'influence vous importe sans être centrale.",
+            "low": "Le statut hiérarchique ne vous tire pas. Vous évaluerez les rôles sur le travail, pas sur le perchoir offert."
+          },
+          "sec": {
+            "high": "La stabilité compte. Vous pèserez fortement durée, revenu prévisible et réduction du risque dans vos mouvements de carrière.",
+            "mid": "Vous valorisez la sécurité aux côtés d'autres facteurs sans être averse au risque.",
+            "low": "Vous êtes à l'aise avec le risque et l'incertitude. Les environnements startup ou volatils ne vous troublent pas."
+          },
+          "con": {
+            "high": "Vous valorisez règles et conduite appropriée. Les organisations structurées aux attentes claires vous conviennent.",
+            "mid": "Vous respectez les règles sans en être rigide.",
+            "low": "Vous êtes à l'aise pour assouplir les normes. Les rôles ou organisations moins conventionnels vous sembleront naturels."
+          },
+          "tra": {
+            "high": "Tradition et continuité comptent. Les organisations établies ou domaines à pratique de longue date vous sembleront justes.",
+            "mid": "Vous appréciez la tradition sans en être lié.",
+            "low": "La tradition n'est pas votre ancre. Les voies nouvelles ou non conventionnelles ne vous sembleront pas risquées pour cette raison."
+          }
+        }
+      },
+      "wlcs": {
+        "name": "Ce qui motive vos résultats",
+        "description": "À quel point vous attribuez les résultats à votre effort plutôt qu'à des forces externes. Environ 3 minutes — utile pour repérer où agir et où accepter.",
+        "dims": {
+          "external": "Locus de contrôle externe"
+        },
+        "narratives": {
+          "external": {
+            "high": "Vous tendez à attribuer les résultats à la chance, aux relations ou à des forces hors de votre contrôle. Utile pour accepter ce qui vous échappe — mais attention à ne pas sous-investir dans des actions qui feraient réellement bouger les choses.",
+            "mid": "Vous équilibrez agentivité personnelle et conscience des facteurs externes. Vous créditez votre effort sans ignorer le contexte.",
+            "low": "Vous croyez fermement que votre effort détermine vos résultats. Utile pour prendre l'initiative — mais attention à ne pas trop vous blâmer quand les facteurs externes sont vraiment en cause."
+          }
+        }
+      }
+    }
   },
   "strategyLibrary": {
     "title": "Bibliothèque de stratégie",

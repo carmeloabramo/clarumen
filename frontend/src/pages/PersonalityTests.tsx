@@ -167,32 +167,11 @@ const RIASEC_SCALE = ["Not at all", "Slightly", "Moderately", "Quite a bit", "Ve
 const SCHWARTZ_SCALE = ["Not like me at all", "Not like me", "A little like me", "Somewhat like me", "Like me", "Very much like me"]
 const WLCS_SCALE = ["Disagree very much", "Disagree moderately", "Disagree slightly", "Agree slightly", "Agree moderately", "Agree very much"]
 
-const BIG5_LABELS: Record<string, string> = {
-  O: "Openness",
-  C: "Conscientiousness",
-  E: "Extraversion",
-  A: "Agreeableness",
-  N: "Neuroticism",
-}
-
-const SCHWARTZ_LABELS: Record<string, string> = {
-  ach: "Achievement", ben: "Benevolence", con: "Conformity", hed: "Hedonism",
-  pow: "Power", sec: "Security", sd: "Self-direction", sti: "Stimulation",
-  tra: "Tradition", uni: "Universalism",
-}
-
-const WLCS_LABELS: Record<string, string> = {
-  external: "External locus (luck/connections drive outcomes)",
-}
-
-const RIASEC_LABELS: Record<string, string> = {
-  R: "Realistic",
-  I: "Investigative",
-  A: "Artistic",
-  S: "Social",
-  E: "Enterprising",
-  C: "Conventional",
-}
+// Dimension labels + result narratives now live in the i18n locale files
+// under personalityTests.tests.<kind>.dims.<dim> and .narratives.<dim>.
+// Translation keys are dynamic — see ResultBars / TESTS for the lookup
+// pattern (template literal + single-literal cast, per the codebase i18n
+// convention in docs/04-frontend.md).
 
 function scoreBig5(answers: Record<number, number>): Record<string, number> {
   const dims = ["E", "A", "C", "N", "O"]
@@ -260,11 +239,8 @@ function scoreWLCS(answers: Record<number, number>): Record<string, number> {
 
 type TestDef = {
   kind: TestKind
-  name: string
-  description: string
   questions: [string, string, boolean][] | [string, string][]
   scale: string[]
-  labels: Record<string, string>
   dims: string[]
   score: (answers: Record<number, number>) => Record<string, number>
   minutesEach: number
@@ -273,48 +249,32 @@ type TestDef = {
 const TESTS: TestDef[] = [
   {
     kind: "big5",
-    name: "Big Five (OCEAN)",
-    description:
-      "Measures five core personality dimensions: Openness, Conscientiousness, Extraversion, Agreeableness, and Neuroticism. Based on the IPIP (International Personality Item Pool) — public domain, scientifically validated.",
     questions: BIG5_QUESTIONS,
     scale: BIG5_SCALE,
-    labels: BIG5_LABELS,
     dims: ["O", "C", "E", "A", "N"],
     score: scoreBig5,
     minutesEach: 8,
   },
   {
     kind: "riasec",
-    name: "Holland Codes (RIASEC)",
-    description:
-      "Identifies your career interest type across six categories: Realistic, Investigative, Artistic, Social, Enterprising, and Conventional. Maps directly to job families and role suggestions.",
     questions: RIASEC_QUESTIONS,
     scale: RIASEC_SCALE,
-    labels: RIASEC_LABELS,
     dims: ["R", "I", "A", "S", "E", "C"],
     score: scoreRiasec,
     minutesEach: 5,
   },
   {
     kind: "schwartz",
-    name: "Schwartz Values (PVQ-21)",
-    description:
-      "Maps your personal values across 10 universal dimensions — from Achievement and Self-direction to Benevolence and Tradition. Based on Schwartz's Portrait Values Questionnaire, the most widely-used cross-cultural values instrument.",
     questions: SCHWARTZ_QUESTIONS,
     scale: SCHWARTZ_SCALE,
-    labels: SCHWARTZ_LABELS,
     dims: ["sd", "uni", "ben", "ach", "sti", "hed", "pow", "sec", "con", "tra"],
     score: scoreSchwartz,
     minutesEach: 4,
   },
   {
     kind: "wlcs",
-    name: "Work Locus of Control (WLCS)",
-    description:
-      "Measures whether you attribute work outcomes to your own effort and skill (internal) or to luck, connections, and circumstance (external). Based on Spector's WLCS — widely used in occupational psychology.",
     questions: WLCS_QUESTIONS,
     scale: WLCS_SCALE,
-    labels: WLCS_LABELS,
     dims: ["external"],
     score: scoreWLCS,
     minutesEach: 3,
@@ -397,7 +357,9 @@ function Quiz({
 
       <div className="mb-6">
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-lg font-semibold text-foreground">{test.name}</h2>
+          <h2 className="text-lg font-semibold text-foreground">
+            {t(`personalityTests.tests.${test.kind}.name` as 'personalityTests.tests.big5.name')}
+          </h2>
           <span className="text-sm text-muted-foreground">
             {t('personalityTests.progress', { count: answeredCount, total })}
           </span>
@@ -476,30 +438,42 @@ function Quiz({
 }
 
 function ResultBars({
+  testKind,
   scores,
-  labels,
   dims,
 }: {
+  testKind: TestKind
   scores: Record<string, number>
-  labels: Record<string, string>
   dims: string[]
 }) {
+  const { t } = useTranslation()
   return (
-    <div className="space-y-2.5">
-      {dims.map((dim) => (
-        <div key={dim}>
-          <div className="flex justify-between text-sm mb-1">
-            <span className="text-foreground">{labels[dim]}</span>
-            <span className="text-muted-foreground tabular-nums">{scores[dim] ?? 0}%</span>
+    <div className="space-y-3.5">
+      {dims.map((dim) => {
+        const score = scores[dim] ?? 0
+        // High = ≥66, low = ≤33, mid otherwise. Each band has its own
+        // narrative key explaining what the score MEANS in career terms.
+        const band = score >= 66 ? 'high' : score <= 33 ? 'low' : 'mid'
+        return (
+          <div key={dim}>
+            <div className="flex justify-between text-sm mb-1">
+              <span className="text-foreground">
+                {t(`personalityTests.tests.${testKind}.dims.${dim}` as 'personalityTests.tests.big5.dims.O')}
+              </span>
+              <span className="text-muted-foreground tabular-nums">{score}%</span>
+            </div>
+            <div className="h-2 bg-muted rounded overflow-hidden">
+              <div
+                className="h-2 bg-primary rounded transition-all duration-500"
+                style={{ width: `${score}%` }}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground mt-1.5 leading-snug">
+              {t(`personalityTests.tests.${testKind}.narratives.${dim}.${band}` as 'personalityTests.tests.big5.narratives.O.high')}
+            </p>
           </div>
-          <div className="h-2 bg-muted rounded overflow-hidden">
-            <div
-              className="h-2 bg-primary rounded transition-all duration-500"
-              style={{ width: `${scores[dim] ?? 0}%` }}
-            />
-          </div>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
@@ -571,10 +545,14 @@ export default function PersonalityTests() {
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="font-medium text-foreground">{test.name}</span>
+                      <span className="font-medium text-foreground">
+                        {t(`personalityTests.tests.${test.kind}.name` as 'personalityTests.tests.big5.name')}
+                      </span>
                       {result && <Badge variant="secondary">{t('personalityTests.completed')}</Badge>}
                     </div>
-                    <p className="text-sm text-muted-foreground">{test.description}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t(`personalityTests.tests.${test.kind}.description` as 'personalityTests.tests.big5.description')}
+                    </p>
                     <p className="text-xs text-muted-foreground/70 mt-1.5">
                       {t('personalityTests.testMeta', { count: test.questions.length, minutes: test.minutesEach })}
                     </p>
@@ -602,7 +580,7 @@ export default function PersonalityTests() {
 
                 {result && (
                   <div className="mt-5 pt-4 border-t border-border">
-                    <ResultBars scores={result.scores} labels={test.labels} dims={test.dims} />
+                    <ResultBars testKind={test.kind} scores={result.scores} dims={test.dims} />
                     <p className="text-xs text-muted-foreground mt-3">
                       {t('personalityTests.lastTaken', { date: new Date(result.taken_at).toLocaleDateString(i18n.language, { dateStyle: 'medium' }) })}
                     </p>
