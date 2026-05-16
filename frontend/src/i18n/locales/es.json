@@ -203,15 +203,23 @@
       "prompt": "¿Qué te resulta más vivo trabajar hoy?"
     },
     "mood": {
-      "prompt": "¿Cómo va la búsqueda hoy?",
+      "prompt": "¿Cómo se siente hoy?",
       "hint": "Un toque. Alimenta el contexto del coach con el tiempo.",
       "notePlaceholder": "Nota opcional de una línea (200 caracteres)",
-      "tapToLog": "Toca una cara para registrar.",
-      "score1": "Dura",
-      "score2": "Pesada",
-      "score3": "Neutra",
-      "score4": "Buena",
-      "score5": "Genial"
+      "tapToLog": "Toca una palabra para registrar.",
+      "notToday": "Hoy no",
+      "whyAsk": "¿Por qué lo preguntamos?",
+      "disclosure": "Almacenado cifrado; nunca compartido. Se usa para detectar patrones a lo largo del tiempo para que el coach pueda apoyarse en la validación cuando una temporada es pesada. Salta los días que quieras — sin rachas, sin presión.",
+      "scale": {
+        "heavy": "Pesado",
+        "mixed": "Mixto",
+        "steady": "Estable",
+        "light": "Ligero",
+        "bright": "Luminoso"
+      },
+      "weeklyTrendUp": "Esta semana se siente más ligera que la anterior",
+      "weeklyTrendDown": "Esta semana se siente más pesada que la anterior",
+      "weeklyTrendFlat": "Estable semana a semana"
     },
     "wins": {
       "title": "Victorias de esta semana",
@@ -710,6 +718,7 @@
   "personalityTests": {
     "title": "Tests de personalidad",
     "subtitle": "Los resultados se guardan en tu perfil y se incluyen automáticamente en el coaching de carrera y la generación de estrategia.",
+    "reliabilityDisclaimer": "Las puntuaciones pueden variar 10–15 puntos entre una sesión y otra — es el instrumento, no tú. Léelas como una foto de cómo tiendes a mostrarte en el trabajo ahora, no como un veredicto fijo.",
     "back": "← Atrás",
     "progress": "{{count}} / {{total}} respondidas",
     "pageIndicator": "Página {{current}} de {{total}} — valora con qué precisión cada afirmación te describe",

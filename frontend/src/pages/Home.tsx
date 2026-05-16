@@ -46,6 +46,51 @@ function greetingKey(): 'home.greetingMorning' | 'home.greetingAfternoon' | 'hom
   return 'home.greetingEvening'
 }
 
+// Mood check-in skip token — localStorage, keyed on today's UTC date so it
+// auto-expires at midnight without a backend table. Psychology audit P0
+// #19: the check-in previously blocked the home view when null, with no
+// "not today" affordance; this restores autonomy.
+const MOOD_SKIP_KEY = 'clarumen_mood_skipped_at'
+
+function todayUtcKey(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function moodIsSkippedToday(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.localStorage.getItem(MOOD_SKIP_KEY) === todayUtcKey()
+}
+
+function markMoodSkippedToday(): void {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(MOOD_SKIP_KEY, todayUtcKey())
+}
+
+// Mood utility (P0 #21): compute "this week vs last week" from the 14-day
+// history so the user gets value back from the data they're logging,
+// rather than letting MoodSparkline be pure decoration. Returns null when
+// either half has zero entries (can't average), so the caller renders
+// nothing rather than a misleading "no change" message.
+type MoodTrend = { current: number; prior: number; delta: number; direction: 'up' | 'down' | 'flat' }
+function computeMoodTrend(history: Array<{ date: string; score: number }>): MoodTrend | null {
+  if (history.length < 4) return null
+  const sorted = [...history].sort((a, b) => (a.date < b.date ? -1 : 1))
+  const cutoff = sorted.length - 7
+  const prior = sorted.slice(0, cutoff)
+  const current = sorted.slice(cutoff)
+  if (prior.length === 0 || current.length === 0) return null
+  const avg = (xs: Array<{ score: number }>) => xs.reduce((a, b) => a + b.score, 0) / xs.length
+  const c = avg(current)
+  const p = avg(prior)
+  const d = c - p
+  return {
+    current: c,
+    prior: p,
+    delta: d,
+    direction: Math.abs(d) < 0.25 ? 'flat' : d > 0 ? 'up' : 'down',
+  }
+}
+
 function buildFocusTiles(account: Account, summary: HomeSummary, t: TFunction): FocusTile[] {
   const tiles: FocusTile[] = []
   if (!summary.career_base_filled) {
@@ -119,6 +164,7 @@ export default function Home() {
     )
   }
 
+  const [moodSkipped, setMoodSkipped] = useState<boolean>(() => moodIsSkippedToday())
   const onMoodLogged = (m: MoodToday) => {
     setSummary({
       ...summary,
@@ -130,6 +176,10 @@ export default function Home() {
         ],
       },
     })
+  }
+  const onMoodSkip = () => {
+    markMoodSkippedToday()
+    setMoodSkipped(true)
   }
   const onReflectionSaved = (content: string) => {
     setSummary({ ...summary, weekly_reflection: { ...summary.weekly_reflection, current_content: content } })
@@ -160,7 +210,27 @@ export default function Home() {
         </p>
         <div className="flex items-center gap-3">
           {summary.mood.history_14d.length >= 2 && (
-            <MoodSparkline points={summary.mood.history_14d} />
+            <div className="flex flex-col items-end gap-0.5">
+              <MoodSparkline points={summary.mood.history_14d} />
+              {(() => {
+                const trend = computeMoodTrend(summary.mood.history_14d)
+                if (!trend) return null
+                const key =
+                  trend.direction === 'flat'
+                    ? 'home.mood.weeklyTrendFlat'
+                    : trend.direction === 'up'
+                    ? 'home.mood.weeklyTrendUp'
+                    : 'home.mood.weeklyTrendDown'
+                return (
+                  <p
+                    className="text-[10px] text-muted-foreground/70 tabular-nums"
+                    aria-live="polite"
+                  >
+                    {t(key)}
+                  </p>
+                )
+              })()}
+            </div>
           )}
           {account.intent_path && (
             <Badge variant="secondary" className="capitalize">
@@ -170,7 +240,9 @@ export default function Home() {
         </div>
       </div>
 
-      {summary.mood.today === null && <MoodCheckIn onLogged={onMoodLogged} />}
+      {summary.mood.today === null && !moodSkipped && (
+        <MoodCheckIn onLogged={onMoodLogged} onSkip={onMoodSkip} />
+      )}
 
       <TodayFocusCard tiles={tiles} />
 

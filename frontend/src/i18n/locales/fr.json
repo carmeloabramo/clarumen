@@ -203,15 +203,23 @@
       "prompt": "Sur quoi avez-vous le plus envie de travailler aujourd'hui ?"
     },
     "mood": {
-      "prompt": "Comment se passe la recherche aujourd'hui ?",
+      "prompt": "Comment vous sentez-vous aujourd'hui ?",
       "hint": "Un tap. Nourrit le contexte du coach au fil du temps.",
       "notePlaceholder": "Note d'une ligne optionnelle (200 caractères)",
-      "tapToLog": "Tapez une émotion pour enregistrer.",
-      "score1": "Rude",
-      "score2": "Lourde",
-      "score3": "Neutre",
-      "score4": "Bonne",
-      "score5": "Excellente"
+      "tapToLog": "Tapez un mot pour enregistrer.",
+      "notToday": "Pas aujourd'hui",
+      "whyAsk": "Pourquoi posons-nous cette question ?",
+      "disclosure": "Stocké chiffré ; jamais partagé. Utilisé pour repérer des tendances dans le temps afin que le coach puisse s'appuyer sur la validation quand une période est lourde. Sautez les jours que vous voulez — pas de séries, pas de pression.",
+      "scale": {
+        "heavy": "Lourd",
+        "mixed": "Mitigé",
+        "steady": "Stable",
+        "light": "Léger",
+        "bright": "Lumineux"
+      },
+      "weeklyTrendUp": "Cette semaine est plus légère que la précédente",
+      "weeklyTrendDown": "Cette semaine est plus lourde que la précédente",
+      "weeklyTrendFlat": "Stable d'une semaine à l'autre"
     },
     "wins": {
       "title": "Victoires de la semaine",
@@ -710,6 +718,7 @@
   "personalityTests": {
     "title": "Tests de personnalité",
     "subtitle": "Les résultats sont sauvegardés dans votre profil et inclus automatiquement dans le coaching de carrière et la génération de stratégie.",
+    "reliabilityDisclaimer": "Les scores peuvent varier de 10 à 15 points entre deux passages — c'est l'instrument, pas vous. Lisez-les comme un instantané de la façon dont vous avez tendance à vous présenter au travail maintenant, pas comme un verdict figé.",
     "back": "← Retour",
     "progress": "{{count}} / {{total}} répondues",
     "pageIndicator": "Page {{current}} sur {{total}} — évaluez avec quelle précision chaque affirmation vous décrit",

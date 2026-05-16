@@ -203,15 +203,23 @@
       "prompt": "What feels most alive to work on today?"
     },
     "mood": {
-      "prompt": "How's the job hunt feeling today?",
+      "prompt": "How does today feel?",
       "hint": "One tap. Feeds your coach context over time.",
       "notePlaceholder": "Optional one-line note (200 chars)",
-      "tapToLog": "Tap a face to log.",
-      "score1": "Rough",
-      "score2": "Heavy",
-      "score3": "Neutral",
-      "score4": "Good",
-      "score5": "Great"
+      "tapToLog": "Tap a word to log.",
+      "notToday": "Not today",
+      "whyAsk": "Why are we asking?",
+      "disclosure": "Stored encrypted; never shared. Used to spot patterns over time so the coach can lean into validation when a stretch is heavy. Skip any day you want — no streaks, no pressure.",
+      "scale": {
+        "heavy": "Heavy",
+        "mixed": "Mixed",
+        "steady": "Steady",
+        "light": "Light",
+        "bright": "Bright"
+      },
+      "weeklyTrendUp": "This week feels lighter than last",
+      "weeklyTrendDown": "This week feels heavier than last",
+      "weeklyTrendFlat": "Steady week over week"
     },
     "wins": {
       "title": "Wins this week",
@@ -710,6 +718,7 @@
   "personalityTests": {
     "title": "Personality tests",
     "subtitle": "Results are saved to your profile and automatically included in career coaching and strategy generation.",
+    "reliabilityDisclaimer": "Scores can shift 10–15 points between sittings — that's the instrument, not you. Read these as a snapshot of how you tend to show up at work right now, not a fixed verdict.",
     "back": "← Back",
     "progress": "{{count}} / {{total}} answered",
     "pageIndicator": "Page {{current}} of {{total}} — rate how accurately each statement describes you",

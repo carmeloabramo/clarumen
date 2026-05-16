@@ -467,6 +467,9 @@ function ResultBars({
   const { t } = useTranslation()
   return (
     <div className="space-y-3.5">
+      <p className="text-xs italic text-muted-foreground/80 leading-snug">
+        {t('personalityTests.reliabilityDisclaimer')}
+      </p>
       {dims.map((dim) => {
         const score = scores[dim] ?? 0
         // High = ≥66, low = ≤33, mid otherwise. Each band has its own

@@ -2,24 +2,38 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api } from '../../api'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 
 type MoodPostResult = { score: number; note: string | null; logged_at: string }
 
-const SCORES: ReadonlyArray<{ score: 1 | 2 | 3 | 4 | 5; emoji: string }> = [
-  { score: 1, emoji: '😞' },
-  { score: 2, emoji: '😕' },
-  { score: 3, emoji: '😐' },
-  { score: 4, emoji: '🙂' },
-  { score: 5, emoji: '😄' },
+// Non-evaluative scale (psychology audit P0 #22). Replaces the
+// sad→happy emoji set, which forced a positivity bias and gave a numb
+// user no honest answer. The score (1..5) is unchanged so the backend
+// + sparkline + average-trend logic continue to read the same numeric
+// dimension; only the visible labels move from valence (sad/happy) to
+// load (heavy/light), which is closer to how working-life mood
+// actually fluctuates.
+const SCORES: ReadonlyArray<{ score: 1 | 2 | 3 | 4 | 5; key: string }> = [
+  { score: 1, key: 'heavy' },
+  { score: 2, key: 'mixed' },
+  { score: 3, key: 'steady' },
+  { score: 4, key: 'light' },
+  { score: 5, key: 'bright' },
 ]
 
-export default function MoodCheckIn({ onLogged }: { onLogged: (m: MoodPostResult) => void }) {
+type Props = {
+  onLogged: (m: MoodPostResult) => void
+  onSkip?: () => void
+}
+
+export default function MoodCheckIn({ onLogged, onSkip }: Props) {
   const { t } = useTranslation()
   const [picked, setPicked] = useState<1 | 2 | 3 | 4 | 5 | null>(null)
   const [note, setNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [showDisclosure, setShowDisclosure] = useState(false)
 
   const submit = async (score: 1 | 2 | 3 | 4 | 5) => {
     setPicked(score)
@@ -38,25 +52,52 @@ export default function MoodCheckIn({ onLogged }: { onLogged: (m: MoodPostResult
   return (
     <Card>
       <CardContent className="p-5 space-y-4">
-        <div>
-          <p className="text-sm font-medium text-foreground">{t('home.mood.prompt')}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">{t('home.mood.hint')}</p>
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex-1">
+            <p className="text-sm font-medium text-foreground">{t('home.mood.prompt')}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{t('home.mood.hint')}</p>
+            <button
+              type="button"
+              onClick={() => setShowDisclosure((v) => !v)}
+              className="mt-1 text-[11px] text-muted-foreground/70 underline hover:text-foreground"
+              aria-expanded={showDisclosure}
+            >
+              {t('home.mood.whyAsk')}
+            </button>
+            {showDisclosure && (
+              <p className="mt-2 text-[11px] text-muted-foreground/80 leading-relaxed">
+                {t('home.mood.disclosure')}
+              </p>
+            )}
+          </div>
+          {onSkip && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onSkip}
+              disabled={submitting}
+              className="text-xs text-muted-foreground hover:text-foreground shrink-0"
+            >
+              {t('home.mood.notToday')}
+            </Button>
+          )}
         </div>
         <div className="flex gap-2">
-          {SCORES.map(({ score, emoji }) => (
+          {SCORES.map(({ score, key }) => (
             <button
               key={score}
               type="button"
               disabled={submitting}
               onClick={() => submit(score)}
-              aria-label={t(`home.mood.score${score}` as const)}
-              className={`flex-1 h-12 rounded-md border text-2xl transition-colors ${
+              aria-label={t(`home.mood.scale.${key}` as 'home.mood.scale.heavy')}
+              className={`flex-1 min-h-11 rounded-md border px-1 py-2 text-xs transition-colors ${
                 picked === score
-                  ? 'border-primary bg-primary/10'
-                  : 'border-border hover:bg-accent'
+                  ? 'border-primary bg-primary/10 text-foreground'
+                  : 'border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground'
               } disabled:opacity-50`}
             >
-              <span aria-hidden="true">{emoji}</span>
+              {t(`home.mood.scale.${key}` as 'home.mood.scale.heavy')}
             </button>
           ))}
         </div>

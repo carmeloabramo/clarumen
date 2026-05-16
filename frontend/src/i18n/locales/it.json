@@ -203,15 +203,23 @@
       "prompt": "Cosa ti senti più vivo a fare oggi?"
     },
     "mood": {
-      "prompt": "Come ti senti riguardo alla ricerca oggi?",
+      "prompt": "Come ti senti oggi?",
       "hint": "Un tocco. Nutre il contesto del coach nel tempo.",
       "notePlaceholder": "Nota opzionale di una riga (200 caratteri)",
-      "tapToLog": "Tocca una faccia per registrare.",
-      "score1": "Difficile",
-      "score2": "Pesante",
-      "score3": "Neutro",
-      "score4": "Buono",
-      "score5": "Ottimo"
+      "tapToLog": "Tocca una parola per registrare.",
+      "notToday": "Non oggi",
+      "whyAsk": "Perché lo chiediamo?",
+      "disclosure": "Conservato cifrato; mai condiviso. Usato per individuare pattern nel tempo, così il coach può puntare alla validazione quando un periodo è pesante. Salta pure i giorni che vuoi — niente streak, niente pressione.",
+      "scale": {
+        "heavy": "Pesante",
+        "mixed": "Misto",
+        "steady": "Stabile",
+        "light": "Leggero",
+        "bright": "Luminoso"
+      },
+      "weeklyTrendUp": "Questa settimana è più leggera della scorsa",
+      "weeklyTrendDown": "Questa settimana è più pesante della scorsa",
+      "weeklyTrendFlat": "Stabile rispetto alla scorsa settimana"
     },
     "wins": {
       "title": "Vittorie di questa settimana",
@@ -710,6 +718,7 @@
   "personalityTests": {
     "title": "Test di personalità",
     "subtitle": "I risultati vengono salvati nel tuo profilo e inclusi automaticamente nel coaching di carriera e nella generazione della strategia.",
+    "reliabilityDisclaimer": "I punteggi possono variare di 10–15 punti tra una somministrazione e l'altra — è lo strumento, non sei tu. Leggili come una fotografia di come tendi a presentarti al lavoro ora, non come un verdetto fisso.",
     "back": "← Indietro",
     "progress": "{{count}} / {{total}} risposte",
     "pageIndicator": "Pagina {{current}} di {{total}} — valuta quanto ogni affermazione ti descrive accuratamente",
