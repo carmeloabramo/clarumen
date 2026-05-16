@@ -5,13 +5,13 @@ import { toast } from 'sonner'
 import { Account } from '../types'
 import { Button } from '@/components/ui/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from '@/components/ui/responsive-dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -57,14 +57,14 @@ export default function DeleteAccountModal({ account, onClose, onExport }: Props
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !deleting && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Delete account</DialogTitle>
-          <DialogDescription className="pt-2">
+    <ResponsiveDialog open onOpenChange={(open) => !open && !deleting && onClose()}>
+      <ResponsiveDialogContent className="max-w-md">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>Delete account</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription className="pt-2">
             This will permanently delete <strong className="text-foreground">{account.email}</strong> and everything associated with it.
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
 
         <ul className="text-sm text-muted-foreground list-disc list-inside space-y-0.5">
           {items.map((it) => (
@@ -95,7 +95,7 @@ export default function DeleteAccountModal({ account, onClose, onExport }: Props
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 
-        <DialogFooter>
+        <ResponsiveDialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={deleting}>
             {t('components.deleteProfileModal.cancel')}
           </Button>
@@ -106,8 +106,8 @@ export default function DeleteAccountModal({ account, onClose, onExport }: Props
           >
             {deleting ? t('components.deleteProfileModal.deleting') : t('components.deleteProfileModal.delete')}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </ResponsiveDialogFooter>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

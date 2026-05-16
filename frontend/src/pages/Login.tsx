@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Mail } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -21,6 +21,8 @@ import {
 } from '../i18n/languages'
 
 type Stage = 'form' | 'sent' | 'error'
+
+const RESEND_COOLDOWN_SECONDS = 30
 
 type Props = {
   mode?: 'login' | 'signup'
@@ -46,29 +48,58 @@ export default function Login({ mode = 'login' }: Props) {
   }, [i18n.language])
   const [interfaceLanguage, setInterfaceLanguage] = useState<SupportedLanguage>(initialInterface)
   const [cvLanguage, setCvLanguage] = useState<SupportedLanguage>('en')
+  const [cooldown, setCooldown] = useState(0)
+  const [resending, setResending] = useState(false)
 
   const isSignup = mode === 'signup'
+
+  // Tick the cooldown each second while it's running. Client-side only —
+  // protects against double-tap on the resend button without changing any
+  // server-side rate limit.
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const id = window.setTimeout(() => setCooldown((c) => c - 1), 1000)
+    return () => window.clearTimeout(id)
+  }, [cooldown])
+
+  const sendMagicLink = async () => {
+    const body: Record<string, string> = { email: email.trim().toLowerCase() }
+    if (isSignup) {
+      body.interface_language = interfaceLanguage
+      body.cv_language = cvLanguage
+    }
+    await api.post('/auth/request', body)
+    // Only flip the UI language AFTER the POST succeeds, so a failed signup
+    // doesn't leave the user staring at a language they haven't committed to.
+    if (isSignup && i18n.language?.split('-')[0] !== interfaceLanguage) {
+      await i18n.changeLanguage(interfaceLanguage)
+    }
+  }
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setStage('form')
     setErrorMsg('')
     try {
-      const body: Record<string, string> = { email: email.trim().toLowerCase() }
-      if (isSignup) {
-        body.interface_language = interfaceLanguage
-        body.cv_language = cvLanguage
-      }
-      await api.post('/auth/request', body)
-      // Only flip the UI language AFTER the POST succeeds, so a failed signup
-      // doesn't leave the user staring at a language they haven't committed to.
-      if (isSignup && i18n.language?.split('-')[0] !== interfaceLanguage) {
-        await i18n.changeLanguage(interfaceLanguage)
-      }
+      await sendMagicLink()
       setStage('sent')
+      setCooldown(RESEND_COOLDOWN_SECONDS)
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : t('common.error'))
       setStage('error')
+    }
+  }
+
+  const resend = async () => {
+    if (cooldown > 0 || resending) return
+    setResending(true)
+    try {
+      await sendMagicLink()
+      setCooldown(RESEND_COOLDOWN_SECONDS)
+    } catch (err) {
+      setErrorMsg(err instanceof ApiError ? err.message : t('common.error'))
+    } finally {
+      setResending(false)
     }
   }
 
@@ -96,13 +127,31 @@ export default function Login({ mode = 'login' }: Props) {
               <p className="text-muted-foreground text-sm">
                 {t('auth.signup.checkInboxBody', { email })}
               </p>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => { setStage('form'); setEmail('') }}
-              >
-                {t('auth.signup.useDifferentEmail')}
-              </Button>
+              <p className="text-muted-foreground/80 text-xs">
+                {t('auth.signup.sameBrowserHint')}
+              </p>
+              {errorMsg && <p className="text-destructive text-sm">{errorMsg}</p>}
+              <div className="flex flex-col items-center gap-1 pt-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={resend}
+                  disabled={cooldown > 0 || resending}
+                >
+                  {resending
+                    ? t('auth.signup.resending')
+                    : cooldown > 0
+                    ? t('auth.signup.resendIn', { seconds: cooldown })
+                    : t('auth.signup.resend')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => { setStage('form'); setEmail(''); setCooldown(0); setErrorMsg('') }}
+                >
+                  {t('auth.signup.useDifferentEmail')}
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ) : (

@@ -36,7 +36,7 @@ export default function PasswordGate({ children }: { children: React.ReactNode }
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-8">
+    <div className="min-h-[100dvh] bg-background flex items-center justify-center p-8">
       <div className="max-w-xs w-full">
         <p className="text-lg font-semibold text-primary mb-6 text-center">Clarumen</p>
         <Card>

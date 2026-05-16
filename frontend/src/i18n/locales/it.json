@@ -106,6 +106,10 @@
       "checkInbox": "Controlla la tua casella di posta",
       "checkInboxBody": "Se esiste un account per {{email}}, il link di accesso sta arrivando. Il link scade tra 15 minuti.",
       "useDifferentEmail": "Usa un'altra email",
+      "resend": "Reinvia email",
+      "resending": "Reinvio…",
+      "resendIn": "Reinvia tra {{seconds}}s",
+      "sameBrowserHint": "Suggerimento: apri l'email nello stesso browser da cui hai iniziato — il link imposta una sessione qui.",
       "haveAccount": "Hai già un account?",
       "loginLink": "Accedi"
     },
@@ -325,6 +329,7 @@
         "raw": "Annuncio originale",
         "structured": "Strutturato"
       },
+      "tabSelectorAria": "Sezione",
       "overview": {
         "status": "Stato",
         "fit": "Affinità",

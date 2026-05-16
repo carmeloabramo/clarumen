@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useIsMobile } from '@/hooks/use-mobile'
 
 // IPIP-50 Big Five — public domain, ipip.ori.org
 // [text, dimension (E/A/C/N/O), reverse-scored]
@@ -303,6 +304,7 @@ function Quiz({
   onBack: () => void
 }) {
   const { t } = useTranslation()
+  const isMobile = useIsMobile()
   const total = test.questions.length
   const totalPages = Math.ceil(total / PAGE_SIZE)
   const [page, setPage] = useState(0)
@@ -406,12 +408,18 @@ function Quiz({
                 <span className="text-muted-foreground text-xs mr-2">{gi + 1}.</span>
                 {text}
               </p>
-              <div className={`grid gap-1 ${test.scale.length === 6 ? 'grid-cols-6' : 'grid-cols-5'}`}>
+              <div
+                className={
+                  isMobile
+                    ? 'flex flex-col gap-1.5'
+                    : `grid gap-1 ${test.scale.length === 6 ? 'grid-cols-6' : 'grid-cols-5'}`
+                }
+              >
                 {test.scale.map((label, vi) => (
                   <button
                     key={vi}
                     onClick={(e) => { e.stopPropagation(); setActiveQ(idx); setAnswers((prev) => ({ ...prev, [gi]: vi + 1 })); setActiveQ((q) => Math.min(q + 1, pageQs.length - 1)) }}
-                    className={`px-1 py-2 text-xs rounded border text-center leading-tight transition-colors ${
+                    className={`${isMobile ? 'px-3 py-2.5 text-sm text-left' : 'px-1 py-2 text-xs text-center'} rounded border leading-tight transition-colors ${
                       answers[gi] === vi + 1
                         ? 'bg-primary text-primary-foreground border-primary'
                         : 'border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground'

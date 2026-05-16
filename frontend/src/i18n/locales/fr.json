@@ -106,6 +106,10 @@
       "checkInbox": "Consultez votre boîte de réception",
       "checkInboxBody": "Si un compte existe pour {{email}}, le lien de connexion arrive. Il expire dans 15 minutes.",
       "useDifferentEmail": "Utiliser une autre adresse",
+      "resend": "Renvoyer l'e-mail",
+      "resending": "Envoi en cours…",
+      "resendIn": "Renvoyer dans {{seconds}}s",
+      "sameBrowserHint": "Astuce : ouvrez l'e-mail dans le même navigateur où vous avez commencé — le lien crée une session ici.",
       "haveAccount": "Vous avez déjà un compte ?",
       "loginLink": "Se connecter"
     },
@@ -325,6 +329,7 @@
         "raw": "Annonce brute",
         "structured": "Structuré"
       },
+      "tabSelectorAria": "Section",
       "overview": {
         "status": "Statut",
         "fit": "Adéquation",

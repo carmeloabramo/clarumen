@@ -14,9 +14,19 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
+
+const TAB_KEYS = ['overview', 'assessment', 'tailor', 'cover', 'prep', 'structured', 'raw'] as const
 
 type Tab = 'overview' | 'assessment' | 'tailor' | 'cover' | 'prep' | 'raw' | 'structured'
 
@@ -24,6 +34,7 @@ export default function JobDetail() {
   const { id } = useParams<{ id: string }>()
   const nav = useNavigate()
   const { t } = useTranslation()
+  const isMobile = useIsMobile()
   const [job, setJob] = useState<JobDetailT | null>(null)
   const [tab, setTab] = useState<Tab>('overview')
   const [error, setError] = useState<string | null>(null)
@@ -82,15 +93,30 @@ export default function JobDetail() {
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="mt-4">
-        <TabsList>
-          <TabsTrigger value="overview">{t('jobs.detail.tabs.overview')}</TabsTrigger>
-          <TabsTrigger value="assessment">{t('jobs.detail.tabs.assessment')}</TabsTrigger>
-          <TabsTrigger value="tailor">{t('jobs.detail.tabs.tailor')}</TabsTrigger>
-          <TabsTrigger value="cover">{t('jobs.detail.tabs.cover')}</TabsTrigger>
-          <TabsTrigger value="prep">{t('jobs.detail.tabs.prep')}</TabsTrigger>
-          <TabsTrigger value="structured">{t('jobs.detail.tabs.structured')}</TabsTrigger>
-          <TabsTrigger value="raw">{t('jobs.detail.tabs.raw')}</TabsTrigger>
-        </TabsList>
+        {isMobile ? (
+          <Select value={tab} onValueChange={(v) => setTab(v as Tab)}>
+            <SelectTrigger aria-label={t('jobs.detail.tabSelectorAria')} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TAB_KEYS.map((k) => (
+                <SelectItem key={k} value={k}>
+                  {t(`jobs.detail.tabs.${k}` as 'jobs.detail.tabs.overview')}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <TabsList>
+            <TabsTrigger value="overview">{t('jobs.detail.tabs.overview')}</TabsTrigger>
+            <TabsTrigger value="assessment">{t('jobs.detail.tabs.assessment')}</TabsTrigger>
+            <TabsTrigger value="tailor">{t('jobs.detail.tabs.tailor')}</TabsTrigger>
+            <TabsTrigger value="cover">{t('jobs.detail.tabs.cover')}</TabsTrigger>
+            <TabsTrigger value="prep">{t('jobs.detail.tabs.prep')}</TabsTrigger>
+            <TabsTrigger value="structured">{t('jobs.detail.tabs.structured')}</TabsTrigger>
+            <TabsTrigger value="raw">{t('jobs.detail.tabs.raw')}</TabsTrigger>
+          </TabsList>
+        )}
 
         <TabsContent value="overview" className="mt-5">
           <Overview job={job} onChange={reload} />

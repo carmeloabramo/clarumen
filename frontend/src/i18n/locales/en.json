@@ -106,6 +106,10 @@
       "checkInbox": "Check your inbox",
       "checkInboxBody": "If an account exists for {{email}}, a sign-in link is on its way. The link expires in 15 minutes.",
       "useDifferentEmail": "Use a different email",
+      "resend": "Resend email",
+      "resending": "Resending…",
+      "resendIn": "Resend in {{seconds}}s",
+      "sameBrowserHint": "Tip: open the email in the same browser where you started — the link sets a session here.",
       "haveAccount": "Already have an account?",
       "loginLink": "Sign in"
     },
@@ -325,6 +329,7 @@
         "raw": "Raw ad",
         "structured": "Structured"
       },
+      "tabSelectorAria": "Section",
       "overview": {
         "status": "Status",
         "fit": "Fit",

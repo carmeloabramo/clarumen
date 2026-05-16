@@ -22,7 +22,7 @@ export default function Landing() {
   const faqItems: Array<{ q: string; a: string }> = Array.isArray(rawFaq) ? rawFaq : []
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans">
+    <div className="min-h-[100dvh] bg-background text-foreground font-sans">
       {/* Nav */}
       <header className="border-b border-border">
         <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">

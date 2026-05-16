@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from '@/components/ui/responsive-dialog'
 import { Button } from '@/components/ui/button'
 import { LANGUAGE_LABELS } from '../i18n/languages'
 
@@ -35,15 +35,15 @@ export default function LanguageConfirmDialog({
   const defaultLabel = LANGUAGE_LABELS[defaultLanguage] ?? defaultLanguage
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('jobs.languageConfirm.title')}</DialogTitle>
-          <DialogDescription>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="max-w-md">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>{t('jobs.languageConfirm.title')}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             {t('jobs.languageConfirm.body', { detected: detectedLabel, default: defaultLabel })}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2 sm:gap-2">
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
+        <ResponsiveDialogFooter className="gap-2 sm:gap-2">
           <Button
             variant="outline"
             onClick={() => { onOpenChange(false); onPick(defaultLanguage) }}
@@ -53,8 +53,8 @@ export default function LanguageConfirmDialog({
           <Button onClick={() => { onOpenChange(false); onPick(detectedLanguage) }}>
             {t('jobs.languageConfirm.useDetected', { language: detectedLabel })}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </ResponsiveDialogFooter>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

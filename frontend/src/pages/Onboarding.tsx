@@ -21,6 +21,7 @@ export default function Onboarding() {
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const continueButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     api.get<Account>('/accounts/me').then((a) => {
@@ -76,7 +77,7 @@ export default function Onboarding() {
   if (!ready) return null
 
   return (
-    <div className="min-h-screen bg-background flex items-start justify-center pt-24 px-6">
+    <div className="min-h-[100dvh] bg-background flex items-start justify-center pt-12 sm:pt-24 px-3 sm:px-6">
       <div className="w-full max-w-[580px]">
         {step === 'ask' && (
           <div className="fade-in">
@@ -90,6 +91,14 @@ export default function Onboarding() {
               ref={textareaRef}
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
+              onFocus={() => {
+                // Bring the Continue button into view after the iOS keyboard
+                // animates open (~250-300ms). Otherwise tall textarea + pt
+                // padding can push it below the keyboard.
+                window.setTimeout(() => {
+                  continueButtonRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+                }, 300)
+              }}
               maxLength={2000}
               rows={4}
               placeholder={t('onboarding.askPlaceholder')}
@@ -97,6 +106,7 @@ export default function Onboarding() {
             />
             <div className="mt-4 flex justify-end">
               <Button
+                ref={continueButtonRef}
                 onClick={classify}
                 disabled={answer.trim().length < 10 || classifying}
               >

@@ -106,6 +106,10 @@
       "checkInbox": "Revisa tu bandeja de entrada",
       "checkInboxBody": "Si existe una cuenta para {{email}}, el enlace de acceso está en camino. El enlace caduca en 15 minutos.",
       "useDifferentEmail": "Usar otro correo",
+      "resend": "Reenviar correo",
+      "resending": "Reenviando…",
+      "resendIn": "Reenviar en {{seconds}}s",
+      "sameBrowserHint": "Consejo: abre el correo en el mismo navegador donde empezaste — el enlace inicia la sesión aquí.",
       "haveAccount": "¿Ya tienes una cuenta?",
       "loginLink": "Iniciar sesión"
     },
@@ -325,6 +329,7 @@
         "raw": "Anuncio original",
         "structured": "Estructurado"
       },
+      "tabSelectorAria": "Sección",
       "overview": {
         "status": "Estado",
         "fit": "Encaje",
