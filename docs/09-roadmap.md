@@ -207,15 +207,30 @@ Round 2 closes five of the audit's safety + observability items. The crisis-hand
 - **P0 #6 — Topic classifier hardened.** Same head+tail sampling pattern (bumped 4000→8000 chars) and same DEBUG→WARNING exception logging. Same rationale as the distress classifier — a silent fail-open is a security regression that must be visible to ops.
 - **P0 #7 — `account_daily_budget_cents` cap is an ops step, not code.** The fallback path via `LLM_ACCOUNT_DAILY_BUDGET_CENTS` env var already exists in `backend/app/services/budget.py:14-19` (zero-DB-config gracefully falls through to env). Operator to set this to a non-zero value (recommend 200 = US[amount]/day) before the FF link goes out. Documented here rather than landed as code to keep the per-environment decision in env files.
 
-**Remaining P0 (Rounds 1#2 + 3-6):**
+## Phase 1.5.x — Pre-launch hardening: Round 3 (May 16, 2026)
+
+Round 3 closes seven P0 items in a single IT-polish ship — request-rate limiting, token leakage to Sentry, length caps on every user-pasted/persisted blob that flows into the LLM, masked error responses, refusal-log XSS guard, and GDPR transparency copy.
+
+**Shipped (commit `963f5f0`):**
+
+- **P0 #8 — `/auth/request` rate-limited per-email (3/hr) + per-IP (10/hr).** New `rate_limit.check_keyed(scope, key, max_calls, window_seconds)` helper supports arbitrary buckets without colliding with the existing per-account LLM limiter. IP resolution prefers `CF-Connecting-IP` → `X-Forwarded-For` → peer host so we see the real client behind Cloudflare/nginx, not the proxy. Closes mailbox-bomb + account-enumeration-via-timing flagged by the audit.
+- **P0 #9 — Sentry `before_send` scrubs `?token=` and sensitive query params** from request URL, query_string, and breadcrumb URLs. Magic-link tokens no longer ingest into Sentry. The token still lands in nginx access logs and browser history (`access-log` scrubbing is a separate piece of infra work tracked for cloud cutover) — but the one place we own and can scrub is now scrubbed.
+- **P0 #10 — Length caps on pasted blobs.** `JobCreate.raw_text` capped at 50k chars (10× the longest legitimate JD), `SeedFromCVBody.raw_cv_text` and Career Base `RawTextIn.raw_text` capped at 100k chars (4-6 pages of CV is ~30-40k chars; 100k is the ceiling for unusually long academic CVs). Closes the unbounded-cost-runaway vector — "paste a 50MB CV and watch the Opus bill."
+- **P0 #11 — Length caps on persisted strategy fields.** `MasterCVUpdate.content_md` capped at 50k (long-form markdown CV), `TextUpdate.content_md` (used by achievement / positioning / LinkedIn doc PUT endpoints) capped at 30k. MasterCV `title` capped at 200. Stops a malicious user from posting a multi-MB role bullet that then re-injects into every agent call via `_strategy_context`.
+- **P0 #12 — Privacy reassurance copy** under Onboarding's first textarea and on the Coach's opening state. One short line per surface: "Stored encrypted in the EU. Sent to Anthropic (US) for processing — never used to train models." Article 13 GDPR transparency + closes a real signup anxiety. New i18n keys `onboarding.privacyNote` + `coachChat.privacyNote` across en/it/es/fr.
+- **P0 #13 — LLM error masking.** New `LLM_USER_FACING_ERROR` constant in `agents/__init__.py`. All 9 `raise HTTPException(detail=str(e))` sites across `coach.py` (2), `career_base.py` (3), `strategy.py` (4) now raise the fixed user-facing string + `log.warning` the underlying `LLMError` for ops. Previously the underlying Anthropic error string could echo back request headers / prompt fragments on 502.
+- **P0 #14 — `agent_refusals.raw_input` HTML-escaped at write time.** The admin viewer for these rows hasn't been built yet, but whoever builds it inherits stored XSS if they render `raw_input` as HTML/markdown. Escaping at write-time costs nothing for telemetry queries (the values are pattern-spotting fodder, not lossless audit) and eliminates the surface before the viewer is built.
+
+**Operator note:** P0 #7 (per-account daily LLM budget cap) is still pending — set `LLM_ACCOUNT_DAILY_BUDGET_CENTS=200` in production `.env` before the FF link goes out. Code path already supports it via `services/budget.py:14-19` (env-var fallback when DB row is 0).
+
+**Remaining P0 (Round 1#2 + 4 + 5 + 6):**
 
 - Round 1 #2 — API write filter (deferred to a half-day chunk; needs new `injection_filter` service + admin queue).
-- Round 3 (IT polish): items 8-14 — token stripping in Sentry, length caps on pasted content, error masking, refusal-log admin XSS guard.
 - Round 4 (psych wellbeing): items 19-24 — mood check-in dismissibility + disclosure + utility, mood scale reframe, personality reliability disclaimer, no-push-notifications commitment.
 - Round 5 (UX): items 25-28 — Searcher onboarding gate, AlertDialog conversions, StrategyLibrary hardcoded English, day-1 home widgets.
 - Round 6 (positioning): items 29-31 — hero copy rewrite (wedge persona = mid-career EU knowledge worker), kill mailto pricing, founder line.
 
-Migration head: `0053_prompt_template_model` → `0055_cv_composer_v2_hardening` (Round 1; no schema changes in Round 2). CLAUDE.md head pointer still needs a separate update via human commit (CLAUDE.md is path-guarded).
+Migration head: `0053_prompt_template_model` → `0055_cv_composer_v2_hardening` (Round 1; no schema changes in Rounds 2 or 3). CLAUDE.md head pointer still needs a separate update via human commit (CLAUDE.md is path-guarded).
 
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
