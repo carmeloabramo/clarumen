@@ -161,6 +161,19 @@ Picks up the items Phase 1 explicitly deferred. Goal: secondary mobile surfaces 
 - Real-device smoke verification on iPhone + Android (manual checklist; DevTools mobile mode emulates layout but not the iOS address-bar dynamics or soft-keyboard timing).
 - PWA install / service worker, magic-link deep-link app association.
 
+## Phase 1.5.p — Positioning editor light toolbar (May 16, 2026)
+
+Small follow-on to the May 16 sectioned-editor ship (commit `a23e5cc`). Users without markdown literacy were producing ugly rendered output downstream (LinkedIn primary block, CV composer, coach context blocks). Added a tiny toolbar (Bold + Bulleted list) above each section Textarea so non-technical users can format without typing `**...**` or `- ` by hand. Stored format stays raw markdown — no round-trip risk for any downstream consumer.
+
+**Shipped (commit `b9f5372`):**
+- New `MarkdownToolbarTextarea` helper inside `PositioningSectionedEditor.tsx` (~95 LOC, forwardRef). Two ghost-variant icon buttons (`Bold`, `List` from `lucide-react`) above a controlled `<Textarea>`. Cursor restored via `requestAnimationFrame` after React's flush.
+- Bold: wraps selection in `**...**`; with no selection, inserts `**bold**` and pre-selects "bold". Cmd/Ctrl+B keyboard shortcut.
+- Bulleted list: expands to whole-line boundaries, prefixes each line with `- `, idempotent against existing `- ` or `* ` prefixes.
+- Applied to all four Textareas in the file: Core narrative, Strengths, What to avoid, and the raw-markdown fallback.
+- New `strategyLibrary.positioning.boldAria` and `bulletedListAria` keys across en/it/es/fr.
+
+Explicit non-affordances: italic, numbered lists, headings, links, code, blockquotes, live preview, WYSIWYG. Users who want more can type markdown.
+
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
 Before public launch. These protect the LLM budget, create the user feedback loop, and raise the perceived quality of every LLM output. Ordered by launch risk — top item ships first.
