@@ -478,7 +478,7 @@
       "dismiss": "Cerrar"
     },
     "promotionNudge": {
-      "title": "¿Quieres crecer en este puesto?",
+      "title": "¿Quieres crecer como {{title}} en {{company}}?",
       "body": "Inicia una conversación de coaching para mapear tus brechas de capacidades, los stakeholders clave y un plan de 90 días hacia el siguiente nivel.",
       "cta": "Iniciar una conversación de desarrollo",
       "dismiss": "Cerrar"

@@ -369,7 +369,7 @@ function RolesPanel({
         // Find current role; component handles its own dismissal state.
         const currentRole = roles.find(r => r.end_date === null)
         if (!currentRole) return null
-        return <PromotionNudge key={currentRole.id} roleId={currentRole.id} />
+        return <PromotionNudge key={currentRole.id} roleId={currentRole.id} title={currentRole.title} company={currentRole.company} />
       })()}
 
       <div className="space-y-3">
@@ -400,7 +400,7 @@ function RolesPanel({
   )
 }
 
-function PromotionNudge({ roleId }: { roleId: string }) {
+function PromotionNudge({ roleId, title, company }: { roleId: string; title: string; company: string }) {
   const { t } = useTranslation()
   // Per-role dismissal: each current role gets its own flag so the nudge
   // re-appears when the user changes jobs (mounts a new role with a
@@ -422,7 +422,7 @@ function PromotionNudge({ roleId }: { roleId: string }) {
     <Alert className="bg-primary/5 border-primary/30 pr-2 flex items-start gap-3">
       <Target className="h-4 w-4 mt-0.5" />
       <div className="flex-1">
-        <AlertTitle>{t('careerBase.promotionNudge.title')}</AlertTitle>
+        <AlertTitle>{t('careerBase.promotionNudge.title', { title, company })}</AlertTitle>
         <AlertDescription>
           {t('careerBase.promotionNudge.body')}
         </AlertDescription>

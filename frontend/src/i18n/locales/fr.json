@@ -478,7 +478,7 @@
       "dismiss": "Fermer"
     },
     "promotionNudge": {
-      "title": "Envie de grandir dans ce rôle ?",
+      "title": "Envie de grandir comme {{title}} chez {{company}} ?",
       "body": "Lancez une conversation de coaching pour cartographier vos lacunes de compétences, vos parties prenantes clés et un plan à 90 jours vers le niveau supérieur.",
       "cta": "Lancer une conversation de développement",
       "dismiss": "Fermer"

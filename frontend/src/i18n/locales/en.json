@@ -478,7 +478,7 @@
       "dismiss": "Dismiss"
     },
     "promotionNudge": {
-      "title": "Want to grow in this role?",
+      "title": "Want to grow as {{title}} at {{company}}?",
       "body": "Start a coaching conversation to map your capability gaps, key stakeholders, and a 90-day plan to the next level.",
       "cta": "Start a development conversation",
       "dismiss": "Dismiss"
