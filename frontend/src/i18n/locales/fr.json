@@ -949,6 +949,8 @@
       "draftReplace": "Remplacer",
       "draftAppend": "Ajouter à la suite",
       "placeholder": "Cliquez sur Modifier pour commencer votre positionnement, ou Obtenir un brouillon du coach pour en importer un.",
+      "boldAria": "Gras (⌘B)",
+      "bulletedListAria": "Liste à puces",
       "sections": {
         "coreNarrative": {
           "label": "Récit central",

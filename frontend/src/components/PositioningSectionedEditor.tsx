@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { forwardRef, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { Bold, List } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
 
 type Props = {
   value: string
@@ -27,6 +29,121 @@ function classifyHeading(text: string): 'coreNarrative' | 'strengths' | 'avoid' 
   if (/^(what to )?avoid$/.test(t)) return 'avoid'
   return 'unknown'
 }
+
+type MarkdownToolbarTextareaProps = {
+  id?: string
+  value: string
+  onChange: (next: string) => void
+  rows?: number
+  className?: string
+}
+
+// Light markdown editor: bare Textarea + tiny toolbar (Bold, Bulleted list).
+// Stored format stays raw markdown; the toolbar inserts syntax around the
+// selection. Cursor restore runs in rAF so it lands after React's flush.
+const MarkdownToolbarTextarea = forwardRef<HTMLTextAreaElement, MarkdownToolbarTextareaProps>(
+  function MarkdownToolbarTextarea({ id, value, onChange, rows, className }, _outerRef) {
+    const { t } = useTranslation()
+    const ref = useRef<HTMLTextAreaElement>(null)
+
+    const applyEdit = (nextValue: string, nextSelStart: number, nextSelEnd: number) => {
+      onChange(nextValue)
+      requestAnimationFrame(() => {
+        const el = ref.current
+        if (!el) return
+        el.focus()
+        el.setSelectionRange(nextSelStart, nextSelEnd)
+      })
+    }
+
+    const applyBold = () => {
+      const el = ref.current
+      if (!el) return
+      const start = el.selectionStart
+      const end = el.selectionEnd
+      if (start === end) {
+        // No selection — insert `**bold**` and select the word "bold" so the
+        // user can type a replacement immediately.
+        const placeholder = 'bold'
+        const inserted = `**${placeholder}**`
+        const next = value.slice(0, start) + inserted + value.slice(end)
+        const selStart = start + 2
+        const selEnd = selStart + placeholder.length
+        applyEdit(next, selStart, selEnd)
+        return
+      }
+      const selected = value.slice(start, end)
+      const next = value.slice(0, start) + `**${selected}**` + value.slice(end)
+      applyEdit(next, start, end + 4)
+    }
+
+    const applyBullets = () => {
+      const el = ref.current
+      if (!el) return
+      const start = el.selectionStart
+      const end = el.selectionEnd
+      // Expand selection to whole-line boundaries.
+      const lineStart = value.lastIndexOf('\n', start - 1) + 1
+      const lineEndIdx = value.indexOf('\n', end)
+      const lineEnd = lineEndIdx === -1 ? value.length : lineEndIdx
+      const block = value.slice(lineStart, lineEnd)
+      // Prefix each line with `- ` unless it already starts with `- ` or `* `.
+      let added = 0
+      const transformed = block
+        .split('\n')
+        .map((line) => {
+          if (/^\s*[-*]\s/.test(line)) return line
+          added += 2
+          return `- ${line}`
+        })
+        .join('\n')
+      const next = value.slice(0, lineStart) + transformed + value.slice(lineEnd)
+      const newEnd = lineStart + transformed.length
+      applyEdit(next, newEnd, newEnd)
+    }
+
+    return (
+      <div className="space-y-1">
+        <div className="flex items-center gap-0.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={applyBold}
+            aria-label={t('strategyLibrary.positioning.boldAria')}
+            className="h-8 w-8 p-0"
+          >
+            <Bold className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={applyBullets}
+            aria-label={t('strategyLibrary.positioning.bulletedListAria')}
+            className="h-8 w-8 p-0"
+          >
+            <List className="h-4 w-4" />
+          </Button>
+        </div>
+        <Textarea
+          ref={ref}
+          id={id}
+          value={value}
+          onChange={(e: ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if ((e.metaKey || e.ctrlKey) && (e.key === 'b' || e.key === 'B')) {
+              e.preventDefault()
+              applyBold()
+            }
+          }}
+          rows={rows}
+          className={cn(className)}
+        />
+      </div>
+    )
+  },
+)
 
 export function parsePositioning(md: string): ParsedPositioning {
   const raw = md ?? ''
@@ -162,10 +279,10 @@ export default function PositioningSectionedEditor({ value, onSave }: Props) {
             <p className="text-xs text-muted-foreground">
               {t('strategyLibrary.positioning.sections.coreNarrative.help')}
             </p>
-            <Textarea
+            <MarkdownToolbarTextarea
               id="pos-core"
               value={parsed.coreNarrative}
-              onChange={e => updateSection('coreNarrative', e.target.value)}
+              onChange={(next) => updateSection('coreNarrative', next)}
               rows={5}
             />
           </div>
@@ -177,10 +294,10 @@ export default function PositioningSectionedEditor({ value, onSave }: Props) {
             <p className="text-xs text-muted-foreground">
               {t('strategyLibrary.positioning.sections.strengths.help')}
             </p>
-            <Textarea
+            <MarkdownToolbarTextarea
               id="pos-strengths"
               value={parsed.strengths}
-              onChange={e => updateSection('strengths', e.target.value)}
+              onChange={(next) => updateSection('strengths', next)}
               rows={4}
             />
           </div>
@@ -192,10 +309,10 @@ export default function PositioningSectionedEditor({ value, onSave }: Props) {
             <p className="text-xs text-muted-foreground">
               {t('strategyLibrary.positioning.sections.avoid.help')}
             </p>
-            <Textarea
+            <MarkdownToolbarTextarea
               id="pos-avoid"
               value={parsed.avoid}
-              onChange={e => updateSection('avoid', e.target.value)}
+              onChange={(next) => updateSection('avoid', next)}
               rows={3}
             />
           </div>
@@ -205,9 +322,9 @@ export default function PositioningSectionedEditor({ value, onSave }: Props) {
           <p className="text-xs text-muted-foreground italic">
             {t('strategyLibrary.positioning.sections.fallbackNotice')}
           </p>
-          <Textarea
+          <MarkdownToolbarTextarea
             value={parsed.raw}
-            onChange={e => updateRaw(e.target.value)}
+            onChange={updateRaw}
             rows={14}
             className="font-mono text-sm"
           />

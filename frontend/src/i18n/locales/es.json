@@ -949,6 +949,8 @@
       "draftReplace": "Reemplazar",
       "draftAppend": "Añadir al final",
       "placeholder": "Haz clic en Editar para comenzar tu declaración de posicionamiento, o en Obtener borrador del coach para importar una.",
+      "boldAria": "Negrita (⌘B)",
+      "bulletedListAria": "Lista con viñetas",
       "sections": {
         "coreNarrative": {
           "label": "Narrativa central",
