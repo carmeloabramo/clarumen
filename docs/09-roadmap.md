@@ -303,7 +303,7 @@ The compounding layer. The longer a user engages, the better the advice.
 - [ ] Biweekly review dashboard (response rate, conversion by tier, energy histogram)
 - [ ] Token usage and cost tracking per profile (visible to user)
 - ~~Admin "Impersonate user" feature~~ — temporary session-swap from AdminProfiles with a clear banner. **Deferred indefinitely (2026-05-13).** Founder testing happens via the admin account directly, which covers the actual need. Original interim workaround (Gmail `+` aliasing) also remains available if a true non-admin perspective is ever required.
-- [ ] LLM model audit: assess which operations need a frontier model vs. a cheaper/faster one (e.g. classification, CV splitting, job scoring) and route accordingly
+- [x] LLM model audit: assess which operations need a frontier model vs. a cheaper/faster one (e.g. classification, CV splitting, job scoring) and route accordingly — **shipped May 16, 2026** (commit `4d3178b`). Migration `0053_prompt_template_model` adds `model` + `thinking_effort` columns to `prompt_templates`; 7 prompts pre-routed to Sonnet 4.6 (`normalize_ad`, `assessment`, `cv_splitter`, `tailoring`, `cover_letter`, `linkedin`, `interview_prep`); 8 prompts get `thinking_effort` for adaptive thinking on the new Opus 4.7 API (high for synthesis prompts, medium/low for the rest). Admin can override per prompt via `/admin/prompts` with no redeploy. Estimated 40-50% LLM cost reduction at current mix — validate post-deploy via `/admin/usage`. Hot-fix `26c71de` also unblocked all six extended-thinking generation paths that were 400ing on Opus 4.7's new adaptive-thinking API shape.
 
 ## Phase 3 — Reach (planned)
 
