@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEventHandler } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Bold, List } from 'lucide-react'
@@ -34,6 +34,7 @@ type MarkdownToolbarTextareaProps = {
   id?: string
   value: string
   onChange: (next: string) => void
+  onKeyDown?: KeyboardEventHandler<HTMLTextAreaElement>
   rows?: number
   className?: string
 }
@@ -41,10 +42,16 @@ type MarkdownToolbarTextareaProps = {
 // Light markdown editor: bare Textarea + tiny toolbar (Bold, Bulleted list).
 // Stored format stays raw markdown; the toolbar inserts syntax around the
 // selection. Cursor restore runs in rAF so it lands after React's flush.
-const MarkdownToolbarTextarea = forwardRef<HTMLTextAreaElement, MarkdownToolbarTextareaProps>(
-  function MarkdownToolbarTextarea({ id, value, onChange, rows, className }, _outerRef) {
-    const { t } = useTranslation()
-    const ref = useRef<HTMLTextAreaElement>(null)
+function MarkdownToolbarTextarea({
+  id,
+  value,
+  onChange,
+  onKeyDown,
+  rows,
+  className,
+}: MarkdownToolbarTextareaProps) {
+  const { t } = useTranslation()
+  const ref = useRef<HTMLTextAreaElement>(null)
 
     const applyEdit = (nextValue: string, nextSelStart: number, nextSelEnd: number) => {
       onChange(nextValue)
@@ -82,6 +89,9 @@ const MarkdownToolbarTextarea = forwardRef<HTMLTextAreaElement, MarkdownToolbarT
       if (!el) return
       const start = el.selectionStart
       const end = el.selectionEnd
+      // Skip the no-selection-on-empty-value case to avoid inserting a lone
+      // "- " artifact when the user clicks Bullets on an empty Textarea.
+      if (start === end && !value.trim()) return
       // Expand selection to whole-line boundaries.
       const lineStart = value.lastIndexOf('\n', start - 1) + 1
       const lineEndIdx = value.indexOf('\n', end)
@@ -135,15 +145,16 @@ const MarkdownToolbarTextarea = forwardRef<HTMLTextAreaElement, MarkdownToolbarT
             if ((e.metaKey || e.ctrlKey) && (e.key === 'b' || e.key === 'B')) {
               e.preventDefault()
               applyBold()
+              return
             }
+            onKeyDown?.(e)
           }}
           rows={rows}
           className={cn(className)}
         />
       </div>
     )
-  },
-)
+}
 
 export function parsePositioning(md: string): ParsedPositioning {
   const raw = md ?? ''
