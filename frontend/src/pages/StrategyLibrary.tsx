@@ -354,6 +354,22 @@ function MasterCVs() {
         />
       </div>
 
+      {/* T3-CoachCV: empty-slot nudge. When the slot has no role_ids yet
+          and the user has roles available to configure with, surface the
+          coach as the natural way to pick which ones belong here. The
+          manual configurator stays available below. */}
+      {roleIds.length === 0 && roles.length > 0 && (
+        <Alert className="bg-primary/5 border-primary/30">
+          <Sparkles className="h-4 w-4" />
+          <AlertDescription className="flex items-center justify-between gap-3">
+            <span>{t('strategyLibrary.masterCvs.askCoachToConfigure')}</span>
+            <Button asChild size="sm">
+              <Link to="/coach?hint=cv_configure">{t('strategyLibrary.masterCvs.askCoachCta')}</Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
       <div className="space-y-2">
         <Label>Roles to include</Label>
         {roles.length === 0 ? (

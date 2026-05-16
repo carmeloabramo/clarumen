@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
@@ -104,6 +104,7 @@ export default function CareerCoach() {
   const [error, setError] = useState<CoachError | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
 
   useEffect(() => {
     api.get<CareerBase>('/career-base').then(setCareerBase).catch(() => null)
@@ -121,8 +122,17 @@ export default function CareerCoach() {
           setPhase('chat')
         }
       })
-      .catch(() => null)
-  }, [])
+      .catch(() => {
+        // No open session — surface topic-seeding hints from query params.
+        // ?hint=cv_configure is set by the empty-slot nudge on the Strategy
+        // Library CVs tab and seeds the focus-notes textarea so the coach
+        // opens on the right topic.
+        const hint = searchParams.get('hint')
+        if (hint === 'cv_configure') {
+          setNotes(t('careerCoach.hint.cvConfigure'))
+        }
+      })
+  }, [searchParams, t])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })

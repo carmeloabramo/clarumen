@@ -413,6 +413,9 @@
     "careerBaseEmptySuffix": " per una sessione molto migliore.",
     "focusNotesLabel": "Qualcosa di specifico su cui vuoi concentrarti? (opzionale)",
     "focusNotesPlaceholder": "Es. Mi sto trasferendo a Berlino, voglio allontanarmi dal lavoro di strategia su slide…",
+    "hint": {
+      "cvConfigure": "Voglio capire quali ruoli e risultati appartengono a ciascuno dei miei tre slot di CV master. Aiutami a scegliere un angolo di posizionamento chiaro per ognuno."
+    },
     "startSession": "Inizia sessione di coaching",
     "starting": "Avvio…",
     "openingWithNotes": "Vorrei lavorare sulla mia strategia di carriera. Contesto aggiuntivo: {{notes}}",
@@ -579,7 +582,8 @@
       "achievementsRemove": "Rimuovi achievement",
       "positioningAdd": "Aggiungi al posizionamento",
       "positioningRefine": "Affina il posizionamento",
-      "positioningRemove": "Rimuovi dal posizionamento"
+      "positioningRemove": "Rimuovi dal posizionamento",
+      "masterCvRefine": "Configura CV master"
     },
     "acceptCta": {
       "add": "Aggiungi",
@@ -590,7 +594,13 @@
       "achievementsRemove": "Rimuovi",
       "positioningAdd": "Aggiungi paragrafo",
       "positioningRefine": "Aggiorna posizionamento",
-      "positioningRemove": "Rimuovi paragrafo"
+      "positioningRemove": "Rimuovi paragrafo",
+      "masterCv": "Applica configurazione"
+    },
+    "masterCv": {
+      "summary": "Proposta: {{roles}} ruolo/i, {{achievements}} risultato/i.",
+      "replaces": "Sostituisce i tuoi {{prevRoles}} ruolo/i e {{prevAchievements}} risultato/i attuali.",
+      "composeReminderInline": "Dopo aver accettato, clicca Componi CV per rigenerare il contenuto."
     },
     "targetLabel": {
       "achievement": "Libreria achievement",
@@ -897,7 +907,9 @@
       "revert": "Ripristina all'ultima generazione",
       "revertConfirmTitle": "Ripristinare all'ultima generazione?",
       "revertConfirmBody": "Le tue modifiche manuali verranno sostituite dal risultato di una nuova compose sulla configurazione salvata. Non è annullabile.",
-      "notComposedYet": "Nessun CV ancora composto. Configura qui sopra e clicca Componi CV."
+      "notComposedYet": "Nessun CV ancora composto. Configura qui sopra e clicca Componi CV.",
+      "askCoachToConfigure": "Non sei sicuro di quali ruoli e risultati mettere qui? Lascia che il coach scelga un angolo di posizionamento per questo slot.",
+      "askCoachCta": "Chiedi al coach"
     },
     "achievements": {
       "emptyPrefix": "La tua libreria dei risultati è vuota. Avvia il ",

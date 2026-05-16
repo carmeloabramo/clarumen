@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.coach_session import CoachSession
-from app.models.strategy import PositioningDoc
+from app.models.strategy import MasterCV, PositioningDoc
 
 log = logging.getLogger(__name__)
 
@@ -52,13 +52,15 @@ You see:
 2. The user's current career roles (id, title, company, summary, current bullet list).
 3. The user's current achievements (id, title, metric, role_id link).
 4. The user's current positioning doc, split into paragraphs.
+5. The user's current master CV slot configurations (slot_1 / slot_2 / slot_3, each with title, target_audience, selected role_ids, and achievement_ids_by_role).
 
-For each item the user discussed, propose changes. Each proposal carries one of three intents — "add", "refine", "remove" — and one of three target surfaces — "career_roles" (per-role bullet), "achievements" (whole achievement row), "positioning_docs" (per-paragraph).
+For each item the user discussed, propose changes. Each proposal carries one of three intents — "add", "refine", "remove" — and one of four target surfaces — "career_roles" (per-role bullet), "achievements" (whole achievement row), "positioning_docs" (per-paragraph), "master_cvs" (per-slot configuration).
 
 PER-SURFACE GUIDANCE (the natural shape of each):
 - career_roles: refine-dominant. Bullets are scarce real estate (3-6 per role). Replace existing bullets when conversation contradicts or substantially updates them; only add a new bullet for genuinely net-new information.
 - achievements: add-dominant. Each achievement is a discrete win. The natural shape is "user mentions a new accomplishment → add it". Only refine if the conversation reveals an existing achievement is materially wrong; only remove if it's actually false.
 - positioning_docs: refine-dominant. Positioning is a single short doc by design — appending creates Frankenstein output. Replace the relevant paragraph when conversation refines the user's positioning; add only when there's a genuinely new dimension (rare).
+- master_cvs: refine-only. There are exactly three fixed slots — never propose add or remove. Propose a per-slot reconfiguration ONLY when the conversation has surfaced a clear positioning angle that maps to a CV variant (e.g. "I want to position as an Engineering Manager for this slot"). Pick the roles + per-role achievements that best support that angle. At most one proposal per slot per call (max 3 master_cvs proposals total). Never propose speculatively — if the user hasn't named a direction for a slot, leave it alone.
 
 PROPOSAL SHAPE:
 
@@ -83,6 +85,17 @@ For target="positioning_docs":
   - target_index: paragraph position (refine/remove only; null for add — append)
   - value: new paragraph text for add/refine; null for remove
 
+For target="master_cvs":
+  - intent: "refine" only (never add/remove)
+  - field: "configuration"
+  - target_id: the master_cv_id from input (one per slot — slot_1 / slot_2 / slot_3)
+  - target_index: null
+  - value: JSON object {"variant": "slot_1"|"slot_2"|"slot_3", "role_ids": [<role_uuid>, ...], "achievement_ids_by_role": {<role_uuid>: [<achievement_uuid>, ...]}, "rationale": "Why this configuration for this slot"}
+    - variant: must match the slot whose master_cv_id is target_id
+    - role_ids: a subset of the user's current career_role ids — pick the ones whose history supports the positioning angle. Order matters; CV composer renders them in order.
+    - achievement_ids_by_role: every key must appear in role_ids; every achievement UUID must be one of the user's existing achievements with its role_id matching the key.
+    - rationale: one sentence explaining the framing (shown to the user before they accept).
+
 Rules — CRITICAL:
 - Only propose changes grounded in something the USER actually said in the conversation. Never invent metrics, dates, employers, technologies, or accomplishments.
 - Preserve the user's voice, facts, numbers, technologies, proper nouns.
@@ -96,7 +109,7 @@ Respond ONLY with JSON in this exact shape:
   "proposals": [
     {
       "intent": "add" | "refine" | "remove",
-      "target": "career_roles" | "achievements" | "positioning_docs",
+      "target": "career_roles" | "achievements" | "positioning_docs" | "master_cvs",
       "target_id": "<uuid>",
       "target_index": <int> | null,
       "value": <string or JSON object or null>,
@@ -125,6 +138,7 @@ def _build_user_prompt(
     roles: list[CareerRole],
     achievements: list[Achievement],
     positioning: PositioningDoc | None,
+    master_cvs: list[MasterCV],
 ) -> str:
     parts: list[str] = ["# Conversation\n"]
     for i, m in enumerate(messages):
@@ -169,6 +183,24 @@ def _build_user_prompt(
             parts.append("(empty)")
         for idx, para in enumerate(paragraphs):
             parts.append(f"[paragraph {idx}] {para}")
+
+    parts.append("\n# Current master CV slots\n")
+    if not master_cvs:
+        parts.append("(none)")
+    for cv in master_cvs:
+        title = (cv.title or "").strip() or "(untitled)"
+        audience = (cv.target_audience or "").strip() or "(none)"
+        role_ids_str = ", ".join(str(rid) for rid in (cv.role_ids or [])) or "(none)"
+        ach_map = cv.achievement_ids_by_role or {}
+        ach_str = json.dumps(ach_map) if ach_map else "{}"
+        parts.append(
+            f"master_cv_id: {cv.id}\n"
+            f"variant: {cv.variant}\n"
+            f"title: {title}\n"
+            f"target_audience: {audience}\n"
+            f"role_ids: [{role_ids_str}]\n"
+            f"achievement_ids_by_role: {ach_str}\n"
+        )
 
     return "\n".join(parts)
 
@@ -250,12 +282,18 @@ def extract_proposals(
     positioning = db.execute(
         select(PositioningDoc).where(PositioningDoc.account_id == account_id)
     ).scalar_one_or_none()
+    master_cvs = db.execute(
+        select(MasterCV)
+        .where(MasterCV.account_id == account_id)
+        .order_by(MasterCV.variant)
+    ).scalars().all()
 
-    if not roles and not achievements and positioning is None:
+    if not roles and not achievements and positioning is None and not master_cvs:
         return []
 
     role_by_id = {str(r.id): r for r in roles}
     achievement_by_id = {str(a.id): a for a in achievements}
+    master_cv_by_id = {str(cv.id): cv for cv in master_cvs}
     positioning_paragraphs = _split_paragraphs(positioning.content_md) if positioning else []
 
     try:
@@ -268,7 +306,7 @@ def extract_proposals(
             max_tokens=4000,
             system=_SYSTEM,
             messages=[
-                {"role": "user", "content": _build_user_prompt(messages, roles, achievements, positioning)}
+                {"role": "user", "content": _build_user_prompt(messages, roles, achievements, positioning, master_cvs)}
             ],
         )
         raw = msg.content[0].text if msg.content else "{}"
@@ -292,7 +330,10 @@ def extract_proposals(
         if intent not in {"add", "refine", "remove"}:
             continue
         target = p.get("target")
-        if target not in {"career_roles", "achievements", "positioning_docs"}:
+        if target not in {"career_roles", "achievements", "positioning_docs", "master_cvs"}:
+            continue
+        # master_cvs is refine-only — slots are fixed-count, no add/remove.
+        if target == "master_cvs" and intent != "refine":
             continue
 
         source_idx = p.get("source_message_index")
@@ -304,8 +345,10 @@ def extract_proposals(
             entry = _clean_role_proposal(p, role_by_id)
         elif target == "achievements":
             entry = _clean_achievement_proposal(p, achievement_by_id, role_by_id)
-        else:
+        elif target == "positioning_docs":
             entry = _clean_positioning_proposal(p, positioning, positioning_paragraphs)
+        else:
+            entry = _clean_master_cv_proposal(p, master_cv_by_id, role_by_id, achievement_by_id)
 
         if entry is None:
             continue
@@ -502,4 +545,105 @@ def _clean_positioning_proposal(
         "proposed_value": None,
         "previous_value": previous_value,
         "_edited_at": positioning.user_edited_at,
+    }
+
+
+def _clean_master_cv_proposal(
+    p: dict,
+    master_cv_by_id: dict[str, MasterCV],
+    role_by_id: dict[str, CareerRole],
+    achievement_by_id: dict[str, Achievement],
+) -> dict | None:
+    """Validate a refine-only master_cvs proposal. Returns None on any
+    structural issue — the API-layer _validate_cv_configuration runs again
+    on accept, but cleaning early avoids persisting obviously-bad rows.
+    """
+    target_id_raw = str(p.get("target_id") or "")
+    cv = master_cv_by_id.get(target_id_raw)
+    if cv is None:
+        return None
+
+    value = p.get("value")
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except (json.JSONDecodeError, ValueError):
+            return None
+    if not isinstance(value, dict):
+        return None
+
+    variant = value.get("variant")
+    if variant != cv.variant:
+        return None
+
+    role_ids_raw = value.get("role_ids")
+    if not isinstance(role_ids_raw, list):
+        return None
+    role_ids: list[str] = []
+    for rid in role_ids_raw:
+        try:
+            rid_str = str(UUID(str(rid)))
+        except (ValueError, AttributeError):
+            return None
+        if rid_str not in role_by_id:
+            return None
+        role_ids.append(rid_str)
+    if not role_ids:
+        return None
+
+    ach_map_raw = value.get("achievement_ids_by_role") or {}
+    if not isinstance(ach_map_raw, dict):
+        return None
+    cleaned_map: dict[str, list[str]] = {}
+    role_ids_set = set(role_ids)
+    for key, ach_list in ach_map_raw.items():
+        if not isinstance(ach_list, list):
+            return None
+        try:
+            key_str = str(UUID(str(key)))
+        except (ValueError, AttributeError):
+            return None
+        if key_str not in role_ids_set:
+            return None
+        clean_list: list[str] = []
+        for aid in ach_list:
+            try:
+                aid_str = str(UUID(str(aid)))
+            except (ValueError, AttributeError):
+                return None
+            ach = achievement_by_id.get(aid_str)
+            if ach is None:
+                return None
+            if ach.role_id is not None and str(ach.role_id) != key_str:
+                return None
+            clean_list.append(aid_str)
+        cleaned_map[key_str] = clean_list
+
+    rationale = (value.get("rationale") or "").strip() or None
+
+    proposed = json.dumps({
+        "variant": cv.variant,
+        "role_ids": role_ids,
+        "achievement_ids_by_role": cleaned_map,
+        "rationale": rationale,
+    })
+    previous = json.dumps({
+        "variant": cv.variant,
+        "role_ids": [str(rid) for rid in (cv.role_ids or [])],
+        "achievement_ids_by_role": cv.achievement_ids_by_role or {},
+        "title": cv.title or "",
+        "target_audience": cv.target_audience,
+    })
+
+    return {
+        "target_table": "master_cvs",
+        "target_id": cv.id,
+        "field": "configuration",
+        "target_index": None,
+        "proposed_value": proposed,
+        "previous_value": previous,
+        # No cooldown: the manual configurator doesn't bump user_edited_at
+        # on the master_cv row, and per-slot config edits aren't frequent
+        # enough to warrant a hot-edit demotion.
+        "_edited_at": None,
     }

@@ -18,7 +18,7 @@ from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.coach_extraction import CoachExtractionProposal
 from app.models.coach_session import CoachSession
-from app.models.strategy import PositioningDoc
+from app.models.strategy import MasterCV, PositioningDoc
 from app.services.agent_refusals import log_refusal
 from app.services.coach_config import get_coach_config
 from app.services.career_render import sync_achievement_doc, sync_career_base_doc
@@ -553,6 +553,8 @@ def accept_proposal(
         _apply_achievement(db, p, aid)
     elif p.target_table == "positioning_docs" and p.field == "content_md":
         _apply_positioning_paragraph(db, p, aid)
+    elif p.target_table == "master_cvs" and p.field == "configuration":
+        _apply_master_cv_config(db, p, aid)
     else:
         raise HTTPException(
             status_code=422,
@@ -781,3 +783,73 @@ def _apply_positioning_paragraph(db: Session, p: CoachExtractionProposal, aid: U
 
     doc.content_md = "\n\n".join(paragraphs)
     doc.user_edited_at = now
+
+
+def _apply_master_cv_config(db: Session, p: CoachExtractionProposal, aid: UUID) -> None:
+    """Apply a master_cvs/configuration proposal: overwrite role_ids +
+    achievement_ids_by_role on the targeted master_cv row, null
+    ``composed_at`` so the existing staleness banner flags the slot.
+    The user explicitly recomposes to apply the new configuration to
+    ``content_md`` — no auto-recompose (LLM cost + user agency).
+
+    Validates the configuration via the strategy module's
+    _validate_cv_configuration helper before mutating, returning 422
+    on any ownership / linkage violation."""
+    import json as _json
+    from app.api.strategy import _validate_cv_configuration
+
+    if not p.proposed_value:
+        raise HTTPException(status_code=410, detail="Proposed configuration missing")
+
+    cv = db.get(MasterCV, p.target_id)
+    if cv is None or cv.account_id != aid:
+        raise HTTPException(status_code=410, detail="Target master CV slot no longer exists")
+
+    try:
+        payload = _json.loads(p.proposed_value)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid master_cv proposal payload: {exc}") from exc
+
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=422, detail="master_cv proposal payload must be an object")
+
+    variant = payload.get("variant")
+    if variant != cv.variant:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Proposal variant {variant!r} does not match slot {cv.variant!r}",
+        )
+
+    role_ids_raw = payload.get("role_ids") or []
+    if not isinstance(role_ids_raw, list):
+        raise HTTPException(status_code=422, detail="role_ids must be a list of UUIDs")
+    try:
+        role_ids = [UUID(str(r)) for r in role_ids_raw]
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=f"role_ids contains non-UUID value: {exc}") from exc
+
+    ach_map_raw = payload.get("achievement_ids_by_role") or {}
+    if not isinstance(ach_map_raw, dict):
+        raise HTTPException(
+            status_code=422,
+            detail="achievement_ids_by_role must be an object keyed by role UUID",
+        )
+    # Coerce inner lists to plain string lists (JSONB persists strings).
+    ach_map: dict[str, list[str]] = {}
+    for key, lst in ach_map_raw.items():
+        if not isinstance(lst, list):
+            raise HTTPException(
+                status_code=422,
+                detail=f"achievement_ids_by_role[{key!r}] must be a list",
+            )
+        ach_map[str(key)] = [str(x) for x in lst]
+
+    # Validate ownership + linkage. Raises 422 on any violation.
+    _validate_cv_configuration(db, aid, role_ids, ach_map)
+
+    cv.role_ids = role_ids
+    cv.achievement_ids_by_role = ach_map
+    # Staleness: nulling composed_at fires the yellow banner in the CVs
+    # tab so the user knows the new configuration needs an explicit
+    # Recompose to flow through to content_md.
+    cv.composed_at = None

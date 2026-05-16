@@ -413,6 +413,9 @@
     "careerBaseEmptySuffix": " pour une bien meilleure séance.",
     "focusNotesLabel": "Quelque chose de précis sur lequel vous voulez vous concentrer ? (optionnel)",
     "focusNotesPlaceholder": "Ex. Je déménage à Berlin, je veux m'éloigner du travail de stratégie centré sur les slides…",
+    "hint": {
+      "cvConfigure": "Je veux comprendre quels rôles et réussites placer dans chacun de mes trois slots de CV master. Aidez-moi à choisir un angle de positionnement clair pour chacun."
+    },
     "startSession": "Démarrer la séance de coaching",
     "starting": "Démarrage…",
     "openingWithNotes": "J'aimerais travailler sur ma stratégie de carrière. Contexte supplémentaire : {{notes}}",
@@ -579,7 +582,8 @@
       "achievementsRemove": "Retirer la réalisation",
       "positioningAdd": "Ajouter au positionnement",
       "positioningRefine": "Affiner le positionnement",
-      "positioningRemove": "Retirer du positionnement"
+      "positioningRemove": "Retirer du positionnement",
+      "masterCvRefine": "Configurer le CV master"
     },
     "acceptCta": {
       "add": "Ajouter",
@@ -590,7 +594,13 @@
       "achievementsRemove": "Retirer",
       "positioningAdd": "Ajouter un paragraphe",
       "positioningRefine": "Mettre à jour le positionnement",
-      "positioningRemove": "Retirer le paragraphe"
+      "positioningRemove": "Retirer le paragraphe",
+      "masterCv": "Appliquer la configuration"
+    },
+    "masterCv": {
+      "summary": "Proposé : {{roles}} rôle(s), {{achievements}} réussite(s).",
+      "replaces": "Remplace vos {{prevRoles}} rôle(s) et {{prevAchievements}} réussite(s) actuels.",
+      "composeReminderInline": "Après acceptation, cliquez sur Composer le CV pour régénérer le contenu."
     },
     "targetLabel": {
       "achievement": "Bibliothèque de réalisations",
@@ -897,7 +907,9 @@
       "revert": "Revenir à la dernière génération",
       "revertConfirmTitle": "Revenir à la dernière génération ?",
       "revertConfirmBody": "Vos modifications manuelles seront remplacées par le résultat d'une nouvelle compose sur la configuration enregistrée. Ce n'est pas annulable.",
-      "notComposedYet": "Aucun CV composé pour l'instant. Configurez ci-dessus puis cliquez sur Composer le CV."
+      "notComposedYet": "Aucun CV composé pour l'instant. Configurez ci-dessus puis cliquez sur Composer le CV.",
+      "askCoachToConfigure": "Pas sûr des rôles et réussites à mettre ici ? Laissez le coach choisir un angle de positionnement pour ce slot.",
+      "askCoachCta": "Demander au coach"
     },
     "achievements": {
       "emptyPrefix": "Votre bibliothèque de réalisations est vide. Lancez le ",

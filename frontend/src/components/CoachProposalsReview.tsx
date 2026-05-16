@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
 
 export type Proposal = {
   id: string
-  target_table: 'career_roles' | 'achievements' | 'positioning_docs' | string
+  target_table: 'career_roles' | 'achievements' | 'positioning_docs' | 'master_cvs' | string
   target_id: string
   field: string
   intent: 'add' | 'refine' | 'remove'
@@ -56,6 +56,40 @@ function tryParseAchievement(raw: string | null): AchievementPayload | null {
   return null
 }
 
+type MasterCVPayload = {
+  variant: string
+  role_ids: string[]
+  achievement_ids_by_role: Record<string, string[]>
+  rationale?: string | null
+  title?: string
+  target_audience?: string | null
+}
+
+function tryParseMasterCV(raw: string | null): MasterCVPayload | null {
+  if (!raw) return null
+  try {
+    const data = JSON.parse(raw)
+    if (
+      data &&
+      typeof data === 'object' &&
+      typeof data.variant === 'string' &&
+      Array.isArray(data.role_ids)
+    ) {
+      return data as MasterCVPayload
+    }
+  } catch {
+    // Not JSON — fall through.
+  }
+  return null
+}
+
+function countAchievements(map: Record<string, string[]> | undefined): number {
+  if (!map) return 0
+  let n = 0
+  for (const list of Object.values(map)) n += list.length
+  return n
+}
+
 // Static lookup tables: keep template-literal i18n keys out of the call
 // sites so the i18next.d.ts augmentation can validate every leaf at
 // build time. Pattern established by the help-page postmortem
@@ -77,6 +111,13 @@ const INTENT_LABEL_KEYS = {
     refine: 'coachProposals.intent.positioningRefine',
     remove: 'coachProposals.intent.positioningRemove',
   },
+  master_cvs: {
+    // master_cvs is refine-only — `add` and `remove` are never emitted
+    // by the extractor, but the type system needs the three keys.
+    add: 'coachProposals.intent.masterCvRefine',
+    refine: 'coachProposals.intent.masterCvRefine',
+    remove: 'coachProposals.intent.masterCvRefine',
+  },
 } as const
 
 const ACCEPT_CTA_KEYS = {
@@ -95,6 +136,11 @@ const ACCEPT_CTA_KEYS = {
     refine: 'coachProposals.acceptCta.positioningRefine',
     remove: 'coachProposals.acceptCta.positioningRemove',
   },
+  master_cvs: {
+    add: 'coachProposals.acceptCta.masterCv',
+    refine: 'coachProposals.acceptCta.masterCv',
+    remove: 'coachProposals.acceptCta.masterCv',
+  },
 } as const
 
 type KnownTarget = keyof typeof INTENT_LABEL_KEYS
@@ -103,7 +149,7 @@ function knownTarget(t: string): KnownTarget {
   // Defaults to career_roles when the backend ever introduces a new
   // target_table the frontend hasn't been deployed to handle yet —
   // keeps the card rendering with sensible (if generic) labels.
-  if (t === 'achievements' || t === 'positioning_docs') return t
+  if (t === 'achievements' || t === 'positioning_docs' || t === 'master_cvs') return t
   return 'career_roles'
 }
 
@@ -208,6 +254,10 @@ function ProposalCard({
   const isRole = proposal.target_table === 'career_roles'
   const isAchievement = proposal.target_table === 'achievements'
   const isPositioning = proposal.target_table === 'positioning_docs'
+  const isMasterCV = proposal.target_table === 'master_cvs'
+
+  const masterCvProposed = isMasterCV ? tryParseMasterCV(proposal.proposed_value) : null
+  const masterCvPrevious = isMasterCV ? tryParseMasterCV(proposal.previous_value) : null
 
   const subtitleLabel = isRole
     ? proposal.role_title
@@ -215,6 +265,12 @@ function ProposalCard({
       : ''
     : isAchievement
     ? t('coachProposals.targetLabel.achievement')
+    : isMasterCV
+    ? // Show the slot variant + (when known) the user's slot title, so
+      // the card header makes the target obvious before the body diff.
+      (masterCvPrevious?.title?.trim()
+        ? `${masterCvProposed?.variant ?? ''} · ${masterCvPrevious.title}`
+        : (masterCvProposed?.variant ?? ''))
     : t('coachProposals.targetLabel.positioning')
 
   // Per-surface intent label: roles use the original `intent.{add|refine|remove}`
@@ -338,6 +394,28 @@ function ProposalCard({
             <p className="text-sm text-foreground line-through mt-1 whitespace-pre-wrap">
               {proposal.previous_value}
             </p>
+          )}
+
+          {isMasterCV && masterCvProposed && (
+            <div className="mt-1 space-y-1.5">
+              <p className="text-sm text-foreground">
+                {t('coachProposals.masterCv.summary', {
+                  roles: masterCvProposed.role_ids.length,
+                  achievements: countAchievements(masterCvProposed.achievement_ids_by_role),
+                })}
+              </p>
+              {masterCvPrevious && (masterCvPrevious.role_ids.length > 0 || countAchievements(masterCvPrevious.achievement_ids_by_role) > 0) && (
+                <p className="text-xs text-amber-700 dark:text-amber-500">
+                  {t('coachProposals.masterCv.replaces', {
+                    prevRoles: masterCvPrevious.role_ids.length,
+                    prevAchievements: countAchievements(masterCvPrevious.achievement_ids_by_role),
+                  })}
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {t('coachProposals.masterCv.composeReminderInline')}
+              </p>
+            </div>
           )}
 
           {proposal.rationale && (

@@ -413,6 +413,9 @@
     "careerBaseEmptySuffix": " para una sesión mucho mejor.",
     "focusNotesLabel": "¿Algo específico en lo que quieras enfocarte? (opcional)",
     "focusNotesPlaceholder": "P. ej. Me mudo a Berlín, quiero alejarme del trabajo de estrategia centrado en slides…",
+    "hint": {
+      "cvConfigure": "Quiero averiguar qué puestos y logros encajan en cada uno de mis tres slots de CV master. Ayúdame a elegir un ángulo de posicionamiento claro para cada uno."
+    },
     "startSession": "Iniciar sesión de coaching",
     "starting": "Iniciando…",
     "openingWithNotes": "Me gustaría trabajar en mi estrategia profesional. Contexto adicional: {{notes}}",
@@ -579,7 +582,8 @@
       "achievementsRemove": "Quitar logro",
       "positioningAdd": "Añadir al posicionamiento",
       "positioningRefine": "Afinar el posicionamiento",
-      "positioningRemove": "Quitar del posicionamiento"
+      "positioningRemove": "Quitar del posicionamiento",
+      "masterCvRefine": "Configurar CV master"
     },
     "acceptCta": {
       "add": "Añadir",
@@ -590,7 +594,13 @@
       "achievementsRemove": "Quitar",
       "positioningAdd": "Añadir párrafo",
       "positioningRefine": "Actualizar posicionamiento",
-      "positioningRemove": "Quitar párrafo"
+      "positioningRemove": "Quitar párrafo",
+      "masterCv": "Aplicar configuración"
+    },
+    "masterCv": {
+      "summary": "Propuesto: {{roles}} puesto(s), {{achievements}} logro(s).",
+      "replaces": "Reemplaza tus {{prevRoles}} puesto(s) y {{prevAchievements}} logro(s) actuales.",
+      "composeReminderInline": "Tras aceptar, haz clic en Componer CV para regenerar el contenido."
     },
     "targetLabel": {
       "achievement": "Biblioteca de logros",
@@ -897,7 +907,9 @@
       "revert": "Volver a la última generación",
       "revertConfirmTitle": "¿Volver a la última generación?",
       "revertConfirmBody": "Tus ediciones manuales serán sustituidas por el resultado de volver a ejecutar compose sobre la configuración guardada. No se puede deshacer.",
-      "notComposedYet": "Ningún CV compuesto todavía. Configura arriba y haz clic en Componer CV."
+      "notComposedYet": "Ningún CV compuesto todavía. Configura arriba y haz clic en Componer CV.",
+      "askCoachToConfigure": "¿No sabes qué puestos y logros van aquí? Deja que el coach elija un ángulo de posicionamiento para este slot.",
+      "askCoachCta": "Pedir al coach"
     },
     "achievements": {
       "emptyPrefix": "Tu biblioteca de logros está vacía. Ejecuta el ",

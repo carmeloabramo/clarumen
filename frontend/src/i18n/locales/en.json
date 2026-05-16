@@ -413,6 +413,9 @@
     "careerBaseEmptySuffix": " for a much better session.",
     "focusNotesLabel": "Anything specific you want to focus on? (optional)",
     "focusNotesPlaceholder": "E.g. I am relocating to Berlin, I want to move away from slide-heavy strategy work…",
+    "hint": {
+      "cvConfigure": "I want to figure out which of my roles and achievements belong in each of my three master CV slots. Help me pick a clear positioning angle for each."
+    },
     "startSession": "Start coaching session",
     "starting": "Starting…",
     "openingWithNotes": "I'd like to work on my career strategy. Additional context: {{notes}}",
@@ -579,7 +582,8 @@
       "achievementsRemove": "Remove achievement",
       "positioningAdd": "Add to positioning",
       "positioningRefine": "Refine positioning",
-      "positioningRemove": "Remove from positioning"
+      "positioningRemove": "Remove from positioning",
+      "masterCvRefine": "Configure master CV"
     },
     "acceptCta": {
       "add": "Add",
@@ -590,11 +594,17 @@
       "achievementsRemove": "Remove",
       "positioningAdd": "Add paragraph",
       "positioningRefine": "Update positioning",
-      "positioningRemove": "Remove paragraph"
+      "positioningRemove": "Remove paragraph",
+      "masterCv": "Apply configuration"
     },
     "targetLabel": {
       "achievement": "Achievement library",
       "positioning": "Positioning"
+    },
+    "masterCv": {
+      "summary": "Proposed: {{roles}} role(s), {{achievements}} achievement(s).",
+      "replaces": "Replaces your current {{prevRoles}} role(s) and {{prevAchievements}} achievement(s).",
+      "composeReminderInline": "After accepting, click Compose CV to regenerate the content."
     }
   },
   "floatingCoach": {
@@ -897,7 +907,9 @@
       "revert": "Revert to last generated",
       "revertConfirmTitle": "Revert to last generated?",
       "revertConfirmBody": "Your manual edits will be replaced by the result of re-running compose against the saved configuration. This can't be undone.",
-      "notComposedYet": "No CV composed yet. Configure above and click Compose CV."
+      "notComposedYet": "No CV composed yet. Configure above and click Compose CV.",
+      "askCoachToConfigure": "Not sure which roles and achievements belong here? Let the coach pick a positioning angle for this slot.",
+      "askCoachCta": "Ask coach"
     },
     "achievements": {
       "emptyPrefix": "Your achievement library is empty. Run the ",
