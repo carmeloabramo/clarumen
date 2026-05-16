@@ -147,6 +147,7 @@
     "askTitle": "What's going on with your career right now?",
     "askSubtitle": "A sentence or two is enough. There are no wrong answers.",
     "askPlaceholder": "e.g. I want to move into product management and need a stronger CV for that direction…",
+    "privacyNote": "Stored encrypted in the EU. Sent to Anthropic (US) for processing — never used to train models.",
     "continue": "Continue",
     "classifying": "Reading what you wrote…",
     "classifyFailure": "We couldn't read your answer automatically — pick a starting path below.",
@@ -627,6 +628,7 @@
   "coachChat": {
     "placeholderDefault": "Ask the coach…",
     "helplineFooterPrefix": "Need to talk to a human? Free crisis lines worldwide at",
+    "privacyNote": "Your messages are stored encrypted in the EU. Sent to Anthropic (US) for processing — never used to train models.",
     "send": "Send",
     "startFresh": "Start fresh",
     "genericError": "Something went wrong"

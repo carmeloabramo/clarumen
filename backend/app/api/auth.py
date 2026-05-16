@@ -11,7 +11,7 @@ from app.api.deps import current_account_id
 from app.config import settings
 from app.db import get_db
 from app.models.account import Account, MagicToken, generate_token, hash_token
-from app.services import mailer
+from app.services import mailer, rate_limit
 from app.services.mailer import SUPPORTED_LANGUAGES
 from app.services.seed import seed_account_defaults
 from app.services.session import (
@@ -56,8 +56,27 @@ class AccountOut(BaseModel):
 
 
 @router.post("/request", status_code=200)
-def request_magic_link(body: RequestBody, db: Session = Depends(get_db)) -> dict:
+def request_magic_link(
+    body: RequestBody,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> dict:
     email = body.email.lower().strip()
+    # Pre-launch security audit P0 #8: rate-limit /auth/request on both
+    # email AND originating IP. Closes (a) mailbox-bomb (sending unlimited
+    # magic-link emails to one user) and (b) account-enumeration via
+    # response-timing on the new-account branch. Limits are intentionally
+    # generous so legitimate "I lost the email, resend" loops still work
+    # within a session, but anything industrial-scale trips the cap.
+    rate_limit.check_keyed(
+        "auth_email", email, max_calls=3, window_seconds=3600,
+        detail="Too many magic-link requests for this email — please try again in an hour.",
+    )
+    rate_limit.check_keyed(
+        "auth_ip", rate_limit.client_ip(request), max_calls=10, window_seconds=3600,
+        detail="Too many magic-link requests from your network — please try again in an hour.",
+    )
+
     requested_interface = body.interface_language if body.interface_language in SUPPORTED_LANGUAGES else None
     requested_cv = body.cv_language if body.cv_language in SUPPORTED_LANGUAGES else None
 

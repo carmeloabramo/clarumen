@@ -1,4 +1,5 @@
 import io
+import logging
 from datetime import date, datetime
 from typing import Literal
 from uuid import UUID, uuid4
@@ -8,7 +9,9 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError
+from app.agents import LLM_USER_FACING_ERROR, LLMError
+
+log = logging.getLogger(__name__)
 from app.agents import enrich as enrich_agent
 from app.agents.role_summary_restructurer import restructure_role_summary
 from app.api.deps import current_account_id, require_active_subscription
@@ -30,7 +33,9 @@ class CareerBaseUpdate(BaseModel):
 
 
 class RawTextIn(BaseModel):
-    raw_text: str = Field(min_length=10)
+    # 100k-char ceiling for pasted career-base text (same rationale as the
+    # CV-seed endpoint; one user, one career history). Pre-launch P0 #10.
+    raw_text: str = Field(min_length=10, max_length=100_000)
 
 
 EmploymentType = Literal["full-time", "part-time", "contract", "freelance", "internship"]
@@ -148,7 +153,10 @@ async def import_from_file(
     try:
         content_md = enrich_agent.clean_career_base(db, aid, raw_text)
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        # P0 #13: don't leak Anthropic error detail to clients; log for
+        # ops + return a fixed user-facing string.
+        log.warning("LLM call failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
     return CareerBaseOut(content_md=content_md)
 
 
@@ -163,7 +171,10 @@ def import_from_text(
     try:
         content_md = enrich_agent.clean_career_base(db, aid, body.raw_text)
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        # P0 #13: don't leak Anthropic error detail to clients; log for
+        # ops + return a fixed user-facing string.
+        log.warning("LLM call failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
     return CareerBaseOut(content_md=content_md)
 
 
@@ -318,7 +329,10 @@ def extract_roles_from_markdown(
     try:
         raw_roles = enrich_agent.extract_roles_from_md(db, aid, source_md)
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        # P0 #13: don't leak Anthropic error detail to clients; log for
+        # ops + return a fixed user-facing string.
+        log.warning("LLM call failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
 
     created = 0
     skipped = 0

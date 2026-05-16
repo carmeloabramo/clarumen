@@ -97,9 +97,15 @@ class JobDetailOut(JobOut):
         )
 
 
+_MAX_PASTED_JD_CHARS = 50_000  # Pre-launch P0 #10: cap pasted JD blobs to
+                               # keep LLM cost bounded. A 50k-char JD is
+                               # already 10× the longest legitimate posting;
+                               # anything above is paste error or abuse.
+
+
 class JobCreate(BaseModel):
     source_url: str = Field(default="", max_length=2000)
-    raw_text: str = Field(min_length=10)
+    raw_text: str = Field(min_length=10, max_length=_MAX_PASTED_JD_CHARS)
 
 
 class StatusUpdate(BaseModel):

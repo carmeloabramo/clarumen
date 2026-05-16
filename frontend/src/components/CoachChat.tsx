@@ -160,6 +160,11 @@ export default function CoachChat({ context, placeholder, openingHint, className
             {openingHint}
           </div>
         )}
+        {empty && (
+          <p className="text-[11px] text-muted-foreground/70 px-1">
+            {t('coachChat.privacyNote')}
+          </p>
+        )}
         {messages.map((m, i) => (
           <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div

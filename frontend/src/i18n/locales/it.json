@@ -147,6 +147,7 @@
     "askTitle": "Cosa sta succedendo con la tua carriera in questo momento?",
     "askSubtitle": "Una o due frasi bastano. Non ci sono risposte sbagliate.",
     "askPlaceholder": "es. Voglio passare al product management e mi serve un CV più forte in quella direzione…",
+    "privacyNote": "Conservato cifrato in UE. Inviato ad Anthropic (USA) per l'elaborazione — mai usato per addestrare modelli.",
     "continue": "Continua",
     "classifying": "Sto leggendo quello che hai scritto…",
     "classifyFailure": "Non siamo riusciti a leggere la tua risposta automaticamente — scegli un punto di partenza qui sotto.",
@@ -627,6 +628,7 @@
   "coachChat": {
     "placeholderDefault": "Chiedi al coach…",
     "helplineFooterPrefix": "Hai bisogno di parlare con una persona? Linee di ascolto gratuite nel mondo su",
+    "privacyNote": "I tuoi messaggi sono conservati cifrati in UE. Inviati ad Anthropic (USA) per l'elaborazione — mai usati per addestrare modelli.",
     "send": "Invia",
     "startFresh": "Ricomincia",
     "genericError": "Qualcosa è andato storto"

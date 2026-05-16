@@ -465,7 +465,11 @@ def _is_secure(request: Request) -> bool:
 
 
 class SeedFromCVBody(BaseModel):
-    raw_cv_text: str = Field(min_length=50)
+    # 100k-char ceiling — a CV pasted as plain text caps at roughly 4-6
+    # pages, which is 30-40k chars; 100k is the safety ceiling for unusually
+    # long academic CVs without leaving the door open for arbitrary blobs.
+    # Pre-launch security audit P0 #10.
+    raw_cv_text: str = Field(min_length=50, max_length=100_000)
 
 
 @router.post("/me/seed-from-cv")

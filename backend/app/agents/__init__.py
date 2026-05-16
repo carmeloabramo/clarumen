@@ -40,6 +40,16 @@ _PROMPT_CACHE: dict[str, tuple[str, str | None, str | None, float]] = {}
 _PROMPT_TTL = 60.0
 
 
+# Fixed user-facing message for any LLMError surfaced as an HTTP response.
+# Pre-launch P0 #13: raw `str(e)` previously leaked Anthropic error strings
+# (which can echo back request headers / prompt fragments) to the client on
+# 502. API routes now `raise HTTPException(detail=LLM_USER_FACING_ERROR)`
+# and log the underlying LLMError for ops via log.warning instead.
+LLM_USER_FACING_ERROR = (
+    "Our AI service is temporarily unavailable. Please try again in a moment."
+)
+
+
 class LLMError(Exception):
     pass
 

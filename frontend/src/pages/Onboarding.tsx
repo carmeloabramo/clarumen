@@ -117,6 +117,9 @@ export default function Onboarding() {
               placeholder={t('onboarding.askPlaceholder')}
               className="resize-none"
             />
+            <p className="mt-2 text-xs text-muted-foreground/70">
+              {t('onboarding.privacyNote')}
+            </p>
             <div className="mt-4 flex justify-end">
               <Button
                 ref={continueButtonRef}

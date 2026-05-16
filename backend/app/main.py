@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import uuid
 
 from fastapi import FastAPI, Request
@@ -20,6 +21,43 @@ log = logging.getLogger(__name__)
 
 # ── Sentry (optional — install sentry-sdk[fastapi] to enable) ─────────────────
 _SENTRY_DSN = os.environ.get("SENTRY_DSN", "")
+
+# Query parameters that must never reach Sentry. `token` is the magic-link
+# token — already captured by nginx access logs, browser history, etc., but
+# Sentry is the one place we can scrub. Pre-launch security audit P0 #9.
+_SENSITIVE_QUERY_PARAMS = re.compile(
+    r"(?i)(token|api_key|password|secret|authorization)=[^&]*"
+)
+
+
+def _scrub_url(url: str) -> str:
+    """Replace the VALUES of sensitive query parameters with [REDACTED].
+    Operates on the URL string so it works regardless of how Sentry
+    represents the request (str vs split dict)."""
+    return _SENSITIVE_QUERY_PARAMS.sub(lambda m: m.group(0).split("=", 1)[0] + "=[REDACTED]", url)
+
+
+def _sentry_before_send(event: dict, _hint: dict) -> dict:
+    """Strip magic-link tokens (and other obviously-sensitive query params)
+    from anything Sentry would persist. Scrubs both the top-level request
+    URL and the breadcrumbs that captured pre-error HTTP transitions."""
+    try:
+        req = event.get("request") or {}
+        if isinstance(req.get("url"), str):
+            req["url"] = _scrub_url(req["url"])
+        if isinstance(req.get("query_string"), str):
+            req["query_string"] = _SENSITIVE_QUERY_PARAMS.sub(
+                lambda m: m.group(0).split("=", 1)[0] + "=[REDACTED]", req["query_string"]
+            )
+        for crumb in event.get("breadcrumbs", {}).get("values", []) or []:
+            data = crumb.get("data") or {}
+            if isinstance(data.get("url"), str):
+                data["url"] = _scrub_url(data["url"])
+    except Exception:  # pragma: no cover — never let scrubbing kill error reports
+        log.warning("Sentry before_send scrub failed (event still sent)", exc_info=True)
+    return event
+
+
 if _SENTRY_DSN:
     try:
         import sentry_sdk
@@ -30,6 +68,7 @@ if _SENTRY_DSN:
             integrations=[FastApiIntegration(), SqlalchemyIntegration()],
             traces_sample_rate=0.1,
             send_default_pii=False,
+            before_send=_sentry_before_send,
         )
         log.info("Sentry initialised")
     except ImportError:

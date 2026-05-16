@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
@@ -8,7 +9,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.agents import BudgetExceeded, LLMError
+from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError
+
+log = logging.getLogger(__name__)
 from app.agents import coach as coach_agent
 from app.agents import topic_classifier
 from app.agents.coach_extractor import extract_proposals as run_extractor
@@ -236,7 +239,10 @@ def send_message(
             detail={"code": "budget_exceeded", "scope": e.scope, "message": str(e)},
         )
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        # P0 #13: don't leak Anthropic error detail to clients; log for
+        # ops + return a fixed user-facing string.
+        log.warning("LLM call failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
     msgs.append({"role": "assistant", "content": reply})
     session.messages = msgs
     session.updated_at = datetime.now(timezone.utc)
@@ -271,7 +277,10 @@ def synthesize_session(
             detail={"code": "budget_exceeded", "scope": e.scope, "message": str(e)},
         )
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        # P0 #13: don't leak Anthropic error detail to clients; log for
+        # ops + return a fixed user-facing string.
+        log.warning("LLM call failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
     if isinstance(result, dict) and result.get("error") == "insufficient_depth":
         # The error message is per-context — direction synthesis needs
         # energiser/drain/constraint; offer_decision needs criteria + per-offer

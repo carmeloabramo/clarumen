@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 from typing import Annotated
 from uuid import UUID, uuid4
@@ -7,7 +8,9 @@ from pydantic import BaseModel, Field, StringConstraints, ValidationError
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError
+from app.agents import LLM_USER_FACING_ERROR, LLMError
+
+log = logging.getLogger(__name__)
 from app.agents import cv_composer as cv_composer_agent
 from app.agents import enrich as enrich_agent
 from app.agents import linkedin as linkedin_agent
@@ -61,8 +64,11 @@ class MasterCVUpdate(BaseModel):
     is optional — frontend sends only what changed. The content_md path
     stays open so the user can hand-tune the LLM-composed output without
     re-running the composer."""
-    title: str | None = None
-    content_md: str | None = None
+    title: str | None = Field(default=None, max_length=200)
+    # 50k-char cap on the markdown CV. A formatted CV in markdown sits well
+    # under 10k for almost everyone; 50k is the safety ceiling for very long
+    # academic CVs without leaving the field unbounded. Pre-launch P0 #11.
+    content_md: str | None = Field(default=None, max_length=50_000)
     role_ids: list[UUID] | None = None
     achievement_ids_by_role: dict[str, list[str]] | None = None
     target_audience: str | None = Field(default=None, max_length=500)
@@ -82,7 +88,12 @@ class LinkedInOut(BaseModel):
 
 
 class TextUpdate(BaseModel):
-    content_md: str
+    # Generic text-document update — used by achievement doc, positioning
+    # doc, and LinkedIn doc PUT endpoints. 30k cap is enough for the
+    # longest prose document any user would maintain (positioning is
+    # typically 3-4 paragraphs; achievement library is one entry per
+    # role × paragraph each). Pre-launch P0 #11.
+    content_md: str = Field(max_length=30_000)
 
 
 # Legacy markdown endpoint — kept for the migration banner UX (the
@@ -175,7 +186,10 @@ def generate_linkedin_profile(
     try:
         generated = linkedin_agent.generate_linkedin(db, aid)
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        # P0 #13: don't leak Anthropic error detail to clients; log for
+        # ops + return a fixed user-facing string.
+        log.warning("LLM call failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
     row = _get_or_create_linkedin(db, aid)
     row.headline = generated.get("headline", "")[:220]
     row.about = generated.get("about")
@@ -234,7 +248,10 @@ def extract_linkedin_from_markdown(
     try:
         raw = enrich_agent.extract_linkedin_from_md(db, aid, source_md)
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        # P0 #13: don't leak Anthropic error detail to clients; log for
+        # ops + return a fixed user-facing string.
+        log.warning("LLM call failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
     try:
         parsed = LinkedInProfileIn(**raw)
     except ValidationError as e:
@@ -475,7 +492,10 @@ def compose_master_cv(
             positioning_override=row.positioning_override,
         )
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        # P0 #13: don't leak Anthropic error detail to clients; log for
+        # ops + return a fixed user-facing string.
+        log.warning("LLM call failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
 
     row.content_md = md
     row.composed_at = datetime.now(timezone.utc)
@@ -764,7 +784,10 @@ def extract_achievements_from_markdown(
     try:
         raw_items = enrich_agent.extract_achievements_from_md(db, aid, source_md)
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        # P0 #13: don't leak Anthropic error detail to clients; log for
+        # ops + return a fixed user-facing string.
+        log.warning("LLM call failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
 
     created = 0
     skipped = 0
