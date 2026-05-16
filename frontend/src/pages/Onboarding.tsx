@@ -22,6 +22,15 @@ export default function Onboarding() {
   const [ready, setReady] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const continueButtonRef = useRef<HTMLButtonElement>(null)
+  const focusScrollTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (focusScrollTimerRef.current !== null) {
+        window.clearTimeout(focusScrollTimerRef.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     api.get<Account>('/accounts/me').then((a) => {
@@ -93,9 +102,13 @@ export default function Onboarding() {
               onChange={(e) => setAnswer(e.target.value)}
               onFocus={() => {
                 // Bring the Continue button into view after the iOS keyboard
-                // animates open (~250-300ms). Otherwise tall textarea + pt
-                // padding can push it below the keyboard.
-                window.setTimeout(() => {
+                // animates open (~250-300ms). Cancel any pending timer first
+                // so rapid focus/blur cycles don't stack scrolls.
+                if (focusScrollTimerRef.current !== null) {
+                  window.clearTimeout(focusScrollTimerRef.current)
+                }
+                focusScrollTimerRef.current = window.setTimeout(() => {
+                  focusScrollTimerRef.current = null
                   continueButtonRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
                 }, 300)
               }}

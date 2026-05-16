@@ -27,8 +27,7 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 
 const TAB_KEYS = ['overview', 'assessment', 'tailor', 'cover', 'prep', 'structured', 'raw'] as const
-
-type Tab = 'overview' | 'assessment' | 'tailor' | 'cover' | 'prep' | 'raw' | 'structured'
+type Tab = (typeof TAB_KEYS)[number]
 
 export default function JobDetail() {
   const { id } = useParams<{ id: string }>()

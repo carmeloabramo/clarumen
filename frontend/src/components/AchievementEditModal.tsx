@@ -83,7 +83,7 @@ export default function AchievementEditModal({ initial, roles, onClose, onSaved 
 
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && onClose()}>
-      <ResponsiveDialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <ResponsiveDialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>{initial ? 'Edit achievement' : 'Add achievement'}</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>

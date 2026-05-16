@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Mail } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -50,6 +50,11 @@ export default function Login({ mode = 'login' }: Props) {
   const [cvLanguage, setCvLanguage] = useState<SupportedLanguage>('en')
   const [cooldown, setCooldown] = useState(0)
   const [resending, setResending] = useState(false)
+  // Bumped on every user action that should invalidate in-flight resends
+  // (escape hatch, new submit). The resend handler captures this at start
+  // and skips state writes if it's been bumped — prevents a slow resend
+  // from stomping state after the user has moved on.
+  const requestSeqRef = useRef(0)
 
   const isSignup = mode === 'signup'
 
@@ -92,14 +97,18 @@ export default function Login({ mode = 'login' }: Props) {
 
   const resend = async () => {
     if (cooldown > 0 || resending) return
+    setErrorMsg('')
     setResending(true)
+    const seq = ++requestSeqRef.current
     try {
       await sendMagicLink()
-      setCooldown(RESEND_COOLDOWN_SECONDS)
+      if (requestSeqRef.current === seq) setCooldown(RESEND_COOLDOWN_SECONDS)
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : t('common.error'))
+      if (requestSeqRef.current === seq) {
+        setErrorMsg(err instanceof ApiError ? err.message : t('common.error'))
+      }
     } finally {
-      setResending(false)
+      if (requestSeqRef.current === seq) setResending(false)
     }
   }
 
@@ -147,7 +156,14 @@ export default function Login({ mode = 'login' }: Props) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => { setStage('form'); setEmail(''); setCooldown(0); setErrorMsg('') }}
+                  onClick={() => {
+                    requestSeqRef.current++
+                    setStage('form')
+                    setEmail('')
+                    setCooldown(0)
+                    setErrorMsg('')
+                    setResending(false)
+                  }}
                 >
                   {t('auth.signup.useDifferentEmail')}
                 </Button>

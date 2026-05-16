@@ -168,7 +168,7 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
 
   return (
     <ResponsiveDialog open onOpenChange={open => !open && onClose()}>
-      <ResponsiveDialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <ResponsiveDialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
         {previewRole ? (
           <>
             <ResponsiveDialogHeader>
