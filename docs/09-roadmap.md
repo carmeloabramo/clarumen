@@ -223,14 +223,26 @@ Round 3 closes seven P0 items in a single IT-polish ship — request-rate limiti
 
 **Operator note:** P0 #7 (per-account daily LLM budget cap) is still pending — set `LLM_ACCOUNT_DAILY_BUDGET_CENTS=200` in production `.env` before the FF link goes out. Code path already supports it via `services/budget.py:14-19` (env-var fallback when DB row is 0).
 
-**Remaining P0 (Round 1#2 + 4 + 5 + 6):**
+## Phase 1.5.x — Pre-launch hardening: Round 4 (May 16, 2026)
+
+Round 4 closes five P0 items on the psychology / wellbeing axis. The audit flagged the mood check-in surface + the personality results page as the two biggest "extractive collection without value back to the user" points; this round flips both.
+
+**Shipped (commit `2270497`):**
+
+- **P0 #19 — MoodCheckIn dismissible.** New "Not today" ghost button + localStorage skip token keyed on today's UTC date (auto-expires at midnight without a backend table). Closes the SDT-autonomy violation where the daily check-in unconditionally blocked the home view when `today === null`.
+- **P0 #20 — Inline disclosure on MoodCheckIn.** Small "Why are we asking?" button that toggles a one-paragraph explanation: "Stored encrypted; never shared. Used to spot patterns so the coach can lean into validation when a stretch is heavy. Skip any day you want — no streaks, no pressure." GDPR Article 13 transparency for health-adjacent data + closes the "what does this do for me" gap. New `home.mood.whyAsk` + `disclosure` keys across en/it/es/fr.
+- **P0 #21 — Mood utility back to the user.** New `computeMoodTrend()` in `Home.tsx` splits the existing 14-day history into prior-7 vs current-7, averages each, classifies the delta as up/down/flat. One-line text appears under `MoodSparkline`: "This week feels lighter than last" / "heavier" / "Steady week over week". The data the user logs now visibly returns something instead of decorating a retention metric.
+- **P0 #22 — Mood scale reframed.** sad→happy emojis (😞 → 😄) → non-evaluative load labels: Heavy / Mixed / Steady / Light / Bright. The underlying numeric score (1..5) is unchanged so the DB / sparkline / trend logic continue to read the same dimension; only the visible UI moves from valence to load, which is closer to how working-life mood actually fluctuates and avoids the positivity bias that gave numb users no honest answer.
+- **P0 #23 — Personality reliability disclaimer.** Italic muted text above `ResultBars`: "Scores can shift 10–15 points between sittings — that's the instrument, not you. Read these as a snapshot of how you tend to show up at work right now, not a fixed verdict." Closes the "47% Conscientiousness becomes a self-identity verdict" risk the audit named, across all four psychometric instruments. New `personalityTests.reliabilityDisclaimer` key across en/it/es/fr.
+- **P0 #24 — Explicit no-push-notifications, no-email-nudges decision.** The home page's existing habit-loop architecture (daily mood + weekly reflection + since-last-visit + wins panel) is *capable* of being turned into a Skinner box if push notifications or email nudges are ever added. Recording the decision here — and in `docs/13-decisions.md` Round 4 ADR — that we will not add either before having an explicit ADR motivating the change. The current loop is healthy because it's pull-only; once it's push-driven, the same architecture becomes engagement-extracting. This is a meta-decision, not a code change.
+
+**Remaining P0 (Round 1#2 + 5 + 6):**
 
 - Round 1 #2 — API write filter (deferred to a half-day chunk; needs new `injection_filter` service + admin queue).
-- Round 4 (psych wellbeing): items 19-24 — mood check-in dismissibility + disclosure + utility, mood scale reframe, personality reliability disclaimer, no-push-notifications commitment.
 - Round 5 (UX): items 25-28 — Searcher onboarding gate, AlertDialog conversions, StrategyLibrary hardcoded English, day-1 home widgets.
 - Round 6 (positioning): items 29-31 — hero copy rewrite (wedge persona = mid-career EU knowledge worker), kill mailto pricing, founder line.
 
-Migration head: `0053_prompt_template_model` → `0055_cv_composer_v2_hardening` (Round 1; no schema changes in Rounds 2 or 3). CLAUDE.md head pointer still needs a separate update via human commit (CLAUDE.md is path-guarded).
+Migration head: `0053_prompt_template_model` → `0055_cv_composer_v2_hardening` (Round 1; no schema changes in Rounds 2-4). CLAUDE.md head pointer still needs a separate update via human commit (CLAUDE.md is path-guarded).
 
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
