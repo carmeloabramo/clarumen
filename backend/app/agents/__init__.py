@@ -492,7 +492,16 @@ def call(
         "messages": msgs,
     }
     if thinking_budget:
-        kwargs["thinking"] = {"type": "enabled", "budget_tokens": thinking_budget}
+        # Opus 4.7 dropped {"type": "enabled", "budget_tokens": N} in
+        # favour of adaptive thinking, where the model decides how much
+        # to think on its own. Per-prompt `output_config.effort` ("low" /
+        # "medium" / "high") will land in Ship B; for now this restores
+        # functionality across all six agents that pass thinking_budget
+        # (interview, cv_composer, cover_letter, coach, cv_splitter,
+        # assessor). The budget_tokens value is intentionally ignored —
+        # callers can keep passing it for backward compat, but adaptive
+        # thinking ignores numeric budgets.
+        kwargs["thinking"] = {"type": "adaptive"}
 
     log.info("llm.call agent=%s account=%s request_id=%s", agent_name, account_id, request_id)
     t0 = time.monotonic()
