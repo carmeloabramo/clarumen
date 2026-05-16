@@ -57,9 +57,19 @@ def coach_turn(
     messages: list[dict[str, str]],
     context: str = "coach",
 ) -> str:
-    last_user = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
-    if check_distress(last_user):
-        return crisis_message(country_hint="NL")
+    # Distress detection: pass the last 3 user turns concatenated, not just
+    # the latest one. Distress trajectory often emerges across turns ("I'm
+    # fine" → "actually I haven't slept" → "what's the point") and the
+    # classifier needs the trajectory, not only the latest line.
+    recent_user_turns = [m["content"] for m in messages if m["role"] == "user"][-3:]
+    distress_input = "\n\n---\n\n".join(recent_user_turns)
+    if distress_input and check_distress(distress_input):
+        # Localize the crisis handoff to the user's interface language. The
+        # template body + the helpline list are both in their language;
+        # `findahelpline.com` is woven in as the global fallback. The
+        # response bypasses the LLM (and therefore the `_language_directive`
+        # system block), so safety.py owns the localization map.
+        return crisis_message(language=_account_interface_language(db, account_id))
 
     system = _build_system(db, account_id, context=context)
     reply = call("coach", db, account_id, system_blocks=system, messages=messages, max_tokens=1000, prompt_kind="coach_system")

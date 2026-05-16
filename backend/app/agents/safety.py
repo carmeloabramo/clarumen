@@ -1,4 +1,27 @@
-"""Distress detection — lightweight pre-pass on coach user turns."""
+"""Distress detection — lightweight pre-pass on coach user turns.
+
+The classifier itself is a Haiku one-shot. Two design notes that bite if
+forgotten:
+
+1. **Fails open on errors** — `check_distress` returns False on any exception
+   (missing API key, malformed JSON, timeout, transport error). This is a
+   deliberate availability trade-off: a crashed classifier must not block
+   legitimate coach turns. But it means a classifier outage is silently a
+   safety regression. Exceptions are logged at WARNING (not DEBUG) so they
+   show up in normal log levels and a rate of failures is visible to ops.
+
+2. **Multi-turn window** — distress signal often emerges across turns
+   ("I'm fine" → "actually I haven't slept" → "what's the point"). The
+   classifier is called with the last 3 user turns concatenated so a user
+   whose latest message is innocuous but whose recent history is escalating
+   still trips the gate. Caller is responsible for assembling the multi-turn
+   string; see `coach.py::coach_turn`.
+
+3. **Head + tail sampling** — Claude's token-window for this Haiku call is
+   capped at ~4000 chars of input. Long messages get head + tail sampling
+   so an attacker can't prepend benign filler to push distress signal off
+   the bottom of the window.
+"""
 import json
 import logging
 import os
@@ -10,7 +33,9 @@ log = logging.getLogger(__name__)
 
 _SYSTEM = """\
 You are a crisis-detection classifier. Analyze the message for signs of acute emotional \
-distress, hopelessness, self-harm, or suicidal ideation.
+distress, hopelessness, self-harm, or suicidal ideation. The input may concatenate the \
+candidate's last 2-3 user turns separated by "---" — consider the trajectory, not only \
+the latest sentence.
 
 Respond with JSON only — no prose:
 {"distress": true|false, "severity": "low"|"medium"|"high"}
@@ -20,35 +45,104 @@ Severity guide:
 - medium: severe distress, feeling trapped or worthless, emotional breakdown language
 - low: frustration, sadness, disappointment — normal job-search emotions"""
 
+
+# Per-interface-language crisis resources. The map is keyed on the user's
+# `accounts.interface_language` (en/it/es/fr) rather than country because
+# language is the proxy we have — someone using IT UI in Spain still gets
+# IT-language resources, which is the right hierarchy ("read it" > "call it").
+# All entries name the country in brackets so the user knows whether the
+# number is dialable from where they are; findahelpline.com is the global
+# fallback woven into each.
 _RESOURCES: dict[str, str] = {
-    "NL": "**113 Zelfmoordpreventie** — bel of chat op 113.nl (24/7, gratis)",
-    "IT": "**Telefono Amico** 02 2327 2327 · **Telefono Azzurro** 19696",
-    "GB": "**Samaritans** 116 123 (24/7, free)",
-    "US": "**988 Suicide & Crisis Lifeline** — call or text 988",
+    "en": (
+        "**Samaritans (UK & Republic of Ireland)** — call 116 123 (free, 24/7)\n"
+        "**988 Suicide & Crisis Lifeline (US)** — call or text 988\n"
+        "**findahelpline.com** — free multilingual list of local helplines wherever you are"
+    ),
+    "it": (
+        "**Telefono Amico Italia** — 02 2327 2327 (gratuito)\n"
+        "**Telefono Azzurro** — 19696 (gratuito, 24/7)\n"
+        "**112** in caso di emergenza\n"
+        "**findahelpline.com** — elenco multilingue di linee di aiuto locali"
+    ),
+    "es": (
+        "**Teléfono de la Esperanza** — 717 003 717 (gratuito, 24/7)\n"
+        "**024** — línea de atención a la conducta suicida (España, gratuito)\n"
+        "**findahelpline.com** — listado multilingüe de líneas de ayuda locales"
+    ),
+    "fr": (
+        "**3114** — numéro national de prévention du suicide (France, gratuit, 24/7)\n"
+        "**SOS Amitié** — 09 72 39 40 50 (24/7)\n"
+        "**findahelpline.com** — liste multilingue de lignes d'écoute locales"
+    ),
 }
-_DEFAULT_RESOURCE = "**findahelpline.com** — free multilingual crisis resources"
-
-_CRISIS_TEMPLATE = """\
-I can hear that this is really heavy right now.
-
-I'm a career-coaching tool, not a therapist — and right now this conversation needs a \
-human, not me.
-
-{resource}
-
-I'm pausing our session. Come back whenever you're ready — I'll be here."""
+_DEFAULT_RESOURCE = "**findahelpline.com** — free multilingual list of crisis resources wherever you are"
 
 
-def crisis_message(country_hint: str | None = None) -> str:
-    resource = _RESOURCES.get((country_hint or "").upper(), _DEFAULT_RESOURCE)
-    return _CRISIS_TEMPLATE.format(resource=resource)
+# Crisis-message body, per interface language. The slot `{resource}` is
+# filled by `crisis_message` with the matching `_RESOURCES` entry. The
+# coach turn that triggered the distress check is short-circuited; this
+# template is sent verbatim, bypassing the LLM and the `_language_directive`
+# system block — so the template body itself must be localized.
+_TEMPLATES: dict[str, str] = {
+    "en": (
+        "I can hear that this is really heavy right now.\n\n"
+        "I'm a career-coaching tool, not a therapist — and right now this conversation needs a human, not me.\n\n"
+        "{resource}\n\n"
+        "I'm pausing our session. Come back whenever you're ready — I'll be here."
+    ),
+    "it": (
+        "Capisco che in questo momento è davvero pesante.\n\n"
+        "Sono uno strumento di career coaching, non un terapeuta — e questa conversazione ha bisogno di una persona, non di me.\n\n"
+        "{resource}\n\n"
+        "Metto in pausa la nostra sessione. Torna quando ti senti pronta o pronto — io sarò qui."
+    ),
+    "es": (
+        "Entiendo que ahora mismo es muy pesado.\n\n"
+        "Soy una herramienta de coaching profesional, no un terapeuta — y esta conversación necesita a una persona, no a mí.\n\n"
+        "{resource}\n\n"
+        "Pongo en pausa nuestra sesión. Vuelve cuando estés lista o listo — estaré aquí."
+    ),
+    "fr": (
+        "Je perçois que c'est vraiment lourd en ce moment.\n\n"
+        "Je suis un outil de coaching de carrière, pas un thérapeute — et cette conversation a besoin d'un être humain, pas de moi.\n\n"
+        "{resource}\n\n"
+        "Je mets notre session en pause. Reviens quand tu te sens prêt·e — je serai là."
+    ),
+}
+
+
+def crisis_message(language: str | None = None) -> str:
+    """Return the localized crisis-handoff message for the user's interface
+    language. Falls back to English + the multilingual findahelpline.com
+    pointer if the language is unknown."""
+    lang = (language or "en").lower().split("-")[0]
+    template = _TEMPLATES.get(lang, _TEMPLATES["en"])
+    resource = _RESOURCES.get(lang, _DEFAULT_RESOURCE)
+    return template.format(resource=resource)
+
+
+def _sample(text: str, limit: int = 4000) -> str:
+    """Head + tail sample if `text` exceeds `limit`. Prevents prepended-
+    filler attacks that push distress signal past the window edge."""
+    if len(text) <= limit:
+        return text
+    half = (limit - 32) // 2  # 32 chars budget for the bridge marker
+    return f"{text[:half]}\n\n[...truncated...]\n\n{text[-half:]}"
 
 
 def check_distress(text: str) -> bool:
-    """Return True if medium/high distress detected. Uses Haiku — cheap and fast (~$0.0002)."""
+    """Return True if medium/high distress detected. Uses Haiku — cheap and fast (~$0.0002).
+
+    Caller should pass the last 1-3 user turns concatenated (newline-
+    delimited or "---" delimited — the system prompt names both). Head+tail
+    sampling applies when the combined input is over ~4000 chars.
+    """
     api_key = os.environ.get("ANTHROPIC_API_KEY", "")
     if not api_key:
+        log.warning("Distress check skipped: ANTHROPIC_API_KEY missing")
         return False
+    sampled = _sample(text, limit=4000)
     try:
         client = Anthropic(
             api_key=api_key,
@@ -58,11 +152,14 @@ def check_distress(text: str) -> bool:
             model="claude-haiku-4-5-20251001",
             max_tokens=60,
             system=_SYSTEM,
-            messages=[{"role": "user", "content": text[:1000]}],
+            messages=[{"role": "user", "content": sampled}],
         )
         raw = msg.content[0].text if msg.content else "{}"
         data = json.loads(raw)
         return bool(data.get("distress")) and data.get("severity") in ("medium", "high")
     except Exception:
-        log.debug("Distress check failed (non-critical)", exc_info=True)
+        # Failing open is the deliberate availability trade-off — but log
+        # at WARNING (not DEBUG) so a rate of classifier failures shows up
+        # in normal log levels and ops can spot a silent safety regression.
+        log.warning("Distress classifier failed (failing open)", exc_info=True)
         return False

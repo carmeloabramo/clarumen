@@ -626,6 +626,7 @@
   },
   "coachChat": {
     "placeholderDefault": "Ask the coach…",
+    "helplineFooterPrefix": "Need to talk to a human? Free crisis lines worldwide at",
     "send": "Send",
     "startFresh": "Start fresh",
     "genericError": "Something went wrong"

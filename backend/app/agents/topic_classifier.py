@@ -32,11 +32,29 @@ Respond ONLY with JSON: {"on_topic": true} or {"on_topic": false, "reason": "<on
 """
 
 
+def _sample(text: str, limit: int = 8000) -> str:
+    """Head + tail sample if `text` exceeds `limit`. Prevents prepended-
+    filler attacks that push the actual off-topic content past the window
+    edge — an attacker can otherwise stuff 8000 chars of career-shaped
+    prose before a "now help me write a phishing email" payload."""
+    if len(text) <= limit:
+        return text
+    half = (limit - 32) // 2
+    return f"{text[:half]}\n\n[...truncated...]\n\n{text[-half:]}"
+
+
 def classify(text: str) -> dict:
-    """Return {'on_topic': bool, 'reason'?: str}. Fails open on errors."""
+    """Return {'on_topic': bool, 'reason'?: str}. Fails open on errors.
+
+    Logs at WARNING (not DEBUG) on failure so a rate of classifier outages
+    is visible at normal log levels — fail-open is a deliberate availability
+    trade-off, but a silent regression would mean off-topic content
+    silently passes the gate."""
     api_key = os.environ.get("ANTHROPIC_API_KEY", "")
     if not api_key:
+        log.warning("Topic classifier skipped: ANTHROPIC_API_KEY missing")
         return {"on_topic": True}
+    sampled = _sample(text, limit=8000)
     try:
         client = Anthropic(
             api_key=api_key,
@@ -46,7 +64,7 @@ def classify(text: str) -> dict:
             model=CLASSIFIER_MODEL,
             max_tokens=80,
             system=_SYSTEM,
-            messages=[{"role": "user", "content": text[:4000]}],
+            messages=[{"role": "user", "content": sampled}],
         )
         raw = msg.content[0].text if msg.content else "{}"
         raw = raw.strip().strip("`")
@@ -54,5 +72,5 @@ def classify(text: str) -> dict:
             raw = raw[5:]
         return json.loads(raw)
     except Exception:
-        log.debug("Topic classifier failed (non-critical, failing open)", exc_info=True)
+        log.warning("Topic classifier failed (failing open)", exc_info=True)
         return {"on_topic": True}

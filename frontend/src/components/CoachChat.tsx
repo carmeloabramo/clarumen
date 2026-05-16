@@ -228,6 +228,18 @@ export default function CoachChat({ context, placeholder, openingHint, className
           {t('coachChat.send')}
         </Button>
       </div>
+
+      <div className="px-3 pb-2 text-[10px] text-muted-foreground/70 text-center">
+        {t('coachChat.helplineFooterPrefix')}{' '}
+        <a
+          href="https://findahelpline.com"
+          target="_blank"
+          rel="noreferrer noopener"
+          className="underline hover:text-foreground"
+        >
+          findahelpline.com
+        </a>
+      </div>
     </div>
   )
 }

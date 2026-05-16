@@ -626,6 +626,7 @@
   },
   "coachChat": {
     "placeholderDefault": "Chiedi al coach…",
+    "helplineFooterPrefix": "Hai bisogno di parlare con una persona? Linee di ascolto gratuite nel mondo su",
     "send": "Invia",
     "startFresh": "Ricomincia",
     "genericError": "Qualcosa è andato storto"
