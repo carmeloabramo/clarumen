@@ -61,6 +61,12 @@ jobs:
       - name: Install frontend deps
         run: npm ci
 
+      - name: ESLint (react-hooks/rules-of-hooks)
+        # Narrowly scoped per frontend/eslint.config.js — only
+        # rules-of-hooks (error) + exhaustive-deps (warning). Errors
+        # block; warnings don't. Added after the c2981f2 hotfix.
+        run: npm run lint
+
       - name: Typecheck + build
         # `npm run build` is `tsc -b && vite build` per package.json — running
         # the real build ensures the same checks CI runs locally via verify.sh.
