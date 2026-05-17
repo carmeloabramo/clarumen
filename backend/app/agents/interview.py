@@ -37,6 +37,12 @@ def interview_prep(
         "interview", db, account_id,
         system_blocks=system,
         user_text=user,
-        max_tokens=10000,
+        # 6k (down from 10k) keeps p95 under the reverse-proxy
+        # proxy_read_timeout window. Interview prep is structured Q&A
+        # that comfortably fits in 6k output tokens; the 10k ceiling
+        # was overcautious and contributed to the 504s reported on
+        # 2026-05-17. Paired with migration 0057 lowering
+        # thinking_effort from 'medium' to 'low'.
+        max_tokens=6000,
         prompt_kind="interview_prep",
     )
