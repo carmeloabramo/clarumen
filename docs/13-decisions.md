@@ -1991,3 +1991,38 @@ A second lesson worth holding: the `TBD` roadmap pattern is now a recurring miss
 Secondary lesson: when a deprecation warning is the only signal that a pattern is wrong, capture it in the postmortem the moment it's introduced — not at the next dependency bump when the broken behaviour surfaces in production. The `on_event` → `lifespan` migration is small and easy now; harder once it stops working.
 
 **Refs.** Commit `4da0225`. Migration head: `0058_lower_sync_agent_thinking` → `0060_job_assessment_lifecycle`. CLAUDE.md head pointer bumped. Open follow-ups: (1) convert `@app.on_event("startup")` to a `lifespan` context manager in `main.py`; (2) tighten `JobOut.assessment_status` to `Literal[...]`; (3) clarify the comment in `useJobAssessmentPolling.ts:56` about the per-blip backoff toggle (cosmetic); (4) staleness detection (`strategy_context_version` counter + bump-on-write) deferred to v2 if/when "always-visible Refresh" stops feeling sufficient; (5) generic `agent_jobs` table deferred until a second async LLM action lands; (6) streaming for the other slow gens (tailoring, cover_letter, interview_prep) deferred as a separate ship.
+
+## 2026-05-17 — Hotfix: React error #310 on /home (hook after early-return)
+
+**Context.** User reported the `/home` page rendering blank on NAS production. DevTools showed all API calls returning 200 (no backend issue) but the Console threw `Minified React error #310` — "Rendered more hooks than during the previous render." Render 1 (loading state) ran 3 hooks then early-returned the skeleton; render 2 (data arrived) ran 4 hooks; React's hook-tracker bailed.
+
+**Root cause.** `frontend/src/pages/Home.tsx:167` declared `const [moodSkipped, setMoodSkipped] = useState(...)` AFTER a conditional early-return at line 155-165 that handled the "loading skeleton" branch. The bug shipped in Round 4 (commit `2270497`, mood-UX wellbeing pass on 2026-05-16) and was silently broken in the built bundle for ~24h. The user only noticed when they pulled an image that included this version of Home.tsx — prior NAS images predated Round 4.
+
+**What shipped (commit `c2981f2`).**
+
+- One-file fix: moved `const [moodSkipped, setMoodSkipped] = useState<boolean>(() => moodIsSkippedToday())` from line 167 to line 153, above the early-return at line 160.
+- Added an inline comment at the new location explaining the Rules-of-Hooks invariant so the next contributor adding a hook doesn't re-introduce the pattern.
+- Kept the lazy-initializer form `() => moodIsSkippedToday()` (consistency with `PromotionNudge` and the KanbanBoard multi-offer banner; ensures the localStorage read runs exactly once per mount).
+- No backend, no migration, no test changes.
+
+**What surprised us (code-reviewer findings — none blocking).**
+
+(1) **The inline comment is correct but scoped to "this hook specifically."** A future contributor adding a 4th hook might re-read the comment, conclude it's about `moodSkipped` only, and place the new hook below the early-return — re-introducing the bug. The reviewer suggested tightening the comment to "**all** hooks in this component must stay above this block." Minor; worth a one-line follow-up next time this file is touched.
+
+(2) **No other `hook-after-early-return` pattern exists in the codebase today.** The reviewer scanned `PromotionNudge`, `KanbanBoard` sub-components, `JobDetail.Overview`, and the other pages — all hooks are declared at the top of their function bodies. So this is an isolated regression, not a pattern.
+
+(3) **`eslint-plugin-react-hooks` is absent from the project's lint chain.** Confirmed: no project-level `.eslintrc` or `eslint.config.*` in `frontend/` outside `node_modules`. CI runs `tsc -b && vite build` (type-checking only) — no Rules-of-Hooks check. Adding the plugin with `rules-of-hooks: error` would have caught this at editor save-time rather than runtime 24h later. Captured as the headline follow-up.
+
+(4) **Why dev didn't catch this.** React's Fast Refresh in dev masks render-count mismatches differently than production — the bug surfaces reliably only in the minified production build. Spotting it locally requires either `npm run build && npm run preview` or a manual production-mode load.
+
+**Confirmed correct (didn't need changing).**
+
+- The lazy-initializer form `() => moodIsSkippedToday()` is the right pattern — matches the codebase's established usage and ensures localStorage is touched only once.
+- The `<Skeleton>` usage in the early-return branch is convention-compliant (per CLAUDE.md: no hardcoded `"Loading…"` strings).
+- `buildFocusTiles` and `isWeekendUtc` are correctly outside the component — module-level pure functions with no hook dependencies. They don't need to move.
+
+**Lesson.** React error #310 from a hook placed after an early-return is silent in development (Fast Refresh masks the render-count mismatch) but fatal in production. `eslint-plugin-react-hooks` with `rules-of-hooks: error` would have caught this at editor save-time. Worth adding to the frontend lint chain before the cloud launch — when more contributors may touch this surface, runtime-only detection becomes much less acceptable.
+
+Secondary lesson: when a frontend regression ships silently and the production deployment lags by hours or days, the lag is what hides the bug, not the bug itself. A pre-merge smoke test that actually loads the production build (Playwright / RTL with `import.meta.env.PROD` semantics) would surface this class of failure before the merge — independent of the lint gate. Capture as a separate consideration for the cloud-cutover CI work.
+
+**Refs.** Commit `c2981f2`. Bug introduced: commit `2270497` (Round 4, 2026-05-16). Open follow-ups: (1) install + wire `eslint-plugin-react-hooks` into the frontend lint chain; (2) tighten the inline comment in `Home.tsx:149-152` to apply to all hooks, not just `moodSkipped`; (3) consider a minimal Playwright smoke test for the loading→loaded transition on `/home` so this bug class surfaces in CI; (4) audit the rest of the frontend for the "hook after early-return" pattern (one-time grep; reviewer confirmed nothing today but worth automating).

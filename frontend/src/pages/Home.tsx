@@ -146,10 +146,13 @@ export default function Home() {
   const { t } = useTranslation()
   const [account, setAccount] = useState<Account | null>(null)
   const [summary, setSummary] = useState<HomeSummary | null>(null)
-  // Hooks must be declared BEFORE the early-return below (Rules of
-  // Hooks). The skeleton-loading branch returns before reaching the
-  // bottom of the function, so any hook placed later would be called
-  // on render 2 but not render 1, causing React error #310.
+  // ALL hooks in this component must be declared above the
+  // skeleton-loading early-return below (Rules of Hooks). Render 1
+  // returns the skeleton; render 2 continues past it after the
+  // fetches resolve. Any hook placed below the early-return runs on
+  // render 2 but not render 1, causing React error #310. The lint
+  // rule react-hooks/rules-of-hooks (enabled via eslint.config.js)
+  // catches this at editor save-time — don't disable it.
   const [moodSkipped, setMoodSkipped] = useState<boolean>(() => moodIsSkippedToday())
 
   useEffect(() => {
