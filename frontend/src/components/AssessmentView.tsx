@@ -24,6 +24,35 @@ const SEVERITY_KEYS = {
   nice_to_have: 'jobs.assessment.severity.nice_to_have',
 } as const satisfies Record<'blocker' | 'soft' | 'nice_to_have', string>
 
+// Empty-state card shared between the `idle` branch and the
+// `succeeded`-but-missing-assessment_json edge case. Both render the
+// same Card + Run button + error line. Extracted to avoid drift if the
+// empty-state UI changes.
+function NoAssessmentYet({
+  onRun,
+  busy,
+  error,
+}: {
+  onRun: () => void
+  busy: boolean
+  error: string | null
+}) {
+  const { t } = useTranslation()
+  return (
+    <Card>
+      <CardContent className="p-6 text-center">
+        <p className="text-muted-foreground mb-4">
+          {t('jobs.assessment.noneYet')}
+        </p>
+        <Button onClick={onRun} disabled={busy}>
+          {busy ? t('jobs.assessment.running') : t('jobs.assessment.run')}
+        </Button>
+        {error && <p className="text-destructive text-sm mt-3">{error}</p>}
+      </CardContent>
+    </Card>
+  )
+}
+
 export default function AssessmentView({ job, onChange }: Props) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
@@ -53,19 +82,7 @@ export default function AssessmentView({ job, onChange }: Props) {
   const status = job.assessment_status
 
   if (status === 'idle') {
-    return (
-      <Card>
-        <CardContent className="p-6 text-center">
-          <p className="text-muted-foreground mb-4">
-            {t('jobs.assessment.noneYet')}
-          </p>
-          <Button onClick={run} disabled={busy}>
-            {busy ? t('jobs.assessment.running') : t('jobs.assessment.run')}
-          </Button>
-          {error && <p className="text-destructive text-sm mt-3">{error}</p>}
-        </CardContent>
-      </Card>
-    )
+    return <NoAssessmentYet onRun={run} busy={busy} error={error} />
   }
 
   if (status === 'pending' || status === 'running') {
@@ -110,19 +127,7 @@ export default function AssessmentView({ job, onChange }: Props) {
   // case (e.g. backfilled rows from migration 0060 without assessment_json).
   // Treat as if no assessment exists; offer the manual Refresh entrypoint.
   if (!a) {
-    return (
-      <Card>
-        <CardContent className="p-6 text-center">
-          <p className="text-muted-foreground mb-4">
-            {t('jobs.assessment.noneYet')}
-          </p>
-          <Button onClick={run} disabled={busy}>
-            {busy ? t('jobs.assessment.running') : t('jobs.assessment.run')}
-          </Button>
-          {error && <p className="text-destructive text-sm mt-3">{error}</p>}
-        </CardContent>
-      </Card>
-    )
+    return <NoAssessmentYet onRun={run} busy={busy} error={error} />
   }
 
   const copyTalkingPoints = () => {

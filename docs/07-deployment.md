@@ -100,7 +100,18 @@ docker compose pull
 docker compose up -d
 ```
 
-Or change the image tag in the TrueNAS App UI and restart.
+Or use the TrueNAS App UI **Update** / **Roll Out** action. That triggers a full container recreate against the freshly-pulled `:latest`.
+
+> ⚠ **Trap**: `docker pull <image>` followed by `docker restart <container>` does **not** pick up the new image. The running container holds a frozen reference to the image hash it was created with; `restart` re-launches the same container, not a new one. To swap images, the container must be **recreated** — via `docker compose up -d` (compose detects the new image and recreates), or via the TrueNAS Apps UI Update / Roll Out action, or by `docker rm` + recreate manually.
+
+> The diagnostic for this trap is:
+> ```bash
+> # Container's actual image hash:
+> docker inspect <name> --format '{{.Image}}'
+> # What :latest points to now:
+> docker images <repo> --format '{{.ID}}' | head -1
+> ```
+> If those differ, the container is on the old image.
 
 ## Backups
 
