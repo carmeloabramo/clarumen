@@ -2,7 +2,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
@@ -804,7 +804,7 @@ def list_api_write_flags(
     _: UUID = Depends(require_admin),
     db: Session = Depends(get_db),
     status: str | None = None,
-    limit: int = 200,
+    limit: int = Query(default=200, ge=1, le=1000),
 ) -> list[APIWriteFlagOut]:
     """List API write flags. `status` filter accepts:
     'unreviewed' (NULL status), 'reviewed', 'dismissed', 'escalated',
@@ -814,7 +814,7 @@ def list_api_write_flags(
         select(APIWriteFlag, Account.email)
         .join(Account, Account.id == APIWriteFlag.account_id)
         .order_by(APIWriteFlag.created_at.desc())
-        .limit(min(limit, 1000))
+        .limit(limit)
     )
     if status == "unreviewed":
         stmt = stmt.where(APIWriteFlag.status.is_(None))
@@ -831,17 +831,23 @@ def update_api_write_flag(
     admin: Account = Depends(require_admin_account),
     db: Session = Depends(get_db),
 ) -> APIWriteFlagOut:
-    flag = db.get(APIWriteFlag, flag_id)
-    if not flag:
+    # Single joined load — same shape as the list endpoint — so we don't
+    # round-trip a second SELECT for the email after commit. ON DELETE
+    # RESTRICT on `account_id` guarantees the join always matches when
+    # the flag row exists.
+    result = db.execute(
+        select(APIWriteFlag, Account.email)
+        .join(Account, Account.id == APIWriteFlag.account_id)
+        .where(APIWriteFlag.id == flag_id)
+    ).first()
+    if result is None:
         raise HTTPException(status_code=404, detail="Flag not found")
+    flag, email = result
     flag.status = body.status
     flag.reviewed_at = datetime.now(timezone.utc)
     flag.reviewed_by = admin.id
     db.commit()
     db.refresh(flag)
-    email = db.execute(
-        select(Account.email).where(Account.id == flag.account_id)
-    ).scalar_one_or_none()
     return _flag_with_email_to_out(flag, email)
 
 
@@ -850,7 +856,7 @@ def list_agent_refusals(
     _: UUID = Depends(require_admin),
     db: Session = Depends(get_db),
     reason: str | None = None,
-    limit: int = 200,
+    limit: int = Query(default=200, ge=1, le=1000),
 ) -> list[AgentRefusalOut]:
     """Read-only view onto agent_refusals. P0 #14 promised this viewer at
     the same time it landed the HTML-escape-at-write-time fix; surfacing
@@ -861,7 +867,7 @@ def list_agent_refusals(
         select(AgentRefusal, Account.email)
         .join(Account, Account.id == AgentRefusal.account_id)
         .order_by(AgentRefusal.created_at.desc())
-        .limit(min(limit, 1000))
+        .limit(limit)
     )
     if reason:
         stmt = stmt.where(AgentRefusal.reason == reason)

@@ -273,7 +273,7 @@ Migration head unchanged: `0053_prompt_template_model` → `0055_cv_composer_v2_
 
 Closes the last open P0 from the five-lens audit. Defense-in-depth on the E2 (Career Base injection) vector: Round 1's data envelope + anchor clauses mitigate at the LLM boundary; this round adds a second gate at the API write boundary.
 
-**Shipped (commit `TBD`):**
+**Shipped (commit `18e6c09`):**
 
 - **Migration `0056_api_write_flags`.** New `api_write_flags` table (id, account_id FK ON DELETE RESTRICT, endpoint, field_name, raw_value [HTML-escaped + truncated 4k at write time], matched_pattern, status NULL|'reviewed'|'dismissed'|'escalated', reviewed_at, reviewed_by FK ON DELETE SET NULL, created_at). Indexes on account_id / status / created_at DESC. CHECK constraint enforces the status enum at the DB layer. Migration head: `0055_cv_composer_v2_hardening` → `0056_api_write_flags`.
 - **New service `app/services/injection_filter.py`.** `scan(text)` returns the matched pattern label (`system_header`, `envelope_tag`, `system_tag`, `ignore_previous`, `role_override`, `named_jailbreak`, `new_instructions`, `disregard_previous`) or `None`. Compiled `(?im)` regex with named groups — `lastgroup` is unreliable when the outer alternation is wrapped in an unnamed group, so the implementation walks `groupdict()` and picks the first non-`None` named group. `flag(db, …)` writes the row in a try/except wrap — never raises, mirroring `agent_refusals.log_refusal`. 29 unit tests cover positive cases per pattern + clean baselines (legitimate markdown like `## Experience` and `### System architecture review` deliberately do NOT match — false positives would flood the queue).
