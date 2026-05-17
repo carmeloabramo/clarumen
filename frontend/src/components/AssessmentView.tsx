@@ -41,14 +41,32 @@ export default function AssessmentView({ job, onChange }: Props) {
     }
   }
 
-  // Auto-fire lifecycle (migration 0060): the assessment runs as a
-  // background task on job creation and on manual refresh. The four
-  // states map to distinct UI:
-  //   pending   — queued; will start within seconds
-  //   running   — Opus call in flight (~60-120s)
-  //   failed    — assessment_error carries the user-facing reason; Retry
-  //   succeeded — render the existing assessment UI
+  // Auto-fire lifecycle (migration 0060 + 0061): the assessment runs
+  // as a background task on job creation and on manual refresh. The
+  // five states map to distinct UI:
+  //   idle      — never been assessed; no auto-fire queued. UI shows Run.
+  //               Backfilled state for jobs created before commit 4da0225.
+  //   pending   — auto-fire queued; will start within seconds.
+  //   running   — Opus call in flight (~60-120s).
+  //   failed    — assessment_error carries the user-facing reason; Retry.
+  //   succeeded — render the existing assessment UI.
   const status = job.assessment_status
+
+  if (status === 'idle') {
+    return (
+      <Card>
+        <CardContent className="p-6 text-center">
+          <p className="text-muted-foreground mb-4">
+            {t('jobs.assessment.noneYet')}
+          </p>
+          <Button onClick={run} disabled={busy}>
+            {busy ? t('jobs.assessment.running') : t('jobs.assessment.run')}
+          </Button>
+          {error && <p className="text-destructive text-sm mt-3">{error}</p>}
+        </CardContent>
+      </Card>
+    )
+  }
 
   if (status === 'pending' || status === 'running') {
     return (

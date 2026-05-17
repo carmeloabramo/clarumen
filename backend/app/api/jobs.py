@@ -48,7 +48,7 @@ class JobOut(BaseModel):
     # if a stale migration ever writes an invalid value, Pydantic
     # raises a clean serialisation error instead of leaking garbage to
     # the frontend.
-    assessment_status: Literal["pending", "running", "succeeded", "failed"]
+    assessment_status: Literal["idle", "pending", "running", "succeeded", "failed"]
     assessment_at: datetime | None
     assessment_error: str | None
 
