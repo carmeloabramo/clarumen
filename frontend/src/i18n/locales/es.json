@@ -1051,6 +1051,8 @@
     "manage": "Gestionar suscripción",
     "getStarted": "Empezar",
     "paymentNote": "Pago gestionado por email por ahora. Autoservicio de Stripe próximamente.",
+    "betaCta": "Gratis durante la beta",
+    "betaNote": "Clarumen es gratis mientras estamos en beta privada. Te avisaremos por email antes de cualquier cobro.",
     "faqLabel": "Preguntas frecuentes"
   },
   "landing": {
@@ -1059,10 +1061,16 @@
       "startFree": "Empieza gratis"
     },
     "hero": {
-      "title": "Tu carrera, con memoria.",
-      "subtitle": "Un asesor de carrera que conserva toda tu historia, aprende tu dirección y te ayuda a avanzar con precisión — no solo con rapidez.",
+      "title": "Haz avanzar tu carrera, con una ayuda que de verdad te conoce.",
+      "subtitle": "CVs a medida, un coach que recuerda cada puesto que has tenido y próximos pasos claros — tanto si estás buscando trabajo, creciendo en tu puesto o valorando una oferta.",
       "startFree": "Empieza gratis",
       "alreadyAccount": "Ya tienes una cuenta"
+    },
+    "founder": {
+      "eyebrow": "Del fundador",
+      "title": "Por qué creé Clarumen",
+      "body": "Soy Carmelo. Quince años entre consultoría, pharma, telco y HR tech, un par de startups y trabajo de Go-to-Market en Indeed. Creé Clarumen porque todas las herramientas de búsqueda de empleo que probé perseguían el mismo callejón sin salida — postulaciones masivas, CVs cada vez más cortos, menos contexto — y ninguna me ayudaba a mantener la imagen completa de hacia dónde quería ir. Mi carrera no ha sido una línea recta, y he conocido a mucha gente cuyas carreras tampoco lo son; el formato estándar de CV que LinkedIn y la mayoría de las empresas piden castiga silenciosamente esa realidad. Clarumen es lo que me habría gustado encontrar: un coach que sostiene toda tu historia y te ayuda a decidir qué hacer con ella.",
+      "signature": "— Carmelo, fundador"
     },
     "problem": {
       "eyebrow": "¿Para quién es Clarumen?",

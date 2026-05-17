@@ -55,13 +55,11 @@ export default function Billing() {
             ))}
           </ul>
 
-          <Button asChild>
-            <a href="mailto:hello@clarumen.com?subject=Manage%20Clarumen%20subscription">
-              {status === 'active' ? t('billing.manage') : t('billing.getStarted')}
-            </a>
+          <Button disabled>
+            {t('billing.betaCta')}
           </Button>
           <p className="text-xs text-muted-foreground mt-3">
-            {t('billing.paymentNote')}
+            {t('billing.betaNote')}
           </p>
         </CardContent>
       </Card>

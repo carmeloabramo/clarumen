@@ -186,6 +186,24 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* Founder note */}
+      <section className="py-20 px-6 border-t border-border">
+        <div className="max-w-3xl mx-auto">
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-4">
+            {t('landing.founder.eyebrow')}
+          </p>
+          <h2 className="text-2xl font-semibold text-foreground mb-6 leading-tight">
+            {t('landing.founder.title')}
+          </h2>
+          <p className="text-base text-muted-foreground leading-relaxed mb-4">
+            {t('landing.founder.body')}
+          </p>
+          <p className="text-sm text-foreground font-medium">
+            {t('landing.founder.signature')}
+          </p>
+        </div>
+      </section>
+
       {/* FAQ */}
       <section className="py-20 px-6 border-t border-border">
         <div className="max-w-2xl mx-auto">

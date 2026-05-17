@@ -1051,6 +1051,8 @@
     "manage": "Gérer l'abonnement",
     "getStarted": "Commencer",
     "paymentNote": "Paiement géré par email pour le moment. Self-service Stripe à venir.",
+    "betaCta": "Gratuit pendant la bêta",
+    "betaNote": "Clarumen est gratuit pendant la bêta privée. Nous vous écrirons par email avant tout prélèvement.",
     "faqLabel": "FAQ"
   },
   "landing": {
@@ -1059,10 +1061,16 @@
       "startFree": "Commencer gratuitement"
     },
     "hero": {
-      "title": "Votre carrière, avec mémoire.",
-      "subtitle": "Un conseiller de carrière qui retient toute votre histoire, comprend votre direction et vous aide à avancer avec précision — pas seulement avec rapidité.",
+      "title": "Faites avancer votre carrière, avec une aide qui vous connaît vraiment.",
+      "subtitle": "Des CV sur mesure, un coach qui se souvient de chaque poste que vous avez occupé et des prochaines étapes claires — que vous cherchiez un emploi, évoluiez en interne ou évaluiez une offre.",
       "startFree": "Commencer gratuitement",
       "alreadyAccount": "J'ai déjà un compte"
+    },
+    "founder": {
+      "eyebrow": "Du fondateur",
+      "title": "Pourquoi j'ai créé Clarumen",
+      "body": "Je suis Carmelo. Quinze ans entre conseil, pharma, télécoms et HR tech, deux startups et un parcours en Go-to-Market chez Indeed. J'ai créé Clarumen parce que tous les outils de recherche d'emploi que j'ai essayés couraient après la même impasse — candidatures de masse, CV de plus en plus courts, moins de contexte — et aucun ne m'aidait à garder la vue d'ensemble de là où je voulais aller. Ma carrière n'a pas été une ligne droite, et j'ai rencontré beaucoup de gens dont les carrières ne le sont pas non plus ; le format de CV standard que LinkedIn et la plupart des entreprises attendent punit discrètement cette réalité. Clarumen est ce que j'aurais voulu trouver : un coach qui tient toute votre histoire et vous aide à décider quoi en faire.",
+      "signature": "— Carmelo, fondateur"
     },
     "problem": {
       "eyebrow": "À qui s'adresse Clarumen ?",

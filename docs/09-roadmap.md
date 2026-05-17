@@ -251,10 +251,27 @@ Verification: `npm run build` green. No schema changes. No new dependencies.
 
 Migration head unchanged: `0053_prompt_template_model` → `0055_cv_composer_v2_hardening` (last touched in Round 1). CLAUDE.md head pointer still needs a separate update via human commit (path-guarded).
 
-**Remaining P0 (Round 1#2 + 6):**
+## Phase 1.5.x — Pre-launch hardening: Round 6 (May 17, 2026)
 
-- Round 1 #2 — API write filter (deferred to a half-day chunk; needs new `injection_filter` service + admin queue).
-- Round 6 (positioning): items 29-31 — hero copy rewrite (wedge persona = mid-career EU knowledge worker), kill mailto pricing, founder line.
+Round 6 closes the three remaining positioning P0 items from the audit. Pure marketing-copy work on the two public surfaces a stranger lands on first (`/` and `/billing`) — none of it is load-bearing in isolation, but together it closes the "is this a serious product?" gap that an unprimed FF reader would otherwise hit.
+
+**Deliberate departure from the audit.** The audit's hero recommendation locked on a wedge persona (mid-career EU knowledge worker in tech/fintech/consulting). For the FF launch this was rejected: naming the persona in the headline scares off the heterogeneous FF audience (friends + family + their friends) without buying anything we need for FF conversion. The wedge persona remains valid for paid acquisition, pricing logic, agent prompts, and locale strategy — it just won't live in the hero text. Revisit at seed-prep stage.
+
+**Shipped (commit `TBD`):**
+
+- **P0 #29 — Hero rewrite, outcome-first.** `landing.hero.title` moves from "Your career, with memory." to "Move your career forward, with help that actually knows you." Subtitle anchors on the product's three concrete delivery surfaces: tailored CVs, a coach with memory, clear next steps — qualified with the three coach scenarios already shipped (job-hunting / growing in place / weighing an offer = Searcher / Promotion / OfferDecision). No JSX changes; just the two i18n values across en/it/es/fr.
+- **P0 #30 — Kill mailto pricing CTA on `/billing`.** `Billing.tsx:58-62` mailto Button replaced with a `disabled` Button reading `t('billing.betaCta')` ("Free during beta"). `billing.paymentNote` (which read "Payment handled via email for now. Stripe self-service coming soon.") swapped for `billing.betaNote` ("Clarumen is free while we're in private beta. We'll email you before any charge."). The old `paymentNote` / `manage` / `getStarted` keys stay in the locale files for one release — Stripe ship in Phase 2 will reuse `manage`; the others get GC'd in post-launch cleanup.
+- **P0 #31 — Founder section on `/`.** New `<section>` inserted between Pricing (`Landing.tsx:153-187`) and FAQ (`Landing.tsx:189-204`), matching the surrounding sections' `py-20 px-6 border-t border-border` + `max-w-3xl mx-auto` shape. Four keys: `landing.founder.{eyebrow,title,body,signature}`. EN body is Carmelo's own draft (~85 words) covering 15-year multi-industry background + Indeed GTM + two startups, why he built Clarumen (every tool he tried chased mass-apply / shorter-CVs / less-context), and the framing he stands for (non-linear careers, standard CV format punishes them). No photo for this ship — text-only — but the section is structured so an `<img>` slot above the body paragraph can land in one edit without restructuring.
+
+**i18n.** All three items land en/it/es/fr in the same commit. IT/ES/FR machine-translated; native-speaker review queued alongside the existing Rounds 1-5 review backlog.
+
+**Verification.** `npm run build` green. Manual check on `/` (hero + founder section + FAQ) and `/billing` (disabled CTA + beta note) in all four locales.
+
+Migration head unchanged: `0053_prompt_template_model` → `0055_cv_composer_v2_hardening` (last touched in Round 1).
+
+**Remaining P0 (Round 1#2 only):**
+
+- Round 1 #2 — API write filter (deferred to a half-day chunk; needs new `injection_filter` service + admin queue). The last remaining P0 from the five-lens audit. Defense-in-depth alongside the data envelope shipped in Round 1; not strictly required for the FF share but the right time to land it is before the link goes wider.
 
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
