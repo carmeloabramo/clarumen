@@ -32,7 +32,12 @@ def assess_job(
         "assessor", db, account_id,
         system_blocks=system,
         user_text=f"# Job ad\n\n{jd_block}",
-        max_tokens=16000,
+        # 8k matches the retry path's ceiling below and fits a full
+        # JSON assessment comfortably. The 16k ceiling was overcautious
+        # and contributed to the synchronous-endpoint latency risk
+        # behind the reverse proxy (see migration 0058). Paired with
+        # migration 0058 dropping thinking_effort 'medium' → 'low'.
+        max_tokens=8000,
         prompt_kind="assessment",
     )
     try:
