@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,13 +10,15 @@ from sqlalchemy.orm import Session
 from fastapi.responses import FileResponse
 
 from app.agents import LLMError
-from app.agents import assessor, cover_letter, interview, normalizer, tailoring
+from app.agents import cover_letter, interview, normalizer, tailoring
 from app.api.deps import current_account, current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.account import Account
 from app.models.job import Job, JobEvent
-from app.schemas.assessment import Assessment, ValidationError, render_markdown
+# Assessment schema imports moved to app/services/assessment_runner.py
+# along with the LLM call. This module just enqueues now.
 from app.services import pdf, rate_limit
+from app.services.assessment_runner import fire_assessment
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -40,6 +42,12 @@ class JobOut(BaseModel):
     notes: str
     created_at: datetime
     applied_at: datetime | None
+    # Assessment lifecycle (migration 0060). Exposed in the list endpoint
+    # so the Kanban can render an in-flight indicator without a second
+    # round-trip per card.
+    assessment_status: str
+    assessment_at: datetime | None
+    assessment_error: str | None
 
     @classmethod
     def from_model(cls, j: Job) -> "JobOut":
@@ -60,6 +68,9 @@ class JobOut(BaseModel):
             notes=j.notes,
             created_at=j.created_at,
             applied_at=j.applied_at,
+            assessment_status=j.assessment_status,
+            assessment_at=j.assessment_at,
+            assessment_error=j.assessment_error,
         )
 
 
@@ -138,6 +149,7 @@ def list_jobs(
 @router.post("", response_model=JobDetailOut)
 def create_job(
     body: JobCreate,
+    background_tasks: BackgroundTasks,
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
@@ -178,6 +190,11 @@ def create_job(
         account_id=aid,
         properties={"has_source_url": body.source_url is not None},
     )
+
+    # Auto-fire the assessment in the background. The row is born with
+    # assessment_status='pending' (DB default); the background task
+    # transitions it through running → succeeded/failed. Frontend polls.
+    background_tasks.add_task(fire_assessment, aid, job.id)
 
     return JobDetailOut.from_model(job)
 
@@ -267,38 +284,26 @@ def _job_for_account(db: Session, job_id: UUID, account_id: UUID) -> Job:
 @router.post("/{job_id}/assess", response_model=JobDetailOut)
 def assess(
     job_id: UUID,
+    background_tasks: BackgroundTasks,
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
+    """Refresh the assessment for a job.
+
+    Migration 0060 moved the assessment to a background-fire pattern:
+    POST /jobs auto-queues an assessment, and this endpoint re-queues
+    one for an already-existing job (the user's "Refresh assessment"
+    button). It does NOT run the LLM call synchronously — that lands
+    in the background, the same code path the auto-fire uses.
+    """
     rate_limit.check(aid)
     j = _job_for_account(db, job_id, aid)
-    try:
-        raw = assessor.assess_job(db, aid, j.raw_text)
-    except LLMError as e:
-        raise HTTPException(status_code=502, detail=f"Assess failed: {e}") from e
-    try:
-        parsed = Assessment.model_validate(raw)
-    except ValidationError as e:
-        raise HTTPException(status_code=502, detail=f"Assessment schema invalid: {e}") from e
-
-    j.assessment_json = parsed.model_dump()
-    j.assessment_md = render_markdown(parsed)
-    j.fit_score = parsed.overall.fit_score
-    j.tier = parsed.overall.tier
-    j.cv_variant_used = parsed.overall.recommended_cv_slot
-    db.add(JobEvent(job_id=j.id, event_type="assessed",
-                    payload_json={"fit_score": j.fit_score, "tier": j.tier}))
+    j.assessment_status = "pending"
+    j.assessment_error = None
     db.commit()
     db.refresh(j)
-
-    from app.services.analytics import track
-    track(
-        "job_assessed",
-        account_id=aid,
-        properties={"fit_score": j.fit_score, "tier": j.tier},
-    )
-
+    background_tasks.add_task(fire_assessment, aid, j.id)
     return JobDetailOut.from_model(j)
 
 

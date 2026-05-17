@@ -34,6 +34,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { useJobAssessmentPolling } from '../hooks/useJobAssessmentPolling'
 import { cn } from '@/lib/utils'
 
 const TAB_KEYS = ['overview', 'assessment', 'tailor', 'cover', 'prep', 'structured', 'raw'] as const
@@ -51,6 +52,11 @@ export default function JobDetail() {
 
   const reload = () => api.get<JobDetailT>(`/jobs/${id}`).then(setJob).catch((e) => setError(e.message))
   useEffect(() => { reload() }, [id])
+
+  // Poll the detail endpoint while the assessment is in-flight. The
+  // hook no-ops when status is terminal (succeeded / failed) and
+  // cleans up its timer on unmount.
+  useJobAssessmentPolling(id, job?.assessment_status, setJob)
 
   const confirmDelete = async () => {
     setDeleteOpen(false)

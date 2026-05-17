@@ -9,7 +9,7 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { Link, useNavigate } from 'react-router-dom'
-import { MoreVertical, Plus, Sparkle, X } from 'lucide-react'
+import { Loader2, MoreVertical, Plus, Sparkle, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Job, JobStatus } from '../types'
@@ -313,7 +313,13 @@ function MobileJobCard({
         {job.location && (
           <div className="text-xs text-muted-foreground/80 truncate">{job.location}</div>
         )}
-        <div className="flex flex-wrap gap-2 mt-2 text-xs">
+        <div className="flex flex-wrap gap-2 mt-2 text-xs items-center">
+          {(job.assessment_status === 'pending' || job.assessment_status === 'running') && (
+            <span className="inline-flex items-center gap-1 text-muted-foreground">
+              <Loader2 className="h-3 w-3 animate-spin" />
+              {t('jobs.board.assessing')}
+            </span>
+          )}
           {job.fit_score !== null && (
             <Badge variant="secondary" className="font-normal">
               {t('jobs.board.fitBadge', { score: job.fit_score })}
@@ -383,7 +389,13 @@ function JobCard({ job }: { job: Job }) {
       <div className="font-medium line-clamp-2 text-card-foreground">{job.title || t('jobs.board.untitled')}</div>
       <div className="text-xs text-muted-foreground">{job.company}</div>
       <div className="text-xs text-muted-foreground/80">{job.location}</div>
-      <div className="flex gap-2 mt-2 text-xs">
+      <div className="flex gap-2 mt-2 text-xs items-center">
+        {(job.assessment_status === 'pending' || job.assessment_status === 'running') && (
+          <span className="inline-flex items-center gap-1 text-muted-foreground">
+            <Loader2 className="h-3 w-3 animate-spin" />
+            {t('jobs.board.assessing')}
+          </span>
+        )}
         {job.fit_score !== null && (
           <Badge variant="secondary" className="font-normal">
             {t('jobs.board.fitBadge', { score: job.fit_score })}

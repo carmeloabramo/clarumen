@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -44,6 +44,21 @@ class Job(Base):
     cover_letter_pdf_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     cover_letter_docx_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     detected_language: Mapped[str | None] = mapped_column(String(5), nullable=True)
+
+    # Assessment lifecycle (migration 0060). Auto-fire on POST /jobs means
+    # the row is born in `pending` and progresses pending → running →
+    # succeeded/failed in the background. CHECK constraint at the DB layer
+    # enforces the enum; ORM doesn't try to.
+    assessment_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, server_default="pending"
+    )
+    assessment_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    assessment_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    assessment_error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
 

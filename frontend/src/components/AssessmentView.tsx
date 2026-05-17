@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Copy } from 'lucide-react'
+import { AlertCircle, Copy, Loader2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { JobDetail } from '../types'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -40,8 +41,56 @@ export default function AssessmentView({ job, onChange }: Props) {
     }
   }
 
+  // Auto-fire lifecycle (migration 0060): the assessment runs as a
+  // background task on job creation and on manual refresh. The four
+  // states map to distinct UI:
+  //   pending   — queued; will start within seconds
+  //   running   — Opus call in flight (~60-120s)
+  //   failed    — assessment_error carries the user-facing reason; Retry
+  //   succeeded — render the existing assessment UI
+  const status = job.assessment_status
+
+  if (status === 'pending' || status === 'running') {
+    return (
+      <Card>
+        <CardContent className="p-6 text-center">
+          <Loader2 className="h-5 w-5 mx-auto mb-3 animate-spin text-primary" />
+          <p className="text-sm text-foreground font-medium">
+            {status === 'pending'
+              ? t('jobs.assessment.pendingQueued')
+              : t('jobs.assessment.runningAuto')}
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">
+            {t('jobs.assessment.runningHint')}
+          </p>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  if (status === 'failed') {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription className="flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <p className="font-medium">{t('jobs.assessment.failedTitle')}</p>
+            <p className="text-sm">{job.assessment_error || t('jobs.assessment.failedFallback')}</p>
+          </div>
+          <Button size="sm" onClick={run} disabled={busy}>
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+            {t('jobs.assessment.retry')}
+          </Button>
+        </AlertDescription>
+      </Alert>
+    )
+  }
+
   const a = job.assessment_json
 
+  // Status is 'succeeded' but assessment_json is missing — narrow edge
+  // case (e.g. backfilled rows from migration 0060 without assessment_json).
+  // Treat as if no assessment exists; offer the manual Refresh entrypoint.
   if (!a) {
     return (
       <Card>

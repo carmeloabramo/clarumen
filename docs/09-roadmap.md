@@ -269,6 +269,34 @@ Round 6 closes the three remaining positioning P0 items from the audit. Pure mar
 
 Migration head unchanged: `0053_prompt_template_model` → `0055_cv_composer_v2_hardening` (last touched in Round 1).
 
+## Phase 1.5.y — Effort revert + auto-fire assessment (May 17, 2026)
+
+Two paired moves landing in one ship:
+
+**Revert `thinking_effort` to medium.** Migrations `0057_lower_interview_prep_thinking` and `0058_lower_sync_agent_thinking` lowered the four user-facing synchronous gens (`assessment`, `cv_composer`, `cover_letter`, `interview_prep`) from `medium` → `low` thinking to dodge a 60s reverse-proxy timeout. A founder-graded A/B (commit `f3d10a2`, 20 paired outputs across 3 representative jobs) showed `low` cost real quality on borderline cases — most strikingly the TOPdesk Director of Strategic Programs assessment where `low` returned a wrongful `skip` verdict that `medium` correctly framed as "apply with M&A/corp-dev framing". The same pattern recurred across cover_letter (medium uniquely included the M&A framing argument), interview_prep (medium added tactical coaching layer + the Blockpayd story for Uber), and cv_composer (medium produced a Selected Career Highlights bullet section absent from low). Migration `0059_revert_thinking_effort_to_medium` puts all four back to `medium`. The `max_tokens` trims from 0057/0058 stay in place — all medium outputs fit comfortably under 5k output tokens, so the trims give headroom without restoring worst-case latency.
+
+**Auto-fire assessment on job save.** The latency UX is mitigated differently than the thinking cut: the assessment now runs in the background the moment a job is saved (POST `/jobs`), on the founder's premise that they already curate JDs before adding them — save = intent to assess. The user no longer waits in front of a spinner; the wait happens in the background and the UI polls.
+
+**Shipped (commit `TBD`):**
+
+- **Migration `0060_job_assessment_lifecycle`.** Four new columns on `jobs`: `assessment_status` (NOT NULL, default 'pending', CHECK enum on `'pending'|'running'|'succeeded'|'failed'`), `assessment_at` (TIMESTAMPTZ NULL — set on success), `assessment_started_at` (TIMESTAMPTZ NULL — set on transition to 'running'; orphan-sweep anchor), `assessment_error` (TEXT NULL — user-facing error reason on failure). Partial index `ix_jobs_assessment_inflight` on `(account_id, assessment_status) WHERE status IN ('pending','running')` supports the concurrency-cap query and orphan sweep without scanning the long tail of terminal rows. Backfill marks existing rows with non-empty `assessment_md` as `succeeded` with `assessment_at = updated_at`.
+- **`app/services/assessment_runner.py`** with `fire_assessment(account_id, job_id)`. Opens its own DB session (the request session is already closed by the time BackgroundTasks fires). Concurrency-cap gate at 2 running per account — extra jobs stay `pending` and a future trigger sweep or manual refresh advances them. Race-safe transition via `UPDATE … WHERE status='pending'` (a manual refresh racing the auto-fire doesn't double-fire). Budget gate inside the task (not just the HTTP layer). Five error paths produce distinct user-facing messages: budget exhausted, LLM error, schema invalid, unknown error, plus the "stay pending" no-op path. Analytics emits `job_assessment_auto_fired` / `_succeeded` / `_failed` events.
+- **Orphan sweep** in `app/main.py` `@app.on_event("startup")`. Re-queues any row stuck in `'running'` longer than 5 minutes (process died mid-LLM-call). p95 of medium-effort assessment is ~2 min — 5 min is generous headroom.
+- **`POST /jobs`** gains a `BackgroundTasks` dependency and queues `fire_assessment` after the response commits. HTTP returns in typical latency (<500ms); the LLM call runs in the background.
+- **`POST /jobs/{id}/assess`** repurposed as a refresh trigger: resets the row to `pending`, clears any prior error, and enqueues the same background task. No more synchronous LLM call in the request handler.
+- **Pydantic `JobOut` / `JobDetailOut`** expose `assessment_status`, `assessment_at`, `assessment_error`. Frontend `Job` / `JobDetail` mirror them.
+- **`useJobAssessmentPolling` hook** polls `/jobs/{id}` every 4s while status is non-terminal; stops on `succeeded` or `failed`. Network blips back off to 8s. Cancels cleanly on unmount.
+- **`AssessmentView`** state machine: `pending` shows "Queued"; `running` shows "Assessing… (~1 min)"; `failed` shows red Alert + Retry; `succeeded` shows the existing assessment UI + Refresh secondary button. Six new i18n keys per locale across en/it/es/fr.
+- **Kanban cards** (desktop `JobCard` + `MobileJobCard`) render a small `Loader2` spinner + "Assessing…" label when status is `pending`/`running`. One new key `jobs.board.assessing` × 4 locales.
+- **`test_assessment_runner.py`** pins the concurrency cap constant + tests that `fire_assessment` no-ops cleanly on cap-reached / job-not-found / owner-mismatch paths.
+
+**Deliberately not in this ship (deferred):**
+- **Staleness detection.** No `strategy_context_version` counter on accounts, no bump on Career Base / role / achievement / positioning writes, no yellow stale-banner. The founder decided "always-visible Refresh button" was sufficient v1; smart staleness is a clean additive follow-up if it becomes load-bearing.
+- **Generic `agent_jobs` table.** Today's BackgroundTasks-on-row-sentinel pattern is right-sized for N=1 (assessment is the only auto-fired LLM action). Promote to a generic table when N=2.
+- **Streaming responses** on the other three slow gens (tailoring, cover_letter, interview_prep). They stay user-triggered because they're per-job decisions made after reviewing the assessment.
+
+Migration head: `0058_lower_sync_agent_thinking` → `0060_job_assessment_lifecycle`. CLAUDE.md pointer bumped.
+
 ## Phase 1.5.x — Pre-launch hardening: Round 1 #2 (May 17, 2026)
 
 Closes the last open P0 from the five-lens audit. Defense-in-depth on the E2 (Career Base injection) vector: Round 1's data envelope + anchor clauses mitigate at the LLM boundary; this round adds a second gate at the API write boundary.

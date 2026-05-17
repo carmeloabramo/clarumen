@@ -102,6 +102,23 @@ app.add_middleware(
 )
 
 
+@app.on_event("startup")
+def _sweep_orphaned_assessments() -> None:
+    """Re-queue assessments stuck in 'running' state from a prior process
+    death. Migration 0060 + assessment_runner.fire_assessment uses
+    FastAPI BackgroundTasks for auto-fire; if the worker was killed
+    mid-LLM-call, the row stays at 'running' forever without this sweep.
+    """
+    try:
+        from app.services.assessment_runner import sweep_orphans
+
+        sweep_orphans()
+    except Exception:
+        # Don't crash the app on a startup-hook failure. The sweep is
+        # a self-healing nicety, not a correctness requirement.
+        log.warning("Startup orphan sweep failed (non-critical)", exc_info=True)
+
+
 @app.middleware("http")
 async def request_id_middleware(request: Request, call_next):
     rid = request.headers.get("X-Request-ID") or str(uuid.uuid4())[:8]

@@ -67,6 +67,8 @@ export type PersonalityResult = {
 
 export type JobStatus = 'to_assess' | 'applied' | 'interview' | 'offer' | 'rejected'
 
+export type AssessmentStatus = 'pending' | 'running' | 'succeeded' | 'failed'
+
 export type Job = {
   id: string
   title: string
@@ -84,6 +86,9 @@ export type Job = {
   notes: string
   created_at: string
   applied_at: string | null
+  assessment_status: AssessmentStatus
+  assessment_at: string | null
+  assessment_error: string | null
 }
 
 export type JobDetail = Job & {
