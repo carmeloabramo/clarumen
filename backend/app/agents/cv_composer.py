@@ -96,6 +96,7 @@ def compose_master_cv(
     achievement_ids_by_role: dict[str, list[str]],
     target_audience: str | None,
     positioning_override: str | None,
+    effort_override: str | None = None,
 ) -> str:
     """Run the cv_composer agent. Returns the generated markdown.
 
@@ -192,6 +193,7 @@ def compose_master_cv(
         user_text=user_text,
         max_tokens=6000,
         prompt_kind="cv_composer",
+        effort_override=effort_override,
     )
     if not md.strip():
         raise LLMError("cv_composer returned empty markdown")

@@ -17,6 +17,8 @@ def assess_job(
     db: Session,
     account_id: UUID,
     job_text: str,
+    *,
+    effort_override: str | None = None,
 ) -> dict:
     prompt = get_prompt(db, "assessment")
     strategy = _strategy_context(db, account_id)
@@ -39,6 +41,7 @@ def assess_job(
         # migration 0058 dropping thinking_effort 'medium' → 'low'.
         max_tokens=8000,
         prompt_kind="assessment",
+        effort_override=effort_override,
     )
     try:
         return _extract_json(out)
@@ -49,5 +52,6 @@ def assess_job(
             user_text=f"# Job ad\n\n{jd_block}\n\nReturn ONLY a single valid JSON object matching the schema. No prose.",
             max_tokens=8000,
             prompt_kind="assessment",
+            effort_override=effort_override,
         )
         return _extract_json(out2)

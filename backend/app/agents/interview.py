@@ -16,6 +16,8 @@ def interview_prep(
     account_id: UUID,
     job_text: str,
     assessment_md: str,
+    *,
+    effort_override: str | None = None,
 ) -> str:
     prompt = get_prompt(db, "interview_prep")
     strategy = _strategy_context(db, account_id)
@@ -45,4 +47,5 @@ def interview_prep(
         # thinking_effort from 'medium' to 'low'.
         max_tokens=6000,
         prompt_kind="interview_prep",
+        effort_override=effort_override,
     )

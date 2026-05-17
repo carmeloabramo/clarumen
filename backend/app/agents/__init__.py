@@ -596,6 +596,7 @@ def call(
     messages: list[dict[str, str]] | None = None,
     max_tokens: int = 8000,
     prompt_kind: str | None = None,
+    effort_override: str | None = None,
 ) -> str:
     """Make an LLM call routed through this module's budget / usage /
     retry layer. ``agent_name`` is recorded in the LLMUsage log for
@@ -650,6 +651,16 @@ def call(
         except LLMError:
             # Template row not seeded yet — keep defaults.
             pass
+
+    # `effort_override` is eval/debugging only — production callers leave
+    # it None and let the prompt-template row decide. Set by the one-off
+    # quality A/B script (`backend/scripts/eval_thinking_effort.py`) to
+    # validate `medium` vs `low` outputs without racing concurrent users
+    # via a DB-row flip. Honoured as the last word; "" empty string is
+    # treated as None so a script accidentally passing the env-var
+    # equivalent of unset doesn't suppress thinking entirely.
+    if effort_override is not None and effort_override != "":
+        effort = effort_override
 
     client = Anthropic(
         api_key=_api_key(),

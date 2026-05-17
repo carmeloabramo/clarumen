@@ -21,6 +21,8 @@ def write_cover_letter(
     job_text: str,
     variant: str,
     target_language: str | None = None,
+    *,
+    effort_override: str | None = None,
 ) -> str:
     prompt = get_prompt(db, "cover_letter")
     cv = db.execute(
@@ -53,4 +55,5 @@ def write_cover_letter(
         user_text=user,
         max_tokens=4000,
         prompt_kind="cover_letter",
+        effort_override=effort_override,
     )
