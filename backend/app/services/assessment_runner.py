@@ -100,6 +100,15 @@ def fire_assessment(account_id: UUID, job_id: UUID) -> None:
         # Race-safe transition: only flip if still pending. Avoids
         # double-firing when a manual refresh clicks during the window
         # between scheduling and execution.
+        # `func.now()` is safe here even though it returns
+        # transaction_start_time (the gotcha that broke `assessment_at`).
+        # This UPDATE runs in a freshly-committed session: the prior
+        # `db.commit()` above ended any transaction, so this statement
+        # opens a new one whose start_time ~= wall clock at execution.
+        # Contrast with the success-path `assessment_at` write, which
+        # runs inside a long-lived transaction opened at db.refresh
+        # *before* the LLM call — there NOW() would skew by 60-110s
+        # and we use Python datetime.now() instead.
         updated = db.execute(
             update(Job)
             .where(Job.id == job_id, Job.assessment_status == "pending")
@@ -258,20 +267,31 @@ def sweep_orphans() -> int:
         # Raw SQL: PG `interval` literals are awkward to express
         # through SQLAlchemy's typed expression layer. The predicates
         # are static and the SQL is unambiguous.
-        running_result = db.execute(
-            text(
-                "UPDATE jobs SET assessment_status = 'pending', "
-                "assessment_started_at = NULL "
-                "WHERE assessment_status = 'running' "
-                "AND assessment_started_at < (now() - interval '5 minutes')"
-            )
-        )
+        #
+        # ORDER MATTERS. Within a single transaction, PG statement-level
+        # visibility means the second UPDATE sees rows the first just
+        # modified. Run pending→idle FIRST (predicate only matches
+        # pre-existing stuck-pending rows; doesn't match anything we'd
+        # modify in the running→pending step that follows). Then run
+        # running→pending (its writes produce `pending` rows with NULL
+        # started_at — which WOULD satisfy the pending→idle predicate
+        # if we ran them in the other order, causing stuck-running
+        # rows to be wrongly demoted past `pending` to `idle` in one
+        # sweep).
         pending_result = db.execute(
             text(
                 "UPDATE jobs SET assessment_status = 'idle' "
                 "WHERE assessment_status = 'pending' "
                 "AND assessment_started_at IS NULL "
                 "AND created_at < (now() - interval '2 minutes')"
+            )
+        )
+        running_result = db.execute(
+            text(
+                "UPDATE jobs SET assessment_status = 'pending', "
+                "assessment_started_at = NULL "
+                "WHERE assessment_status = 'running' "
+                "AND assessment_started_at < (now() - interval '5 minutes')"
             )
         )
         db.commit()
@@ -281,10 +301,10 @@ def sweep_orphans() -> int:
         if total:
             log.info(
                 "sweep_orphans: recovered %d stuck assessments "
-                "(%d running→pending, %d pending→idle)",
+                "(%d pending->idle, %d running->pending)",
                 total,
-                running_count,
                 pending_count,
+                running_count,
             )
         return total
     finally:
