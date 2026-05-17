@@ -273,16 +273,16 @@ export default function Home() {
 
       {hasAnyData && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {stats.map(stat => (
-          <Link key={stat.label} to={stat.href} className="block">
-            <Card className="hover:border-primary transition-colors h-full">
-              <CardContent className="p-4">
-                <p className="text-xs text-muted-foreground mb-1">{stat.label}</p>
-                <p className="font-semibold text-foreground">{stat.value}</p>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
+          {stats.map(stat => (
+            <Link key={stat.label} to={stat.href} className="block">
+              <Card className="hover:border-primary transition-colors h-full">
+                <CardContent className="p-4">
+                  <p className="text-xs text-muted-foreground mb-1">{stat.label}</p>
+                  <p className="font-semibold text-foreground">{stat.value}</p>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
         </div>
       )}
     </div>

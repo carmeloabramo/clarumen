@@ -235,8 +235,13 @@ export default function CareerCoach() {
   }
 
   const startFresh = () => {
+    // Confirm before discarding either an active chat with messages or an
+    // unsaved synthesis. Both states represent work the user could lose;
+    // pre-launch postmortem (Round 5) flagged that the chat path had a
+    // dialog but the synthesis path silently reset.
     const inChat = phase === 'chat' && messages.length > 0
-    if (inChat) {
+    const inUnsavedSynthesis = phase === 'synthesis' && synthesis !== null
+    if (inChat || inUnsavedSynthesis) {
       setConfirmFreshOpen(true)
       return
     }
@@ -525,6 +530,21 @@ export default function CareerCoach() {
           {saving ? t('careerCoach.synthesis.saving') : t('careerCoach.synthesis.save')}
         </Button>
       </div>
+
+      <AlertDialog open={confirmFreshOpen} onOpenChange={setConfirmFreshOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('careerCoach.startFresh')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('careerCoach.startFreshConfirm')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmStartFresh}>
+              {t('careerCoach.startFresh')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
