@@ -146,6 +146,11 @@ export default function Home() {
   const { t } = useTranslation()
   const [account, setAccount] = useState<Account | null>(null)
   const [summary, setSummary] = useState<HomeSummary | null>(null)
+  // Hooks must be declared BEFORE the early-return below (Rules of
+  // Hooks). The skeleton-loading branch returns before reaching the
+  // bottom of the function, so any hook placed later would be called
+  // on render 2 but not render 1, causing React error #310.
+  const [moodSkipped, setMoodSkipped] = useState<boolean>(() => moodIsSkippedToday())
 
   useEffect(() => {
     api.get<Account>('/accounts/me').then(setAccount).catch(() => null)
@@ -164,7 +169,6 @@ export default function Home() {
     )
   }
 
-  const [moodSkipped, setMoodSkipped] = useState<boolean>(() => moodIsSkippedToday())
   const onMoodLogged = (m: MoodToday) => {
     setSummary({
       ...summary,
