@@ -11,6 +11,7 @@ import {
   LineChart,
   LogOut,
   Settings as SettingsIcon,
+  ShieldAlert,
   Users,
 } from 'lucide-react'
 import { api } from '../../api'
@@ -41,6 +42,7 @@ const SECTIONS = [
       { to: '/admin', labelKey: 'admin.sidebar.usage', icon: DollarSign, end: true },
       { to: '/admin/health', labelKey: 'admin.sidebar.health', icon: Activity },
       { to: '/admin/feedback', labelKey: 'admin.sidebar.feedback', icon: Inbox },
+      { to: '/admin/moderation', labelKey: 'admin.sidebar.moderation', icon: ShieldAlert },
     ],
   },
   {
@@ -69,6 +71,7 @@ const PAGE_TITLE_KEY = {
   '/admin': 'admin.sidebar.usage',
   '/admin/health': 'admin.sidebar.health',
   '/admin/feedback': 'admin.sidebar.feedback',
+  '/admin/moderation': 'admin.sidebar.moderation',
   '/admin/prompts': 'admin.sidebar.prompts',
   '/admin/settings': 'admin.sidebar.settings',
   '/admin/accounts': 'admin.sidebar.accounts',

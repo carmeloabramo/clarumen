@@ -41,6 +41,7 @@ const AdminAccounts = lazy(() => import('./pages/admin/AdminAccounts'))
 const AdminHealth = lazy(() => import('./pages/admin/AdminHealth'))
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'))
 const AdminFeedback = lazy(() => import('./pages/admin/AdminFeedback'))
+const AdminModeration = lazy(() => import('./pages/admin/AdminModeration'))
 const AdminAnalytics = lazy(() => import('./pages/admin/AdminAnalytics'))
 
 function RouteFallback() {
@@ -101,6 +102,7 @@ export default function App() {
             <Route path="settings" element={<AdminSettings />} />
             <Route path="health" element={<AdminHealth />} />
             <Route path="feedback" element={<AdminFeedback />} />
+            <Route path="moderation" element={<AdminModeration />} />
             <Route path="analytics" element={<AdminAnalytics />} />
           </Route>
         </Route>

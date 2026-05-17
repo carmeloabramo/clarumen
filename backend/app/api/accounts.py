@@ -31,7 +31,7 @@ from app.models.strategy import (
     PersonalityResult,
     PositioningDoc,
 )
-from app.services import rate_limit
+from app.services import injection_filter, rate_limit
 from app.services.pdf import PDF_DIR
 from app.services.seed import CV_SLOTS, DEFAULT_CV_TITLES
 from app.services.session import COOKIE_NAME
@@ -415,6 +415,10 @@ def post_mood(
         db.add(row)
     db.commit()
     db.refresh(row)
+    if body.note:
+        matched = injection_filter.scan(body.note)
+        if matched:
+            injection_filter.flag(db, aid, "POST /accounts/me/mood", "note", body.note, matched)
     return {
         "score": row.score,
         "note": row.note,
@@ -451,6 +455,9 @@ def post_weekly_reflection(
         db.add(row)
     db.commit()
     db.refresh(row)
+    matched = injection_filter.scan(content)
+    if matched:
+        injection_filter.flag(db, aid, "POST /accounts/me/weekly-reflection", "content", content, matched)
     return {
         "week_start": row.week_start.isoformat(),
         "content": row.content,

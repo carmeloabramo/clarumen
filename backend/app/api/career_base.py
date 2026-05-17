@@ -18,7 +18,7 @@ from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.career_role import CareerRole
 from app.models.strategy import CareerBaseDoc
-from app.services import rate_limit
+from app.services import injection_filter, rate_limit
 from app.services.career_render import sync_career_base_doc
 
 router = APIRouter(prefix="/career-base", tags=["career-base"])
@@ -29,7 +29,10 @@ class CareerBaseOut(BaseModel):
 
 
 class CareerBaseUpdate(BaseModel):
-    content_md: str
+    # 100k-char ceiling matches the import-path `RawTextIn.raw_text` cap.
+    # The direct-edit PUT slipped through Round 3's length-cap pass and is
+    # closed here alongside the Round 1 #2 injection-filter ship.
+    content_md: str = Field(max_length=100_000)
 
 
 class RawTextIn(BaseModel):
@@ -111,6 +114,9 @@ def update_career_base(
     row = _get_or_create(db, aid)
     row.content_md = body.content_md
     db.commit()
+    matched = injection_filter.scan(body.content_md)
+    if matched:
+        injection_filter.flag(db, aid, "PUT /career-base", "content_md", body.content_md, matched)
     return CareerBaseOut(content_md=row.content_md)
 
 
@@ -230,6 +236,9 @@ def create_role(
     db.add(role)
     db.commit()
     db.refresh(role)
+    matched = injection_filter.scan(body.summary)
+    if matched:
+        injection_filter.flag(db, aid, "POST /career-base/roles", "summary", body.summary, matched)
     # Snapshot the response BEFORE sync_career_base_doc commits a second
     # time. SQLAlchemy's default expire_on_commit=True expires ORM
     # attributes on every commit, so any attribute access in _to_out()
@@ -264,6 +273,9 @@ def update_role(
     role.user_edited_at = datetime.utcnow()
     db.commit()
     db.refresh(role)
+    matched = injection_filter.scan(body.summary)
+    if matched:
+        injection_filter.flag(db, aid, "PUT /career-base/roles", "summary", body.summary, matched)
     out = _to_out(role)  # snapshot before sync's second commit expires attrs
     sync_career_base_doc(db, aid)
     return out

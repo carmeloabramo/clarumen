@@ -10,11 +10,13 @@ from sqlalchemy.orm import Session
 from app.api.deps import require_admin, require_admin_account
 from app.db import get_db
 from app.models.account import Account
+from app.models.api_write_flag import APIWriteFlag
 from app.models.coach_session import CoachSession
 from app.models.event import Event
 from app.models.feedback import Feedback
 from app.models.job import Job
 from app.models.platform import PlatformConfig
+from app.models.refusal import AgentRefusal
 from app.models.strategy import (
     AchievementDoc,
     CareerBaseDoc,
@@ -747,3 +749,133 @@ def analytics(
     return AnalyticsResponse(
         funnel=funnel, top_events=top_events, recent_events=recent_events
     )
+
+
+# ── Moderation queue (Round 1 #2) ───────────────────────────────────────────
+
+
+class APIWriteFlagOut(BaseModel):
+    id: UUID
+    account_id: UUID
+    account_email: str | None
+    endpoint: str
+    field_name: str
+    raw_value: str
+    matched_pattern: str
+    status: str | None
+    reviewed_at: datetime | None
+    reviewed_by: UUID | None
+    created_at: datetime
+
+
+class APIWriteFlagPatch(BaseModel):
+    status: str = Field(pattern=r"^(reviewed|dismissed|escalated)$")
+
+
+class AgentRefusalOut(BaseModel):
+    id: UUID
+    account_id: UUID
+    account_email: str | None
+    agent: str
+    reason: str
+    raw_input: str
+    classifier_response: dict | None
+    created_at: datetime
+
+
+def _flag_with_email_to_out(flag: APIWriteFlag, email: str | None) -> APIWriteFlagOut:
+    return APIWriteFlagOut(
+        id=flag.id,
+        account_id=flag.account_id,
+        account_email=email,
+        endpoint=flag.endpoint,
+        field_name=flag.field_name,
+        raw_value=flag.raw_value,
+        matched_pattern=flag.matched_pattern,
+        status=flag.status,
+        reviewed_at=flag.reviewed_at,
+        reviewed_by=flag.reviewed_by,
+        created_at=flag.created_at,
+    )
+
+
+@router.get("/moderation/api-writes", response_model=list[APIWriteFlagOut])
+def list_api_write_flags(
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+    status: str | None = None,
+    limit: int = 200,
+) -> list[APIWriteFlagOut]:
+    """List API write flags. `status` filter accepts:
+    'unreviewed' (NULL status), 'reviewed', 'dismissed', 'escalated',
+    or None for all.
+    """
+    stmt = (
+        select(APIWriteFlag, Account.email)
+        .join(Account, Account.id == APIWriteFlag.account_id)
+        .order_by(APIWriteFlag.created_at.desc())
+        .limit(min(limit, 1000))
+    )
+    if status == "unreviewed":
+        stmt = stmt.where(APIWriteFlag.status.is_(None))
+    elif status in ("reviewed", "dismissed", "escalated"):
+        stmt = stmt.where(APIWriteFlag.status == status)
+    rows = db.execute(stmt).all()
+    return [_flag_with_email_to_out(flag, email) for flag, email in rows]
+
+
+@router.patch("/moderation/api-writes/{flag_id}", response_model=APIWriteFlagOut)
+def update_api_write_flag(
+    flag_id: UUID,
+    body: APIWriteFlagPatch,
+    admin: Account = Depends(require_admin_account),
+    db: Session = Depends(get_db),
+) -> APIWriteFlagOut:
+    flag = db.get(APIWriteFlag, flag_id)
+    if not flag:
+        raise HTTPException(status_code=404, detail="Flag not found")
+    flag.status = body.status
+    flag.reviewed_at = datetime.now(timezone.utc)
+    flag.reviewed_by = admin.id
+    db.commit()
+    db.refresh(flag)
+    email = db.execute(
+        select(Account.email).where(Account.id == flag.account_id)
+    ).scalar_one_or_none()
+    return _flag_with_email_to_out(flag, email)
+
+
+@router.get("/moderation/refusals", response_model=list[AgentRefusalOut])
+def list_agent_refusals(
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+    reason: str | None = None,
+    limit: int = 200,
+) -> list[AgentRefusalOut]:
+    """Read-only view onto agent_refusals. P0 #14 promised this viewer at
+    the same time it landed the HTML-escape-at-write-time fix; surfacing
+    it now in the same admin page as the new API write flags so an admin
+    has one place to see both sides of the moderation surface.
+    """
+    stmt = (
+        select(AgentRefusal, Account.email)
+        .join(Account, Account.id == AgentRefusal.account_id)
+        .order_by(AgentRefusal.created_at.desc())
+        .limit(min(limit, 1000))
+    )
+    if reason:
+        stmt = stmt.where(AgentRefusal.reason == reason)
+    rows = db.execute(stmt).all()
+    return [
+        AgentRefusalOut(
+            id=r.id,
+            account_id=r.account_id,
+            account_email=email,
+            agent=r.agent,
+            reason=r.reason,
+            raw_input=r.raw_input,
+            classifier_response=r.classifier_response,
+            created_at=r.created_at,
+        )
+        for r, email in rows
+    ]

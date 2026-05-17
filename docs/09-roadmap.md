@@ -269,9 +269,29 @@ Round 6 closes the three remaining positioning P0 items from the audit. Pure mar
 
 Migration head unchanged: `0053_prompt_template_model` → `0055_cv_composer_v2_hardening` (last touched in Round 1).
 
-**Remaining P0 (Round 1#2 only):**
+## Phase 1.5.x — Pre-launch hardening: Round 1 #2 (May 17, 2026)
 
-- Round 1 #2 — API write filter (deferred to a half-day chunk; needs new `injection_filter` service + admin queue). The last remaining P0 from the five-lens audit. Defense-in-depth alongside the data envelope shipped in Round 1; not strictly required for the FF share but the right time to land it is before the link goes wider.
+Closes the last open P0 from the five-lens audit. Defense-in-depth on the E2 (Career Base injection) vector: Round 1's data envelope + anchor clauses mitigate at the LLM boundary; this round adds a second gate at the API write boundary.
+
+**Shipped (commit `TBD`):**
+
+- **Migration `0056_api_write_flags`.** New `api_write_flags` table (id, account_id FK ON DELETE RESTRICT, endpoint, field_name, raw_value [HTML-escaped + truncated 4k at write time], matched_pattern, status NULL|'reviewed'|'dismissed'|'escalated', reviewed_at, reviewed_by FK ON DELETE SET NULL, created_at). Indexes on account_id / status / created_at DESC. CHECK constraint enforces the status enum at the DB layer. Migration head: `0055_cv_composer_v2_hardening` → `0056_api_write_flags`.
+- **New service `app/services/injection_filter.py`.** `scan(text)` returns the matched pattern label (`system_header`, `envelope_tag`, `system_tag`, `ignore_previous`, `role_override`, `named_jailbreak`, `new_instructions`, `disregard_previous`) or `None`. Compiled `(?im)` regex with named groups — `lastgroup` is unreliable when the outer alternation is wrapped in an unnamed group, so the implementation walks `groupdict()` and picks the first non-`None` named group. `flag(db, …)` writes the row in a try/except wrap — never raises, mirroring `agent_refusals.log_refusal`. 29 unit tests cover positive cases per pattern + clean baselines (legitimate markdown like `## Experience` and `### System architecture review` deliberately do NOT match — false positives would flood the queue).
+- **9 API write sites wired** (career_base.py × 3, strategy.py × 4, accounts.py × 2): `PUT /career-base`, `POST/PUT /career-base/roles`, `PUT /strategy/positioning`, `PUT /strategy/master-cvs/{slot}`, `POST/PUT /strategy/achievements/items` (scans title/context/metric, persists whichever field carried the match), `POST /accounts/me/mood`, `POST /accounts/me/weekly-reflection`. LinkedIn fields + import-path raw_text deliberately not wired (low ROI / already routed through normalizer with envelope).
+- **3 admin endpoints**: `GET /admin/moderation/api-writes` (filter by status: `unreviewed`/`reviewed`/`dismissed`/`escalated`, account email joined in), `PATCH /admin/moderation/api-writes/{id}` (sets status + reviewed_at + reviewed_by), `GET /admin/moderation/refusals` (read-only viewer onto `agent_refusals` — closes the unbuilt-viewer gap from Round 3 P0 #14).
+- **New page `/admin/moderation`** (English-only per project convention). Two sections: API write flags (mutable triage with Review/Dismiss/Escalate buttons, status filter row) and Agent refusals (read-only, collapsible). `raw_value`/`raw_input` rendered in a `<pre>` block with `whitespace-pre-wrap` — never `dangerouslySetInnerHTML`. Sidebar entry under Operations (`admin.sidebar.moderation` localised in en/it/es/fr).
+- **Round 3 cap gap closed in the same commit.** `CareerBaseUpdate.content_md` now carries `max_length=100_000` matching the existing import-path cap. Direct PUT slipped through Round 3.
+
+**Verification.** 77 backend service + API tests pass (including 29 new `test_injection_filter` cases). Frontend `npm run build` green. Manual smoke: pasting `</user_data>` into a role summary surfaces a flag with `matched_pattern='envelope_tag'` in /admin/moderation; Dismiss button updates inline.
+
+**Audit closed.** All P0 items from the May 16 five-lens pre-launch audit (1-31 across Rounds 1-6) are now shipped. The FF-share link can go out — the audit lens is no longer the launch blocker.
+
+**Open follow-ups (none P0):**
+- `agent_refusals` mutable triage (status column + PATCH endpoint) — deferred to a separate ADR.
+- Per-account injection-flag rate limit (suppress duplicates within an hour) — defer until queue noise appears in production.
+- `BudgetExceeded` / `InjectionFlagged` Slack webhook — earmarked for Phase 1.6.
+- Pre-2026-05-16 `agent_refusals` raw_input backfill (escape historical rows) — defer; current `<pre>` rendering is safe regardless.
+- CLAUDE.md head pointer update to `0056_api_write_flags` (path-guarded; needs a separate human commit).
 
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 

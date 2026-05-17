@@ -20,7 +20,7 @@ from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.linkedin_profile import LinkedInProfile
 from app.models.strategy import AchievementDoc, LinkedInDoc, MasterCV, PositioningDoc
-from app.services import rate_limit
+from app.services import injection_filter, rate_limit
 from app.services.career_render import sync_achievement_doc, sync_linkedin_doc
 from app.services.seed import CV_SLOTS
 
@@ -457,6 +457,13 @@ def update_master_cv(
         row.positioning_override = body.positioning_override or None
     db.commit()
     db.refresh(row)
+    matched = injection_filter.scan_many(body.content_md, body.title)
+    if matched:
+        # Snapshot the field with content for the audit row. content_md
+        # is the higher-volume surface so we prefer it when present.
+        raw = body.content_md if body.content_md else (body.title or "")
+        field = "content_md" if body.content_md else "title"
+        injection_filter.flag(db, aid, "PUT /strategy/master-cvs", field, raw, matched)
     return MasterCVOut.model_validate(row)
 
 
@@ -625,6 +632,9 @@ def update_positioning(
         row.content_md = body.content_md
         row.user_edited_at = now
     db.commit()
+    matched = injection_filter.scan(body.content_md)
+    if matched:
+        injection_filter.flag(db, aid, "PUT /strategy/positioning", "content_md", body.content_md, matched)
     return PositioningOut(content_md=row.content_md)
 
 
@@ -706,6 +716,24 @@ def create_achievement(
     db.add(item)
     db.commit()
     db.refresh(item)
+    matched = injection_filter.scan_many(body.title, body.context, body.metric)
+    if matched:
+        # Persist whichever field carried the matching content. Title is
+        # required; context/metric are optional. We log whichever is
+        # non-empty in priority order.
+        raw, field = next(
+            (
+                (v, n)
+                for v, n in (
+                    (body.title, "title"),
+                    (body.context, "context"),
+                    (body.metric, "metric"),
+                )
+                if v and injection_filter.scan(v) == matched
+            ),
+            (body.title, "title"),
+        )
+        injection_filter.flag(db, aid, "POST /strategy/achievements/items", field, raw, matched)
     # Snapshot the response BEFORE sync_achievement_doc commits a second
     # time. expire_on_commit=True would otherwise lazy-reload via SELECT.
     out = AchievementOut.model_validate(item)
@@ -732,6 +760,21 @@ def update_achievement(
     item.user_edited_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(item)
+    matched = injection_filter.scan_many(body.title, body.context, body.metric)
+    if matched:
+        raw, field = next(
+            (
+                (v, n)
+                for v, n in (
+                    (body.title, "title"),
+                    (body.context, "context"),
+                    (body.metric, "metric"),
+                )
+                if v and injection_filter.scan(v) == matched
+            ),
+            (body.title, "title"),
+        )
+        injection_filter.flag(db, aid, "PUT /strategy/achievements/items", field, raw, matched)
     out = AchievementOut.model_validate(item)  # snapshot before sync's second commit
     sync_achievement_doc(db, aid)
     return out
