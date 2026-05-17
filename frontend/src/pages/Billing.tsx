@@ -55,7 +55,7 @@ export default function Billing() {
             ))}
           </ul>
 
-          <Button disabled>
+          <Button disabled title={t('billing.betaCtaTooltip')}>
             {t('billing.betaCta')}
           </Button>
           <p className="text-xs text-muted-foreground mt-3">

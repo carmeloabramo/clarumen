@@ -1052,6 +1052,7 @@
     "getStarted": "Inizia",
     "paymentNote": "Pagamento gestito via email per ora. Self-service Stripe in arrivo.",
     "betaCta": "Gratuito durante la beta",
+    "betaCtaTooltip": "Siamo in beta privata — la fatturazione non è ancora attiva.",
     "betaNote": "Clarumen è gratuito mentre siamo in beta privata. Ti scriveremo via email prima di qualsiasi addebito.",
     "faqLabel": "Domande frequenti"
   },

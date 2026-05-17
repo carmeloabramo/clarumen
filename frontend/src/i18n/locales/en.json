@@ -1052,6 +1052,7 @@
     "getStarted": "Get started",
     "paymentNote": "Payment handled via email for now. Stripe self-service coming soon.",
     "betaCta": "Free during beta",
+    "betaCtaTooltip": "We're in private beta — billing isn't active yet.",
     "betaNote": "Clarumen is free while we're in private beta. We'll email you before any charge.",
     "faqLabel": "FAQ"
   },

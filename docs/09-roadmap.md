@@ -257,7 +257,7 @@ Round 6 closes the three remaining positioning P0 items from the audit. Pure mar
 
 **Deliberate departure from the audit.** The audit's hero recommendation locked on a wedge persona (mid-career EU knowledge worker in tech/fintech/consulting). For the FF launch this was rejected: naming the persona in the headline scares off the heterogeneous FF audience (friends + family + their friends) without buying anything we need for FF conversion. The wedge persona remains valid for paid acquisition, pricing logic, agent prompts, and locale strategy — it just won't live in the hero text. Revisit at seed-prep stage.
 
-**Shipped (commit `TBD`):**
+**Shipped (commit `6774812`):**
 
 - **P0 #29 — Hero rewrite, outcome-first.** `landing.hero.title` moves from "Your career, with memory." to "Move your career forward, with help that actually knows you." Subtitle anchors on the product's three concrete delivery surfaces: tailored CVs, a coach with memory, clear next steps — qualified with the three coach scenarios already shipped (job-hunting / growing in place / weighing an offer = Searcher / Promotion / OfferDecision). No JSX changes; just the two i18n values across en/it/es/fr.
 - **P0 #30 — Kill mailto pricing CTA on `/billing`.** `Billing.tsx:58-62` mailto Button replaced with a `disabled` Button reading `t('billing.betaCta')` ("Free during beta"). `billing.paymentNote` (which read "Payment handled via email for now. Stripe self-service coming soon.") swapped for `billing.betaNote` ("Clarumen is free while we're in private beta. We'll email you before any charge."). The old `paymentNote` / `manage` / `getStarted` keys stay in the locale files for one release — Stripe ship in Phase 2 will reuse `manage`; the others get GC'd in post-launch cleanup.
