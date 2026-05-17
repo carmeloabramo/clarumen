@@ -33,6 +33,7 @@ Three load-bearing details:
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from uuid import UUID
 
 from sqlalchemy import func, select, text, update
@@ -176,7 +177,13 @@ def fire_assessment(account_id: UUID, job_id: UUID) -> None:
         job.tier = parsed.overall.tier
         job.cv_variant_used = parsed.overall.recommended_cv_slot
         job.assessment_status = "succeeded"
-        job.assessment_at = _now_db(db)
+        # Python wall-clock — NOT func.now() / SELECT NOW(). Postgres
+        # `now()` returns transaction_start_time, and this session's
+        # current transaction was opened at the `db.refresh(job)` call
+        # *before* the long-running LLM call. Using NOW() here recorded
+        # a time ~3-8ms after assessment_started_at, not the actual
+        # completion time. See decisions log 2026-05-17 "0061 saga".
+        job.assessment_at = datetime.now(timezone.utc)
         job.assessment_error = None
         db.add(
             JobEvent(
@@ -222,28 +229,36 @@ def _mark_failed(db, job: Job, error_message: str) -> None:
     db.commit()
 
 
-def _now_db(db) -> object:
-    """Return a DB-evaluated NOW() so the timestamp is consistent with
-    server_default values used elsewhere on the row."""
-    return db.execute(select(func.now())).scalar_one()
-
-
 def sweep_orphans() -> int:
-    """Re-queue assessments stuck in `running` longer than 5 minutes.
+    """Re-queue or recover assessments that got stuck.
 
-    Called from the FastAPI startup hook in main.py to recover from
-    process death mid-assessment. 5 minutes is generous against the
-    p95 of ~2 minutes; rows that legitimately need longer are rare and
-    a manual retry is acceptable.
+    Two failure modes are recovered here, both called from the FastAPI
+    lifespan startup hook in main.py:
 
-    Returns the number of rows re-queued.
+    1. **Stuck `running`** — a row whose BackgroundTask was killed
+       mid-LLM-call (worker process death). The row never transitioned
+       past `running`. Reset to `pending` so any subsequent manual
+       refresh re-fires the task. 5-minute threshold >> p95 of ~2 min.
+
+    2. **Stuck `pending`** — the `/jobs/{id}/assess` endpoint commits
+       `status='pending'` *before* queueing the BackgroundTask. If the
+       api container restarts in that narrow window (BackgroundTasks
+       are in-process; not durable across restarts), the row stays at
+       `pending` with NULL `assessment_started_at` forever. Reset to
+       `idle` so the UI surfaces the manual Run button — don't
+       auto-re-queue here, because the original task may have died for
+       a reason and we don't want a hot-restart loop to fan out N
+       parallel Opus calls. 2-minute threshold >> any legitimate
+       BackgroundTask startup latency (sub-second).
+
+    Returns the total number of rows recovered across both branches.
     """
     db = SessionLocal()
     try:
         # Raw SQL: PG `interval` literals are awkward to express
-        # through SQLAlchemy's typed expression layer. The predicate is
-        # static and the SQL is unambiguous.
-        result = db.execute(
+        # through SQLAlchemy's typed expression layer. The predicates
+        # are static and the SQL is unambiguous.
+        running_result = db.execute(
             text(
                 "UPDATE jobs SET assessment_status = 'pending', "
                 "assessment_started_at = NULL "
@@ -251,10 +266,26 @@ def sweep_orphans() -> int:
                 "AND assessment_started_at < (now() - interval '5 minutes')"
             )
         )
+        pending_result = db.execute(
+            text(
+                "UPDATE jobs SET assessment_status = 'idle' "
+                "WHERE assessment_status = 'pending' "
+                "AND assessment_started_at IS NULL "
+                "AND created_at < (now() - interval '2 minutes')"
+            )
+        )
         db.commit()
-        count = result.rowcount or 0
-        if count:
-            log.info("sweep_orphans: re-queued %d stuck assessments", count)
-        return count
+        running_count = running_result.rowcount or 0
+        pending_count = pending_result.rowcount or 0
+        total = running_count + pending_count
+        if total:
+            log.info(
+                "sweep_orphans: recovered %d stuck assessments "
+                "(%d running→pending, %d pending→idle)",
+                total,
+                running_count,
+                pending_count,
+            )
+        return total
     finally:
         db.close()
