@@ -187,6 +187,16 @@ export default function Home() {
 
   const tiles = buildFocusTiles(account, summary, t)
   const jobsTotal = summary.jobs_by_tier.a + summary.jobs_by_tier.b + summary.jobs_by_tier.c
+  // P0 #28 — first-visit home widget gate. Until the account has any
+  // meaningful product data, render only the focus card (and mood prompt
+  // above it). Widgets below it (Wins / Since-last-visit / Weekly
+  // reflection / stats grid) are empty noise on day 1 and bury the one
+  // action the user should take next.
+  const hasAnyData =
+    summary.career_base_filled ||
+    jobsTotal > 0 ||
+    summary.strategy_counts.cvs > 0 ||
+    summary.strategy_counts.achievements > 0
   const stats = [
     {
       label: t('home.stats.careerFoundation'),
@@ -246,12 +256,14 @@ export default function Home() {
 
       <TodayFocusCard tiles={tiles} />
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <WinsPanel wins={summary.wins_this_week} />
-        <SinceLastVisitStrip data={summary.since_last_visit} />
-      </div>
+      {hasAnyData && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <WinsPanel wins={summary.wins_this_week} />
+          <SinceLastVisitStrip data={summary.since_last_visit} />
+        </div>
+      )}
 
-      {showReflection && (
+      {hasAnyData && showReflection && (
         <WeeklyReflection
           initialContent={summary.weekly_reflection.current_content}
           lastWeekContent={summary.weekly_reflection.last_week_content}
@@ -259,7 +271,8 @@ export default function Home() {
         />
       )}
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {hasAnyData && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {stats.map(stat => (
           <Link key={stat.label} to={stat.href} className="block">
             <Card className="hover:border-primary transition-colors h-full">
@@ -270,7 +283,8 @@ export default function Home() {
             </Card>
           </Link>
         ))}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

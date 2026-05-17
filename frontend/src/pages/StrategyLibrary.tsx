@@ -240,9 +240,9 @@ function MasterCVs() {
         achievement_ids_by_role: achievementIdsByRole,
       })
       setCvs(prev => prev.map(c => (c.variant === next.variant ? next : c)))
-      toast.success('Configuration saved')
+      toast.success(t('strategyLibrary.masterCvs.configSaved'))
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Save failed')
+      toast.error(e instanceof ApiError ? e.message : t('strategyLibrary.common.saveFailed'))
     } finally {
       setSavingConfig(false)
     }
@@ -263,9 +263,9 @@ function MasterCVs() {
       setCvs(prev => prev.map(c => (c.variant === saved.variant ? saved : c)))
       const composed = await api.post<MasterCVFull>(`/strategy/master-cvs/${cv.variant}/compose`)
       setCvs(prev => prev.map(c => (c.variant === composed.variant ? composed : c)))
-      toast.success('CV composed')
+      toast.success(t('strategyLibrary.masterCvs.cvComposed'))
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Compose failed')
+      toast.error(e instanceof ApiError ? e.message : t('strategyLibrary.masterCvs.composeFailed'))
     } finally {
       setComposing(false)
     }
@@ -294,7 +294,7 @@ function MasterCVs() {
         toast.success(t('strategyLibrary.masterCvs.linkedinPrimaryClearedToast'))
       }
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Save failed')
+      toast.error(e instanceof ApiError ? e.message : t('strategyLibrary.common.saveFailed'))
     } finally {
       setSavingPrimary(false)
     }
@@ -358,7 +358,7 @@ function MasterCVs() {
         <Label htmlFor="target-audience">
           Target audience{' '}
           <span className="text-xs text-muted-foreground">
-            (drives the framing — e.g. "VP of Eng at series-B fintech")
+            {t('strategyLibrary.masterCvs.targetAudienceHelp')}
           </span>
         </Label>
         <Input
@@ -366,15 +366,15 @@ function MasterCVs() {
           value={targetAudience}
           onChange={e => setTargetAudience(e.target.value)}
           maxLength={500}
-          placeholder="VP of Engineering at a B2B SaaS scale-up"
+          placeholder={t('strategyLibrary.masterCvs.targetAudiencePlaceholder')}
         />
       </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="positioning-override">
-          Positioning override{' '}
+          {t('strategyLibrary.masterCvs.positioningOverrideLabel')}{' '}
           <span className="text-xs text-muted-foreground">
-            (optional — falls back to the Positioning tab)
+            {t('strategyLibrary.masterCvs.positioningOverrideHelp')}
           </span>
         </Label>
         <Textarea
@@ -383,7 +383,7 @@ function MasterCVs() {
           onChange={e => setPositioningOverride(e.target.value)}
           rows={3}
           maxLength={4000}
-          placeholder="Per-CV positioning. Leave empty to use your default."
+          placeholder={t('strategyLibrary.masterCvs.positioningOverridePlaceholder')}
         />
       </div>
 
@@ -404,11 +404,11 @@ function MasterCVs() {
       )}
 
       <div className="space-y-2">
-        <Label>Roles to include</Label>
+        <Label>{t('strategyLibrary.masterCvs.rolesToInclude')}</Label>
         {roles.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            No roles in CareerBase yet.{' '}
-            <Link to="/career-base" className="underline text-primary">Add a role →</Link>
+            {t('strategyLibrary.masterCvs.noRolesYet')}{' '}
+            <Link to="/career-base" className="underline text-primary">{t('strategyLibrary.masterCvs.addRoleLink')}</Link>
           </p>
         ) : (
           <div className="space-y-2">
@@ -506,11 +506,11 @@ function MasterCVs() {
         </Button>
         <Button variant="outline" onClick={saveConfig} disabled={savingConfig || composing}>
           {savingConfig && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          Save config
+          {t('strategyLibrary.masterCvs.saveConfig')}
         </Button>
         <Button onClick={compose} disabled={composing || savingConfig}>
           {composing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          {cv.content_md ? 'Recompose CV' : 'Compose CV'}
+          {cv.content_md ? t('strategyLibrary.masterCvs.recomposeCv') : t('strategyLibrary.masterCvs.composeCv')}
         </Button>
       </div>
 
@@ -612,6 +612,7 @@ function AchievementsTab() {
   const [extracting, setExtracting] = useState(false)
   const [hasBeenExtracted, setHasBeenExtracted] = useState(false)
   const [editing, setEditing] = useState<Achievement | null | undefined>(undefined)
+  const [pendingDelete, setPendingDelete] = useState<Achievement | null>(null)
 
   const clearRoleFilter = () => {
     const next = new URLSearchParams(searchParams)
@@ -631,7 +632,7 @@ function AchievementsTab() {
       // Surface unexpected failures so a transient 502 doesn't silently hide
       // the migration banner for a user who actually has legacy content.
       if (e instanceof ApiError && e.status !== 404) {
-        toast.error('Could not check for legacy achievements: ' + e.message)
+        toast.error(t('strategyLibrary.achievements.legacyCheckFailed', { error: e.message }))
       }
     })
     // Roles are fetched once per tab mount and passed into the modal as a
@@ -651,12 +652,14 @@ function AchievementsTab() {
       const fresh = await api.get<Achievement[]>('/strategy/achievements/items')
       setItems(fresh)
       setHasBeenExtracted(true)
-      const suffix = res.skipped > 0 ? ` (${res.skipped} couldn't be parsed)` : ''
+      const suffix = res.skipped > 0
+        ? t('strategyLibrary.achievements.reformatSkippedSuffix', { count: res.skipped })
+        : ''
       toast.success(
-        `Reformatted ${res.created} achievement${res.created === 1 ? '' : 's'}${suffix}`,
+        t('strategyLibrary.achievements.reformatToast', { count: res.created, suffix }),
       )
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Reformatting failed')
+      toast.error(e instanceof ApiError ? e.message : t('strategyLibrary.achievements.reformatFailed'))
     } finally {
       setExtracting(false)
     }
@@ -672,17 +675,19 @@ function AchievementsTab() {
       return next
     })
     setEditing(undefined)
-    toast.success('Achievement saved')
+    toast.success(t('strategyLibrary.achievements.saved'))
   }
 
-  const handleDelete = async (item: Achievement) => {
-    if (!window.confirm(`Delete "${item.title}"?`)) return
+  const confirmDelete = async () => {
+    const item = pendingDelete
+    if (!item) return
+    setPendingDelete(null)
     try {
       await api.delete(`/strategy/achievements/items/${item.id}`)
       setItems(prev => (prev ? prev.filter(i => i.id !== item.id) : prev))
-      toast.success('Achievement deleted')
+      toast.success(t('strategyLibrary.achievements.deleted'))
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Delete failed')
+      toast.error(e instanceof ApiError ? e.message : t('strategyLibrary.achievements.deleteFailed'))
     }
   }
 
@@ -705,12 +710,9 @@ function AchievementsTab() {
         <Alert className="bg-primary/5 border-primary/30">
           <Sparkles className="h-4 w-4" />
           <AlertDescription className="flex items-center justify-between gap-4">
-            <span>
-              We've improved Achievements. Reformat your existing notes into structured items
-              you can edit, link to roles, and reuse across CVs.
-            </span>
+            <span>{t('strategyLibrary.achievements.migrationBanner')}</span>
             <Button onClick={runExtraction} disabled={extracting} size="sm">
-              {extracting ? 'Reformatting…' : 'Reformat my achievements'}
+              {extracting ? t('strategyLibrary.achievements.reformatting') : t('strategyLibrary.achievements.reformatBtn')}
             </Button>
           </AlertDescription>
         </Alert>
@@ -758,7 +760,7 @@ function AchievementsTab() {
             key={item.id}
             item={item}
             onEdit={() => setEditing(item)}
-            onDelete={() => handleDelete(item)}
+            onDelete={() => setPendingDelete(item)}
           />
         ))}
       </div>
@@ -771,6 +773,23 @@ function AchievementsTab() {
           onSaved={handleSaved}
         />
       )}
+
+      <AlertDialog open={pendingDelete !== null} onOpenChange={(open) => { if (!open) setPendingDelete(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('common.delete')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete ? t('strategyLibrary.achievements.deleteConfirm', { title: pendingDelete.title }) : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              {t('common.delete')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
@@ -862,7 +881,7 @@ function PositioningTab() {
       if (e instanceof ApiError && e.status === 404) {
         toast.error(t('strategyLibrary.positioning.draftEmpty'))
       } else {
-        toast.error(e instanceof ApiError ? e.message : 'Could not fetch coach draft')
+        toast.error(e instanceof ApiError ? e.message : t('strategyLibrary.positioning.coachDraftFailed'))
       }
     } finally {
       setLoadingDraft(false)
@@ -993,13 +1012,14 @@ function LinkedInTab() {
         // skeleton with no signal. 401/502 here means the form will never
         // load — the toast tells them to refresh / log back in.
         toast.error(
-          'Could not load LinkedIn profile: ' +
-            (e instanceof ApiError ? e.message : 'unknown error'),
+          t('strategyLibrary.linkedin.loadProfileFailed', {
+            error: e instanceof ApiError ? e.message : t('common.error'),
+          }),
         )
       })
     api.get<LinkedIn>('/strategy/linkedin').then(setLegacyDoc).catch(e => {
       if (e instanceof ApiError && e.status !== 404) {
-        toast.error('Could not check for legacy LinkedIn content: ' + e.message)
+        toast.error(t('strategyLibrary.linkedin.loadLegacyFailed', { error: e.message }))
       }
     })
     // Audit Tier 3 #2: fetch all master CV slots to find the primary
@@ -1014,7 +1034,7 @@ function LinkedInTab() {
       .catch(e => {
         setPrimarySlot(null)
         if (e instanceof ApiError && e.status !== 404) {
-          toast.error('Could not load primary CV direction: ' + e.message)
+          toast.error(t('strategyLibrary.linkedin.loadPrimaryFailed', { error: e.message }))
         }
       })
   }, [])
@@ -1041,9 +1061,9 @@ function LinkedInTab() {
         featured_md: featured.trim() || null,
       })
       applyResult(next)
-      toast.success('LinkedIn profile saved')
+      toast.success(t('strategyLibrary.linkedin.saved'))
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Save failed')
+      toast.error(e instanceof ApiError ? e.message : t('strategyLibrary.common.saveFailed'))
     } finally {
       setSaving(false)
     }
@@ -1054,7 +1074,7 @@ function LinkedInTab() {
     try {
       const next = await api.post<LinkedInProfileData>('/strategy/linkedin/profile/generate')
       applyResult(next)
-      toast.success('Generated from your strategy library')
+      toast.success(t('strategyLibrary.linkedin.generated'))
     } catch (e) {
       toast.error(
         e instanceof ApiError
@@ -1075,9 +1095,13 @@ function LinkedInTab() {
       const fresh = await api.get<LinkedInProfileData>('/strategy/linkedin/profile')
       applyResult(fresh)
       setHasBeenExtracted(true)
-      toast.success(res.extracted ? 'Reformatted into fields' : 'Nothing to reformat')
+      toast.success(
+        res.extracted
+          ? t('strategyLibrary.linkedin.reformatToastExtracted')
+          : t('strategyLibrary.linkedin.reformatToastNothing'),
+      )
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Reformatting failed')
+      toast.error(e instanceof ApiError ? e.message : t('strategyLibrary.linkedin.reformatFailed'))
     } finally {
       setExtracting(false)
     }
@@ -1107,12 +1131,9 @@ function LinkedInTab() {
         <Alert className="bg-primary/5 border-primary/30">
           <Sparkles className="h-4 w-4" />
           <AlertDescription className="flex items-center justify-between gap-4">
-            <span>
-              We've improved LinkedIn. Reformat your existing draft into structured fields you
-              can edit directly.
-            </span>
+            <span>{t('strategyLibrary.linkedin.migrationBanner')}</span>
             <Button onClick={runExtraction} disabled={extracting} size="sm">
-              {extracting ? 'Reformatting…' : 'Reformat my draft'}
+              {extracting ? t('strategyLibrary.linkedin.reformatting') : t('strategyLibrary.linkedin.reformatBtn')}
             </Button>
           </AlertDescription>
         </Alert>
@@ -1160,20 +1181,20 @@ function LinkedInTab() {
 
       <div className="space-y-1.5">
         <Label htmlFor="li-headline">
-          Headline <span className="text-xs text-muted-foreground">({headline.length} / 220)</span>
+          {t('strategyLibrary.linkedin.headline')} <span className="text-xs text-muted-foreground">({headline.length} / 220)</span>
         </Label>
         <Input
           id="li-headline"
           value={headline}
           onChange={e => setHeadline(e.target.value)}
           maxLength={220}
-          placeholder="Senior Engineer turning legacy systems into platforms"
+          placeholder={t('strategyLibrary.linkedin.headlinePlaceholder')}
         />
       </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="li-about">
-          About <span className="text-xs text-muted-foreground">({about.length} / 2600)</span>
+          {t('strategyLibrary.linkedin.about')} <span className="text-xs text-muted-foreground">({about.length} / 2600)</span>
         </Label>
         <Textarea
           id="li-about"
@@ -1181,43 +1202,43 @@ function LinkedInTab() {
           onChange={e => setAbout(e.target.value)}
           rows={10}
           maxLength={2600}
-          placeholder="First-person bio. Hook in the first line."
+          placeholder={t('strategyLibrary.linkedin.aboutPlaceholder')}
         />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="li-skills">Top skills (comma-separated, first 3 are most prominent on LinkedIn)</Label>
+        <Label htmlFor="li-skills">{t('strategyLibrary.linkedin.topSkillsLabel')}</Label>
         <Input
           id="li-skills"
           value={skillsInput}
           onChange={e => setSkillsInput(e.target.value)}
-          placeholder="systems design, leadership, platform engineering"
+          placeholder={t('strategyLibrary.linkedin.topSkillsPlaceholder')}
         />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="li-featured">Featured (optional markdown — links, accolades, talks)</Label>
+        <Label htmlFor="li-featured">{t('strategyLibrary.linkedin.featuredLabel')}</Label>
         <Textarea
           id="li-featured"
           value={featured}
           onChange={e => setFeatured(e.target.value)}
           rows={5}
           maxLength={8000}
-          placeholder="- [Conference talk 2024](https://example.com/talk)"
+          placeholder={t('strategyLibrary.linkedin.featuredPlaceholder')}
           className="font-mono text-sm"
         />
       </div>
 
       <div className="border border-border rounded-lg p-4 bg-muted/30">
         <p className="text-xs text-muted-foreground mb-2">
-          Experience on LinkedIn renders from your CareerBase roles automatically.{' '}
-          <Link to="/career-base" className="underline text-primary">Edit roles →</Link>
+          {t('strategyLibrary.linkedin.experienceNote')}{' '}
+          <Link to="/career-base" className="underline text-primary">{t('strategyLibrary.linkedin.editRolesLink')}</Link>
         </p>
       </div>
 
       <div className="flex justify-end">
         <Button onClick={save} disabled={saving}>
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? t('strategyLibrary.linkedin.saving') : t('strategyLibrary.linkedin.save')}
         </Button>
       </div>
     </div>

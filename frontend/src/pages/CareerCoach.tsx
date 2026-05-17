@@ -8,6 +8,16 @@ import MarkdownField from '../components/MarkdownField'
 import { parseCoachError, type CoachError } from '../lib/coachErrors'
 import type { CareerBase } from '../types'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -208,11 +218,9 @@ export default function CareerCoach() {
     }
   }
 
-  const startFresh = async () => {
-    const inChat = phase === 'chat' && messages.length > 0
-    if (inChat) {
-      if (!window.confirm(t('careerCoach.startFreshConfirm'))) return
-    }
+  const [confirmFreshOpen, setConfirmFreshOpen] = useState(false)
+
+  const doStartFresh = async () => {
     if (sessionId) {
       await api.post(`/coach/sessions/${sessionId}/close`, {}).catch(() => null)
     }
@@ -224,6 +232,20 @@ export default function CareerCoach() {
     setDrafts({})
     setError(null)
     setPhase('ready')
+  }
+
+  const startFresh = () => {
+    const inChat = phase === 'chat' && messages.length > 0
+    if (inChat) {
+      setConfirmFreshOpen(true)
+      return
+    }
+    void doStartFresh()
+  }
+
+  const confirmStartFresh = () => {
+    setConfirmFreshOpen(false)
+    void doStartFresh()
   }
 
   const saveToLibrary = async () => {
@@ -282,7 +304,11 @@ export default function CareerCoach() {
                 placeholder={t('careerCoach.focusNotesPlaceholder')}
               />
             </div>
-            <Button onClick={startSession} disabled={loading}>
+            <Button
+              onClick={startSession}
+              disabled={loading || careerBaseEmpty}
+              title={careerBaseEmpty ? t('careerCoach.startDisabledTooltip') : undefined}
+            >
               {loading ? t('careerCoach.starting') : t('careerCoach.startSession')}
             </Button>
             {error && <CoachErrorBanner error={error} />}
@@ -391,6 +417,20 @@ export default function CareerCoach() {
             </div>
           </div>
         </div>
+        <AlertDialog open={confirmFreshOpen} onOpenChange={setConfirmFreshOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t('careerCoach.startFresh')}</AlertDialogTitle>
+              <AlertDialogDescription>{t('careerCoach.startFreshConfirm')}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmStartFresh}>
+                {t('careerCoach.startFresh')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     )
   }

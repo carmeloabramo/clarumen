@@ -12,6 +12,16 @@ import RoleEditModal, {
 } from '../components/RoleEditModal'
 import type { CareerBase as CareerBaseType } from '../types'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -243,6 +253,7 @@ function RolesPanel({
   const [extracting, setExtracting] = useState(false)
   const [hasBeenExtracted, setHasBeenExtracted] = useState(false)
   const [editing, setEditing] = useState<Role | null | undefined>(undefined)
+  const [pendingDelete, setPendingDelete] = useState<Role | null>(null)
 
   useEffect(() => {
     api.get<Role[]>('/career-base/roles').then(setRoles).catch(() => setRoles([]))
@@ -300,13 +311,10 @@ function RolesPanel({
     toast.success(t('careerBase.timeline.roleSaved'))
   }
 
-  const handleDelete = async (role: Role) => {
-    if (
-      !window.confirm(
-        t('careerBase.timeline.deleteConfirm', { title: role.title, company: role.company }),
-      )
-    )
-      return
+  const confirmDelete = async () => {
+    const role = pendingDelete
+    if (!role) return
+    setPendingDelete(null)
     try {
       await api.delete(`/career-base/roles/${role.id}`)
       setRoles(prev => (prev ? prev.filter(r => r.id !== role.id) : prev))
@@ -379,10 +387,32 @@ function RolesPanel({
             role={role}
             linkedAchievements={achievementsByRole[role.id] ?? []}
             onEdit={() => setEditing(role)}
-            onDelete={() => handleDelete(role)}
+            onDelete={() => setPendingDelete(role)}
           />
         ))}
       </div>
+
+      <AlertDialog open={pendingDelete !== null} onOpenChange={(open) => { if (!open) setPendingDelete(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('common.delete')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete
+                ? t('careerBase.timeline.deleteConfirm', {
+                    title: pendingDelete.title,
+                    company: pendingDelete.company,
+                  })
+                : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              {t('common.delete')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {editing !== undefined && (
         <RoleEditModal

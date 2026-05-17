@@ -10,6 +10,16 @@ import TailoringView from '../components/TailoringView'
 import InterviewPrepView from '../components/InterviewPrepView'
 import CoverLetterView from '../components/CoverLetterView'
 import { useAccount } from '../hooks/useAccount'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -37,12 +47,13 @@ export default function JobDetail() {
   const [job, setJob] = useState<JobDetailT | null>(null)
   const [tab, setTab] = useState<Tab>('overview')
   const [error, setError] = useState<string | null>(null)
+  const [deleteOpen, setDeleteOpen] = useState(false)
 
   const reload = () => api.get<JobDetailT>(`/jobs/${id}`).then(setJob).catch((e) => setError(e.message))
   useEffect(() => { reload() }, [id])
 
-  const remove = async () => {
-    if (!confirm(t('jobs.detail.deleteConfirm'))) return
+  const confirmDelete = async () => {
+    setDeleteOpen(false)
     await api.delete(`/jobs/${id}`)
     nav('/board')
   }
@@ -86,9 +97,23 @@ export default function JobDetail() {
             </a>
           )}
         </div>
-        <Button variant="ghost" size="sm" onClick={remove} className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0">
+        <Button variant="ghost" size="sm" onClick={() => setDeleteOpen(true)} className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0">
           {t('jobs.detail.delete')}
         </Button>
+        <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t('jobs.detail.delete')}</AlertDialogTitle>
+              <AlertDialogDescription>{t('jobs.detail.deleteConfirm')}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                {t('jobs.detail.delete')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="mt-4">
