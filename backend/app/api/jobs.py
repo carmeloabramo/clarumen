@@ -44,8 +44,11 @@ class JobOut(BaseModel):
     applied_at: datetime | None
     # Assessment lifecycle (migration 0060). Exposed in the list endpoint
     # so the Kanban can render an in-flight indicator without a second
-    # round-trip per card.
-    assessment_status: str
+    # round-trip per card. `Literal` matches the DB CHECK constraint —
+    # if a stale migration ever writes an invalid value, Pydantic
+    # raises a clean serialisation error instead of leaking garbage to
+    # the frontend.
+    assessment_status: Literal["pending", "running", "succeeded", "failed"]
     assessment_at: datetime | None
     assessment_error: str | None
 

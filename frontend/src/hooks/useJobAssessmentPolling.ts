@@ -52,7 +52,11 @@ export function useJobAssessmentPolling(
           timer = setTimeout(tick, POLL_INTERVAL_MS)
         }
       } catch {
-        // Network blip; back off one cycle and try again. Failure to
+        // Network blip: schedule the next attempt at 2× the normal
+        // interval. The next successful tick resets back to the 4s
+        // baseline (the success branch above always schedules at
+        // POLL_INTERVAL_MS), so a flapping network alternates between
+        // 4s and 8s rather than backing off indefinitely. Failure to
         // poll is not a user-facing event — the next manual interaction
         // will re-render with fresh state.
         if (!cancelled) timer = setTimeout(tick, POLL_INTERVAL_MS * 2)
