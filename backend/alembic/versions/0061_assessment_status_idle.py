@@ -28,6 +28,13 @@ The 5-state enum is now:
   succeeded — assessment_md / assessment_json populated.
   failed    — last run failed; assessment_error has the reason.
 
+ORDERING NOTE: the CHECK constraint must be widened to allow 'idle'
+BEFORE the backfill UPDATE writes that value, otherwise Postgres
+rejects the UPDATE with CheckViolation. The first version of this
+migration had the order reversed and failed in production on the
+first deploy (see lifecycle log 2026-05-17 14:38:29). This corrected
+version drops + recreates the CHECK first.
+
 Forward-only in production per docs/12-cloud-migration-checklist.md.
 """
 from collections.abc import Sequence
@@ -42,7 +49,17 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    # 1. Backfill empty pre-existing rows from 'pending' to 'idle'.
+    # 1. Widen the CHECK constraint FIRST so step 2's UPDATE doesn't
+    #    trip the old constraint. PG's ALTER CONSTRAINT doesn't support
+    #    changing CHECK predicates in place — drop and re-create.
+    op.drop_constraint("jobs_assessment_status_check", "jobs", type_="check")
+    op.create_check_constraint(
+        "jobs_assessment_status_check",
+        "jobs",
+        "assessment_status IN ('idle','pending','running','succeeded','failed')",
+    )
+
+    # 2. Backfill empty pre-existing rows from 'pending' to 'idle'.
     #    Predicate: status is the default 'pending' AND no auto-fire
     #    has been queued (assessment_started_at IS NULL) AND no result
     #    was ever written (assessment_md=''). This excludes any row
@@ -56,21 +73,11 @@ def upgrade() -> None:
         )
     )
 
-    # 2. Extend the CHECK constraint to allow 'idle'. PG's ALTER
-    #    CONSTRAINT doesn't support changing CHECK predicates in place
-    #    — drop and re-create.
-    op.drop_constraint("jobs_assessment_status_check", "jobs", type_="check")
-    op.create_check_constraint(
-        "jobs_assessment_status_check",
-        "jobs",
-        "assessment_status IN ('idle','pending','running','succeeded','failed')",
-    )
-
 
 def downgrade() -> None:
-    # Reverse: tighten the CHECK first (would fail if 'idle' rows
-    # exist), then UPDATE those rows back to 'pending'. To avoid the
-    # ordering trap, do the UPDATE first.
+    # Reverse order: collapse 'idle' back into 'pending' FIRST so the
+    # subsequent narrower CHECK constraint doesn't trip on existing
+    # 'idle' rows.
     op.execute(
         sa.text(
             "UPDATE jobs SET assessment_status = 'pending' "
