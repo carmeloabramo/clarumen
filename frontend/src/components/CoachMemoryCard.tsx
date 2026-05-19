@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Brain, ChevronDown, ChevronUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import MarkdownView from './MarkdownView'
 import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
 type CoachMemoryResponse = {
@@ -36,6 +37,11 @@ export default function CoachMemoryCard({ context = 'coach', className }: Props)
   const [state, setState] = useState<LoadState>('loading')
   const [memory, setMemory] = useState<CoachMemoryResponse | null>(null)
   const [open, setOpen] = useState(false)
+  // Stable id for the collapsible panel so the toggle button's
+  // aria-controls can point at it — WCAG 2.1 SC 4.1.2 (the
+  // aria-expanded attribute alone doesn't tell screen readers WHICH
+  // region is being controlled).
+  const panelId = useId()
 
   useEffect(() => {
     let cancelled = false
@@ -62,7 +68,16 @@ export default function CoachMemoryCard({ context = 'coach', className }: Props)
     }
   }, [context])
 
-  if (state === 'loading') return null
+  // Loading: render a Skeleton matching the collapsed-card height
+  // (CLAUDE.md frontend section — loading states use <Skeleton>, never
+  // `null` or the string "Loading…"). Mounted above the chat, so a
+  // blank flash would be visible.
+  if (state === 'loading') {
+    return <Skeleton className={cn('h-10 w-full rounded-lg', className)} />
+  }
+  // Fetch error: render nothing. The card is supplemental UX and a
+  // failed network call here should not bleed an error banner above
+  // the chat surface — the chat itself stays fully functional.
   if (state === 'error') return null
   // Empty state: render the muted hint inline so users know the feature
   // exists. Don't render anything before the first sessionful enough
@@ -88,6 +103,7 @@ export default function CoachMemoryCard({ context = 'coach', className }: Props)
           onClick={() => setOpen((v) => !v)}
           className="w-full flex items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-muted/30 transition-colors"
           aria-expanded={open}
+          aria-controls={panelId}
         >
           <Brain className="h-4 w-4 shrink-0 text-muted-foreground" />
           <span className="font-medium text-foreground">
@@ -110,7 +126,7 @@ export default function CoachMemoryCard({ context = 'coach', className }: Props)
           </span>
         </button>
         {open && (
-          <div className="border-t border-border px-4 py-3">
+          <div id={panelId} className="border-t border-border px-4 py-3">
             <MarkdownView value={memory.digest_md} className="prose-xs" />
           </div>
         )}

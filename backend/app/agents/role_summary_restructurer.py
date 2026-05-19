@@ -19,9 +19,13 @@ import os
 import httpx
 from anthropic import Anthropic
 
+from app.agents import HAIKU_MODEL
+
 log = logging.getLogger(__name__)
 
-RESTRUCTURER_MODEL = "claude-haiku-4-5-20251001"
+# Kept as a module-level alias for callers that already import the symbol;
+# new code should reference `HAIKU_MODEL` directly from `app.agents`.
+RESTRUCTURER_MODEL = HAIKU_MODEL
 
 _SYSTEM = """You restructure a free-flow role description into a short bullet list.
 

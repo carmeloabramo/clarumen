@@ -29,6 +29,8 @@ import os
 import httpx
 from anthropic import Anthropic
 
+from app.agents import HAIKU_MODEL
+
 log = logging.getLogger(__name__)
 
 _SYSTEM = """\
@@ -151,7 +153,7 @@ def check_distress(text: str) -> bool:
             timeout=httpx.Timeout(connect=5.0, read=15.0, write=5.0, pool=5.0),
         )
         msg = client.messages.create(
-            model="claude-haiku-4-5-20251001",
+            model=HAIKU_MODEL,
             max_tokens=60,
             system=_SYSTEM,
             messages=[{"role": "user", "content": sampled}],

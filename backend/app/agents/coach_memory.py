@@ -15,6 +15,7 @@ prior digest intact; the next session close retries from scratch.
 """
 from __future__ import annotations
 
+import json
 import logging
 from uuid import UUID, uuid4
 
@@ -74,7 +75,6 @@ def _serialise_session_for_compact(session: CoachSession) -> str:
         # Synthesis JSON is the densest summary of the session — fold
         # it in verbatim so themes / commitments / direction names
         # flow into the digest without re-derivation.
-        import json
         try:
             parts.append("synthesis:")
             parts.append(json.dumps(synthesis, ensure_ascii=False)[:3000])

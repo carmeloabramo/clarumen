@@ -467,6 +467,20 @@ def close_session(
     session.status = "closed"
     session.updated_at = datetime.now(timezone.utc)
     db.commit()
+    # `db.refresh` is **best-effort, not a concurrency guarantee**. It
+    # re-reads the row so any committed `/synthesize` write that landed
+    # before this point flows into the compactor. But a `/synthesize`
+    # commit that races *between* this refresh and the compaction read
+    # (or a `/message` stream that commits its final `messages` append
+    # after our refresh but before we run) will be missed by the first
+    # compaction. No data loss: the next time the user closes a session
+    # in this context the compactor picks up the prior session's
+    # synthesis via the source_session_ids replay. We deliberately do
+    # NOT `with_for_update()` here — serialising close against synth /
+    # message would add round-trips on the hot path for a quality-of-
+    # digest defect, not a correctness one. Same single-user-scale
+    # trade-off documented for the streaming re-fetch race in
+    # `send_message`. Postmortem 2026-05-19 (d0a9054) — B1.
     db.refresh(session)
     # Fold the just-closed session into the rolling per-context memory
     # digest. Inline (one Haiku call, ~1-2s) — accepted latency given

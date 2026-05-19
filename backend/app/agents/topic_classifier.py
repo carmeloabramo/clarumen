@@ -10,9 +10,13 @@ import os
 import httpx
 from anthropic import Anthropic
 
+from app.agents import HAIKU_MODEL
+
 log = logging.getLogger(__name__)
 
-CLASSIFIER_MODEL = "claude-haiku-4-5-20251001"
+# Kept as a module-level alias for callers that already import the symbol;
+# new code should reference `HAIKU_MODEL` directly from `app.agents`.
+CLASSIFIER_MODEL = HAIKU_MODEL
 
 _SYSTEM = """You classify whether a user message in a CAREER COACHING chat is on-topic.
 

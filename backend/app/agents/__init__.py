@@ -99,6 +99,17 @@ def _api_key() -> str:
     return key
 
 
+# Canonical Haiku 4.5 model id. Use this everywhere a Haiku call is wired
+# in code (safety classifier, topic classifier, role-summary restructurer,
+# coach memory compactor's pricing surface). DB-backed prompt rows that pin
+# `prompt_templates.model` are the other ownership path — the model column
+# there is authoritative for any agent routed through `call()`. When Haiku
+# 4.5 is superseded, bumping this constant + the migration that seeds the
+# new prompt-template row's `model` is the two-line change that catches
+# every call site without grepping for the literal.
+HAIKU_MODEL = "claude-haiku-4-5-20251001"
+
+
 def _default_model() -> str:
     return os.environ.get("LLM_MODEL", "claude-opus-4-7")
 
