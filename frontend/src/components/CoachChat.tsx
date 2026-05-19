@@ -3,12 +3,23 @@ import { AlertTriangle, Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
 import { parseCoachError, type CoachError } from '../lib/coachErrors'
+import { type CoachStage, lastAssistantStage } from '../types'
+import CoachStageStrip from './CoachStageStrip'
+import SaveInsightButton from './SaveInsightButton'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
-type Message = { role: 'user' | 'assistant'; content: string }
+type Message = {
+  role: 'user' | 'assistant'
+  content: string
+  /** GROW stage tag the LLM emitted for this turn (assistant turns
+   * only, post-migration 0063). Used by CoachStageStrip via
+   * `lastAssistantStage(messages)`. Optional — pre-0063 messages
+   * lack the key entirely. */
+  stage?: CoachStage | null
+}
 
 type CoachSession = {
   id: string
@@ -151,9 +162,15 @@ export default function CoachChat({ context, placeholder, openingHint, className
   }
 
   const empty = messages.length === 0 && !loading
+  const currentStage = lastAssistantStage(messages)
 
   return (
     <div className={cn('flex flex-col h-full', className)}>
+      {!empty && (
+        <div className="border-b border-border px-4 py-2 bg-background/60 backdrop-blur-sm">
+          <CoachStageStrip currentStage={currentStage} />
+        </div>
+      )}
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3">
         {empty && openingHint && (
           <div className="bg-muted/40 border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground">
@@ -166,7 +183,20 @@ export default function CoachChat({ context, placeholder, openingHint, className
           </p>
         )}
         {messages.map((m, i) => (
-          <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+          <div
+            key={i}
+            className={cn(
+              'flex items-end gap-1',
+              m.role === 'user' ? 'justify-end' : 'justify-start',
+            )}
+          >
+            {/* Bookmark only on user turns AND only after the session
+                is persisted server-side (sessionId set). Pre-persist
+                user turns can't be saved — the index would refer to
+                a row that doesn't exist yet. */}
+            {m.role === 'user' && sessionId && (
+              <SaveInsightButton sessionId={sessionId} messageIdx={i} />
+            )}
             <div
               className={cn(
                 'max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap',

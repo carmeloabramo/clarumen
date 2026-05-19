@@ -44,6 +44,28 @@ export type Positioning = { content_md: string }
 
 export type LinkedIn = { content_md: string }
 
+/** GROW stage the LLM tagged each assistant turn with (migration 0063 +
+ * agent `parse_stage_sentinel`). `other` covers crisis-handoff,
+ * scope-refusal, factual-deferral, and CV-honesty reframe turns —
+ * i.e. any turn that is not a GROW-stage move. The stage strip greys
+ * all four chips on `other` or null. */
+export type CoachStage = 'goal' | 'reality' | 'options' | 'will' | 'other'
+
+/** Returns the GROW stage of the most recent assistant message in a
+ * thread, or `null` when no assistant turn exists yet OR the latest
+ * assistant turn predates migration 0063 (no `stage` key). The stage
+ * strip uses the same null-vs-defined distinction the backend
+ * `CoachSession.current_stage` property uses. */
+export function lastAssistantStage(
+  messages: ReadonlyArray<{ role: string; stage?: CoachStage | null }>,
+): CoachStage | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i]
+    if (m.role === 'assistant') return m.stage ?? null
+  }
+  return null
+}
+
 export type CoachSynthesis = {
   directions?: Array<{ slot?: string; title?: string; rationale?: string; cv_md?: string }>
   achievements_md?: string

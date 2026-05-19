@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, Info } from 'lucide-react'
+import { AlertTriangle, Check, Info, Pencil, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import i18n from '../i18n'
 import { api } from '../api'
 import MarkdownField from '../components/MarkdownField'
+import CoachStageStrip from '../components/CoachStageStrip'
+import SaveInsightButton from '../components/SaveInsightButton'
 import { parseCoachError, type CoachError } from '../lib/coachErrors'
-import type { CareerBase } from '../types'
+import type { CareerBase, CoachStage } from '../types'
+import { lastAssistantStage } from '../types'
+import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   AlertDialog,
@@ -26,7 +31,12 @@ import { cn } from '@/lib/utils'
 
 type Phase = 'ready' | 'chat' | 'synthesis'
 
-type Message = { role: 'user' | 'assistant'; content: string }
+type Message = {
+  role: 'user' | 'assistant'
+  content: string
+  // GROW stage on assistant turns (migration 0063); optional/pre-0063.
+  stage?: CoachStage | null
+}
 
 type Direction = {
   slot: string
@@ -48,6 +58,12 @@ type CoachSession = {
   messages: Message[]
   synthesis: Synthesis | null
   status: string
+  // Migration 0062: nullable human-readable handle; seeded server-side
+  // from focus_notes[:60] at session create. Editable via PATCH.
+  title: string | null
+  // Server-derived: stage of the most recent assistant message; null
+  // when no assistant turn yet or pre-0063 session.
+  current_stage: CoachStage | null
   created_at: string
   updated_at: string
 }
@@ -102,6 +118,10 @@ export default function CareerCoach() {
   const [phase, setPhase] = useState<Phase>('ready')
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [resumedAt, setResumedAt] = useState<string | null>(null)
+  const [title, setTitle] = useState<string | null>(null)
+  const [titleEditing, setTitleEditing] = useState(false)
+  const [titleDraft, setTitleDraft] = useState('')
+  const [titleSaving, setTitleSaving] = useState(false)
   const [careerBase, setCareerBase] = useState<CareerBase | null>(null)
   const [notes, setNotes] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
@@ -125,6 +145,7 @@ export default function CareerCoach() {
         setNotes(session.focus_notes)
         setMessages(session.messages)
         setResumedAt(session.updated_at)
+        setTitle(session.title)
         if (session.phase === 'synthesis' && session.synthesis) {
           hydrateSynthesis(session.synthesis)
           setPhase('synthesis')
@@ -190,6 +211,7 @@ export default function CareerCoach() {
       const session = await api.post<CoachSession>('/coach/sessions', { focus_notes: notes })
       setSessionId(session.id)
       setResumedAt(null)
+      setTitle(session.title)
       setPhase('chat')
       const opening = notes.trim()
         ? t('careerCoach.openingWithNotes', { notes })
@@ -231,7 +253,45 @@ export default function CareerCoach() {
     setSynthesis(null)
     setDrafts({})
     setError(null)
+    setTitle(null)
+    setTitleEditing(false)
     setPhase('ready')
+  }
+
+  const beginTitleEdit = () => {
+    setTitleDraft(title ?? '')
+    setTitleEditing(true)
+  }
+
+  const cancelTitleEdit = () => {
+    setTitleEditing(false)
+    setTitleDraft('')
+  }
+
+  const saveTitle = async () => {
+    if (!sessionId) return
+    const trimmed = titleDraft.trim()
+    // Mirror the server-side validator: empty / whitespace-only is
+    // rejected (422). Catch it client-side too so the toast comes
+    // from a single source of truth.
+    if (!trimmed) {
+      toast.error(t('careerCoach.titleSaveError'))
+      return
+    }
+    setTitleSaving(true)
+    try {
+      const session = await api.patch<CoachSession>(
+        `/coach/sessions/${sessionId}/title`,
+        { title: trimmed },
+      )
+      setTitle(session.title)
+      setTitleEditing(false)
+      setTitleDraft('')
+    } catch {
+      toast.error(t('careerCoach.titleSaveError'))
+    } finally {
+      setTitleSaving(false)
+    }
   }
 
   const startFresh = () => {
@@ -325,6 +385,7 @@ export default function CareerCoach() {
 
   if (phase === 'chat') {
     const turnCount = Math.floor(messages.length / 2)
+    const currentStage = lastAssistantStage(messages)
     return (
       <div className="flex flex-col h-[calc(100dvh-57px)] bg-background">
         {resumedAt && (
@@ -337,9 +398,88 @@ export default function CareerCoach() {
             {t('careerCoach.nearCapWarning')}
           </div>
         )}
+        <div className="border-b border-border bg-background/60 backdrop-blur-sm px-3 sm:px-6 py-2.5">
+          <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
+            {titleEditing ? (
+              <div className="flex items-center gap-1.5 flex-1">
+                <Input
+                  value={titleDraft}
+                  onChange={(e) => setTitleDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !titleSaving) {
+                      e.preventDefault()
+                      saveTitle()
+                    } else if (e.key === 'Escape') {
+                      e.preventDefault()
+                      cancelTitleEdit()
+                    }
+                  }}
+                  maxLength={120}
+                  autoFocus
+                  disabled={titleSaving}
+                  className="h-8 text-sm"
+                  aria-label={t('careerCoach.renameSession')}
+                />
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8"
+                  onClick={saveTitle}
+                  disabled={titleSaving || !titleDraft.trim()}
+                  title={t('careerCoach.titleSave')}
+                  aria-label={t('careerCoach.titleSave')}
+                >
+                  <Check className="h-4 w-4" />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8"
+                  onClick={cancelTitleEdit}
+                  disabled={titleSaving}
+                  title={t('careerCoach.titleCancel')}
+                  aria-label={t('careerCoach.titleCancel')}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                <h1
+                  className={cn(
+                    'text-sm font-medium truncate',
+                    title ? 'text-foreground' : 'text-muted-foreground italic',
+                  )}
+                >
+                  {title || t('careerCoach.untitledSession')}
+                </h1>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
+                  onClick={beginTitleEdit}
+                  title={t('careerCoach.renameSession')}
+                  aria-label={t('careerCoach.renameSession')}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            )}
+            <CoachStageStrip currentStage={currentStage} className="shrink-0" />
+          </div>
+        </div>
         <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-4 max-w-3xl mx-auto w-full">
           {messages.map((m, i) => (
-            <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <div
+              key={i}
+              className={cn(
+                'flex items-end gap-1.5',
+                m.role === 'user' ? 'justify-end' : 'justify-start',
+              )}
+            >
+              {m.role === 'user' && sessionId && (
+                <SaveInsightButton sessionId={sessionId} messageIdx={i} />
+              )}
               <div
                 className={cn(
                   'max-w-[75%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap',

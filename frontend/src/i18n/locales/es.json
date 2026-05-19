@@ -474,7 +474,12 @@
       "masterCvs": "CVs maestros",
       "achievementLibrary": "Biblioteca de logros",
       "positioning": "Posicionamiento"
-    }
+    },
+    "untitledSession": "Sesión sin título",
+    "renameSession": "Renombrar la sesión",
+    "titleSave": "Guardar",
+    "titleCancel": "Cancelar",
+    "titleSaveError": "No se pudo guardar el título"
   },
   "careerBase": {
     "title": "Career Base",
@@ -647,7 +652,17 @@
     "privacyNote": "Tus mensajes se almacenan cifrados en la UE. Enviados a Anthropic (EE. UU.) para procesamiento — nunca se usan para entrenar modelos.",
     "send": "Enviar",
     "startFresh": "Empezar de nuevo",
-    "genericError": "Algo salió mal"
+    "genericError": "Algo salió mal",
+    "stages": {
+      "ariaLabel": "Fase del coaching",
+      "goal": "Meta",
+      "reality": "Realidad",
+      "options": "Opciones",
+      "will": "Acción"
+    },
+    "bookmarkTooltip": "Guardar como idea",
+    "bookmarkSavedToast": "Guardado — revísalo en propuestas",
+    "bookmarkErrorToast": "No se pudo guardar la idea"
   },
   "offerDecision": {
     "title": "Decide entre tus ofertas",

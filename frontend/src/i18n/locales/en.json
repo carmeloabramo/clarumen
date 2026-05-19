@@ -458,6 +458,11 @@
     "synthesiseTitle": "Generate directions, CV drafts, achievements and positioning",
     "startFresh": "Start fresh",
     "startFreshConfirm": "End this session and start over?",
+    "untitledSession": "Untitled session",
+    "renameSession": "Rename session",
+    "titleSave": "Save",
+    "titleCancel": "Cancel",
+    "titleSaveError": "Could not save title",
     "errors": {
       "sessionCapDefault": "Session limit reached.",
       "budgetExceededDefault": "Daily limit reached.",
@@ -647,7 +652,17 @@
     "privacyNote": "Your messages are stored encrypted in the EU. Sent to Anthropic (US) for processing — never used to train models.",
     "send": "Send",
     "startFresh": "Start fresh",
-    "genericError": "Something went wrong"
+    "genericError": "Something went wrong",
+    "stages": {
+      "ariaLabel": "Coaching stage",
+      "goal": "Goal",
+      "reality": "Reality",
+      "options": "Options",
+      "will": "Will"
+    },
+    "bookmarkTooltip": "Save this as an insight",
+    "bookmarkSavedToast": "Saved — review in proposals",
+    "bookmarkErrorToast": "Could not save this insight"
   },
   "offerDecision": {
     "title": "Decide between your offers",

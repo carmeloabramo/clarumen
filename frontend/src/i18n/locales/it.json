@@ -474,7 +474,12 @@
       "masterCvs": "CV master",
       "achievementLibrary": "Libreria dei risultati",
       "positioning": "Posizionamento"
-    }
+    },
+    "untitledSession": "Sessione senza titolo",
+    "renameSession": "Rinomina la sessione",
+    "titleSave": "Salva",
+    "titleCancel": "Annulla",
+    "titleSaveError": "Impossibile salvare il titolo"
   },
   "careerBase": {
     "title": "Career Base",
@@ -647,7 +652,17 @@
     "privacyNote": "I tuoi messaggi sono conservati cifrati in UE. Inviati ad Anthropic (USA) per l'elaborazione — mai usati per addestrare modelli.",
     "send": "Invia",
     "startFresh": "Ricomincia",
-    "genericError": "Qualcosa è andato storto"
+    "genericError": "Qualcosa è andato storto",
+    "stages": {
+      "ariaLabel": "Fase di coaching",
+      "goal": "Obiettivo",
+      "reality": "Realtà",
+      "options": "Opzioni",
+      "will": "Azione"
+    },
+    "bookmarkTooltip": "Salva come spunto",
+    "bookmarkSavedToast": "Salvato — rivedi nelle proposte",
+    "bookmarkErrorToast": "Impossibile salvare lo spunto"
   },
   "offerDecision": {
     "title": "Decidi tra le tue offerte",

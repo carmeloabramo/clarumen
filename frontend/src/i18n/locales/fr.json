@@ -474,7 +474,12 @@
       "masterCvs": "CV maîtres",
       "achievementLibrary": "Bibliothèque de réalisations",
       "positioning": "Positionnement"
-    }
+    },
+    "untitledSession": "Session sans titre",
+    "renameSession": "Renommer la session",
+    "titleSave": "Enregistrer",
+    "titleCancel": "Annuler",
+    "titleSaveError": "Impossible d'enregistrer le titre"
   },
   "careerBase": {
     "title": "Career Base",
@@ -647,7 +652,17 @@
     "privacyNote": "Vos messages sont stockés chiffrés en UE. Envoyés à Anthropic (États-Unis) pour traitement — jamais utilisés pour entraîner des modèles.",
     "send": "Envoyer",
     "startFresh": "Recommencer",
-    "genericError": "Une erreur est survenue"
+    "genericError": "Une erreur est survenue",
+    "stages": {
+      "ariaLabel": "Phase du coaching",
+      "goal": "Objectif",
+      "reality": "Réalité",
+      "options": "Options",
+      "will": "Action"
+    },
+    "bookmarkTooltip": "Enregistrer comme intuition",
+    "bookmarkSavedToast": "Enregistré — à revoir dans les propositions",
+    "bookmarkErrorToast": "Impossible d'enregistrer cette intuition"
   },
   "offerDecision": {
     "title": "Décidez entre vos offres",
