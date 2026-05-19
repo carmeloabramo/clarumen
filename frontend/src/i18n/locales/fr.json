@@ -932,7 +932,8 @@
       "cvs": "CV maîtres",
       "achievements": "Réalisations",
       "positioning": "Positionnement",
-      "linkedin": "LinkedIn"
+      "linkedin": "LinkedIn",
+      "brief": "Brief"
     },
     "common": {
       "saveFailed": "Échec de l'enregistrement — réessayez."
@@ -1063,6 +1064,19 @@
       "editRolesLink": "Modifier les rôles →",
       "save": "Enregistrer",
       "saving": "Enregistrement…"
+    },
+    "brief": {
+      "emptyTitle": "Brief de direction de carrière",
+      "emptyDescription": "Un document de positionnement de deux pages synthétisé à partir de votre Career Base, vos résultats de personnalité et votre dernière session de coaching. Composez-le une fois et partagez-le avec un mentor ou un recruteur.",
+      "composeCta": "Composer le brief",
+      "composing": "Composition en cours…",
+      "recompose": "Recomposer",
+      "recomposing": "Recomposition en cours…",
+      "composedAt": "Composé le {{when}}",
+      "downloadPdf": "Télécharger le PDF",
+      "staleBanner": "Votre strategy library a changé depuis la composition de ce brief. Recomposez pour l'actualiser.",
+      "composeSuccess": "Brief composé.",
+      "composeFailed": "Impossible de composer le brief — réessayez."
     }
   },
   "billing": {

@@ -27,6 +27,13 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -41,9 +48,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
-type Tab = 'cvs' | 'achievements' | 'positioning' | 'linkedin'
+type Tab = 'cvs' | 'achievements' | 'positioning' | 'linkedin' | 'brief'
 
-const VALID_TABS: Tab[] = ['cvs', 'achievements', 'positioning', 'linkedin']
+const VALID_TABS: Tab[] = ['cvs', 'achievements', 'positioning', 'linkedin', 'brief']
 
 export default function StrategyLibrary() {
   const { t } = useTranslation()
@@ -103,6 +110,7 @@ export default function StrategyLibrary() {
           <TabsTrigger value="achievements">{t('strategyLibrary.tabs.achievements')}</TabsTrigger>
           <TabsTrigger value="positioning">{t('strategyLibrary.tabs.positioning')}</TabsTrigger>
           <TabsTrigger value="linkedin">{t('strategyLibrary.tabs.linkedin')}</TabsTrigger>
+          <TabsTrigger value="brief">{t('strategyLibrary.tabs.brief')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="cvs" className="mt-6">
@@ -116,6 +124,9 @@ export default function StrategyLibrary() {
         </TabsContent>
         <TabsContent value="linkedin" className="mt-6">
           <LinkedInTab />
+        </TabsContent>
+        <TabsContent value="brief" className="mt-6">
+          <BriefTab />
         </TabsContent>
       </Tabs>
 
@@ -1241,6 +1252,136 @@ function LinkedInTab() {
           {saving ? t('strategyLibrary.linkedin.saving') : t('strategyLibrary.linkedin.save')}
         </Button>
       </div>
+    </div>
+  )
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// Career Direction Brief tab (migration 0065)
+// ──────────────────────────────────────────────────────────────────────────
+
+type BriefOut = {
+  content_md: string
+  composed_at: string | null
+  has_pdf: boolean
+  is_stale: boolean
+}
+
+function BriefTab() {
+  const { t } = useTranslation()
+  // `undefined` = still loading; `null` = loaded, no brief yet (empty
+  // state); object = has a brief. Three states keep the render branches
+  // honest — a loading skeleton, a Compose CTA, and the rendered brief.
+  const [brief, setBrief] = useState<BriefOut | null | undefined>(undefined)
+  const [composing, setComposing] = useState(false)
+
+  useEffect(() => {
+    api
+      .get<BriefOut | null>('/strategy/career-brief')
+      .then(setBrief)
+      .catch(() => setBrief(null))
+  }, [])
+
+  const compose = async () => {
+    setComposing(true)
+    try {
+      const next = await api.post<BriefOut>('/strategy/career-brief/compose', {})
+      setBrief(next)
+      toast.success(t('strategyLibrary.brief.composeSuccess'))
+    } catch (e) {
+      const message =
+        e instanceof ApiError ? e.message : t('strategyLibrary.brief.composeFailed')
+      toast.error(message)
+    } finally {
+      setComposing(false)
+    }
+  }
+
+  // PDF download goes through a regular link with `download` attribute
+  // rather than fetch — the FastAPI FileResponse sends Content-Disposition
+  // and the browser handles the save dialog natively. Cookies are sent
+  // automatically on same-origin navigations.
+  const pdfHref = '/api/strategy/career-brief/pdf'
+
+  if (brief === undefined) {
+    return <Skeleton className="h-80 w-full" />
+  }
+
+  if (brief === null) {
+    // No brief composed yet — empty-state CTA.
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('strategyLibrary.brief.emptyTitle')}</CardTitle>
+          <CardDescription>{t('strategyLibrary.brief.emptyDescription')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button onClick={compose} disabled={composing}>
+            {composing ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                {t('strategyLibrary.brief.composing')}
+              </>
+            ) : (
+              <>
+                <Sparkles className="mr-2 h-4 w-4" />
+                {t('strategyLibrary.brief.composeCta')}
+              </>
+            )}
+          </Button>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const composedAtLabel = brief.composed_at
+    ? new Date(brief.composed_at).toLocaleString()
+    : ''
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="text-sm text-muted-foreground">
+          {composedAtLabel
+            ? t('strategyLibrary.brief.composedAt', { when: composedAtLabel })
+            : null}
+        </div>
+        <div className="flex gap-2">
+          {brief.has_pdf && (
+            <Button asChild variant="outline" size="sm">
+              <a href={pdfHref} download>
+                {t('strategyLibrary.brief.downloadPdf')}
+              </a>
+            </Button>
+          )}
+          <Button onClick={compose} disabled={composing} size="sm">
+            {composing ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                {t('strategyLibrary.brief.recomposing')}
+              </>
+            ) : (
+              <>
+                <Sparkles className="mr-2 h-4 w-4" />
+                {t('strategyLibrary.brief.recompose')}
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+
+      {brief.is_stale && (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>{t('strategyLibrary.brief.staleBanner')}</AlertDescription>
+        </Alert>
+      )}
+
+      <Card>
+        <CardContent className="pt-6">
+          <MarkdownView value={brief.content_md} />
+        </CardContent>
+      </Card>
     </div>
   )
 }

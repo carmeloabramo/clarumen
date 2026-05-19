@@ -932,7 +932,8 @@
       "cvs": "Master CVs",
       "achievements": "Achievements",
       "positioning": "Positioning",
-      "linkedin": "LinkedIn"
+      "linkedin": "LinkedIn",
+      "brief": "Brief"
     },
     "common": {
       "saveFailed": "Couldn't save — please try again."
@@ -1063,6 +1064,19 @@
       "editRolesLink": "Edit roles →",
       "save": "Save",
       "saving": "Saving…"
+    },
+    "brief": {
+      "emptyTitle": "Career Direction Brief",
+      "emptyDescription": "A 2-page positioning document synthesised from your Career Base, personality results, and latest coach session. Compose it once and share it with a mentor or recruiter.",
+      "composeCta": "Compose brief",
+      "composing": "Composing…",
+      "recompose": "Recompose",
+      "recomposing": "Recomposing…",
+      "composedAt": "Composed {{when}}",
+      "downloadPdf": "Download PDF",
+      "staleBanner": "Your strategy library has changed since this brief was composed. Recompose to refresh.",
+      "composeSuccess": "Brief composed.",
+      "composeFailed": "Couldn't compose the brief — please try again."
     }
   },
   "billing": {

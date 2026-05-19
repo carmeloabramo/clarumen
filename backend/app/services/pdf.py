@@ -84,6 +84,34 @@ def render_cv(*, account_id: UUID, job_id: UUID, markdown: str, template_key: st
     return str(out_path)
 
 
+def render_career_brief_pdf(*, account_id: UUID, markdown: str) -> str:
+    """Render the Career Direction Brief markdown into a PDF. Singleton
+    per account — the filename is constant (`brief.pdf`) so a recompose
+    overwrites the previous render. Reuses `modern_minimalist.css` so
+    the brief's typography matches the CV; the brief is intentionally
+    not template-pickable (single canonical artefact, not per-job)."""
+    css_path = TEMPLATES_DIR / "modern_minimalist.css"
+    if not css_path.exists():
+        raise PDFError(f"CSS template missing: {css_path}")
+    css = css_path.read_text(encoding="utf-8")
+    body_html = _md.render(markdown)
+    html = _wrap_html(body_html, css)
+
+    out_path = _out_dir(account_id) / "brief.pdf"
+    try:
+        from weasyprint import HTML  # noqa: PLC0415 — lazy native-dep import
+    except ImportError as e:
+        raise PDFError(
+            "PDF export requires WeasyPrint — pip install weasyprint plus the "
+            "Cairo / Pango / GDK-Pixbuf system libraries (see backend/Dockerfile)."
+        ) from e
+    try:
+        HTML(string=html).write_pdf(str(out_path))
+    except Exception as e:
+        raise PDFError(str(e)) from e
+    return str(out_path)
+
+
 def render_cover_letter_pdf(*, account_id: UUID, job_id: UUID, markdown: str) -> str:
     """Cover letters use a single plain template (no per-letter style picker
     today). Reuses the modern_minimalist CSS so the typography matches the

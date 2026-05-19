@@ -54,6 +54,40 @@ class MasterCV(Base):
     )
 
 
+class CareerBrief(Base):
+    """The Career Direction Brief — a 2-page positioning artefact
+    synthesising Career Base + personality + latest coach synthesis.
+    One row per account (DB-enforced via the unique index on
+    `account_id` from migration 0065). Lazy-created on first compose;
+    no row exists until the user clicks Compose for the first time.
+
+    `composed_at` powers the same is_stale pattern as MasterCV — see
+    `api/strategy.py::_career_brief_is_stale`. The brief is regenerated
+    by an explicit user action (no auto-recompose on upstream edits).
+
+    `pdf_path` is the filesystem path to the WeasyPrint-rendered PDF,
+    written by the same compose endpoint that writes `content_md`."""
+
+    __tablename__ = "career_briefs"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    account_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("accounts.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+    )
+    content_md: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    pdf_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    composed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
 class AchievementDoc(Base):
     __tablename__ = "achievement_docs"
 

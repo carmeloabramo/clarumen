@@ -932,7 +932,8 @@
       "cvs": "CV master",
       "achievements": "Risultati",
       "positioning": "Posizionamento",
-      "linkedin": "LinkedIn"
+      "linkedin": "LinkedIn",
+      "brief": "Brief"
     },
     "common": {
       "saveFailed": "Salvataggio non riuscito — riprova."
@@ -1063,6 +1064,19 @@
       "editRolesLink": "Modifica i ruoli →",
       "save": "Salva",
       "saving": "Salvataggio…"
+    },
+    "brief": {
+      "emptyTitle": "Brief sulla direzione di carriera",
+      "emptyDescription": "Un documento di posizionamento di due pagine sintetizzato dalla tua Career Base, dai risultati della personalità e dall'ultima sessione di coaching. Componilo una volta e condividilo con un mentor o un recruiter.",
+      "composeCta": "Componi il brief",
+      "composing": "Composizione in corso…",
+      "recompose": "Ricomponi",
+      "recomposing": "Ricomposizione in corso…",
+      "composedAt": "Composto il {{when}}",
+      "downloadPdf": "Scarica PDF",
+      "staleBanner": "La tua strategy library è cambiata dopo la composizione del brief. Ricomponi per aggiornarlo.",
+      "composeSuccess": "Brief composto.",
+      "composeFailed": "Impossibile comporre il brief — riprova."
     }
   },
   "billing": {

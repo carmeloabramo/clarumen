@@ -932,7 +932,8 @@
       "cvs": "CVs maestros",
       "achievements": "Logros",
       "positioning": "Posicionamiento",
-      "linkedin": "LinkedIn"
+      "linkedin": "LinkedIn",
+      "brief": "Resumen"
     },
     "common": {
       "saveFailed": "No se pudo guardar — vuelve a intentarlo."
@@ -1063,6 +1064,19 @@
       "editRolesLink": "Editar puestos →",
       "save": "Guardar",
       "saving": "Guardando…"
+    },
+    "brief": {
+      "emptyTitle": "Resumen de dirección profesional",
+      "emptyDescription": "Un documento de posicionamiento de dos páginas sintetizado a partir de tu Career Base, los resultados de personalidad y la última sesión de coaching. Compónlo una vez y compártelo con un mentor o reclutador.",
+      "composeCta": "Componer resumen",
+      "composing": "Componiendo…",
+      "recompose": "Volver a componer",
+      "recomposing": "Recomponiendo…",
+      "composedAt": "Compuesto el {{when}}",
+      "downloadPdf": "Descargar PDF",
+      "staleBanner": "Tu strategy library ha cambiado desde que se compuso este resumen. Vuelve a componerlo para actualizarlo.",
+      "composeSuccess": "Resumen compuesto.",
+      "composeFailed": "No se pudo componer el resumen — inténtalo de nuevo."
     }
   },
   "billing": {

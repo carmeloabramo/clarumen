@@ -3,7 +3,10 @@ from datetime import datetime, timezone
 from typing import Annotated
 from uuid import UUID, uuid4
 
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -11,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.agents import LLM_USER_FACING_ERROR, LLMError
 
 log = logging.getLogger(__name__)
+from app.agents import career_brief as career_brief_agent
 from app.agents import cv_composer as cv_composer_agent
 from app.agents import enrich as enrich_agent
 from app.agents import linkedin as linkedin_agent
@@ -19,7 +23,15 @@ from app.db import get_db
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.linkedin_profile import LinkedInProfile
-from app.models.strategy import AchievementDoc, LinkedInDoc, MasterCV, PositioningDoc
+from app.models.coach_session import CoachSession
+from app.models.strategy import (
+    AchievementDoc,
+    CareerBrief,
+    LinkedInDoc,
+    MasterCV,
+    PersonalityResult,
+    PositioningDoc,
+)
 from app.services import injection_filter, rate_limit
 from app.services.career_render import sync_achievement_doc, sync_linkedin_doc
 from app.services.seed import CV_SLOTS
@@ -862,4 +874,194 @@ def extract_achievements_from_markdown(
     db.commit()
     sync_achievement_doc(db, aid)
     return AchievementExtractResult(created=created, skipped=skipped)
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Career Direction Brief (migration 0065)
+# ──────────────────────────────────────────────────────────────────────────
+
+
+class CareerBriefOut(BaseModel):
+    content_md: str
+    composed_at: datetime | None
+    has_pdf: bool
+    is_stale: bool
+
+    model_config = {"from_attributes": True}
+
+
+def _career_brief_is_stale(db: Session, account_id: UUID, row: CareerBrief) -> bool:
+    """Same shape as `_master_cv_is_stale`: never-composed rows are not
+    stale (no banner needed until the user has asked for a brief). A
+    composed brief is stale when ANY upstream signal has changed since
+    `composed_at` — career_roles, achievements, positioning_docs,
+    personality_results, OR a coach session was closed with synthesis.
+
+    The personality + coach-synthesis dependencies are unique to the
+    brief: master CVs don't read personality data, and they don't
+    integrate the coach's direction synthesis. The brief does both, so
+    edits to either should fire the staleness banner."""
+    composed_at = row.composed_at
+    if composed_at is None:
+        return False
+
+    max_role = db.execute(
+        select(func.max(CareerRole.updated_at)).where(CareerRole.account_id == account_id)
+    ).scalar_one_or_none()
+    if max_role is not None and max_role > composed_at:
+        return True
+
+    max_ach = db.execute(
+        select(func.max(Achievement.updated_at)).where(Achievement.account_id == account_id)
+    ).scalar_one_or_none()
+    if max_ach is not None and max_ach > composed_at:
+        return True
+
+    pos_updated_at = db.execute(
+        select(PositioningDoc.updated_at).where(PositioningDoc.account_id == account_id)
+    ).scalar_one_or_none()
+    if pos_updated_at is not None and pos_updated_at > composed_at:
+        return True
+
+    max_personality = db.execute(
+        select(func.max(PersonalityResult.taken_at)).where(
+            PersonalityResult.account_id == account_id
+        )
+    ).scalar_one_or_none()
+    if max_personality is not None and max_personality > composed_at:
+        return True
+
+    # Coach synthesis: any closed session with a non-null synthesis
+    # whose updated_at is newer than composed_at counts as upstream
+    # drift — the brief should re-incorporate the latest synthesis.
+    max_synth = db.execute(
+        select(func.max(CoachSession.updated_at)).where(
+            CoachSession.account_id == account_id,
+            CoachSession.status == "closed",
+            CoachSession.synthesis.is_not(None),
+        )
+    ).scalar_one_or_none()
+    if max_synth is not None and max_synth > composed_at:
+        return True
+
+    return False
+
+
+@router.get("/career-brief", response_model=CareerBriefOut | None)
+def get_career_brief(
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> CareerBriefOut | None:
+    """Returns the user's brief if one has been composed, or None
+    (404 would be misleading — "no brief yet" is a valid state, not
+    an error). Frontend dispatches on None vs. an object to show the
+    Compose CTA vs. the rendered preview."""
+    row = db.execute(
+        select(CareerBrief).where(CareerBrief.account_id == aid)
+    ).scalar_one_or_none()
+    if row is None:
+        return None
+    return CareerBriefOut(
+        content_md=row.content_md,
+        composed_at=row.composed_at,
+        has_pdf=bool(row.pdf_path and Path(row.pdf_path).exists()),
+        is_stale=_career_brief_is_stale(db, aid, row),
+    )
+
+
+@router.post("/career-brief/compose", response_model=CareerBriefOut)
+def compose_career_brief(
+    aid: UUID = Depends(current_account_id),
+    _sub: UUID = Depends(require_active_subscription),
+    db: Session = Depends(get_db),
+) -> CareerBriefOut:
+    """Generate the markdown brief + render the PDF. Lazy-creates the
+    `career_briefs` row on first compose. Overwrites the existing row
+    on subsequent composes (single canonical artefact per account).
+
+    Errors:
+    - `BudgetExceeded` → 429 (per the existing convention).
+    - `LLMError` → 502 with the fixed user-facing string.
+    - `PDFError` → 502; the markdown is still persisted so the user
+      can read it in the UI, but `pdf_path` stays NULL (the
+      `has_pdf` flag reflects this and the download button hides).
+    """
+    from app.agents import BudgetExceeded
+    from app.services.pdf import PDFError, render_career_brief_pdf
+
+    try:
+        md = career_brief_agent.compose_career_brief(db, aid)
+    except BudgetExceeded as e:
+        raise HTTPException(
+            status_code=429,
+            detail={"code": "budget_exceeded", "scope": e.scope, "message": str(e)},
+        ) from e
+    except LLMError as e:
+        log.warning("career_brief LLM call failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
+
+    now = datetime.now(timezone.utc)
+    row = db.execute(
+        select(CareerBrief).where(CareerBrief.account_id == aid)
+    ).scalar_one_or_none()
+    if row is None:
+        row = CareerBrief(id=uuid4(), account_id=aid, content_md=md, composed_at=now)
+        db.add(row)
+    else:
+        row.content_md = md
+        row.composed_at = now
+
+    # Render the PDF after the row is in the session so the file path
+    # can be persisted in the same commit. PDF failure is logged but
+    # not fatal — the markdown is the canonical artefact; the PDF is
+    # a convenience download. `has_pdf` reflects the outcome.
+    try:
+        pdf_path = render_career_brief_pdf(account_id=aid, markdown=md)
+        row.pdf_path = pdf_path
+    except PDFError as e:
+        log.warning("career_brief PDF render failed: %s", e)
+        row.pdf_path = None
+
+    db.commit()
+    db.refresh(row)
+    return CareerBriefOut(
+        content_md=row.content_md,
+        composed_at=row.composed_at,
+        has_pdf=bool(row.pdf_path and Path(row.pdf_path).exists()),
+        is_stale=False,
+    )
+
+
+@router.get("/career-brief/pdf")
+def download_career_brief_pdf(
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    """Streams the rendered PDF. 404 when no brief has been composed
+    or the PDF render failed last time. Path is defensively checked
+    against `PDF_DIR / account_id` to prevent traversal — same guard
+    pattern as `jobs.py::download_cv_pdf`."""
+    from app.services.pdf import PDF_DIR
+
+    row = db.execute(
+        select(CareerBrief).where(CareerBrief.account_id == aid)
+    ).scalar_one_or_none()
+    if row is None or not row.pdf_path:
+        raise HTTPException(status_code=404, detail="No PDF available")
+    path = Path(row.pdf_path)
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="PDF file missing on disk")
+    # Defensive traversal check — the path was written by our own
+    # render function, but a stale row from a previous PDF_DIR could
+    # point outside the current per-account directory.
+    account_root = PDF_DIR / str(aid)
+    try:
+        path.resolve().relative_to(account_root.resolve())
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail="PDF outside account directory") from e
+    return FileResponse(
+        str(path),
+        media_type="application/pdf",
+        filename="Career_Direction_Brief.pdf",
+    )
 
