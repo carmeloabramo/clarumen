@@ -2648,3 +2648,54 @@ Ten gaps closed additively:
 **Lesson.** Prompt-bump migrations that use `current_version + 1` arithmetic for the new version number inherit a silent-overwrite risk when the live row has been admin-edited between migration runs; pinning to named version constants (`_V3 = 3`, `_V4 = 4`) and failing loudly if the live version is already at or above the target would make this pattern safe across the whole 0027–0068 lineage and the three remaining Phase 1.6.d audits.
 
 **Refs.** Commits `b1fb673` (audit ship), `3a3857d` (docs follow-up).
+
+
+---
+
+## 2026-05-19 — assessment v2 → v3 audit (Phase 1.6.d, audit #2)
+
+**Status.** Accepted.
+
+**Context.** Audit #2 of the four-audit Phase 1.6.d ship. The May 12 v2 (migration 0022) shipped the structured-interview rubric, behavioural-evidence framework, severity calibration, tier calibration, hidden_signals taxonomy, and `energy_alignment` grounded in personality data. No bumps since v2 despite the auto-fire ship (migration 0060) materially changing the surface — the assessor now runs background-queued with no interactive user, and `overall.rationale` is read days later, often after the tier letter on the job card has already shaped the user's click-through decision. The `prompt-engineer` subagent audited v2 against the structured-interview / behavioural-evidence / severity-calibration / tier-calibration / hidden_signals / energy_alignment framework lenses plus the auto-fire context drift, and produced an additive v3 rewrite within the frozen Pydantic schema.
+
+**Decision.** Ship `assessment` v3 via migration `0069_assessment_v3_audit`, carrying forward the named-version-constants three-guard pattern from 0068's post-postmortem rewrite (commit `3f33226`). `_V2 = 2`, `_V3 = 3`.
+
+Ten gaps closed additively within the frozen Pydantic schema (`backend/app/schemas/assessment.py` — no field-name, type, or enum changes):
+
+1. **`quote` vs `talking_point` field-confusion drift.** v2 defined the contract once at the top of the matches section; production drift had the model swapping content between the two fields. v3 inlines a CORRECT/INCORRECT worked-example pair inside the framework section and repeats the contract in the output-contract section. The two fields are explicitly named non-interchangeable.
+2. **Regulated/niche severity override.** v2 defaulted "3 years of 5" to `soft`. v3 flips this to `blocker` when the requirement sits in a regulated (FDA, GxP, SOX, PCI-DSS), clearance-gated (TS/SCI), licensed (Series-7, FAA), or single-niche-framework (Solidity audits, ASIC verification, medical-device firmware) domain — the hiring committee audits dates against compliance bars, not interview framing.
+3. **Rationale for delayed-read.** v2 said 2-4 sentences. v3 requires ≥3 sentences self-contained for a delayed reader, MUST name 1-2 specific JD requirements driving the tier letter, 1-2 specific candidate strengths (or absences) driving the `fit_score`, the dominant blocker if any, and explicit energy-mismatch reason if the tier was downgraded for it. No generic openers.
+4. **Energy-flagged tier-B sub-case.** v2 forced `energy_alignment=low` to tier C regardless of technical fit. v3 allows tier B with `apply_recommendation="stretch"` + fit_score 6-7 when all top-3 requirements are `strong` and no blockers — preserves candidate agency on roles they submitted intentionally despite personality mismatch. The rationale MUST surface the energy mismatch so the delayed reader sees the downgrade reason.
+5. **`stretch` tightened.** Reserved for borderline-but-plausible: tier B at fit_score 5-6 only (not 7), tier C only when positioning explicitly signals appetite for a reach role. v2 allowed `stretch` more broadly.
+6. **`hidden_signals` taxonomy expanded.** v2's 8 phrasing→signal mappings stay; v3 adds: "move fast and break things" (burnout), "ground-floor opportunity" (under-staffed), "extremely high bar" / "no ego" (performative-toughness), "high-agency / ownership mindset / self-starter" without support structure named (autonomy without scope), "comfortable with ambiguity" repeatedly (no strategy clarity), "stage-gate funded / runway / Series-A grind" (financial instability), "post-PMF without revenue evidence" (marketing claim).
+7. **Mood-as-corroboration only.** Strategy context now includes 7-day mood logs + latest weekly reflection. v3 says mood MAY corroborate a `low` `energy_alignment` rating only when a Big5/RIASEC/WLCS signal is already present. Mood alone NEVER sets `energy_alignment` and NEVER shifts the tier letter — mood is too volatile to anchor a decision cached for weeks.
+8. **`recommended_cv_slot` tiebreaker.** v2 said "best matches" without tiebreaker. v3 ranks by (1) `strong` match count → (2) `moderate` match count → (3) fewer `weak` items → (4) title similarity to JD title. Removes ambiguity that rippled into tailoring's downstream slot pick.
+9. **Output contract hardened.** Carry-forward from normalize_ad v4 (audit #1): first-char `{`, last-char `}`, no fences, no smart quotes, no trailing commas, no `//` or `/* */` comments, no `NaN`/`Infinity`/`undefined`, ASCII straight quotes only. Reduces the retry-path workload at `assessor.py:46-57` (the `_extract_json` retry that re-asks with a stricter suffix on parse failure).
+10. **Coverage rule (no silent omissions).** Every top-3 JD must-have appears in EITHER `matches[]` (with evidence) OR `gaps[]` (with severity). v2 production drift: model produced 5 strong matches and silently ignored 3 JD requirements that should have surfaced as gaps. v3 forbids the silent drop.
+
+**Consequences.**
+
+- **Pydantic schema invariant honoured.** Verified against `backend/app/schemas/assessment.py` before migration write: all six `Literal` enum sets (`Strength`, `Severity`, `Tier`, `CVSlot`, `ApplyRec`, `Energy`) and all five model field signatures (`Evidence`, `Match`, `Gap`, `Overall`, `Assessment`) unchanged. `render_markdown` in the same schema file consumes the output unchanged. Downstream readers in `jobs.py` and the auto-fire orchestrator stay correctness-safe across the bump.
+- **Three behaviour-shifting changes operators should expect.**
+  1. Gap #4 (energy-flagged tier-B sub-case) shifts some v2-tier-C jobs to v3-tier-B with stretch. Intentional; the rationale explicitly names the energy mismatch as the downgrade reason.
+  2. Gap #2 (regulated override) shifts some v2-`soft` gaps to v3-`blocker`. Production JDs in pharma / fintech / defense / crypto will see more tier-C / skip recommendations than under v2. Also intentional: a 3-year FDA/GxP gap is not closeable by cover-letter framing because the hiring committee is auditing dates against compliance.
+  3. Gap #10 (coverage rule) may increase `matches[]` + `gaps[]` array sizes for JDs the v2 prompt was implicitly cherry-picking. Downstream Pydantic validation handles both lists with default-empty semantics, and the `render_markdown` helper iterates without size assumptions.
+- **Auto-fire latency unchanged.** v3 prompt is slightly longer than v2 (~9% body length increase). Output token volume not materially different — the additional rationale length is small relative to the matches/gaps arrays. No change to `max_tokens=8000` or `thinking_effort=medium`.
+- **Migration pattern proven.** This is the second deployment of the post-postmortem named-version-constants three-guard pattern from 0068. Mechanical port; no surprises during build. Pattern now ready for audits #3 and #4 (`interview_prep`, `cv_splitter`).
+- **Revert path validated by design.** v2 stays in `prompt_template_versions` for one-click revert via `/admin/prompts`. The new downgrade path raises loudly if the v2 audit row is missing rather than silently writing the wrong content (same guard shape as 0068's downgrade fix).
+- **Production rationale drift recoverable.** If the longer ≥3-sentence rationale (gap #3) bloats response token counts unacceptably under auto-fire, the rule can be adjusted via `/admin/prompts` without a migration — admin edit creates a new version, the next migration audits whether the production-tested wording should become the canonical v4.
+
+**Out of scope (deliberate).**
+
+- Pydantic schema bumps (a separate ship; tracked as "schema-bumping" pattern distinct from the audit pattern).
+- Anti-injection content (slot-0 anchor from 0054 covers it).
+- A/B testing infrastructure (existing thinking-effort A/B harness is wired for that dimension; prompt-content A/B is a separate ship).
+- The two remaining Phase 1.6.d audits (`interview_prep`, `cv_splitter`) — they get their own commits + ADRs in distinct sessions per the no-marathon guidance.
+
+**A/B examples the rewrite should improve on.**
+
+1. **Energy-flagged technical fit.** Profile: senior backend engineer, RIASEC Investigative-high / Social-low, WLCS strong on autonomy + low on high-intensity collaboration, positioning emphasises deep-work mode. JD: "Staff Engineer at a high-velocity Series-B, daily standups, war-room culture, on-call rotation, fast-paced cross-functional pairing." All top-3 requirements have ≥2 strong quotes in slot_1. v2 expected: tier C, skip, terse rationale. v3 expected: tier B, stretch, fit_score 6-7, ≥3-sentence rationale naming the technical strength AND the energy mismatch.
+
+2. **Regulated-domain severity + delayed-read rationale.** Profile: data engineer with 2 years' experience in pharma data pipelines, BigQuery and dbt. JD: "Senior Data Engineer, FDA-regulated clinical-trial pipeline, 5+ years GxP-compliant data systems, Snowflake required." v2 expected: severity `soft` on the 5-year gap (defaults to "3-of-5 is soft"), severity `soft` on Snowflake-vs-BigQuery, possible tier B, 2-sentence rationale. v3 expected: severity `blocker` on the 5-year GxP gap (regulated override fires), severity `soft` on Snowflake. Tier C. ≥3-sentence rationale naming "5+ years GxP" explicitly as the blocker and naming which candidate strengths still pulled the `fit_score` above 1 — readable a week later without the JD in front of the user.
+
+**Refs.** Migration `0069_assessment_v3_audit`. Audit lens: structured-interview rubric + behavioural-evidence + severity calibration + tier calibration + hidden_signals + energy_alignment + auto-fire context drift. Pattern carried forward from `3f33226`. Follow-on: `interview_prep` and `cv_splitter` audits queued.
