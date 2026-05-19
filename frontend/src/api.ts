@@ -1,4 +1,8 @@
-const BASE = '/api'
+/** Exported so consumers that bypass the `api.*` helpers (raw `fetch`
+ * for SSE streaming, anchor-tag downloads for FileResponse endpoints)
+ * can prepend the same prefix and stay consistent if BASE moves
+ * (e.g. cloud migration's Vercel path rewrite). */
+export const BASE = '/api'
 
 export class ApiError extends Error {
   status: number

@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, StringConstraints, ValidationError
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.agents import LLM_USER_FACING_ERROR, LLMError
+from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError
 
 log = logging.getLogger(__name__)
 from app.agents import career_brief as career_brief_agent
@@ -19,6 +19,7 @@ from app.agents import cv_composer as cv_composer_agent
 from app.agents import enrich as enrich_agent
 from app.agents import linkedin as linkedin_agent
 from app.api.deps import current_account_id, require_active_subscription
+from app.services.pdf import PDF_DIR, PDFError, render_career_brief_pdf
 from app.db import get_db
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
@@ -986,9 +987,6 @@ def compose_career_brief(
       can read it in the UI, but `pdf_path` stays NULL (the
       `has_pdf` flag reflects this and the download button hides).
     """
-    from app.agents import BudgetExceeded
-    from app.services.pdf import PDFError, render_career_brief_pdf
-
     try:
         md = career_brief_agent.compose_career_brief(db, aid)
     except BudgetExceeded as e:
@@ -1041,8 +1039,6 @@ def download_career_brief_pdf(
     or the PDF render failed last time. Path is defensively checked
     against `PDF_DIR / account_id` to prevent traversal — same guard
     pattern as `jobs.py::download_cv_pdf`."""
-    from app.services.pdf import PDF_DIR
-
     row = db.execute(
         select(CareerBrief).where(CareerBrief.account_id == aid)
     ).scalar_one_or_none()

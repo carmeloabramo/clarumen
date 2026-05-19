@@ -1,3 +1,4 @@
+import { BASE } from '../api'
 import type { CoachStage } from '../types'
 
 /** Possible events emitted by the coach turn streaming endpoint
@@ -29,7 +30,7 @@ export async function* streamCoachMessage(
 ): AsyncGenerator<CoachStreamEvent> {
   let response: Response
   try {
-    response = await fetch(`/api/coach/sessions/${sessionId}/message`, {
+    response = await fetch(`${BASE}/coach/sessions/${sessionId}/message`, {
       method: 'POST',
       credentials: 'same-origin',
       headers: {

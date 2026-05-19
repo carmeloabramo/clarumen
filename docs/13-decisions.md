@@ -2391,3 +2391,109 @@ The loop continues after this. The backend's `except` blocks never yield anythin
 **Verification (post-fix).** `cd backend && ruff check app/agents/__init__.py app/api/coach.py` baseline preserved. `cd frontend && npm run lint` clean (0 errors, 8 pre-existing warnings); `npm run build` succeeds in ~9s; bundle delta from this fix is negligible (+~100 bytes raw for the singleton helper + comment changes).
 
 **Lesson (resolution).** **Code-review items that are "easy to fix in the same arc" should be fixed in the same arc, not queued.** All five items here landed in well under an hour. Queuing them would have meant either (a) the docs commit references unresolved blockers, which is a worse audit trail than fixing them, or (b) two commits where one would do, which is a worse merge history. The threshold for "same-arc fix-up vs. follow-up commit" is "does the fix require new design decisions or user input." If not, fix it now. The reviewer's job is to surface the items; the implementer's job is to close them while context is hot.
+
+## 2026-05-19 — Career Direction Brief (one-signature-artefact P1)
+
+**Context.** Third coach-product P1 from the May 16 five-lens audit — "one signature artefact." The audit framed it as: "the synthesis output lives only inside the app. Tangible, screenshottable, shareable." After visible-scaffolding made structure legible and token-streaming made speed legible, this ship makes the candidate's positioning portable — a 2-page markdown + PDF document the user composes once and shares with a mentor or recruiter.
+
+**What shipped (commit `846df12`).**
+
+- **Migration `0065_career_briefs`.** New `career_briefs(id, account_id, content_md, pdf_path, composed_at, created_at, updated_at)` table with a unique index on `account_id`. Seeds the `career_brief_compose` prompt template at version 1.
+- **`CareerBrief` ORM model** (`backend/app/models/strategy.py`) — lazy-created on first compose.
+- **`career_brief_compose` prompt** — 5-section structure (Positioning headline → Direction candidates → Strengths weave → Evidence → What's next), ~600-900 words, strict no-fabrication rules, third-person voice ("the candidate" or first name), output language follows `cv_language`.
+- **`agents/career_brief.py`** — `compose_career_brief()` reads `_strategy_context` + applies the `cv_language` directive + calls Sonnet via the existing `call()` helper with `prompt_kind="career_brief_compose"`.
+- **`services/pdf.py::render_career_brief_pdf()`** — singleton-per-account PDF at `PDF_DIR/{aid}/brief.pdf`. Reuses `modern_minimalist.css` to match CV typography.
+- **`_career_brief_is_stale()`** in `api/strategy.py` — same shape as `_master_cv_is_stale` but extended to scan `personality_results.taken_at` and closed `coach_sessions.synthesis IS NOT NULL`. Both are brief-specific dependencies.
+- **Three endpoints:** `GET /strategy/career-brief` (returns brief + `has_pdf` + `is_stale` or null), `POST /strategy/career-brief/compose` (regenerates atomically), `GET /strategy/career-brief/pdf` (FileResponse stream with traversal guard).
+- **Frontend: 5th "Brief" tab** in `StrategyLibrary` with three-state render (skeleton, empty CTA, composed brief with Recompose + Download PDF + stale banner). `MarkdownView` for the body; native `<a download>` for the PDF.
+- **i18n:** 12 new `strategyLibrary.brief.*` keys in en/it/es/fr. IT/ES/FR machine-translated; queued for native review.
+
+**Locked decisions.**
+
+(1) **Singleton per account, not per-purpose (no slot variants).** The brief is the user's *one* North-Star document — different from master CVs which have intentional variants ("technical leadership" vs. "early-stage IC"). The unique index on `account_id` enforces this at the DB layer. If a user wants two briefs framed for different audiences, that's a master-CV configurator job, not a brief job.
+
+(2) **No row exists until first compose.** Lazy-create rather than eager-create-empty-on-account-creation. Three reasons: (a) avoids cluttering the DB with empty rows for users who never use the feature; (b) the empty-state UI (CTA card) is honest about "you haven't composed yet" rather than "your brief is empty"; (c) the `GET /strategy/career-brief` endpoint returns `null` rather than 404, which is correct — "not composed" is a state, not an error.
+
+(3) **`is_stale` scans personality_results + closed coach_sessions in addition to the master-CV-style dependencies.** Master CVs read career_roles + achievements + positioning_docs. The brief is broader: it incorporates personality weaves and the latest direction synthesis from the coach. Personality test retakes and coach-session closures should both fire the stale banner. The wider scan is brief-specific; the master-CV staleness helper stays narrower.
+
+(4) **PDF failure is logged but not fatal.** The markdown is the canonical artefact; the PDF is a convenience. If WeasyPrint fails (missing native deps in some environment), the brief still composes and renders in the UI; `has_pdf=false` and the Download button hides. Better than 502-ing the entire compose endpoint over a render error in a non-canonical format.
+
+(5) **PDF singleton filename (`brief.pdf`), not timestamped/versioned.** Each recompose overwrites the previous render. No history of past briefs in the filesystem. Matches the row-overwrite semantic on the DB side — the brief is "what you believe now," not "every brief you've ever composed." If versioning becomes a real need, the migration is straightforward (add a `versions` JSONB column or a separate `career_brief_versions` table).
+
+(6) **Frontend: 5th tab in StrategyLibrary, not a top-level route.** The brief is a strategy-library artefact, not a separate product surface. Adding `/career-brief` as a top-level route would have grown the nav by one item — at odds with the UX/IA P1 item that recommends *shrinking* the nav with verb/scenario labels. The 5th tab is discoverable from where users already manage their strategy.
+
+(7) **No "Stop compose" mid-stream UI.** The compose endpoint is sync (~30-60s Sonnet call); the spinner stays visible for the duration. Streaming the brief markdown to the client like coach turns is a v2 enhancement — the brief is generated once-and-shared, not chat-paced. The streaming infrastructure from `f95f239` could be repurposed if users complain about the wait.
+
+(8) **Locale = `cv_language`, not `interface_language`.** A user who reads the UI in English but writes their CV in Italian gets an Italian brief. Matches the master-CV behaviour — the brief is the share artefact, not the app surface, and the share artefact should match the language of the rest of the candidate's shareable strategy.
+
+**What surprised us.**
+
+(1) **Three-state render with `undefined | null | object`** was clearer than two-state with a separate `loading` boolean. The component reads `if (brief === undefined) skeleton; if (brief === null) emptyCTA; rendered`. No `&&` chains, no race between two flags. Worth the JS quirk (`undefined !== null` is non-obvious to newcomers but the comment names it).
+
+(2) **The `_career_brief_is_stale` helper grew an asymmetry with `_master_cv_is_stale` that's worth flagging.** The master-CV version scopes to specific role IDs from the configuration (`row.role_ids`, `row.achievement_ids_by_role`); the brief version scans ALL of the account's roles + achievements + positioning. The brief composes from "everything," so any upstream change is potentially relevant — but this also means edits to roles the brief barely mentions can fire the banner. Acceptable trade-off at v1; could be tightened by parsing the rendered brief for mentioned-role IDs if false-positive banners become a complaint.
+
+(3) **`career_brief_compose` prompt grounding rules ended up stricter than `cv_composer`'s** because the audience is different. A CV is read by a stranger who can verify nothing; the brief is read by a mentor who knows the candidate and will spot fabrications. The prompt explicitly says "every concrete claim must trace to a row in the strategy context" + "never invent achievements, roles, employers, dates, metrics, or quotes" — load-bearing constraints that would have been buried implicit in other prompts.
+
+(4) **`MarkdownView`'s prop is `value`, not `content`.** First build attempt failed with a TS error. Worth standardising the prop name across markdown-rendering components in a future cleanup, but in-place fix was a one-character change.
+
+(5) **`Card` / `CardContent` were not imported in `StrategyLibrary.tsx`** despite being used everywhere else. Existing tabs use raw `<div>`s with Tailwind classes; only the brief's empty-state CTA reached for `Card`. Added the import on first build failure. Pattern question: should the rest of StrategyLibrary use Card primitives too? Defer.
+
+**Confirmed correct (didn't need changing).**
+
+- Idempotent prompt-seed pattern from migration 0047 — check-then-insert. No collision risk on re-run.
+- Reusing `_strategy_context()` for the compose call keeps the Anthropic prompt cache warm across compose calls within a session (the strategy block is byte-stable per account, cache_control: ephemeral).
+- PDF traversal guard (`path.resolve().relative_to(PDF_DIR / account_id)`) mirrors the existing jobs.py pattern. Same defensive shape.
+- `CardHeader` / `CardTitle` / `CardDescription` use is consistent with the rest of the codebase.
+- The brief deliberately uses third person, not first person — distinguishes itself from a CV's voice and signals "this is a positioning document a trusted advisor would write about you," not "this is your CV."
+
+**Lesson.** **When a new entity has overlapping-but-distinct dependencies with an existing entity, copy the helper rather than parameterise it.** `_career_brief_is_stale` could have been a generic `_compute_staleness(row, dependency_specs)` that both master CVs and briefs use — but the staleness predicates differ (master CVs scope to specific role IDs; briefs scan everything; briefs add personality + coach syntheses; master CVs don't). The copy is ~30 lines and reads top-to-bottom; the parameterised version would have been a config dict + a 10-line dispatch loop, harder to scan. The right time to extract a shared helper is when a *third* call site needs the same logic, not when two call sites share half the logic. Pattern: **rule of three for abstraction.**
+
+Secondary lesson: **the empty-state CTA is part of the artefact design, not the chrome around it.** The empty-state copy ("A 2-page positioning document synthesised from your Career Base, personality results, and latest coach session. Compose it once and share it with a mentor or recruiter.") is the only place a new user learns what the brief IS. If the empty state just said "No brief yet — click Compose" with a button, the feature would feel like a black-box LLM trigger; with the framing copy, it feels like a deliberate product moment. Spend the words.
+
+**Refs.** Commit `846df12`. Files: `backend/alembic/versions/0065_career_briefs.py` (new, ~190 LoC), `backend/app/models/strategy.py` (+CareerBrief model), `backend/app/agents/career_brief.py` (new, ~60 LoC), `backend/app/services/pdf.py` (+render_career_brief_pdf), `backend/app/api/strategy.py` (+CareerBriefOut DTO + _career_brief_is_stale + 3 endpoints), `frontend/src/pages/StrategyLibrary.tsx` (+Brief tab + inline BriefTab component + Card imports), `frontend/src/i18n/locales/{en,it,es,fr}.json` (+12 keys × 4 locales). Migration head: `0064_coach_proposal_source → 0065_career_briefs`. Open follow-ups: (1) auto-compose nudge for users with ≥3 achievements + positioning + closed coach session; (2) brief streaming (repurpose `f95f239` SSE infra); (3) sharing surfaces (link, embed); (4) per-section regenerate; (5) DOCX export via existing `_render_docx` helper; (6) brief versioning if users want to compare evolution over time; (7) Card-primitive consistency pass on StrategyLibrary's other tabs.
+
+**Code review (post-commit). Verdict: 🟡 ship with notes.**
+
+Two real defects and a few suggestions. Both blockers are about silent fallbacks — a `NULL` column falling back to a more expensive default, and a hardcoded URL prefix that breaks when the BASE moves.
+
+(B1) **Sonnet was not pinned — the brief runs on Opus 4.7 today.** Migration 0065's `INSERT INTO prompt_templates` doesn't specify the `model` column, so it lands as `NULL`. `_default_model()` resolves `NULL` → `LLM_MODEL` env var → `claude-opus-4-7`. The agent docstring said "Sonnet 4.6 by default" — aspirational, not enforced. Per-compose cost is 3-5× what was planned ([amount] instead of ~[amount]). **Fix:** seed the row with `model='claude-sonnet-4-6'` explicitly. The admin /admin/prompts page also surfaces this so a manual fix is possible, but the migration should land it correctly.
+
+(B2) **`pdfHref` hardcodes `/api/` instead of using `BASE` from `api.ts`.** The PDF download anchor reads `href="/api/strategy/career-brief/pdf"` as a raw string. Every other endpoint call goes through `api.get/post(...)` which prepends `BASE`. If `BASE` ever changes (cloud migration's Vercel path rewrite, /api/v2 split), every other button keeps working while the PDF download silently breaks. **Fix:** expose `BASE` from `api.ts` and construct the href as `` `${BASE}/strategy/career-brief/pdf` ``.
+
+**Suggestions (non-blocking).**
+
+(S1) **`BriefTab` collapses network errors into the empty-state CTA.** `.catch(() => setBrief(null))` means a transient 503 hides an existing composed brief behind a Compose button. Consider a fourth state (`'error'`) with a retry prompt. Not a convention violation; a product call.
+
+(S2) **Local `from app.agents import BudgetExceeded` in the endpoint body.** Inconsistent with `LLMError` which is imported at module level. Hoist both `BudgetExceeded` and `from app.services.pdf import PDFError, render_career_brief_pdf` to the module-level imports.
+
+(S3) **ES tab label uses "Resumen" while EN/IT/FR keep "Brief."** Both could be defensible (`Brief` as a product term across locales; `Resumen` as a translation). Worth resolving in the native-speaker review pass.
+
+(S4) **`_career_brief_is_stale` fires on any achievement edit** even when the brief's content doesn't mention that achievement. This is a locked decision (ADR decision 3 — "wider scan is brief-specific"), not a defect. Note it here for visibility; if users complain about spurious banners on typo-fix edits, a future ADR can narrow the predicate to `achievement_doc.updated_at`.
+
+**Confirmed correct.**
+
+- Three-state `undefined | null | object` render pattern in `BriefTab` — clean, no dual-flag races.
+- Migration downgrade order — `prompt_template_versions` (child) deleted before `prompt_templates` (parent), then table drop. No FK violation risk.
+- `_strategy_context` + `cache_control: ephemeral` reuse — keeps the Anthropic prompt cache warm across compose calls.
+- PDF traversal guard — same shape as `jobs.py::download_cv_pdf`. The "what if PDF_DIR changes between renders" concern is real but tangential to this ship.
+- PDF-failure path — markdown persists, `pdf_path=None`, `has_pdf=False` flows through to hide the Download button. Honest about the partial state.
+- The brief's grounding rules being stricter than `cv_composer`'s. Audience is a mentor who knows the candidate; fabrications are catchable. Correct calibration.
+
+**Lesson (from this review).** **When a migration seeds a prompt-template row and cost routing matters, pin the `model` column explicitly.** A `NULL` model silently falls back to the env default (currently Opus 4.7), and there is no runtime warning when a cheaper model was intended. This bug is invisible at code review unless the reviewer cross-references the migration insert columns against `_default_model()`'s fallback chain. Pattern to adopt: any new prompt-template migration must specify `model` and `thinking_effort` explicitly with values matching the cost-routing table in CLAUDE.md (Haiku for classification, Sonnet for most code work, Opus only when reasoning depth pays back the cost). NULL is acceptable only when "use the env default" is the deliberate intent — and that intent should be a comment in the migration.
+
+Secondary lesson: **a docstring claim about model routing is not enforcement.** The agent's docstring said "Sonnet 4.6 by default" and was simultaneously wrong about reality. Docstrings document intent; the migration is what enforces it. If they disagree, the migration wins silently. Pattern: cross-reference docstring routing claims against the corresponding migration's INSERT before merging.
+
+**Open follow-ups (added).** (8) Fix B1 — seed migration 0065 with `model='claude-sonnet-4-6'` explicitly (must-fix). (9) Fix B2 — expose `BASE` from `api.ts` and rebuild `pdfHref` through it. (10) Fix S1 — add a `'error'` state to `BriefTab` distinguishing network failure from empty state. (11) Fix S2 — hoist `BudgetExceeded` + `PDFError` to module-level imports. (12) Resolve S3 in the native-speaker IT/ES/FR review pass.
+
+**Resolution (same-arc fix-up).** Items 8-11 shipped before the docs commit; item 12 stays queued for native review. Concrete changes:
+
+- **B1 (Sonnet pin).** New migration `0066_career_brief_pin_sonnet` UPDATEs the existing row `WHERE model IS NULL` to set `model='claude-sonnet-4-6'`. Forward-only path that converges both fresh systems (0065 inserts NULL → 0066 sets Sonnet) and production systems where 0065 already applied (0066 alone sets Sonnet). Editing 0065 directly was rejected because it would have been a no-op on systems where the existing-row short-circuit already fired.
+- **B2 (`BASE` export).** `frontend/src/api.ts` now exports `BASE = '/api'` with a docstring naming the use case. `coachStream.ts` and `BriefTab`'s `pdfHref` both updated to use `${BASE}/...` instead of hardcoded `/api/...`. One more consumer is now self-consistent with the rest of the client; the cloud-migration path-rewrite risk is closed.
+- **S1 (`BriefTab` error state).** Four-state render now: `undefined | null | 'error' | object`. Fetch failures land in `'error'`, which renders a destructive `<Alert>` with a Retry button that re-fires `fetchBrief`. The `fetchBrief` callback is extracted via `useCallback` so the same function can be called from the initial mount and the retry button. Two new i18n keys: `strategyLibrary.brief.loadError` + `.retry`, machine-translated across IT/ES/FR.
+- **S2 (import hoisting).** `BudgetExceeded`, `PDFError`, `render_career_brief_pdf`, and `PDF_DIR` all moved from local-inside-the-endpoint imports to module-level imports in `backend/app/api/strategy.py`. Matches the existing `LLMError` import pattern. The local imports were a remnant of avoiding circular-import risk that doesn't actually exist here — the services + agents modules don't import from `api`.
+
+S3 (ES "Resumen" vs EN/IT/FR "Brief") stays open. The reviewer's note correctly framed it as a translation-quality call — "Brief" as a product term across all locales vs. "Resumen" as a Spanish translation. Decision belongs to the native-speaker reviewer.
+
+**Verification.** `cd backend && python -m ast app/api/strategy.py alembic/versions/0066_career_brief_pin_sonnet.py` parses clean; `ruff check` baseline preserved. `cd frontend && npm run lint` clean (0 errors, 8 pre-existing warnings); `npm run build` succeeds.
+
+**Lesson (resolution).** **Hardcoded URL prefixes are a per-codebase code smell, not a per-file one — once `BASE` was exported from one place, the right move was to sweep every other hardcoded `/api/` and route it through `BASE` in the same commit.** The reviewer flagged only the new occurrence (BriefTab's `pdfHref`), but `coachStream.ts` had the same pattern in already-shipped code. Fixing it during the resolution arc cost ~30 seconds and prevents the next code review from re-flagging it. Pattern to adopt: when a code review flags a "hardcoded constant" defect and there's an existing same-shape occurrence in the codebase, fix both in the same commit even if only one was flagged. The reviewer's job is to surface representative defects; the implementer's job is to find their siblings.

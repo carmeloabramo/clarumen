@@ -1076,7 +1076,9 @@
       "downloadPdf": "Descargar PDF",
       "staleBanner": "Tu strategy library ha cambiado desde que se compuso este resumen. Vuelve a componerlo para actualizarlo.",
       "composeSuccess": "Resumen compuesto.",
-      "composeFailed": "No se pudo componer el resumen — inténtalo de nuevo."
+      "composeFailed": "No se pudo componer el resumen — inténtalo de nuevo.",
+      "loadError": "No se pudo cargar el resumen.",
+      "retry": "Reintentar"
     }
   },
   "billing": {

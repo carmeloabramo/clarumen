@@ -1076,7 +1076,9 @@
       "downloadPdf": "Scarica PDF",
       "staleBanner": "La tua strategy library è cambiata dopo la composizione del brief. Ricomponi per aggiornarlo.",
       "composeSuccess": "Brief composto.",
-      "composeFailed": "Impossibile comporre il brief — riprova."
+      "composeFailed": "Impossibile comporre il brief — riprova.",
+      "loadError": "Impossibile caricare il brief.",
+      "retry": "Riprova"
     }
   },
   "billing": {

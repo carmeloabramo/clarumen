@@ -400,6 +400,36 @@ Second-strongest "thin LLM wrapper" anti-moat from the May 16 audit, paired with
 
 **Verification.** Backend: `ruff check` baseline+1 (pre-existing `B008 Depends` pattern). Frontend: `npm run lint` clean (0 errors, 8 pre-existing warnings); `npm run build` succeeds in ~8s; bundle delta is +4 kB raw / +1.4 kB gzip (the SSE consumer + streaming logic). Migration head unchanged: still `0064_coach_proposal_source`.
 
+## Phase 1.6.b — Career Direction Brief (May 19, 2026)
+
+Third coach-product P1 from the May 16 audit — "one signature artefact." A 2-page markdown + PDF positioning document the candidate composes once and can share with a mentor or recruiter. Synthesises Career Base + roles + achievements + positioning + personality + the latest closed coach-session synthesis into a single shareable artefact. Audit framing: "Currently the synthesis output lives only inside the app. Tangible, screenshottable, shareable." Sits alongside visible-scaffolding (`2302efc`/`2060ef2`/`bc21cd9`) and token-streaming (`f95f239`/`af8b52a`) as the third top-of-P1 anti-moat closer.
+
+**Shipped (commit `846df12`):**
+
+- **Migration `0065_career_briefs`.** New table `career_briefs(id, account_id, content_md, pdf_path, composed_at, created_at, updated_at)` with a unique index on `account_id` enforcing one-row-per-account at the DB layer. Seeds the `career_brief_compose` prompt template at version 1 (idempotent insert per the 0047 pattern).
+- **`CareerBrief` ORM model** in `backend/app/models/strategy.py`. Lazy-created on first compose; no row until the user explicitly composes.
+- **`career_brief_compose` prompt** — ~600-900 word markdown structured as Positioning headline → Direction candidates (uses latest coach synthesis's `directions[]` verbatim if present) → Strengths weave → Evidence (3-5 achievements with metrics) → What's next. Strict grounding rules: no fabrication of achievements/roles/employers/dates/metrics/quotes; if strategy context is thin, the headline acknowledges "first draft" and proceeds with what's available; personality weave omitted when data is missing rather than guessed; brief is written in third person from the candidate's trusted-advisor perspective (avoids "I").
+- **`agents/career_brief.py::compose_career_brief()`** — calls `call()` with `prompt_kind="career_brief_compose"` + `_strategy_context` + `cv_language` directive. Output language follows the account's `cv_language` so an Italian user gets an Italian brief.
+- **`services/pdf.py::render_career_brief_pdf()`** — singleton-per-account WeasyPrint render to `PDF_DIR/{account_id}/brief.pdf`. Reuses `modern_minimalist.css` so the brief typography matches the CV. Not template-pickable (single canonical artefact per account, not per-job).
+- **`api/strategy.py::_career_brief_is_stale()`** — same shape as `_master_cv_is_stale` but extended to scan `personality_results.taken_at` and closed `coach_sessions` with non-null synthesis. Both are unique brief dependencies (master CVs don't read personality data and don't integrate the direction synthesis).
+- **Three endpoints** in `api/strategy.py`:
+  - `GET /strategy/career-brief` — returns `{content_md, composed_at, has_pdf, is_stale}` or `null` if never composed (404 would be misleading — "no brief yet" is a valid state).
+  - `POST /strategy/career-brief/compose` — generates fresh markdown via the agent, renders PDF, persists both atomically. PDF failure is logged but not fatal (markdown is the canonical artefact; `has_pdf` reflects the outcome and the download button hides).
+  - `GET /strategy/career-brief/pdf` — streams the PDF with a defensive traversal check against `PDF_DIR / account_id` (same guard pattern as `jobs.py::download_cv_pdf`).
+- **Frontend: 5th tab in `StrategyLibrary`** ("Brief" / "Brief" / "Resumen" / "Brief"). New inline `BriefTab` component with three-state render: loading skeleton, empty-state CTA card with Compose button, composed brief with Recompose + Download PDF + stale banner. `MarkdownView` renders the body read-only. PDF download uses a native `<a download>` (FastAPI's `FileResponse` sends `Content-Disposition`; the browser handles the save dialog).
+- **i18n: 12 new `strategyLibrary.brief.*` keys** in en/it/es/fr — tab label, empty title + description, compose / recompose CTAs + their loading states, composedAt formatted string with `{{when}}` interpolation, downloadPdf, staleBanner, success + error toasts. IT/ES/FR machine-translated; queued for native review.
+
+**Deliberately not in this ship:**
+
+- **Auto-compose on first visit.** The brief is explicitly user-initiated — no "compose for you on signup" because (a) the strategy library needs to be reasonably populated to produce a non-fabricated brief; (b) the compose action is the moment the user takes ownership of their positioning. A future enhancement could nudge users who have ≥3 achievements + a positioning doc + a closed coach session to compose, but defaults to "user-driven."
+- **Auto-recompose on upstream changes.** The stale banner surfaces the drift; the user explicitly recomposes. Matches the master-CV pattern. Auto-recompose would burn Sonnet tokens on every minor strategy edit.
+- **Sharing surfaces** (link, embed, magic URL). v1 is download-only. Sharing-via-link is the natural follow-up but requires permissioning + a public render path that doesn't expose the user's full strategy context.
+- **Per-section regenerate.** v1 regenerates the full brief atomically. Per-section diff + regenerate (e.g. "refresh just the Direction candidates section after a new coach session") is a v2 enhancement.
+- **DOCX export.** PDF only. DOCX is the next-cheapest add via the existing `_render_docx` helper — defer until a user asks (PDF is the canonical share format for this artefact).
+- **Brief versioning.** Each compose overwrites the previous row. No history of past briefs. If the user wants to compare "where I was last month vs. now," they'd need a versioned table — defer until a real use case surfaces.
+
+**Verification.** Backend: AST + `ruff check` baseline preserved. Frontend: `npm run lint` clean (0 errors, 8 pre-existing warnings); `npm run build` succeeds (+5 kB raw / +1.2 kB gzip for BriefTab). Migration head: `0064_coach_proposal_source → 0065_career_briefs`.
+
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
 Before public launch. These protect the LLM budget, create the user feedback loop, and raise the perceived quality of every LLM output. Ordered by launch risk — top item ships first.

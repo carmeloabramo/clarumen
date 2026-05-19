@@ -1076,7 +1076,9 @@
       "downloadPdf": "Download PDF",
       "staleBanner": "Your strategy library has changed since this brief was composed. Recompose to refresh.",
       "composeSuccess": "Brief composed.",
-      "composeFailed": "Couldn't compose the brief — please try again."
+      "composeFailed": "Couldn't compose the brief — please try again.",
+      "loadError": "Couldn't load the brief.",
+      "retry": "Retry"
     }
   },
   "billing": {

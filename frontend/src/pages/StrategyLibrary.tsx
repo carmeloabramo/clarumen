@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { AlertCircle, ExternalLink, Loader2, Pencil, Plus, Sparkle, Sparkles, Star, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { api, ApiError } from '../api'
+import { api, ApiError, BASE } from '../api'
 import { Achievements, CV_SLOTS, CVSlot, LatestSynthesisResponse, LinkedIn, MasterCV, Positioning } from '../types'
 import AchievementEditModal, { type Achievement, type RoleOption } from '../components/AchievementEditModal'
 import CoachProposalsReview, { type Proposal } from '../components/CoachProposalsReview'
@@ -1267,20 +1267,29 @@ type BriefOut = {
   is_stale: boolean
 }
 
+// Four states. `undefined` = still loading; `null` = loaded, no brief
+// yet (CTA); object = has a brief; `'error'` = fetch failed (retry).
+// Distinguishing the network-error case from the empty-CTA case is
+// load-bearing: collapsing them would hide an existing composed brief
+// behind a Compose button on transient 503s.
+type BriefTabState = BriefOut | null | undefined | 'error'
+
 function BriefTab() {
   const { t } = useTranslation()
-  // `undefined` = still loading; `null` = loaded, no brief yet (empty
-  // state); object = has a brief. Three states keep the render branches
-  // honest — a loading skeleton, a Compose CTA, and the rendered brief.
-  const [brief, setBrief] = useState<BriefOut | null | undefined>(undefined)
+  const [brief, setBrief] = useState<BriefTabState>(undefined)
   const [composing, setComposing] = useState(false)
 
-  useEffect(() => {
+  const fetchBrief = useCallback(() => {
+    setBrief(undefined)
     api
       .get<BriefOut | null>('/strategy/career-brief')
-      .then(setBrief)
-      .catch(() => setBrief(null))
+      .then((data) => setBrief(data))
+      .catch(() => setBrief('error'))
   }, [])
+
+  useEffect(() => {
+    fetchBrief()
+  }, [fetchBrief])
 
   const compose = async () => {
     setComposing(true)
@@ -1300,11 +1309,27 @@ function BriefTab() {
   // PDF download goes through a regular link with `download` attribute
   // rather than fetch — the FastAPI FileResponse sends Content-Disposition
   // and the browser handles the save dialog natively. Cookies are sent
-  // automatically on same-origin navigations.
-  const pdfHref = '/api/strategy/career-brief/pdf'
+  // automatically on same-origin navigations. `BASE` is shared with the
+  // rest of the client so a future prefix change (cloud migration's
+  // Vercel path rewrite, /api/v2 split) updates this anchor too.
+  const pdfHref = `${BASE}/strategy/career-brief/pdf`
 
   if (brief === undefined) {
     return <Skeleton className="h-80 w-full" />
+  }
+
+  if (brief === 'error') {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription className="flex items-center justify-between gap-3">
+          <span>{t('strategyLibrary.brief.loadError')}</span>
+          <Button size="sm" variant="outline" onClick={fetchBrief}>
+            {t('strategyLibrary.brief.retry')}
+          </Button>
+        </AlertDescription>
+      </Alert>
+    )
   }
 
   if (brief === null) {
