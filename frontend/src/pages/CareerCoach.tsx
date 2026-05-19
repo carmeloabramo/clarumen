@@ -8,7 +8,8 @@ import { api } from '../api'
 import MarkdownField from '../components/MarkdownField'
 import CoachStageStrip from '../components/CoachStageStrip'
 import SaveInsightButton from '../components/SaveInsightButton'
-import { parseCoachError, type CoachError } from '../lib/coachErrors'
+import { coachErrorFromStream, parseCoachError, type CoachError } from '../lib/coachErrors'
+import { streamCoachMessage } from '../lib/coachStream'
 import type { CareerBase, CoachStage } from '../types'
 import { lastAssistantStage } from '../lib/coachStage'
 import { Input } from '@/components/ui/input'
@@ -133,6 +134,10 @@ export default function CareerCoach() {
   // when the user cancels the edit (Escape / X / Save). a11y: WCAG
   // 2.1 SC 2.4.3 — focus should return to the trigger, not drop.
   const renameTriggerRef = useRef<HTMLButtonElement>(null)
+  // In-flight AbortController for the streaming coach turn. Cancelled
+  // on subsequent send, start-fresh, and unmount — the server's
+  // is_disconnected check exits the async generator without persisting.
+  const streamAbortRef = useRef<AbortController | null>(null)
   const [careerBase, setCareerBase] = useState<CareerBase | null>(null)
   const [notes, setNotes] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
@@ -186,6 +191,16 @@ export default function CareerCoach() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading])
 
+  // Cancel any in-flight stream when the page unmounts (route navigation
+  // away from /coach). Server-side is_disconnected detection exits the
+  // generator cleanly; no partial persist.
+  useEffect(() => {
+    return () => {
+      streamAbortRef.current?.abort()
+      streamAbortRef.current = null
+    }
+  }, [])
+
   function hydrateSynthesis(s: Synthesis) {
     setSynthesis(s)
     const d: Drafts = {
@@ -199,19 +214,72 @@ export default function CareerCoach() {
 
   const sendMessage = async (sid: string, content: string) => {
     setError(null)
+    // Cancel any in-flight stream from a previous send. Server-side
+    // detects the disconnect and exits without persisting; the next
+    // stream starts on a clean slate.
+    streamAbortRef.current?.abort()
+    const controller = new AbortController()
+    streamAbortRef.current = controller
+
     const snapshot = messages
-    setMessages([...snapshot, { role: 'user', content }])
+    // Optimistic: append user turn + an empty assistant placeholder
+    // that the streaming deltas fill in. The placeholder is hidden
+    // by the message-loop guard until the first delta arrives, so
+    // the user sees the dots indicator first.
+    setMessages([
+      ...snapshot,
+      { role: 'user', content },
+      { role: 'assistant', content: '' },
+    ])
     setInput('')
     setLoading(true)
+
+    let firstDelta = true
     try {
-      const session = await api.post<CoachSession>(`/coach/sessions/${sid}/message`, { content })
-      setMessages(session.messages)
+      for await (const ev of streamCoachMessage(sid, content, controller.signal)) {
+        if (ev.kind === 'delta') {
+          if (firstDelta) {
+            setLoading(false)
+            firstDelta = false
+          }
+          setMessages(prev => {
+            const next = [...prev]
+            const last = next[next.length - 1]
+            if (last && last.role === 'assistant') {
+              next[next.length - 1] = { ...last, content: last.content + ev.text }
+            }
+            return next
+          })
+        } else if (ev.kind === 'done') {
+          setMessages(prev => {
+            const next = [...prev]
+            const last = next[next.length - 1]
+            if (last && last.role === 'assistant') {
+              next[next.length - 1] = { ...last, stage: ev.stage }
+            }
+            return next
+          })
+        } else if (ev.kind === 'error') {
+          // Server didn't persist anything (atomic-on-success). Roll
+          // back the optimistic pair and show the existing banner.
+          setMessages(snapshot)
+          setError(coachErrorFromStream(ev))
+        }
+      }
     } catch (e: unknown) {
-      // Roll back the optimistic user message — server never accepted it
-      setMessages(snapshot)
-      setError(parseCoachError(e))
+      if (controller.signal.aborted) {
+        // Cancelled via start-fresh / unmount / new-send. The server
+        // exited without persisting; roll back the optimistic pair.
+        setMessages(snapshot)
+      } else {
+        setMessages(snapshot)
+        setError(parseCoachError(e))
+      }
     } finally {
       setLoading(false)
+      if (streamAbortRef.current === controller) {
+        streamAbortRef.current = null
+      }
     }
   }
 
@@ -254,6 +322,10 @@ export default function CareerCoach() {
   const [confirmFreshOpen, setConfirmFreshOpen] = useState(false)
 
   const doStartFresh = async () => {
+    // Cancel any in-flight stream first — start-fresh throws away
+    // the current session including any pending assistant turn.
+    streamAbortRef.current?.abort()
+    streamAbortRef.current = null
     if (sessionId) {
       await api.post(`/coach/sessions/${sessionId}/close`, {}).catch(() => null)
     }
@@ -494,7 +566,20 @@ export default function CareerCoach() {
           </div>
         </div>
         <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-4 max-w-3xl mx-auto w-full">
-          {messages.map((m, i) => (
+          {messages.map((m, i) => {
+            // Suppress the trailing optimistic empty assistant bubble
+            // during the pre-first-delta wait — the three-dot indicator
+            // below stands in. Once any delta arrives, content becomes
+            // non-empty and the bubble re-appears with the live text.
+            if (
+              m.role === 'assistant' &&
+              !m.content &&
+              i === messages.length - 1 &&
+              loading
+            ) {
+              return null
+            }
+            return (
             <div
               key={i}
               className={cn(
@@ -516,7 +601,8 @@ export default function CareerCoach() {
                 {m.content}
               </div>
             </div>
-          ))}
+            )
+          })}
           {loading && (
             <div className="flex justify-start">
               <div className="bg-card border border-border rounded-lg px-4 py-3">

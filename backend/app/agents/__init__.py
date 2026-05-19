@@ -13,7 +13,15 @@ from typing import Any
 from uuid import UUID
 
 import httpx
-from anthropic import Anthropic, APIConnectionError, APIStatusError, RateLimitError
+from collections.abc import AsyncIterator
+
+from anthropic import (
+    Anthropic,
+    APIConnectionError,
+    APIStatusError,
+    AsyncAnthropic,
+    RateLimitError,
+)
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -717,3 +725,90 @@ def call(
     latency_ms = int((time.monotonic() - t0) * 1000)
     _record_usage(account_id, agent_name, model, 0, 0, latency_ms, False, request_id)
     raise LLMError(f"LLM unavailable after retry: {last_exc}") from last_exc
+
+
+async def call_stream(
+    agent_name: str,
+    db: Session,
+    account_id: UUID,
+    *,
+    system_blocks: list[dict[str, Any]],
+    messages: list[dict[str, str]],
+    max_tokens: int = 8000,
+    prompt_kind: str | None = None,
+) -> AsyncIterator[str]:
+    """Async streaming variant of `call()` for chat-paced surfaces (coach
+    turns). Yields text-delta strings as Anthropic emits them; closes the
+    underlying stream and records usage when the iterator is exhausted or
+    the caller exits the consuming loop early (cancellation = closed
+    AsyncAnthropic stream context).
+
+    Routing parity with `call()`: same prompt-kind-driven model and
+    thinking_effort overrides; same `_budget.check()` pre-call gate; same
+    `_record_usage()` row at end. The only divergence is the absence of a
+    retry loop — mid-stream retries would require re-sending a partial
+    transcript and the LLM would re-think from scratch, defeating the
+    streaming TTFB win. Connection errors before the first byte raise
+    `LLMError` immediately; errors mid-stream raise mid-iteration and the
+    caller is expected to translate to an SSE `event: error`.
+
+    Caller pattern (`async for delta in call_stream(...)`) ensures the
+    `async with` context manager closes deterministically on consumer
+    exit, which cancels the upstream HTTP request and stops the Anthropic
+    bill from accumulating on an abandoned stream.
+    """
+    from app.services import budget as _budget
+    _budget.check(db, account_id)
+
+    request_id = str(_uuid_mod.uuid4())[:8]
+    model = _default_model()
+    effort: str | None = None
+    if prompt_kind:
+        try:
+            _content, override_model, override_effort = _load_prompt_row(db, prompt_kind)
+            if override_model:
+                model = override_model
+            if override_effort:
+                effort = override_effort
+        except LLMError:
+            pass
+
+    client = AsyncAnthropic(
+        api_key=_api_key(),
+        timeout=httpx.Timeout(connect=10.0, read=120.0, write=30.0, pool=5.0),
+    )
+    kwargs: dict[str, Any] = {
+        "model": model,
+        "max_tokens": max_tokens,
+        "system": system_blocks,
+        "messages": messages,
+    }
+    if effort:
+        kwargs["thinking"] = {"type": "adaptive"}
+        kwargs["output_config"] = {"effort": effort}
+
+    log.info("llm.call_stream agent=%s account=%s request_id=%s", agent_name, account_id, request_id)
+    t0 = time.monotonic()
+    in_tokens = 0
+    out_tokens = 0
+    ok = False
+    try:
+        async with client.messages.stream(**kwargs) as stream:
+            async for text in stream.text_stream:
+                if text:
+                    yield text
+            final_msg = await stream.get_final_message()
+            in_tokens = final_msg.usage.input_tokens
+            out_tokens = final_msg.usage.output_tokens
+            ok = True
+    except APIStatusError as exc:
+        # 4xx from Anthropic — not retryable. Wrap as LLMError so the
+        # endpoint can translate to an SSE error event.
+        raise LLMError(f"LLM rejected request ({exc.status_code}): {exc}") from exc
+    except (APIConnectionError, RateLimitError) as exc:
+        # No retry — mid-stream retry would replay the transcript and
+        # the LLM would think from scratch, defeating the TTFB win.
+        raise LLMError(f"LLM unavailable: {exc}") from exc
+    finally:
+        latency_ms = int((time.monotonic() - t0) * 1000)
+        _record_usage(account_id, agent_name, model, in_tokens, out_tokens, latency_ms, ok, request_id)

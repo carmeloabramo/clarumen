@@ -1,4 +1,5 @@
 import re
+from collections.abc import AsyncIterator
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -10,6 +11,7 @@ from app.agents import (
     _language_directive,
     _strategy_context,
     call,
+    call_stream,
     get_prompt,
 )
 from app.agents.safety import check_distress, crisis_message
@@ -117,6 +119,98 @@ def coach_turn(
     if not reply:
         raise LLMError("Empty coach response")
     return parse_stage_sentinel(reply)
+
+
+# Size of the trailing-text window held back during streaming so the
+# `<<stage:LABEL>>` sentinel (longest variant ~18 chars + optional
+# leading newline) never reaches the client in chunks. 50 chars is
+# ~2.5x the longest sentinel — comfortable margin without making the
+# end-of-reply pause noticeable.
+_TAIL_BUFFER_CHARS = 50
+
+
+async def coach_turn_stream(
+    db: Session,
+    account_id: UUID,
+    messages: list[dict[str, str]],
+    context: str = "coach",
+) -> AsyncIterator[tuple[str, str | None]]:
+    """Async streaming variant of `coach_turn`. Yields tuples of
+    ``(text_delta, stage_or_none)``:
+
+    - During the stream: ``stage_or_none`` is None; ``text_delta`` is a
+      sentinel-stripped chunk safe to emit to the client.
+    - The final yield: ``stage_or_none`` is the parsed GROW stage
+      (`goal` / `reality` / `options` / `will` / `other`); ``text_delta``
+      is the cleaned remainder (possibly empty if the held-back buffer
+      contained only the sentinel + whitespace).
+
+    The consumer is expected to translate each yield into one SSE event
+    and to commit the assistant message + stage to the DB on the final
+    tuple. If the consumer exits the iterator early (cancellation), the
+    underlying ``call_stream`` context closes and the Anthropic
+    request is cancelled — usage logging fires in `call_stream`'s
+    `finally` block with whatever tokens accumulated before cutoff.
+
+    Crisis-handoff turns bypass the LLM entirely and emit the localised
+    crisis template as a single tuple ``(crisis_message, 'other')`` —
+    the stream is one chunk, atomic. The client's render path doesn't
+    need to distinguish between "single-chunk crisis" and "streamed
+    normal turn."
+    """
+    recent_user_turns = [
+        m["content"]
+        for m in messages
+        if m["role"] == "user" and isinstance(m.get("content"), str)
+    ][-3:]
+    distress_input = "\n\n---\n\n".join(recent_user_turns)
+    if distress_input and check_distress(distress_input):
+        # One-shot stream — the crisis handoff is not GROW-paced;
+        # frontend renders the same way it would any final tuple.
+        yield (
+            crisis_message(language=_account_interface_language(db, account_id)),
+            "other",
+        )
+        return
+
+    system = _build_system(db, account_id, context=context)
+
+    accumulated = ""  # everything the LLM has emitted so far (raw)
+    emitted_len = 0   # chars already yielded to the consumer
+    async for delta in call_stream(
+        "coach",
+        db,
+        account_id,
+        system_blocks=system,
+        messages=messages,
+        max_tokens=1000,
+        prompt_kind="coach_system",
+    ):
+        if not delta:
+            continue
+        accumulated += delta
+        # Always hold back the last `_TAIL_BUFFER_CHARS` so a sentinel
+        # can never be partially streamed. The tail is re-evaluated on
+        # every delta — earlier-held chars become safe to emit once
+        # newer chars push them outside the window.
+        safe_upto = max(0, len(accumulated) - _TAIL_BUFFER_CHARS)
+        if safe_upto > emitted_len:
+            yield accumulated[emitted_len:safe_upto], None
+            emitted_len = safe_upto
+
+    if not accumulated:
+        raise LLMError("Empty coach response")
+
+    cleaned, stage = parse_stage_sentinel(accumulated)
+    # Emit the remainder of the cleaned text (everything between
+    # what's already streamed and the end of the sentinel-stripped
+    # reply). If we over-emitted into whitespace before the sentinel
+    # the slice is empty — still send the final tuple so the client
+    # gets the stage and finalises the optimistic message.
+    if emitted_len < len(cleaned):
+        yield cleaned[emitted_len:], stage
+    else:
+        yield "", stage
 
 
 def coach_synthesize(

@@ -53,3 +53,21 @@ export function parseCoachError(e: unknown): CoachError {
     message: e instanceof Error ? e.message : i18n.t('careerCoach.errors.genericFallback'),
   }
 }
+
+/** Map an SSE `event: error` payload from the streaming coach endpoint
+ * (`POST /coach/sessions/{id}/message`) into the same `CoachError`
+ * shape `parseCoachError` produces for sync exceptions. Lets both
+ * code paths feed the same `setError` state + render the same
+ * `<CoachErrorBanner>` without dual rendering branches. */
+export function coachErrorFromStream(ev: { code: string; message: string }): CoachError {
+  if (ev.code === 'session_cap') {
+    return { kind: 'session_cap', message: ev.message || i18n.t('careerCoach.errors.sessionCapDefault') }
+  }
+  if (ev.code === 'budget_exceeded') {
+    return { kind: 'budget_exceeded', message: ev.message || i18n.t('careerCoach.errors.budgetExceededDefault') }
+  }
+  if (ev.code === 'off_topic') {
+    return { kind: 'off_topic', message: ev.message || i18n.t('careerCoach.errors.offTopicDefault') }
+  }
+  return { kind: 'generic', message: ev.message || i18n.t('careerCoach.errors.genericFallback') }
+}

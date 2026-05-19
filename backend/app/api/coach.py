@@ -4,7 +4,8 @@ import re
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
@@ -200,14 +201,40 @@ def create_session(
     return session
 
 
-@router.post("/sessions/{session_id}/message", response_model=CoachSessionOut)
-def send_message(
+def _sse_event(event_name: str, data: dict) -> bytes:
+    """Encode an SSE event frame. The trailing blank line is part of
+    the wire protocol and must be sent verbatim or the client never
+    flushes the event."""
+    return f"event: {event_name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode()
+
+
+@router.post("/sessions/{session_id}/message")
+async def send_message(
     session_id: UUID,
     body: MessageIn,
+    request: Request,
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
-) -> CoachSession:
+) -> StreamingResponse:
+    """Stream a coach turn as Server-Sent Events.
+
+    Wire protocol — three event names:
+      - `event: delta`  data: {"text": "<chunk>"}  — incremental text.
+      - `event: done`   data: {"stage": "<label>", "message_index": N,
+                                "title": "<value or null>"}
+        Emitted once after the assistant message is persisted. The
+        client uses this to finalise the optimistic message and snap
+        the stage strip to the new value.
+      - `event: error`  data: {"code": "...", "message": "..."}
+        Mid-stream failure. The client rolls back the optimistic user
+        message and renders the same CoachErrorBanner shape it would
+        for a sync 4xx/5xx.
+
+    Pre-stream guards (turn cap, topic classifier, auth) raise
+    HTTPException before opening the stream — content-type stays JSON
+    for those, matching the pre-streaming contract.
+    """
     session = _get_open_session(db, session_id, aid)
 
     cfg = get_coach_config(db)
@@ -244,37 +271,116 @@ def send_message(
 
     msgs = list(session.messages)
     msgs.append({"role": "user", "content": body.content})
-    try:
-        reply_text, stage = coach_agent.coach_turn(db, aid, msgs, context=session.context)
-    except BudgetExceeded as e:
-        log_refusal(db, aid, "coach", body.content, "budget_exceeded")
-        raise HTTPException(
-            status_code=429,
-            detail={"code": "budget_exceeded", "scope": e.scope, "message": str(e)},
-        )
-    except LLMError as e:
-        # P0 #13: don't leak Anthropic error detail to clients; log for
-        # ops + return a fixed user-facing string.
-        log.warning("LLM call failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
-    # `stage` is one of goal/reality/options/will/other (parsed from the
-    # v4 sentinel) or 'other' for crisis turns / prompt-version rollback.
-    # Persisted on the assistant message dict so CoachSession.current_stage
-    # (model property) can light up the strip without re-running the LLM.
-    msgs.append({"role": "assistant", "content": reply_text, "stage": stage})
-    session.messages = msgs
-    session.updated_at = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(session)
+    user_content = body.content
+    session_context = session.context
+    final_session_id = session.id
 
-    from app.services.analytics import track
-    track(
-        "coach_message_sent",
-        account_id=aid,
-        properties={"turn_count_after": len(session.messages) // 2},
+    async def event_generator():
+        # Local bindings so we don't capture the outer `db`/`session`
+        # SQLAlchemy refs across the await boundary — those are bound
+        # to the request's get_db() lifespan and are safe to use here
+        # because StreamingResponse runs inside the same request scope.
+        nonlocal msgs
+
+        try:
+            assistant_text_chunks: list[str] = []
+            final_stage: str | None = None
+
+            async for delta, stage in coach_agent.coach_turn_stream(
+                db, aid, msgs, context=session_context,
+            ):
+                # The consumer disconnected — close the upstream
+                # Anthropic stream by returning from the generator.
+                # `call_stream`'s `finally` block records usage with
+                # whatever tokens accumulated; the session.messages
+                # row stays unchanged because we haven't committed.
+                if await request.is_disconnected():
+                    return
+
+                if delta:
+                    assistant_text_chunks.append(delta)
+                    yield _sse_event("delta", {"text": delta})
+
+                if stage is not None:
+                    # Final tuple — accumulate any trailing text + the
+                    # stage label, then persist atomically below.
+                    final_stage = stage
+
+            if final_stage is None:
+                # `coach_turn_stream` always yields a final tuple with
+                # a non-None stage on success. Reaching here means the
+                # iterator exited without that — treat as an LLM error.
+                raise LLMError("coach_turn_stream exited without final stage")
+
+            assistant_text = "".join(assistant_text_chunks)
+            if not assistant_text:
+                raise LLMError("Empty coach response after streaming")
+
+            # Persist user + assistant atomically. Re-fetch the session
+            # because the row may have been touched by another request
+            # during the long stream (unlikely at single-user scale, but
+            # cheap insurance against staleness).
+            fresh = db.get(CoachSession, final_session_id)
+            if fresh is None:
+                raise LLMError("Session disappeared mid-stream")
+            persisted = list(fresh.messages or [])
+            persisted.append({"role": "user", "content": user_content})
+            persisted.append({
+                "role": "assistant",
+                "content": assistant_text,
+                "stage": final_stage,
+            })
+            fresh.messages = persisted
+            fresh.updated_at = datetime.now(timezone.utc)
+            db.commit()
+
+            from app.services.analytics import track
+            track(
+                "coach_message_sent",
+                account_id=aid,
+                properties={"turn_count_after": len(persisted) // 2},
+            )
+
+            yield _sse_event("done", {
+                "stage": final_stage,
+                "message_index": len(persisted) - 1,
+                "title": fresh.title,
+            })
+
+        except BudgetExceeded as e:
+            log_refusal(db, aid, "coach", user_content, "budget_exceeded")
+            yield _sse_event("error", {
+                "code": "budget_exceeded",
+                "scope": e.scope,
+                "message": str(e),
+            })
+        except LLMError as e:
+            # Don't leak Anthropic error detail to clients; log for ops.
+            log.warning("LLM stream failed: %s", e, exc_info=True)
+            yield _sse_event("error", {
+                "code": "llm_error",
+                "message": LLM_USER_FACING_ERROR,
+            })
+        except Exception:
+            log.exception("Unexpected error in coach stream")
+            yield _sse_event("error", {
+                "code": "internal",
+                "message": LLM_USER_FACING_ERROR,
+            })
+
+    # X-Accel-Buffering disables nginx buffering; Cloudflare honours
+    # Cache-Control: no-cache + Connection: keep-alive for streaming
+    # text/event-stream responses. Content-Encoding stays default
+    # (no gzip) because compression buffers the response body.
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
     )
-
-    return session
 
 
 @router.post("/sessions/{session_id}/synthesize", response_model=CoachSessionOut)

@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { MessageCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import CoachChat from './CoachChat'
+import CoachChat, { type CoachChatHandle } from './CoachChat'
 import { api } from '../api'
 import { Button } from '@/components/ui/button'
 import {
@@ -39,8 +39,20 @@ export default function FloatingCoach({
     id: null,
     userTurns: 0,
   })
+  // Imperative handle to CoachChat — used to cancel any in-flight
+  // stream when the drawer closes. Without this, the fetch stays
+  // open invisibly inside the hidden Sheet and the LLM keeps
+  // generating tokens we'll never persist.
+  const chatRef = useRef<CoachChatHandle>(null)
 
   const handleOpenChange = (next: boolean) => {
+    if (!next) {
+      // Cancel any in-flight stream BEFORE firing the extractor. The
+      // extractor reads `session.messages` from the DB; an aborted
+      // stream means the latest assistant turn was never persisted,
+      // so the extractor correctly sees the pre-stream state.
+      chatRef.current?.cancelStream()
+    }
     onOpenChange(next)
     // Fire the extractor in the background when the drawer closes — never
     // block the close itself. Skip when the conversation is too short to
@@ -85,6 +97,7 @@ export default function FloatingCoach({
           </SheetHeader>
           <div className="flex-1 min-h-0">
             <CoachChat
+              ref={chatRef}
               context={context}
               openingHint={openingHint}
               placeholder={placeholder}

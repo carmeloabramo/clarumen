@@ -1,0 +1,154 @@
+import type { CoachStage } from '../types'
+
+/** Possible events emitted by the coach turn streaming endpoint
+ * (`POST /coach/sessions/{id}/message`). The wire format is SSE:
+ * `event: <name>\ndata: <json>\n\n`. */
+export type CoachStreamEvent =
+  | { kind: 'delta'; text: string }
+  | { kind: 'done'; stage: CoachStage; messageIndex: number; title: string | null }
+  | { kind: 'error'; code: string; message: string }
+
+/** Streams a coach turn from the backend. Yields events as Anthropic
+ * deltas arrive; the final yield is either `done` (success, with the
+ * parsed stage + persisted message index + current session title) or
+ * `error` (mid-stream or pre-stream failure).
+ *
+ * Cancellation: pass an AbortSignal. When `signal.aborted` flips true,
+ * the underlying `fetch` body reader is cancelled; the server detects
+ * the disconnect via `request.is_disconnected()` and exits its async
+ * generator without persisting. No partial state on either side.
+ *
+ * Bypasses `api.ts` because that client wraps every response with
+ * `res.json()` and we need raw access to `res.body.getReader()` for
+ * SSE parsing. Cookie/auth still works because `credentials:
+ * 'same-origin'` matches what the shared client uses. */
+export async function* streamCoachMessage(
+  sessionId: string,
+  content: string,
+  signal: AbortSignal,
+): AsyncGenerator<CoachStreamEvent> {
+  let response: Response
+  try {
+    response = await fetch(`/api/coach/sessions/${sessionId}/message`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify({ content }),
+      signal,
+    })
+  } catch (err) {
+    if (signal.aborted) return
+    // Network error before the response headers came back — surface
+    // as a synthetic error event so the consumer can render the same
+    // banner shape as a server-side LLMError.
+    yield {
+      kind: 'error',
+      code: 'network',
+      message: err instanceof Error ? err.message : 'Network error',
+    }
+    return
+  }
+
+  // Pre-stream guards (turn cap, off-topic, session-cap, auth) return
+  // JSON status responses, not SSE. Translate those to a synthetic
+  // error event matching the existing coachErrors.ts shape.
+  if (!response.ok) {
+    let detail: unknown = null
+    try {
+      detail = await response.json()
+    } catch {
+      // Body wasn't JSON — fall through with detail=null.
+    }
+    const detailObj =
+      detail && typeof detail === 'object' && 'detail' in detail
+        ? (detail as { detail: unknown }).detail
+        : detail
+    const code =
+      detailObj && typeof detailObj === 'object' && 'code' in detailObj
+        ? String((detailObj as { code: unknown }).code)
+        : `http_${response.status}`
+    const message =
+      detailObj && typeof detailObj === 'object' && 'message' in detailObj
+        ? String((detailObj as { message: unknown }).message)
+        : `Request failed (${response.status})`
+    yield { kind: 'error', code, message }
+    return
+  }
+
+  if (!response.body) {
+    yield { kind: 'error', code: 'no_body', message: 'Empty response body' }
+    return
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder('utf-8')
+  let buffer = ''
+
+  try {
+    while (true) {
+      if (signal.aborted) {
+        await reader.cancel().catch(() => null)
+        return
+      }
+      const { done, value } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+
+      // SSE frames are separated by a blank line (`\n\n`). Parse and
+      // emit one frame at a time; partial trailing frames stay in
+      // the buffer for the next iteration.
+      let separator = buffer.indexOf('\n\n')
+      while (separator !== -1) {
+        const frame = buffer.slice(0, separator)
+        buffer = buffer.slice(separator + 2)
+        separator = buffer.indexOf('\n\n')
+
+        let eventName: string | null = null
+        let dataPayload = ''
+        for (const line of frame.split('\n')) {
+          if (line.startsWith('event:')) {
+            eventName = line.slice('event:'.length).trim()
+          } else if (line.startsWith('data:')) {
+            // SSE allows multi-line data; we concatenate but the
+            // backend always emits a single-line JSON payload.
+            dataPayload += line.slice('data:'.length).trim()
+          }
+          // Other SSE field prefixes (id:, retry:, :comment) are
+          // ignored — we don't use them.
+        }
+        if (!eventName) continue
+        let parsed: unknown
+        try {
+          parsed = dataPayload ? JSON.parse(dataPayload) : {}
+        } catch {
+          // Malformed frame — skip silently rather than break the
+          // whole stream. The next frame may be well-formed.
+          continue
+        }
+        if (eventName === 'delta' && parsed && typeof parsed === 'object' && 'text' in parsed) {
+          yield { kind: 'delta', text: String((parsed as { text: unknown }).text ?? '') }
+        } else if (eventName === 'done' && parsed && typeof parsed === 'object') {
+          const p = parsed as { stage?: unknown; message_index?: unknown; title?: unknown }
+          yield {
+            kind: 'done',
+            stage: (p.stage as CoachStage) ?? 'other',
+            messageIndex: typeof p.message_index === 'number' ? p.message_index : -1,
+            title: typeof p.title === 'string' ? p.title : null,
+          }
+        } else if (eventName === 'error' && parsed && typeof parsed === 'object') {
+          const p = parsed as { code?: unknown; message?: unknown }
+          yield {
+            kind: 'error',
+            code: typeof p.code === 'string' ? p.code : 'unknown',
+            message: typeof p.message === 'string' ? p.message : 'Unknown error',
+          }
+        }
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => null)
+  }
+}
