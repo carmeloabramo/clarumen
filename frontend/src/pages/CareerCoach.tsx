@@ -10,7 +10,7 @@ import CoachStageStrip from '../components/CoachStageStrip'
 import SaveInsightButton from '../components/SaveInsightButton'
 import { parseCoachError, type CoachError } from '../lib/coachErrors'
 import type { CareerBase, CoachStage } from '../types'
-import { lastAssistantStage } from '../types'
+import { lastAssistantStage } from '../lib/coachStage'
 import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
@@ -122,6 +122,17 @@ export default function CareerCoach() {
   const [titleEditing, setTitleEditing] = useState(false)
   const [titleDraft, setTitleDraft] = useState('')
   const [titleSaving, setTitleSaving] = useState(false)
+  // Re-entrancy guard for saveTitle — must be a ref, not state. React
+  // batches state updates so two rapid Enter keypresses both read the
+  // stale `titleSaving=false` value before the re-render lands, firing
+  // two concurrent PATCH calls. A ref is synchronously mutable and the
+  // second invocation sees the first's mutation. `titleSaving` state
+  // stays for the UI-visible disabled/loading representation.
+  const savingTitleRef = useRef(false)
+  // Holds the Pencil-button DOM node so we can return focus there
+  // when the user cancels the edit (Escape / X / Save). a11y: WCAG
+  // 2.1 SC 2.4.3 — focus should return to the trigger, not drop.
+  const renameTriggerRef = useRef<HTMLButtonElement>(null)
   const [careerBase, setCareerBase] = useState<CareerBase | null>(null)
   const [notes, setNotes] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
@@ -266,10 +277,20 @@ export default function CareerCoach() {
   const cancelTitleEdit = () => {
     setTitleEditing(false)
     setTitleDraft('')
+    // Return focus to the trigger that opened the editor. setTimeout
+    // (rather than direct focus()) waits for the next paint when the
+    // Pencil button is actually back in the DOM — without it, the
+    // button isn't mounted yet at the time focus() runs.
+    setTimeout(() => renameTriggerRef.current?.focus(), 0)
   }
 
   const saveTitle = async () => {
     if (!sessionId) return
+    // Synchronous re-entrancy guard — see savingTitleRef comment.
+    // The `titleSaving` state can't sit here: it's updated through
+    // React's batched re-render and a fast double-Enter sees the
+    // stale `false` on both events.
+    if (savingTitleRef.current) return
     const trimmed = titleDraft.trim()
     // Mirror the server-side validator: empty / whitespace-only is
     // rejected (422). Catch it client-side too so the toast comes
@@ -278,6 +299,7 @@ export default function CareerCoach() {
       toast.error(t('careerCoach.titleSaveError'))
       return
     }
+    savingTitleRef.current = true
     setTitleSaving(true)
     try {
       const session = await api.patch<CoachSession>(
@@ -287,9 +309,11 @@ export default function CareerCoach() {
       setTitle(session.title)
       setTitleEditing(false)
       setTitleDraft('')
+      setTimeout(() => renameTriggerRef.current?.focus(), 0)
     } catch {
       toast.error(t('careerCoach.titleSaveError'))
     } finally {
+      savingTitleRef.current = false
       setTitleSaving(false)
     }
   }
@@ -454,6 +478,7 @@ export default function CareerCoach() {
                   {title || t('careerCoach.untitledSession')}
                 </h1>
                 <Button
+                  ref={renameTriggerRef}
                   size="icon"
                   variant="ghost"
                   className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"

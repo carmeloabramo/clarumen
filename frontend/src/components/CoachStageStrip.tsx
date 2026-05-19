@@ -10,10 +10,13 @@ const STAGES: ReadonlyArray<Exclude<CoachStage, 'other'>> = [
 ] as const
 
 type Props = {
-  /** Stage the coach is currently in — null or 'other' greys all
-   * four chips equally. Driven by the `<<stage:LABEL>>` sentinel the
-   * LLM emits per turn (migration 0063). */
-  currentStage: CoachStage | null | undefined
+  /** Stage the coach is currently in — `null` or `'other'` greys
+   * all four chips equally. Driven by the `<<stage:LABEL>>` sentinel
+   * the LLM emits per turn (migration 0063). `null` is the only
+   * "no signal" value: `lastAssistantStage()` returns `CoachStage | null`
+   * and the backend's `current_stage` field is `null`-not-undefined,
+   * so the prop is intentionally narrower than the call-site union. */
+  currentStage: CoachStage | null
   className?: string
 }
 
