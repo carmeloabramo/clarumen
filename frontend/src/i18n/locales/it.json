@@ -479,7 +479,14 @@
     "renameSession": "Rinomina la sessione",
     "titleSave": "Salva",
     "titleCancel": "Annulla",
-    "titleSaveError": "Impossibile salvare il titolo"
+    "titleSaveError": "Impossibile salvare il titolo",
+    "memory": {
+      "title": "Cosa ricorda il coach",
+      "empty": "Il coach inizierà a ricordare dopo che avrai chiuso la tua prima sessione.",
+      "fromSessions_one": "da {{count}} sessione",
+      "fromSessions_other": "da {{count}} sessioni",
+      "updated": "aggiornato il {{date}}"
+    }
   },
   "careerBase": {
     "title": "Career Base",

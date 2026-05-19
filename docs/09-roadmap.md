@@ -430,6 +430,29 @@ Third coach-product P1 from the May 16 audit — "one signature artefact." A 2-p
 
 **Verification.** Backend: AST + `ruff check` baseline preserved. Frontend: `npm run lint` clean (0 errors, 8 pre-existing warnings); `npm run build` succeeds (+5 kB raw / +1.2 kB gzip for BriefTab). Migration head: `0064_coach_proposal_source → 0065_career_briefs`.
 
+## Phase 1.6.c — Session-to-session coach memory (May 19, 2026)
+
+The largest remaining gap from the May 16 audit vs. a human coach: zero recall across sessions. The coach was conversational-only — each turn received the base system prompt, the static `_strategy_context` (career base, CVs, achievements, personality, mood, current role) and *only the current session's messages*. Closed-session syntheses sat unread; the landing page's "coach with memory" promise leaned entirely on user-edited career data, not on cross-session continuity.
+
+**Shipped:**
+
+- **Migration `0067_coach_memory`.** New `coach_memory(id, account_id, context, digest_md, source_session_ids JSONB, token_estimate, created_at, updated_at)` table with UNIQUE composite index on `(account_id, context)` — one rolling digest per coaching thread (`coach` / `career_base` / `offer_decision` / `promotion`). Per-context isolation is deliberate: mixing a promotion conversation's themes into an offer-decision prompt would dilute coaching. Cross-context "universal memory" is a future Phase 1.7+ question.
+- **`coach_memory_compact` prompt template** seeded at version 1 with `model='claude-haiku-4-5-20251001'` pinned in the seed (vs. 0065's NULL-then-fix mistake — same regression class avoided in one commit). Output contract: three fixed H3 sections — Stable themes / Open threads / Recent shifts. Grounding rules forbid invented facts; quotes capped at one per section; total digest under ~500 words to bound the per-turn token cost.
+- **`agents/coach_memory.py::compact_coach_memory()`** — folds a freshly-closed session into the rolling digest. Inputs: prior digest + focus_notes + last 20 user turns (assistant turns excluded — they amplify drift) + synthesis JSONB if present. Idempotent on `closed_session.id` via `source_session_ids` membership check.
+- **Compaction trigger** in `api/coach.py::close_session` — fires inline after status flips to `'closed'`. Wrapped in try/except — a compaction failure logs + swallows, the close path stays robust. `db.refresh(session)` before compaction picks up any synthesis written via `/synthesize` earlier in the session lifecycle.
+- **Memory injection** in `agents/coach.py::_build_system` — new `_memory_block()` helper returns a markdown block read from `coach_memory` for the current `(account_id, context)`. Appended as a **separate cached system block AFTER the strategy block**, NOT inside `_strategy_context`. The strategy block is context-independent by hard contract (the comment block around `_strategy_context` line 449 forbids context-keyed mutation, because the addendum mechanism for `career_base` / `offer_decision` / `promotion` depends on byte-stability across contexts). Doing it as a separate block preserves that invariant. The block changes only on session close, so the cache stays warm across all turns of any one session.
+- **`GET /coach/memory?context=<context>`** — returns `{digest_md, updated_at, source_session_count, context}` or 404 when no closed session yet folded in. Read-only this ship; no edit/forget/pin controls.
+- **Frontend: `CoachMemoryCard` component** + i18n in 4 locales (`careerCoach.memory.{title, empty, fromSessions_one, fromSessions_other, updated}`). Collapsed-by-default card above the chat message list; click to expand the digest rendered via `MarkdownView`. Empty-state inline hint when the user has not closed a session yet. Mounted in `CareerCoach.tsx`; not yet surfaced in `FloatingCoach.tsx` (drawer surfaces still receive the backend injection, just no visible card).
+
+**Deliberately not in this ship:**
+
+- **Forget / pin / edit controls.** The deferred "AI memory UX layer" roadmap item ships those — they need a session-history list + transcript browser to be useful, and the underlying digest column is read-only this ship.
+- **Compaction on `/synthesize` separately.** The close path re-fetches the session post-synthesis so synthesis JSONB flows into the digest naturally. Double-compaction (on both synthesize and close) would either re-fold the same session or require a second source-id discriminator.
+- **`FloatingCoach.tsx` panel surface.** Drawer-surfaces still benefit from the backend injection; the visible card is a `CareerCoach.tsx`-only add this ship to keep frontend scope small.
+- **Background compaction.** Inline Haiku call adds ~1-2s to the close button — accepted given we already do a synthesis call inline at higher latency. If it becomes a complaint, move to Anthropic Agent SDK background jobs post-cloud-migration.
+
+**Verification.** Frontend `npm run build` succeeds. Migration head: `0066_career_brief_pin_sonnet → 0067_coach_memory`.
+
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
 Before public launch. These protect the LLM budget, create the user feedback loop, and raise the perceived quality of every LLM output. Ordered by launch risk — top item ships first.

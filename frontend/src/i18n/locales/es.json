@@ -479,7 +479,14 @@
     "renameSession": "Renombrar la sesión",
     "titleSave": "Guardar",
     "titleCancel": "Cancelar",
-    "titleSaveError": "No se pudo guardar el título"
+    "titleSaveError": "No se pudo guardar el título",
+    "memory": {
+      "title": "Lo que el coach recuerda",
+      "empty": "El coach empezará a recordar cuando cierres tu primera sesión.",
+      "fromSessions_one": "de {{count}} sesión",
+      "fromSessions_other": "de {{count}} sesiones",
+      "updated": "actualizado el {{date}}"
+    }
   },
   "careerBase": {
     "title": "Career Base",

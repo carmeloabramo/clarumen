@@ -2,6 +2,7 @@ from app.models.achievement import Achievement  # noqa: F401
 from app.models.api_write_flag import APIWriteFlag  # noqa: F401
 from app.models.career_role import CareerRole  # noqa: F401
 from app.models.coach_extraction import CoachExtractionProposal  # noqa: F401
+from app.models.coach_memory import CoachMemory  # noqa: F401
 from app.models.coach_session import CoachSession  # noqa: F401
 from app.models.event import Event  # noqa: F401
 from app.models.feedback import Feedback  # noqa: F401

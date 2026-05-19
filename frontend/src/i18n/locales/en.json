@@ -463,6 +463,13 @@
     "titleSave": "Save",
     "titleCancel": "Cancel",
     "titleSaveError": "Could not save title",
+    "memory": {
+      "title": "What the coach remembers",
+      "empty": "Your coach will start remembering once you close your first session.",
+      "fromSessions_one": "from {{count}} session",
+      "fromSessions_other": "from {{count}} sessions",
+      "updated": "updated {{date}}"
+    },
     "errors": {
       "sessionCapDefault": "Session limit reached.",
       "budgetExceededDefault": "Daily limit reached.",

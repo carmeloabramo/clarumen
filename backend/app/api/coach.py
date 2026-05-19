@@ -17,11 +17,13 @@ log = logging.getLogger(__name__)
 from app.agents import coach as coach_agent
 from app.agents import topic_classifier
 from app.agents.coach_extractor import extract_proposals as run_extractor
+from app.agents.coach_memory import compact_coach_memory
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.coach_extraction import CoachExtractionProposal
+from app.models.coach_memory import CoachMemory
 from app.models.coach_session import CoachSession
 from app.models.strategy import MasterCV, PositioningDoc
 from app.services.agent_refusals import log_refusal
@@ -465,6 +467,16 @@ def close_session(
     session.status = "closed"
     session.updated_at = datetime.now(timezone.utc)
     db.commit()
+    db.refresh(session)
+    # Fold the just-closed session into the rolling per-context memory
+    # digest. Inline (one Haiku call, ~1-2s) — accepted latency given
+    # we already do a synthesis call inline at higher cost. Wrap in
+    # try/except: a compaction failure MUST NOT block the close path.
+    # The next session close retries from a clean prior digest.
+    try:
+        compact_coach_memory(db, aid, session.context, session)
+    except Exception:
+        log.exception("coach memory compaction failed for session %s", session_id)
     return {"ok": True}
 
 
@@ -505,6 +517,48 @@ def rename_session(
     db.commit()
     db.refresh(session)
     return session
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Coach memory — rolling cross-session digest, read-only this ship
+# ──────────────────────────────────────────────────────────────────────────
+
+
+class CoachMemoryOut(BaseModel):
+    """Response shape for GET /coach/memory. Read-only this ship — no
+    edit/forget controls. The deferred 'AI memory UX layer' roadmap
+    item adds those when the UX is fleshed out."""
+
+    digest_md: str
+    updated_at: datetime
+    source_session_count: int
+    context: str
+
+
+@router.get("/memory", response_model=CoachMemoryOut)
+def get_coach_memory(
+    aid: UUID = Depends(current_account_id),
+    context: str = "coach",
+    db: Session = Depends(get_db),
+) -> CoachMemoryOut:
+    """Return the per-context coach memory digest. 404 when the user
+    has not closed any session in this context yet."""
+    if context not in _ALLOWED_CONTEXTS:
+        raise HTTPException(status_code=422, detail=f"Unknown context: {context}")
+    row = db.execute(
+        select(CoachMemory).where(
+            CoachMemory.account_id == aid,
+            CoachMemory.context == context,
+        )
+    ).scalar_one_or_none()
+    if row is None or not (row.digest_md or "").strip():
+        raise HTTPException(status_code=404, detail="No coach memory yet")
+    return CoachMemoryOut(
+        digest_md=row.digest_md,
+        updated_at=row.updated_at,
+        source_session_count=len(row.source_session_ids or []),
+        context=row.context,
+    )
 
 
 # ──────────────────────────────────────────────────────────────────────────

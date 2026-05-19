@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import i18n from '../i18n'
 import { api } from '../api'
 import MarkdownField from '../components/MarkdownField'
+import CoachMemoryCard from '../components/CoachMemoryCard'
 import CoachStageStrip from '../components/CoachStageStrip'
 import SaveInsightButton from '../components/SaveInsightButton'
 import { coachErrorFromStream, parseCoachError, type CoachError } from '../lib/coachErrors'
@@ -570,6 +571,7 @@ export default function CareerCoach() {
           </div>
         </div>
         <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-4 max-w-3xl mx-auto w-full">
+          <CoachMemoryCard context="coach" />
           {messages.map((m, i) => {
             // Suppress the trailing optimistic empty assistant bubble
             // during the pre-first-delta wait — the three-dot indicator

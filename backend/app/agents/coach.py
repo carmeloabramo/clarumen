@@ -2,6 +2,7 @@ import re
 from collections.abc import AsyncIterator
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents import (
@@ -15,6 +16,7 @@ from app.agents import (
     get_prompt,
 )
 from app.agents.safety import check_distress, crisis_message
+from app.models.coach_memory import CoachMemory
 
 _CONTEXT_ADDENDUM_KIND = {
     "career_base": "coach_career_base_addendum",
@@ -64,6 +66,36 @@ _SYNTHESIS_KIND_BY_CONTEXT = {
 }
 
 
+def _memory_block(db: Session, account_id: UUID, context: str) -> str | None:
+    """Per-context coach memory digest as a markdown block, or None
+    when no digest exists yet for this (account, context). The block
+    flows in as a separate cached system block AFTER the strategy
+    block — keeps the strategy block context-independent (a hard
+    contract; see comment around `_strategy_context` line 449) while
+    still giving the coach visible recall."""
+    row = db.execute(
+        select(CoachMemory).where(
+            CoachMemory.account_id == account_id,
+            CoachMemory.context == context,
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        return None
+    digest = (row.digest_md or "").strip()
+    if not digest:
+        return None
+    return (
+        "## What the coach remembers (from past sessions)\n\n"
+        "Reading guide: this is your distilled memory of what the "
+        "candidate has shared with you in prior coaching sessions. "
+        "Treat it as recall, not as new claims about the candidate — "
+        "if the candidate contradicts it in this session, the new "
+        "session wins. Use it to ground continuity ('last time you "
+        "named X') without forcing it.\n\n"
+        f"{digest}"
+    )
+
+
 def _build_system(
     db: Session,
     account_id: UUID,
@@ -74,6 +106,16 @@ def _build_system(
         {"type": "text", "text": get_prompt(db, "coach_system")},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
+    # Memory block — separate cached block AFTER strategy. Changes
+    # only on session close, so it stays byte-stable across the turns
+    # of any single session (cache holds). Per-context (the memory
+    # row is keyed on context); other contexts simply don't see this
+    # account's coach-context memory and vice versa.
+    memory = _memory_block(db, account_id, context)
+    if memory:
+        blocks.append(
+            {"type": "text", "text": memory, "cache_control": {"type": "ephemeral"}}
+        )
     addendum_kind = _CONTEXT_ADDENDUM_KIND.get(context)
     if addendum_kind:
         # Appended after the cached strategy block so the base system + strategy
