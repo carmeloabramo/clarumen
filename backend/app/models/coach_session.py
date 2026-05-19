@@ -22,6 +22,11 @@ class CoachSession(Base):
     messages: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     phase: Mapped[str] = mapped_column(Text, nullable=False, default="chat")
     focus_notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # Human-readable handle shown in the chat header. Seeded server-side
+    # from `focus_notes[:60]` at session create (migration 0062) and
+    # editable from the UI. Nullable so pre-0062 rows render the i18n
+    # "Untitled session" fallback rather than a blank.
+    title: Mapped[str | None] = mapped_column(Text, nullable=True)
     synthesis: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     # Discriminates the synthesis JSONB shape so the frontend dispatches
     # cleanly without sniffing the JSON. 'directions' = the original
@@ -37,3 +42,17 @@ class CoachSession(Base):
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+    @property
+    def current_stage(self) -> str | None:
+        """The GROW stage of the most recent assistant turn (one of
+        goal / reality / options / will / other). Walks the messages
+        JSONB backwards; returns None when no assistant turn exists or
+        the latest assistant turn predates migration 0063 (no `stage`
+        key on the dict). Read-only — set by the API when persisting a
+        new assistant message via `parse_stage_sentinel`."""
+        for m in reversed(self.messages or []):
+            if isinstance(m, dict) and m.get("role") == "assistant":
+                stage = m.get("stage")
+                return stage if isinstance(stage, str) else None
+        return None

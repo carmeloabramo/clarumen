@@ -321,6 +321,33 @@ Closes the last open P0 from the five-lens audit. Defense-in-depth on the E2 (Ca
 - Pre-2026-05-16 `agent_refusals` raw_input backfill (escape historical rows) — defer; current `<pre>` rendering is safe regardless.
 - CLAUDE.md head pointer update to `0056_api_write_flags` (path-guarded; needs a separate human commit).
 
+## Phase 1.6.v — Visible coach scaffolding: backend (May 18, 2026)
+
+First half of the P1 "make the coach scaffolding visible" ship from the May 16 audit (the highest-leverage single item on the P1 list — directly attacks the "thin LLM wrapper" anti-moat). Three small additions piled onto the existing coach pipeline: a GROW stage tag persisted per assistant turn so the chat can light up a Goal → Reality → Options → Will progress strip, a human-readable session title seeded from `focus_notes`, and an inline "save this insight" action that creates a `CoachExtractionProposal` directly from a user turn without invoking the extractor. Backend lands first; the frontend strip + bookmark + title-edit are the follow-up ship.
+
+**Shipped (backend):**
+
+- **Migration `0062_coach_session_title`.** Adds nullable `coach_sessions.title TEXT`. No backfill — pre-existing rows render the i18n "Untitled session" fallback until the user renames.
+- **Migration `0063_coach_system_v4_stage_sentinel`.** Bumps the `coach_system` prompt to v4, appending one short instruction: end every assistant turn with a single line `<<stage:goal|reality|options|will|other>>`. The application strips the sentinel before display and persists the parsed value on the message JSONB entry. `other` covers crisis-handoff turns, scope refusals, factual-claim deferrals, and CV-honesty reframes — i.e. turns that are not GROW-stage moves; the frontend will grey all four chips on `other`. v3 retained in `prompt_template_versions` for one-click revert via `/admin/prompts`. Mirrors the version-bumping pattern from 0046/0048/0049.
+- **`parse_stage_sentinel()` helper** in `agents/coach.py`. Regex strips a trailing `<<stage:LABEL>>` and returns `(clean_reply, stage)`; falls back to `(reply, 'other')` on missing/malformed sentinel — covers the crisis-handoff branch (which bypasses the LLM), prompt-version rollback to v3 via the admin panel, and any LLM turn that forgets the instruction. The sentinel never reaches users even if the prompt is reverted.
+- **`coach_turn()` return type changed** from `str` to `tuple[str, str]`. The crisis branch returns `(crisis_message, 'other')`. Only call site (`api/coach.py::send_message`) updated in the same commit; no tests stubbed the old signature.
+- **`CoachSession.current_stage` model property.** Walks the messages JSONB backwards for the most recent assistant turn and returns its persisted `stage`. Returns `None` when no assistant turn exists or the latest predates 0063 (no `stage` key on the dict). Read-only — set by the API when persisting a new assistant message via `parse_stage_sentinel`.
+- **`CoachSessionOut` DTO** gains `title: str | None` (DB column) + `current_stage: str | None` (resolved via `from_attributes` against the property). Single response model used across `get_current_session`, `create_session`, `send_message`, `synthesize_session`, and the new `rename_session` endpoint — no per-call dispatch.
+- **`POST /coach/sessions` (create)** seeds `title = focus_notes.strip()[:60] or None`. Empty focus_notes leaves NULL → frontend shows the localized fallback. 60 chars is the cap before truncating one-liner focus_notes awkwardly mid-word.
+- **`POST /coach/sessions/{id}/message`** unpacks the new tuple, persists `stage` on the assistant message dict alongside `role`/`content`. The existing turn-cap and topic-classifier guards are unchanged.
+- **New `PATCH /coach/sessions/{id}/title`.** Pydantic `TitleIn(title: str, min_length=1, max_length=120)`. Trimmed and persisted as-is — multilingual / emoji handles work. Allowed on open AND closed sessions (users may rename from history).
+- **New `POST /coach/sessions/{id}/messages/{idx}/save-insight`.** Creates a pending `CoachExtractionProposal` row directly from a single user turn, without invoking the extractor. The proposal targets the achievement library (`target_table='achievements'`, `intent='add'`, `field='achievement'`); `proposed_value` is the JSON payload `{title, context, metric=None, skills=[], role_id=None}` where `title` is derived from the first sentence / first 80 chars and `context` is the full user turn verbatim. Surfaces in the existing `/coach/proposals` review queue alongside extractor-generated proposals. **Scoped to USER turns only** — 422 on assistant turns; saving LLM-paraphrased text into the achievement library (which is meant to be the user's own words) would dilute the library. The frontend bookmark will only render on user messages; this server-side check is the mirror.
+
+**Deliberately not in this ship:**
+
+- **Auto-LLM title polish.** A Haiku call at synthesis time to rewrite the title from the focus_notes snippet to a sharper handle. Manual rename via PATCH covers it for v1.
+- **Persisted `current_stage` column.** The model property derives it from the JSONB; no `coach_sessions.current_stage` column. A real state machine with explicit transition events is the v2 design if the strip needs to lead the conversation rather than reflect the last turn.
+- **Save-insight target picker.** Today, every saved turn becomes an `achievements` proposal. A small popover to pick `achievements` vs. `positioning_docs` vs. `career_roles` is a one-day follow-up if users start saving non-achievement insights.
+- **Stage strip on `offer_decision` / `promotion` contexts visual specialisation.** The same 4 labels work, but the visual could specialize per-context later (e.g. "Decide" instead of "Will" on offer flows). Out of scope.
+- **Token streaming on coach turns.** Separate P1 — the next natural pairing with this ship.
+
+Migration head: `0061_assessment_status_idle` → `0063_coach_system_v4_stage_sentinel`. CLAUDE.md head pointer bump is path-guarded; needs a separate human commit (queued behind the open 0056 pointer update).
+
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
 Before public launch. These protect the LLM budget, create the user feedback loop, and raise the perceived quality of every LLM output. Ordered by launch risk — top item ships first.

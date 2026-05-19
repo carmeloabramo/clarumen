@@ -27,6 +27,10 @@ class CoachExtractionProposal(Base):
             "status IN ('pending','accepted','rejected','expired')",
             name="coach_extraction_proposals_status_check",
         ),
+        CheckConstraint(
+            "source IN ('extractor', 'user_saved')",
+            name="coach_extraction_proposals_source_check",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -52,6 +56,17 @@ class CoachExtractionProposal(Base):
     source_message_index: Mapped[int | None] = mapped_column(Integer, nullable=True)
     rationale: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(10), nullable=False, default="pending")
+    # Origin discriminator (migration 0064). 'extractor' = produced by the
+    # coach_extractor agent; 'user_saved' = produced by the inline
+    # "save this insight" endpoint. The extractor's bulk-DELETE sweep in
+    # /coach/sessions/{id}/extract filters on source='extractor' so
+    # user-saved insights survive re-extraction. Partial UNIQUE index
+    # on (coach_session_id, source_message_index, target_table) for
+    # status='pending' AND source='user_saved' enforces save-insight
+    # idempotency at the DB layer.
+    source: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="extractor", server_default="extractor"
+    )
     soft_suggestion: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     resolved_at: Mapped[datetime | None] = mapped_column(nullable=True)

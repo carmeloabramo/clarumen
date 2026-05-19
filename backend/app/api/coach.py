@@ -5,8 +5,9 @@ from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError
@@ -80,6 +81,12 @@ class CoachSessionOut(BaseModel):
     synthesis_kind: str | None
     status: str
     context: str
+    title: str | None
+    # The stage of the most recent assistant turn (one of goal / reality /
+    # options / will / other). Derived server-side so the strip can light
+    # up without scanning the messages JSONB on the client. `None` means
+    # the session has no assistant turn yet.
+    current_stage: str | None
     created_at: datetime
     updated_at: datetime
 
@@ -171,6 +178,12 @@ def create_session(
 ) -> CoachSession:
     if body.context not in _ALLOWED_CONTEXTS:
         raise HTTPException(status_code=422, detail=f"Unknown context: {body.context}")
+    # Seed the session title from focus_notes for the visible-scaffolding
+    # header. Empty focus_notes → NULL → frontend shows the i18n
+    # "Untitled session" fallback. The user can rename via the title edit
+    # control on the chat header. 60 chars covers typical inputs without
+    # truncating sentences awkwardly mid-word for one-liner focus_notes.
+    seeded_title = body.focus_notes.strip()[:60] or None
     session = CoachSession(
         id=uuid4(),
         account_id=aid,
@@ -179,6 +192,7 @@ def create_session(
         phase="chat",
         status="open",
         context=body.context,
+        title=seeded_title,
     )
     db.add(session)
     db.commit()
@@ -231,7 +245,7 @@ def send_message(
     msgs = list(session.messages)
     msgs.append({"role": "user", "content": body.content})
     try:
-        reply = coach_agent.coach_turn(db, aid, msgs, context=session.context)
+        reply_text, stage = coach_agent.coach_turn(db, aid, msgs, context=session.context)
     except BudgetExceeded as e:
         log_refusal(db, aid, "coach", body.content, "budget_exceeded")
         raise HTTPException(
@@ -243,7 +257,11 @@ def send_message(
         # ops + return a fixed user-facing string.
         log.warning("LLM call failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
-    msgs.append({"role": "assistant", "content": reply})
+    # `stage` is one of goal/reality/options/will/other (parsed from the
+    # v4 sentinel) or 'other' for crisis turns / prompt-version rollback.
+    # Persisted on the assistant message dict so CoachSession.current_stage
+    # (model property) can light up the strip without re-running the LLM.
+    msgs.append({"role": "assistant", "content": reply_text, "stage": stage})
     session.messages = msgs
     session.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -336,6 +354,45 @@ def close_session(
     session.updated_at = datetime.now(timezone.utc)
     db.commit()
     return {"ok": True}
+
+
+class TitleIn(BaseModel):
+    title: str = Field(..., max_length=120)
+
+    @field_validator("title")
+    @classmethod
+    def _strip_and_require_nonempty(cls, v: str) -> str:
+        # Strip-before-length-check: a payload of "   " (whitespace
+        # only) must fail validation rather than persist as an empty
+        # string. Pydantic's `min_length=1` alone passes "   " because
+        # the raw length is 3; we need post-strip enforcement.
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("title must not be empty or whitespace-only")
+        return stripped
+
+
+@router.patch("/sessions/{session_id}/title", response_model=CoachSessionOut)
+def rename_session(
+    session_id: UUID,
+    body: TitleIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> CoachSession:
+    """Rename a coach session. The validator on TitleIn already stripped
+    + length-checked the input, so we persist `body.title` as-is.
+    Allowed on open AND closed sessions (users may rename a session
+    post-synthesis from history)."""
+    session = db.get(CoachSession, session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+    if session.account_id != aid:
+        raise HTTPException(status_code=403, detail="Forbidden")
+    session.title = body.title
+    session.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(session)
+    return session
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -446,6 +503,135 @@ def _hydrate(db: Session, proposals: list[CoachExtractionProposal]) -> list[Prop
     return [_proposal_to_out(p, role=roles_by_id.get(p.target_id)) for p in proposals]
 
 
+@router.post(
+    "/sessions/{session_id}/messages/{message_idx}/save-insight",
+    response_model=ProposalOut,
+)
+def save_insight(
+    session_id: UUID,
+    message_idx: int,
+    aid: UUID = Depends(current_account_id),
+    _sub: UUID = Depends(require_active_subscription),
+    db: Session = Depends(get_db),
+) -> ProposalOut:
+    """Inline "save this insight" action — creates a pending
+    `CoachExtractionProposal` row directly from a single user turn,
+    without invoking the extractor. The proposal targets the achievement
+    library (intent='add') and surfaces in the existing
+    CoachProposalsReview queue alongside extractor-generated proposals.
+
+    Scoped to USER turns only — saving the assistant's own paraphrase
+    would mix LLM-generated text into the achievement library, which is
+    meant to be the user's own words. The frontend only renders the
+    bookmark on user messages; this check is the server-side mirror.
+
+    Idempotent — repeated calls for the same (session, message_idx)
+    return the existing pending proposal rather than creating a
+    duplicate. Enforced at the DB layer by the partial UNIQUE index
+    `uq_coach_extraction_user_saved_pending` (migration 0064) plus a
+    pre-INSERT lookup to avoid the IntegrityError round-trip on the
+    common case (rapid double-click). The DB index is the correctness
+    backstop; the lookup is the latency optimisation.
+    """
+    session = db.get(CoachSession, session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+    if session.account_id != aid:
+        raise HTTPException(status_code=403, detail="Forbidden")
+
+    messages = session.messages or []
+    if not 0 <= message_idx < len(messages):
+        raise HTTPException(status_code=404, detail="Message index out of range")
+    msg = messages[message_idx]
+    if not isinstance(msg, dict) or msg.get("role") != "user":
+        raise HTTPException(
+            status_code=422,
+            detail="Only user turns can be saved as insights",
+        )
+    content = msg.get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise HTTPException(status_code=422, detail="Message has no content to save")
+
+    # Idempotency lookup: if a pending user-saved insight already
+    # exists for this (session, message_idx, achievements) fingerprint,
+    # return it instead of creating a duplicate. The partial UNIQUE
+    # index from migration 0064 enforces this at the DB layer; the
+    # lookup avoids the IntegrityError round-trip on the common
+    # rapid-double-click case.
+    existing = db.execute(
+        select(CoachExtractionProposal).where(
+            CoachExtractionProposal.coach_session_id == session_id,
+            CoachExtractionProposal.source_message_index == message_idx,
+            CoachExtractionProposal.target_table == "achievements",
+            CoachExtractionProposal.status == "pending",
+            CoachExtractionProposal.source == "user_saved",
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return _proposal_to_out(existing)
+
+    # Achievement payload mirrors what the extractor emits for an 'add'
+    # (see coach_extractor._validate_achievement_json): title + context
+    # fields. Seed `context` with the full user turn so the achievement
+    # library captures it verbatim, and derive a short `title` from the
+    # first sentence / first 80 chars for the card.
+    cleaned = content.strip()
+    title_seed = cleaned.split("\n", 1)[0].split(". ", 1)[0].strip()[:80] or cleaned[:80]
+    payload = json.dumps(
+        {
+            "title": title_seed,
+            "context": cleaned,
+            "metric": None,
+            "skills": [],
+            "role_id": None,
+        }
+    )
+
+    # target_id is NOT NULL but unused by _apply_achievement on
+    # intent='add' (a fresh uuid4 is minted at accept time). Use a
+    # throwaway UUID rather than _PLACEHOLDER_UUID — the placeholder
+    # belongs to the positioning lazy-create path which has different
+    # semantics; don't conflate the two surfaces.
+    proposal = CoachExtractionProposal(
+        id=uuid4(),
+        account_id=aid,
+        coach_session_id=session_id,
+        target_table="achievements",
+        target_id=uuid4(),
+        field="achievement",
+        intent="add",
+        target_index=None,
+        proposed_value=payload,
+        previous_value=None,
+        source_message_index=message_idx,
+        rationale="User-saved insight from coach turn.",
+        status="pending",
+        source="user_saved",
+        soft_suggestion=False,
+    )
+    db.add(proposal)
+    try:
+        db.commit()
+    except IntegrityError:
+        # Backstop for the race that the pre-INSERT lookup can't
+        # close: two concurrent saves slipping past the SELECT before
+        # either INSERT lands. The partial UNIQUE index from 0064
+        # forces one to fail; recover by returning the row that won.
+        db.rollback()
+        winner = db.execute(
+            select(CoachExtractionProposal).where(
+                CoachExtractionProposal.coach_session_id == session_id,
+                CoachExtractionProposal.source_message_index == message_idx,
+                CoachExtractionProposal.target_table == "achievements",
+                CoachExtractionProposal.status == "pending",
+                CoachExtractionProposal.source == "user_saved",
+            )
+        ).scalar_one()
+        return _proposal_to_out(winner)
+    db.refresh(proposal)
+    return _proposal_to_out(proposal)
+
+
 @router.post("/sessions/{session_id}/extract", response_model=list[ProposalOut])
 def extract_proposals(
     session_id: UUID,
@@ -480,7 +666,9 @@ def extract_proposals(
     # output to replace them with.
     if not proposals:
         # Re-hydrate the still-pending rows so the caller sees the current
-        # state, not an empty list.
+        # state, not an empty list. Both extractor + user_saved sources
+        # surface in the review queue — the source filter only matters on
+        # the sweep below, not on read.
         existing = db.execute(
             select(CoachExtractionProposal)
             .where(
@@ -491,14 +679,18 @@ def extract_proposals(
         ).scalars().all()
         return _hydrate(db, list(existing))
 
-    # Replace pending proposals from prior runs of this session — if the
-    # user closes the drawer twice without new turns we want the latest
-    # extraction to win, not duplicate cards. Resolved (accepted/rejected)
-    # proposals stay for audit.
+    # Replace pending EXTRACTOR proposals from prior runs of this session —
+    # if the user closes the drawer twice without new turns we want the
+    # latest extraction to win, not duplicate cards. Resolved
+    # (accepted/rejected) proposals stay for audit. The `source='extractor'`
+    # filter (migration 0064) protects user-saved insights from being
+    # silently destroyed by the sweep — those have a different lifecycle
+    # (created on demand, never auto-replaced) and survive re-extraction.
     db.execute(
         delete(CoachExtractionProposal).where(
             CoachExtractionProposal.coach_session_id == session_id,
             CoachExtractionProposal.status == "pending",
+            CoachExtractionProposal.source == "extractor",
         )
     )
 

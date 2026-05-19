@@ -1,3 +1,4 @@
+import re
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -18,6 +19,37 @@ _CONTEXT_ADDENDUM_KIND = {
     "offer_decision": "coach_offer_decision_addendum",
     "promotion": "coach_promotion_addendum",
 }
+
+# GROW stages the visible-scaffolding strip lights up. `other` is the
+# escape hatch the prompt uses for scope refusals, crisis handoffs,
+# factual-claim deferrals, and CV-honesty reframes — i.e. turns that
+# are not GROW-stage moves. The frontend greys all four chips on `other`.
+_STAGE_LABELS: frozenset[str] = frozenset({"goal", "reality", "options", "will", "other"})
+_STAGE_SENTINEL_RE = re.compile(
+    r"\s*<<\s*stage\s*:\s*(goal|reality|options|will|other)\s*>>\s*\Z",
+    re.IGNORECASE,
+)
+
+
+def parse_stage_sentinel(reply: str) -> tuple[str, str]:
+    """Strip the trailing ``<<stage:LABEL>>`` line emitted by the coach
+    prompt (v4, migration 0063) and return ``(clean_reply, stage)``.
+
+    Falls back to ``stage='other'`` when the sentinel is missing or
+    malformed — covers (a) the crisis-handoff branch in ``coach_turn``
+    which bypasses the LLM, (b) prompt-version rollback to v3 via the
+    admin panel, and (c) any LLM turn that forgets the instruction.
+    Returning a sentinel-free reply in every case keeps the UI from
+    leaking the marker to users even if the prompt is reverted.
+    """
+    m = _STAGE_SENTINEL_RE.search(reply)
+    if not m:
+        return reply, "other"
+    stage = m.group(1).lower()
+    if stage not in _STAGE_LABELS:
+        return reply, "other"
+    return reply[: m.start()].rstrip(), stage
+
 
 # Synthesis prompt routing per context. Default falls through to
 # 'coach_synthesis' (the original find-a-direction synthesis). New
@@ -56,7 +88,7 @@ def coach_turn(
     account_id: UUID,
     messages: list[dict[str, str]],
     context: str = "coach",
-) -> str:
+) -> tuple[str, str]:
     # Distress detection: pass the last 3 user turns concatenated, not just
     # the latest one. Distress trajectory often emerges across turns ("I'm
     # fine" → "actually I haven't slept" → "what's the point") and the
@@ -77,13 +109,14 @@ def coach_turn(
         # `findahelpline.com` is woven in as the global fallback. The
         # response bypasses the LLM (and therefore the `_language_directive`
         # system block), so safety.py owns the localization map.
-        return crisis_message(language=_account_interface_language(db, account_id))
+        # Crisis turns are not GROW moves — the strip greys out via 'other'.
+        return crisis_message(language=_account_interface_language(db, account_id)), "other"
 
     system = _build_system(db, account_id, context=context)
     reply = call("coach", db, account_id, system_blocks=system, messages=messages, max_tokens=1000, prompt_kind="coach_system")
     if not reply:
         raise LLMError("Empty coach response")
-    return reply
+    return parse_stage_sentinel(reply)
 
 
 def coach_synthesize(
