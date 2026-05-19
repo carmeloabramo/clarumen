@@ -374,6 +374,32 @@ Frontend half of the P1 ship. The backend (commit `2302efc`) supplied `title`, `
 
 **Verification.** `cd frontend && npm run lint` clean (0 errors, 8 pre-existing warnings); `cd frontend && npm run build` succeeds in ~8s; all four locale JSON files validate as proper UTF-8 (byte-level confirmed for accented characters).
 
+## Phase 1.6.s — Token streaming on coach turns (May 19, 2026)
+
+Second-strongest "thin LLM wrapper" anti-moat from the May 16 audit, paired with the visible-scaffolding ship: structure becomes visible (commits `2302efc`/`2060ef2`/`bc21cd9`), speed becomes visible (this ship, commit `f95f239`). First-delta TTFB drops from ~10-30s to ~2s. Single endpoint rewritten as Server-Sent Events with server-side sentinel stripping; full cancellation plumbing on the frontend; no migration, no schema change, no new i18n strings.
+
+**Shipped (commit `f95f239`):**
+
+- **`AsyncAnthropic` + `call_stream()` async generator** in `backend/app/agents/__init__.py`. Parallel to the sync `call()` helper. Same budget gate (`_budget.check()`) before stream open; same usage logging (`_record_usage`) after `MessageStopEvent` using `final_message.usage`. No retry loop — mid-stream retries would replay the transcript and the LLM would re-think from scratch, defeating the TTFB win. Connection errors before the first byte raise `LLMError`; errors mid-stream raise mid-iteration and the caller translates to an SSE error event.
+- **`coach_turn_stream()` async generator** in `backend/app/agents/coach.py`. Holds the last 50 chars of accumulated text un-emitted via a tail-buffer — only emits chunks up to `length - 50`. On stream complete, parses the `<<stage:LABEL>>` sentinel from the full accumulated text via the existing `parse_stage_sentinel()`, emits the cleaned remainder as a final delta, then yields the parsed stage. Sentinel never reaches the client. Crisis-handoff branch yields the localised template as a single tuple `(crisis_message, 'other')` — frontend renders it identically to a normal stream completion.
+- **`POST /coach/sessions/{id}/message` rewritten as async `StreamingResponse`** in `backend/app/api/coach.py`. Pre-stream guards (turn cap, topic classifier, auth) unchanged — still raise HTTPException before opening the stream. Three SSE event types: `event: delta` for incremental text, `event: done` (with `stage`, `message_index`, `title`) on success, `event: error` (with `code`, `message`) for mid-stream failures. Disconnect detection via `await request.is_disconnected()` between deltas. Headers: `Cache-Control: no-cache`, `Connection: keep-alive`, `X-Accel-Buffering: no` (nginx) — Cloudflare passthrough honours these. Atomic persist on `done`; nothing persists on disconnect or mid-stream error.
+- **`frontend/src/lib/coachStream.ts`** (new, ~150 LoC). SSE consumer using `fetch().body.getReader()` + manual line-buffer frame parser. AbortSignal-aware. Pre-stream JSON errors (4xx/5xx returned by the pre-stream guards) translated to synthetic `kind: 'error'` events so call sites don't need dual error paths.
+- **`<CoachChat>` converted to `forwardRef`** exposing a `cancelStream()` imperative handle. The `send()` function consumes `streamCoachMessage()`, appends an optimistic user message + an empty assistant placeholder, mutates the placeholder content as deltas arrive, and sets the `stage` field on `done`. AbortController held in a ref; cancelled on subsequent `send()`/`startFresh()`/unmount. Three-dot indicator shows only during the pre-first-delta window; after the first delta the assistant bubble itself is the visual progress.
+- **`CareerCoach.tsx` mirrors the streaming pattern** in `sendMessage()`. Same optimistic-append + delta-mutate + stage-on-done flow. AbortController held in a ref; cancelled on subsequent `sendMessage()`/`doStartFresh()`/unmount.
+- **`FloatingCoach.tsx`** forwards a ref to `<CoachChat>` and calls `cancelStream()` in `handleOpenChange(false)` before firing the existing extractor POST. The extractor reads `session.messages` from the DB; an aborted stream means the latest assistant turn was never persisted, so the extractor sees the pre-stream state — correct.
+- **`coachErrorFromStream()`** in `frontend/src/lib/coachErrors.ts`. Maps SSE error event codes (`session_cap` / `budget_exceeded` / `off_topic` / fallback) to the existing `CoachError` shape that `parseCoachError` produces. Both error paths feed the same `<CoachErrorBanner>` — no dual rendering branches.
+
+**Deliberately not in this ship:**
+
+- **"Stop generating" button.** v1 has silent abort-on-navigate/new-send/drawer-close only. The AbortController plumbing is in place — adding a user-facing Stop button is a ~1-day follow-up.
+- **Streaming on `coach_synthesize`.** JSON-structured output; streaming would require accumulating the full response before parsing, which defeats the benefit. Synthesis runs after the user has committed to a reflection arc, not in chat-paced surface.
+- **Streaming on other LLM agents** (tailoring, cover letter, assessment, interview prep). These aren't chat-paced — user clicks a button, waits for a multi-second result. Adding streaming would change them from "loading state" to "live composition" UX — a separate design decision per agent.
+- **Stream resume after disconnect.** SSE supports `Last-Event-ID` for resume but the server doesn't track partial-stream state. Defer until users complain.
+- **Output-token cost prediction during stream.** Budget gate is pre-call only; a long stream could push an account over budget for the day. v1 accepts this; v1.1 could check running token count every N deltas and emit `event: error`.
+- **Per-token analytics.** The existing `analytics.track('coach_message_sent')` still fires once on `done`. A per-stream "first_token_at" timestamp would let us track TTFB regressions but adds a column to `events`.
+
+**Verification.** Backend: `ruff check` baseline+1 (pre-existing `B008 Depends` pattern). Frontend: `npm run lint` clean (0 errors, 8 pre-existing warnings); `npm run build` succeeds in ~8s; bundle delta is +4 kB raw / +1.4 kB gzip (the SSE consumer + streaming logic). Migration head unchanged: still `0064_coach_proposal_source`.
+
 ## Phase 1.6 — Trust, safety, feedback (near-term)
 
 Before public launch. These protect the LLM budget, create the user feedback loop, and raise the perceived quality of every LLM output. Ordered by launch risk — top item ships first.

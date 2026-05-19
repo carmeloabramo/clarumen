@@ -48,6 +48,28 @@ _PROMPT_CACHE: dict[str, tuple[str, str | None, str | None, float]] = {}
 _PROMPT_TTL = 60.0
 
 
+# Module-level AsyncAnthropic singleton for `call_stream`. Constructed
+# lazily on first use because `_api_key()` resolves the platform key
+# from the DB-backed `platform_config` row, which isn't available at
+# import time. Subsequent calls reuse the same `httpx.AsyncClient`
+# connection pool — important for streaming endpoints that may be
+# called once per chat turn at higher cadence than the sync `call()`
+# path. The sync `Anthropic` client in `call()` stays per-call for
+# now (different lifecycle scope: per-request, short-lived); revisit
+# unification if/when both paths share a model-routing layer.
+_async_client: AsyncAnthropic | None = None
+
+
+def _get_async_client() -> AsyncAnthropic:
+    global _async_client
+    if _async_client is None:
+        _async_client = AsyncAnthropic(
+            api_key=_api_key(),
+            timeout=httpx.Timeout(connect=10.0, read=120.0, write=30.0, pool=5.0),
+        )
+    return _async_client
+
+
 # Fixed user-facing message for any LLMError surfaced as an HTTP response.
 # Pre-launch P0 #13: raw `str(e)` previously leaked Anthropic error strings
 # (which can echo back request headers / prompt fragments) to the client on
@@ -773,10 +795,7 @@ async def call_stream(
         except LLMError:
             pass
 
-    client = AsyncAnthropic(
-        api_key=_api_key(),
-        timeout=httpx.Timeout(connect=10.0, read=120.0, write=30.0, pool=5.0),
-    )
+    client = _get_async_client()
     kwargs: dict[str, Any] = {
         "model": model,
         "max_tokens": max_tokens,

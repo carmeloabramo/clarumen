@@ -112,9 +112,13 @@ export async function* streamCoachMessage(
           if (line.startsWith('event:')) {
             eventName = line.slice('event:'.length).trim()
           } else if (line.startsWith('data:')) {
-            // SSE allows multi-line data; we concatenate but the
-            // backend always emits a single-line JSON payload.
-            dataPayload += line.slice('data:'.length).trim()
+            // SSE allows multi-line `data:` fields; the spec says to
+            // join successive payloads with `\n`. The backend always
+            // emits a single-line JSON payload so this is inert in
+            // practice, but the spec-conformant join future-proofs
+            // against any proxy that might split a frame across lines.
+            const piece = line.slice('data:'.length).trim()
+            dataPayload += dataPayload ? '\n' + piece : piece
           }
           // Other SSE field prefixes (id:, retry:, :comment) are
           // ignored — we don't use them.

@@ -317,9 +317,15 @@ async def send_message(
                 raise LLMError("Empty coach response after streaming")
 
             # Persist user + assistant atomically. Re-fetch the session
-            # because the row may have been touched by another request
-            # during the long stream (unlikely at single-user scale, but
-            # cheap insurance against staleness).
+            # to pick up any title rename (PATCH /title) the user may
+            # have issued mid-stream. NOTE: this re-fetch is NOT a
+            # concurrency guard — two concurrent /message requests on
+            # the same session (e.g. double-click, duplicated tab) can
+            # still silently overwrite each other's `messages` JSONB.
+            # At single-user scale this is acceptable; a real fix would
+            # be `with_for_update()` here OR an optimistic-lock column
+            # on `coach_sessions`. Revisit if/when the multi-tab race
+            # becomes a real complaint.
             fresh = db.get(CoachSession, final_session_id)
             if fresh is None:
                 raise LLMError("Session disappeared mid-stream")

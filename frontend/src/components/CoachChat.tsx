@@ -239,9 +239,17 @@ const CoachChat = forwardRef<CoachChatHandle, Props>(function CoachChat(
           })
         } else if (ev.kind === 'error') {
           // Roll back to the pre-send snapshot; the server didn't
-          // persist anything (atomic-on-success semantics).
+          // persist anything (atomic-on-success semantics). `break`
+          // is load-bearing: without it, any frame following the
+          // error frame would silently re-apply optimistic state
+          // by setting messages on the next `delta` iteration.
+          // TypeScript can't catch the missing-break; the defect
+          // is latent until the producer's error path emits a
+          // trailing frame. The defensive habit: rollback then
+          // exit the loop, never continue.
           setMessages(snapshot)
           setError(coachErrorFromStream(ev))
+          break
         }
       }
     } catch (e) {

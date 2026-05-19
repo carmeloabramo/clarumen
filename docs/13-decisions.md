@@ -2290,3 +2290,104 @@ S4 (IT/ES/FR "Will" translation) stays open for the queued native-speaker review
 **Verification.** `npm run lint` still clean (0 errors, 8 pre-existing warnings); `npm run build` succeeds. Manual smoke (mentally walking through the keydown handler): double-Enter on the title input now hits the ref guard on the second invocation and early-returns before the second `api.patch` fires.
 
 **Lesson (resolution).** The "ref for re-entrancy, state for representation" split is a small habit that pays back disproportionately. The reviewer's `useRef` recommendation took ~5 minutes to apply and removed an entire class of subtle async re-entrancy bugs from the surface area of this handler. Worth adopting as a default whenever an async submit can be re-fired before its first promise settles (Enter on form inputs, double-click on submit buttons, rapid `onChange` triggers on saved-instantly fields).
+
+## 2026-05-19 — Token streaming on coach turns (SSE)
+
+**Context.** Paired with the visible-scaffolding ship: the May 16 audit flagged the 10-30s blocking wait on coach replies as the second-strongest "thin LLM wrapper" anti-moat after the hidden GROW arc. Visible scaffolding made structure legible; streaming makes speed legible. First-delta TTFB drops to ~2s. Scope: just `POST /coach/sessions/{id}/message` across all four contexts (`coach`, `career_base`, `offer_decision`, `promotion`). Synthesis stays sync (JSON-structured output); other agents stay sync (not chat-paced).
+
+**What shipped (commit `f95f239`).**
+
+- **Backend:** `AsyncAnthropic` + `call_stream()` async generator with budget/usage parity to sync `call()`; `coach_turn_stream()` with a 50-char tail-buffer that holds back the last N chars un-emitted until the stream ends and the `<<stage:LABEL>>` sentinel can be parsed cleanly; `POST /coach/sessions/{id}/message` rewritten as async `StreamingResponse` emitting `event: delta` / `event: done` / `event: error` SSE frames. Pre-stream guards (turn cap, topic classifier, auth) still raise HTTPException before opening the stream. Disconnect detection via `await request.is_disconnected()` between deltas. Atomic persist on `done`; nothing persists on disconnect or mid-stream error.
+- **Frontend:** new `lib/coachStream.ts` SSE consumer using `fetch().body.getReader()` + manual frame parser, AbortSignal-aware. `CoachChat` converted to `forwardRef` exposing `cancelStream()`. Both `CoachChat` and `CareerCoach` consume the stream with optimistic-user + empty-assistant-placeholder, mutate the placeholder as deltas arrive, set `stage` on `done`. `FloatingCoach` cancels the stream on drawer close. New `coachErrorFromStream()` helper in `coachErrors.ts` maps SSE error codes to the existing `CoachError` shape so both error paths render the same `<CoachErrorBanner>`.
+
+**Locked decisions.**
+
+(1) **SSE, not WebSocket.** One-way server→client streaming; trivial wire format (`event: <name>\ndata: <json>\n\n`); works through Cloudflare/nginx with explicit `X-Accel-Buffering: no`. WebSocket's bidirectional complexity would be paying for capability we don't use.
+
+(2) **Replace the endpoint, don't add `/message/stream`.** Only consumer is our own frontend; content-type switches from JSON to SSE; clients adapt. A parallel endpoint would double the surface area without benefit.
+
+(3) **Sentinel stripped server-side via tail-buffer, not client-side regex.** Hold the last 50 chars un-emitted; only emit chunks up to `length - 50`. On stream complete, parse the sentinel from full accumulated, emit cleaned remainder as final delta, then `event: done`. Pro: users never see `<<stage:` flash. Con: ~50-char trailing lag at end-of-reply, invisible to users because the sentinel is always last and the buffer is well over the longest sentinel (~18 chars).
+
+(4) **`AsyncAnthropic` async streaming, not sync-in-threadpool.** Event loop stays unblocked during 10-30s streams; `async for event in stream` + `yield` is the natural shape for FastAPI's `StreamingResponse`. Small parallel code path alongside sync `call()`; budget gate + usage logging factor cleanly into both.
+
+(5) **Atomic persist on `done`; nothing persists on disconnect or mid-stream error.** Matches the pre-streaming endpoint's semantic (which only committed user+assistant together on success). If the user disconnects mid-stream, neither message lands in `coach_sessions.messages`. User can retry from the input box.
+
+(6) **Pre-stream errors stay as HTTP status codes; mid-stream errors become SSE events.** Budget, off-topic, session-cap, auth all return 429/422/403 before the stream opens. `LLMError` after the first byte emits `event: error` and closes. Frontend's error handler maps both paths to the same `<CoachErrorBanner>`.
+
+(7) **No "Stop generating" button in v1.** Silent abort-on-navigate is sufficient for the first ship. AbortController plumbing is in place; the user-facing button is a ~1-day follow-up if users ask.
+
+(8) **No retry on mid-stream connection errors.** Mid-stream retry would replay the transcript and the LLM would think from scratch, defeating the TTFB win. Pre-first-byte connection errors raise `LLMError` immediately; mid-stream errors propagate as SSE `event: error`.
+
+(9) **Stage strip stays at previous value during stream, snaps on `done`.** `lastAssistantStage(messages)` returns the prior turn's stage during the stream (the in-flight optimistic message has no `stage` key). On `done`, the assistant message gets the parsed stage and the strip re-renders. Acceptable: the strip is a session-level summary, not a per-token signal.
+
+(10) **The three-dot indicator stays for the pre-first-delta window only.** The optimistic empty-assistant bubble is suppressed during this window; once any delta arrives, the bubble re-appears with the live text and the dots hide. After the first delta the assistant bubble itself is the visual progress.
+
+**What surprised us.**
+
+(1) **The Anthropic SDK's `messages.stream()` context manager and `text_stream` async iterator are well-shaped for this use case.** Earlier worry was that the SDK's streaming was lower-level than ideal (raw event dispatch). It's not — `async for text in stream.text_stream` yields exactly the text deltas we want, and `await stream.get_final_message()` after the loop gives `final_message.usage` for the cost log. The whole `call_stream()` implementation is ~30 lines.
+
+(2) **Tail-buffer for the sentinel is simpler than client-side regex stripping.** Initial instinct was to stream raw and let the client filter; in practice the server-side tail-buffer is ~10 lines (track `emitted_len`, slice `accumulated[emitted_len : len(accumulated) - 50]` per delta) and has cleaner semantics — the wire never carries the sentinel at all. Client-side stripping would have introduced a rendering edge case where React's re-render frequency vs. delta arrival rate could briefly flash `<<` characters.
+
+(3) **The `forwardRef` migration for `CoachChat` was the gnarliest part of the frontend.** `CoachChat` was a regular function component; converting it to `forwardRef<CoachChatHandle, Props>` so `FloatingCoach` could call `cancelStream()` required restructuring the export. The component is the only one in the codebase that uses `useImperativeHandle` — no existing pattern to follow.
+
+(4) **Empty assistant bubble suppression during pre-first-delta.** With the optimistic-append-empty pattern, the assistant bubble has empty content for the ~2s before the first delta. Without suppression, the user sees a tiny empty bubble below the dots. Trivial fix (`if last && empty && loading → return null`) but worth knowing it's needed.
+
+**Confirmed correct (didn't need changing).**
+
+- The 50-char tail-buffer size — well over 2.5× the longest sentinel variant (`<<stage:options>>` is 17 chars; with a leading newline, ~18 chars total). Comfortable margin without making the end-of-reply lag noticeable.
+- Backend pre-stream guards (turn cap, topic classifier, distress) keep raising `HTTPException` BEFORE the stream opens. Content-type stays JSON for those, matching the pre-streaming contract — clients don't need a dual-content-type handler.
+- The optimistic empty-assistant placeholder pattern. Removing it (i.e. only appending the assistant message on first delta) was an option but would have required `setMessages(prev => [...prev, ...])` in a stream callback, which is awkward inside an async iterator loop. Append-then-mutate is simpler.
+- Disconnect detection via `await request.is_disconnected()` between deltas. FastAPI exposes this off the `Request` object and the ASGI layer wires it to the underlying connection-closed signal. No new infra needed.
+
+**Lesson.** **The right place to strip an LLM control sentinel is in the same module that knows the sentinel exists, not in the consumer.** The original synchronous coach path stripped the sentinel in the agent (`parse_stage_sentinel` in `coach.py`); the streaming path needed the same locality, which is what the tail-buffer in `coach_turn_stream()` provides. The alternative — stream raw and let the frontend filter — would have spread sentinel-awareness across two layers and made any future sentinel-format change a cross-layer migration. Pattern to adopt: any time an LLM emits a structured marker the application strips before display, the stripping logic stays in the agent layer regardless of whether the call is sync or streaming.
+
+Secondary lesson: **the boundary between "pre-stream guard" and "in-stream error" maps cleanly onto HTTP vs. SSE error semantics.** Pre-stream errors stay as HTTP status codes because the response hasn't started yet; the wire is still JSON. In-stream errors become SSE events because the response headers are already sent and switching back to JSON would be a protocol violation. The frontend's job is to map both onto the same `CoachError` shape (via `parseCoachError` for the HTTP path and `coachErrorFromStream` for the SSE path) — once that mapping exists, the rest of the UI is unchanged.
+
+**Refs.** Commit `f95f239`. Files: `backend/app/agents/__init__.py` (+`AsyncAnthropic` + `call_stream`), `backend/app/agents/coach.py` (+`coach_turn_stream` + tail-buffer logic), `backend/app/api/coach.py` (async `StreamingResponse` rewrite of `send_message` + `_sse_event` helper), `frontend/src/lib/coachStream.ts` (new), `frontend/src/lib/coachErrors.ts` (+`coachErrorFromStream`), `frontend/src/components/CoachChat.tsx` (`forwardRef` + `cancelStream` handle + streaming consumer), `frontend/src/components/FloatingCoach.tsx` (cancel-on-close), `frontend/src/pages/CareerCoach.tsx` (streaming consumer mirror). Migration head unchanged: still `0064_coach_proposal_source`. Open follow-ups: (1) "Stop generating" button (1-day follow-up); (2) per-stream first-token analytics; (3) Cloudflare passthrough verification on production deploy; (4) Safari/iOS streaming QA; (5) consider `Last-Event-ID` stream resume if disconnect-mid-reply becomes a complaint; (6) streaming on `coach_synthesize` (deferred — JSON-structured, low benefit).
+
+**Code review (post-commit). Verdict: 🟡 ship with notes.**
+
+One latent defect (missing `break` after rollback in the SSE error branch), one honest resource note (per-call `AsyncAnthropic`), and a few confirmations that theoretical concerns are non-issues in practice.
+
+(B1) **Missing `break` after `setMessages(snapshot)` in the SSE error branch.** Both `CoachChat.tsx` and `CareerCoach.tsx` have the same shape inside their `for await` loops:
+
+```ts
+} else if (ev.kind === 'error') {
+  setMessages(snapshot)
+  setError(coachErrorFromStream(ev))
+}
+```
+
+The loop continues after this. The backend's `except` blocks never yield anything after an `event: error` today, so this is *latent* — but if the generator ever emits a trailing frame after an error (a future code path, a proxy retry, etc.), the rollback would be silently undone. **Fix:** add `break` immediately after `setError(coachErrorFromStream(ev))` in both files. TypeScript can't catch this; only a runtime trace would.
+
+(S1) **Per-call `AsyncAnthropic` construction.** `call_stream` instantiates a fresh `AsyncAnthropic` per call, mirroring what sync `call()` does. At single-user scale the ~5-20ms pool init per call is invisible; at multi-user scale a module-level singleton would amortise cleanly. Match the sync helper's pattern for consistency now; revisit when traffic justifies. The reviewer's note: "It matches what `call()` does for the sync client (same pattern), so it is consistent — but `call()` is request-scoped while `call_stream` is per-chat-turn and may be called more frequently."
+
+(S2) **SSE multi-line `data:` concatenation lacks the spec-mandated `\n` separator.** The frame parser concatenates `data:` line payloads bare, but the SSE spec says they should join with `\n`. The backend never emits multi-line `data:` (single-line JSON only), so this is inert today. The comment acknowledges the spec and then implements it incorrectly — either drop the comment or fix the join.
+
+(S3) **The `db.get(CoachSession, ...)` re-fetch in `send_message` is not concurrency-safe.** The comment calls it "cheap insurance against staleness," which sets the wrong expectation. Two concurrent requests on the same session (double-click, duplicated tab) could still silently overwrite each other. At single-user scale this is acceptable; the misleading comment should be tightened or replaced with `with_for_update()` if we want a real guarantee.
+
+(S4) **DB connection held for the full stream duration.** The SQLAlchemy `Session` from `get_db()` stays open for the 10-30s stream. Worth a grep on the engine config for `pool_recycle` to make sure it's not set below 30s (which would risk a stale connection mid-stream). Not a blocker.
+
+**Confirmed correct.**
+
+- Tail-buffer design and 50-char window: stateless, re-evaluated on every delta, guarantees the sentinel never reaches the wire.
+- Cancellation threading end-to-end (`AbortController` in both components + unmount cleanup + start-fresh cancel + drawer-close cancel + server-side `is_disconnected`). `forwardRef` migration on `CoachChat` works correctly; the sibling `CoachErrorBanner` function has no interaction with the `forwardRef` wrap.
+- `async with client.messages.stream(...) as stream` guarantees the upstream Anthropic HTTP request is cancelled on consumer exit. The `finally` in `call_stream` records usage with whatever tokens accumulated — billing is never silently dropped.
+- `is_disconnected()` check is the secondary guard; the primary cancel path is the `fetch`-cancelled-by-AbortController triggering an immediate `AbortError` on `reader.read()`. No "keeps generating after close" UX risk.
+- Short-reply tail-buffer edge case: if the LLM emits <50 chars total, the final tuple correctly yields the entire cleaned text + stage. Three-dot indicator shows for the full short-reply duration (acceptable; the indicator IS the visual progress for very-short replies).
+
+**Lesson (from this review).** **When an async generator loop handles an error event that should roll back UI state and stop processing, always `break` immediately after the rollback.** A missing `break` after `setMessages(snapshot)` in an SSE consumer is not caught by TypeScript and will silently re-apply optimistic state if any frame follows the error frame. The defensive habit: any time the body of a `for await` mutates state in a way that's incompatible with continued iteration, the next line is a `break` or `return`. This generalises beyond SSE — same trap exists in WebSocket message handlers, web-worker message channels, any async-iterator pattern where the producer can in principle emit anything in any order.
+
+**Open follow-ups (added).** (7) Add `break` after the SSE error rollback in `CoachChat.tsx` and `CareerCoach.tsx` (B1, must-fix). (8) Document why per-call `AsyncAnthropic` is acceptable, or hoist to a module-level singleton when traffic justifies (S1, defer). (9) Fix the SSE `data:` join to use `\n` separator OR drop the misleading comment (S2, cosmetic). (10) Tighten the `db.get` re-fetch comment in `send_message` — it's not "cheap insurance," it's "single-user-scale acceptable race" (S3, comment-only). (11) Grep engine config for `pool_recycle < 30s` (S4, ops verification).
+
+**Resolution (same-arc fix-up).** All five code-review items shipped before the docs commit. Concrete changes:
+
+- **B1 (`break` after SSE error rollback).** Added `break` statements after the `setError(coachErrorFromStream(ev))` call in both `frontend/src/components/CoachChat.tsx` and `frontend/src/pages/CareerCoach.tsx`. Inline comments name the trap so the next maintainer doesn't accidentally remove them. The defect was latent (backend never emitted anything after `event: error`) but the fix is correct-by-construction and TypeScript-invisible bugs are exactly the ones to harden against.
+- **S1 (`AsyncAnthropic` singleton).** Added a module-level `_async_client: AsyncAnthropic | None` lazy singleton in `backend/app/agents/__init__.py` plus a `_get_async_client()` helper. Lazy because `_api_key()` reads the platform key from `platform_config` (DB-backed; not available at import time). `call_stream` now reuses the same `httpx.AsyncClient` connection pool across calls. The sync `Anthropic` client in `call()` stays per-call for now — different lifecycle scope (per-request, short-lived); revisit unification when both paths share a model-routing layer.
+- **S2 (SSE multi-line `data:` join).** `coachStream.ts` now joins successive `data:` payloads with `\n` per the SSE spec. Backend still emits single-line JSON only, so the change is inert today, but the parser is now spec-conformant and future-proof against any proxy that might split a frame across lines.
+- **S3 (re-fetch comment).** Replaced the "cheap insurance against staleness" comment in `send_message` with an honest "NOT a concurrency guard" note. Names two real follow-up paths (`with_for_update()` or an optimistic-lock column) and the explicit "single-user scale" trigger for revisiting. Code unchanged — the issue was the comment setting the wrong expectation.
+- **S4 (`pool_recycle` verification).** Verified: `backend/app/db.py:8` calls `create_engine(settings.db_url, pool_pre_ping=True, future=True)`. `pool_recycle` is unset (defaults to -1, meaning never recycle); `pool_pre_ping=True` validates each connection before use. No stale-connection risk mid-stream. No code change needed.
+
+**Verification (post-fix).** `cd backend && ruff check app/agents/__init__.py app/api/coach.py` baseline preserved. `cd frontend && npm run lint` clean (0 errors, 8 pre-existing warnings); `npm run build` succeeds in ~9s; bundle delta from this fix is negligible (+~100 bytes raw for the singleton helper + comment changes).
+
+**Lesson (resolution).** **Code-review items that are "easy to fix in the same arc" should be fixed in the same arc, not queued.** All five items here landed in well under an hour. Queuing them would have meant either (a) the docs commit references unresolved blockers, which is a worse audit trail than fixing them, or (b) two commits where one would do, which is a worse merge history. The threshold for "same-arc fix-up vs. follow-up commit" is "does the fix require new design decisions or user input." If not, fix it now. The reviewer's job is to surface the items; the implementer's job is to close them while context is hot.

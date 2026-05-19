@@ -261,9 +261,13 @@ export default function CareerCoach() {
           })
         } else if (ev.kind === 'error') {
           // Server didn't persist anything (atomic-on-success). Roll
-          // back the optimistic pair and show the existing banner.
+          // back the optimistic pair, show the banner, and break —
+          // see the matching comment in CoachChat.tsx: the missing
+          // break is silently incorrect and not catchable by
+          // TypeScript.
           setMessages(snapshot)
           setError(coachErrorFromStream(ev))
+          break
         }
       }
     } catch (e: unknown) {
