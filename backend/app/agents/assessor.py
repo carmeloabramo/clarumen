@@ -49,7 +49,13 @@ def assess_job(
         out2 = call(
             "assessor", db, account_id,
             system_blocks=system,
-            user_text=f"# Job ad\n\n{jd_block}\n\nReturn ONLY a single valid JSON object matching the schema. No prose.",
+            user_text=(
+                f"# Job ad\n\n{jd_block}\n\n"
+                "Return ONLY a single valid JSON object matching the schema. "
+                "First character must be `{`, last character must be `}`. "
+                "No code fences. No prose. ASCII straight quotes only. "
+                "No trailing commas. No comments."
+            ),
             max_tokens=8000,
             prompt_kind="assessment",
             effort_override=effort_override,
