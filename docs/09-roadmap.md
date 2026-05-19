@@ -430,6 +430,29 @@ Third coach-product P1 from the May 16 audit — "one signature artefact." A 2-p
 
 **Verification.** Backend: AST + `ruff check` baseline preserved. Frontend: `npm run lint` clean (0 errors, 8 pre-existing warnings); `npm run build` succeeds (+5 kB raw / +1.2 kB gzip for BriefTab). Migration head: `0064_coach_proposal_source → 0065_career_briefs`.
 
+## Phase 1.6.d — Four-agent prompt audit, round 2 (May 19, 2026)
+
+Domain-expert audit pass on the four non-coach DB-stored agent prompts (`normalize_ad`, `assessment`, `interview_prep`, `cv_splitter`). May 12 landed v1/v2 of each; no bumps since despite multiple production cycles and the introduction of the `prompt-engineer` subagent. Audit shipped one commit per prompt, each with its own migration + ADR. Pattern: read current prompt → run `prompt-engineer` subagent → human review → bump version via the 0027 archive-then-update-then-bump migration template with the 0049 ON CONFLICT idempotency fix. Schema-stability invariant: no key adds, removes, or renames — all changes are additive rules within existing fields. Active sessions don't break mid-call because `get_prompt(db, kind)` is read fresh (60s cache TTL is well within audit cadence).
+
+**Shipped:**
+
+- **`normalize_ad` v3 → v4** (migration `0068_normalize_ad_v4_audit`). Ten gaps closed additively: (1) no-header JD mood-classification fallback (imperative → responsibilities, declarative → requirements, soft-modal → nice_to_have, tie-break toward requirements); (2) hourly/daily/equity comp all → null/null (annualising would be inference); (3) dual-role / banded titles handled (first-role-wins for parallel postings; banded titles kept verbatim with the higher band resolved into `seniority`); (4) region-only locations ("EU", "EMEA", "US", "LATAM", "APAC", "Anywhere", "Worldwide") → `remote_policy="remote"` as the one mechanical exception to the anti-inference rule (a region cannot be commuted to); (5) `detected_language` heuristic fixed to detect from headings + requirements list and ignore English boilerplate footers (EO statements, benefits lists, "About Us" blurbs); (6) output contract hardened to forbid fences / smart quotes / trailing commas / comments / preface / postscript, with first-char-`{` last-char-`}` framing; (7) recruiting-agency exclusion in `company` (agency-only ad → `company=""`); (8) internship / working-student / contractor / part-time / fixed-term as valid `seniority` literals; (9) production-context paragraph naming the five downstream consumers (assessor, tailoring, cover_letter, gap analysis, auto-fire orchestrator); (10) explicit sidebar / footer comp scan for Greenhouse / Lever-style ATS layouts. No schema changes — downstream `.get()`-based reads stay correctness-safe.
+
+**Queued (one commit each):**
+
+- `assessment` audit — structured-interview rubric, behavioural-evidence framework, severity calibration, tier letter → fit_score mapping, hidden_signals taxonomy, energy alignment, auto-fire context drift
+- `interview_prep` audit — STAR scaffolding, seniority-tuned question taxonomy, gaps-to-probes conversion from hidden_signals, output length / structure rules
+- `cv_splitter` audit — vocational psychology + RIASEC, 1-3 variant rule, fabrication test, title-format guard-rails, onboarding-context calibration
+
+**Deliberately out of scope:**
+
+- Coach prompts (already at v4, 0063)
+- `cv_composer` (already hardened, 0055)
+- `career_brief_compose` + `coach_memory_compact` (both seeded this week — too new to audit)
+- The six remaining hardcoded prompts (`classifier`, `coach_extractor`, `enrich`, `role_summary_restructurer`, `safety`, `topic_classifier`) — they need a DB-migration ship first to land in `prompt_templates`; that's Phase 1.6.e.
+
+**Verification.** Migration parses (`python -m py_compile`). Smoke verification of each rewrite happens in the same human-review gate that approves the rewrite content — the prompt-engineer subagent supplies before/after A/B test pairs so the reviewer can sanity-check the rewrite's claimed improvement against concrete JD examples. Migration head bumps per ship: 0067 → 0068 (normalize_ad). Revert path validated for the first audit (normalize_ad) end-to-end via `/admin/prompts`.
+
 ## Phase 1.6.c — Session-to-session coach memory (May 19, 2026)
 
 The largest remaining gap from the May 16 audit vs. a human coach: zero recall across sessions. The coach was conversational-only — each turn received the base system prompt, the static `_strategy_context` (career base, CVs, achievements, personality, mood, current role) and *only the current session's messages*. Closed-session syntheses sat unread; the landing page's "coach with memory" promise leaned entirely on user-edited career data, not on cross-session continuity.

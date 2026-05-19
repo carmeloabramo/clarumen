@@ -2575,3 +2575,50 @@ Architecture lines:
 **Lesson.** When a session-close path reads a row it just committed and passes it to a downstream agent, document whether that `db.refresh()` is a "data-completeness best-effort" or a "concurrency guarantee" — the distinction matters for downstream content quality and prevents the same ambiguity that required a comment fix on the streaming path. Pattern to adopt: any time a route writes a row, refreshes it, and hands it to an agent in the same handler, the comment on the refresh line should explicitly say one of "this is best-effort — concurrent writes can produce a less-rich downstream result" or "this is a concurrency guarantee — pair with `with_for_update()` or an optimistic-lock column." Silently leaving the reader to derive the property from context is what shipped the streaming race ambiguity and now this one.
 
 **Refs.** Commit `d0a9054`.
+
+---
+
+## 2026-05-19 — normalize_ad v3 → v4 audit (Phase 1.6.d, audit #1)
+
+**Status.** Accepted.
+
+**Context.** Round-2 audit pass on the four non-coach DB-stored agent prompts (Phase 1.6.d). The May 12 v3 of `normalize_ad` shipped with schema-strict framing, an anti-inference rule, and field-by-field extraction. Production usage since then surfaced ten edge cases the v3 didn't address. The `prompt-engineer` subagent (introduced post-May-12) ran a domain-expert audit against schema-strict-JD-parsing principles and produced an additive v4 rewrite — same schema, same field types, same enum sets, no breaking changes.
+
+**Decision.** Ship `normalize_ad` v4 via migration `0068_normalize_ad_v4_audit`, using the archive-then-update-then-bump pattern from 0027 with the 0049 ON CONFLICT idempotency fix.
+
+Ten gaps closed additively:
+
+1. **No-header JDs.** Mood-classification fallback: imperative/future-tense ("you will own") → `responsibilities`; declarative ("X years of experience with") → `requirements`; soft-modal ("ideally", "bonus") → `nice_to_have`. Tie-break toward `requirements` because the downstream assessor gates on it as the harder bar.
+2. **Hourly / daily / equity comp.** All forms → `null/null`. Mixed cash + equity packages capture only the cash figure. Annualising a daily/hourly rate would be inference; the unit does not match downstream's annual gross assumption.
+3. **Dual-role / banded titles.** First-role-wins for parallel postings ("Hiring Senior AND Staff Engineers" with distinct responsibility sets). Banded titles ("Engineer II / III") kept verbatim in `title` with the higher band resolved into `seniority`.
+4. **Region-only locations.** Regional descriptors ("EU", "EMEA", "US", "LATAM", "APAC", "Anywhere", "Worldwide") → `remote_policy="remote"`. The **one mechanical exception** to the anti-inference rule, justified because a region cannot be commuted to — onsite/hybrid are mechanically incompatible with a regional location.
+5. **`detected_language` heuristic fixed.** Detect from section headings and the requirements list (the most reliably-translated parts of a JD). Ignore boilerplate footers (EO statements, benefits lists, "About Us" blurbs) which are commonly English-only even in non-English ads. v3 used a "longer of responsibilities / requirements" heuristic that English footers commonly dominated.
+6. **Output contract hardened.** First char must be `{`, last char must be `}`. Forbid: markdown, code fences (triple-backtick), preface ("Here is..."), postscript, comments (`//` or `/* */`), trailing commas, smart quotes (ASCII straight double-quote only). Reduces `_extract_json` regex-strip work and makes failures louder.
+7. **Recruiting-agency exclusion.** `company` is the hiring company, never the recruiting agency, ATS vendor, or job-board name. Agency-only ad → `company=""`.
+8. **Internship / contractor / part-time / fixed-term** as valid `seniority` literal values (alongside existing Senior / Staff / Principal / etc).
+9. **Production-context paragraph.** Names the five downstream consumers (assessor, tailoring, cover_letter, gap analysis, auto-fire orchestrator) so the model understands why schema stability matters. v3 said "downstream pipeline" generically.
+10. **Sidebar / footer comp scan.** Explicitly tells the model to look beyond the prose body for Greenhouse / Lever-style comp tables.
+
+**Consequences.**
+
+- **Schema-stability invariant preserved.** All v3 keys present with the same types, same enum sets. All downstream `.get(key)` reads stay correctness-safe across the bump. The audit constraint "if the rewrite proposes a structural change, flag and stop" was honoured — only additive rules landed.
+- **One mechanical exception to anti-inference.** The regional-location → remote rule is the first time `normalize_ad` reasons beyond what the JD literally says. The exception is mechanical (region ⇒ not-commutable ⇒ remote) rather than inferential (no general-knowledge required). The prompt explicitly flags it as the only such exception and reinforces "do not generalise this to other soft signals."
+- **Reverse-compatible with `_extract_json`.** The hardened output contract makes the downstream JSON parser's life easier without breaking any existing call: every valid v3 output is also a valid v4 output (the new restrictions are stricter, not different).
+- **Active sessions unaffected.** `get_prompt(db, kind)` has a 60s in-memory cache; the bump propagates to all generation within a minute without any active session breaking mid-turn (next `get_prompt` call reads the new content; mid-call already-fetched content is fine).
+- **Pattern reuse for the remaining three audits.** The migration's archive-bump-record shape is now templated for `assessment`, `interview_prep`, `cv_splitter`. Each follows the same five-step workflow (read current → subagent audit → human review → migration → ADR + roadmap + CLAUDE.md bump).
+- **`/admin/prompts` revert path validated.** v3 stays in `prompt_template_versions`; one-click revert via the admin UI works without a code change. If a production regression surfaces against v4 (e.g. the mood-classification fallback misclassifies a real ad), revert is a one-click operator action.
+
+**Out of scope (deliberate).**
+
+- Schema changes (no new keys, no removed keys, no renamed keys, no type changes)
+- Adding fields like `currency_confidence`, `comp_includes_equity`, `posting_date`, `application_url` — all valuable but each is a downstream-consumer ripple
+- Anti-injection content (slot-0 anchor from 0054 covers it)
+- A/B testing infrastructure (the existing `thinking_effort` A/B harness is wired for that dimension; reusing it for prompt-content A/B is a separate ship)
+- The remaining three audits in Phase 1.6.d (`assessment`, `interview_prep`, `cv_splitter`) — they get their own commits + ADRs in distinct sessions per the plan's "no marathon" guidance
+
+**A/B examples the rewrite should improve on.**
+
+1. **Italian JD + English EO footer + "[amount]/giorno".** v3 risk: `detected_language="en"` (English footer dominates the longer-of-heuristic), `comp_min=450` (model treats daily rate as a single-number annual figure). v4 expected: `detected_language="it"` (headings + requirements language wins, footer ignored), `comp_min=null` and `comp_max=null`.
+2. **LinkedIn recruiter paste, no headers, "Senior / Staff Backend Engineer", "Anywhere in EMEA", agency-posted.** v3 risk: empty `responsibilities` / `requirements` arrays (no headers to follow), `remote_policy="unknown"`, `company="TalentHub Recruiting"`. v4 expected: bullets sorted into the right arrays via mood-classification, `remote_policy="remote"` via the regional-location mechanical rule, `company=""`, `seniority="Staff"`, `title="Senior / Staff Backend Engineer"`.
+
+**Refs.** Migration `0068_normalize_ad_v4_audit`. Audit lens: schema-strict JD parsing. Follow-on: assessment / interview_prep / cv_splitter audits queued.
