@@ -2622,3 +2622,29 @@ Ten gaps closed additively:
 2. **LinkedIn recruiter paste, no headers, "Senior / Staff Backend Engineer", "Anywhere in EMEA", agency-posted.** v3 risk: empty `responsibilities` / `requirements` arrays (no headers to follow), `remote_policy="unknown"`, `company="TalentHub Recruiting"`. v4 expected: bullets sorted into the right arrays via mood-classification, `remote_policy="remote"` via the regional-location mechanical rule, `company=""`, `seniority="Staff"`, `title="Senior / Staff Backend Engineer"`.
 
 **Refs.** Migration `0068_normalize_ad_v4_audit`. Audit lens: schema-strict JD parsing. Follow-on: assessment / interview_prep / cv_splitter audits queued.
+
+---
+
+## 2026-05-19 — Postmortem: normalize_ad v3 → v4 audit (commits b1fb673 + 3a3857d)
+
+**Context.** Same-day post-ship review of the first Phase 1.6.d round-2 prompt audit. The ship bumped `normalize_ad` to v4 via migration 0068 using the archive-then-update-then-bump pattern from 0027 with the 0049 ON CONFLICT idempotency fix, with a one-line follow-up in docs/05-agents.md.
+
+**What shipped.**
+
+- Migration `0068_normalize_ad_v4_audit.py` — bumps `prompt_templates.content` for kind=`normalize_ad` from v3 to v4. Archive-then-update-then-bump pattern. Both version INSERTs use `ON CONFLICT ON CONSTRAINT uq_prompt_version DO NOTHING` for idempotency.
+- Ten additive prompt-content gaps closed: no-header JD mood-classification fallback, hourly/daily/equity comp → null, dual-role / banded titles, region-only locations → `remote_policy="remote"` as the one mechanical exception to the anti-inference rule, `detected_language` heuristic fixed to ignore English boilerplate footers, output contract hardened (first-char `{`, last-char `}`, no fences / smart quotes / trailing commas / comments), agency exclusion in `company`, internship / contractor / part-time as valid `seniority` literals, named-five-downstream-consumers production-context paragraph, sidebar/footer comp scan.
+- Schema-stability invariant preserved: no key adds, removes, renames; all enum sets unchanged. Verified via diff that all consumers (`backend/app/api/jobs.py` and downstream agents) use `.get(key, default)` reads, so field-level changes inside the JSON don't break call signatures.
+- Docs: CLAUDE.md head bumped to `0068_normalize_ad_v4_audit`; data-model migration entry; agents.md known-kinds note; roadmap Phase 1.6.d section enumerating shipped + queued audits; ADR entry above.
+
+**What surprised us.**
+
+- **Idempotency layering is properly defended.** The early-exit on `old_content == NORMALIZER_PROMPT_V4` plus the `ON CONFLICT` clauses on both archive INSERTs makes the migration safely re-runnable. Pattern carries forward to the next three audits as-is.
+- **The regional-location exception is tightly anchored.** Named token set, explicit framing as "the one mechanical exception," and a second mention in the anti-inference rule summary. Two-point anchoring is the right LLM-prompt technique for exception carve-outs — the model is less likely to generalise to other soft signals.
+- **Schema-stability verified in the diff, not just claimed.** Comparing v3 (migration 0027 lines 38-101) to v4 in the new migration, every key is present with the same type annotation and same enum sets. `seniority` adds new literal values but the field remains `string` — `.get("seniority", "")` consumers are unaffected.
+- **S1 — Downgrade is silent on a real divergence case.** `prev_version = current_version - 1` is version arithmetic, not a lookup of "what version did 0068 write." If an admin bumped to v5 via `/admin/prompts` (or a later migration bumped it) before someone runs `alembic downgrade 0067`, the downgrade silently restores v4 rather than v3. Inherited from 0027's structural shape; not a regression, but 0068 is the template for the next three audits so worth correcting here. Fix shape: pin target-version as a named constant (`_V4 = 4`, `_V3 = 3`), downgrade restores specifically the `_V3` row, raise loudly if absent rather than silent `return`.
+- **S2 — Upgrade does not protect against version-arithmetic collision when the live row is already ahead.** `new_version = old_version + 1` assumes the live row is at v3. If an admin manually bumped via `/admin/prompts` to v4 (different content from canonical v4), the migration treats that as "not yet migrated," archives the admin's v4 content as "v4" in the versions table, then writes the canonical v4 over it with `version=5` on the live row — silent admin-edit loss. Same fix as S1: pin to named version constants and guard loudly if `old_version >= _V4`. Low-probability event but the consequences (silent admin overwrite) make the defensive check worth it.
+- **S3 — Prompt-content latent tension on "US" as a regional descriptor.** The `location` rule lists "US" as a valid regional descriptor, but a JD saying "US only (New York preferred)" could mean either fully-remote-within-US or commute-to-a-US-office. The two-point anchoring works for "EU"/"EMEA"/"LATAM"/"APAC" (which are unambiguously regional) but is on the boundary for "US" specifically. Worth adding a footnote: "this includes single-country values only when no city is present." Prompt-quality issue, not a migration issue; route to `prompt-engineer` before the next production cycle if US JDs are in the test corpus.
+
+**Lesson.** Prompt-bump migrations that use `current_version + 1` arithmetic for the new version number inherit a silent-overwrite risk when the live row has been admin-edited between migration runs; pinning to named version constants (`_V3 = 3`, `_V4 = 4`) and failing loudly if the live version is already at or above the target would make this pattern safe across the whole 0027–0068 lineage and the three remaining Phase 1.6.d audits.
+
+**Refs.** Commits `b1fb673` (audit ship), `3a3857d` (docs follow-up).
