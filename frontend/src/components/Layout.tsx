@@ -5,7 +5,6 @@ import { LogOut, AlertTriangle, MessageSquare, Shield, User, Menu } from 'lucide
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Account } from '../types'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -27,6 +26,7 @@ import { Toaster } from '@/components/ui/sonner'
 import FeedbackDialog from './FeedbackDialog'
 import { ThemeToggle } from './ThemeToggle'
 import { cn } from '@/lib/utils'
+import { motion, AnimatePresence, useReducedMotion } from '@/components/motion'
 
 type AccountCtx = { account?: { id: string; email: string } }
 
@@ -47,148 +47,174 @@ export default function Layout() {
     nav('/', { replace: true })
   }
 
+  const showAlert = !!me && me.subscription_status !== 'active'
+
   return (
     <div className="min-h-full flex flex-col bg-background text-foreground">
-      {me && me.subscription_status !== 'active' && (
-        <Alert className="rounded-none border-x-0 border-t-0 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900 text-amber-900 dark:text-amber-200 px-6 py-2">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription className="flex items-center justify-between w-full ml-2">
-            <span>{t('layout.subscriptionInactive')}</span>
-            <Link to="/billing" className="underline hover:opacity-80 ml-4">
-              {t('common.learnMore')}
-            </Link>
-          </AlertDescription>
-        </Alert>
-      )}
-      <header className="bg-background border-b border-border px-3 sm:px-6 py-3 flex items-center gap-3 sm:gap-6">
-        <Link to="/home" className="font-semibold text-lg text-primary">
-          Clarumen
-        </Link>
-        <nav className="hidden md:flex gap-1 text-sm">
-          <NavTab to="/home">{t('layout.nav.home')}</NavTab>
-          <NavTab to="/board">{t('layout.nav.board')}</NavTab>
-          <NavTab to="/career-base">{t('layout.nav.careerBase')}</NavTab>
-          <NavTab to="/strategy">{t('layout.nav.strategy')}</NavTab>
-          <NavTab to="/coach">{t('layout.nav.coach')}</NavTab>
-          <NavTab to="/personality">{t('layout.nav.personality')}</NavTab>
-        </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setFeedbackOpen(true)}
-            aria-label={t('layout.sendFeedback')}
-            className="hidden md:inline-flex"
+      <AnimatePresence initial={false}>
+        {showAlert && (
+          <motion.div
+            key="sub-alert"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="overflow-hidden border-b border-amber-200/60 dark:border-amber-900/60 bg-amber-50/80 dark:bg-amber-950/30"
           >
-            <MessageSquare className="mr-2 h-4 w-4" />
-            {t('layout.feedback')}
-          </Button>
-          <ThemeToggle />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t('layout.accountMenu')}
-                className="hidden md:inline-flex"
-              >
-                <User className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              {me && (
-                <>
-                  <DropdownMenuLabel>{me.name}</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                </>
-              )}
-              <DropdownMenuItem asChild>
-                <Link to="/settings">{t('layout.settings')}</Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/help">{t('layout.help')}</Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/billing">{t('layout.billing')}</Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setFeedbackOpen(true)}>
-                <MessageSquare className="mr-2 h-4 w-4" />
-                {t('layout.sendFeedback')}
-              </DropdownMenuItem>
-              {me?.is_admin && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link to="/admin">
-                      <Shield className="mr-2 h-4 w-4" />
-                      {t('layout.adminMenu')}
-                    </Link>
-                  </DropdownMenuItem>
-                </>
-              )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={logout}>
-                <LogOut className="mr-2 h-4 w-4" />
-                {t('layout.signOut')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-            <SheetTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t('layout.openMenu')}
-                className="md:hidden"
-              >
-                <Menu className="h-5 w-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right" className="w-72 flex flex-col gap-0 p-0">
-              <SheetHeader className="px-4 py-4 border-b border-border text-left">
-                <SheetTitle>{me?.name ?? 'Clarumen'}</SheetTitle>
-              </SheetHeader>
-              <nav className="flex flex-col px-2 py-3 gap-0.5 text-sm">
-                <MobileNavLink to="/home">{t('layout.nav.home')}</MobileNavLink>
-                <MobileNavLink to="/board">{t('layout.nav.board')}</MobileNavLink>
-                <MobileNavLink to="/career-base">{t('layout.nav.careerBase')}</MobileNavLink>
-                <MobileNavLink to="/strategy">{t('layout.nav.strategy')}</MobileNavLink>
-                <MobileNavLink to="/coach">{t('layout.nav.coach')}</MobileNavLink>
-                <MobileNavLink to="/personality">{t('layout.nav.personality')}</MobileNavLink>
-              </nav>
-              <div className="mt-auto border-t border-border px-2 py-3 flex flex-col gap-0.5 text-sm">
-                <MobileNavLink to="/settings">{t('layout.settings')}</MobileNavLink>
-                <MobileNavLink to="/help">{t('layout.help')}</MobileNavLink>
-                <MobileNavLink to="/billing">{t('layout.billing')}</MobileNavLink>
-                <SheetClose asChild>
-                  <button
-                    type="button"
-                    onClick={() => setFeedbackOpen(true)}
-                    className="flex items-center gap-2 px-3 py-2 rounded-md text-left text-muted-foreground hover:text-foreground hover:bg-accent"
-                  >
-                    <MessageSquare className="h-4 w-4" />
-                    {t('layout.sendFeedback')}
-                  </button>
-                </SheetClose>
-                {me?.is_admin && (
-                  <MobileNavLink to="/admin">
-                    <Shield className="mr-2 h-4 w-4 inline" />
-                    {t('layout.adminMenu')}
-                  </MobileNavLink>
-                )}
-                <SheetClose asChild>
-                  <button
-                    type="button"
-                    onClick={() => void logout()}
-                    className="flex items-center gap-2 px-3 py-2 rounded-md text-left text-muted-foreground hover:text-foreground hover:bg-accent"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    {t('layout.signOut')}
-                  </button>
-                </SheetClose>
+            <div className="mx-auto max-w-6xl px-4 md:px-6 h-9 flex items-center justify-between gap-3 text-xs md:text-sm text-amber-900 dark:text-amber-200">
+              <div className="flex items-center gap-2 min-w-0">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{t('layout.subscriptionInactive')}</span>
               </div>
-            </SheetContent>
-          </Sheet>
+              <Link
+                to="/billing"
+                className="shrink-0 underline underline-offset-2 hover:opacity-80"
+              >
+                {t('common.learnMore')}
+              </Link>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <header className="sticky top-0 z-30 border-b border-hairline bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="mx-auto max-w-6xl px-3 sm:px-6 h-14 flex items-center gap-3 sm:gap-6">
+          <Link
+            to="/home"
+            className="text-[15px] font-medium tracking-tight text-foreground"
+          >
+            Clarumen
+          </Link>
+          <nav className="hidden md:flex items-center gap-0 text-sm">
+            <NavTab to="/home">{t('layout.nav.home')}</NavTab>
+            <NavTab to="/board">{t('layout.nav.board')}</NavTab>
+            <NavTab to="/career-base">{t('layout.nav.careerBase')}</NavTab>
+            <NavTab to="/strategy">{t('layout.nav.strategy')}</NavTab>
+            <NavTab to="/coach">{t('layout.nav.coach')}</NavTab>
+            <NavTab to="/personality">{t('layout.nav.personality')}</NavTab>
+          </nav>
+          <div className="ml-auto flex items-center gap-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setFeedbackOpen(true)}
+              aria-label={t('layout.sendFeedback')}
+              className="hidden md:inline-flex text-muted-foreground hover:text-foreground"
+            >
+              <MessageSquare className="mr-2 h-4 w-4" />
+              {t('layout.feedback')}
+            </Button>
+            <ThemeToggle />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('layout.accountMenu')}
+                  className="hidden md:inline-flex text-muted-foreground hover:text-foreground"
+                >
+                  <User className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 border-hairline shadow-md">
+                {me && (
+                  <>
+                    <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                      {me.name}
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator className="bg-hairline" />
+                  </>
+                )}
+                <DropdownMenuItem asChild>
+                  <Link to="/settings">{t('layout.settings')}</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/help">{t('layout.help')}</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/billing">{t('layout.billing')}</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setFeedbackOpen(true)}>
+                  <MessageSquare className="mr-2 h-4 w-4" />
+                  {t('layout.sendFeedback')}
+                </DropdownMenuItem>
+                {me?.is_admin && (
+                  <>
+                    <DropdownMenuSeparator className="bg-hairline" />
+                    <DropdownMenuItem asChild>
+                      <Link to="/admin">
+                        <Shield className="mr-2 h-4 w-4" />
+                        {t('layout.adminMenu')}
+                      </Link>
+                    </DropdownMenuItem>
+                  </>
+                )}
+                <DropdownMenuSeparator className="bg-hairline" />
+                <DropdownMenuItem onClick={logout}>
+                  <LogOut className="mr-2 h-4 w-4" />
+                  {t('layout.signOut')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+              <SheetTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('layout.openMenu')}
+                  className="md:hidden text-muted-foreground hover:text-foreground"
+                >
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-72 flex flex-col gap-0 p-0 border-l-hairline">
+                <SheetHeader className="px-5 py-5 border-b border-hairline text-left">
+                  <SheetTitle className="text-sm font-medium tracking-tight">
+                    {me?.name ?? 'Clarumen'}
+                  </SheetTitle>
+                </SheetHeader>
+                <nav className="flex flex-col px-3 py-4 gap-0.5 text-[15px]">
+                  <MobileNavLink to="/home">{t('layout.nav.home')}</MobileNavLink>
+                  <MobileNavLink to="/board">{t('layout.nav.board')}</MobileNavLink>
+                  <MobileNavLink to="/career-base">{t('layout.nav.careerBase')}</MobileNavLink>
+                  <MobileNavLink to="/strategy">{t('layout.nav.strategy')}</MobileNavLink>
+                  <MobileNavLink to="/coach">{t('layout.nav.coach')}</MobileNavLink>
+                  <MobileNavLink to="/personality">{t('layout.nav.personality')}</MobileNavLink>
+                </nav>
+                <div className="mt-auto border-t border-hairline px-3 py-4 flex flex-col gap-0.5 text-sm">
+                  <MobileNavLink to="/settings">{t('layout.settings')}</MobileNavLink>
+                  <MobileNavLink to="/help">{t('layout.help')}</MobileNavLink>
+                  <MobileNavLink to="/billing">{t('layout.billing')}</MobileNavLink>
+                  <SheetClose asChild>
+                    <button
+                      type="button"
+                      onClick={() => setFeedbackOpen(true)}
+                      className="flex items-center gap-2 px-3 py-2.5 rounded-md text-left text-muted-foreground hover:text-foreground hover:bg-accent"
+                    >
+                      <MessageSquare className="h-4 w-4" />
+                      {t('layout.sendFeedback')}
+                    </button>
+                  </SheetClose>
+                  {me?.is_admin && (
+                    <MobileNavLink to="/admin">
+                      <Shield className="mr-2 h-4 w-4 inline" />
+                      {t('layout.adminMenu')}
+                    </MobileNavLink>
+                  )}
+                  <SheetClose asChild>
+                    <button
+                      type="button"
+                      onClick={() => void logout()}
+                      className="flex items-center gap-2 px-3 py-2.5 rounded-md text-left text-muted-foreground hover:text-foreground hover:bg-accent"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      {t('layout.signOut')}
+                    </button>
+                  </SheetClose>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
       </header>
       <main className="flex-1 overflow-auto">
@@ -219,19 +245,34 @@ function LayoutContentFallback() {
 }
 
 function NavTab({ to, children }: { to: string; children: React.ReactNode }) {
+  const reduce = useReducedMotion()
   return (
     <NavLink
       to={to}
       className={({ isActive }) =>
         cn(
-          'px-3 py-1.5 rounded-md transition-colors',
+          'relative px-3 py-4 -my-px transition-colors',
           isActive
-            ? 'bg-secondary text-secondary-foreground font-medium'
-            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+            ? 'text-foreground font-medium'
+            : 'text-muted-foreground hover:text-foreground'
         )
       }
     >
-      {children}
+      {({ isActive }) => (
+        <>
+          <span className="relative z-10">{children}</span>
+          {isActive &&
+            (reduce ? (
+              <span className="absolute left-2 right-2 -bottom-px h-[2px] bg-primary" />
+            ) : (
+              <motion.span
+                layoutId="nav-underline"
+                className="absolute left-2 right-2 -bottom-px h-[2px] bg-primary"
+                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+              />
+            ))}
+        </>
+      )}
     </NavLink>
   )
 }
@@ -249,9 +290,9 @@ function MobileNavLink({
         to={to}
         className={({ isActive }) =>
           cn(
-            'px-3 py-2 rounded-md transition-colors',
+            'px-3 py-2.5 rounded-md transition-colors',
             isActive
-              ? 'bg-secondary text-secondary-foreground font-medium'
+              ? 'bg-accent text-foreground font-medium'
               : 'text-muted-foreground hover:text-foreground hover:bg-accent'
           )
         }

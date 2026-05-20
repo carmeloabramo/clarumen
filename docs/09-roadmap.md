@@ -470,6 +470,45 @@ Picks up where Phase 1.6.f left off. Phase 1.6.f audited the six prompts seeded 
 - `coach_promotion_synthesis` — seeded in 0047; never audited.
 - `linkedin_extract`, `achievements_extract`, `career_base_extract` — one-time LLM extraction prompts for the structured-data migration (Phase 1.7); never audited; lowest urgency since they fire only on legacy-data conversion paths.
 
+## Phase 1.5.r — Frontend revamp: landing + app shell (May 20, 2026)
+
+Visual lift of the public-facing surface and the authenticated app shell. Pre-revamp landing was copy-strong but visually thin (subtle `from-primary/5` wash, plain Card+Badge+Button rendering, no motion, no typographic identity). Shipped as a single-day three-phase build under four explicit constraints:
+
+1. **Code/CSS only** — no image assets, no illustrations, no SVG marks beyond inline glyphs. Build the feel via typography + color + composition + motion.
+2. **Zero new i18n keys** — every translated string reused as-is across EN/IT/ES/FR. Roman numerals and § ornaments are decorative, not copy.
+3. **Two registers, one token system** — marketing landing in editorial-literary register (Fraunces variable serif, narrow reading measure, drop cap, vertical marginal timeline, drawn-path underlines). Product UI in calm-premium register (Stripe/Linear-adjacent — hairlines, restrained shadows, sliding nav underline). Both share `--background`, `--primary`, `--hairline`, `--shadow-*` tokens; they diverge only in typography + composition.
+4. **No route-transition `<AnimatePresence>`** — streaming routes like `CareerCoach` would remount and lose state.
+
+**Shipped (Phases 1–3):**
+
+- **Tokens** (`src/index.css`, `tailwind.config.js`). Warm off-white `--background: 40 20% 99%`. Refined `--primary: 175 70% 28%` (saturation cut from 84%). Radius `0.625rem` (10px). New `--hairline`, `--border-strong`, `--surface-1/2`, `--shadow-xs/sm/md`. Dark mode mirrors. New utilities: `.text-display`, `.editorial-headline/display/body/italic`, `.roman-numeral`, `.paper`, `.paper-grain`, `.hairline`, `.bg-grid-faint`, `.noise-overlay`. Global `prefers-reduced-motion` guard.
+- **Dependencies.** `framer-motion` 12 (~42 KB gz, currently in main chunk). Fraunces variable serif via Google Fonts @import (marketing-only).
+- **Primitives.** New directories under `src/components/`:
+  - `motion/` — `<FadeIn>`, `<Reveal>`, `<Stagger>`, `<StaggerItem>`, `<HoverLift>`, `<TextBalance>`. Three-layered reduced-motion defence (global CSS, per-primitive `useReducedMotion()`, Framer internal). Re-exports `motion`, `AnimatePresence`, `useScroll`, `useSpring`, `useTransform`.
+  - `marketing/` — landing-only: `<Section>`, `<Eyebrow>`, `<DisplayHeading>`, `<FeatureCard>`, `<Hairline>`, `<SquigglyUnderline>` (SVG `pathLength` draw-in), `<DropCap>` (founder essay), `<MarginalTimeline>` (fixed left-margin spine, `useScroll`-driven dot, `lg+` only — the visual answer to "a coach that holds your whole story").
+  - `app/` — product-only: `<PageContainer>`, `<PageHeader>`, `<SectionCard>`, `<EmptyState>`.
+- **Landing rebuild** (`src/pages/Landing.tsx`). Editorial-literary register: paper background, narrow `max-w-[860px]` reading measure, roman-numeral section markers, § ornaments between sections, marginal timeline running full page in left margin, drop-cap founder essay as the spine, FAQ rendered as expanded Q&A (not accordion), pricing as inline single sentence (not a card), CTAs as italic serif links with `<SquigglyUnderline>` (not solid buttons), top scroll-progress hairline.
+- **App shell rebuild** (`src/components/Layout.tsx`). Sticky `backdrop-blur` header + hairline border. Text-only nav tabs with sliding 2px primary underline via Framer `layoutId="nav-underline"`. Slim h-9 subscription alert wrapped in `<AnimatePresence>` (preserves existing conditional render — no `min-h-[calc()]` math downstream). Refined account dropdown + mobile drawer. `Skeleton` refreshed from `animate-pulse` to shimmer pseudo-element.
+- **i18n integrity.** First-draft editorial landing accidentally introduced English-only intro phrases ("Two readers", "An opening", "A note on price"); caught and stripped in the same turn before commit. Final landing uses only existing `landing.*` i18n values + language-neutral roman numerals + § ornaments.
+- **Bundle.** Main chunk grew 641 KB → 786 KB (192 → 238 KB gzipped). Within the +60 KB gzipped budget.
+
+**Process note.** First-pass Phase 2 landing used only shadcn primitives in a "calm/premium" register the user judged Linear-adjacent rather than Clarumen-specific. Re-ran the marketing landing through the `frontend-design` skill (`/frontend-design`), which produced the editorial treatment now shipped. The product shell (Phase 3 Layout work) was NOT regenerated — the calm/premium register is correct for product surfaces, and the two-register split is now load-bearing convention.
+
+**Deferred (Phases 4–6):**
+
+- **Phase 4** — page polish on `Home.tsx`, `JobDetail.tsx`, `KanbanBoard.tsx`, `Settings.tsx` (two-column on `lg+`), `Billing.tsx`, `Onboarding.tsx`. Apply `<PageHeader>` + `<PageContainer>` + Stagger.
+- **Phase 5** — page polish on `CareerBase.tsx`, `StrategyLibrary.tsx`, `CareerCoach.tsx`, `OfferDecisionView.tsx`, `PromotionCoachView.tsx`, `PersonalityTests.tsx`, `Help.tsx`, `Login.tsx`, `VerifyMagicLink.tsx`.
+- **Phase 6** — dark-mode parity sweep across all 21 shadcn primitives (Dialog, Sheet, DropdownMenu, Select, Tabs, Tooltip — token changes ripple), mobile breakpoint pass, axe-core a11y, WCAG AA contrast verification on the new teal against warm-white, Lighthouse on `/`, bundle analysis to lazy-split Framer Motion into the Landing chunk.
+
+**Open risks at deferral point.**
+
+- Framer Motion in main chunk (~42 KB gz) — should be Landing-only via lazy route.
+- Dark mode hairline contrast unverified on cards (`--hairline` vs `--card` in dark mode).
+- WCAG AA on `hsl(175 70% 28%)` text on `hsl(40 20% 99%)` background unverified — borderline; warm-bg shift could push off-spec.
+- Two-register convention enforced only by directory split (`marketing/` vs `app/`) — no lint rule prevents Fraunces or `<MarginalTimeline>` from landing on a product page.
+
+**ADR.** `docs/13-decisions.md::2026-05-20 — Frontend revamp: two design registers, code-only assets, Fraunces on marketing`.
+
 ## Phase 1.6.f — Per-prompt audits on the six newly-seeded prompts (May 20, 2026)
 
 Picks up where Phase 1.6.e #3 left off. The six new prompts seeded by migration 0074 (`intent_classifier` / `coach_extractor` / `enrich_clean` / `role_summary_restructurer` / `safety_distress` / `topic_classifier`) are now audit-ready under the content-based-guard pattern. Audits run on behaviour-drift-driven cadence rather than schedule — the inline constants were production-stable for months, so each per-prompt audit fires only when a specific drift signal or high-leverage gap motivates it.

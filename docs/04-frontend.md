@@ -8,6 +8,8 @@ React 18 SPA. Built with Vite, typed with TypeScript, styled with Tailwind CSS +
 - **Vite 6** build, **TypeScript 5.7** strict mode
 - **Tailwind CSS 3.4** with HSL CSS variables for theming
 - **shadcn/ui** component primitives (Radix UI under the hood) — copied into `src/components/ui/`, not npm-locked
+- **framer-motion 12** for reveals, staggers, layout transitions (sliding nav underline, scroll progress, drawn-path underlines on the marketing landing)
+- **Fraunces** variable serif (Google Fonts @import, opsz/SOFT/wght axes) — used only on the marketing landing for the editorial register. Product UI stays on Inter.
 - **lucide-react** icons
 - **sonner** for toast notifications
 - **next-themes** for light/dark/system theme management
@@ -147,6 +149,34 @@ const { resolvedTheme } = useTheme()  // 'light' | 'dark'
 ```
 
 For non-shadcn third-party components that need explicit theme attributes (MDEditor's `data-color-mode`), read `resolvedTheme` and pass it through.
+
+## Design system
+
+**Two registers, one token system.** The product UI is calm-premium (Stripe/Linear/Notion-adjacent — hairlines, subtle shadows, restraint). The marketing landing is editorial-literary (Fraunces variable serif, narrow reading measure, roman-numeral section markers, drop cap, hand-drawn underlines, vertical timeline in the left margin). Both pull from the same CSS variables — the divergence is in typography + composition, not in colour or spacing tokens.
+
+**Tokens (in `src/index.css`):**
+
+- Light mode: warm off-white `--background: 40 20% 99%` (intentionally not pure white), refined teal `--primary: 175 70% 28%` (saturation knocked down from the original 84% so it stops shouting), `--radius: 0.625rem` (10px — between Linear's 6 and Stripe's 12).
+- Added: `--hairline`, `--border-strong`, `--surface-1`, `--surface-2`, `--shadow-xs/sm/md` (extremely subtle, ~4% opacity max).
+- Both modes: matched neutral ramps. Dark mode loses the warm-bg tint and goes neutral-cool — verify hairlines have enough contrast against `--card` when reviewing dark-mode changes.
+
+**Utilities (in `src/index.css`):**
+
+- `.text-display` — display tracking + balance + Inter ss01/cv11 features
+- `.font-editorial`, `.editorial-headline`, `.editorial-display`, `.editorial-body`, `.editorial-italic`, `.roman-numeral` — Fraunces with `font-variation-settings` (opsz 14–144, SOFT 30–100, wght 300–900). Use only on marketing surfaces.
+- `.paper`, `.paper-grain` — warm radial gradient + low-opacity SVG grain. Marketing-only.
+- `.hairline`, `.bg-grid-faint`, `.noise-overlay`
+- Global `@media (prefers-reduced-motion: reduce)` strips animation/transition durations to 0.001ms.
+
+**Primitive layout (under `src/components/`):**
+
+- `motion/index.tsx` — `<FadeIn>`, `<Reveal>`, `<Stagger>`, `<StaggerItem>`, `<HoverLift>`, `<TextBalance>`. Each short-circuits to a plain `<div>` via `useReducedMotion()`. Also re-exports `motion`, `AnimatePresence`, `useScroll`, `useSpring`, `useTransform` so consumers don't import from `framer-motion` directly.
+- `marketing/` — landing-only: `<Section>`, `<Eyebrow>`, `<DisplayHeading>`, `<FeatureCard>`, `<Hairline>`, `<SquigglyUnderline>` (SVG `pathLength` draw-in), `<DropCap>` (founder essay), `<MarginalTimeline>` (fixed left-margin spine that tracks scroll progress via `useScroll`; `lg+` only).
+- `app/` — product-only: `<PageContainer>`, `<PageHeader>`, `<SectionCard>`, `<EmptyState>`. New pages should start with `<PageContainer>` + `<PageHeader>` for consistent rhythm.
+
+**Layout shell.** `src/components/Layout.tsx` uses a sticky `backdrop-blur` header with a hairline bottom, text-only nav tabs, and a sliding 2px primary underline via Framer Motion `layoutId="nav-underline"` (the underline element is the *same* React component shared across tabs, so Framer animates position+width between previous and new active tab). Subscription alert bar is wrapped in `<AnimatePresence>` (height-collapse on dismiss). Route transitions are intentionally NOT wrapped in `<AnimatePresence>` — would remount streaming routes like `CareerCoach`.
+
+**Bundle behaviour.** Framer Motion (~42 KB gz) is currently in the main chunk. Landing is the only heavy consumer; lazy-loading the Landing route would push FM into its own chunk and shrink the authenticated app bundle. Tracked in Phase 6 polish.
 
 ## Internationalisation (i18n)
 

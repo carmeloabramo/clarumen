@@ -3757,3 +3757,77 @@ Tertiary lesson (compound consequence of the triple-quote trap): **any auxiliary
 2. **Migration filename version-tags should match the audit-sequence number, not the DB version field.** `0083_linkedin_v3_audit.py` is the second content-bump audit (the first being 0054's anchor prepend, which was a system-wide migration not a per-prompt audit). The DB version field bumps from v2 -> v3. The filename '_v2_audit' is consistent with prior audits (0075 = safety_distress_v2_audit on a v1->v2 bump; the '_vN_audit' tag has consistently named the TARGET DB version on prior audits, NOT the audit sequence). The 0083 filename breaks that pattern by naming the audit sequence instead. For future audits, restore the convention: name the filename `_vN_audit` where N is the TARGET DB version. The linkedin audit should have been named `0083_linkedin_v3_audit.py`. The migration content is correct; the filename is mislabeled. Worth noting for the convention's apply-forward — but not worth a same-arc fix (filename changes are messy in Alembic and the docstring + body are unambiguous about the v2->v3 direction).
 
 **Refs.** Commit `6ea77d3`. Reviewer's two suggestions both non-blocking; no behavioural changes recommended. Phase 1.6.g #3 closes; 9+ unaudited prompts remain queued (coach_synthesis, career_brief_compose, coach_memory_compact, plus 5 per-context coach addenda/synthesis, plus 3 extraction prompts). The two non-blocking suggestions can fold into the next ship's same-arc cleanup OR land as one-line fixes now — non-urgent either way.
+
+---
+
+## 2026-05-20 — Frontend revamp: two design registers, code-only assets, Fraunces on marketing
+
+**Status.** Accepted (Phases 1–3 shipped; 4–6 deferred).
+
+**Context.** The pre-revamp landing (`Landing.tsx`) had strong founder-validated copy but minimal visual depth — a `from-primary/5` wash, plain Card+Badge+Button rendering, no motion, no typographic identity. The product shell was functional but unrefined (pill nav tabs, ad-hoc page headings, inconsistent skeletons). The positioning ("a coach that holds your whole story") deserved a visual layer that matched the product promise.
+
+**Decision.** Ship a frontend revamp under four explicit constraints, in this order:
+
+1. **Code/CSS only — no image assets, no illustrations.** Build the feel via typography, color, layout, motion.
+2. **Zero new i18n keys.** All existing EN/IT/ES/FR copy reused as-is; only the visual layer changes. Roman numerals and § ornaments are decorative, not copy.
+3. **Two registers, one token system.** Marketing landing in an editorial-literary register (Fraunces variable serif, narrow reading measure, drop cap, vertical marginal timeline, hand-drawn underlines). Product UI in a calm-premium register (Stripe/Linear-adjacent — hairlines, restrained shadows). Both registers share `--background`, `--primary`, `--hairline`, `--shadow-*` tokens; they diverge only in typography + composition.
+4. **No route-transition `<AnimatePresence>`.** Streaming routes like `CareerCoach` would remount and lose state — verified before adding any wrapper.
+
+**Token changes.** Light bg warmed to `hsl(40 20% 99%)`. Primary teal saturation cut from 84% to 70%. Radius bumped to `0.625rem`. Added `--hairline`, `--border-strong`, `--surface-1/2`, `--shadow-xs/sm/md`. Dark mode mirrors.
+
+**New dependencies.** `framer-motion` 12 (~42 KB gz), `Fraunces` via Google Fonts @import (variable font with `opsz`/`SOFT`/`wght` axes; marketing-only). Inter (already loaded) remains the UI font.
+
+**New primitives.**
+- `src/components/motion/` — `<FadeIn>`, `<Reveal>`, `<Stagger>`, `<StaggerItem>`, `<HoverLift>`, `<TextBalance>`. Each short-circuits via `useReducedMotion()` to a plain `<div>` — three-layered defence (global CSS `prefers-reduced-motion`, per-primitive hook, Framer internal).
+- `src/components/marketing/` — landing-only: `<Section>`, `<Eyebrow>`, `<DisplayHeading>`, `<FeatureCard>`, `<Hairline>`, `<SquigglyUnderline>` (SVG `pathLength` draw-in), `<DropCap>`, `<MarginalTimeline>` (fixed left-margin spine, `useScroll` + `useSpring`-driven dot, `lg+` only).
+- `src/components/app/` — product-only: `<PageContainer>`, `<PageHeader>`, `<SectionCard>`, `<EmptyState>`.
+
+**Layout shell.** Sticky `backdrop-blur` header + hairline border. Text-only nav tabs with sliding 2px primary underline via Framer `layoutId="nav-underline"`. Slim h-9 subscription alert in `<AnimatePresence>` (preserved existing conditional render — height calc unaffected; verified Layout uses `flex-1`/`overflow-auto`, no `min-h-[calc()]` math downstream). Skeleton refreshed from `animate-pulse` to a shimmer pseudo-element with `animate-shimmer` (translateX-based keyframe).
+
+**Two-register rationale.** A single distinctive aesthetic across landing + product would have made the product feel like a magazine instead of a tool. The editorial register is right for marketing (which is a one-way essay — read once, decide) and wrong for productivity (which is a daily workspace — every flourish becomes friction). The split was deliberate; the design system enforces it by giving each its own primitive directory (`marketing/` vs `app/`).
+
+**The `frontend-design` skill turn.** The initial Phase 2 landing rebuild used only shadcn primitives + Tailwind in a "calm/premium" register that the user judged Linear-adjacent rather than Clarumen-specific. Re-ran the marketing landing through the `frontend-design` skill (`/frontend-design`), which produced the editorial treatment now shipped. The product shell (Phase 3 Layout work) was NOT regenerated — the calm/premium register is correct for product surfaces. The skill's value is exactly where it was used: a one-shot creative push on the surface that needed distinctiveness, with the conservative product-shell work left alone.
+
+**Consequences.**
+
+- **Bundle:** main chunk grew from 641 KB → 786 KB (192 → 238 KB gzipped). Within the +60 KB gzipped budget the plan set. Framer Motion currently in the main chunk; lazy-loading the Landing route would isolate it. Tracked in Phase 6 polish.
+- **i18n debt:** zero. Every translated key reused as-is. The first draft of the editorial landing added English-only intro phrases ("Two readers", "An opening", "A note on price") — caught in the same turn and stripped before commit. Roman numerals + § ornaments are language-neutral.
+- **Token ripple:** `--background`, `--primary`, `--radius` changes propagate through all 21 shadcn primitives. Phase 6 dark-mode parity sweep (Dialog, Sheet, DropdownMenu, Select, Tabs, Tooltip) is the blocking check before declaring the revamp complete.
+- **WCAG AA on the new teal.** Primary at `hsl(175 70% 28%)` on warm-white `hsl(40 20% 99%)` needs explicit contrast verification before Phase 6 sign-off — the warm-bg shift could push borderline contrasts off-spec.
+- **Phases 4–6 deferred.** Per-page polish (13 pages) and QA pass are mechanical work but compound visual regressions across surfaces. Deferred to a follow-up ship so the foundation can be reviewed in dev before propagating.
+- **Two-registers convention is now load-bearing.** Future contributors who put Fraunces or `<MarginalTimeline>` on a product page would break the split. The `marketing/` vs `app/` directory split is the lightweight guardrail. New marketing primitives go in `marketing/`; new product primitives in `app/`. Documented in `docs/04-frontend.md::Design system`.
+
+**Refs.** Plan at `~/.claude/plans/before-we-proceed-with-inherited-shamir.md`. Shipped: tokens (`src/index.css`), tailwind config (`tailwind.config.js`), motion + marketing + app primitives, `Landing.tsx` (editorial register), `Layout.tsx` (calm/premium register), `skeleton.tsx` (shimmer).
+
+---
+
+## 2026-05-20 — Postmortem: frontend revamp ship (Phase 1.5.r, Phases 1–3)
+
+**Status.** Captured.
+
+**Range reviewed.** Uncommitted working-tree diff (the ship was not yet committed at review time). Covers `index.css`, `tailwind.config.js`, `package.json`, `Layout.tsx`, `skeleton.tsx`, `Landing.tsx`, and new untracked directories under `src/components/{motion,marketing,app}/`. Doc updates (`04-frontend.md`, `09-roadmap.md`, `13-decisions.md` ADR entry) reviewed at skim depth.
+
+**Context.** Single-day three-phase frontend revamp. Phase 1: refreshed tokens + new primitives + framer-motion install. Phase 2 ran twice — first as a "calm/premium" Linear-adjacent treatment, then re-treated via the `frontend-design` skill into an editorial-literary register (Fraunces serif, marginal timeline, drop cap, drawn-path underlines). Phase 3: Layout polish (sliding `layoutId` nav underline, slim alert in `<AnimatePresence>`, mobile drawer refresh).
+
+**What shipped.**
+
+- Token refresh: warm `--background` `hsl(40 20% 99%)`, primary teal saturation cut 84→70%, radius bumped to 10px, new `--hairline` / `--border-strong` / `--surface-1/2` / `--shadow-xs/sm/md`, dark-mode mirrors, global `prefers-reduced-motion` guard.
+- New deps: `framer-motion` 12 (~42 KB gz, in main chunk); Fraunces variable serif via Google Fonts @import (marketing-only).
+- New primitive directories: `motion/` (FadeIn / Reveal / Stagger / StaggerItem / HoverLift / TextBalance + re-exports), `marketing/` (Section, Eyebrow, DisplayHeading, Hairline, FeatureCard, SquigglyUnderline, DropCap, MarginalTimeline), `app/` (PageContainer, PageHeader, SectionCard, EmptyState).
+- Landing fully rebuilt in editorial-literary register: paper background, narrow reading measure, roman-numeral section markers, § ornaments, marginal timeline spine, drop-cap founder essay, FAQ as expanded Q&A, pricing as inline sentence, CTAs as italic serif links.
+- Layout shell: sticky `backdrop-blur` header with hairline border, text-only nav tabs with sliding 2px primary underline via Framer `layoutId="nav-underline"`, slim h-9 subscription alert wrapped in `<AnimatePresence>`, refined account dropdown + mobile drawer. Skeleton refreshed to shimmer pseudo-element.
+- Docs: `docs/04-frontend.md` gained a "Design system" section codifying the two-register split + tokens + primitive directories. `docs/09-roadmap.md` gained a Phase 1.5.r entry. `docs/13-decisions.md` gained a 2026-05-20 ADR.
+
+**What surprised us.**
+
+- The two-register split (`marketing/` vs `app/`) was judged genuinely clear by the reviewer — a future contributor will land in the right directory by instinct based on the example components alone.
+- `prefers-reduced-motion` defence was judged thorough and consistent at every layer (global CSS + per-primitive `useReducedMotion()` short-circuit + Framer internal). `SquigglyUnderline` takes a different path — it sets `initial={{ pathLength: 1 }}` rather than short-circuiting to a static element — and that was judged correct.
+- i18n integrity held cleanly. Every visible string on the editorial landing routes through `t('landing.*')`. The only hardcoded strings are the product name "Clarumen", the support email, and language-neutral roman numerals + § ornaments. The first-draft excursion into English-only intro phrases ("Two readers", "An opening", "A note on price") was caught and stripped before commit — no residue made it to review.
+- **Two blocking accessibility bugs in `MarginalTimeline.tsx` that visual testing would not have caught**, both fixed in-arc before the entry was finalised:
+  1. `aria-hidden` on a container that held focusable `<a>` jump-anchors — a textbook keyboard trap. Tabbing through the page would land on invisible, unannounced focusable elements. Fixed by removing `aria-hidden` from the outer `<aside>`, giving it `aria-label="Section navigation"`, wrapping the tick marks in `<nav>`, and giving each anchor a meaningful `aria-label` ("Jump to section I" etc.). The hover-tooltip span is now itself `aria-hidden` since it's purely decorative.
+  2. `useTransform(dotY, ...)` was called conditionally inside the `{!reduce && ...}` JSX render — a Rules-of-Hooks violation that would throw in React strict mode the moment `useReducedMotion()` flipped. Fixed by hoisting the `useTransform` call to the top of the component body unconditionally and using its return value inside the render gate.
+- Reviewer also flagged: `Landing.tsx` step-iteration discards the destructured tuple slots and switches on `idx` — works but two sources of truth. Non-blocking, deferred. `SquigglyUnderline` uses `preserveAspectRatio="none"` which will flatten the wave amplitude at wide text spans. Non-blocking, deferred. `index.css` `@import` for Fraunces is render-blocking via the compiled CSS bundle, not the document `<head>` — acceptable pre-launch (FOUT fallback to `ui-serif`), but a `<link>` in `index.html` is the cleaner path. Non-blocking. Layout `layoutId` nav underline has no per-component `useReducedMotion` guard — relies on the global CSS rule; inconsistent with the other primitives but functionally fine. Non-blocking.
+
+**Lesson.** **When `aria-hidden` is used to mark a decorative container, audit every descendant for focusable elements before shipping.** `aria-hidden` hides from the accessibility tree but does not remove nodes from tab order, so the combination of `aria-hidden` parent + focusable child is one of the most common keyboard-trap patterns — and it does not surface in visual testing, type-checking, or build output. The fix is either (a) `tabIndex={-1}` on every focusable descendant to match the decorative intent, or (b) drop `aria-hidden` and give each descendant a meaningful `aria-label` to turn the container into a genuine landmark. Option (b) was correct here because the `<a>` jump-anchors are real navigation, not decorative — `aria-hidden` was a mis-application from the start. Companion lesson: hooks like `useTransform` / `useMemo` / `useState` must be called unconditionally at the top of the component; conditional render gates belong in JSX, not around hook calls. Both of these belong on a frontend ship-check.
+
+**Refs.** Uncommitted at review time; will land in next commit. Plan: `~/.claude/plans/before-we-proceed-with-inherited-shamir.md`. ADR: 2026-05-20 — Frontend revamp (two design registers). Roadmap: Phase 1.5.r (May 20, 2026). Fixes-in-arc applied to `frontend/src/components/marketing/MarginalTimeline.tsx`. Suggestions 3–7 from the review (tuple destructure, SVG preserveAspectRatio, @import path, empty labels, layoutId guard) explicitly deferred — non-blocking, picked up if a future revamp pass touches the same surfaces.
