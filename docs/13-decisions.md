@@ -3534,3 +3534,38 @@ Subsidiary lesson: **inline verification scripts are a viable subagent fallback.
 Tertiary lesson (compound consequence of the triple-quote trap): **any auxiliary Python script (builder, verifier, ADR-appender, doc-updater) that contains prose discussing triple-quote sequences must use the list-of-strings + join pattern**, not raw triple-quoted strings. The fragile pattern fails silently at parse time. Codify in the audit-builder template: prefer list-of-strings for ADR text; reserve triple-quoted raw strings for content with no triple-quote prose.
 
 **Refs.** Commit `d95dcf9`. Inline 35-check verification (1 false-negative on aligned-spaces regex). Reviewer subagent unavailable at review time (rate limit, resets 3:30pm). Same-arc cleanups landed in the follow-up commit: prose paraphrase of the `<3-quote>` placeholder + this postmortem ADR + the docs/05-agents.md addition for the audit-builder triple-quote-trap convention.
+
+## 2026-05-20 - Phase 1.6.f CLOSES: enrich_clean v1 -> v2 audit + sole-authority pattern + three structural firsts
+
+**Context.** Sixth + final per-prompt audit under Phase 1.6.f. Closes the phase entirely. After this ship, all thirteen DB-stored prompts are at their canonical v2/v3/v4 bodies. Three structural firsts that distinguish this audit from the prior five.
+
+**What shipped.**
+
+- Migration `0080_enrich_clean_v2_audit` bumps `enrich_clean` from v1 to v2 with nine additive gap closures. Markdown output contract (NOT JSON) preserved; structural rules carry forward verbatim from v1.
+- Migration uses the content-based-guard pattern from 0068-0073 plus the runtime sha256 byte-identity guard from 0074. **Seventh + final concrete use of the templated assertion convention in Phase 1.6.f** (0074 bootstrap, 0075/0076/0079 optional-`db` audits, 0077/0078/0080 call()-routed audits).
+- **First proactive application of the triple-quote-trap guard.** The builder script asserts that no literal triple-quote sneaks into the docstring body before write. The Builder extraction section uses a prose paraphrase pattern (no literal triple-quote) by design.
+- All housekeeping clean: CLAUDE.md head 0079->0080; queued list emptied (Phase 1.6.f closed); docs/05-agents.md entry bumped; docs/02-data-model.md migration chain extended; docs/09-roadmap.md updated with the Phase 1.6.f CLOSING paragraph.
+
+**What surprised us (the three structural firsts).**
+
+1. **First audit on an agent with NO post-LLM cleaning.** Every prior audit (safety/topic/intent/coach_extractor/role_summary) had at least some code-side cleaning (JSON parse + type guard, list truncation, bullet-prefix strip, etc.). enrich_clean has NONE - the `call()` result flows directly to `career_base_docs.content_md`. The prompt is the SOLE authority for output structure. Audit declares this as a SOLE-AUTHORITY callout in the prompt body, parallel to role_summary_restructurer v2's ASYMMETRIC FLOOR callout. Both are inverse cases of the standard "code-and-prompt mirror" pattern.
+2. **First audit on markdown (not JSON) output.** The output contract is structural-markdown rules, not a JSON schema. The render-safety rules from cover_letter v2 + tailoring v3 (straight ASCII quotes, em-dashes used sparingly) port directly. The first-non-whitespace-char-must-be-`#` rule replaces the first-char-`{` rule from JSON audits.
+3. **First audit on a call()-routed Opus-default agent.** Routes through `agents.__init__.call()` (NOT bypassing); account-level budget gating applies; no model pin. PRODUCTION CONTEXT block uses the third variant of the convention - names the routing decision rather than the bypass rationale used in the five prior audits.
+
+**Lesson.** Two novel structural patterns codified across Phase 1.6.f, both inverse cases of the standard "code-and-prompt mirror" pattern:
+
+1. **Asymmetric floor/ceiling** (role_summary_restructurer v2 / 0079) - one boundary of a range constraint is code-enforced (the 6-bullet ceiling via `cleaned[:6]`), the other is prompt-only (the 3-bullet floor; the cleaner does NOT pad). Audit declares the asymmetry as a standalone callout so the model knows order matters.
+2. **Sole-authority** (enrich_clean v2 / 0080) - the prompt is the sole enforcer; no code-side cleaner exists. Audit declares this as a SOLE-AUTHORITY callout so the model knows ANY drift propagates downstream silently.
+
+**Future audits should scan for these inverse cases.** If an audit's authority cascade declaration produces "0 sources" (sole-authority) or names a boundary with split enforcement (asymmetric), render the consequence as a standalone callout in the prompt body. Don't bury it in a sub-bullet of a long Rules block.
+
+**Phase 1.6.f closing summary.**
+
+- 6 per-prompt audits (0075-0080).
+- 1 infrastructure ship (eval-test gap closure 6e587fe).
+- 1 NAS-deploy postmortem (0054-anchor in audits 0068-0073 a8c1b30).
+- 5 conventions codified in docs/05-agents.md: byte-identity, authority-direction, Builder extraction, PRODUCTION CONTEXT bypass-rationale, triple-quote-trap guard.
+- 2 novel structural patterns: asymmetric floor/ceiling, sole-authority.
+- All 13 DB-stored prompts now at canonical bodies.
+
+**Refs.** Migration `0080_enrich_clean_v2_audit`. Commit (this commit). Builder script in `%TEMP%/build_0080.py` - first to apply the triple-quote-trap guard proactively. Phase 1.6.f closes; next ship class options listed in docs/09-roadmap.md and the plan file at C:/Users/carme/.claude/plans/.
