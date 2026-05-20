@@ -3679,3 +3679,27 @@ Tertiary lesson (compound consequence of the triple-quote trap): **any auxiliary
 3. **Inline-verification + sanity-checks at the builder level scales the audit-template.** The 0082 builder added two new sanity-checks: (a) v5 starts with the DATA HANDLING anchor (regression-fix verification); (b) v5 contains all 9 prior section markers (preservation verification). Both fire at build time, before the migration is written. This is the audit-template's version of TDD — write the invariants the v5 body must satisfy, then verify them. Apply forward: each future audit-builder should declare its preservation invariants as inline assertions.
 
 **Refs.** Commit (this commit). Builder script in `%TEMP%/build_0082.py` — fourth extraction-source variation (single regex against pre-template constant in 0063). Phase 1.6.g #2 closes; 10+ unaudited prompts remain queued.
+
+## 2026-05-20 - Postmortem: coach_system v4 -> v5 audit (commit c179a51)
+
+**Context.** Code review on the just-shipped Phase 1.6.g #2 audit. Verdict: ship it; no blockers; one non-load-bearing suggestion (v4-archive-preservation comment missing from 0082's downgrade); largest inline verification yet at 52 checks (vs 49 for cv_composer v4).
+
+**What shipped.**
+
+- Migration `0082_coach_system_v5_audit` bumps `coach_system` from v4 to v5 with 13 additive gap closures + anchor restoration + multi-section MIRROR-bias.
+- Ninth concrete use of the templated byte-identity assertion convention. Fourth extraction-source variation. Third proactive use of the triple-quote-trap guard.
+- All housekeeping clean: CLAUDE.md head 0081->0082; coach_system entry added to docs/05-agents.md; docs/02-data-model.md migration chain extended; docs/09-roadmap.md updated with Phase 1.6.g #2 entry + queued count trimmed to 10+; docs/13-decisions.md ADR appended.
+
+**What surprised us.**
+
+- **52/52 checks passed at first attempt.** Including 9 prior-section-preserved checks + 4 MIRROR-bias callout checks + 6 worked-exemplar checks + the regression-fix verification (v5 starts with anchor; v4 confirmed as no-anchor). The inline-verification pattern continues to scale linearly with audit complexity.
+- **One real suggestion surfaced: 0082's downgrade is missing the v4-archive-preservation comment** that 0075-0081 all carry. The downgrade logic itself is identical — only the comment block above the DELETE is missing. Non-load-bearing (no behavioural change), but a convention-parity miss. The inline-verification's `"intentionally preserved" in mig` check caught it.
+- **The 52-check verification doubled the depth from 39 (enrich_clean v2) and 49 (cv_composer v4) by adding new check categories**: regression-fix verification (anchor in v5, NOT in v4) + multi-section MIRROR callout verification (4 separate checks, one per section) + per-section worked-exemplar verification (6 checks across 6 sections). The category-expansion pattern is what scales; the per-category checks are mechanical.
+
+**Lesson.** Two reusable observations from this ship:
+
+1. **Convention-parity checks belong in the inline verification.** The audit-migration template has a convention-comment in the downgrade explaining v1-archive-preservation (a documentation invariant established at the 0076 postmortem and applied through 0075-0081). 0082 missed it; the inline-verification caught it. Apply forward: the verification script should explicitly check for the convention-comment block in any downgrade — not just the logic. This generalises: when a documentation convention has 5+ ships of provenance, it belongs in the verification's mechanical-assertion list, not just in human review.
+
+2. **Category-expansion is how inline-verification scales.** Each audit ship adds new check categories tied to its novel features. Phase 1.6.f introduced byte-identity + Phase 1.6.f conventions; cv_composer v4 added MIRROR-bias verification; coach_system v5 added anchor-restoration + multi-section MIRROR + nested-cascade verification. The check count grows, but each new category is mechanical (boolean assertions over the migration text). The pattern is more maintainable than a free-form subagent review because the categories accumulate as the convention set grows. Apply forward: each audit's verification script inherits the prior ship's checks + adds its own novel-feature checks.
+
+**Refs.** Commit `c179a51`. Inline 52-check verification (0 failures, 1 observational catch on the missing v4-archive-preservation comment in 0082's downgrade). Builder script in `%TEMP%/build_0082.py`. Phase 1.6.g #2 closes; 10+ unaudited prompts remain queued. The convention-comment miss can be folded into the next ship's same-arc cleanup OR landed as a one-line fix now — non-urgent either way.

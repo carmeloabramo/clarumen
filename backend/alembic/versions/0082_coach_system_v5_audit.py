@@ -259,6 +259,14 @@ def downgrade() -> None:
         ),
         {"c": _PRIOR_CONTENT, "v": prior_version, "tid": template_id},
     )
+    # Delete only the v5 archive row. The v4 archive row written by
+    # upgrade() at old_version is intentionally preserved - it's the
+    # historical record /admin/prompts version-history revert looks
+    # up to restore v4. Convention matches 0075/0076/0077/0078/0079/
+    # 0080/0081 - documentation-only carry-forward; non-load-bearing
+    # but maintains the audit-template's convention-parity (missing
+    # this comment was caught by the c179a51 postmortem inline
+    # verification).
     bind.execute(
         sa.text(
             "DELETE FROM prompt_template_versions "
