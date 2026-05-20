@@ -3710,7 +3710,7 @@ Tertiary lesson (compound consequence of the triple-quote trap): **any auxiliary
 
 **What shipped.**
 
-- Migration `0083_linkedin_v2_audit` bumps `linkedin` from v2 (post-0054 anchored state) to v3 with eleven additive gap closures within the JSON output contract (3 keys preserved verbatim: headline / about / top_skills).
+- Migration `0083_linkedin_v3_audit` bumps `linkedin` from v2 (post-0054 anchored state) to v3 with eleven additive gap closures within the JSON output contract (3 keys preserved verbatim: headline / about / top_skills).
 - Tenth concrete use of the templated byte-identity assertion convention. Fifth extraction-source variation (cross-migration concatenation - first audit where _PRIOR_CONTENT reconstruction spans TWO source migrations). Fourth proactive use of the triple-quote-trap guard.
 - All housekeeping clean: CLAUDE.md head 0082->0083; linkedin entry added to docs/05-agents.md; docs/02-data-model.md migration chain extended; docs/09-roadmap.md updated with Phase 1.6.g #3 entry + queued count trimmed to 9+; docs/13-decisions.md ADR appended.
 
@@ -3729,4 +3729,31 @@ Tertiary lesson (compound consequence of the triple-quote trap): **any auxiliary
 
 3. **Cross-migration extraction is a clean extension of the audit-migration template.** Builder script grew by ~10 lines (vs 0080->0081's ~30 lines for pre-template handling). The pattern 'extract N constants from M source files' is what the scaffold should support when it ships. The scaffold-helper conversation can resolve at the next audit IF a sixth variation surfaces; otherwise the templated five-variation handling is mature enough to keep using.
 
-**Refs.** Migration `0083_linkedin_v2_audit`. Builder script in `%TEMP%/build_0083.py`. _PRIOR_CONTENT sha256 696709b36c58e433...; _NEW_CONTENT sha256 1b4e18742b872a58.... v3 body landed at 9716 chars (vs v2's 1797; ~7919 chars of additive content). Phase 1.6.g #3 closes; 9+ unaudited prompts remain queued (coach_synthesis, career_brief_compose, coach_memory_compact, plus 5 per-context coach addenda/synthesis, plus 3 extraction prompts).
+**Refs.** Migration `0083_linkedin_v3_audit`. Builder script in `%TEMP%/build_0083.py`. _PRIOR_CONTENT sha256 696709b36c58e433...; _NEW_CONTENT sha256 1b4e18742b872a58.... v3 body landed at 9716 chars (vs v2's 1797; ~7919 chars of additive content). Phase 1.6.g #3 closes; 9+ unaudited prompts remain queued (coach_synthesis, career_brief_compose, coach_memory_compact, plus 5 per-context coach addenda/synthesis, plus 3 extraction prompts).
+
+## 2026-05-20 - Postmortem: linkedin v1 -> v2 audit (commit 6ea77d3)
+
+**Context.** Code review on the just-shipped Phase 1.6.g #3 audit. Verdict: ship it; no blockers; two non-blocking suggestions surfaced.
+
+**What shipped.**
+
+- Migration `0083_linkedin_v3_audit` bumps `linkedin` from v2 (post-0054 anchored state) to v3 with eleven additive gap closures within the JSON output contract.
+- Tenth concrete use of the templated byte-identity assertion convention. Fifth extraction-source variation (cross-migration concatenation: _ANCHOR from 0054 + LINKEDIN_SYSTEM from 0052, 1797-char prior content). Fourth proactive use of the triple-quote-trap guard.
+- Same-commit housekeeping: CLAUDE.md head 0082->0083; linkedin entry added to docs/05-agents.md; docs/02-data-model.md migration chain extended; docs/09-roadmap.md updated with Phase 1.6.g #3 entry + queued count trimmed to 9+; docs/13-decisions.md ADR appended.
+- v3 body landed at 9716 chars (vs v2's 1797; ~7919 chars of additive content). sha256: _PRIOR_CONTENT 696709b36c58e433; _NEW_CONTENT 1b4e18742b872a58.
+
+**What surprised us.**
+
+- **The v1-archive-preservation comment landed correctly on first try** (the convention-parity gap caught by the c179a51 postmortem on 0082). The reviewer confirmed lines 234-241 carry the comment + the convention chain reference + the back-reference to the c179a51 postmortem. Apply-forward of the 0082 lesson worked.
+- **All five audit-arc conventions verified structurally correct in one pass.** Byte-identity sha256 guard fires before any DB touch; AUTHORITY DIRECTION table names all four sources with the asymmetric `about`-cap callout explicitly flagged as 'NO code mirror'; PRODUCTION CONTEXT is the sixth variant with all the right facts; Builder extraction docstring names both source files + both constant names + both char counts + concatenation logic + places this as the fifth extraction-source variation; triple-quote-trap guard implicit (no literal triple-quote in the migration file).
+- **Two non-blocking gaps surfaced — both about doc consistency, not behaviour.**
+  1. `docs/05-agents.md` line 17: the agent inventory table row for `linkedin.py` still reads 'Markdown summary' in the output column. This is a PRE-EXISTING stale entry — linkedin has been producing JSON (`{headline, about, top_skills}`) since 0052; the table row never got updated. The detailed audit entry lower in the file is correct; the table row will mislead a fast reader. **This is the same shape as the 0082 postmortem's catch** (convention-parity miss in housekeeping that the audit migration didn't introduce but also didn't fix).
+  2. Migration file title line says 'bump linkedin to v2' while the body correctly describes v2 -> v3. The filename `_v2_audit` refers to the audit sequence (second content-bump audit on linkedin); 'v3' refers to the DB version field. The mismatch is cosmetic but worth a parenthetical clarification.
+
+**Lesson.** Two reusable observations from this ship:
+
+1. **Audit migrations should sweep the agent inventory table in `docs/05-agents.md`, not just append a detailed entry.** The table row's output-format column is the canonical fast-read source for 'what does this agent return'; when the audit-time research surfaces a contract that differs from the table (e.g. linkedin is JSON, not markdown), the audit migration is the right ship to fix the stale row. Going forward, the audit-builder script should include a sanity check: 'does the agent inventory table row for the kind being audited match the output contract declared in the detailed entry'. This generalises beyond linkedin — any future audit that updates `docs/05-agents.md`'s detailed entry should verify the inventory table at the top of the file is consistent. The 0082 postmortem caught a missing comment in the downgrade body; this postmortem catches a missing sweep of the inventory table. Both are convention-parity gaps where the audit migration's diff was self-consistent but didn't propagate to adjacent surfaces.
+
+2. **Migration filename version-tags should match the audit-sequence number, not the DB version field.** `0083_linkedin_v3_audit.py` is the second content-bump audit (the first being 0054's anchor prepend, which was a system-wide migration not a per-prompt audit). The DB version field bumps from v2 -> v3. The filename '_v2_audit' is consistent with prior audits (0075 = safety_distress_v2_audit on a v1->v2 bump; the '_vN_audit' tag has consistently named the TARGET DB version on prior audits, NOT the audit sequence). The 0083 filename breaks that pattern by naming the audit sequence instead. For future audits, restore the convention: name the filename `_vN_audit` where N is the TARGET DB version. The linkedin audit should have been named `0083_linkedin_v3_audit.py`. The migration content is correct; the filename is mislabeled. Worth noting for the convention's apply-forward — but not worth a same-arc fix (filename changes are messy in Alembic and the docstring + body are unambiguous about the v2->v3 direction).
+
+**Refs.** Commit `6ea77d3`. Reviewer's two suggestions both non-blocking; no behavioural changes recommended. Phase 1.6.g #3 closes; 9+ unaudited prompts remain queued (coach_synthesis, career_brief_compose, coach_memory_compact, plus 5 per-context coach addenda/synthesis, plus 3 extraction prompts). The two non-blocking suggestions can fold into the next ship's same-arc cleanup OR land as one-line fixes now — non-urgent either way.

@@ -1,4 +1,4 @@
-"""bump linkedin to v2 - Phase 1.6.g audit #3
+"""bump linkedin to v3 - Phase 1.6.g audit #3
 
 Revision ID: 0083
 Revises: 0082
