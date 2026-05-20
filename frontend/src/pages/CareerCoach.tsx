@@ -30,6 +30,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
+import { PageContainer } from '@/components/app/PageContainer'
+import { PageHeader } from '@/components/app/PageHeader'
 
 type Phase = 'ready' | 'chat' | 'synthesis'
 
@@ -441,9 +443,8 @@ export default function CareerCoach() {
 
   if (phase === 'ready') {
     return (
-      <div className="p-6 max-w-3xl mx-auto">
-        <h1 className="text-2xl font-semibold mb-1 text-foreground">{t('careerCoach.title')}</h1>
-        <p className="text-sm text-muted-foreground mb-6">{t('careerCoach.subtitle')}</p>
+      <PageContainer size="md">
+        <PageHeader title={t('careerCoach.title')} description={t('careerCoach.subtitle')} divider={false} />
 
         {careerBaseEmpty && (
           <Alert className="mb-5 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900 text-amber-900 dark:text-amber-200">
@@ -480,7 +481,7 @@ export default function CareerCoach() {
             {error && <CoachErrorBanner error={error} />}
           </CardContent>
         </Card>
-      </div>
+      </PageContainer>
     )
   }
 

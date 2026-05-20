@@ -4,7 +4,6 @@ import { Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 
 export default function VerifyMagicLink() {
   const { t } = useTranslation()
@@ -40,15 +39,13 @@ export default function VerifyMagicLink() {
   if (error) {
     return (
       <div className="min-h-full flex items-center justify-center p-8 bg-background">
-        <Card className="max-w-sm w-full">
-          <CardContent className="p-6 text-center space-y-4">
-            <p className="text-destructive font-medium">{t('auth.verify.failedTitle')}</p>
-            <p className="text-muted-foreground text-sm">{error}</p>
-            <Button asChild variant="outline">
-              <a href="/">{t('auth.verify.backToLogin')}</a>
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="max-w-sm w-full rounded-lg border border-hairline bg-card p-7 shadow-xs text-center space-y-4">
+          <p className="text-display text-lg font-medium tracking-tight text-destructive">{t('auth.verify.failedTitle')}</p>
+          <p className="text-muted-foreground text-sm leading-relaxed">{error}</p>
+          <Button asChild variant="outline">
+            <a href="/">{t('auth.verify.backToLogin')}</a>
+          </Button>
+        </div>
       </div>
     )
   }

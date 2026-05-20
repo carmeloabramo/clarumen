@@ -47,6 +47,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
+import { PageContainer } from '@/components/app/PageContainer'
+import { PageHeader } from '@/components/app/PageHeader'
 
 type Tab = 'cvs' | 'achievements' | 'positioning' | 'linkedin' | 'brief'
 
@@ -85,8 +87,8 @@ export default function StrategyLibrary() {
   }, [refreshProposals])
 
   return (
-    <div className="p-3 sm:p-6 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-semibold mb-4 text-foreground">{t('strategyLibrary.title')}</h1>
+    <PageContainer>
+      <PageHeader title={t('strategyLibrary.title')} divider={false} />
 
       {proposals && proposals.length > 0 && (
         <button
@@ -143,7 +145,7 @@ export default function StrategyLibrary() {
           setRefreshKey(k => k + 1)
         }}
       />
-    </div>
+    </PageContainer>
   )
 }
 

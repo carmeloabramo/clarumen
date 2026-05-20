@@ -27,6 +27,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
+import { PageContainer } from '@/components/app/PageContainer'
+import { PageHeader } from '@/components/app/PageHeader'
 
 type Tab = 'edit' | 'import'
 
@@ -107,23 +109,20 @@ export default function CareerBase() {
 
   if (loading) {
     return (
-      <div className="p-3 sm:p-6 max-w-5xl mx-auto space-y-4">
+      <PageContainer className="space-y-4">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-96" />
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-96 w-full" />
-      </div>
+      </PageContainer>
     )
   }
 
   const isEmpty = !doc?.content_md?.trim()
 
   return (
-    <div className="p-3 sm:p-6 max-w-5xl mx-auto">
-      <div className="mb-4">
-        <h1 className="text-2xl font-semibold mb-1 text-foreground">{t('careerBase.title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('careerBase.subtitle')}</p>
-      </div>
+    <PageContainer>
+      <PageHeader title={t('careerBase.title')} description={t('careerBase.subtitle')} divider={false} />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="w-full">
         <TabsList>
@@ -217,7 +216,7 @@ export default function CareerBase() {
           setRolesRefreshKey(k => k + 1)
         }}
       />
-    </div>
+    </PageContainer>
   )
 }
 

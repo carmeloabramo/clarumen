@@ -17,6 +17,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { PageContainer } from '@/components/app/PageContainer'
+import { PageHeader } from '@/components/app/PageHeader'
+import { Stagger, StaggerItem } from '@/components/motion'
 
 // IPIP-50 Big Five — public domain, ipip.ori.org
 // [text, dimension (E/A/C/N/O), reverse-scored]
@@ -535,11 +538,11 @@ export default function PersonalityTests() {
 
   if (loading) {
     return (
-      <div className="p-6 max-w-3xl mx-auto space-y-4">
+      <PageContainer size="md" className="space-y-4">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-96" />
         {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-32 w-full" />)}
-      </div>
+      </PageContainer>
     )
   }
 
@@ -554,17 +557,19 @@ export default function PersonalityTests() {
   }
 
   return (
-    <div className="p-6 max-w-3xl mx-auto">
-      <h1 className="text-2xl font-semibold mb-1 text-foreground">{t('personalityTests.title')}</h1>
-      <p className="text-sm text-muted-foreground mb-8">
-        {t('personalityTests.subtitle')}
-      </p>
+    <PageContainer size="md">
+      <PageHeader
+        title={t('personalityTests.title')}
+        description={t('personalityTests.subtitle')}
+        divider={false}
+      />
 
-      <div className="grid gap-4">
+      <Stagger className="grid gap-4">
         {TESTS.map((test) => {
           const result = results.find((r) => r.test_kind === test.kind)
           return (
-            <Card key={test.kind}>
+            <StaggerItem key={test.kind}>
+            <Card className="border-hairline shadow-xs">
               <CardContent className="p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
@@ -603,7 +608,7 @@ export default function PersonalityTests() {
                 </div>
 
                 {result && (
-                  <div className="mt-5 pt-4 border-t border-border">
+                  <div className="mt-5 pt-4 border-t border-hairline">
                     <ResultBars testKind={test.kind} scores={result.scores} dims={test.dims} />
                     <p className="text-xs text-muted-foreground mt-3">
                       {t('personalityTests.lastTaken', { date: new Date(result.taken_at).toLocaleDateString(i18n.language, { dateStyle: 'medium' }) })}
@@ -612,9 +617,10 @@ export default function PersonalityTests() {
                 )}
               </CardContent>
             </Card>
+            </StaggerItem>
           )
         })}
-      </div>
+      </Stagger>
 
       <AlertDialog open={resetTarget !== null} onOpenChange={(open) => { if (!open) setResetTarget(null) }}>
         <AlertDialogContent>
@@ -633,6 +639,6 @@ export default function PersonalityTests() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </PageContainer>
   )
 }

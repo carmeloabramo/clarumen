@@ -11,6 +11,8 @@ import { Role } from '../components/RoleEditModal'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { PageContainer } from '@/components/app/PageContainer'
+import { PageHeader } from '@/components/app/PageHeader'
 
 type CoachSession = {
   id: string
@@ -96,17 +98,17 @@ export default function PromotionCoachView() {
 
   if (currentRole === undefined) {
     return (
-      <div className="p-6 max-w-4xl mx-auto space-y-4">
+      <PageContainer className="space-y-4">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-32 w-full" />
         <Skeleton className="h-64 w-full" />
-      </div>
+      </PageContainer>
     )
   }
 
   if (currentRole === null) {
     return (
-      <div className="p-6 max-w-3xl mx-auto space-y-4">
+      <PageContainer size="sm" className="space-y-4">
         <Button
           variant="ghost"
           size="sm"
@@ -133,7 +135,7 @@ export default function PromotionCoachView() {
             </Button>
           </AlertDescription>
         </Alert>
-      </div>
+      </PageContainer>
     )
   }
 
@@ -143,19 +145,22 @@ export default function PromotionCoachView() {
     session.synthesis !== null
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
-      <div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => nav('/career-base')}
-          className="-ml-3 mb-2 text-muted-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" /> {t('promotion.backToCareerBase')}
-        </Button>
-        <h1 className="text-2xl font-semibold text-foreground">{t('promotion.title')}</h1>
-        <p className="text-sm text-muted-foreground mt-1">{t('promotion.subtitle')}</p>
-      </div>
+    <PageContainer className="space-y-8">
+      <PageHeader
+        title={t('promotion.title')}
+        description={t('promotion.subtitle')}
+        breadcrumb={
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => nav('/career-base')}
+            className="-ml-3 h-7 text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 mr-1" /> {t('promotion.backToCareerBase')}
+          </Button>
+        }
+        divider={false}
+      />
 
       <section>
         <h2 className="text-sm font-medium text-muted-foreground mb-2">
@@ -200,6 +205,6 @@ export default function PromotionCoachView() {
           </div>
         </section>
       )}
-    </div>
+    </PageContainer>
   )
 }

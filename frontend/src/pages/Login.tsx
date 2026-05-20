@@ -4,7 +4,6 @@ import { Mail } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -113,63 +112,64 @@ export default function Login({ mode = 'login' }: Props) {
   }
 
   return (
-    <div className="min-h-full flex items-center justify-center p-8 bg-background">
-      <div className="max-w-sm w-full">
+    <div className="min-h-full flex items-center justify-center p-6 sm:p-8 bg-background">
+      <div className="max-w-sm w-full rounded-lg border border-hairline bg-card p-7 md:p-8 shadow-xs">
         <div className="text-center mb-8">
-          <Link to="/" className="text-2xl font-semibold text-primary hover:opacity-80">
+          <Link
+            to="/"
+            className="text-[15px] font-medium tracking-tight text-foreground hover:text-primary transition-colors"
+          >
             Clarumen
           </Link>
         </div>
 
-        <h1 className="text-xl font-semibold mb-2 text-center text-foreground">
+        <h1 className="text-display text-2xl md:text-[28px] font-medium tracking-tight leading-tight mb-2 text-center text-foreground">
           {isSignup ? t('auth.signup.title') : t('auth.login.title')}
         </h1>
-        <p className="text-muted-foreground text-sm text-center mb-8">
+        <p className="text-muted-foreground text-sm leading-relaxed text-center mb-8">
           {isSignup ? t('auth.signup.subtitle') : t('auth.login.subtitle')}
         </p>
 
         {stage === 'sent' ? (
-          <Card>
-            <CardContent className="p-6 text-center space-y-3">
-              <Mail className="h-10 w-10 mx-auto text-primary" />
-              <p className="text-foreground font-medium">{t('auth.signup.checkInbox')}</p>
-              <p className="text-muted-foreground text-sm">
-                {t('auth.signup.checkInboxBody', { email })}
-              </p>
-              <p className="text-muted-foreground/80 text-xs">
-                {t('auth.signup.sameBrowserHint')}
-              </p>
-              {errorMsg && <p className="text-destructive text-sm">{errorMsg}</p>}
-              <div className="flex flex-col items-center gap-1 pt-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={resend}
-                  disabled={cooldown > 0 || resending}
-                >
-                  {resending
-                    ? t('auth.signup.resending')
-                    : cooldown > 0
-                    ? t('auth.signup.resendIn', { seconds: cooldown })
-                    : t('auth.signup.resend')}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    requestSeqRef.current++
-                    setStage('form')
-                    setEmail('')
-                    setCooldown(0)
-                    setErrorMsg('')
-                    setResending(false)
-                  }}
-                >
-                  {t('auth.signup.useDifferentEmail')}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <div className="text-center space-y-3 py-2">
+            <Mail className="h-9 w-9 mx-auto text-primary" />
+            <p className="text-foreground font-medium tracking-tight">{t('auth.signup.checkInbox')}</p>
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              {t('auth.signup.checkInboxBody', { email })}
+            </p>
+            <p className="text-muted-foreground/80 text-xs">
+              {t('auth.signup.sameBrowserHint')}
+            </p>
+            {errorMsg && <p className="text-destructive text-sm">{errorMsg}</p>}
+            <div className="flex flex-col items-center gap-1 pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={resend}
+                disabled={cooldown > 0 || resending}
+              >
+                {resending
+                  ? t('auth.signup.resending')
+                  : cooldown > 0
+                  ? t('auth.signup.resendIn', { seconds: cooldown })
+                  : t('auth.signup.resend')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  requestSeqRef.current++
+                  setStage('form')
+                  setEmail('')
+                  setCooldown(0)
+                  setErrorMsg('')
+                  setResending(false)
+                }}
+              >
+                {t('auth.signup.useDifferentEmail')}
+              </Button>
+            </div>
+          </div>
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <div className="space-y-1.5">
