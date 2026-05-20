@@ -14,6 +14,9 @@ import SinceLastVisitStrip from '../components/home/SinceLastVisitStrip'
 import WeeklyReflection from '../components/home/WeeklyReflection'
 import TodayFocusCard, { FocusTile } from '../components/home/TodayFocusCard'
 import WelcomeBanner from '../components/home/WelcomeBanner'
+import { PageContainer } from '@/components/app/PageContainer'
+import { PageHeader } from '@/components/app/PageHeader'
+import { Stagger, StaggerItem } from '@/components/motion'
 
 type MoodEntry = { date: string; score: number }
 type MoodToday = { score: number; note: string | null; logged_at: string }
@@ -162,13 +165,13 @@ export default function Home() {
 
   if (!account || !summary) {
     return (
-      <div className="p-3 sm:p-6 max-w-3xl mx-auto space-y-8">
+      <PageContainer size="md" className="space-y-8">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-32 w-full" />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-20" />)}
         </div>
-      </div>
+      </PageContainer>
     )
   }
 
@@ -218,44 +221,44 @@ export default function Home() {
   const showReflection =
     summary.weekly_reflection.current_content === null && isWeekendUtc(new Date())
 
+  const moodTrend = computeMoodTrend(summary.mood.history_14d)
+  const moodTrendKey: 'home.mood.weeklyTrendFlat' | 'home.mood.weeklyTrendUp' | 'home.mood.weeklyTrendDown' | null = moodTrend
+    ? moodTrend.direction === 'flat'
+      ? 'home.mood.weeklyTrendFlat'
+      : moodTrend.direction === 'up'
+      ? 'home.mood.weeklyTrendUp'
+      : 'home.mood.weeklyTrendDown'
+    : null
+
   return (
-    <div className="p-3 sm:p-6 max-w-3xl mx-auto space-y-6">
+    <PageContainer size="md" className="space-y-6">
       <WelcomeBanner />
-      <div className="flex items-center justify-between">
-        <p className="text-2xl font-semibold text-foreground">
-          {t('home.greetingWith', { greeting: t(greetingKey()), name: account.name })}
-        </p>
-        <div className="flex items-center gap-3">
-          {summary.mood.history_14d.length >= 2 && (
-            <div className="flex flex-col items-end gap-0.5">
-              <MoodSparkline points={summary.mood.history_14d} />
-              {(() => {
-                const trend = computeMoodTrend(summary.mood.history_14d)
-                if (!trend) return null
-                const key =
-                  trend.direction === 'flat'
-                    ? 'home.mood.weeklyTrendFlat'
-                    : trend.direction === 'up'
-                    ? 'home.mood.weeklyTrendUp'
-                    : 'home.mood.weeklyTrendDown'
-                return (
+      <PageHeader
+        title={t('home.greetingWith', { greeting: t(greetingKey()), name: account.name })}
+        divider={false}
+        actions={
+          <div className="flex items-center gap-3">
+            {summary.mood.history_14d.length >= 2 && (
+              <div className="flex flex-col items-end gap-0.5">
+                <MoodSparkline points={summary.mood.history_14d} />
+                {moodTrendKey && (
                   <p
                     className="text-[10px] text-muted-foreground/70 tabular-nums"
                     aria-live="polite"
                   >
-                    {t(key)}
+                    {t(moodTrendKey)}
                   </p>
-                )
-              })()}
-            </div>
-          )}
-          {account.intent_path && (
-            <Badge variant="secondary" className="capitalize">
-              {account.intent_path}
-            </Badge>
-          )}
-        </div>
-      </div>
+                )}
+              </div>
+            )}
+            {account.intent_path && (
+              <Badge variant="secondary" className="capitalize">
+                {account.intent_path}
+              </Badge>
+            )}
+          </div>
+        }
+      />
 
       {summary.mood.today === null && !moodSkipped && (
         <MoodCheckIn onLogged={onMoodLogged} onSkip={onMoodSkip} />
@@ -264,10 +267,10 @@ export default function Home() {
       <TodayFocusCard tiles={tiles} />
 
       {hasAnyData && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <WinsPanel wins={summary.wins_this_week} />
-          <SinceLastVisitStrip data={summary.since_last_visit} />
-        </div>
+        <Stagger className="grid gap-4 md:grid-cols-2">
+          <StaggerItem><WinsPanel wins={summary.wins_this_week} /></StaggerItem>
+          <StaggerItem><SinceLastVisitStrip data={summary.since_last_visit} /></StaggerItem>
+        </Stagger>
       )}
 
       {hasAnyData && showReflection && (
@@ -279,19 +282,21 @@ export default function Home() {
       )}
 
       {hasAnyData && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Stagger className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {stats.map(stat => (
-            <Link key={stat.label} to={stat.href} className="block">
-              <Card className="hover:border-primary transition-colors h-full">
-                <CardContent className="p-4">
-                  <p className="text-xs text-muted-foreground mb-1">{stat.label}</p>
-                  <p className="font-semibold text-foreground">{stat.value}</p>
-                </CardContent>
-              </Card>
-            </Link>
+            <StaggerItem key={stat.label}>
+              <Link to={stat.href} className="block h-full">
+                <Card className="border-hairline shadow-xs hover:border-border-strong transition-colors h-full">
+                  <CardContent className="p-4">
+                    <p className="text-[11px] uppercase tracking-[0.1em] text-muted-foreground mb-1.5">{stat.label}</p>
+                    <p className="text-base font-medium tracking-tight text-foreground">{stat.value}</p>
+                  </CardContent>
+                </Card>
+              </Link>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       )}
-    </div>
+    </PageContainer>
   )
 }

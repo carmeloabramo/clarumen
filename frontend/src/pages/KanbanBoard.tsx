@@ -223,13 +223,17 @@ function Column({ id, label, jobs }: { id: JobStatus; label: string; jobs: Job[]
     <div
       ref={setNodeRef}
       className={cn(
-        'bg-muted/40 rounded-lg p-3 min-h-[60vh] transition-colors',
-        isOver && 'ring-2 ring-primary/40 bg-muted/60'
+        'bg-surface-1 border border-hairline rounded-lg p-3 min-h-[60vh] transition-colors',
+        isOver && 'ring-2 ring-primary/40 border-primary/40'
       )}
     >
-      <div className="flex justify-between items-center mb-3">
-        <span className="text-sm font-medium text-foreground">{label}</span>
-        <span className="text-xs text-muted-foreground">{jobs.length}</span>
+      <div className="flex justify-between items-center mb-4 px-1">
+        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          {label}
+        </span>
+        <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-background border border-hairline text-[10px] font-medium tabular-nums text-muted-foreground">
+          {jobs.length}
+        </span>
       </div>
       <div className="space-y-2">
         {jobs.map((j) => (
@@ -381,7 +385,7 @@ function JobCard({ job }: { job: Job }) {
       {...attributes}
       onClick={() => nav(`/jobs/${job.id}`)}
       className={cn(
-        'bg-card border border-border rounded-md p-3 cursor-grab text-sm shadow-sm transition-opacity',
+        'bg-card border border-hairline rounded-md p-3 cursor-grab text-sm shadow-xs transition-all hover:border-border-strong hover:shadow-sm',
         isDragging && 'opacity-50',
         job.status === 'rejected' && 'opacity-60'
       )}

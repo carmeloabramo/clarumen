@@ -85,15 +85,26 @@ export default function Onboarding() {
 
   if (!ready) return null
 
+  const progressPct = step === 'ask' ? 33 : step === 'confirm' ? 66 : 100
+
   return (
     <div className="min-h-[100dvh] bg-background flex items-start justify-center pt-12 sm:pt-24 px-3 sm:px-6">
       <div className="w-full max-w-[580px]">
+        {/* Slim hairline progress indicator */}
+        <div className="mb-10 h-px bg-hairline relative overflow-hidden">
+          <div
+            className="absolute inset-y-0 left-0 bg-primary transition-all duration-500 ease-out"
+            style={{ width: `${progressPct}%` }}
+            aria-hidden
+          />
+        </div>
+
         {step === 'ask' && (
           <div className="fade-in">
-            <h1 className="text-2xl font-semibold text-foreground mb-3 leading-snug">
+            <h1 className="text-display text-3xl md:text-4xl font-medium tracking-tight text-foreground mb-3 leading-tight">
               {t('onboarding.askTitle')}
             </h1>
-            <p className="text-sm text-muted-foreground mb-6">
+            <p className="text-sm md:text-base leading-relaxed text-muted-foreground mb-7 max-w-prose">
               {t('onboarding.askSubtitle')}
             </p>
             <Textarea

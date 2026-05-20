@@ -15,14 +15,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   SUPPORTED_UI_LANGUAGES,
   LANGUAGE_LABELS,
   type SupportedLanguage,
 } from '../i18n/languages'
+import { PageContainer } from '@/components/app/PageContainer'
+import { PageHeader } from '@/components/app/PageHeader'
+import { cn } from '@/lib/utils'
 
+type SectionId = 'profile' | 'language' | 'danger'
 
 export default function Settings() {
   const { t, i18n } = useTranslation()
@@ -36,6 +39,7 @@ export default function Settings() {
   const [exporting, setExporting] = useState(false)
   const [savingLanguage, setSavingLanguage] = useState(false)
   const [deleteModal, setDeleteModal] = useState(false)
+  const [activeSection, setActiveSection] = useState<SectionId>('profile')
 
   useEffect(() => {
     api.get<Account>('/accounts/me').then((a) => {
@@ -49,8 +53,6 @@ export default function Settings() {
         : 'en'
       setInterfaceLanguage(iface)
       setCvLanguage(cv)
-      // Sync UI language to the account preference (if different from what
-      // the detector picked on first paint).
       if (i18n.language?.split('-')[0] !== iface) {
         void i18n.changeLanguage(iface)
       }
@@ -93,8 +95,6 @@ export default function Settings() {
         cv_language: cvLanguage,
       })
       setAccount({ ...account, interface_language: updated.interface_language, cv_language: updated.cv_language })
-      // Refresh the module-scoped cache so TailoringView / CoverLetterView see
-      // the new cv_language without a full page reload.
       invalidateAccount({
         id: updated.id,
         email: updated.email,
@@ -138,11 +138,11 @@ export default function Settings() {
 
   if (loading) {
     return (
-      <div className="p-6 max-w-lg mx-auto space-y-5">
-        <Skeleton className="h-7 w-48" />
+      <PageContainer size="sm" className="space-y-5">
+        <Skeleton className="h-8 w-48" />
         <Skeleton className="h-20 w-full" />
         <Skeleton className="h-20 w-full" />
-      </div>
+      </PageContainer>
     )
   }
 
@@ -150,110 +150,157 @@ export default function Settings() {
     account != null &&
     (interfaceLanguage !== account.interface_language || cvLanguage !== account.cv_language)
 
+  const sections: Array<{ id: SectionId; label: string }> = [
+    { id: 'profile', label: t('settings.profileSection') },
+    { id: 'language', label: t('settings.languageSection') },
+    { id: 'danger', label: 'Danger zone' },
+  ]
+
+  const scrollToSection = (id: SectionId) => {
+    setActiveSection(id)
+    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
-    <div className="p-6 max-w-lg mx-auto">
-      <h1 className="text-xl font-semibold mb-6 text-foreground">{t('settings.profileSection')}</h1>
+    <PageContainer>
+      <PageHeader title={t('settings.profileSection')} divider={false} />
 
-      <div className="space-y-5">
-        <div className="space-y-1.5">
-          <Label htmlFor="name" className="text-xs uppercase tracking-wide text-muted-foreground">
-            {t('common.name')}
-          </Label>
-          <Input
-            id="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={120}
-          />
-        </div>
+      <div className="grid lg:grid-cols-12 gap-8 lg:gap-12">
+        {/* Sticky section nav (lg+ only) */}
+        <aside className="hidden lg:block lg:col-span-3">
+          <nav className="sticky top-20 flex flex-col gap-0.5">
+            {sections.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => scrollToSection(s.id)}
+                className={cn(
+                  'text-left px-3 py-2 rounded-md text-sm transition-colors',
+                  activeSection === s.id
+                    ? 'bg-accent text-foreground font-medium'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent/60'
+                )}
+              >
+                {s.label}
+              </button>
+            ))}
+          </nav>
+        </aside>
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {/* Content column */}
+        <div className="lg:col-span-9 space-y-12">
+          {/* Profile */}
+          <section id="settings-profile" className="scroll-mt-20">
+            <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
+              {t('settings.profileSection')}
+            </h2>
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <Label htmlFor="name" className="text-xs uppercase tracking-wide text-muted-foreground">
+                  {t('common.name')}
+                </Label>
+                <Input
+                  id="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={120}
+                />
+              </div>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <Button onClick={save}>
+                {saved ? 'Saved' : t('common.save')}
+              </Button>
+            </div>
+          </section>
 
-        <Button onClick={save}>
-          {saved ? 'Saved' : t('common.save')}
-        </Button>
-      </div>
+          <div className="border-t border-hairline" />
 
-      <Separator className="my-10" />
+          {/* Language */}
+          <section id="settings-language" className="scroll-mt-20">
+            <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
+              {t('settings.languageSection')}
+            </h2>
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <Label htmlFor="interface_language">{t('settings.interfaceLanguageLabel')}</Label>
+                <Select
+                  value={interfaceLanguage}
+                  onValueChange={(v) => setInterfaceLanguage(v as SupportedLanguage)}
+                >
+                  <SelectTrigger id="interface_language">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SUPPORTED_UI_LANGUAGES.map((code) => (
+                      <SelectItem key={code} value={code}>{LANGUAGE_LABELS[code]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">{t('auth.signup.interfaceLanguageHint')}</p>
+              </div>
 
-      <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-4">
-        {t('settings.languageSection')}
-      </h2>
+              <div className="space-y-1.5">
+                <Label htmlFor="cv_language">{t('settings.cvLanguageLabel')}</Label>
+                <Select
+                  value={cvLanguage}
+                  onValueChange={(v) => setCvLanguage(v as SupportedLanguage)}
+                >
+                  <SelectTrigger id="cv_language">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SUPPORTED_UI_LANGUAGES.map((code) => (
+                      <SelectItem key={code} value={code}>{LANGUAGE_LABELS[code]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">{t('auth.signup.cvLanguageHint')}</p>
+              </div>
 
-      <div className="space-y-5">
-        <div className="space-y-1.5">
-          <Label htmlFor="interface_language">{t('settings.interfaceLanguageLabel')}</Label>
-          <Select
-            value={interfaceLanguage}
-            onValueChange={(v) => setInterfaceLanguage(v as SupportedLanguage)}
-          >
-            <SelectTrigger id="interface_language">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SUPPORTED_UI_LANGUAGES.map((code) => (
-                <SelectItem key={code} value={code}>{LANGUAGE_LABELS[code]}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground">{t('auth.signup.interfaceLanguageHint')}</p>
-        </div>
+              <Button onClick={saveLanguage} disabled={!languageDirty || savingLanguage}>
+                {savingLanguage ? '…' : t('common.save')}
+              </Button>
+            </div>
+          </section>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="cv_language">{t('settings.cvLanguageLabel')}</Label>
-          <Select
-            value={cvLanguage}
-            onValueChange={(v) => setCvLanguage(v as SupportedLanguage)}
-          >
-            <SelectTrigger id="cv_language">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SUPPORTED_UI_LANGUAGES.map((code) => (
-                <SelectItem key={code} value={code}>{LANGUAGE_LABELS[code]}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground">{t('auth.signup.cvLanguageHint')}</p>
-        </div>
+          <div className="border-t border-hairline" />
 
-        <Button onClick={saveLanguage} disabled={!languageDirty || savingLanguage}>
-          {savingLanguage ? '…' : t('common.save')}
-        </Button>
-      </div>
+          {/* Danger zone */}
+          <section id="settings-danger" className="scroll-mt-20">
+            <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
+              Danger zone
+            </h2>
+            <div className="space-y-6">
+              <div className="flex items-start justify-between gap-4 pb-6 border-b border-hairline">
+                <div>
+                  <p className="text-sm font-medium text-foreground">{t('settings.export')}</p>
+                  <p className="text-xs text-muted-foreground mt-1 max-w-prose">
+                    {t('settings.exportHint')}
+                  </p>
+                </div>
+                <Button variant="outline" size="sm" onClick={exportData} disabled={exporting} className="shrink-0">
+                  {exporting ? t('settings.exporting') : t('settings.export')}
+                </Button>
+              </div>
 
-      <Separator className="my-10" />
-
-      <div className="space-y-6">
-        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Danger zone</h2>
-
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-foreground">{t('settings.export')}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {t('settings.exportHint')}
-            </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={exportData} disabled={exporting} className="shrink-0">
-            {exporting ? t('settings.exporting') : t('settings.export')}
-          </Button>
-        </div>
-
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-foreground">Delete this account</p>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Permanently removes all career data, CVs, jobs, and generated files. Cannot be undone.
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setDeleteModal(true)}
-            className="shrink-0 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
-          >
-            {t('common.delete')}…
-          </Button>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-foreground">Delete this account</p>
+                  <p className="text-xs text-muted-foreground mt-1 max-w-prose">
+                    Permanently removes all career data, CVs, jobs, and generated files. Cannot be undone.
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setDeleteModal(true)}
+                  className="shrink-0 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                >
+                  {t('common.delete')}…
+                </Button>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
 
@@ -264,6 +311,6 @@ export default function Settings() {
           onExport={exportData}
         />
       )}
-    </div>
+    </PageContainer>
   )
 }

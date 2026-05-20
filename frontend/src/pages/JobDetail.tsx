@@ -36,6 +36,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useJobAssessmentPolling } from '../hooks/useJobAssessmentPolling'
 import { cn } from '@/lib/utils'
+import { PageContainer } from '@/components/app/PageContainer'
+import { PageHeader } from '@/components/app/PageHeader'
 
 const TAB_KEYS = ['overview', 'assessment', 'tailor', 'cover', 'prep', 'structured', 'raw'] as const
 type Tab = (typeof TAB_KEYS)[number]
@@ -67,46 +69,63 @@ export default function JobDetail() {
   if (error) return <p className="p-6 text-destructive">{error}</p>
   if (!job) {
     return (
-      <div className="p-3 sm:p-6 max-w-5xl mx-auto space-y-4">
+      <PageContainer className="space-y-4">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-64 w-full" />
-      </div>
+      </PageContainer>
     )
   }
 
   return (
-    <div className="p-3 sm:p-6 max-w-5xl mx-auto">
-      <Button variant="ghost" size="sm" onClick={() => nav('/board')} className="-ml-3 mb-3 text-muted-foreground">
-        <ArrowLeft className="h-4 w-4" />
-        {t('jobs.detail.back')}
-      </Button>
-      <div className="flex items-start justify-between mb-2 gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold text-foreground">{job.title || t('jobs.detail.untitled')}</h1>
-          <p className="text-muted-foreground">{job.company} · {job.location}</p>
-          {job.detected_language && (
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {t('jobs.detail.postedIn', { language: LANGUAGE_LABELS[job.detected_language] ?? job.detected_language })}
-            </p>
-          )}
-          {job.source_url && (
-            <a
-              href={job.source_url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-0.5"
-            >
-              <ExternalLink className="h-3 w-3" />
-              {t('jobs.detail.openOriginalAd')}
-            </a>
-          )}
-        </div>
-        <Button variant="ghost" size="sm" onClick={() => setDeleteOpen(true)} className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0">
-          {t('jobs.detail.delete')}
-        </Button>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title={job.title || t('jobs.detail.untitled')}
+        description={
+          <>
+            <span className="text-foreground/80">{job.company} · {job.location}</span>
+            {job.detected_language && (
+              <span className="block text-xs text-muted-foreground mt-1">
+                {t('jobs.detail.postedIn', { language: LANGUAGE_LABELS[job.detected_language] ?? job.detected_language })}
+              </span>
+            )}
+            {job.source_url && (
+              <a
+                href={job.source_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1"
+              >
+                <ExternalLink className="h-3 w-3" />
+                {t('jobs.detail.openOriginalAd')}
+              </a>
+            )}
+          </>
+        }
+        breadcrumb={
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => nav('/board')}
+            className="-ml-3 h-7 text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 mr-1" />
+            {t('jobs.detail.back')}
+          </Button>
+        }
+        actions={
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setDeleteOpen(true)}
+            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+          >
+            {t('jobs.detail.delete')}
+          </Button>
+        }
+        divider={false}
+      />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="mt-4">
         {isMobile ? (
@@ -175,7 +194,7 @@ export default function JobDetail() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </PageContainer>
   )
 }
 

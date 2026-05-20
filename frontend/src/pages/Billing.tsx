@@ -5,7 +5,8 @@ import { api } from '../api'
 import { Account } from '../types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { PageContainer } from '@/components/app/PageContainer'
+import { PageHeader } from '@/components/app/PageHeader'
 
 export default function Billing() {
   const { t } = useTranslation()
@@ -23,60 +24,67 @@ export default function Billing() {
   const faqItems: Array<{ q: string; a: string }> = Array.isArray(rawFaq) ? rawFaq : []
 
   return (
-    <div className="p-6 max-w-2xl mx-auto space-y-10">
-      <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-semibold text-foreground">{t('billing.title')}</h1>
-        {status && (
-          <Badge variant={status === 'active' ? 'default' : 'secondary'}>
-            {status === 'active' ? t('billing.statusActive') : t('billing.statusInactive')}
-          </Badge>
-        )}
+    <PageContainer size="sm" className="space-y-10">
+      <PageHeader
+        title={t('billing.title')}
+        actions={
+          status && (
+            <Badge variant={status === 'active' ? 'default' : 'secondary'}>
+              {status === 'active' ? t('billing.statusActive') : t('billing.statusInactive')}
+            </Badge>
+          )
+        }
+        divider={false}
+      />
+
+      <div className="rounded-lg border border-hairline bg-card p-6 md:p-8 shadow-xs ring-1 ring-primary/20">
+        <div className="flex items-start justify-between gap-4 mb-5">
+          <div>
+            <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-1.5">
+              {t('landing.pricing.planName')}
+            </p>
+            <div className="flex items-baseline gap-1">
+              <span className="text-display text-3xl md:text-4xl font-medium tracking-tight text-foreground">
+                {t('landing.pricing.price')}
+              </span>
+              <span className="text-sm text-muted-foreground">
+                {t('landing.pricing.perMonth')}
+              </span>
+            </div>
+          </div>
+          {status === 'active' && <Badge>{t('billing.currentPlan')}</Badge>}
+        </div>
+
+        <ul className="space-y-2.5 mb-7">
+          {features.map((f) => (
+            <li key={f} className="flex items-start gap-2.5 text-sm text-foreground">
+              <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+              <span className="leading-relaxed">{f}</span>
+            </li>
+          ))}
+        </ul>
+
+        <Button disabled title={t('billing.betaCtaTooltip')} className="w-full sm:w-auto">
+          {t('billing.betaCta')}
+        </Button>
+        <p className="text-xs text-muted-foreground mt-3">
+          {t('billing.betaNote')}
+        </p>
       </div>
 
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex items-start justify-between mb-4 gap-4">
-            <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">{t('landing.pricing.planName')}</p>
-              <div className="text-3xl font-semibold text-foreground">
-                {t('landing.pricing.price')}
-                <span className="text-base font-normal text-muted-foreground">{t('landing.pricing.perMonth')}</span>
-              </div>
-            </div>
-            {status === 'active' && <Badge>{t('billing.currentPlan')}</Badge>}
-          </div>
-
-          <ul className="space-y-2 mb-6">
-            {features.map((f) => (
-              <li key={f} className="flex items-start gap-2 text-sm text-foreground">
-                <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                {f}
-              </li>
-            ))}
-          </ul>
-
-          <Button disabled title={t('billing.betaCtaTooltip')}>
-            {t('billing.betaCta')}
-          </Button>
-          <p className="text-xs text-muted-foreground mt-3">
-            {t('billing.betaNote')}
-          </p>
-        </CardContent>
-      </Card>
-
       <div>
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
+        <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
           {t('billing.faqLabel')}
         </h2>
-        <div className="space-y-5">
-          {faqItems.map(({ q, a }) => (
-            <div key={q}>
-              <p className="text-sm font-medium text-foreground mb-1">{q}</p>
-              <p className="text-sm text-muted-foreground">{a}</p>
+        <div className="space-y-6 divide-y divide-hairline">
+          {faqItems.map(({ q, a }, i) => (
+            <div key={q} className={i === 0 ? '' : 'pt-6'}>
+              <p className="text-sm font-medium text-foreground mb-1.5 tracking-tight">{q}</p>
+              <p className="text-sm leading-relaxed text-muted-foreground max-w-prose">{a}</p>
             </div>
           ))}
         </div>
       </div>
-    </div>
+    </PageContainer>
   )
 }
