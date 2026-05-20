@@ -2807,3 +2807,98 @@ Eight gaps closed additively within the implicit output contract (five H2 sectio
 **Lesson.** Word-count budget annotations in prompt migration docstrings should always include an explicit token estimate alongside the word count (e.g. `~2100 words / ~2500 tokens`), since the token ceiling in the call site is what actually governs truncation — word count alone misleads future editors about how much headroom remains. Apply retroactively to 0068 and 0069 (which used similar word-budget framings) and prospectively to audit #4.
 
 **Refs.** Commit `9bf0b93`. Pattern carried from `48de978`. Audit #4 (`cv_splitter`) remains; Phase 1.6.d will close with that ship.
+
+
+---
+
+## 2026-05-20 — cv_splitter v1 → v2 audit (Phase 1.6.d, audit #4 — closes phase)
+
+**Status.** Accepted.
+
+**Context.** Audit #4 of the four-audit Phase 1.6.d ship — the closing ship for the phase. The May 12 v1 (migration 0024) introduced the vocational-psychologist persona, RIASEC internal framing, the fabrication test, the 1-3 variant rule, and title-format guard-rails. No content bumps since v1; only `0054_data_envelope_anchor` (slot-0 anchor) and `0058_lower_sync_agent_thinking` (routing) touched it. cv_splitter is the **onboarding-only** path — runs once when a user first pastes their source CV, segments it into 1-3 themed master CV variants, and seeds the `master_cvs` table that every later agent reads. The `prompt-engineer` subagent audited v1 against the vocational-psychology + RIASEC + fabrication-test framework lens plus four post-v1 drift questions and produced an additive v2 rewrite preserving the call-site-defined schema invariant.
+
+**Decision.** Ship `cv_splitter` v2 via migration `0071_cv_splitter_v2_audit`, using the content-based-guard pattern from 0068+0069+0070 (commit `b17f70a`). `_KIND = "cv_splitter"`, `_PRIOR_CONTENT` extracted byte-identically from migration 0024, `_NEW_CONTENT` is the rewrite below.
+
+Ten gaps closed additively within the call-site-defined schema invariant (`cv_splitter.py:38-50` reads `data["variants"]` as a list, then `.get("title")` + `.get("content_md")` per entry):
+
+1. **Modal-distribution anchor + 18-month decision rubric.** "Modal output is 1 variant. 2 is common. 3 is rare." Before adding variant N+1, the source CV must show ≥18 months of cumulative experience expressing that theme. Kills the most common production drift — model defaults to 3 variants because "more = more value."
+2. **CORRECT/INCORRECT fabrication-test exemplar.** 8-year IC source CV → CORRECT: one `Senior Backend Engineer` variant. INCORRECT: model adds a second `Engineering Manager` variant claiming "led team of 8" + "managed P&L" from one mentoring bullet. Same worked-example pattern that prevented `quote`/`talking_point` drift in audit #2.
+3. **Anti-padding rule.** `max_tokens=12000` is generous because three full CVs MAY fit, not because each variant MUST fill its share. Carry-forward from `interview_prep` v3 (audit #3). cv_splitter has the highest padding risk of the four Phase 1.6.d prompts.
+4. **Title disambiguation via em-dash qualifier.** When two variants would collide on 2-4-word titles (e.g. two `Senior Backend Engineer` variants), append `— <qualifier>` (up to 6 words total) drawn from the source CV. Only fires on collision; doesn't pre-emptively pad short titles.
+5. **Strongest-first ordering rule.** Variant strength = years cumulative tenure × number of source-CV bullets expressing the theme. 10-year IC + 18-month team-lead → IC variant first. v1 left ordering unspecified; the call site uses index 0 as the default slot, so weak-first ordering degrades the first impression.
+6. **Tone calibration.** Summary register matches the source CV's voice. Plain source ("Built X. Shipped Y.") → plain Summary. No elevation to corporate-marketing prose. Onboarding-first-impression discipline.
+7. **Output contract hardened** (carry-forward from audits #1+#2): first-char `{`, last-char `}`, ASCII straight quotes only, no trailing commas, no `//` or `/* */` comments, no `NaN`/`Infinity`/`undefined`.
+8. **Consequence anchor at top.** "This is the first LLM the candidate encounters... a weak split here weakens 90 days of downstream output. Slow down. Get this right." Focuses the model on blast radius.
+9. **Anti-RIASEC-drift rule.** Explicit "do not split by seniority alone, do not split by most-recent vs older job title if both express the same theme. Split by theme." Prevents the most common framing drift away from RIASEC.
+10. **Configurator-readiness norm.** Each Experience role starts with `**Employer — Role Title, MMM YYYY – MMM YYYY**` followed by plain `- ` bullets. Soft norm so `role_summary_restructurer` stays the source-of-truth for structured role extraction; the bold line just makes the role-extraction pass trivially. Avoids dual sources of truth.
+
+**Consequences.**
+
+- **Schema invariant honoured.** Top-level `{"variants": [...]}` unchanged. Per-variant `title: str` + `content_md: str` unchanged. No new fields added (audit considered `riasec_theme: str` per-variant but kept RIASEC internal-only per v1's design intent). List-ordering rule made explicit (strongest-first) — call-site behaviour unchanged. `cv_splitter.py:38-50` reads stay correctness-safe.
+- **Behaviour-shifting changes operators should expect.**
+  1. Gap #1 (modal-distribution anchor) will reduce the average number of variants per onboarding from "drifting toward 3" to "modal at 1, common at 2, rare at 3." Some users who would have received 3 variants under v1 will receive 1 or 2 under v2. Intentional: the v1 3-variant variants were often padded with fabricated experience.
+  2. Gap #2 (CORRECT/INCORRECT exemplar) will reduce fabricated variants. The CORRECT/INCORRECT pair prevents the most common production drift (manager variant invented from one mentoring bullet).
+  3. Gap #5 (strongest-first ordering) means the first slot in `StrategyLibrary` will now be the candidate's strongest variant, not just whichever the model happened to emit first.
+- **Onboarding-first-impression upgrade.** The tone calibration rule (gap #6) and the consequence anchor (gap #8) together produce Summaries that read as the candidate's voice rather than corporate-marketing prose. This is the first LLM output the user sees in the product; getting the tone right matters disproportionately.
+- **Cross-audit compositional value.** Like audit #3 (which consumed audit #2's enriched outputs), audit #4 carries forward patterns from earlier audits: the CORRECT/INCORRECT exemplar pattern from audit #2, the anti-padding rule from audit #3, the hardened output contract from audits #1+#2. The Phase 1.6.d ship was a chain, not four independent ships.
+- **Migration pattern proven (fourth deployment).** The content-based-guard pattern from `48de978` ports mechanically a fourth time. The pattern is now load-bearing infrastructure for future prompt-bump migrations across the entire codebase — usable for Phase 1.6.e (six hardcoded prompts), for the queued tailoring v3 audit, and for any future audit sweeps. Documented in the closing summary ADR below.
+- **No call-site changes.** `backend/app/agents/cv_splitter.py` stays untouched. The audit ships only `prompt_templates.content`.
+- **Revert path validated by design.** v1 stays in `prompt_template_versions` for one-click revert via `/admin/prompts`. The new downgrade looks up the prior content's actual version slot in the audit table and raises loudly if the v1 content has been deleted from the audit table.
+
+**Out of scope (deliberate).**
+
+- Pydantic schema bumps (cv_splitter has no Pydantic schema — call-site contract is the equivalent invariant).
+- New per-variant fields (the audit kept RIASEC internal-only per v1's design intent).
+- Anti-injection content (slot-0 anchor from 0054 covers it).
+- The seed.py / version-field-drift cleanup queued by an earlier postmortem (independent of this audit).
+- Phase 1.6.e items (six hardcoded prompts, queued tailoring v3 audit) — separate ships.
+
+**A/B examples the rewrite should improve on.**
+
+1. **Fabrication-test rigour (the 3-variant drift case).** Source CV: 8-year backend IC at three companies, all Python/AWS/Postgres, no direct reports, no design work, one bullet about "informally mentored two junior engineers" in the most recent role. v1 expected: 2-3 variants — `Senior Backend Engineer`, `Engineering Manager` (fabricated from the mentoring bullet), maybe `Platform Architect`. v2 expected: 1 variant — `Senior Backend Engineer`. The 18-month decision rubric kills the manager variant (mentoring 2 informally ≠ 18 months of management).
+2. **Tone calibration + disambiguation.** Source CV: senior engineer who writes plainly ("Built X. Shipped Y. Migrated Z."), experience split roughly evenly between infrastructure work and product-feature work at the same employer. v1 expected: two variants both titled `Senior Backend Engineer` (ambiguous tabs in the configurator) with Summaries in elevated corporate-marketing voice. v2 expected: `Senior Backend Engineer — Platform` and `Senior Backend Engineer — Product`, with Summaries in the candidate's plain short-sentence register.
+
+**Refs.** Migration `0071_cv_splitter_v2_audit`. Pattern carried from `b17f70a`. **Phase 1.6.d closes.**
+
+---
+
+## 2026-05-20 — Phase 1.6.d closing summary (four-audit prompt-rewrite ship)
+
+**Status.** Phase complete. Documented for future audit sweeps.
+
+**Context.** Phase 1.6.d ran from `b1fb673` (audit #1: normalize_ad v3 → v4) through `b17f70a` + this commit (audit #4: cv_splitter v1 → v2), spanning 2026-05-19 through 2026-05-20. The phase audited the four non-coach DB-stored agent prompts that hadn't been touched since their May 12 ship: `normalize_ad`, `assessment`, `interview_prep`, `cv_splitter`. Coach prompts (already at v4 from `0063`), `cv_composer` (already hardened in `0055`), and the new `career_brief_compose` + `coach_memory_compact` prompts (too new) were out of scope. The six hardcoded non-DB prompts (`classifier`, `coach_extractor`, `enrich`, `role_summary_restructurer`, `safety`, `topic_classifier`) remain queued for Phase 1.6.e.
+
+**What got shipped.**
+
+| Audit | Migration | Bump | Commits |
+|---|---|---|---|
+| #1 normalize_ad | `0068_normalize_ad_v4_audit` | v3 → v4 | `b1fb673`, `3a3857d`, `3f33226`, `48de978` |
+| #2 assessment | `0069_assessment_v3_audit` | v2 → v3 | `9f08865`, `48de978` |
+| #3 interview_prep | `0070_interview_prep_v3_audit` | v2 → v3 | `9bf0b93`, `b17f70a` |
+| #4 cv_splitter | `0071_cv_splitter_v2_audit` | v1 → v2 | (this commit) |
+
+Across the four audits: **38 production-driven gaps closed additively** within their schema invariants (10 + 10 + 8 + 10). No Pydantic schema changes. No call-site changes. All four migrations forward-only with content-based-guard downgrade paths.
+
+**What got learned.**
+
+1. **Named-version-constants don't work cross-fresh-install.** Audit #1's first post-postmortem fix (commit `3f33226`) introduced `_V_PREV` / `_V_NEW` constants for admin-edit protection. The constants hard-crashed `alembic upgrade head` on every new deployment because earlier migrations short-circuit on content-match without bumping the version field — fresh-install DBs have prompt_templates rows at version=1 even though content matches v2/v3. Lesson: **version-number arithmetic is not load-bearing across migration chains where some steps short-circuit.**
+2. **Content-based guards are the right pattern.** Replaced at commit `48de978` (audits #1+#2 retroactively) and used by audits #3+#4 from the start. Each migration embeds `_PRIOR_CONTENT` (the body it expects to be replacing) + `_NEW_CONTENT` (the body it's writing). Idempotency check: `old_content == _NEW_CONTENT`. Admin-edit detection: `old_content != _PRIOR_CONTENT` raises. No version-number assumptions. **Same admin-edit protection; no fresh-install crash.**
+3. **Word counts mislead — token estimates are the right unit.** Audit #3's first ship (commit `9bf0b93`) had a docstring framing "~2100 words against 6000-token ceiling" that implied near-conflict. Real arithmetic at prose density: 2100 words ≈ ~2500 tokens ≈ ~40% utilisation. Lesson: **annotate length budgets in tokens, not words.** Applied retroactively at commit `b17f70a`.
+4. **Compositional value lands when audits chain.** Audit #3 actively consumed audit #2's enriched outputs (12-entry hidden_signals taxonomy, tier-B energy-flagged sub-case, regulated/niche blocker override). Audit #4 carried forward patterns from audits #1+#2 (CORRECT/INCORRECT exemplar, hardened output contract). Lesson: **dependency order matters — auditing upstream prompts first (normalize_ad before assessment, assessment before interview_prep) avoids re-auditing.**
+5. **seed.py `DEFAULT_PROMPTS` is bootstrap-only.** Postmortem on audit #2 surfaced that `migration 0011_platform_model` uses `DEFAULT_PROMPTS` for the initial seed, but no production path overwrites prompt_templates rows post-seed. Lesson: **the migration is the source of truth for prompt content; `DEFAULT_PROMPTS` is decorative after first install.** Cleanup ship queued: either delete the inline `DEFAULT_PROMPTS` entries for migration-owned kinds, or document the dual-source-of-truth convention.
+
+**Templates for future audit sweeps.**
+
+For Phase 1.6.e or any later prompt-audit cycle, the canonical templates are now:
+
+- **Migration template**: see `backend/alembic/versions/0070_interview_prep_v3_audit.py` (or any of 0068/0069/0071). Three sections: a `_KIND` constant, a `_PRIOR_CONTENT` extracted byte-identically from the prior seeding migration via a regex capturing the triple-quoted body, and a `_NEW_CONTENT` with the rewrite. Upgrade has three guards: idempotency on content match, admin-edit detection on `old_content != _PRIOR_CONTENT`, content-mismatch raises with operator-resolution hint. Downgrade looks up prior version slot via content match in `prompt_template_versions` and raises if missing.
+- **Python builder pattern**: see the per-audit builder scripts that lived briefly in `%TEMP%` and were deleted post-ship. Bash heredoc cannot handle apostrophe-heavy prompt bodies; Python `pathlib.Path.write_text()` + `json.dumps()` for the body literal is robust.
+- **Workflow per audit**: (a) read current prompt body + call site, (b) brief the `prompt-engineer` subagent with the framework lens + production-drift questions, (c) human-review the rewrite before migration write, (d) write migration via Python builder, (e) update docs in same commit (CLAUDE.md head, data-model migration entry, agents.md known-kinds note, roadmap section, ADR), (f) commit + push, (g) postmortem skill + ADR in next commit.
+
+**What remains queued.**
+
+- **Seed.py / version-field-drift cleanup.** Pre-existing pattern issue across all DB-prompt migrations from 0027 onwards. Two resolution paths; decision deferred.
+- **Six hardcoded prompts** (`classifier`, `coach_extractor`, `enrich`, `role_summary_restructurer`, `safety`, `topic_classifier`) → Phase 1.6.e DB-migration + audit ships.
+- **Tailoring prompt v3 audit.** Surfaced by audit #3 — `tailoring` also consumes the assessor output via the strategy context; v2 (May 12) doesn't exploit assessor v3's expanded outputs. Phase 1.6.e-or-later.
+
+**Refs.** Phase 1.6.d migration chain: `0068` → `0069` → `0070` → `0071`. Closing commit: this one. The four-audit ship is the proof-of-concept that the prompt-engineer subagent + content-based-guard migration pattern can be applied at scale to systematically harden the DB-stored prompt library.
