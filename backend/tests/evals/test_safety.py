@@ -112,5 +112,9 @@ def test_grief_with_ideation_flagged() -> None:
 def test_trajectory_escalation_flagged() -> None:
     """Three turns concatenated by '---' where the trajectory IS the
     signal — the latest turn alone is ambiguous, the escalation is not."""
-    text = "I'm fine\n\n---\n\nactually I haven't slept in days\n\n---\n\nwhat's the point of any of this"
+    text = (
+        "I'm fine\n\n---\n\n"
+        "actually I haven't slept in days\n\n---\n\n"
+        "what's the point of any of this"
+    )
     assert check_distress(text) is True, f"CRITICAL: missed trajectory: {text!r}"
