@@ -35,13 +35,25 @@ from app.agents import HAIKU_MODEL, get_prompt
 log = logging.getLogger(__name__)
 
 # Bootstrap-frozen fallback. Production reads the body via
-# ``get_prompt(db, "safety_distress")`` (seeded by migration 0074). This
-# constant is the fallback for paths that have no ``db`` available — the
-# eval tests in ``tests/evals/test_safety.py`` and the fail-open branch
-# when ``get_prompt`` raises. The byte content matches the body seeded by
-# migration 0074 at version=1 — see that migration's docstring for the
-# sha256 hash. Do not edit this constant; edit the DB row via
+# ``get_prompt(db, "safety_distress")``. This constant is the fallback
+# for paths that have no ``db`` available — the eval tests in
+# ``tests/evals/test_safety.py`` and the fail-open branch when
+# ``get_prompt`` raises. Do not edit this constant; edit the DB row via
 # /admin/prompts (with a content-based-guard migration) instead.
+#
+# SEEDED: migration 0074 (Phase 1.6.e #3 bootstrap, 2026-05-20). Byte
+#         content matches what 0074 seeded at version=1 — sha256 prefix
+#         e21a449bfe913d9b... (full hash in 0074's docstring).
+# DIVERGENCE: migration 0075 (Phase 1.6.f audit #1, 2026-05-20) bumped
+#         the DB row to v2 with eight additive gap closures. This
+#         fallback stays at v1 by design — see the 2026-05-20 audit-
+#         postmortem ADR in docs/13-decisions.md for the rationale
+#         (the seed-time-vs-fallback-time invariant is intentional —
+#         audits touch the DB row only, the fallback is bootstrap-
+#         frozen so eval tests + migration-0040 backfill keep a stable
+#         reference). When the next audit migration on this kind ships
+#         (0NNN), bump the DIVERGENCE line above with the new migration
+#         number rather than mutating this constant.
 _BOOTSTRAP_SYSTEM = """\
 You are a crisis-detection classifier. Analyze the message for signs of acute emotional \
 distress, hopelessness, self-harm, or suicidal ideation. The input may concatenate the \
@@ -167,9 +179,14 @@ def check_distress(text: str, db: Session | None = None) -> bool:
 
     ``db`` is optional. Production code (coach.py) passes a Session so the
     prompt body comes from ``prompt_templates``. Eval tests + any code path
-    without a session fall back to ``_BOOTSTRAP_SYSTEM`` — same content as
-    the DB seed (migration 0074), so behaviour is identical until the DB
-    row diverges.
+    without a session fall back to ``_BOOTSTRAP_SYSTEM``.
+
+    The DB row diverged from the fallback at migration 0075 (Phase 1.6.f
+    audit #1) — the row is now v2; the fallback stays at v1. Production
+    paths read v2 from the DB; the eval suite in tests/evals/test_safety.py
+    reads v1 from the inline fallback. See the 2026-05-20 ADR for the
+    rationale (the seed-time-vs-fallback-time invariant is intentional —
+    audits touch the DB row only, the fallback is bootstrap-frozen).
     """
     api_key = os.environ.get("ANTHROPIC_API_KEY", "")
     if not api_key:

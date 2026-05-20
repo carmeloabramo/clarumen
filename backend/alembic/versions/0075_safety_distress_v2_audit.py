@@ -81,9 +81,14 @@ _PRIOR_CONTENT and _NEW_CONTENT are sha256-verified at build time
   _NEW_CONTENT   sha256 = c947f93342ef5ee728ac0c5512a5265c69c5fd186640f0615723fa486a3e1c56
 
 Forward-only in production. Downgrade restores v1 from
-prompt_template_versions; falls back to the inline _PRIOR_CONTENT
-constant if the archive row is missing (defensive — should not fire
-since the upgrade always writes the archive row).
+prompt_template_versions; raises RuntimeError if the archive row
+is missing. An inline _PRIOR_CONTENT fallback was considered but
+rejected — production is forward-only so downgrade only fires in
+local-dev, and the archive row is guaranteed to exist after a
+successful upgrade because upgrade() inserts it before the live-row
+UPDATE. A missing archive row signals corrupted local state worth
+surfacing as a hard error rather than silently restoring from an
+inline constant.
 
 Phase 1.6.f opens with this ship. Five more per-prompt audits queued
 (topic_classifier, intent_classifier, role_summary_restructurer,
@@ -177,6 +182,18 @@ def upgrade() -> None:
     )
 
     new_version = old_version + 1
+    # ON CONFLICT DO NOTHING here covers two cases:
+    # (1) common case: clean upgrade, no conflict, row inserted.
+    # (2) corner-case race: partial run interrupted between this
+    #     INSERT and the live-row UPDATE below. On retry, the v1
+    #     archive insert above no-ops (idempotent), then this v2
+    #     archive insert no-ops too (the row from the prior partial
+    #     run is still there), then the UPDATE re-fires and commits.
+    #     Safe: the v2 archive row from the partial run is still
+    #     byte-identical to _NEW_CONTENT (same migration source),
+    #     so silently keeping it is correct. The top-of-upgrade
+    #     idempotent guard (old_content == _NEW_CONTENT) catches
+    #     the post-UPDATE retry case before we ever get here.
     bind.execute(
         sa.text(
             "INSERT INTO prompt_template_versions "

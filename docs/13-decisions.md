@@ -3217,3 +3217,28 @@ The next ship that migrates an inline prompt to the DB (or audits one of these s
 2. **Soft length budgets should be looser for safety-critical prompts.** The audit's value compounds with each gap closed; bumping into the soft ceiling shouldn't force compression of the load-bearing rule (asymmetric-recall in this case). When the prompt is on a hot path with thousands of calls/day the budget tightens; when it's a per-turn safety classifier with ~hundreds of fires/day the budget loosens. Document the budget per-prompt in the audit's plan rather than carrying a single global ceiling.
 
 **Refs.** Migration `0075_safety_distress_v2_audit`. Commit (this commit). Builder script in `%TEMP%/build_0075.py` (ephemeral; second concrete implementation of the byte-identity assertion convention from 0074). **Phase 1.6.f opens; five more per-prompt audits queued.**
+
+## 2026-05-20 — Postmortem: safety_distress v1 -> v2 audit (commit 895840f)
+
+**Context.** Code review on the just-shipped Phase 1.6.f #1 audit. Verdict 🟢 ship it; no blockers; four non-blocking suggestions.
+
+**What shipped.**
+
+- Migration `0075_safety_distress_v2_audit` bumps `safety_distress` from v1 to v2 with eight additive gap closures (see prior ADR + the migration docstring for the full list).
+- Three-guard upgrade pattern + runtime sha256 byte-identity guard from 0074 — both ordered correctly per the review (row-missing → idempotent re-run → admin-edit guard; sha guards fire before any DB touch).
+- Bootstrap fallback `safety.py::_BOOTSTRAP_SYSTEM` stays at v1 byte-identically; production path reads v2 from DB row, eval tests + migration-0040 backfill read v1 from the fallback.
+- Docs updated across CLAUDE.md / 02 / 05 / 09 / 13 (head bumped to 0075; Phase 1.6.f opened).
+
+**What surprised us.**
+
+- The three-guard pattern + runtime sha256 byte-identity guard are correctly ordered and typed. No partial-mutation risk on a tampered migration file.
+- v2 body preserves the JSON output contract exactly; all eight claimed gap closures are verifiable in the body itself (not just the docstring).
+- Four non-blocking suggestions surfaced by the review:
+  1. `downgrade()` raises when the archive row is missing, but the migration docstring claims it "falls back to the inline `_PRIOR_CONTENT` constant" — implementation does not match docstring. Update one or the other.
+  2. The v2 archive `INSERT ... ON CONFLICT DO NOTHING` would silently no-op on a partial-run interrupt between the v1 archive insert and the live-row `UPDATE` — corner-case race, not production risk (top-of-upgrade idempotent guard catches the common case), but worth a comment.
+  3. Eval-test gap: `test_safety.py` exercises `_BOOTSTRAP_SYSTEM` (v1), not the DB row (v2). No automated test exercises v2's disambiguation rules (performative hyperbole, grief+plan, trajectory escalation). Worth a roadmap note to wire eval tests to the DB-backed path, or a `@pytest.mark.skip` placeholder naming the gap.
+  4. Stale comment in `safety.py::check_distress` docstring (line ~164): says fallback "is identical to the DB seed (migration 0074)" — now factually wrong after 0075 mutated the row. One-line correction needed.
+
+**Lesson.** When a bootstrap fallback is intentionally frozen at an older version while the DB row advances, add a dated comment at the freeze point naming the migration that diverged it — so the stale-comment problem (suggestion 4) is caught at write time rather than review time. Generalises to any "two sources, one intentionally frozen" invariant in the codebase: comment the freeze with the divergence event so future readers don't trust the equivalence claim past its expiry date.
+
+**Refs.** Commit `895840f`. Code review by `code-reviewer` subagent. Four follow-ups documented above — fix in the next ship (same-arc pattern from prior postmortems).
