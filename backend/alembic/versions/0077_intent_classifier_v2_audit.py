@@ -88,6 +88,22 @@ Migration uses the content-based-guard pattern from 0068-0073 plus
 the runtime sha256 byte-identity guard from 0074 — fourth concrete
 use of the templated assertion convention.
 
+Builder extraction (preserves how _PRIOR_CONTENT was reconstructed
+from the source migration, since the builder script itself was
+ephemeral in %TEMP%):
+
+  - Source file: backend/alembic/versions/0074_seed_six_hardcoded_prompts.py
+  - Source location: the _SEEDS list entry where "kind": "intent_classifier"
+  - Extraction: scan the source string for the literal `"kind": "intent_classifier"`,
+    then find the next `"body": ` marker, then walk the JSON string
+    literal with backslash-escape awareness (skip `\\` and `\"`,
+    break on unescaped `"`), then json.loads the slice.
+  - This is the FIRST audit migration to inline its builder extraction
+    logic — the convention is established here per the 25a750e
+    postmortem (builder scripts in %TEMP% are ephemeral; sha256 hashes
+    preserve verification but not reconstruction). Apply forward to
+    coach_extractor / role_summary_restructurer / enrich_clean audits.
+
 Documented sha256 hashes for audit / drift detection:
   _PRIOR_CONTENT sha256 = 358ec7927a69525644e508d5205fed1e5c09c4fe39035d28bf6dcff61a6f7017
   _NEW_CONTENT   sha256 = c9844fae196b718755820af74f0b5072d9bc8a80597180431059dc3ca55136cc
@@ -192,10 +208,20 @@ def upgrade() -> None:
     new_version = old_version + 1
     # ON CONFLICT DO NOTHING here covers the corner-case race where a
     # partial run was interrupted between this INSERT and the live-row
-    # UPDATE below. On retry, the v2 archive row from the partial run
-    # is still byte-identical to _NEW_CONTENT (same migration source),
-    # so silently keeping it is correct. The top-of-upgrade idempotent
-    # guard catches the post-UPDATE retry case before re-entry here.
+    # UPDATE below. Two retry scenarios to consider:
+    #   (1) Retry post-INSERT, pre-UPDATE: prompt_templates.content is
+    #       still _PRIOR_CONTENT, so the top-of-upgrade idempotent guard
+    #       (old_content == _NEW_CONTENT) does NOT short-circuit; we
+    #       re-enter the archive block. The v1 archive INSERT is
+    #       idempotent (ON CONFLICT DO NOTHING on uq_prompt_version);
+    #       this v2 archive INSERT is also idempotent; the UPDATE is
+    #       safe to re-run. End state: live row at v2 + both archive
+    #       rows present.
+    #   (2) Retry post-UPDATE: prompt_templates.content is _NEW_CONTENT,
+    #       the top-of-upgrade guard short-circuits before re-entry.
+    # The v2 archive row from a partial run is byte-identical to
+    # _NEW_CONTENT (same migration source), so silently keeping it is
+    # correct in scenario (1).
     bind.execute(
         sa.text(
             "INSERT INTO prompt_template_versions "

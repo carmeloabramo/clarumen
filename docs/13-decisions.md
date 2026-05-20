@@ -3372,3 +3372,28 @@ A subsidiary lesson worth naming explicitly: **design properties that depend on 
 3. **Migration template is demonstrably reusable.** Four ships now using the same three-guard + runtime-sha256 + byte-identity-builder pattern. The only meaningful variation across the four is `_PRIOR_CONTENT` extraction source (0075/0076 read from `_BOOTSTRAP_SYSTEM` constants in agent files; 0077 reads from the prior migration's `_SEEDS` list). The variation is mechanical — a small `re.search` change in the builder script. Future call()-routed audits (coach_extractor next, enrich_clean later) will reuse 0077's builder as the template; future optional-`db` audits (role_summary_restructurer) will reuse 0075/0076's template.
 
 **Refs.** Migration `0077_intent_classifier_v2_audit`. Commit (this commit). Builder script in `%TEMP%/build_0077.py`. **Phase 1.6.f #3 closes; three per-prompt audits remain queued.**
+
+## 2026-05-20 — Postmortem: intent_classifier v1 -> v2 audit (commit 25a750e)
+
+**Context.** Code review on the just-shipped Phase 1.6.f #3 audit. Verdict 🟢 ship it; no blockers; two minor suggestions; one significant postmortem lesson about builder-script ephemerality that applies retroactively to all four audit ships.
+
+**What shipped.**
+
+- Migration `0077_intent_classifier_v2_audit` bumps `intent_classifier` from v1 to v2 with seven additive gap closures.
+- Three-guard upgrade pattern + runtime sha256 byte-identity guard correctly ported from 0076 template, including the corner-case race comment on the v2 archive INSERT and the v1-archive-preservation comment on the downgrade (both patches from the 0076 postmortem propagated forward).
+- v2 body carries all 7 claimed gap closures verifiably in `_NEW_CONTENT` (not just in the docstring). The authority-direction cascade is a numbered three-step constraint inside the prompt body itself, as intended.
+- No code changes to `classifier.py` or `api/accounts.py`. No conftest changes (the fixture from 6e587fe is unaffected because intent_classifier has no `_resolve_system`).
+
+**What surprised us.**
+
+- Sha256 pair in the docstring header (`358ec7927a695256` / `c9844fae196b7187`) matches the full hashes in `_PRIOR_SHA256` / `_NEW_SHA256` and the runtime guard's `hashlib.sha256(...)` calls — all four sources align byte-identically. The fourth concrete use of the templated assertion convention confirms the pattern is genuinely reusable (no drift across 0074-0077).
+- Output contract is byte-identical preserved: two keys, three enum values. The in-place-grower edge case is correctly handled via rationale annotation rather than introducing a fourth enum value — the audit explicitly resisted the temptation, which is the right call given the Pydantic regex `^(optimizer|searcher)$` boundary that would reject a fourth value at persist time anyway.
+- Two non-blocking suggestions surfaced:
+  1. The v2 archive `INSERT ... ON CONFLICT DO NOTHING` comment is correct but could name the exact re-entry path more precisely. Cosmetic; the corner-case-race comment from the 0076 postmortem propagated forward; no functional issue.
+  2. **The builder script reference (`%TEMP%/build_0077.py`) is a Windows temp path that does not survive a reboot.** This is the same pattern across all four audit ships (build_0074.py through build_0077.py). The migrations carry the byte-identity sha256 hashes + runtime guard, so the prompt bodies themselves are reconstructible — but the EXTRACTION LOGIC (e.g. 0077's `_SEEDS`-list regex vs 0075/0076's `_BOOTSTRAP_SYSTEM`-constant regex, and the precise hand-walked JSON-literal extraction code that handles the escape sequences) is not preserved anywhere durable. If a future audit needs to introspect "how exactly did builder 0077 extract `_PRIOR_CONTENT` from 0074's `_SEEDS` list?", the answer today is "no longer recoverable — script was ephemeral."
+
+**Lesson.** The meta-lesson generalizes across all four audit ships, not just this one: **builder scripts used as a verifiable construction artefact for migrations should be either (a) checked in alongside the migration, or (b) have their key logic inlined as a comment in the migration's docstring.** Option (a) clutters the alembic directory with non-migration .py files that future maintainers might mistake for migrations. Option (b) is lighter — a "How was `_PRIOR_CONTENT` extracted?" paragraph in the migration docstring naming the source file, the regex pattern, and any non-trivial extraction logic. Apply forward: the next audit migration's docstring should carry a brief "Builder extraction" section naming the source and the regex used. Retroactively, 0074-0077 carry the sha256 hashes which are sufficient for VERIFICATION but not for RECONSTRUCTION. Acceptable trade — verification is the load-bearing property, reconstruction is the convenience property.
+
+A secondary lesson worth naming: **the test of a reusable migration template is whether the variations across ships are mechanical (single regex change) or structural (different control flow).** 0077's `_PRIOR_CONTENT` extraction variation is mechanical — the surrounding three-guard + sha256 + archive logic is byte-identical to 0076's. That's the right kind of variation; it confirms the template is genuinely reusable rather than coincidentally similar.
+
+**Refs.** Commit `25a750e`. Code review by `code-reviewer` subagent. Two non-blocking suggestions; one significant postmortem lesson (builder-script ephemerality) that applies forward, not as a same-arc fix.
