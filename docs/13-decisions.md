@@ -2902,3 +2902,32 @@ For Phase 1.6.e or any later prompt-audit cycle, the canonical templates are now
 - **Tailoring prompt v3 audit.** Surfaced by audit #3 — `tailoring` also consumes the assessor output via the strategy context; v2 (May 12) doesn't exploit assessor v3's expanded outputs. Phase 1.6.e-or-later.
 
 **Refs.** Phase 1.6.d migration chain: `0068` → `0069` → `0070` → `0071`. Closing commit: this one. The four-audit ship is the proof-of-concept that the prompt-engineer subagent + content-based-guard migration pattern can be applied at scale to systematically harden the DB-stored prompt library.
+
+
+---
+
+## 2026-05-20 — Postmortem: cv_splitter v2 audit + Phase 1.6.d closing (commit 4ac919b)
+
+**Context.** Same-day post-ship review of Phase 1.6.d audit #4 — the closing ship for the four-audit phase. The ship bumped `cv_splitter` to v2 via migration 0071 using the content-based-guard pattern carried forward from 0068+0069+0070 (commit `b17f70a`). Migration parses clean, schema invariant honoured, pattern ported mechanically a fourth time. Reviewer verdict: 🟢 ship it (no blockers).
+
+**What shipped.**
+
+- Migration `0071_cv_splitter_v2_audit.py` — `_KIND = "cv_splitter"`, content-based guards (idempotency on content match, admin-edit detection on `old_content != _PRIOR_CONTENT`, downgrade with prior content missing raises). `_PRIOR_CONTENT` extracted byte-identically from migration 0024; `_NEW_CONTENT` is the rewrite.
+- Ten additive prompt-content gaps closed within the call-site-defined schema invariant: modal-distribution anchor + 18-month decision rubric (kills 3-variant drift); CORRECT/INCORRECT fabrication-test exemplar; anti-padding rule for 12k max_tokens; title disambiguation via em-dash qualifier when 2-4-word titles would collide; strongest-first ordering keyed to experience density; tone calibration matching source CV's register; hardened output contract; consequence anchor at top of prompt; anti-RIASEC-drift rule; configurator-readiness role-line norm.
+- Phase 1.6.d closes: all four non-coach DB-stored agent prompts (`normalize_ad`, `assessment`, `interview_prep`, `cv_splitter`) now audited and bumped via the templated content-based-guard pattern. 38 gaps closed across the four audits.
+- Docs: CLAUDE.md head bumped, data-model migration entry, agents.md known-kinds note, roadmap Phase 1.6.d section ticks audit #4 ✅ and clears the queued list, two ADRs in 13-decisions.md (audit #4 + phase-closing summary).
+
+**What surprised us.**
+
+- **`_PRIOR_CONTENT` is byte-identical to v1.** Verified via AST parse — same Unicode escapes, same em-dashes, same trailing period. This is the failure mode previous audit ships had to guard against; clean here from the start because the Python builder pattern's `re.search` + `json.dumps` round-trip preserves bytes exactly.
+- **Migration chain is contiguous.** `revision="0071"`, `down_revision="0070"`. Fresh-install short-circuit matches the pattern. All three guards fire in the right order.
+- **Schema invariant fully preserved.** v2 keeps `{"variants": [{title, content_md}]}` top-level shape. Call site at `cv_splitter.py:38-50` uses `.get()` reads + `raw[:3]` cap — ordering-agnostic by design, so the new strongest-first ordering rule doesn't break anything downstream.
+- **S1 — `cv_splitter` appears TWICE in docs/05-agents.md line 78 known-kinds list.** Confirmed by grep — once with the full v2 audit note in the middle of the sentence, and again as bare `cv_splitter` near the tail of the same sentence. Stale tail from an earlier edit pass that wasn't cleaned up. Cosmetic, no runtime effect, but confuses anyone scanning for "what kinds exist." One instance should be removed (the bare tail one).
+- **S2 — Migration docstring stamps `Create Date: 2026-05-20`.** Different from 0068/0069/0070 which all stamped `2026-05-19`. Not wrong — this ship landed on the 20th — but worth noting that the date convention varies across the chain.
+- **S3 — Stale-variant-slot follow-on (worth noting for the runbook, not a blocker).** Reviewer traced the call site at `accounts.py:500` — `seed_from_cv` uses `zip(CV_SLOTS, variants, strict=False)`. If v2 returns 1 variant on a re-run, only `slot_1` gets overwritten; `slot_2` and `slot_3` keep their prior content (stale v1 variants if the user previously ran v1's split). Pre-v2, the splitter typically returned 3 variants so the zip filled all three slots. Now that v2 actively reduces variant counts (modal=1), users who re-run onboarding will have a higher chance of stale slots beyond the new variant count. NOT a blocker — this was the pre-existing zip behaviour — but the v2 ship makes the latent issue more visible. Fix would be a pre-clear of `slot_N+1..slot_3` before the zip loop. Queued for a follow-on ship if the surface becomes noisy.
+- **Arithmetic check on the closing summary's `38 gaps closed (10+10+8+10)`.** Arithmetic is correct per the four per-audit ADRs. Reviewer noted the audit #1 count of 10 is the post-rewrite count — the original `b1fb673` and the post-postmortem `3f33226` + `48de978` all closed the same 10 prompt gaps, but the migration itself was rewritten twice before settling. The gap count is stable; the migration shape evolved. Worth a one-line acknowledgement in any future retrospective.
+- **Behaviour-shifting changes are safe downstream.** Reviewer verified: `master_cvs` schema handles missing slots gracefully (no DB row for unwritten slots); `StrategyLibrary` frontend renders missing slots as italicised, dimmed empty tabs via `CV_SLOTS.map(slot => cvs.find(c => c.variant === slot))` returning `undefined`. Users who get 1 variant under v2 will see slot 1 filled + slots 2-3 greyed out — the intended UX.
+
+**Lesson.** When a prompt-version bump actively reduces output cardinality (fewer variants, shorter lists), the call site's slot-filling loop should explicitly clear any slots beyond the new count — otherwise stale content from the prior higher-cardinality run survives in slots the new prompt correctly chose not to fill. Applies to `seed_from_cv` at `accounts.py:500` for the cv_splitter case, but the pattern generalises: any call site that uses `zip(fixed_slots, variable_results, strict=False)` to fill positional slots from a prompt's output has the same latent staleness risk if the prompt is ever updated to return fewer items.
+
+**Refs.** Commit `4ac919b`. Phase 1.6.d migration chain: `0068` → `0069` → `0070` → `0071`. Closing summary ADR in `docs/13-decisions.md` (the section directly above this postmortem entry).

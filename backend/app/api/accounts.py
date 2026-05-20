@@ -514,6 +514,33 @@ def seed_from_cv(
                 )
             )
         filled.append(slot)
+
+    # Pre-clear stale slots beyond what the splitter returned. The splitter
+    # ranges 1-3 variants (modal=1 since cv_splitter v2, migration 0071); on
+    # re-runs against an account that already had a prior 3-variant split,
+    # the zip above only touches the slots the new shorter variant list
+    # covers — leaving stale v1-era content in slot_2 / slot_3. Reset those
+    # uncovered slots to the same default-empty state `seed_account_defaults`
+    # creates for first-time signup, so re-onboarding is row-level idempotent
+    # against the v2 reduced-cardinality output. See postmortem 2026-05-20
+    # (commit 4ac919b) S3.
+    for slot in CV_SLOTS[len(variants):]:
+        row = db.execute(
+            select(MasterCV).where(MasterCV.account_id == aid, MasterCV.variant == slot)
+        ).scalar_one_or_none()
+        if row:
+            row.title = DEFAULT_CV_TITLES[slot]
+            row.content_md = ""
+        else:
+            db.add(
+                MasterCV(
+                    account_id=aid,
+                    variant=slot,
+                    title=DEFAULT_CV_TITLES[slot],
+                    content_md="",
+                )
+            )
+
     db.commit()
     return {"ok": True, "filled_slots": filled}
 
