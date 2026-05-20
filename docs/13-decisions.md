@@ -2973,3 +2973,57 @@ The inline `*_PROMPT_V*` constants are bootstrap-frozen: they must continue to m
 - A/B testing infrastructure for prompt content.
 
 **Refs.** Commit forthcoming. Closes the dual-source-of-truth concern from postmortem 2026-05-19 (commit `48de978`). Predecessor lesson recorded at: docs/13-decisions.md 2026-05-19 Postmortem: assessment v3 audit.
+
+
+---
+
+## 2026-05-20 — tailoring v2 → v3 audit (Phase 1.6.e — first cross-prompt follow-on)
+
+**Status.** Accepted.
+
+**Context.** First audit ship outside the original Phase 1.6.d four-audit queue (normalize_ad / assessment / interview_prep / cv_splitter, closed at commit `4ac919b`). The interview_prep v3 audit (#3, commit `9bf0b93`) surfaced that the `tailoring` prompt also consumes assessor output but doesn't yet exploit assessor v3's enriched fields. Phase 1.6.e begins here, picking up the cross-prompt follow-ons that Phase 1.6.d deliberately left out of scope.
+
+tailoring is the per-job CV-tailoring agent. Runs on every job application. Produces ONE tailored Markdown CV from a selected baseline master CV + JD. The May 12 v2 (migration 0020) introduced the truthful re-emphasis principle as the central discipline. No content bumps since v2. Sibling prompts — `cv_composer` v2 (migration 0055) and `assessment` v3 (migration 0069) — have evolved meaningfully; tailoring v2 drifted behind both.
+
+**Decision.** Ship `tailoring` v3 via migration `0072_tailoring_v3_audit`, using the content-based-guard pattern from 0068-0071 (commit `2b87804` documented the seed.py bootstrap-frozen convention; `TAILORING_PROMPT_V2` in `seed.py:88` stays untouched).
+
+Eleven additive gaps closed within the Markdown output contract (ATS heading hierarchy preserved, WeasyPrint PDF render path unchanged, no call-site changes):
+
+1. **Title / reporting-line / scope inflation prohibition** — ported from cv_composer v2 (0055). Use the title as recorded in the source role; do not promote "Senior Engineer" to "Director of Engineering" or "Lead PM" to "Head of Product" however well it might pitch for the JD.
+2. **Responsibility-synthesis prohibition** — re-phrase "led migration" to "drove migration" / "owned migration" is fine; inference like "set strategy for migration" / "architected the migration" / "managed cross-functional alignment" is forbidden unless those exact responsibilities appear in the source. Ported from cv_composer v2.
+3. **Cross-role bullet merging prohibition** — each Experience bullet belongs to exactly one role, the one where the underlying achievement actually happened. Ported from cv_composer v2. Phase 1.7 Phase E master CV configurator already attributes bullets correctly; the prompt should preserve that attribution under JD pressure.
+4. **Bias-free framing block** — ported from cv_composer v2. Gender-neutral phrasing throughout; parental-leave / caregiving gaps framed as defined period without euphemisms ("strategic pause", "personal journey"); disability / neurodivergence / citizenship / marital / age / ethnicity / religion never inferred.
+5. **Regulated-domain awareness rule** — aligns with assessor v3's regulated/niche blocker override (audit #2). For FDA / GxP / 21 CFR Part 11 / IEC 62304 / SOX / PCI-DSS / HIPAA / GDPR-DPO / TS-SCI / Solidity / medical-device firmware JDs where year-gaps are mechanically screened, present the candidate's actual years honestly. Forbid buffer language ("extensive", "deep", "seasoned in", "long track record of") that implies more years than the candidate has. If the candidate has 3 years and the JD requires 5, the Summary and Skills line state the work plainly without time-amplifying adjectives. The hiring committee mechanically disqualifies; interview framing cannot close it.
+6. **Energy and culture framing rule** — aligns with assessor v3's expanded hidden_signals taxonomy + tier-B energy-flagged sub-case. Do not mirror the JD's energy / pace / culture language ("thrives in high-velocity environments", "move fast and break things", "high-agency self-starter", "comfortable with ambiguity", "no-ego operator") unless the candidate's positioning / personality data / career base substantiates that rhythm. Use neutral framing for the same underlying competence ("delivered X under shifting requirements" instead of "thrived in ambiguity").
+7. **Anti-padding rule with token-budget annotation** — "Length is a ceiling, not a target." Target output budget: ~1500-2500 tokens for a 1-page CV, ~3000-4500 for a 2-page CV. The 6000-token ceiling is a guardrail, not a quota. Carry-forward from interview_prep v3 (audit #3) and cv_splitter v2 (audit #4) — with the lesson from the 9bf0b93 postmortem applied (token-not-word annotation).
+8. **CORRECT/INCORRECT worked example** under the "missing keyword > fabricated keyword" rule. CORRECT (re-phrase): JD says "stakeholder management"; source says "cross-team alignment across product, design, and ops" → tailored bullet uses JD's vocabulary because the underlying work matches. INCORRECT (fabricate): JD says "Kubernetes operator development"; source shows Docker + AWS ECS but no Kubernetes → omit; do not add to Skills or invent a bullet. Same worked-example pattern that audit #2's `quote` vs `talking_point` pair established and audit #4's STAR pair extended.
+9. **Mood-logs / weekly-reflections opacity rule** — strategy context's mood logs + weekly reflections (added since v2 was written) are background-only. They inform tone and emphasis. Never quote them, surface them, or reference the candidate's internal state in the CV.
+10. **Straight-quote / em-dash discipline** — PDF renderer (WeasyPrint via `backend/app/services/pdf.py`) treats the Markdown as literal. No smart quotes (avoid `"` `"` `'` `'`); en-dashes only in date ranges (already covered in v2); no other em-dash drift.
+11. **Configurator-derived master CV awareness** — Phase 1.7 Phase E shipped after v2 (migration 0036). Master CVs are now saved configurations; the master CV the tailoring prompt receives may be configurator-composed, which means it can include selected achievements that don't serve THIS specific JD. Cut to relevance, not to source length.
+
+**Consequences.**
+
+- **Schema invariant preserved.** Markdown output, no JSON contract to honour. ATS heading hierarchy (`#` name + `##` sections, max H3 nest) preserved. WeasyPrint PDF render path unchanged. Call site at `tailoring.py:18-56` untouched.
+- **Two behaviour-shifting changes operators should expect.**
+  1. Gap #5 (regulated-domain): users with regulated-domain JDs (pharma / fintech / defense / crypto / medical-device) will see CVs with honest year framing — no "extensive" / "deep" / "seasoned in" buffers. Some users will feel the v3 CV reads less pitched than v2's. Intentional — the v2 buffers were getting candidates mechanically disqualified at hiring-committee dates audits.
+  2. Gap #6 (energy/culture): users with energy-mismatch JDs (e.g. established-enterprise candidate applying to early-stage startup with "move fast / break things" framing) will see CVs with neutral delivery framing instead of rhythm-mirroring. Recruiters will see honest framing instead of rhythm-mirror that wouldn't survive interview probing. Aligns with assessor v3's tier-B energy-flagged sub-case philosophy.
+- **No padding effect.** Gap #7 plus gap #11 together cut down the v2 drift of "fill the master CV's bullets into the tailored CV even when they don't serve THIS JD." The configurator-derived master CV awareness explicitly tells the model the source may be over-inclusive; the anti-padding rule says cut.
+- **Sibling-prompt consistency.** Gaps #1-#4 + #10 now match cv_composer v2's hardening (0055). Gaps #5-#6 now consume assessor v3's enriched outputs (0069). The audit chain's compositional value continues to land.
+- **Migration pattern proven (fifth deployment).** Content-based-guard pattern from `48de978` ports mechanically a fifth time. Pattern is now load-bearing infrastructure across migrations 0068-0072.
+- **seed.py:TAILORING_PROMPT_V2 stays bootstrap-frozen.** Per the 2026-05-20 ADR (commit `2b87804`), the inline constant is not updated. The bootstrap-frozen convention now has its first real test under a non-Phase-1.6.d audit; the convention holds.
+- **Revert path validated by design.** v2 stays in `prompt_template_versions` for one-click revert via `/admin/prompts`. The new downgrade looks up the prior content's version slot in the audit table and raises loudly if missing.
+
+**Out of scope (deliberate).**
+
+- **Cover letter audit.** Cross-prompt flag surfaced by this audit. cover_letter (migration 0025) shares the truthful re-emphasis principle with tailoring; the four bias-free / regulated-domain / energy-culture / title-locking additions almost all apply to cover letters too. The energy/culture rule in particular is even more important in cover-letter prose than in CV bullets, because cover letters are where rhythm-mirroring drift is highest. Queued for a dedicated audit ship.
+- **Six hardcoded prompts** (`classifier`, `coach_extractor`, `enrich`, `role_summary_restructurer`, `safety`, `topic_classifier`) — still need a DB-migration ship first to land in `prompt_templates` before any audit can run.
+- **Pydantic schema bumps** — tailoring has no Pydantic schema (Markdown output).
+- **Anti-injection content** — slot-0 anchor from 0054 covers it.
+- **Call-site changes** — none. The audit ships only `prompt_templates.content`.
+
+**A/B examples the rewrite should improve on.**
+
+1. **Regulated-domain JD with year-gap.** JD: medical-device firmware engineer, IEC 62304 Class C, 5+ years required. Master CV: 3 years embedded systems including 18 months on a Class B device. v2 expected drift: Summary says "deep experience in medical-device firmware". v3 expected: "3 years embedded firmware including 18 months on an IEC 62304 Class B device" — no "deep", no "extensive", no "seasoned".
+2. **Energy-mismatch JD.** JD: early-stage seed startup, "move fast and break things", "extremely high bar", "comfortable with ambiguity", "high-agency self-starter". Master CV: 8 years at established enterprises with personality data (low Openness-to-volatility / high Conscientiousness / Schwartz security-leaning). v2 expected drift: Summary echoes "thrives in high-velocity ambiguity, high-agency operator". v3 expected: Summary leads with delivery and ownership ("Delivered X under shifting requirements across distributed teams") and does NOT mirror the rhythm language.
+
+**Refs.** Migration `0072_tailoring_v3_audit`. Pattern carried from 0068-0071 (commit `2b87804`). Sibling work in `0055_cv_composer_v2_hardening`. Follow-on: cover_letter audit queued under Phase 1.6.e.
