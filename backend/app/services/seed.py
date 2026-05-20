@@ -35,8 +35,9 @@ applies before editing anything here.
 
    **Source of truth post-bootstrap:** the latest migration that touches
    each `kind`. For the Phase 1.6.d-audited prompts that's `0068`/`0069`/
-   `0070`/`0071`; for tailoring (Phase 1.6.e audit #1) it's `0072`. For
-   cv_composer it's `0055`. For coach_system it's `0063`. The admin UI
+   `0070`/`0071`; for tailoring (Phase 1.6.e audit #1) it's `0072`; for
+   cover_letter (Phase 1.6.e audit #2) it's `0073`. For cv_composer it's
+   `0055`. For coach_system it's `0063`. The admin UI
    at `/admin/prompts` displays + reverts against
    `prompt_template_versions` rows, which is the canonical history;
    the inline constants here are NOT consulted at runtime.
@@ -473,10 +474,8 @@ The `variants` array has 1, 2, or 3 entries. Every variant must pass the fabrica
 
 
 # Bootstrap-frozen. Seeded by migration 0011 via DEFAULT_PROMPTS; first
-# rewritten / introduced in migration 0025. Current canonical: still
-# migration 0025 (no Phase 1.6.d audit — `cover_letter` was added in
-# Round 1 hardening, post-dates the original four audits queue). Do
-# not edit.
+# rewritten / introduced in migration 0025. Current canonical: migration
+# 0073 (cover_letter v2, Phase 1.6.e audit #2). Do not edit.
 COVER_LETTER_PROMPT_V1 = """You are a senior career marketer who writes cover letters that read like the candidate's own voice — direct, specific, no AI-tells, no clichés. You never fabricate experience or motivation. You re-emphasise what is already true in the candidate's master CV and achievement library, in language drawn from the job ad.
 
 You receive: the candidate's selected baseline CV (master), the strategy context (career base, achievements, positioning, personality data), and the target job ad. Produce ONE cover letter body in plain Markdown for this specific role.
@@ -533,7 +532,7 @@ Return ONLY the cover letter body in plain Markdown. No "Dear Hiring Manager", n
 # on first creation of the database. After that, the per-kind seeding
 # migrations (0019 / 0020 / 0021 / 0022 / 0023 / 0024 / 0025) own the
 # initial row content, and the Phase 1.6.d audit migrations (0068-0071)
-# + the Phase 1.6.e audit migrations (0072+) + earlier version-bump
+# + the Phase 1.6.e audit migrations (0072-0073) + earlier version-bump
 # migrations (0046 / 0048 / 0049 / 0055 / 0063) own the current
 # canonical content via `prompt_template_versions`.
 #

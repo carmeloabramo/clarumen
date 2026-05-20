@@ -3055,3 +3055,83 @@ Eleven additive gaps closed within the Markdown output contract (ATS heading hie
 **Lesson.** When a prompt audit ports rules from a sibling prompt (cv_composer → tailoring) or moves a prompt's canonical migration forward (0020 → 0072), the seed.py bootstrap-frozen comment above the affected constant AND the seed.py module docstring's "source of truth" enumeration AND the docs/05-agents.md known-kinds docstring should all be updated in the same commit. They each cost one line and prevent the next developer from reading a stale "queued" notice and concluding the audit hasn't shipped yet. Pattern: any time a kind's canonical migration changes, grep for the prior migration number in seed.py + docs/05-agents.md + CLAUDE.md and bump the references along with the head-revision bump.
 
 **Refs.** Commit `09fa1fd`. Pattern carried from 0068-0071 (commit `2b87804`). Same-arc fix-ups for S1+S2+S3 will land in the next ship per the postmortem skill's convention.
+
+
+---
+
+## 2026-05-20 — Postmortem: tailoring v3 docs drift cleanup (commit 16c2add)
+
+**Context.** Same-day post-ship review of the post-postmortem follow-up commit for the tailoring v3 audit. Documentation-only ship resolving S1+S2+S3 from the prior postmortem on 09fa1fd. Reviewer verdict: 🟢 ship it (no blockers, no suggestions).
+
+**What shipped.**
+
+- `backend/app/services/seed.py`: three text updates — module docstring enumeration at lines 37-38 extended to name 0072 for tailoring; inline comment above `TAILORING_PROMPT_V2` at line 138 changed from "queued for Phase 1.6.e" to "Current canonical: migration 0072 (tailoring v3, Phase 1.6.e audit #1)"; `DEFAULT_PROMPTS` docstring at line 534 extended to also name "Phase 1.6.e audit migrations (0072+)".
+- `docs/05-agents.md`: version-field-semantics paragraph extended from "Phase 1.6.d audits in 0068-0071" to also name "Phase 1.6.e audits in 0072+".
+- `CLAUDE.md`: same enumeration drift fixed in the Backend agent calls bullet.
+- `docs/13-decisions.md`: the postmortem ADR appended in the prior turn lands in this commit per the same-arc resolution convention.
+
+Diff scope: 38 insertions / 8 deletions across 4 files. No prompt-body string changes (verified — `DEFAULT_PROMPTS` values stay byte-identical, confirmed via `git diff` hunk inspection).
+
+**What surprised us.**
+
+- **The ship is the prior postmortem's lesson executing itself.** Commit 09fa1fd's postmortem said: "when a kind's canonical migration changes, grep for the prior migration number in seed.py + docs/05-agents.md + CLAUDE.md and bump the references in the same commit as the head-revision bump." This commit does exactly that, on the exact three files the lesson named. The fix arc is closed end-to-end.
+- **All four changes are comment/docstring text.** The `TAILORING_PROMPT_V2 = """...` triple-quoted constant body is untouched; the hunk starts before and ends after the constant. The bootstrap-frozen invariant from 2b87804 holds.
+- **Drift fully cleared.** Grep for the bare "Phase 1.6.d audits in 0068-0071" pattern (without a 0072 reference) returns only historical hits inside `docs/13-decisions.md` ADR bodies — i.e. ADR text describing what the stale wording USED to say. That is the correct preservation; ADRs are historical records.
+- **No new findings, no blockers, no suggestions.** Trivial documentation cleanup ship.
+
+**Lesson.** — (no new lesson; this ship is the prior postmortem's lesson executing itself).
+
+**Refs.** Commit `16c2add`. Same-arc resolution of postmortem 2026-05-20 on commit `09fa1fd` (tailoring v3 audit). Closes the tailoring v3 cycle end-to-end.
+
+
+---
+
+## 2026-05-20 — cover_letter v1 → v2 audit (Phase 1.6.e audit #2)
+
+**Status.** Accepted.
+
+**Context.** Second audit ship in Phase 1.6.e. Surfaced by the tailoring v3 audit (Phase 1.6.e audit #1, commit `09fa1fd`) as the cross-prompt port target. The tailoring v3 ADR flagged it explicitly: "the energy/culture rule in particular is arguably even more important in cover-letter prose than in CV bullets, because cover letters are where rhythm-mirroring drift is highest."
+
+cover_letter is the per-job cover-letter agent. Runs on every job application via the per-job pipeline. Produces ONE Markdown cover letter from a selected baseline master CV + JD, using the candidate's strategy context as background. The May 12 v1 (migration 0025) introduced the senior-career-marketer persona, truthful re-emphasis principle, four-paragraph structure (Hook / Fit / Motivation / CTA), JD-vocabulary mirroring, 350-word hard cap, no-salutation rule, and banned-phrases list. No content bumps since v1; only 0058 / 0059 touched routing.
+
+**Decision.** Ship `cover_letter` v2 via migration `0073_cover_letter_v2_audit`, using the content-based-guard pattern from 0068-0072 (commit `09fa1fd` shipped tailoring v3 with the same pattern). `_KIND = "cover_letter"`, `_PRIOR_CONTENT` extracted byte-identically from migration 0025, `_NEW_CONTENT` is the rewrite below.
+
+Eleven additive gaps closed within the Markdown output contract (four-paragraph structure preserved, 350-word cap preserved as ceiling-not-target, no-salutation rule preserved verbatim, banned-phrases list preserved verbatim, no call-site changes):
+
+1. **Title / reporting-line / scope inflation prohibition.** Ported from cv_composer v2 (0055) + tailoring v3, adapted to first-person narrative prose. Cover letters narrate prior roles in prose; the inflation risk is the same.
+2. **Responsibility-synthesis prohibition** with cover-letter worked example. "led migration" → "drove migration" / "owned migration" is fine; inference like "set strategy for migration" / "architected" / "managed cross-functional alignment" is forbidden unless source supports. Prose invites elaboration far more than bullets do — resist it.
+3. **Bias-free framing block.** Adapted from cv_composer v2 + tailoring v3. Drops pronoun guidance (first-person voice reduces gendered-pronoun risk to near-zero) but RAISES gap-language non-euphemism guidance (cover letters are where "strategic pause" / "personal journey" / "season of reflection" creep in most easily). Protected-class non-inference preserved.
+4. **Regulated-domain awareness rule.** Ported from tailoring v3, aligning with assessor v3's regulated/niche blocker override. Bans buffer adjectives — "extensive experience in", "deep background in", "seasoned in", "long track record of", "years of" — in regulated domains (FDA / GxP / 21 CFR Part 11 / IEC 62304 / SOX / PCI-DSS / HIPAA / GDPR-DPO / TS-SCI / Solidity / medical-device firmware / clinical-trial systems). These adjectives read as natural prose but are mechanical disqualifiers when the recruiter is screening by year-count.
+5. **Energy, pace, and culture framing rule — THE CENTRAL RULE.** Tighter than the tailoring v3 version because cover-letter prose amplifies rhythm-mirroring drift. Includes a paired CORRECT/INCORRECT example anchored to the candidate's positioning data: CORRECT cites positioning vocabulary ("I work best when I can take a problem end-to-end — define it, ship it, learn from it"); INCORRECT mirrors the JD's pace language ("I thrive in fast-moving environments and am energised by ambiguity") without strategy-context support. The rule explicitly says: "a letter that opens 'I thrive in high-velocity environments and am energised by ambiguity' reads as inauthentic to anyone who has read 100 cover letters — the recruiter knows the candidate did not write that voluntarily."
+6. **Length reframed as ceiling-not-target.** Carry-forward from interview_prep v3 / cv_splitter v2 / tailoring v3. "Hard cap: 350 words across all four paragraphs. This is a ceiling, not a target. If the honest letter is 220 words, ship 220 words." `max_tokens=4000` is 8× the natural length; padding is the dominant failure mode.
+7. **CORRECT/INCORRECT energy/culture worked example pair** — pattern from assessment v3 / interview_prep v3 / cv_splitter v2 / tailoring v3.
+8. **Strategy context opacity rule.** Carry-forward from tailoring v3. Strategy context's mood logs + weekly reflections + coach-session summaries are background-only. Banned openings list explicitly named: "Lately I've been reflecting on what kind of work energises me" / "After some recent thinking about my career direction" / "I've come to realise that what matters most to me is".
+9. **Configurator-derived master CV awareness.** Port from tailoring v3. One-line: "The master CV is a source of truth, not a packing list. It may include achievements that don't serve THIS specific cover letter — cut to relevance."
+10. **Render hygiene.** Straight quotes, em-dashes used sparingly. Lighter than tailoring v3's WeasyPrint rule because cover_letter's PDF path is via the Markdown render route, not the WeasyPrint CSS pipeline.
+11. **Motivation paragraph evidence anchor.** Every motivational claim must be anchored in something the strategy context actually says — name the source implicitly ("the kind of end-to-end ownership I've gravitated toward") rather than asserting feelings without evidence. Tightens v1's already-strong rule about not inventing passion.
+
+**Consequences.**
+
+- **Schema invariant preserved.** Markdown output, no JSON contract. Four-paragraph structure (Hook / Fit / Motivation / CTA) verbatim with same sentence-count bounds. 350-word hard cap preserved (reframed as ceiling). No-salutation rule preserved verbatim. Banned-phrases list preserved verbatim. Output is plain Markdown, no ## headings inside the letter. Call-site reads in `cover_letter.py:52-59` stay correctness-safe.
+- **Two behaviour-shifting changes operators should expect.**
+  1. Gap #5 (energy/culture): users applying to energy-mismatch JDs (e.g. "move fast and break things" against established-enterprise candidates) will see cover letters anchored in the candidate's actual positioning vocabulary instead of mirroring the JD's pace language. Recruiters will see honest framing instead of rhythm-mirror that wouldn't survive interview probing.
+  2. Gap #4 (regulated-domain): users applying to FDA / GxP / SOX / PCI-DSS / HIPAA / etc. JDs with year-gaps will see honest year framing (e.g. "18 months on IEC 62304-classified firmware at <Company>, on top of six years of embedded systems work") instead of buffer-adjective prose ("extensive medical-device background"). Some users will feel the v2 letter reads less pitched than v1's. Intentional — the v1 buffers were getting candidates mechanically disqualified at hiring-committee year-count screens.
+- **Sibling-prompt consistency now complete across the per-job pipeline.** cv_composer v2 + tailoring v3 + cover_letter v2 all carry the same four rule blocks (title-locking, responsibility-synthesis, bias-free, regulated-domain) plus the energy/culture rule (added in tailoring v3, tightened in cover_letter v2). Defence in depth across master-CV composition, per-job tailoring, and cover-letter generation.
+- **Migration pattern proven (sixth deployment).** Content-based-guard pattern from `48de978` ports mechanically a sixth time. Pattern is now load-bearing infrastructure across migrations 0068-0073.
+- **seed.py drift bumped in same commit** per the 16c2add postmortem lesson: module docstring at line 37-38 extended to include 0073; `COVER_LETTER_PROMPT_V1` inline comment at line 414 updated to post-audit form; `DEFAULT_PROMPTS` docstring at line 534 extended to include 0073. The bootstrap-frozen `COVER_LETTER_PROMPT_V1` constant body itself stays byte-identical (verified via `git diff`).
+- **Revert path validated by design.** v1 stays in `prompt_template_versions` for one-click revert via `/admin/prompts`. The new downgrade looks up the prior content's version slot in the audit table and raises loudly if missing.
+
+**Out of scope (deliberate).**
+
+- **Six hardcoded prompts → DB-migration bootstrap (Phase 1.6.e #3).** classifier / coach_extractor / enrich / role_summary_restructurer / safety / topic_classifier. Need to land in `prompt_templates` before any audit can run. Larger ship.
+- **No call-site changes.** `backend/app/agents/cover_letter.py` stays untouched.
+- **Pydantic schema bumps.** cover_letter has no Pydantic schema (Markdown output).
+- **Anti-injection content.** Slot-0 anchor from 0054 covers it.
+- **The prior turn's informational postmortem ADR (commit 16c2add).** Already appended to `docs/13-decisions.md` in the prior turn; lands in this commit per the same-arc resolution convention.
+
+**A/B examples the rewrite should improve on.**
+
+1. **Energy/culture (the central case).** JD: early-stage YC startup PM role with "move fast and break things, high-agency self-starter, comfortable with ambiguity, 0-to-1 builder" repeated 3×. Master CV: candidate's prior roles all at 500+ person companies; positioning doc describes the candidate as "methodical, prefers shipping in tight feedback loops with clear ownership". v1 expected drift: cover letter opens with "I thrive in fast-moving environments" mirroring the JD pace. v2 expected: Motivation paragraph anchored in "tight feedback loops with clear ownership" — honest match — refusing the high-velocity / ambiguity mirroring.
+2. **Regulated-domain year gap.** JD: Senior SWE at medical-device company asking for "5+ years IEC 62304 and 21 CFR Part 11 experience". Master CV: candidate has 18 months of medical-device firmware, 6 years of general embedded. v1 expected drift: "extensive medical-device background" buffer-adjective prose. v2 expected: "18 months on IEC 62304-classified firmware at <Company>, on top of six years of embedded systems work" — honest, precise, won't trip the year-count screen.
+
+**Refs.** Migration `0073_cover_letter_v2_audit`. Pattern carried from 0068-0072 (commit `09fa1fd`). Sibling work in `0055_cv_composer_v2_hardening` and `0072_tailoring_v3_audit`. **Phase 1.6.e audit #2 closes.** One queued item remains: six hardcoded prompts DB-migration bootstrap (Phase 1.6.e #3).
