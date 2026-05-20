@@ -2931,3 +2931,45 @@ For Phase 1.6.e or any later prompt-audit cycle, the canonical templates are now
 **Lesson.** When a prompt-version bump actively reduces output cardinality (fewer variants, shorter lists), the call site's slot-filling loop should explicitly clear any slots beyond the new count — otherwise stale content from the prior higher-cardinality run survives in slots the new prompt correctly chose not to fill. Applies to `seed_from_cv` at `accounts.py:500` for the cv_splitter case, but the pattern generalises: any call site that uses `zip(fixed_slots, variable_results, strict=False)` to fill positional slots from a prompt's output has the same latent staleness risk if the prompt is ever updated to return fewer items.
 
 **Refs.** Commit `4ac919b`. Phase 1.6.d migration chain: `0068` → `0069` → `0070` → `0071`. Closing summary ADR in `docs/13-decisions.md` (the section directly above this postmortem entry).
+
+
+---
+
+## 2026-05-20 — seed.py DEFAULT_PROMPTS bootstrap convention (documented, not refactored)
+
+**Status.** Accepted.
+
+**Context.** The postmortem on audit #2 (commit `9f08865`, May 19) flagged `backend/app/services/seed.py:DEFAULT_PROMPTS` as a "dual source of truth" — the inline `NORMALIZER_PROMPT_V3` / `ASSESSOR_PROMPT_V2` / `TAILORING_PROMPT_V2` / `INTERVIEW_PREP_PROMPT_V2` / `CV_SPLITTER_PROMPT_V1` / `COVER_LETTER_PROMPT_V1` constants sit alongside the canonical migration-bumped content in `prompt_templates`. The lesson recorded was: "every prompt-version migration should include a paired `seed.py` update OR an explicit confirmation that the seed path cannot overwrite the migrated row post-deploy." This ADR ships the second clause as documented convention.
+
+**Investigation findings.**
+
+- `backend/alembic/versions/0011_platform_model.py:47-56` is the **sole consumer** of `DEFAULT_PROMPTS`. It uses `INSERT INTO prompt_templates ... ON CONFLICT (kind) DO NOTHING` — so on a fresh install it seeds, on re-runs it cannot overwrite. Verified by grep + memory observation 2431.
+- `seed_account_defaults` in `seed.py:518` does NOT touch `prompt_templates` — it seeds per-account state only (`MasterCV`, `CareerBaseDoc`, `AchievementDoc`, `PositioningDoc`, `LinkedInDoc`).
+- Migrations are forward-only and run once per environment. There is no production path that can overwrite a migrated `prompt_templates` row from `DEFAULT_PROMPTS` post-deploy.
+- The version-field cosmetic drift (rows ending at `version=1` on fresh installs despite multiple migrations targeting them) does not affect runtime — admin `/admin/prompts` uses the version field for display + revert lookup only; nothing else depends on its absolute value.
+
+**Decision.** Document the bootstrap-then-handoff pattern explicitly via docstring blocks in `seed.py`, comments above each inline prompt constant, a paragraph in `docs/05-agents.md`, and a sentence in `CLAUDE.md` — without changing any code.
+
+The inline `*_PROMPT_V*` constants are bootstrap-frozen: they must continue to match the FIRST seeding migration's content for each `kind`, NOT the latest canonical content. The runtime path reads `prompt_templates` rows directly via `_prompt(db, kind)` in `agents/__init__.py`; the inline constants are never consulted at runtime once the DB is bootstrapped. Adding a `seed.py`-update step to future prompt-bump migrations would be actively wrong (see rejected paths below).
+
+**Rejected alternatives.**
+
+1. **Update `DEFAULT_PROMPTS` to current canonical content.** Would cause fresh installs to chain through a downgrade-then-reupgrade in `prompt_template_versions`: `0011` seeds latest at `version=1` → `0021`/`0022`/etc. see content not matching their target body → archive latest as v1 + INSERT earlier-version target body at v2 → later audit migrations (`0068`-`0071`) bump back to latest at v3. Net result: same final canonical content but a noisy audit trail with mid-chain downgrades. Worse than current state.
+2. **Delete `DEFAULT_PROMPTS` entries for migration-owned kinds + edit `0011_platform_model.py` to import a slimmer dict.** Editing `0011` violates the "migrations are frozen historical records" rule from `docs/13-decisions.md` (2026-05-12 Tailoring postmortem). Also breaks any future code path that imports `DEFAULT_PROMPTS` expecting the same keys.
+3. **One-time normalisation migration (`0072`) to bump version fields to true history depth.** Adds code for a purely cosmetic fix — the version field is used only for `/admin/prompts` display and content-revert lookup. The content-based-guard pattern in `0068`-`0071` doesn't depend on version numbers. The admin UI's revert button works by content lookup against `prompt_template_versions`. Adding a migration to fix a cosmetic display issue is not worth the chain-extension risk.
+
+**Consequences.**
+
+- **Zero code change. Zero behaviour change.** Docstrings + comments + one paragraph of documentation. The diff is purely additive.
+- **Future prompt-bump migrations should NOT touch `seed.py`.** The bootstrap-frozen constraint is now load-bearing — paired updates would re-introduce the rejected Path-1 problem.
+- **The version-field cosmetic drift remains** on fresh installs. Documented as a known + acceptable state; future audits should not re-flag it.
+- **Kinds NOT in `DEFAULT_PROMPTS`** (`cv_composer`, `coach_*`, `career_brief_compose`, `coach_memory_compact`, `linkedin`, `master_cv_configurator`, the various `*_extract` / `*_addendum` / `*_synthesis` kinds) are seeded by their own later migrations directly and never touch the seed.py module. The bootstrap-only constraint applies only to the six original kinds listed in `DEFAULT_PROMPTS`.
+- **The postmortem-flagged lesson is now closed.** The convention is captured in three documentation surfaces (`seed.py` docstring + per-constant comments, `docs/05-agents.md` paragraph, `CLAUDE.md` sentence) plus this ADR.
+
+**Out of scope (deliberate).**
+
+- Phase 1.6.e items (six remaining hardcoded prompts; tailoring v3 audit).
+- Any normalisation migration for the version-field cosmetic drift.
+- A/B testing infrastructure for prompt content.
+
+**Refs.** Commit forthcoming. Closes the dual-source-of-truth concern from postmortem 2026-05-19 (commit `48de978`). Predecessor lesson recorded at: docs/13-decisions.md 2026-05-19 Postmortem: assessment v3 audit.

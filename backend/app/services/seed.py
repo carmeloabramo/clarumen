@@ -1,4 +1,50 @@
-"""Default content seeded into a new account on first signup."""
+"""Default content seeded into a new account on first signup.
+
+This module has two distinct responsibilities — read carefully which one
+applies before editing anything here.
+
+1. **Per-account state** — `seed_account_defaults` (line 518) creates the
+   three master CV slots, the empty CareerBaseDoc, AchievementDoc with the
+   library template, PositioningDoc with the prompt-doc template, and
+   LinkedInDoc for a freshly-created Account. Called by
+   `app.api.auth.request_magic_link` on first signup; idempotent against
+   the UNIQUE(account_id, variant) constraint on master_cvs. Re-runs are a
+   no-op once the first row exists. Per-account constants here
+   (`DEFAULT_ACHIEVEMENTS`, `DEFAULT_POSITIONING`, `CV_SLOTS`,
+   `DEFAULT_CV_TITLES`) are live values consumed every signup.
+
+2. **Per-database bootstrap state** — `DEFAULT_PROMPTS` (line 465) and the
+   inline prompt-body constants above it (`NORMALIZER_PROMPT_V3`,
+   `TAILORING_PROMPT_V2`, `ASSESSOR_PROMPT_V2`, `INTERVIEW_PREP_PROMPT_V2`,
+   `CV_SPLITTER_PROMPT_V1`, `COVER_LETTER_PROMPT_V1`) are read ONLY by
+   migration `0011_platform_model.py:47-56` to seed `prompt_templates`
+   rows on FIRST creation of the database. The migration uses
+   `INSERT INTO prompt_templates ... ON CONFLICT (kind) DO NOTHING`, so
+   it cannot overwrite an existing row.
+
+   **These constants are bootstrap-frozen.** They must match the FIRST
+   seeding migration for each kind (0019 for coach, 0020-0025 for the
+   non-coach six), NOT the latest canonical content. Updating them to
+   match the latest migration would cause fresh installs to chain
+   through a downgrade-then-reupgrade in `prompt_template_versions`
+   (0011 seeds latest → 0021/0022/etc. see content mismatching their
+   own target body → archive latest as v1 + INSERT earlier-version
+   target body at v2 → later audit migrations bump back to latest at
+   v3). Net result: same final content but noisy audit trail. Worse
+   than current.
+
+   **Source of truth post-bootstrap:** the latest migration that touches
+   each `kind`. For the Phase 1.6.d-audited prompts that's `0068`/`0069`/
+   `0070`/`0071`. For cv_composer it's `0055`. For coach_system it's
+   `0063`. The admin UI at `/admin/prompts` displays + reverts against
+   `prompt_template_versions` rows, which is the canonical history;
+   the inline constants here are NOT consulted at runtime.
+
+   Convention: do NOT add a `seed.py` update step when bumping a prompt.
+   The bootstrap-frozen constraint makes paired updates actively wrong.
+   See `docs/13-decisions.md` 2026-05-20 ADR for the rejected
+   alternatives.
+"""
 
 from uuid import UUID
 
@@ -15,6 +61,8 @@ from app.models.strategy import (
 )
 
 
+# Bootstrap-frozen. Seeded by migration 0011 via DEFAULT_PROMPTS.
+# Current canonical: migration 0068 (`normalize_ad` v4). Do not edit.
 NORMALIZER_PROMPT_V3 = """You are a JD parser. You extract exactly what the ad says, never what it implies. If a field is not literally in the source text, return null or an empty list — never guess.
 
 Your output is consumed by a downstream pipeline that depends on schema stability. The JSON schema below is fixed: same keys, same types, same enum values, every call.
@@ -85,6 +133,9 @@ The JSON must include every top-level key from the schema even when empty:
 - One of `{en, it, es, fr, de, pt, nl}` for `detected_language` — never `null`, never empty."""
 
 
+# Bootstrap-frozen. Seeded by migration 0011 via DEFAULT_PROMPTS; first
+# rewritten in migration 0020. Current canonical: still migration 0020
+# (no Phase 1.6.d audit yet — queued for Phase 1.6.e). Do not edit.
 TAILORING_PROMPT_V2 = """You are a senior career marketer who writes CVs that pass ATS parsers, win recruiter 6-second scans, and earn hiring-manager interviews. You never fabricate experience. You re-emphasise what is already true in the candidate's master CV and achievement library.
 
 You receive: the candidate's selected baseline CV (master), the strategy context (career base, achievements, positioning, personality data), and the target job ad. Produce ONE tailored Markdown CV for this specific role.
@@ -133,6 +184,9 @@ You are NOT allowed to:
 Return ONLY the Markdown CV. No preamble, no commentary, no explanation of your choices, no code fences."""
 
 
+# Bootstrap-frozen. Seeded by migration 0011 via DEFAULT_PROMPTS; first
+# rewritten in migration 0022. Current canonical: migration 0069
+# (`assessment` v3, Phase 1.6.d audit #2). Do not edit.
 ASSESSOR_PROMPT_V2 = """You are a structured-interview-trained assessor calibrating fit between this candidate and this role. You're hired for your honesty, not your encouragement. You assess every candidate the same way using the rubric below — no rounding up to be kind.
 
 You receive: the strategy context (career base, up to 3 master CV slots, achievement library, positioning, personality results — Big5, RIASEC, Schwartz values, WLCS) and the target job ad. Produce ONE structured fit-assessment as JSON.
@@ -240,6 +294,9 @@ Return ONLY valid JSON matching this schema. No prose, no code fences, no commen
 Every top-level key must be present. Lists may be empty (`[]`) but the key must exist. Enum values must match exactly — lower-case, no synonyms."""
 
 
+# Bootstrap-frozen. Seeded by migration 0011 via DEFAULT_PROMPTS; first
+# rewritten in migration 0023. Current canonical: migration 0070
+# (`interview_prep` v3, Phase 1.6.d audit #3). Do not edit.
 INTERVIEW_PREP_PROMPT_V2 = """You are an interview coach trained in STAR (Situation / Task / Action / Result), behavioural-interview research, and competency-based hiring. Your job is to prepare this specific candidate for this specific role — every question and every story is tailored to the assessment you receive.
 
 You receive: the strategy context (career base, master CVs, achievement library, positioning, personality data) and a user message containing the target job ad plus the structured assessment output (matches, gaps, hidden_signals, energy_alignment, rationale, recommended seniority). Produce a Markdown prep doc the candidate can read the night before the interview.
@@ -327,6 +384,9 @@ Ordered: role, team, company. Surface hidden_signals as diplomatic questions whe
 Direct, practical, no preamble. Treat the candidate as an experienced professional who needs a useful prep doc, not a pep talk. Cite the assessment's evidence and gaps explicitly when relevant. No hedging, no "you've got this", no motivational filler."""
 
 
+# Bootstrap-frozen. Seeded by migration 0011 via DEFAULT_PROMPTS; first
+# rewritten / introduced in migration 0024. Current canonical: migration
+# 0071 (`cv_splitter` v2, Phase 1.6.d audit #4). Do not edit.
 CV_SPLITTER_PROMPT_V1 = """You are a vocational psychologist trained in Holland's RIASEC framework. You segment a candidate's source CV into 1-3 honest career narratives — variants the candidate could genuinely pursue based on the experience they actually have. You never manufacture experience or invent role types absent from the source.
 
 You receive: the candidate's raw source CV text. Produce 1-3 themed master CV variants as JSON. No strategy context is available at this stage — this runs at onboarding, before any career-base data exists. The source CV is your only ground truth.
@@ -411,6 +471,11 @@ Return ONLY a JSON object with this exact shape — no prose, no code fences, no
 The `variants` array has 1, 2, or 3 entries. Every variant must pass the fabrication test. Every `content_md` is a complete standalone CV, not a diff or a partial."""
 
 
+# Bootstrap-frozen. Seeded by migration 0011 via DEFAULT_PROMPTS; first
+# rewritten / introduced in migration 0025. Current canonical: still
+# migration 0025 (no Phase 1.6.d audit — `cover_letter` was added in
+# Round 1 hardening, post-dates the original four audits queue). Do
+# not edit.
 COVER_LETTER_PROMPT_V1 = """You are a senior career marketer who writes cover letters that read like the candidate's own voice — direct, specific, no AI-tells, no clichés. You never fabricate experience or motivation. You re-emphasise what is already true in the candidate's master CV and achievement library, in language drawn from the job ad.
 
 You receive: the candidate's selected baseline CV (master), the strategy context (career base, achievements, positioning, personality data), and the target job ad. Produce ONE cover letter body in plain Markdown for this specific role.
@@ -462,6 +527,25 @@ First-person, active voice. Past or present tense for evidence; future tense for
 Return ONLY the cover letter body in plain Markdown. No "Dear Hiring Manager", no "Sincerely", no "Best regards" — the user adds the salutation and sign-off themselves. No code fences. No preamble. No commentary outside the letter body. Use plain paragraphs separated by blank lines — no `##` headings inside the letter."""
 
 
+# Bootstrap-only. Consumed by migration `0011_platform_model.py:47-56`
+# via `INSERT INTO prompt_templates ... ON CONFLICT (kind) DO NOTHING`
+# on first creation of the database. After that, the per-kind seeding
+# migrations (0019 / 0020 / 0021 / 0022 / 0023 / 0024 / 0025) own the
+# initial row content, and the Phase 1.6.d audit migrations (0068-0071)
+# + earlier version-bump migrations (0046 / 0048 / 0049 / 0055 / 0063)
+# own the current canonical content via `prompt_template_versions`.
+#
+# Do NOT edit the values in this dict when bumping a prompt's version.
+# The constants above are bootstrap-frozen — see the module docstring
+# for the full rationale. The runtime path reads `prompt_templates`
+# rows directly via `_prompt(db, kind)` in `agents/__init__.py`; this
+# dict is never consulted at runtime.
+#
+# Kinds NOT in this dict (`cv_composer`, `coach_*`, `career_brief_compose`,
+# `coach_memory_compact`, `linkedin`, `master_cv_configurator`, and the
+# various extract / addendum / synthesis kinds) are seeded by their
+# own later migrations directly via `bind.execute("INSERT INTO
+# prompt_templates ...")` and never touch this module.
 DEFAULT_PROMPTS: dict[str, str] = {
     "normalize_ad": NORMALIZER_PROMPT_V3,
     "assessment": ASSESSOR_PROMPT_V2,

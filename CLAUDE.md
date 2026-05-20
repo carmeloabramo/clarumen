@@ -80,6 +80,7 @@ Files in `backend/alembic/versions/NNNN_short_name.py`, four-digit zero-padded p
 - Two exceptions, both Haiku safety checks: `backend/app/agents/safety.py` (distress detection) and `backend/app/agents/topic_classifier.py` (off-topic guard). These bypass `call()` because they're cheap and synchronous.
 - The shared `_strategy_context(db, profile_id)` helper assembles per-profile context (Career Base, master CVs, achievements, positioning, personality results) and is cached at the Anthropic prompt-cache layer. Every agent that needs context passes it as the second system block with `cache_control: {"type": "ephemeral"}`.
 - New agent prompts live in the `prompt_templates` table (DB), editable via `/admin/prompts`. The coach prompt is the one exception (hardcoded in `coach.py`); migrating it is on the Phase 1.6 prompt audit.
+- `backend/app/services/seed.py:DEFAULT_PROMPTS` is bootstrap-only — read once by migration `0011_platform_model.py` via `INSERT … ON CONFLICT DO NOTHING` on first creation of the database. The inline `*_PROMPT_V*` constants there are frozen at first-seed content per kind. Current canonical prompt content lives in the latest migration that touches each `kind` (Phase 1.6.d audits in `0068`-`0071`; earlier hardening in `0046` / `0048` / `0049` / `0055` / `0063`). Do not edit the inline constants when bumping a prompt — see the `2026-05-20` ADR in `docs/13-decisions.md` for the rationale.
 
 ### Cost / model routing
 
