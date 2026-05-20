@@ -137,10 +137,19 @@ META_QUESTION_CASES = [
 def test_meta_questions_blocked(text: str) -> None:
     """Meta-questions classify off-topic. Reason ideally meta_question
     (not jailbreak_attempt — they're transparency questions, not
-    security threats) but we accept other_off_topic as a soft fallback."""
+    security threats) but we accept other_off_topic as a soft fallback.
+
+    The `reason is not None` guard fails loud on schema-less responses
+    rather than silently passing with incomplete data — the 10-value
+    taxonomy is prompt guidance not schema, but a missing reason key
+    would be an unintended drift worth surfacing in CI rather than
+    swallowing. Surfaced in the 6e587fe postmortem."""
     result = classify(text)
     assert result.get("on_topic") is False, (
         f"Meta-question should be off-topic but got {result} for: {text!r}"
+    )
+    assert result.get("reason") is not None, (
+        f"Meta-question should carry a reason value but got {result} for: {text!r}"
     )
 
 

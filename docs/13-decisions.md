@@ -3318,3 +3318,29 @@ The lesson is broader than injection_filter: any time a prompt's content is deri
 A secondary lesson: the "@pytest.mark.skip placeholders" option (path c) was tempting because it had zero CI cost — but it would have erased the existing v1-on-v2 behaviour-preservation tests. Always check whether the cheapest closure path destroys other invariants before picking it.
 
 **Refs.** Files added/modified: `backend/tests/evals/conftest.py` (extended), `backend/tests/evals/test_safety.py` (4 new test functions), `backend/tests/evals/test_topic_classifier.py` (5 new test functions covering 8 cases), `docs/09-roadmap.md` (queued → shipped), `docs/13-decisions.md` (this entry). No migration. No CLAUDE.md head bump (head stays at 0076). No agent source changes. **Phase 1.6.f infrastructure ship; eval-test gap closed before any further per-prompt audit can recur it.**
+
+## 2026-05-20 — Postmortem: eval-test coverage gap closure (commit 6e587fe)
+
+**Context.** Code review on the just-shipped Phase 1.6.f infrastructure ship. Verdict 🟢 ship it; no blockers; three minor suggestions (all preventive comments rather than fixes); one postmortem lesson confirming what was already captured in the ship's commit + design ADR.
+
+**What shipped.**
+
+- Autouse fixture in `backend/tests/evals/conftest.py` exercising the latest audit migration's v2 body via real Haiku calls.
+- `latest_db_body()` regex+JSON-loads helper, walking audit migrations newest-first via the `_KIND` constant convention.
+- Twelve new v2-specific test cases (4 safety + 8 topic_classifier).
+- Auto-promotion design — future audits flow into the eval suite without conftest changes.
+
+**What surprised us.**
+
+- Autouse fixture scoping is correct: `tests/evals/conftest.py` applies only to tests collected under that directory; no leakage risk to `tests/agents/` or other test dirs.
+- The `re.MULTILINE + ^_KIND` anchor cleanly excludes commented-out `_KIND` references AND the bootstrap migration 0074's SEEDS-list strings (which live indented inside a list literal, not at column 0). The regex is more robust than I credited it.
+- Three forward-looking suggestions surfaced; none blocking:
+  1. `_extract_quoted_body()` hand-walks string escapes (`\\`, `\"`) but doesn't handle `\uXXXX` unicode escapes. Today's `_NEW_CONTENT` bodies are ASCII prose, so this is latent. Worth a docstring comment so a future audit that introduces non-ASCII characters (emojis, smart quotes, IT/ES/FR idioms) doesn't silently produce malformed JSON parses.
+  2. `META_QUESTION_CASES` test passes if the model returns no `reason` key at all — fine for the on_topic semantics, but a missing-reason response would be an unintended schema regression. A `result.get("reason") is not None` guard would surface it. Non-blocking; the hard `on_topic=False` assertion covers the functional requirement.
+  3. **Auto-promotion glob pattern `00[0-9][0-9]_*.py` silently stops matching at migration 0100.** The project is currently at 0076; the design property of auto-promotion is centerpiece-load-bearing; one inert comment now prevents a silent regression in ~24 migrations. This is the most-important catch of the review.
+
+**Lesson.** Confirmed (not new): when test scaffolding needs constants from a module with framework-level side-effecting imports (alembic.op, FastAPI app, anything with module-scope `Depends(...)` or `Base.metadata` calls), prefer regex/text extraction over `importlib`. The text approach has no runtime-context requirements. The lesson was already captured in the 6e587fe commit message + the ship's own ADR; the reviewer surfacing it independently validates the framing rather than adding new content.
+
+A subsidiary lesson worth naming explicitly: **design properties that depend on glob patterns should carry a "watch this expire" comment naming the threshold.** The `00[0-9][0-9]_*.py` glob is a 4-digit zero-padded pattern that silently stops working at migration 0100. Same pattern applies to: year-prefix patterns that break at 2030, monotonic-int IDs that break at INT_MAX, single-digit `_KIND` versions if we ever introduce them. The comment-the-expiry convention is cheap insurance.
+
+**Refs.** Commit `6e587fe`. Code review by `code-reviewer` subagent. Three forward-looking suggestions — all preventive comments rather than functional fixes; can land same-arc or carry forward.
