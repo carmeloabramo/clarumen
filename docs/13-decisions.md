@@ -2729,3 +2729,52 @@ Ten gaps closed additively within the frozen Pydantic schema (`backend/app/schem
 **Lesson.** The `seed.py` inline prompt and the migrated `prompt_templates` row are two sources of truth for the same content; every prompt-version migration should include a paired `seed.py` update or an explicit confirmation that the seed path cannot overwrite the migrated row post-deploy — otherwise a fresh-install seed run after migration silently downgrades the prompt. **This is a pre-existing pattern issue across every prior DB-prompt migration from 0027 onwards; the seed convention has been "migration is the source of truth" but it has never been verified that no production path can overwrite the migrated row.** Resolve before audit #3 (`interview_prep`) lands so the pattern is hardened for the remaining two audits and retroactively documented for the prior bumps.
 
 **Refs.** Commit `9f08865`. Pattern carried from `3f33226`. Audit #3 (`interview_prep`) and audit #4 (`cv_splitter`) remain queued.
+
+
+---
+
+## 2026-05-20 — interview_prep v2 → v3 audit (Phase 1.6.d, audit #3)
+
+**Status.** Accepted.
+
+**Context.** Audit #3 of the four-audit Phase 1.6.d ship. The May 12 v2 (migration 0023) shipped STAR scaffolding, a seniority-tuned question taxonomy (IC / Manager / Director / Exec), gaps-to-probes conversion from `hidden_signals`, and the implicit five-H2 output contract. No content bumps since v2 despite three upstream changes: the just-shipped `assessment` v3 (audit #2) introduced an expanded 12-entry `hidden_signals` taxonomy + a tier-B energy-flagged sub-case + a regulated/niche `blocker` override + a ≥3-sentence delayed-read rationale; the `thinking_effort` ping-pong (0057 → 0058 → 0059) cycled the routing tier; and the `max_tokens` ceiling dropped 10k → 6k in `interview.py:48`. The `prompt-engineer` subagent audited v2 against the STAR / behavioural-interview / seniority-taxonomy framework lenses plus these three drift questions and produced an additive v3 rewrite preserving the implicit output contract.
+
+**Decision.** Ship `interview_prep` v3 via migration `0070_interview_prep_v3_audit`, carrying forward the content-based-guard pattern from the 0068+0069 post-postmortem rewrites (commit `48de978`). `_KIND = "interview_prep"`, `_PRIOR_CONTENT` extracted byte-identically from migration 0023, `_NEW_CONTENT` is the rewrite below.
+
+Eight gaps closed additively within the implicit output contract (five H2 section names + order preserved verbatim; no JSON pretension; ReactMarkdown render path stays correctness-safe):
+
+1. **"How to read the assessment" preamble.** Names three uses for the v3 rationale: (a) seniority disambiguation, (b) question-depth tuning — if the rationale names "deep distributed-systems experience" as a top requirement, hiring-manager questions probe distributed-systems trade-offs specifically rather than producing generic system-design questions, (c) energy-flagged tier-B detection — if the rationale names `energy_alignment` as the tier driver, the prep doc must add day-to-day-rhythm probes.
+2. **Severity-branched concerns section.** `soft`/`moderate` keep the v2 probe+mitigation pair. `blocker` produces **no mitigation paragraph** — interview framing cannot close a blocker, and pretending it can wastes the candidate's preparation time. Instead: a bold lead "This is a hard disqualifier, not a probe," a one-sentence plain naming of the blocker, 1-2 sentences of honest framing the candidate can say aloud, and a "should you take this interview?" callout for hiring-committee-mechanical domains (FDA/GxP, SOX, PCI-DSS, TS-SCI, Solidity smart-contract audit, or similar regulated/niche).
+3. **Energy-flagged tier-B addendum.** When the v3 rationale names `energy_alignment` as the tier driver, the prep doc adds 1-2 day-to-day-rhythm probes to the role bucket plus a one-line callout: "the assessment flagged energy misalignment — these rhythm questions help you test whether the role's actual day-to-day matches the JD's framing." Concrete probe examples: "Walk me through a typical Tuesday for someone in this role" / "How does the team handle deep-focus time versus reactive work — what's the rough split?"
+4. **Hidden_signals worked examples expanded 3 → 13.** v2 covered burnout / under-staffed / below-market. v3 adds concrete diplomatic-but-pointed questions for the nine remaining v3 assessor categories (performative-toughness, autonomy-without-scope, no-strategy-clarity, financial-instability, marketing-claim-PMF, unpaid-overtime, ageism, leveling-mismatch, boundary-erosion) plus a bro-culture variant.
+5. **STAR worked-example pair.** Inline CORRECT (first-person active voice) vs INCORRECT (team attribution) example showing what "I rewrote the on-call rota..." should look like vs the "we restructured..." drift the model produced under v2. Prevents the most common STAR-scaffolding failure mode.
+6. **Length budget per H2 section.** ~250 + ~350 + ~400 + ~800 + ~300 = ~2100 words against the `max_tokens=6000` ceiling. v2 was written when ceiling was 10k; v3 prevents truncation mid-story and reduces pad-to-fill-the-budget drift.
+7. **Skim-readability rules.** Night-before reader is anxious and tired; skims rather than deep-reads. Each concern, each story, and the energy-flagged questions section MUST lead with a bold one-line takeaway the reader catches on a 10-second skim. Critical advice goes in the first sentence, never buried.
+8. **Renderer-safety rule.** No H4 (`####`) anywhere. H2 (section) and H3 (story) only. Makes the implicit ReactMarkdown render-path contract explicit.
+
+**Consequences.**
+
+- **Output contract preserved.** All five H2 section names verbatim and in the same order. No JSON pretension. Slot-0 data-envelope anchor from 0054 unchanged. Call-site agent in `backend/app/agents/interview.py` stays untouched.
+- **One behaviour-shifting change operators should expect.** Gap #2 (severity-branched concerns) means users with regulated-domain blockers will see no mitigation paragraph and a should-you-take-this-interview callout. Intentional — the v3 assessor's regulated/niche blocker override produces blockers that cannot be closed by interview framing, and the prep doc shouldn't pretend otherwise. Production JDs in pharma / fintech / defense / crypto will see this surface change.
+- **Cross-version chain.** Audit #3 actively consumes audit #2's enriched outputs. The expanded hidden_signals taxonomy from `assessment` v3 now has matching worked examples in `interview_prep` v3; the regulated/niche blocker override now has matching no-mitigation branch logic; the tier-B energy-flagged sub-case now triggers matching rhythm probes. This is the first audit to exercise the four-audit chain's compositional value.
+- **Migration pattern proven (third deployment).** The content-based-guard pattern from `48de978` ports mechanically to a third migration. Pattern now ready for audit #4 (`cv_splitter`).
+- **Length budget is target, not hard cap.** The "do not pad" rule is explicit so the model doesn't fill the 6k token ceiling. If real production output regularly exceeds the budget, that's a v4 audit signal, not a runtime failure.
+- **No retry path needed.** This prompt produces Markdown, not JSON. Unlike `normalize_ad` and `assessment`, there's no `_extract_json` retry to worry about. The hardened output-contract patterns from audits #1+#2 don't directly apply — the rules here are about heading hierarchy and length budget instead.
+- **Cross-prompt drift flagged but not addressed.** The `tailoring` prompt also consumes the assessor output (via the per-job pipeline). It was last touched May 12 and may benefit from the same v3-rationale-aware updates. Out of scope for Phase 1.6.d (assesses only normalize_ad/assessment/interview_prep/cv_splitter). Flagged in the audit's notes section for a Phase 1.6.e-or-later ship.
+- **Revert path validated by design.** v2 stays in `prompt_template_versions` for one-click revert via `/admin/prompts`. The new downgrade path looks up the prior content's actual version slot in the audit table (not arithmetic) and raises loudly if the v2 content has been deleted from the audit table.
+
+**Out of scope (deliberate).**
+
+- Tailoring prompt changes (separate ship, Phase 1.6.e-or-later).
+- Pydantic schema bumps (interview_prep produces Markdown — no schema to bump).
+- Anti-injection content (slot-0 anchor from 0054 covers it).
+- A/B testing infrastructure (existing thinking-effort A/B harness is wired for that dimension; prompt-content A/B is a separate ship).
+- The seed.py / version-field-drift cleanup queued by the previous postmortem (independent of this audit; the content-based-guard pattern works regardless of version-field state).
+- The remaining Phase 1.6.d audit (`cv_splitter`) — separate session per the no-marathon guidance.
+
+**A/B examples the rewrite should improve on.**
+
+1. **Regulated-domain blocker JD.** Senior medical-device firmware role requiring "5 years of FDA Class II 510(k) submission experience" against a candidate CV showing 3 years. The v3 assessor returns `severity=blocker` with the regulated-domain override. v2 expected: a mitigation paragraph attempting to frame 3 years as "deep recent experience" — bridging language the hiring committee mechanically ignores. v3 expected: no mitigation; honest-framing block + a callout suggesting the candidate ask the recruiter to reposition for a Class I or QMS role. Visibly more useful, less false hope.
+2. **Tier-B energy-flagged JD.** Series-B "move fast and break things" PM role against a candidate whose Big5 shows low Neuroticism + high Conscientiousness + RIASEC profile favouring structured Enterprising/Conventional work. The v3 assessor returns tier B + `stretch` with rationale naming `energy_alignment`. v2 expected: generic role/team/company questions; no rhythm probes; no acknowledgement of the energy mismatch. v3 expected: 1-2 day-to-day-rhythm probes at the top of `## Questions to ask them`, with a one-line callout helping the candidate use the interview to test their assumption rather than discovering the mismatch in week 4.
+
+**Refs.** Migration `0070_interview_prep_v3_audit`. Audit lens: STAR + behavioural-interview research + seniority taxonomy + gaps-to-probes + hidden_signals + assessor-v3 compositional consumption. Pattern carried from `48de978`. Follow-on: `cv_splitter` audit queued for Phase 1.6.d audit #4.
