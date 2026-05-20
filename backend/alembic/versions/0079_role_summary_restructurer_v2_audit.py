@@ -90,7 +90,7 @@ from the source file, per the e7d181c convention):
   - Source file: backend/app/agents/role_summary_restructurer.py
   - Source location: the _BOOTSTRAP_SYSTEM constant (lines 38-50
     in the file as of this audit)
-  - Extraction: `re.search(r'^_BOOTSTRAP_SYSTEM\s*=\s*<3-quote>(.+?)<3-quote>',
+  - Extraction: `re.search` with the standard triple-quoted-string capture pattern (literal triple-quote elided here to avoid prematurely terminating this docstring),
     src, re.MULTILINE | re.DOTALL)` — captures the triple-quoted
     body verbatim. The agent file is the canonical seed-time
     reference (migration 0074 seeded the row from this same constant).
