@@ -1,13 +1,30 @@
-"""Skip every test in this directory unless a real ANTHROPIC_API_KEY is set.
+"""Eval-test conftest:
 
-The placeholder 'sk-test-placeholder' from the root conftest is enough for unit
-tests with mocked clients, but useless for real Haiku calls. We treat any key
-starting with 'sk-test-' or 'sk-ci-' as a placeholder.
+1. Skip every test in this directory unless a real ANTHROPIC_API_KEY
+   is set. The placeholder 'sk-test-placeholder' from the root conftest
+   is enough for unit tests with mocked clients, but useless for real
+   Haiku calls. We treat any key starting with 'sk-test-' or 'sk-ci-'
+   as a placeholder.
+
+2. Autouse fixture monkey-patching `_resolve_system` on the optional-db
+   classifiers (safety, topic_classifier) to return the latest audit
+   migration's v2 body. Without this fixture, the eval suites would
+   exercise only the v1 bootstrap fallback (because they call
+   check_distress/classify without a db argument). Production paths
+   read v2 from prompt_templates via get_prompt — this fixture lets
+   the eval suite reach the same body via the same code path, without
+   DB infrastructure. Auto-promotes on future audits (the migration-
+   walking helper picks the newest match per kind). See the
+   2026-05-20 ADR (commit 7cbc2d5) for the gap rationale and the
+   decision to go with the monkey-patch approach over a test-DB seed.
 """
 
 from __future__ import annotations
 
+import json
 import os
+import pathlib
+import re
 
 import pytest
 
@@ -28,3 +45,72 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     for item in items:
         if "eval" in item.keywords:
             item.add_marker(skip)
+
+
+# ── Latest-audit-body resolver + autouse fixture ───────────────────────────
+
+_ALEMBIC_DIR = pathlib.Path(__file__).parent.parent.parent / "alembic" / "versions"
+
+
+def _extract_quoted_body(src: str, marker: str) -> str | None:
+    """Extract a JSON-quoted string literal assigned to `marker` in the
+    migration source. Returns the decoded body or None if not found.
+    Audit migrations embed _NEW_CONTENT via json.dumps() in the builder
+    script, so the literal is always a JSON string we can decode."""
+    idx = src.find(marker + " = ")
+    if idx < 0:
+        return None
+    quote_start = src.find('"', idx)
+    if quote_start < 0:
+        return None
+    i = quote_start + 1
+    while i < len(src):
+        ch = src[i]
+        if ch == "\\":
+            i += 2  # skip escape + next char
+            continue
+        if ch == '"':
+            break
+        i += 1
+    if i >= len(src):
+        return None
+    return json.loads(src[quote_start:i + 1])
+
+
+def latest_db_body(kind: str) -> str:
+    """Walk audit migrations newest-first; return _NEW_CONTENT of the
+    latest one whose _KIND == kind. Audit migrations carry both _KIND
+    and _NEW_CONTENT constants since the templating in 0068.
+
+    Extracts via regex/JSON-decode rather than importing the migration
+    module — alembic.op is not importable outside an alembic runtime
+    context, so importlib-loading the migration raises ImportError.
+
+    Raises RuntimeError when no audit migration touches the kind — the
+    case before the first audit on a freshly-seeded prompt (the eval
+    would use the bootstrap fallback in that state)."""
+    candidates = sorted(_ALEMBIC_DIR.glob("00[0-9][0-9]_*.py"), reverse=True)
+    for path in candidates:
+        src = path.read_text(encoding="utf-8")
+        m = re.search(r'^_KIND\s*=\s*"([^"]+)"', src, re.MULTILINE)
+        if m and m.group(1) == kind:
+            body = _extract_quoted_body(src, "_NEW_CONTENT")
+            if body is not None:
+                return body
+    raise RuntimeError(f"no audit migration found for kind={kind!r}")
+
+
+@pytest.fixture(autouse=True)
+def use_latest_audited_prompts(monkeypatch):
+    """Autouse: monkey-patch `_resolve_system` on both optional-db
+    classifiers to return the latest audit migration's v2 body.
+
+    Scoped to tests/evals/ via co-location of this conftest. Runs for
+    every test in this directory, exercising the v2 production prompts
+    via real Haiku calls without DB infrastructure.
+    """
+    from app.agents import safety, topic_classifier
+    safety_body = latest_db_body("safety_distress")
+    topic_body = latest_db_body("topic_classifier")
+    monkeypatch.setattr(safety, "_resolve_system", lambda db: safety_body)
+    monkeypatch.setattr(topic_classifier, "_resolve_system", lambda db: topic_body)
