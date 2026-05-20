@@ -3027,3 +3027,31 @@ Eleven additive gaps closed within the Markdown output contract (ATS heading hie
 2. **Energy-mismatch JD.** JD: early-stage seed startup, "move fast and break things", "extremely high bar", "comfortable with ambiguity", "high-agency self-starter". Master CV: 8 years at established enterprises with personality data (low Openness-to-volatility / high Conscientiousness / Schwartz security-leaning). v2 expected drift: Summary echoes "thrives in high-velocity ambiguity, high-agency operator". v3 expected: Summary leads with delivery and ownership ("Delivered X under shifting requirements across distributed teams") and does NOT mirror the rhythm language.
 
 **Refs.** Migration `0072_tailoring_v3_audit`. Pattern carried from 0068-0071 (commit `2b87804`). Sibling work in `0055_cv_composer_v2_hardening`. Follow-on: cover_letter audit queued under Phase 1.6.e.
+
+
+---
+
+## 2026-05-20 — Postmortem: tailoring v3 audit (commit 09fa1fd)
+
+**Context.** Same-day post-ship review of Phase 1.6.e audit #1. First audit ship outside the original Phase 1.6.d four-audit queue. The ship bumped `tailoring` to v3 via migration 0072 using the content-based-guard pattern carried forward from 0068-0071 (commit `2b87804`). Fifth deployment of the templated migration pattern. Reviewer verdict: 🟢 ship it (no blockers).
+
+**What shipped.**
+
+- Migration `0072_tailoring_v3_audit.py` — `_KIND = "tailoring"`, content-based guards (idempotency on content match, admin-edit detection on `old_content != _PRIOR_CONTENT`, downgrade with prior content missing raises). `_PRIOR_CONTENT` extracted byte-identically from migration 0020; `_NEW_CONTENT` is the rewrite.
+- Eleven additive prompt-content gaps closed within the Markdown output contract: title/reporting-line/scope inflation prohibition + responsibility-synthesis prohibition + cross-role bullet merging prohibition + bias-free framing block (all ported from `0055_cv_composer_v2_hardening`); regulated-domain awareness rule (FDA/GxP/SOX/PCI-DSS/HIPAA/TS-SCI/Solidity/medical-device firmware honest year framing); energy/culture framing rule (no rhythm-mirroring of "thrives in high-velocity"/"high-agency self-starter" without strategy support); anti-padding rule with token-budget annotation; CORRECT/INCORRECT worked example (Kubernetes); mood-logs / weekly-reflections opacity rule; straight-quote / em-dash discipline; configurator-derived master CV awareness.
+- Behaviour-shifting changes flagged in the ADR: regulated-domain JDs see honest year framing instead of amplifying adjectives; energy-mismatch JDs see neutral delivery framing instead of rhythm-mirroring.
+- Docs: CLAUDE.md head bumped, data-model migration entry, agents.md known-kinds note, new Phase 1.6.e section in roadmap (above Phase 1.6.d per the newest-first convention) with cover_letter audit + six-hardcoded-prompts ship queued, ADR in 13-decisions.md.
+
+**What surprised us.**
+
+- **`_PRIOR_CONTENT` is byte-identical to v2.** Subagent verified programmatically — both strings 4,174 characters, no divergence at any position. The Python builder's `re.search` + `json.dumps` round-trip preserves bytes exactly. Fifth deployment of the extract-from-migration pattern; pattern is now load-bearing.
+- **Three guards structurally sound.** Fresh-install no-op path correct, idempotency correct, admin-edit detection correct. Downgrade looks up prior content slot by content match rather than version-number arithmetic — right move given version integers can drift.
+- **Schema invariant fully preserved.** ATS heading hierarchy + WeasyPrint PDF render path stay compatible. v3 actually strengthens render safety with the explicit straight-quote / em-dash discipline rule (gap #10).
+- **S1 — seed.py:34 "source of truth" docstring stale by one entry.** The module docstring lists `0068`/`0069`/`0070`/`0071` as Phase 1.6.d canonical migrations. Now that 0072 has shipped, the sentence should also name tailoring at 0072. Non-blocking — the bootstrap-frozen constraint is still correct, runtime unaffected — but the docstring is the first thing a developer reads when touching seed.py and it points them at the wrong migration for tailoring.
+- **S2 — seed.py:TAILORING_PROMPT_V2 inline comment still says "no Phase 1.6.d audit yet — queued for Phase 1.6.e".** I flagged this in my own post-ship summary. The comment is at the bootstrap-frozen header above `TAILORING_PROMPT_V2` (around line 92 after the docstring expansion). Now that Phase 1.6.e audit #1 has shipped, the "queued" wording is stale. Fix is one-liner: change to `Current canonical: migration 0072 (tailoring v3, Phase 1.6.e audit #1).` matching the pattern used by `NORMALIZER_PROMPT_V3` at line 65.
+- **S3 — docs/05-agents.md docstring also says "Phase 1.6.d audits in 0068-0071".** Same drift class as S1+S2. Should be updated to also name 0072 / Phase 1.6.e.
+- **S4 — Cross-prompt redundancy is intentional, not a defect.** Gaps #1-#4 port rules from cv_composer v2 (0055). The pipeline runs cv_composer first (at master-CV composition time) and tailoring second (at per-job tailoring time). Some rules — title-locking, cross-role bullet merging — will now be stated twice. Defence in depth. The ADR documents the intent explicitly.
+
+**Lesson.** When a prompt audit ports rules from a sibling prompt (cv_composer → tailoring) or moves a prompt's canonical migration forward (0020 → 0072), the seed.py bootstrap-frozen comment above the affected constant AND the seed.py module docstring's "source of truth" enumeration AND the docs/05-agents.md known-kinds docstring should all be updated in the same commit. They each cost one line and prevent the next developer from reading a stale "queued" notice and concluding the audit hasn't shipped yet. Pattern: any time a kind's canonical migration changes, grep for the prior migration number in seed.py + docs/05-agents.md + CLAUDE.md and bump the references along with the head-revision bump.
+
+**Refs.** Commit `09fa1fd`. Pattern carried from 0068-0071 (commit `2b87804`). Same-arc fix-ups for S1+S2+S3 will land in the next ship per the postmortem skill's convention.

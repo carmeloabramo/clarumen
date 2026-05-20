@@ -35,8 +35,9 @@ applies before editing anything here.
 
    **Source of truth post-bootstrap:** the latest migration that touches
    each `kind`. For the Phase 1.6.d-audited prompts that's `0068`/`0069`/
-   `0070`/`0071`. For cv_composer it's `0055`. For coach_system it's
-   `0063`. The admin UI at `/admin/prompts` displays + reverts against
+   `0070`/`0071`; for tailoring (Phase 1.6.e audit #1) it's `0072`. For
+   cv_composer it's `0055`. For coach_system it's `0063`. The admin UI
+   at `/admin/prompts` displays + reverts against
    `prompt_template_versions` rows, which is the canonical history;
    the inline constants here are NOT consulted at runtime.
 
@@ -134,8 +135,8 @@ The JSON must include every top-level key from the schema even when empty:
 
 
 # Bootstrap-frozen. Seeded by migration 0011 via DEFAULT_PROMPTS; first
-# rewritten in migration 0020. Current canonical: still migration 0020
-# (no Phase 1.6.d audit yet — queued for Phase 1.6.e). Do not edit.
+# rewritten in migration 0020. Current canonical: migration 0072
+# (tailoring v3, Phase 1.6.e audit #1). Do not edit.
 TAILORING_PROMPT_V2 = """You are a senior career marketer who writes CVs that pass ATS parsers, win recruiter 6-second scans, and earn hiring-manager interviews. You never fabricate experience. You re-emphasise what is already true in the candidate's master CV and achievement library.
 
 You receive: the candidate's selected baseline CV (master), the strategy context (career base, achievements, positioning, personality data), and the target job ad. Produce ONE tailored Markdown CV for this specific role.
@@ -532,8 +533,9 @@ Return ONLY the cover letter body in plain Markdown. No "Dear Hiring Manager", n
 # on first creation of the database. After that, the per-kind seeding
 # migrations (0019 / 0020 / 0021 / 0022 / 0023 / 0024 / 0025) own the
 # initial row content, and the Phase 1.6.d audit migrations (0068-0071)
-# + earlier version-bump migrations (0046 / 0048 / 0049 / 0055 / 0063)
-# own the current canonical content via `prompt_template_versions`.
+# + the Phase 1.6.e audit migrations (0072+) + earlier version-bump
+# migrations (0046 / 0048 / 0049 / 0055 / 0063) own the current
+# canonical content via `prompt_template_versions`.
 #
 # Do NOT edit the values in this dict when bumping a prompt's version.
 # The constants above are bootstrap-frozen — see the module docstring
