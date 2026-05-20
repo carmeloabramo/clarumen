@@ -20,11 +20,25 @@ log = logging.getLogger(__name__)
 CLASSIFIER_MODEL = HAIKU_MODEL
 
 # Bootstrap-frozen fallback. Production reads via
-# ``get_prompt(db, "topic_classifier")`` (seeded by migration 0074). This
-# constant is the fallback for paths without a ``db`` — the eval tests in
-# ``tests/evals/test_topic_classifier.py`` and the fail-open branch when
-# ``get_prompt`` raises. Edit the DB row via /admin/prompts; do not edit
-# this constant.
+# ``get_prompt(db, "topic_classifier")``. This constant is the fallback
+# for paths without a ``db`` — the eval tests in
+# ``tests/evals/test_topic_classifier.py`` and the fail-open branch
+# when ``get_prompt`` raises. Edit the DB row via /admin/prompts; do
+# not edit this constant.
+#
+# SEEDED: migration 0074 (Phase 1.6.e #3 bootstrap, 2026-05-20). Byte
+#         content matches what 0074 seeded at version=1 — sha256 prefix
+#         1845baed570e65bf... (full hash in 0074's docstring).
+# DIVERGENCE: migration 0076 (Phase 1.6.f audit #2, 2026-05-20) bumped
+#         the DB row to v2 with nine additive gap closures including
+#         the asymmetric-recall principle (port from safety_distress
+#         v2), the 8-label jailbreak taxonomy aligned with
+#         services/injection_filter.py, and the 10-value reason
+#         taxonomy. This fallback stays at v1 by design — see the
+#         2026-05-20 audit ADR in docs/13-decisions.md. When the next
+#         audit migration on this kind ships (0NNN), bump the
+#         DIVERGENCE line above with the new migration number rather
+#         than mutating this constant.
 _BOOTSTRAP_SYSTEM = """You classify whether a user message in a CAREER COACHING chat is on-topic.
 
 The input may be head+tail sampled with a "[...truncated...]" bridge marker
@@ -79,7 +93,15 @@ def classify(text: str, db: Session | None = None) -> dict:
 
     ``db`` is optional. Production (``api/coach.py``) passes a Session so
     the prompt body comes from ``prompt_templates``. Eval tests fall back
-    to ``_BOOTSTRAP_SYSTEM`` — same content as the DB seed (migration 0074)."""
+    to ``_BOOTSTRAP_SYSTEM``.
+
+    The DB row diverged from the fallback at migration 0076 (Phase 1.6.f
+    audit #2) — the row is now v2; the fallback stays at v1. Production
+    paths read v2 from the DB; the eval suite in
+    tests/evals/test_topic_classifier.py reads v1 from the inline
+    fallback. See the 2026-05-20 audit ADR for the rationale (the seed-
+    time-vs-fallback-time invariant is intentional — audits touch the
+    DB row only, the fallback is bootstrap-frozen)."""
     api_key = os.environ.get("ANTHROPIC_API_KEY", "")
     if not api_key:
         log.warning("Topic classifier skipped: ANTHROPIC_API_KEY missing")
