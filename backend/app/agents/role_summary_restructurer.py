@@ -29,12 +29,29 @@ log = logging.getLogger(__name__)
 RESTRUCTURER_MODEL = HAIKU_MODEL
 
 # Bootstrap-frozen fallback. Production reads via
-# ``get_prompt(db, "role_summary_restructurer")`` (seeded by migration
-# 0074). This constant is the fallback for paths without a ``db``: the
-# backfill in migration ``0040_role_summary_bullets`` (which calls this
-# function before migration 0074 has applied — even on fresh installs,
-# 0040 runs before 0074) and the fail-open branch when ``get_prompt``
-# raises. Byte content matches the migration 0074 seed at version=1.
+# ``get_prompt(db, "role_summary_restructurer")``. This constant is
+# the fallback for paths without a ``db``: the backfill in migration
+# ``0040_role_summary_bullets`` (which calls this function before
+# migration 0074 has applied — even on fresh installs, 0040 runs
+# before 0074) and the fail-open branch when ``get_prompt`` raises.
+# Do not edit this constant; edit the DB row via /admin/prompts
+# (with a content-based-guard migration) instead.
+#
+# SEEDED: migration 0074 (Phase 1.6.e #3 bootstrap, 2026-05-20). Byte
+#         content matches what 0074 seeded at version=1 — sha256 prefix
+#         d7c1fad92382faed... (full hash in 0074's docstring).
+# DIVERGENCE: migration 0079 (Phase 1.6.f audit #5, 2026-05-20) bumped
+#         the DB row to v2 with seven additive gap closures (PRODUCTION
+#         CONTEXT block, 4-source authority cascade + asymmetric-floor
+#         caveat, thin-prose/rich-prose CORRECT/INCORRECT exemplars,
+#         anti-fabrication exemplar, language-preserve exemplar,
+#         hardened output contract, verb-first discipline). This
+#         fallback stays at v1 by design — eval tests + migration
+#         0040 backfill keep a stable reference; see the 2026-05-20
+#         audit ADR in docs/13-decisions.md. When the next audit
+#         migration on this kind ships (0NNN), bump the DIVERGENCE
+#         line above with the new migration number rather than
+#         mutating this constant.
 _BOOTSTRAP_SYSTEM = """You restructure a free-flow role description into a short bullet list.
 
 Rules:
@@ -73,6 +90,13 @@ def restructure_role_summary(prose: str, db: Session | None = None) -> list[str]
     ``db`` is optional. Production (``api/career_base.py``) passes a Session
     so the prompt body comes from ``prompt_templates``. Migration 0040's
     backfill calls without a ``db`` and falls back to ``_BOOTSTRAP_SYSTEM``.
+
+    The DB row diverged from the fallback at migration 0079 (Phase 1.6.f
+    audit #5) — the row is now v2; the fallback stays at v1. Production
+    paths read v2 from the DB; the migration-0040 backfill (and any
+    future eval suite) reads v1 from the inline fallback. See the
+    2026-05-20 audit ADR for the rationale (seed-time-vs-fallback-time
+    invariant intentional — audits touch the DB row only).
     """
     text = (prose or "").strip()
     if not text:
