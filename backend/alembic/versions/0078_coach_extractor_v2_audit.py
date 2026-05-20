@@ -108,8 +108,8 @@ from the source migration, per the e7d181c convention):
   - Same extraction pattern as 0077 (intent_classifier).
 
 No bootstrap fallback exists for this kind — coach_extractor.py is
-call()-routed (well, call()-bypassing — it uses the Anthropic client
-directly with Sonnet 4.6 pinned) without a _BOOTSTRAP_SYSTEM constant.
+call()-bypassing (uses the Anthropic client directly with Sonnet 4.6
+pinned) without a _BOOTSTRAP_SYSTEM constant.
 The audit touches the DB row only; no agent-file changes needed. No
 SEEDED/DIVERGENCE comment to apply.
 

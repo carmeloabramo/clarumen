@@ -3457,3 +3457,27 @@ A secondary lesson worth naming: **the test of a reusable migration template is 
 2. **The authority-direction cascade scales to N sources.** safety_distress + topic_classifier were 1-source (the prompt is authoritative for its own output). intent_classifier was 2-source. coach_extractor is 5-source. The cascade-declaration pattern (name each, state propagation order, declare DB schema as non-authoritative when applicable) handles all of them. **Apply forward to assessor / cv_composer / coach_system audits** which would have 4-7 sources.
 
 **Refs.** Migration `0078_coach_extractor_v2_audit`. Commit (this commit). Builder script in `%TEMP%/build_0078.py`. **Phase 1.6.f #4 closes; two per-prompt audits remain queued (role_summary_restructurer, enrich_clean).**
+
+## 2026-05-20 — Postmortem: coach_extractor v1 -> v2 audit (commit 3665e87)
+
+**Context.** Code review on the just-shipped Phase 1.6.f #4 audit. Verdict 🟢 ship it; no blockers; two minor suggestions (one cosmetic docstring tweak, one observational); one forward-looking postmortem lesson about prompt-body context discoverability.
+
+**What shipped.**
+
+- Migration `0078_coach_extractor_v2_audit` bumps `coach_extractor` from v1 to v2 with ten additive gap closures.
+- Three-guard pattern + runtime sha256 byte-identity guard + Builder extraction docstring section + v1-archive-preservation downgrade comment — all four patches from prior postmortems (0076 corner-case race + 0076 v1-preservation + 0077 Builder extraction convention) correctly carried forward into 0078.
+- Five-source authority cascade declared as a numbered constraint INSIDE the prompt body (not just the docstring) — exactly what the 7cbc2d5 convention requires.
+- Output contract preserved byte-for-byte: top-level shape, per-proposal keys, three-intent enum, four-target enum.
+- All housekeeping clean: CLAUDE.md head 0077→0078, queued list 3→2, coach_extractor entry updated in docs/05-agents.md, migration chain entry extended in docs/02-data-model.md, ADR appended to docs/13-decisions.md.
+
+**What surprised us.**
+
+- The migration-template reuse is now demonstrable across five ships (0074-0078) with only `_PRIOR_CONTENT` extraction source varying. The reviewer confirmed the migration matches 0077's template exactly. **This is the moment to consider whether the audit-migration template should be lifted into a code generator / scaffold helper** — five concrete reuses with mechanical variation is the threshold where a template becomes scaffold-worthy. Defer until two more audit ships (role_summary_restructurer / enrich_clean) confirm the pattern doesn't drift, then revisit.
+- v2 body at 13095 chars (2× v1) was NOT flagged as scope creep. The reviewer accepted it as justified by the 10 gap closures + structural complexity (4 surfaces × 3 intents × per-field schemas). Confirms the "soft budget is signal not law" lesson from prior audits — per-prompt economics dictate, not a global ceiling.
+- Two suggestions, both non-actionable:
+  1. Docstring at 0078:182 has a slight hedging wrap ("call()-routed (well, call()-bypassing — …)"). Cosmetic; could be cleaned to "call()-bypassing" for parallelism with 0077's docstring. Non-blocking.
+  2. The `row is None` branch comment is observational — pattern is correct and matches 0075-0077.
+
+**Lesson.** **For Sonnet-pinned (or otherwise non-Opus-default) prompts that bypass `call()`, the audit should explicitly name the bypass rationale in the prompt body's PRODUCTION CONTEXT block, not just in the migration docstring.** The migration docstring is invisible to anyone reading the live DB row via /admin/prompts; the prompt body is the only artefact a future operator sees in the admin UI. coach_extractor v2 happens to do this correctly (the PRODUCTION CONTEXT block names Sonnet 4.6 + the call() bypass rationale), but it wasn't an explicit convention until this audit. **Apply forward** to career_brief_compose (currently the only other Sonnet-pinned prompt) when its audit ships — its v2 body should also carry the rationale in PRODUCTION CONTEXT. Same applies to any future prompt that pins a non-Opus-default model or bypasses the `call()` wrapper. Codify this as a parallel convention in docs/05-agents.md alongside byte-identity / authority-direction / builder-extraction.
+
+**Refs.** Commit `3665e87`. Code review by `code-reviewer` subagent. Two non-blocking suggestions. One forward-looking lesson — to apply forward to career_brief_compose, not as a same-arc fix.
