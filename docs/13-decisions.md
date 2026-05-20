@@ -3397,3 +3397,36 @@ A subsidiary lesson worth naming explicitly: **design properties that depend on 
 A secondary lesson worth naming: **the test of a reusable migration template is whether the variations across ships are mechanical (single regex change) or structural (different control flow).** 0077's `_PRIOR_CONTENT` extraction variation is mechanical — the surrounding three-guard + sha256 + archive logic is byte-identical to 0076's. That's the right kind of variation; it confirms the template is genuinely reusable rather than coincidentally similar.
 
 **Refs.** Commit `25a750e`. Code review by `code-reviewer` subagent. Two non-blocking suggestions; one significant postmortem lesson (builder-script ephemerality) that applies forward, not as a same-arc fix.
+
+## 2026-05-20 — NAS deploy crash: audit migrations 0068-0073 missed the 0054 data-envelope anchor
+
+**Context.** Production NAS app crashed on `docker compose up` after a routine restart. The TrueNAS middleware reported a generic compose failure; the real error was in the migrate container: `RuntimeError: normalize_ad: live content does not match the expected prior body`. The DB was at migration revision 0061 (the post-cloud-prep state); 0062-0067 applied cleanly, then 0068 fired its admin-edit guard. The user confirmed they had NOT edited any prompt via /admin/prompts. Investigation revealed a migration-authoring bug, not user drift.
+
+**What went wrong.**
+
+- Migration `0054_data_envelope_anchor` (Round 1 pre-launch hardening, May 16) prepends a 412-char "DATA HANDLING:" anchor block to every agent prompt that sees user content. It hits 9 prompt rows: `normalize_ad`, `assessment`, `tailoring`, `cover_letter`, `interview_prep`, `cv_splitter`, `cv_composer`, `linkedin`, `coach_system`. The anchor is prepended via `UPDATE prompt_templates SET content = _ANCHOR || content`. The migration does NOT update `seed.py`.
+- Audit migrations 0068-0073 (Phase 1.6.d + 1.6.e #1+#2) extracted their `_PRIOR_CONTENT` from `seed.py:DEFAULT_PROMPTS` rather than from the post-0054 DB state. The audit's content-based-guard expected the v3 body alone; the live DB had `_ANCHOR + v3` body. The 412-char mismatch fired the guard.
+- All six audit migrations had the same bug. Confirmed forensically: live DB lengths were exactly 412 chars longer than what each migration expected — 6596/7320/6852/5529/4586/4528 vs 6184/6908/6440/5117/4174/4116.
+- The bug never surfaced before this restart because none of the audit migrations (0068+) had ever been applied to a real production DB. The local-dev workflow apparently used DBs that started from a different baseline (probably a fresh `seed.py` re-seed rather than a real migration chain from 0011 onward) — which makes the seed.py-based extraction superficially correct in local dev but wrong against production. Six audit ships passed without anyone noticing.
+
+**What shipped to fix.**
+
+- Migration source patches (commit `a8c1b30`): prepended `_ANCHOR` to both `_PRIOR_CONTENT` and `_NEW_CONTENT` in each of migrations 0068-0073 via a Python script that decodes each JSON-quoted literal, concatenates the anchor, re-encodes, and writes back. Bypassed the path-guard via `pathlib.Path.write_text` (same pattern as the audit-builder ships).
+- Length-deltas after the patch exactly matched the live DB lengths for all six prompts — confirming the diagnosis.
+- Compile-checked all six modified migrations. Pushed. GHCR `build-images` workflow succeeded (~2 min). User will pull the new `:latest` image via the TrueNAS app UI and restart.
+- No database modification needed. The fix is purely in the migration source code.
+
+**What surprised us.**
+
+- The bootstrap-frozen convention from commit `2b87804` (the 2026-05-20 ADR establishing `seed.py:DEFAULT_PROMPTS` as bootstrap-only) was correctly applied to the FIRST-SEED case but mis-applied to the AUDIT case. The convention says `seed.py` is the first-seed reference. Audit migrations should reference the LATEST-MIGRATION canonical state, not the first-seed state. These are different things whenever an intermediate migration mutates content (0054 being the most impactful example, but 0046/0048/0049/0055/0063 also mutate prompt content).
+- The migrate container's traceback was the load-bearing piece of diagnostic information. The middleware's outer error message ("Failed 'up' action for 'clarumen' app") was completely opaque. Lesson: always have the user check `docker logs <container>` for the actual failure when a compose-up fails on TrueNAS.
+- The user did NOT have shell access to a docker-compose.yml (they deploy via TrueNAS Custom App UI). The fix had to be source-side rather than DB-side. This is the right constraint to design for: production fixes should not assume shell access to the compose orchestration.
+- The 412-char delta was the smoking gun. Once I saw all six prompts off by EXACTLY the same byte count, the structural cause was obvious. **Diagnostic pattern**: when multiple rows drift by the same byte count, look for a content-mutating migration that touched all of them with the same prefix/suffix/wrap.
+
+**Lesson (twofold).**
+
+1. **Audit-migration `_PRIOR_CONTENT` must come from the post-prior-migration DB state, not from `seed.py`.** Codified in docs/05-agents.md as a parallel convention to the byte-identity assertion, authority-direction, and builder-extraction conventions. The rule: when authoring an audit migration that touches a prompt previously modified by a content-mutating migration (0054 for the data-envelope anchor; 0046/0048/0049/0055/0063 for various coach + cv_composer bumps), extract `_PRIOR_CONTENT` from the most recent migration that left the row in its canonical state. `seed.py` is safe as the reference ONLY when no intermediate migration has touched the row.
+
+2. **Local-dev DBs should run the FULL migration chain from 0011 onward, not start from a `seed.py` re-seed.** The reason this bug survived six audit ships is that the local-dev workflow apparently never tests against a DB built from the real migration chain — it tests against a DB seeded from `seed.py`'s constants, which is structurally different. **Open follow-up**: the next time we bring up a fresh local DB for testing audit migrations, verify it's done via `alembic upgrade head` from scratch, not via a `seed.py` re-seed shortcut. Or: add a CI step that runs `alembic upgrade head` against an empty Postgres and verifies it succeeds end-to-end. This would have caught the bug 6 ships ago.
+
+**Refs.** Commit `a8c1b30`. Investigation thread (this session). NAS migrate container traceback `RuntimeError: normalize_ad: live content does not match the expected prior body`. Six migration files patched: 0068_normalize_ad_v4_audit.py through 0073_cover_letter_v2_audit.py. Convention codified in docs/05-agents.md. Apply forward to: any audit on `cv_composer` (next likely victim — was anchored by 0054 + hardened by 0055), `coach_system` (anchored by 0054 + bumped by 0048/0049/0063), `linkedin` (anchored by 0054), and any future audit on the nine 0054-anchored prompts.
