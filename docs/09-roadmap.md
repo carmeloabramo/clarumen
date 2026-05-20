@@ -470,6 +470,20 @@ Picks up where Phase 1.6.f left off. Phase 1.6.f audited the six prompts seeded 
 - `coach_promotion_synthesis` — seeded in 0047; never audited.
 - `linkedin_extract`, `achievements_extract`, `career_base_extract` — one-time LLM extraction prompts for the structured-data migration (Phase 1.7); never audited; lowest urgency since they fire only on legacy-data conversion paths.
 
+## Phase 1.6.h — Migration-chain collision fix + audit follow-up (May 20, 2026)
+
+**Incident.** TrueNAS deployment failed for ~9 hours (12:02 → 20:50). Root cause was not deploy infrastructure — it was a migration-chain collision between `0054_data_envelope_anchor` (which bumps version as a side effect of anchor-prepending), `0063_coach_system_v4_stage_sentinel` (whose `_replace_template` idempotency guard short-circuits when `row.version >= new_version`), and `0082_coach_system_v5_audit` (whose `_PRIOR_CONTENT` was built assuming `0063` actually wrote its declared body in prod).
+
+In this prod DB, `0063` silently no-op'd at deploy time because `0054` had already bumped `coach_system` to version 4. The stage-sentinel content `0063` was supposed to install was never installed; for two days (May 18 → May 20) the coach prompt ran on `_ANCHOR + v3_body`. The v5 audit then refused to write because its expected `_PRIOR_CONTENT` (`0063`'s declared `_COACH_SYSTEM_V4`) didn't match the actual live state.
+
+**Fix (commit `7f80447`).** Patched `_PRIOR_CONTENT` and `_PRIOR_SHA256` in `0082` to match the actual live state (`_ANCHOR + _COACH_SYSTEM_V3`). The v5 `_NEW_CONTENT` was already correct — it includes both the anchor AND the stage-sentinel block AND the audit additions, so the v5 bump retroactively installs everything `0063` was supposed to install plus the audit work, in one shot.
+
+**Postmortem.** Captured in `docs/13-decisions.md::2026-05-20 — Postmortem: migration-chain assumption drift`. Five lessons enumerated; key one: per-migration self-consistency does not imply chain-consistency. The break happens at the boundary between migrations where one's side effect invalidates another's precondition.
+
+**Follow-up audit (open).** `0054._AFFECTED_KINDS` was 9 kinds, all of which received a free version bump from anchor-prepending. Any subsequent per-kind migration using `if row.version >= new_version: return` against a hardcoded target may have silently no-op'd in prod the same way `0063` did. Audit the 9 kinds against post-`0054` migrations before the next per-prompt audit batch ships. Either (a) ship a normalisation migration, or (b) fold the missed content into the next per-kind audit (the `0082` pattern).
+
+This work blocks: the next per-prompt audit migration. None should ship until the 9-kind sweep is complete and any silent no-ops are surfaced.
+
 ## Phase 1.5.r — Frontend revamp: landing + app shell (May 20, 2026)
 
 Visual lift of the public-facing surface and the authenticated app shell. Pre-revamp landing was copy-strong but visually thin (subtle `from-primary/5` wash, plain Card+Badge+Button rendering, no motion, no typographic identity). Shipped as a single-day three-phase build under four explicit constraints:

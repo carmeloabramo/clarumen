@@ -3831,3 +3831,52 @@ Tertiary lesson (compound consequence of the triple-quote trap): **any auxiliary
 **Lesson.** **When `aria-hidden` is used to mark a decorative container, audit every descendant for focusable elements before shipping.** `aria-hidden` hides from the accessibility tree but does not remove nodes from tab order, so the combination of `aria-hidden` parent + focusable child is one of the most common keyboard-trap patterns — and it does not surface in visual testing, type-checking, or build output. The fix is either (a) `tabIndex={-1}` on every focusable descendant to match the decorative intent, or (b) drop `aria-hidden` and give each descendant a meaningful `aria-label` to turn the container into a genuine landmark. Option (b) was correct here because the `<a>` jump-anchors are real navigation, not decorative — `aria-hidden` was a mis-application from the start. Companion lesson: hooks like `useTransform` / `useMemo` / `useState` must be called unconditionally at the top of the component; conditional render gates belong in JSX, not around hook calls. Both of these belong on a frontend ship-check.
 
 **Refs.** Uncommitted at review time; will land in next commit. Plan: `~/.claude/plans/before-we-proceed-with-inherited-shamir.md`. ADR: 2026-05-20 — Frontend revamp (two design registers). Roadmap: Phase 1.5.r (May 20, 2026). Fixes-in-arc applied to `frontend/src/components/marketing/MarginalTimeline.tsx`. Suggestions 3–7 from the review (tuple destructure, SVG preserveAspectRatio, @import path, empty labels, layoutId guard) explicitly deferred — non-blocking, picked up if a future revamp pass touches the same surfaces.
+
+---
+
+## 2026-05-20 — Postmortem: migration-chain assumption drift (0054 → 0063 → 0082)
+
+**Status.** Captured. Immediate fix shipped in commit `7f80447`. Broader audit follow-up open.
+
+**What broke.** TrueNAS deployment of `clarumen` failed continuously from `2026-05-20 12:02` through `~20:50` (~9 hours). The `migrate` container exited 1 on every `compose up`, holding `api` and `web` back. Backend code-reviewer ralph-loop confirmed root cause as `0082_coach_system_v5_audit` raising `RuntimeError: coach_system: live content does not match the expected prior body. Most likely an admin edit via /admin/prompts.`
+
+**What was actually happening (not an admin edit).**
+
+The error message is misleading. The user did not edit the coach prompt via `/admin/prompts`, and no prior Claude session did either. The divergence is a pure migration-chain collision:
+
+1. `0019` seeded `coach_system` at v1.
+2. `0048` → v2; `0049` → v3 (no anchor).
+3. **`0054_data_envelope_anchor` prepended the DATA HANDLING anchor to nine prompt kinds. As a side effect, it bumped `coach_system` version 3 → 4** via `new_version = row.version + 1` in `_prepend_anchor`. The live row became `_ANCHOR + _COACH_SYSTEM_V3` (7504 chars, sha256 `ea79e2af…`) at **version 4**.
+4. `0063_coach_system_v4_stage_sentinel` then tried to write its `_COACH_SYSTEM_V4` (8184 chars, no anchor) to the row at hardcoded `new_version=4`. Its `_replace_template` helper has an idempotency guard: `if row.version >= new_version: return`. Because `0054` had already taken the version to 4, this guard short-circuited and **`0063` was a silent no-op in this prod DB**. The stage-sentinel content `0063` was supposed to install was never installed.
+5. `0082_coach_system_v5_audit` was authored later assuming the live state matched `0063`'s declared `_COACH_SYSTEM_V4` output (it embedded that as `_PRIOR_CONTENT`). The runtime byte-identity check compared the live `ea79e2af…` against `0082`'s expected `9825b18e…` (= `_COACH_SYSTEM_V4`) and refused to proceed.
+
+**Cumulative effect:** for two days (May 18 → May 20), the coach prompt was running on `_ANCHOR + v3_body` rather than the v4 stage-sentinel body that was supposed to be active. Then the v5 audit landed and refused to overwrite that state, blocking deployment.
+
+**What shipped (commit `7f80447`).**
+
+`_PRIOR_CONTENT` and `_PRIOR_SHA256` in `0082_coach_system_v5_audit.py` patched to match the actual live state (`_ANCHOR + _COACH_SYSTEM_V3` = 7504 chars, sha256 `ea79e2af…`). The migration's runtime self-check passes. `_NEW_CONTENT` (v5) is unchanged because it already started with the anchor AND already included the stage-sentinel block — meaning the v5 bump installs both `0063`'s intended content AND the audit additions in one shot. Net win: the two-day prompt drift gets repaired by the same migration that ships v5.
+
+**Lessons.**
+
+1. **Migration-chain assumption drift is a real failure mode.** Each migration was self-consistent and idempotent in isolation; the break happens at the boundary between them where one migration's side effect (version bump) invalidates the next migration's precondition (version match). Per-migration testing didn't catch it because the failure only surfaces against a real DB that's been through the full chain.
+
+2. **`_AFFECTED_KINDS` migrations need their version-bump side effects documented in every consumer.** `0054._prepend_anchor` increments version as part of its anchor work. The nine kinds it touches are at `version = N+1` after `0054` runs. Any subsequent migration that targets one of those kinds with a hardcoded `new_version` needs to account for the `+1`. None of `0048` / `0049` / `0063` / `0082`'s docstrings flag the `0054` interaction.
+
+3. **The idempotency guard `if row.version >= new_version: return` is dangerous when paired with hardcoded version targets.** It was written to make re-running a migration safe. It silently no-ops when an unrelated side effect has already moved the version field past the target, which is the exact opposite of what the author wanted (the author wanted to write content, not to skip when content is "newer"). Better guard: byte-identity check on content rather than numeric check on version. `0082` already does this correctly; the pre-audit migrations don't.
+
+4. **The "Most likely an admin edit via /admin/prompts" error message in audit migrations is misleading.** It primed the diagnosis toward "user edited it" when the real cause was "migration chain collided with itself". Future audit-migration error messages should enumerate alternative causes explicitly: "Possible causes: (1) admin edit, (2) a prior migration short-circuited and never wrote what it declared, (3) `_PRIOR_CONTENT` was built against a different baseline than the live state."
+
+5. **Audit-migration builders should validate `_PRIOR_CONTENT` against a live or pre-migration-applied DB before merging.** A reverse-extraction test ("apply migrations 0001..N-1 to a fresh DB, then assert `hashlib.sha256(get_row(kind))` matches the next audit migration's `_PRIOR_SHA256`") would have caught this in CI. None of the per-prompt audits have such a test today.
+
+**Follow-up audit needed.**
+
+`0054._AFFECTED_KINDS` was 9 kinds (need to read 0054 for the full list). All 9 received a free version bump from anchor-prepending. Any subsequent per-kind migration using `_replace_template`-style `if row.version >= new_version: return` against a hardcoded target may have silently no-op'd in prod. Worth a sweep:
+
+- For each kind in `_AFFECTED_KINDS`, identify all migrations that touched that kind after `0054`.
+- Cross-check each migration's hardcoded `new_version` against the post-`0054` version.
+- If `new_version` is `≤` the post-`0054` version, that migration was a no-op in prod and the intended content was never installed.
+- Either: (a) ship a normalisation migration, or (b) include the intended content in the next per-kind audit (the path `0082` took for `coach_system`).
+
+This audit is queued before the next batch of per-prompt audit migrations.
+
+**Refs.** Patched commit `7f80447`. Crash window 2026-05-20 12:02 → 20:50. Prior session observation flagged the symptom at 16:26 ("Missing 0054 anchor in coach_system v4 (regression from 0063)") but diagnosed it as `0063`'s UPDATE having stripped the anchor — the real cause is that `0063` never ran in prod, not that it stripped anchor content. The audit-builder script extending `0082` then inherited that wrong diagnosis. Two days of coach drift + ~9 hours of deployment outage attributable to the chain.
