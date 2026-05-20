@@ -3624,3 +3624,58 @@ Tertiary lesson (compound consequence of the triple-quote trap): **any auxiliary
 3. **Observation: the inline-verification pattern continues to work** for templated ships. cv_composer's audit included one genuinely-novel feature (Asymmetric Recall Bias MIRROR form), which is the type of ship where the 0c2f8ab postmortem suggested using a subagent review instead of inline. In practice the inline pattern is still adequate — the novel feature was caught at planning time (it's named in this ADR + the migration docstring + the prompt body itself), not via the review. The threshold for invoking the subagent may be higher than initially anticipated.
 
 **Refs.** Migration `0081_cv_composer_v4_audit`. Commit (this commit). Builder script in `%TEMP%/build_0081.py` — second proactive use of the triple-quote-trap guard; first use of the regex+concatenation extraction pattern for pre-template migrations. **Phase 1.6.g opens**; 11+ unaudited prompts queued.
+
+## 2026-05-20 - Postmortem: cv_composer v3 -> v4 audit (commit 59d6691)
+
+**Context.** Code review on the just-shipped Phase 1.6.g #1 audit. Verdict: ship it; no blockers; zero suggestions surfaced from the 49-check inline verification (the largest inline-verification yet, vs 39 for enrich_clean v2 and 35 for role_summary_restructurer v2).
+
+**What shipped.**
+
+- Migration `0081_cv_composer_v4_audit` bumps `cv_composer` from v3 to v4 with eleven additive gap closures + the Asymmetric Recall Bias MIRROR form + the second sole-authority case + the third extraction-source variation. Opens Phase 1.6.g.
+- Eighth concrete use of the templated byte-identity assertion convention. Third extraction-source variation (pre-template ad-hoc constants in 0055). Second proactive use of the triple-quote-trap guard.
+- All housekeeping clean: CLAUDE.md head 0080->0081; cv_composer entry added to docs/05-agents.md; docs/02-data-model.md migration chain extended; docs/09-roadmap.md updated with Phase 1.6.g opening section + the 11+ queued list; docs/13-decisions.md ADR appended.
+
+**What surprised us.**
+
+- **Zero suggestions across 49 checks.** Larger surface than any prior inline verification, all PASS. The convention set has reached the steady state where novel audits land cleanly under the templated pattern as long as the planning step names the novel features explicitly (Asymmetric Recall Bias MIRROR form was named in the plan + the docstring + the prompt body; no surprises at verification time).
+- **The Asymmetric Recall Bias MIRROR framing was accepted by the prompt-engineer subagent without challenge.** The subagent's response explicitly confirmed the framing: 'I accept the Asymmetric Recall Bias MIRROR framing and rendered it as a standalone CORE PRINCIPLE block near the top.' The asymmetry direction is inverted (DOWNWARD bias instead of UPWARD) — first audit where this happens. Worth flagging in future audit planning: identify the asymmetry direction explicitly during the gap-enumeration step.
+- **The third extraction-source variation worked cleanly.** Reading from 0055's pre-template ad-hoc constants (`_ANCHOR` + `_CV_COMPOSER_V2_BODY`) via two regex calls + string concatenation. No new pattern needed in the builder — just two extra extraction calls.
+- **Inline verification scales linearly.** 49 checks ran in <30 seconds; no false negatives this time (unlike 0079's `_NEW_SHA256` aligned-spaces false negative). The check-count grew with the audit's surface (more conventions to apply, more docs to update) but the verification time stayed flat.
+
+**Lesson.** Three meta-observations from this ship:
+
+1. **The inline-verification pattern is now validated across four ships** (0c2f8ab establishment + 0079/0080/0081 confirmations). It's the right tool for templated audits where the convention set is mature. Reserve subagent reviews for ships introducing genuinely-novel structural features OR for ships outside the audit-template (frontend changes, schema migrations, etc.).
+
+2. **Asymmetric Recall Bias has at least two forms** (UPWARD for safety/topic classifiers; DOWNWARD MIRROR for liability-sensitive generators like cv_composer). The underlying principle is the same: 'the recoverable side gets the friction; the unrecoverable side gets the bias.' Future audits should explicitly identify the asymmetry direction during gap enumeration. Candidate next audits where MIRROR may apply: linkedin (the candidate's name + URL go on a public profile), career_brief_compose (the user shares the brief with mentors/recruiters), coach_synthesis (the synthesis output may be screen-shotted and shared).
+
+3. **Third extraction-source variation is the threshold for the scaffold-helper conversation.** Phase 1.6.f had two variations; cv_composer adds a third. The builder script for 0081 was ~30 lines longer than 0080's because of the two-regex + concatenate pattern for pre-template migrations. If a fourth variation surfaces in Phase 1.6.g (e.g. extracting from a multi-step migration that touches the prompt across multiple revisions), the builder complexity argues for lifting to a scaffold helper. For now: defer one more ship to see if the pattern recurs.
+
+**Refs.** Commit `59d6691`. Inline 49-check verification (0 failures). Builder script in `%TEMP%/build_0081.py` - first extractor for pre-template ad-hoc constants in a pre-1.6.d migration. Phase 1.6.g opens; 11+ unaudited prompts queued.
+
+## 2026-05-20 - Phase 1.6.g #2: coach_system v4 -> v5 audit + anchor restoration + multi-section MIRROR + nested cascade
+
+**Context.** Second per-prompt audit under Phase 1.6.g. coach_system is the MOST-frequently-called prompt in the codebase. Three structural firsts that distinguish this audit from all prior nine.
+
+**What shipped.**
+
+- Migration `0082_coach_system_v5_audit` bumps `coach_system` from v4 to v5 with thirteen additive gap closures + anchor restoration + multi-section MIRROR-bias.
+- Ninth concrete use of the templated byte-identity assertion convention. Fourth extraction-source variation. Third proactive use of the triple-quote-trap guard. The audit-migration template now has 9 ships of provenance and 4 extraction-source variations.
+- All housekeeping clean: CLAUDE.md head 0081->0082; coach_system entry added to docs/05-agents.md as the new prominent entry; docs/02-data-model.md migration chain extended; docs/09-roadmap.md updated with Phase 1.6.g #2 entry + queued count trimmed to 10+; docs/13-decisions.md ADR appended.
+
+**What surprised us (three structural firsts).**
+
+1. **First audit to RESTORE content dropped by a prior migration.** Migration 0063 (stage-sentinel emission) silently overwrote the post-0054 anchor when it bumped to v4 — `UPDATE content = _COACH_SYSTEM_V4` overwrote `_ANCHOR + v3_body`. The live DB row has had NO data-envelope anchor since 0063 ran (which on the NAS was just this morning, post-NAS-deploy fix). This audit restores it. The migration's `_NEW_CONTENT` is structurally different from `_PRIOR_CONTENT` (not just additive) — first audit to do this. Worth flagging because it sets a precedent for audits that need to fix regressions discovered during the audit process: prefer to fold the regression fix into the audit migration rather than ship a separate restoration migration.
+
+2. **First audit where Asymmetric Recall Bias in MIRROR form applies MULTIPLY across sections.** cv_composer v4 (0081) had a single MIRROR application — the bias was a single CORE PRINCIPLE block. coach_system has four MIRROR applications (SCOPE / FACTUAL CLAIMS / CV HONESTY / HARASSMENT), each rendered as a standalone CORE PRINCIPLE callout tagged to its section. The unrecoverable-vs-recoverable framing is consistent across all four; the bias direction is consistently DOWNWARD (toward the safer side). This is the first evidence that the MIRROR pattern composes naturally — multiple sections of one prompt can each carry the same asymmetry-direction framing without conflict.
+
+3. **First audit with a NESTED authority cascade.** Three code-side enforcers (`_STAGE_LABELS` frozenset + `_STAGE_SENTINEL_RE` regex + `parse_stage_sentinel` fallback to `other`) plus one prompt-only tie-break rule (`pick the stage further left if unsure`). Same asymmetric floor/ceiling shape as role_summary_restructurer v2 — second instance of the pattern. Combined with the 5-block system architecture declaration in PRODUCTION CONTEXT, this is the densest cascade-declaration of any audit so far.
+
+**Lesson.** Three reusable patterns from this ship:
+
+1. **Regression fixes can be folded into audit migrations.** If the audit process surfaces a regression (e.g. a prior migration dropped content that should have been preserved), the audit can restore it — the `_NEW_CONTENT` doesn't have to be purely additive over `_PRIOR_CONTENT`. The migration docstring must explicitly flag the regression-fix nature so future readers understand the structural difference. Apply forward: when an audit discovers a regression class, evaluate the fold-into-audit vs separate-fix-ship trade-off; fold is usually right when the regression's cost is bounded to that single prompt.
+
+2. **Multi-section MIRROR-bias composes naturally.** When a prompt has multiple sections with asymmetric stakes (safety bias, factual bias, honesty bias, harassment bias), the MIRROR-bias framing can be applied per-section without conflict. Each section gets its own CORE PRINCIPLE callout with its own unrecoverable-vs-recoverable framing. The composition is cleaner than expected — there's no need to choose ONE asymmetry direction for the whole prompt.
+
+3. **Inline-verification + sanity-checks at the builder level scales the audit-template.** The 0082 builder added two new sanity-checks: (a) v5 starts with the DATA HANDLING anchor (regression-fix verification); (b) v5 contains all 9 prior section markers (preservation verification). Both fire at build time, before the migration is written. This is the audit-template's version of TDD — write the invariants the v5 body must satisfy, then verify them. Apply forward: each future audit-builder should declare its preservation invariants as inline assertions.
+
+**Refs.** Commit (this commit). Builder script in `%TEMP%/build_0082.py` — fourth extraction-source variation (single regex against pre-template constant in 0063). Phase 1.6.g #2 closes; 10+ unaudited prompts remain queued.
