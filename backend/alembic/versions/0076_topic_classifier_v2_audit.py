@@ -258,6 +258,13 @@ def downgrade() -> None:
         ),
         {"c": _PRIOR_CONTENT, "v": prior_version, "tid": template_id},
     )
+    # Delete only the v2 archive row. The v1 archive row written by
+    # upgrade() at `old_version` is intentionally preserved — it's the
+    # historical record /admin/prompts version-history revert looks up
+    # to restore v1. Deleting it would erase a real audit trail and
+    # break the revert affordance. Established convention (matches
+    # 0075's downgrade); flagged in the 54729dd postmortem as
+    # observational rather than a bug.
     bind.execute(
         sa.text(
             "DELETE FROM prompt_template_versions "

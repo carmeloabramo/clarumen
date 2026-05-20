@@ -3267,3 +3267,30 @@ The next ship that migrates an inline prompt to the DB (or audits one of these s
 2. **One-way borrowing from authoritative gates.** When two related classifiers exist at different boundaries (runtime classifier vs persisted-write boundary classifier), declare the authority direction explicitly in the audit. injection_filter.py is the persisted-write boundary (every API write that flows into `_strategy_context` passes through it); topic_classifier.py is the runtime classifier (every coach turn). The runtime classifier MIRRORS the persisted-write taxonomy; the persisted-write boundary does not mirror the runtime classifier. Documenting the direction at audit time prevents accidental drift where future audits forget which gate is authoritative.
 
 **Refs.** Migration `0076_topic_classifier_v2_audit`. Commit (this commit). Builder script in `%TEMP%/build_0076.py` (third concrete use of the byte-identity assertion convention from 0074). **Phase 1.6.f #2 closes; eval-test gap closure elevated to queued-next.**
+
+## 2026-05-20 — Postmortem: topic_classifier v1 -> v2 audit (commit 54729dd)
+
+**Context.** Code review on the just-shipped Phase 1.6.f #2 audit. Verdict 🟢 ship it; no blockers; two minor suggestions; one actionable postmortem lesson.
+
+**What shipped.**
+
+- Migration `0076_topic_classifier_v2_audit` bumps `topic_classifier` from v1 to v2 with nine additive gap closures (full list in the prior ADR + migration docstring).
+- Three-guard upgrade pattern + runtime sha256 byte-identity guard from 0074 — both correctly ported from 0075, including the corner-case race comment on the v2 archive INSERT and the aligned downgrade docstring (the two patches from the 0075 postmortem).
+- Bootstrap fallback `topic_classifier.py::_BOOTSTRAP_SYSTEM` stays at v1 byte-identically. Dated SEEDED/DIVERGENCE comment block matches the safety.py shape from e08c475 (commit). `classify()` docstring stale "same content as DB seed" claim corrected to name the divergence event.
+
+**What surprised us.**
+
+- All nine claimed gap closures verifiably present in `_NEW_CONTENT`. All 8 injection_filter labels named by their exact taxonomy strings. The 10-value reason taxonomy is used consistently in the three CORRECT/INCORRECT exemplar pairs (jailbreak_attempt, code_request, other_off_topic, meta_question all appear in the worked examples). Pattern consistency across both audit migrations + both bootstrap-fallback comment blocks is now demonstrably symmetric.
+- Two minor (non-blocking) suggestions:
+  1. `0076_topic_classifier_v2_audit.py:267` — downgrade deletes the v2 archive row but leaves the v1 archive row written by upgrade as orphaned-but-accurate history. This is consistent with 0075's behaviour (same convention) so the suggestion is observational rather than actionable. Convention decision: leaving the v1 archive row is correct because `/admin/prompts` version-history revert looks it up; deleting would erase a real audit trail.
+  2. `docs/13-decisions.md` references `%TEMP%/build_0076.py` (Windows path). Cosmetic — the `%TEMP%` convention is established across the prior audit ADRs; changing only this entry would break the consistency. Leave as is.
+
+**Lesson.** When two classifiers share a label taxonomy with an authoritative persisted-write boundary (injection_filter), declare the authority direction explicitly in the audit migration docstring. This audit's docstring documents the one-way borrowing in prose ("aligns the runtime classifier with the persisted-write boundary classifier — one-way borrowing from injection_filter as authoritative") but doesn't formalise it as a named convention. Future audits that touch shared taxonomies (e.g. a coach_extractor audit that references the proposal-validation Pydantic schemas, or a normalize_ad audit that references the JD-parsing primitives) should:
+
+  - Name the authoritative source explicitly: "X is authoritative; this prompt mirrors."
+  - State the propagation direction: "If X gains a new pattern, port to this prompt in a v3 audit. The inverse is forbidden."
+  - This guards against accidental authority inversion in future audits where the reader might forget which gate is the source of truth.
+
+The lesson is broader than injection_filter: any time a prompt's content is derived from or mirrors a code-side authority (Pydantic schemas, enum classes, regex taxonomies, allowlists), the audit should declare the direction. Apply forward to: intent_classifier (mirrors the `intent_path` enum in `accounts.intent_path` CHECK constraint), coach_extractor (mirrors the four target-table allowlist + the Pydantic schemas for each surface), assessor (mirrors the schemas/assessment.py Literal sets).
+
+**Refs.** Commit `54729dd`. Code review by `code-reviewer` subagent. Two suggestions both non-actionable (observational + cosmetic). One actionable lesson on naming authority direction in audits — to apply forward, not as a same-arc fix.
