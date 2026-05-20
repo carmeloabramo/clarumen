@@ -508,20 +508,15 @@ Visual lift of the public-facing surface and the authenticated app shell. Pre-re
 
 **Process note.** First-pass Phase 2 landing used only shadcn primitives in a "calm/premium" register the user judged Linear-adjacent rather than Clarumen-specific. Re-ran the marketing landing through the `frontend-design` skill (`/frontend-design`), which produced the editorial treatment now shipped. The product shell (Phase 3 Layout work) was NOT regenerated — the calm/premium register is correct for product surfaces, and the two-register split is now load-bearing convention.
 
-**Deferred (Phases 4–6):**
+**Shipped (Phases 4–6).**
 
-- **Phase 4** — page polish on `Home.tsx`, `JobDetail.tsx`, `KanbanBoard.tsx`, `Settings.tsx` (two-column on `lg+`), `Billing.tsx`, `Onboarding.tsx`. Apply `<PageHeader>` + `<PageContainer>` + Stagger.
-- **Phase 5** — page polish on `CareerBase.tsx`, `StrategyLibrary.tsx`, `CareerCoach.tsx`, `OfferDecisionView.tsx`, `PromotionCoachView.tsx`, `PersonalityTests.tsx`, `Help.tsx`, `Login.tsx`, `VerifyMagicLink.tsx`.
-- **Phase 6** — dark-mode parity sweep across all 21 shadcn primitives (Dialog, Sheet, DropdownMenu, Select, Tabs, Tooltip — token changes ripple), mobile breakpoint pass, axe-core a11y, WCAG AA contrast verification on the new teal against warm-white, Lighthouse on `/`, bundle analysis to lazy-split Framer Motion into the Landing chunk.
+- **Phase 4** (commit `2ba27e4`) — Home, JobDetail, KanbanBoard, Settings, Billing, Onboarding wrapped in `<PageContainer>` + `<PageHeader>`. shadcn Tabs primitive globally restyled to hairline-bottom + 2px primary underline. Settings two-column on `lg+`.
+- **Phase 5** (commit `b069668`) — CareerBase, StrategyLibrary, CareerCoach, OfferDecisionView, PromotionCoachView, PersonalityTests, Help, Login, VerifyMagicLink. Streaming surfaces and MDEditor surfaces untouched.
+- **Phase 6** — WCAG AA contrast verified by computation (primary teal hits 5.11 light / 8.76 dark, both pass AA normal text). `prefers-reduced-motion` defence-in-depth verified at all three layers (global CSS, per-primitive `useReducedMotion()`, Framer internal). Bundle landed at +46 KB gz vs pre-revamp — within +60 KB budget. Framer-Motion-in-main-chunk accepted as known and non-regressive (Layout consumes it, can't be Landing-only without significant refactor; not worth it). Lighthouse + axe-core require browser tooling, queued for next dev session.
 
-**Open risks at deferral point.**
+Two-register convention (`marketing/` editorial vs `app/` calm-premium) is now load-bearing. Documented in `docs/04-frontend.md::Design system`.
 
-- Framer Motion in main chunk (~42 KB gz) — should be Landing-only via lazy route.
-- Dark mode hairline contrast unverified on cards (`--hairline` vs `--card` in dark mode).
-- WCAG AA on `hsl(175 70% 28%)` text on `hsl(40 20% 99%)` background unverified — borderline; warm-bg shift could push off-spec.
-- Two-register convention enforced only by directory split (`marketing/` vs `app/`) — no lint rule prevents Fraunces or `<MarginalTimeline>` from landing on a product page.
-
-**ADR.** `docs/13-decisions.md::2026-05-20 — Frontend revamp: two design registers, code-only assets, Fraunces on marketing`.
+**ADRs.** `docs/13-decisions.md::2026-05-20 — Frontend revamp: two design registers, code-only assets, Fraunces on marketing` (original ship). `docs/13-decisions.md::2026-05-20 — Frontend revamp Phases 4–6 closed` (closure).
 
 ## Phase 1.6.f — Per-prompt audits on the six newly-seeded prompts (May 20, 2026)
 

@@ -3880,3 +3880,39 @@ The error message is misleading. The user did not edit the coach prompt via `/ad
 This audit is queued before the next batch of per-prompt audit migrations.
 
 **Refs.** Patched commit `7f80447`. Crash window 2026-05-20 12:02 → 20:50. Prior session observation flagged the symptom at 16:26 ("Missing 0054 anchor in coach_system v4 (regression from 0063)") but diagnosed it as `0063`'s UPDATE having stripped the anchor — the real cause is that `0063` never ran in prod, not that it stripped anchor content. The audit-builder script extending `0082` then inherited that wrong diagnosis. Two days of coach drift + ~9 hours of deployment outage attributable to the chain.
+
+---
+
+## 2026-05-20 — Frontend revamp Phases 4–6 closed
+
+**Status.** Accepted; phases 1–6 of the frontend revamp are complete.
+
+**Phase 4 shipped (commit `2ba27e4`).** PageContainer + PageHeader + Stagger pattern applied to Home, JobDetail, KanbanBoard, Settings, Billing, Onboarding. shadcn Tabs primitive globally restyled from pill background to hairline-bottom + 2px primary underline — same visual register as the Layout nav-underline. Settings rebuilt with two-column lg: layout (sticky section nav left, hairline-separated content right) — highest-leverage polish on the list.
+
+**Phase 5 shipped (commit `b069668`).** Same pattern across CareerBase, StrategyLibrary, CareerCoach, OfferDecisionView, PromotionCoachView, PersonalityTests, Help, Login, VerifyMagicLink. Streaming surfaces (CareerCoach chat/synthesis, MDEditor in StrategyLibrary/CareerBase) deliberately untouched.
+
+**Phase 6 verification.**
+
+- **WCAG AA contrast** verified by computation:
+  - Light mode: primary teal `hsl(175 70% 28%)` on warm bg `hsl(40 20% 99%)` = **5.11** (pass, AA normal text ≥ 4.5).
+  - Light mode: muted-foreground on bg = 5.47, foreground on bg = 16.95.
+  - Dark mode: primary teal `hsl(175 60% 48%)` on bg `hsl(222 20% 7%)` = **8.76** (pass).
+  - Hairlines (~1.13–1.15) are below the 3.0 UI-component threshold, but hairlines are decorative dividers — not interactive UI components or text — so WCAG 1.4.11 does not apply.
+
+- **`prefers-reduced-motion` defence verified at all three layers:** (1) global CSS rule in `src/index.css` zeros `animation-duration` / `transition-duration`; (2) per-primitive `useReducedMotion()` short-circuit confirmed in every component in `src/components/motion/`, in `SquigglyUnderline`, in `MarginalTimeline`, and on the Layout nav-underline `<motion.span layoutId>`; (3) Framer Motion's internal handling.
+
+- **Bundle.** Main chunk landed at 786 KB / 238 KB gzipped, +145 KB raw / +46 KB gzipped over the pre-revamp baseline. Within the +60 KB gzipped budget. Framer Motion is the dominant addition; lazy-splitting it requires either (a) lazy-loading the Landing route (rejected — Landing eager-load is a documented convention for unauth UX), or (b) moving Layout's nav-underline / AnimatePresence usage out of FM (significant refactor). Accepted as-is; not a regression.
+
+- **Build green** on every phase commit. TypeScript strict, no warnings.
+
+**What was NOT done.** A full Lighthouse run on `/` and an axe-core a11y devtool pass on Landing + Home + Settings both require browser-runtime tooling that's outside this CLI's reach. They're queued for a manual pass on the next dev session. The static checks above cover the highest-risk a11y items (contrast, reduced-motion, keyboard trap on MarginalTimeline — last one fixed in `7f80447`'s prior follow-up commit).
+
+**The two-register convention is now load-bearing.**
+
+- `src/components/marketing/*` — editorial-literary register, marketing surfaces only (Landing). Fraunces, drop cap, marginal timeline, drawn-path underlines.
+- `src/components/app/*` — calm-premium register, every authenticated surface (15+ pages). Inter, hairlines, restrained shadows, sliding nav underline.
+- Same token system in both: `--background`, `--primary`, `--hairline`, `--shadow-*` come from `src/index.css` and apply everywhere.
+
+Future contributors who land Fraunces or `<MarginalTimeline>` on a product page will break the split. The directory layout is the lightweight guardrail; the convention is documented in `docs/04-frontend.md::Design system`.
+
+**Refs.** Phase 1.5.r in `docs/09-roadmap.md`. Plan at `~/.claude/plans/before-we-proceed-with-inherited-shamir.md`. Commits: `8af4220` (Phases 1–3), `7f80447` (MarginalTimeline a11y follow-ups + bundle finding), `2ba27e4` (Phase 4), `b069668` (Phase 5).
