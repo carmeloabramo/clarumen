@@ -3,7 +3,7 @@
 This module has two distinct responsibilities — read carefully which one
 applies before editing anything here.
 
-1. **Per-account state** — `seed_account_defaults` (line 518) creates the
+1. **Per-account state** — `seed_account_defaults` (below) creates the
    three master CV slots, the empty CareerBaseDoc, AchievementDoc with the
    library template, PositioningDoc with the prompt-doc template, and
    LinkedInDoc for a freshly-created Account. Called by
@@ -13,7 +13,7 @@ applies before editing anything here.
    (`DEFAULT_ACHIEVEMENTS`, `DEFAULT_POSITIONING`, `CV_SLOTS`,
    `DEFAULT_CV_TITLES`) are live values consumed every signup.
 
-2. **Per-database bootstrap state** — `DEFAULT_PROMPTS` (line 465) and the
+2. **Per-database bootstrap state** — `DEFAULT_PROMPTS` (below) and the
    inline prompt-body constants above it (`NORMALIZER_PROMPT_V3`,
    `TAILORING_PROMPT_V2`, `ASSESSOR_PROMPT_V2`, `INTERVIEW_PREP_PROMPT_V2`,
    `CV_SPLITTER_PROMPT_V1`, `COVER_LETTER_PROMPT_V1`) are read ONLY by
