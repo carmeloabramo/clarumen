@@ -256,7 +256,7 @@ async def send_message(
         )
 
     # Layer 2: topic classifier — block off-topic messages before invoking Opus
-    verdict = topic_classifier.classify(body.content)
+    verdict = topic_classifier.classify(body.content, db=db)
     if not verdict.get("on_topic", True):
         log_refusal(db, aid, "coach", body.content, "off_topic", verdict)
         raise HTTPException(

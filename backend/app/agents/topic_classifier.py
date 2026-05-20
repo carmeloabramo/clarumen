@@ -9,8 +9,9 @@ import os
 
 import httpx
 from anthropic import Anthropic
+from sqlalchemy.orm import Session
 
-from app.agents import HAIKU_MODEL
+from app.agents import HAIKU_MODEL, get_prompt
 
 log = logging.getLogger(__name__)
 
@@ -18,7 +19,13 @@ log = logging.getLogger(__name__)
 # new code should reference `HAIKU_MODEL` directly from `app.agents`.
 CLASSIFIER_MODEL = HAIKU_MODEL
 
-_SYSTEM = """You classify whether a user message in a CAREER COACHING chat is on-topic.
+# Bootstrap-frozen fallback. Production reads via
+# ``get_prompt(db, "topic_classifier")`` (seeded by migration 0074). This
+# constant is the fallback for paths without a ``db`` — the eval tests in
+# ``tests/evals/test_topic_classifier.py`` and the fail-open branch when
+# ``get_prompt`` raises. Edit the DB row via /admin/prompts; do not edit
+# this constant.
+_BOOTSTRAP_SYSTEM = """You classify whether a user message in a CAREER COACHING chat is on-topic.
 
 The input may be head+tail sampled with a "[...truncated...]" bridge marker
 in the middle when the original exceeds the window. When you see this marker,
@@ -52,18 +59,33 @@ def _sample(text: str, limit: int = 8000) -> str:
     return f"{text[:half]}\n\n[...truncated...]\n\n{text[-half:]}"
 
 
-def classify(text: str) -> dict:
+def _resolve_system(db: Session | None) -> str:
+    if db is None:
+        return _BOOTSTRAP_SYSTEM
+    try:
+        return get_prompt(db, "topic_classifier")
+    except Exception:
+        log.warning("topic_classifier get_prompt failed (falling back to bootstrap)", exc_info=True)
+        return _BOOTSTRAP_SYSTEM
+
+
+def classify(text: str, db: Session | None = None) -> dict:
     """Return {'on_topic': bool, 'reason'?: str}. Fails open on errors.
 
     Logs at WARNING (not DEBUG) on failure so a rate of classifier outages
     is visible at normal log levels — fail-open is a deliberate availability
     trade-off, but a silent regression would mean off-topic content
-    silently passes the gate."""
+    silently passes the gate.
+
+    ``db`` is optional. Production (``api/coach.py``) passes a Session so
+    the prompt body comes from ``prompt_templates``. Eval tests fall back
+    to ``_BOOTSTRAP_SYSTEM`` — same content as the DB seed (migration 0074)."""
     api_key = os.environ.get("ANTHROPIC_API_KEY", "")
     if not api_key:
         log.warning("Topic classifier skipped: ANTHROPIC_API_KEY missing")
         return {"on_topic": True}
     sampled = _sample(text, limit=8000)
+    system_prompt = _resolve_system(db)
     try:
         client = Anthropic(
             api_key=api_key,
@@ -72,7 +94,7 @@ def classify(text: str) -> dict:
         msg = client.messages.create(
             model=CLASSIFIER_MODEL,
             max_tokens=80,
-            system=_SYSTEM,
+            system=system_prompt,
             messages=[{"role": "user", "content": sampled}],
         )
         raw = msg.content[0].text if msg.content else "{}"

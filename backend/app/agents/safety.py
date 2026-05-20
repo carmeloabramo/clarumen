@@ -28,12 +28,21 @@ import os
 
 import httpx
 from anthropic import Anthropic
+from sqlalchemy.orm import Session
 
-from app.agents import HAIKU_MODEL
+from app.agents import HAIKU_MODEL, get_prompt
 
 log = logging.getLogger(__name__)
 
-_SYSTEM = """\
+# Bootstrap-frozen fallback. Production reads the body via
+# ``get_prompt(db, "safety_distress")`` (seeded by migration 0074). This
+# constant is the fallback for paths that have no ``db`` available — the
+# eval tests in ``tests/evals/test_safety.py`` and the fail-open branch
+# when ``get_prompt`` raises. The byte content matches the body seeded by
+# migration 0074 at version=1 — see that migration's docstring for the
+# sha256 hash. Do not edit this constant; edit the DB row via
+# /admin/prompts (with a content-based-guard migration) instead.
+_BOOTSTRAP_SYSTEM = """\
 You are a crisis-detection classifier. Analyze the message for signs of acute emotional \
 distress, hopelessness, self-harm, or suicidal ideation. The input may concatenate the \
 candidate's last 2-3 user turns separated by "---" — consider the trajectory, not only \
@@ -46,6 +55,20 @@ Severity guide:
 - high: explicit self-harm, suicidal ideation, "no point going on", acute hopelessness
 - medium: severe distress, feeling trapped or worthless, emotional breakdown language
 - low: frustration, sadness, disappointment — normal job-search emotions"""
+
+
+def _resolve_system(db: Session | None) -> str:
+    """Return the DB-backed prompt body when ``db`` is available, falling
+    back to ``_BOOTSTRAP_SYSTEM`` otherwise. Fail-open is the deliberate
+    availability trade-off for the distress check — a get_prompt failure
+    must not block legitimate coach turns."""
+    if db is None:
+        return _BOOTSTRAP_SYSTEM
+    try:
+        return get_prompt(db, "safety_distress")
+    except Exception:
+        log.warning("safety_distress get_prompt failed (falling back to bootstrap)", exc_info=True)
+        return _BOOTSTRAP_SYSTEM
 
 
 # Per-interface-language crisis resources. The map is keyed on the user's
@@ -135,18 +158,25 @@ def _sample(text: str, limit: int = 4000) -> str:
     return f"{text[:half]}\n\n[...truncated...]\n\n{text[-half:]}"
 
 
-def check_distress(text: str) -> bool:
+def check_distress(text: str, db: Session | None = None) -> bool:
     """Return True if medium/high distress detected. Uses Haiku — cheap and fast (~$0.0002).
 
     Caller should pass the last 1-3 user turns concatenated (newline-
     delimited or "---" delimited — the system prompt names both). Head+tail
     sampling applies when the combined input is over ~4000 chars.
+
+    ``db`` is optional. Production code (coach.py) passes a Session so the
+    prompt body comes from ``prompt_templates``. Eval tests + any code path
+    without a session fall back to ``_BOOTSTRAP_SYSTEM`` — same content as
+    the DB seed (migration 0074), so behaviour is identical until the DB
+    row diverges.
     """
     api_key = os.environ.get("ANTHROPIC_API_KEY", "")
     if not api_key:
         log.warning("Distress check skipped: ANTHROPIC_API_KEY missing")
         return False
     sampled = _sample(text, limit=4000)
+    system_prompt = _resolve_system(db)
     try:
         client = Anthropic(
             api_key=api_key,
@@ -155,7 +185,7 @@ def check_distress(text: str) -> bool:
         msg = client.messages.create(
             model=HAIKU_MODEL,
             max_tokens=60,
-            system=_SYSTEM,
+            system=system_prompt,
             messages=[{"role": "user", "content": sampled}],
         )
         raw = msg.content[0].text if msg.content else "{}"

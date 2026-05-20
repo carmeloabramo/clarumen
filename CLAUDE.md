@@ -63,7 +63,7 @@ Conventional commits: `feat(scope): …`, `fix(scope): …`, `docs(scope): …`,
 
 ### Migrations
 
-Files in `backend/alembic/versions/NNNN_short_name.py`, four-digit zero-padded prefix. Every migration writes a `downgrade()`. Forward-only in production (per `docs/12-cloud-migration-checklist.md`) — but the `downgrade()` is required for local development. Current head: `0073_cover_letter_v2_audit`. (Note: 0033 is destructive and has no meaningful downgrade — Phase 1.8 tenancy collapse.)
+Files in `backend/alembic/versions/NNNN_short_name.py`, four-digit zero-padded prefix. Every migration writes a `downgrade()`. Forward-only in production (per `docs/12-cloud-migration-checklist.md`) — but the `downgrade()` is required for local development. Current head: `0074_seed_six_hardcoded_prompts`. (Note: 0033 is destructive and has no meaningful downgrade — Phase 1.8 tenancy collapse.)
 
 ### Frontend
 
@@ -77,7 +77,12 @@ Files in `backend/alembic/versions/NNNN_short_name.py`, four-digit zero-padded p
 ### Backend agent calls
 
 - All LLM calls route through `backend/app/agents/__init__.py::call()` for budget accounting + usage logging.
-- Two exceptions, both Haiku safety checks: `backend/app/agents/safety.py` (distress detection) and `backend/app/agents/topic_classifier.py` (off-topic guard). These bypass `call()` because they're cheap and synchronous.
+- Four exceptions bypass `call()` — each for a documented reason:
+  - `backend/app/agents/safety.py` (distress detection, Haiku 4.5) — cheap synchronous safety check; routing through `call()` would couple safety to budget gating, which would be wrong.
+  - `backend/app/agents/topic_classifier.py` (off-topic guard, Haiku 4.5) — same rationale as safety; cheap, synchronous, must never block on budget.
+  - `backend/app/agents/coach_extractor.py` (Sonnet 4.6 pinned) — can run from a background trigger where account-level budget gating + Opus default would both be wrong.
+  - `backend/app/agents/role_summary_restructurer.py` (Haiku 4.5 pinned) — small synchronous Haiku reshape; called from migration 0040 backfill where no account/budget context exists.
+  - All four still read their prompt body from `prompt_templates` since migration 0074 (Phase 1.6.e #3). The three that don't take `db` (safety / topic_classifier / role_summary_restructurer) accept it as an optional kwarg with a `_BOOTSTRAP_SYSTEM` fallback for eval-test + migration-backfill paths.
 - The shared `_strategy_context(db, profile_id)` helper assembles per-profile context (Career Base, master CVs, achievements, positioning, personality results) and is cached at the Anthropic prompt-cache layer. Every agent that needs context passes it as the second system block with `cache_control: {"type": "ephemeral"}`.
 - New agent prompts live in the `prompt_templates` table (DB), editable via `/admin/prompts`. The coach prompt is the one exception (hardcoded in `coach.py`); migrating it is on the Phase 1.6 prompt audit.
 - `backend/app/services/seed.py:DEFAULT_PROMPTS` is bootstrap-only — read once by migration `0011_platform_model.py` via `INSERT … ON CONFLICT DO NOTHING` on first creation of the database. The inline `*_PROMPT_V*` constants there are frozen at first-seed content per kind. Current canonical prompt content lives in the latest migration that touches each `kind` (Phase 1.6.d audits in `0068`-`0071`, Phase 1.6.e audits in `0072`-`0073`; earlier hardening in `0046` / `0048` / `0049` / `0055` / `0063`). Do not edit the inline constants when bumping a prompt — see the `2026-05-20` ADR in `docs/13-decisions.md` for the rationale.

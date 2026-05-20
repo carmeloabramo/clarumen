@@ -18,8 +18,9 @@ import os
 
 import httpx
 from anthropic import Anthropic
+from sqlalchemy.orm import Session
 
-from app.agents import HAIKU_MODEL
+from app.agents import HAIKU_MODEL, get_prompt
 
 log = logging.getLogger(__name__)
 
@@ -27,7 +28,14 @@ log = logging.getLogger(__name__)
 # new code should reference `HAIKU_MODEL` directly from `app.agents`.
 RESTRUCTURER_MODEL = HAIKU_MODEL
 
-_SYSTEM = """You restructure a free-flow role description into a short bullet list.
+# Bootstrap-frozen fallback. Production reads via
+# ``get_prompt(db, "role_summary_restructurer")`` (seeded by migration
+# 0074). This constant is the fallback for paths without a ``db``: the
+# backfill in migration ``0040_role_summary_bullets`` (which calls this
+# function before migration 0074 has applied — even on fresh installs,
+# 0040 runs before 0074) and the fail-open branch when ``get_prompt``
+# raises. Byte content matches the migration 0074 seed at version=1.
+_BOOTSTRAP_SYSTEM = """You restructure a free-flow role description into a short bullet list.
 
 Rules:
 - Output 3 to 6 bullets. Never more, never fewer (if the prose is too thin for 3, repeat the strongest signal as a single bullet rather than padding).
@@ -42,12 +50,29 @@ Respond ONLY with JSON in this exact shape:
 """
 
 
-def restructure_role_summary(prose: str) -> list[str]:
+def _resolve_system(db: Session | None) -> str:
+    if db is None:
+        return _BOOTSTRAP_SYSTEM
+    try:
+        return get_prompt(db, "role_summary_restructurer")
+    except Exception:
+        log.warning(
+            "role_summary_restructurer get_prompt failed (falling back to bootstrap)",
+            exc_info=True,
+        )
+        return _BOOTSTRAP_SYSTEM
+
+
+def restructure_role_summary(prose: str, db: Session | None = None) -> list[str]:
     """Return a list of 3-6 short bullets derived from ``prose``.
 
     Returns an empty list on any failure (missing API key, network error,
     parse failure, empty input). Callers should persist the empty list and
     the raw prose so the UI can fall back to the line-clamped display.
+
+    ``db`` is optional. Production (``api/career_base.py``) passes a Session
+    so the prompt body comes from ``prompt_templates``. Migration 0040's
+    backfill calls without a ``db`` and falls back to ``_BOOTSTRAP_SYSTEM``.
     """
     text = (prose or "").strip()
     if not text:
@@ -57,6 +82,7 @@ def restructure_role_summary(prose: str) -> list[str]:
     if not api_key:
         return []
 
+    system_prompt = _resolve_system(db)
     try:
         client = Anthropic(
             api_key=api_key,
@@ -65,7 +91,7 @@ def restructure_role_summary(prose: str) -> list[str]:
         msg = client.messages.create(
             model=RESTRUCTURER_MODEL,
             max_tokens=400,
-            system=_SYSTEM,
+            system=system_prompt,
             messages=[{"role": "user", "content": text[:4000]}],
         )
         raw = msg.content[0].text if msg.content else "{}"

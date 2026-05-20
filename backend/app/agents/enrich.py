@@ -5,23 +5,17 @@ from sqlalchemy.orm import Session
 
 from app.agents import LLMError, call, get_prompt
 
-CAREER_BASE_CLEAN_SYSTEM = """You are restructuring a candidate's career history into a well-organised markdown document.
-
-Rules — CRITICAL:
-- Restructure, reformat, and reword for clarity ONLY
-- NEVER add facts, metrics, responsibilities, or achievements not present in the source text
-- NEVER embellish or inflate any descriptions
-- If something is vague or unclear, preserve the vagueness and mark it with [?] so the user can fill it in later
-- Do not add a summary, objective, or profile section unless one already exists in the source
-- Output format:
-  - One ## section per employer (most recent first)
-  - ### for role title if multiple roles at the same employer
-  - Each role: job title, dates (if available), then bullet points for responsibilities and achievements
-- Return ONLY the markdown, no explanations, no code fences"""
-
 def clean_career_base(db: Session, account_id: UUID, raw_text: str) -> str:
-    system = [{"type": "text", "text": CAREER_BASE_CLEAN_SYSTEM}]
-    return call("enrich_clean", db, account_id, system_blocks=system, user_text=raw_text, max_tokens=6000)
+    system = [{"type": "text", "text": get_prompt(db, "enrich_clean")}]
+    return call(
+        "enrich_clean",
+        db,
+        account_id,
+        system_blocks=system,
+        user_text=raw_text,
+        max_tokens=6000,
+        prompt_kind="enrich_clean",
+    )
 
 
 def extract_linkedin_from_md(db: Session, account_id: UUID, linkedin_md: str) -> dict:

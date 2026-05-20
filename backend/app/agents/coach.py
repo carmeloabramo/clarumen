@@ -147,7 +147,7 @@ def coach_turn(
         if m["role"] == "user" and isinstance(m.get("content"), str)
     ][-3:]
     distress_input = "\n\n---\n\n".join(recent_user_turns)
-    if distress_input and check_distress(distress_input):
+    if distress_input and check_distress(distress_input, db=db):
         # Localize the crisis handoff to the user's interface language. The
         # template body + the helpline list are both in their language;
         # `findahelpline.com` is woven in as the global fallback. The
@@ -206,7 +206,7 @@ async def coach_turn_stream(
         if m["role"] == "user" and isinstance(m.get("content"), str)
     ][-3:]
     distress_input = "\n\n---\n\n".join(recent_user_turns)
-    if distress_input and check_distress(distress_input):
+    if distress_input and check_distress(distress_input, db=db):
         # One-shot stream — the crisis handoff is not GROW-paced;
         # frontend renders the same way it would any final tuple.
         yield (

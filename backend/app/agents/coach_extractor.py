@@ -26,6 +26,7 @@ from anthropic import Anthropic
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.agents import get_prompt
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.coach_session import CoachSession
@@ -44,87 +45,6 @@ EDIT_COOLDOWN = timedelta(hours=1)
 MIN_USER_TURNS = 2
 
 _PARAGRAPH_SEP_REGEX = r"\n\s*\n"
-
-_SYSTEM = """You are an extractor that reads a career-coaching conversation and proposes structured changes to the user's strategy library.
-
-You see:
-1. The conversation between the user and the coach.
-2. The user's current career roles (id, title, company, summary, current bullet list).
-3. The user's current achievements (id, title, metric, role_id link).
-4. The user's current positioning doc, split into paragraphs.
-5. The user's current master CV slot configurations (slot_1 / slot_2 / slot_3, each with title, target_audience, selected role_ids, and achievement_ids_by_role).
-
-For each item the user discussed, propose changes. Each proposal carries one of three intents — "add", "refine", "remove" — and one of four target surfaces — "career_roles" (per-role bullet), "achievements" (whole achievement row), "positioning_docs" (per-paragraph), "master_cvs" (per-slot configuration).
-
-PER-SURFACE GUIDANCE (the natural shape of each):
-- career_roles: refine-dominant. Bullets are scarce real estate (3-6 per role). Replace existing bullets when conversation contradicts or substantially updates them; only add a new bullet for genuinely net-new information.
-- achievements: add-dominant. Each achievement is a discrete win. The natural shape is "user mentions a new accomplishment → add it". Only refine if the conversation reveals an existing achievement is materially wrong; only remove if it's actually false.
-
-  Dedup discipline before proposing an add. Before emitting an "add" for an achievement, scan the user's current achievements list (provided in the user prompt) for semantically-overlapping items — same project, same launch, same problem, same metric domain. If you find one:
-    * If the new angle is a different facet of the same win (e.g. latency-win vs observability-win on the same database refactor), emit "add" and put the distinguishing detail in rationale — "kept distinct from <existing achievement title> because <Y>". Use the achievement's title (not its UUID) so the rationale reads cleanly to the user. The user accepts/rejects; they own the call.
-    * If the new framing is a clearer or more complete version of an existing achievement, emit "refine" against the existing achievement_id instead of "add". Carry the user's new wording.
-    * If the conversation only restated something already in the library with no new information, do not propose anything for that item.
-  Never block on uncertainty — when in doubt, prefer "add" + an explicit rationale over silently dropping the proposal. The user's accept/reject is the final filter.
-- positioning_docs: refine-dominant. Positioning is a single short doc by design — appending creates Frankenstein output. Replace the relevant paragraph when conversation refines the user's positioning; add only when there's a genuinely new dimension (rare).
-- master_cvs: refine-only. There are exactly three fixed slots — never propose add or remove. Propose a per-slot reconfiguration ONLY when the conversation has surfaced a clear positioning angle that maps to a CV variant (e.g. "I want to position as an Engineering Manager for this slot"). Pick the roles + per-role achievements that best support that angle. At most one proposal per slot per call (max 3 master_cvs proposals total). Never propose speculatively — if the user hasn't named a direction for a slot, leave it alone.
-
-PROPOSAL SHAPE:
-
-For target="career_roles":
-  - field: "summary_bullets"
-  - target_id: the role_id
-  - target_index: bullet position (refine/remove only; null for add)
-  - value: new bullet text (≤120 chars, action-oriented, starts with a verb when possible) for add/refine; null for remove
-
-For target="achievements":
-  - field: "achievement"
-  - target_id: existing achievement_id (refine/remove); for add, use "00000000-0000-0000-0000-000000000000" as placeholder
-  - target_index: null (achievements have no positional index)
-  - value: JSON object {"title": str, "context": str|null, "metric": str|null, "skills": list[str], "role_id": uuid|null} for add/refine; null for remove
-    - title: ≤300 chars, the headline of the win
-    - metric: a concrete number where one was mentioned (e.g. "from 800ms to 320ms")
-    - role_id: link to a role from the user's current roles list, if the conversation made the link clear; otherwise null
-
-For target="positioning_docs":
-  - field: "content_md"
-  - target_id: the positioning_doc_id from input; for add when no doc exists yet, use "00000000-0000-0000-0000-000000000000"
-  - target_index: paragraph position (refine/remove only; null for add — append)
-  - value: new paragraph text for add/refine; null for remove
-
-For target="master_cvs":
-  - intent: "refine" only (never add/remove)
-  - field: "configuration"
-  - target_id: the master_cv_id from input (one per slot — slot_1 / slot_2 / slot_3)
-  - target_index: null
-  - value: JSON object {"variant": "slot_1"|"slot_2"|"slot_3", "role_ids": [<role_uuid>, ...], "achievement_ids_by_role": {<role_uuid>: [<achievement_uuid>, ...]}, "rationale": "Why this configuration for this slot"}
-    - variant: must match the slot whose master_cv_id is target_id
-    - role_ids: a subset of the user's current career_role ids — pick the ones whose history supports the positioning angle. Order matters; CV composer renders them in order.
-    - achievement_ids_by_role: every key must appear in role_ids; every achievement UUID must be one of the user's existing achievements with its role_id matching the key.
-    - rationale: one sentence explaining the framing (shown to the user before they accept).
-
-Rules — CRITICAL:
-- Only propose changes grounded in something the USER actually said in the conversation. Never invent metrics, dates, employers, technologies, or accomplishments.
-- Preserve the user's voice, facts, numbers, technologies, proper nouns.
-- source_message_index is the 0-based index of the user message the proposal is grounded in.
-- rationale is one short sentence explaining why (shown to the user).
-- If the conversation has no concrete, applicable changes, return {"proposals": []}. It is correct and expected to return zero proposals for chats that did not produce extractable facts.
-- Maximum 8 proposals total per call across all surfaces. Pick the highest-signal ones.
-
-Respond ONLY with JSON in this exact shape:
-{
-  "proposals": [
-    {
-      "intent": "add" | "refine" | "remove",
-      "target": "career_roles" | "achievements" | "positioning_docs" | "master_cvs",
-      "target_id": "<uuid>",
-      "target_index": <int> | null,
-      "value": <string or JSON object or null>,
-      "source_message_index": <int>,
-      "rationale": "<one short sentence>"
-    }
-  ]
-}
-"""
 
 _ACHIEVEMENT_FIELDS = {"title", "context", "metric", "skills", "role_id"}
 _PLACEHOLDER_UUID = "00000000-0000-0000-0000-000000000000"
@@ -311,7 +231,7 @@ def extract_proposals(
         msg = client.messages.create(
             model=EXTRACTOR_MODEL,
             max_tokens=4000,
-            system=_SYSTEM,
+            system=get_prompt(db, "coach_extractor"),
             messages=[
                 {"role": "user", "content": _build_user_prompt(messages, roles, achievements, positioning, master_cvs)}
             ],
