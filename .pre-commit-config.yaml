@@ -1,0 +1,28 @@
+# Pre-commit hooks — see https://pre-commit.com.
+#
+# Install once after cloning:
+#   pip install pre-commit
+#   pre-commit install
+#
+# Scope is intentionally narrow: ruff against `backend/tests/` only,
+# mirroring `.github/workflows/ci.yml` step "Ruff lint (tests only —
+# app/ has pre-existing debt to triage separately)". Adding `backend/
+# app/` would surface the deferred-triage debt on every commit — kept
+# out of scope per project policy.
+#
+# Why it exists: the Phase 1.6.h chain-drift CI guard (commit 4f98e67)
+# shipped with six ruff violations in a new test file because ruff was
+# not run locally before push. CI ran red for four consecutive pushes
+# before being caught + fixed in 9eed72b. See
+# docs/13-decisions.md::2026-05-21 — Postmortem: Phase 1.6.g.s
+# synthesis trio + ruff fix, "Secondary lesson" for the full story.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    # Version pinned to match `backend/pyproject.toml`'s `ruff>=0.8`
+    # dev dependency. Bump in lockstep with the dev-dep pin.
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+        name: ruff (backend/tests)
+        args: [--fix, --exit-non-zero-on-fix]
+        files: ^backend/tests/.*\.py$
