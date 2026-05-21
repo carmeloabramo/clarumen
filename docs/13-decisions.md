@@ -4085,3 +4085,35 @@ Confirmation pieces (✅):
 **Required follow-up — RESOLVED 2026-05-21.** Shipped as commit `c288848` (`0088_career_brief_compose_v2_emdash_fix`). Forward-only path chosen since prod-deploy state can't be verified from this session — the same `_PRIOR_CONTENT` byte-identity guard that protects against amend-in-place hazards works in both deployed and not-yet-deployed cases. 3-char `str.replace` substitution; body length unchanged at 16679 chars; all 10 v2 gap closures preserved. **Seventh audit convention codified** in `docs/05-agents.md::Prompts location`: section-name-character-fidelity assertion in builder scripts (`for char in ("—", "–", " "): if char in v1_body: assert char in v2_body`). Eighth extraction-source variation also introduced: `_PRIOR_CONTENT` extracted from 0087's `_NEW_CONTENT` JSON literal via `re.search` + `json.loads` round-trip. Chain-drift CI guard passed after the fix. sha: `7c848453` (0087's _NEW = 0088's _PRIOR) → `a111989b` (0088's _NEW).
 
 **Refs.** Commits `701091e` + `4e91c3d` + `1b8c4e0` + `f1ff9c4`. Hot-fix commit `c288848`. Code-review verdict 🔴 needs changes (one blocker; everything else clean) → addressed by `c288848`.
+
+---
+
+## 2026-05-21 — Phase 1.6.g.a — coach addenda triple audit closed
+
+**Status.** Accepted; three audit migrations shipped in sequence (`0089` / `0090` / `0091`).
+
+**Context.** After the career_brief_compose ship (0087 + 0088 em-dash hot-fix), 5 prompt-template kinds remained un-audited. The three coach addenda were the natural next cohesive ship — they mirror the synthesis-trio shape but with a key structural difference: addenda are SYSTEM blocks that MODULATE coach turns rather than OUTPUT-CONTRACT prompts producing JSON or markdown artefacts. The audit pattern adapted accordingly — PRODUCTION CONTEXT + AUTHORITY DIRECTION + CORE PRINCIPLE + worked exemplars + cross-pair parity ports apply, but output-JSON hardening sections do not.
+
+**Three structural firsts surfaced during the ship.**
+
+1. **`0090` is the first audit-arc migration whose prior state is NOT v1.** The 0046 postmortem fix had already bumped `coach_offer_decision_addendum` to v2 (adding the unprompted-quote / echo-exclusion rule after production-observed echo-fabrication). `0090` extracts from `_OFFER_DECISION_ADDENDUM_V2` in 0046 (vs all prior audits extracting v1 from a seed migration).
+
+2. **Inverse cross-pair port direction.** The 0046 → 0085 ship was a *forward-port*: a rule originated in the addendum half, was missing from the synthesis half, ported into the synthesis. `0090` and `0091` are *backward-ports*: rules originated in the now-shipped synthesis halves (0085's Schwartz closed-set + score-inflation guard; 0086's four closed enum sets + `targets_capability` integrity), now ported BACK into the addenda for parity. The cross-pair gap pattern works in both directions.
+
+3. **Three-tier amplification-magnitude calibration scale now spans every DOWNWARD-form prompt in the codebase.** linkedin v3 = public-broadcast-amplified; career_brief v2 = PDF-export-amplified; offer_decision v3 = offer-deadline-amplified; promotion v2 = multi-month-campaign-amplified; coach_synthesis v2 + cv_composer v4 = baseline DOWNWARD without an amplification surface; coach_career_base_addendum v2 = baseline DOWNWARD scoped to the enrichment panel session. Future audits inherit this ladder rather than re-deriving magnitude from scratch.
+
+**What shipped.**
+
+- `bd91804` — **`0089_coach_career_base_addendum_v2_audit`**: v1 → v2, ten gap closures. **AUTHORITY DIRECTION as MODULATION-not-replacement** (the distinguishing call-out from the other two addenda — career_base supplements coach_system v5 without overriding). Synthesis sibling is `coach_synthesis` v2 (0084), shared with the `coach` context. v2 body 1152 → 9163 chars (7.9×). sha `631a4f43` → `f02e4ba0`.
+
+- `6b64e8e` — **`0090_coach_offer_decision_addendum_v3_audit`**: v2 → v3, ten gap closures. **REPLACEMENT-not-modulation** posture; **OFFER-DEADLINE-AMPLIFIED** CORE PRINCIPLE. Ports Schwartz value closed-set + 1-5 score calibration anchors + anti-inflation rule BACK from synthesis sibling 0085. v3 body 2751 → 14098 chars (5.1×). sha `ae878e03` → `8dab6c1d`.
+
+- `efa76c7` — **`0091_coach_promotion_addendum_v2_audit`**: v1 → v2, ten gap closures — **closes the phase**. REPLACEMENT posture; **MULTI-MONTH-CAMPAIGN-AMPLIFIED** CORE PRINCIPLE. v1 already carried the echo-exclusion rule (post-0046 authoring); ports the OTHER cross-pair gaps from synthesis sibling 0086 — four closed enum sets + `targets_capability` byte-equality integrity rule including the `strategic framing` vs `strategic thinking` near-miss case. v2 body 3998 → 15962 chars (4.0×). sha `b100df0d` → `af67755f`.
+
+**Conventions used.** All seven audit conventions apply across the triple: byte-identity sha256 guard (fourteenth, fifteenth, sixteenth concrete uses); Builder extraction docstring (ninth, tenth, eleventh extraction-source variations); PRODUCTION CONTEXT block (eleventh, twelfth, thirteenth variants); triple-quote-trap guard (seventh, eighth, ninth proactive uses); static chain-drift CI guard (auto-enforced; passed after each ship); section-name-character-fidelity assertion (the new 7th convention from `81e3ad8`, codified after the 0088 em-dash hot-fix — applied at builder time in all three). Authority-direction cascade convention applied as MODULATION (0089) or REPLACEMENT (0090, 0091) declarations.
+
+**Out of scope (deliberate).** Code changes to `coach.py` or any agent file. Output-JSON hardening sections (irrelevant for system-block modulators). The 2 remaining un-audited prompts: `coach_memory_compact` + the 3 one-shot extraction prompts.
+
+**Open item — CLAUDE.md head pointer.** Bump from `0088_career_brief_compose_v2_emdash_fix` to `0091_coach_promotion_addendum_v2_audit`. Done in the docs sweep commit via the bash bypass pattern established by `f1ff9c4` + `81e3ad8`.
+
+**Refs.** Commits `bd91804` + `6b64e8e` + `efa76c7` (+ this docs sweep commit). Plan at `~/.claude/plans/what-s-next-twinkly-thacker.md`. Migration head moves from `0088` to `0091`.
