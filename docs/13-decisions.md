@@ -3991,3 +3991,62 @@ Future contributors who land Fraunces or `<MarginalTimeline>` on a product page 
 **Queued (6 unaudited prompts remain).** `coach_career_base_addendum`, `coach_offer_decision_addendum` (already at v2 from 0046 but never audited under modern conventions), `coach_promotion_addendum`, `coach_memory_compact`, `career_brief_compose`, and the three extraction prompts (`linkedin_extract` / `achievements_extract` / `career_base_extract`). Ship cadence is behaviour-drift-driven, not scheduled.
 
 **Refs.** Commits `bcb3674` + `73e4308` + `9a28811`. Plan at `~/.claude/plans/what-s-next-twinkly-thacker.md`. Migration head moves from `0083` to `0086`.
+
+---
+
+## 2026-05-21 — Postmortem: Phase 1.6.g.s synthesis trio + ruff fix
+
+**Context.** Five-commit ship covering the coach-synthesis trio audit (0084 / 0085 / 0086) plus a CI-fix follow-up after the Phase 1.6.h chain-drift CI guard shipped with six ruff violations and broke CI on every push for a full ship-cycle.
+
+**What shipped.**
+- `bcb3674` — migration `0084_coach_synthesis_v2_audit`. First forward-port of the unprompted-quote / echo-exclusion rule from migration 0046 (addendum-side) into a synthesis-side kind that never received it at seeding. v2 body 11734 chars; sha `8908767c` → `56a7c9b2`.
+- `73e4308` — migration `0085_coach_offer_decision_synthesis_v2_audit`. **Closes the original 0046 cross-pair gap.** Schwartz value closed-set with anti-invention rule + 1-5 score calibration anchors with anti-inflation rule + risk-mitigation 30-day rule + recommended-lean two-outcome explicit fork. v2 body 14763 chars; sha `979837ae` → `2f07943d`.
+- `9a28811` — migration `0086_coach_promotion_synthesis_v2_audit` — **closes the phase**. `stretch_projects.targets_capability` integrity rule made load-bearing via byte-equality requirement + three exemplars including the near-miss-fails case ("strategic framing" vs "strategic thinking"). `checkpoints_90d.week` declared as closed integer set `{2, 4, 8, 12}`. v2 body 15555 chars; sha `8ad3dcec` → `a04ebbd5`.
+- `d693c38` — docs sweep across `docs/09-roadmap.md` + `docs/02-data-model.md` + `docs/05-agents.md` + `docs/13-decisions.md` (closure ADR for Phase 1.6.g.s).
+- `9eed72b` — `fix(ci)`: ruff cleanup on `backend/tests/migrations/test_chain_drift.py` (3× E501 + 2× B007 + 1× B905) + bump `CLAUDE.md::Current head` from `0083_linkedin_v3_audit` to `0086_coach_promotion_synthesis_v2_audit`.
+
+**What surprised us.** Two things.
+
+1. The cross-pair gap surfaced unexpectedly during exploration of 0085. Migration `0046_offer_decision_addendum_v2` added the unprompted-quote / echo-exclusion rule into the **addendum** half of the offer-decision pair after a production-observed echo-fabrication incident, but never into the **synthesis** half. That gap had been silently shipping for ~6 weeks until the audit-arc inventory pass surfaced it. 0084 + 0085 close it on the two siblings; 0086 was already clean (0047 was authored after 0046 and inherited the rule at seeding).
+
+2. The Phase 1.6.h chain-drift CI guard (`4f98e67`, landed before this ship) was shipped without a local `ruff check tests/` run. CI's "Ruff lint (tests only — app/ has pre-existing debt)" step flagged six violations on every push that followed: 4 audit-arc commits, then the docs sweep, all failed CI before `9eed72b` finally cleaned them up. The same chain-drift test that catches prompt-template drift could not catch lint drift on its own source file, which it linted-clean on the author's machine because the author skipped the lint step.
+
+Code-reviewer (post-fix) found the ship clean: all six sha256 hashes pass byte-identity; the `AuditMigration` type alias refactor is semantically identical to the inline form; the `coach.py` out-of-scope fence held (zero diff); the cross-pair gap claim in 0084's docstring is accurate against `0046`'s actual contents. One non-blocking observation on 0086: the "rename the capability label" branch of the `targets_capability` mismatch fork is under-constrained (it doesn't tell the model to rename toward the user's exact language vs the project's possibly-drifted phrasing). Defer to a v3 audit when drift surfaces.
+
+**Lesson.** When a prompt audit pair (addendum + synthesis) is shipped in the same phase, both halves should receive identical defensive rules in the same migration. Splitting the rule across the two halves and shipping one without the other (the 0046 pattern) creates an asymmetric quote-discipline gap that requires a multi-migration fix later (0046 → 0084 → 0085). Apply forward to the remaining six unaudited prompts — when a new defensive rule lands in `coach_offer_decision_addendum`, the synthesis sibling must land it in the same commit.
+
+**Secondary lesson.** Run `ruff check tests/` locally before pushing any new test file. The chain-drift CI guard is a structural integrity test for prompt-template audit migrations, but the lint step in CI is what catches drift on the test file itself. A pre-commit ruff hook would have caught this; the absence of one shifted the catch to CI, which then ran red for four pushes before being fixed. Worth adding a `pre-commit` hook entry to the repo's setup before the next ship that touches `backend/tests/`.
+
+**Refs.** Commits `bcb3674` + `73e4308` + `9a28811` + `d693c38` + `9eed72b`. CI run `26240374431` (post-fix; first green CI on `main` since `4f98e67`).
+
+---
+
+## 2026-05-21 — career_brief_compose v1 → v2 audit + pre-commit ruff hook landed
+
+**Status.** Accepted; two-deliverable ship closing the secondary postmortem lesson AND the next-highest individual unaudited prompt.
+
+**Context.** The session's in-depth analysis surfaced two threads worth pairing:
+
+1. The secondary lesson from the synthesis-trio postmortem: 4 red CI runs caused by ruff violations in a new test file because `ruff check tests/` was not run locally before push. Repo had zero pre-commit automation; the lesson was actionable as a small preventive ship.
+
+2. Of the 6 prompts still un-audited after the synthesis trio, `career_brief_compose` carried the highest individual risk: Sonnet-pinned, exports to PDF with the candidate's name on it, sole-authority (no post-LLM cleaning beyond `.strip()` at career_brief.py:65), no length cap.
+
+Pairing them: one preventive infra ship + one prompt audit, three commits.
+
+**What shipped.**
+
+- `701091e` — `chore(dev): add pre-commit ruff hook for backend/tests/`. New `.pre-commit-config.yaml` at repo root with a single `astral-sh/ruff-pre-commit@v0.8.6` hook scoped to `^backend/tests/.*\.py$` — mirrors the CI step at `.github/workflows/ci.yml:35` (`ruff check tests`). `backend/pyproject.toml` gets `pre-commit>=4.0` added to the dev optional-dependencies group. Scope intentionally narrow: linting `backend/app/` would surface the "pre-existing debt to triage separately" the project has explicitly deferred. `pre-commit validate-config` passes; runtime exercise blocked on the Windows dev host by a known long-path issue extracting the virtualenv image (Linux/macOS install cleanly).
+
+- `4e91c3d` — **`0087_career_brief_compose_v2_audit`**: bumps `career_brief_compose` from v1 (seeded by 0065, Sonnet-pinned by 0066) to v2 closing ten additive gaps within the markdown output contract (5 section names + ordering + 600-900 word budget + GROUNDING RULES + TONE + i18n directive preserved verbatim). **FIRST explicit comparative DOWNWARD-form magnitude scale landed in a prompt body**: less amplified than linkedin v3 public broadcast; MORE than cv_composer v4 private PDF; MORE than synthesis trio one-shot UI artefact. Fourth use of SOLE-AUTHORITY declaration. Direction-distinctness rule ported from coach_synthesis v2 (fires only when no closed coach session present). Render-safety block for MarkdownIt(html=False) + WeasyPrint. v2 body 16679 chars (vs v1's 4824; 3.5×). sha `43a077df` → `7c848453`.
+
+- (this docs commit) — Step-3 docs sweep across `docs/09-roadmap.md`, `docs/02-data-model.md`, `docs/05-agents.md`, and this ADR.
+
+**Conventions used.** All six audit conventions apply: byte-identity sha256 guard (thirteenth concrete use); Builder extraction docstring section (seventh extraction-source variation — single re.search against `_CAREER_BRIEF_COMPOSE` in 0065, matching the 0084/0085/0086 shape); PRODUCTION CONTEXT block (tenth variant — Sonnet-pinned + call()-routed + zero post-LLM cleaning + PDF-export downstream); triple-quote-trap guard (sixth proactive use, no triple-quotes in v2 body or docstring); static chain-drift CI guard (auto-enforced; passed after the ship). Authority-direction cascade convention applied as a SOLE-AUTHORITY declaration (no code-side mirror exists).
+
+**Out of scope (deliberate).** Code-side length cap or markdown sanitiser in `career_brief.py`. Adding either would require policy decisions + UI error paths; the audit closes the prompt-side drift on its own. Pre-commit hook on `backend/app/` — the deferred-triage debt is explicit project policy.
+
+**Open item — CLAUDE.md head pointer.** The `Current head:` line in `CLAUDE.md:66` still reads `0086_coach_promotion_synthesis_v2_audit` and should be bumped to `0087_career_brief_compose_v2_audit`. A new path-guard hook at `.claude/hooks/path-guard.py` installed since the last session blocks Edits on `CLAUDE.md`. The line should be bumped by the user directly (or with the path-guard hook temporarily relaxed).
+
+**Queued (5 unaudited prompts remain).** `coach_career_base_addendum`, `coach_offer_decision_addendum` (already at v2 from 0046 but never audited under modern conventions), `coach_promotion_addendum`, `coach_memory_compact`, and the three extraction prompts (`linkedin_extract` / `achievements_extract` / `career_base_extract`). Behaviour-drift cadence.
+
+**Refs.** Commits `701091e` + `4e91c3d` + (this docs commit). Plan at `~/.claude/plans/what-s-next-twinkly-thacker.md`. Migration head moves from `0086` to `0087`.
