@@ -4117,3 +4117,33 @@ Confirmation pieces (✅):
 **Open item — CLAUDE.md head pointer.** Bump from `0088_career_brief_compose_v2_emdash_fix` to `0091_coach_promotion_addendum_v2_audit`. Done in the docs sweep commit via the bash bypass pattern established by `f1ff9c4` + `81e3ad8`.
 
 **Refs.** Commits `bd91804` + `6b64e8e` + `efa76c7` (+ this docs sweep commit). Plan at `~/.claude/plans/what-s-next-twinkly-thacker.md`. Migration head moves from `0088` to `0091`.
+
+---
+
+## 2026-05-21 — Postmortem: Phase 1.6.g.a coach addenda triple
+
+**Context.** Four-commit ship of the coach addenda triple audit (0089 / 0090 / 0091) plus docs sweep + CLAUDE.md head bump. First audit-arc migration whose prior state is NOT v1 (0090 extracts from `_OFFER_DECISION_ADDENDUM_V2` in the 0046 postmortem fix). First explicit ladder of DOWNWARD-form amplification-magnitude surfaces spanning every member of the family.
+
+**What shipped.**
+- `bd91804` — `0089_coach_career_base_addendum_v2_audit`. v1 → v2, ten gap closures, MODULATION-not-replacement posture (distinguishing call-out from the other two). 1152 → 9163 chars (7.9×). sha `631a4f43` → `f02e4ba0`.
+- `6b64e8e` — `0090_coach_offer_decision_addendum_v3_audit`. v2 → v3, ten gap closures, REPLACEMENT posture, OFFER-DEADLINE-AMPLIFIED CORE PRINCIPLE. Ports Schwartz value closed-set + 1-5 score calibration anchors + anti-inflation rule BACK from synthesis sibling 0085. 2751 → 14098 chars (5.1×). sha `ae878e03` → `8dab6c1d`.
+- `efa76c7` — `0091_coach_promotion_addendum_v2_audit` (closes Phase 1.6.g.a). v1 → v2, ten gap closures, REPLACEMENT posture, MULTI-MONTH-CAMPAIGN-AMPLIFIED. Ports four closed enum sets + `targets_capability` byte-equality integrity rule BACK from synthesis sibling 0086 (including the `strategic framing` vs `strategic thinking` near-miss case). 3998 → 15962 chars (4.0×). sha `b100df0d` → `af67755f`.
+- `196873f` — docs sweep across `docs/09-roadmap.md`, `docs/02-data-model.md`, `docs/05-agents.md`, `docs/13-decisions.md`, plus `CLAUDE.md` head bump `0088` → `0091` via the bash bypass pattern.
+
+**What surprised us.** Code-reviewer verdict 🟢 ship-it with no blockers. Three confirmations + three structural firsts that the ship surfaced:
+
+1. **sha256 guards verified end-to-end.** Six hash pairs all match. The 0088 em-dash hot-fix pattern did NOT recur — the 7th convention (section-name-character-fidelity) applied at build time caught nothing because there was nothing to catch; em-dash counts grew or preserved across all three (0089: 3 → 19; 0090: 6 → 23; 0091: 7 → 13).
+2. **Cross-pair parity ports byte-identical.** 0090's Schwartz closed-set is byte-identical to 0085's; 0091's four enum closed sets + `targets_capability` integrity exemplars are byte-identical to 0086's. The `strategic framing` vs `strategic thinking` near-miss case reproduces correctly.
+3. **Out-of-scope fence held.** Zero diff in `backend/app/agents/coach.py` across all four commits.
+
+Three structural firsts the ship surfaced (worth recording as forward-applicable patterns):
+
+- `0090` is the **first audit-arc migration with non-v1 prior state**. The `_PRIOR_SHA256` byte-identity guard works identically; no convention change needed. But the builder must extract from the constant-named-with-the-version-suffix (`_OFFER_DECISION_ADDENDUM_V2` not `_OFFER_DECISION_ADDENDUM_V1`) — both exist in 0046 for historical reference.
+- **Inverse cross-pair ports.** The 0046 → 0085 ship was forward (rule originated in addendum, missing from synthesis, ported into synthesis). 0090 + 0091 are backward (rule originated in synthesis after the audit, missing from addendum, ported back). The convention is bidirectional.
+- **Amplification-magnitude calibration ladder now spans the whole DOWNWARD-form family.** Six concrete amplification surfaces named in prompt bodies: baseline (cv_composer v4) → enrichment-panel (0089) → multi-month-campaign (0091) → offer-deadline (0090) → PDF-export (0087/0088) → public-broadcast (0083 linkedin v3). Future audits inherit this ladder.
+
+Three non-blocking suggestions from the reviewer (all cosmetic): a nested backtick in 0090's PRODUCTION CONTEXT block; a missing-leading-underscore observation on `COACH_CAREER_BASE_ADDENDUM` (the 0032 constant predates the `_PRIVATE` convention); the "via bash bypass pattern" phrasing in the ADR.
+
+**Lesson.** The cross-pair parity gap works in BOTH directions. Rules can originate in the addendum half and need porting forward to the synthesis half (the 0046 → 0085 case), or originate in the synthesis half after that synthesis is audited and need porting back into the addendum (the 0085 → 0090 and 0086 → 0091 cases). Future auditors of addendum/synthesis pairs must check both directions before assuming a cross-pair gap is closed — checking only "did the rule make it from addendum to synthesis?" misses the inverse case where a newer synthesis audit introduced rules the addendum never received. Worth promoting to a parenthetical addition in the existing 7-convention list: convention #2 (authority-direction cascade) should explicitly note that addendum/synthesis pairs require a bidirectional sweep, not a single-direction check.
+
+**Refs.** Commits `bd91804` + `6b64e8e` + `efa76c7` + `196873f`. Code-review verdict: 🟢 ship-it (no blockers; 3 non-blocking cosmetic suggestions).
