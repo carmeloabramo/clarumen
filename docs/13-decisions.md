@@ -3946,3 +3946,48 @@ Future contributors who land Fraunces or `<MarginalTimeline>` on a product page 
 **Durable preventive control.** Postmortem lesson #5 (the missing CI guard) is closed via a static-analysis test landed in the same commit: `backend/tests/migrations/test_chain_drift.py`. The test walks `backend/alembic/versions/` per-kind in chain order and asserts that each audit migration's declared "prior" content matches the previous writer's declared "new" content (byte-identity at the sha256 level). This catches the next `0063`-class silent no-op at PR review time without requiring a Postgres CI fixture. A runtime variant (apply migrations against a real Postgres step-by-step, snapshot the live row, compare sha) is queued as a follow-up if a side-effect-only migration class (the `0054` shape — touches rows without going through the audit convention) ever recurs.
 
 **Refs.** Postmortem ADR at `docs/13-decisions.md::2026-05-20 — Postmortem: migration-chain assumption drift`. Repair commit `7f80447`. Phase block at `docs/09-roadmap.md::Phase 1.6.h`.
+
+---
+
+## 2026-05-21 — Postmortem: Phase 1.6.h closure ship (chain-drift CI guard)
+
+**Context.** Three-commit ship closing Phase 1.6.h: documents the 9-kind sweep result, adds a static chain-drift CI guard, and codifies the guard as the sixth audit convention in `docs/05-agents.md`.
+
+**What shipped.**
+- `16ca537` docs(roadmap,decisions): close the 9-kind audit gate. Audit table inventories every post-`0054` per-kind migration; concludes only `0063` ever silently no-op'd, repaired by `0082`. Per-prompt-audit gate reopened.
+- `4f98e67` test(migrations): new `backend/tests/migrations/test_chain_drift.py`. AST-based extraction of `_KIND`/`_PRIOR_CONTENT`/`_NEW_CONTENT`/`_PRIOR_SHA256`/`_NEW_SHA256` from audit migrations; three sub-checks (required constants present; declared sha256 matches actual content; per-kind chain byte-identity). 0.1s runtime, no DB.
+- `e2d3dd6` docs(agents): adds the sixth audit convention to `docs/05-agents.md` alongside byte-identity / authority-direction / builder-extraction / PRODUCTION CONTEXT / triple-quote-trap.
+
+**What surprised us.** Code-reviewer flagged a silent-exclusion failure mode in the AST extractor: it only matches `ast.Assign` with exactly one target, so a future `ast.AnnAssign` declaration (`_KIND: str = "..."`) would be silently dropped from the chain check rather than failing loudly. Same shape of failure-mode as the original 0063 silent-no-op — the test exists to catch — applied to the test itself. Reviewer also flagged that `scope="module"` deserves an explanatory comment, and that the docs claim "runs in default `pytest` invocation" depends on `pyproject.toml`'s test discovery path.
+
+**Lesson.** Static guards that rely on a naming convention should fail loudly on near-misses — a discovery signal (here, `_KIND` at module scope) should detect declarations in all syntactic forms the convention is documented to permit, or assert loudly when an unsupported form is encountered, rather than silently skip the file. The same class of bug the test exists to catch can recur inside the test itself when the discovery layer silently excludes.
+
+**Refs.** Commits `16ca537` + `4f98e67` + `e2d3dd6`. Review surfaced two non-blocking suggestions to address opportunistically in the next ship that touches `backend/tests/migrations/test_chain_drift.py`.
+
+---
+
+## 2026-05-21 — Phase 1.6.g.s — coach synthesis trio audit closed
+
+**Status.** Accepted; three v1 → v2 audit migrations shipped in sequence (`0084` / `0085` / `0086`).
+
+**Context.** After Phase 1.6.h closed (chain-drift CI guard), nine prompt-template kinds remained un-audited. The synthesis-side prompts were the highest-risk subset because: (1) they fire on session close and ship synthesised JSON the user accepts as their AI-distilled self-portrait and acts on; (2) all three carry a ≥2-verbatim-quotes-per-direction HARD RULE that has **zero code-side enforcement** at `coach.py:272-285` (best-effort `_extract_json` only); (3) over-emit (fabricated quotes, inflated directions, manufactured risks) is unrecoverable while under-emit triggers the existing `{"error": "insufficient_depth"}` fallback (recoverable). All three audits land the same DOWNWARD-form Asymmetric Recall Bias CORE PRINCIPLE established by cv_composer v4 (0081) and linkedin v3 (0083). Plus one cross-pair gap surfaced during exploration: migration 0046 ported the unprompted-quote / echo-exclusion rule into the addendum half of the offer-decision pair after observing echo-fabrication in production, but never into the synthesis half — closed by 0085.
+
+**What shipped.**
+
+- `bcb3674` — **`0084_coach_synthesis_v2_audit`**: bumps `coach_synthesis` from v1 (seeded at 0019, ~6 weeks old) to v2 closing ten additive gaps. First forward-port of the 0046 echo-exclusion rule into a synthesis-side kind that never received it. Third use of SOLE-AUTHORITY declaration after enrich_clean v2 / cv_composer v4. Direction-distinctness gate made explicit. v2 body 11734 chars (vs v1's 1515; 7.7×). sha `8908767c` → `56a7c9b2`.
+
+- `73e4308` — **`0085_coach_offer_decision_synthesis_v2_audit`**: bumps `coach_offer_decision_synthesis` from v1 (seeded at 0045) to v2. **Closes the original 0046 cross-pair gap** by porting the unprompted-quote / echo-exclusion rule into the synthesis half. Notable additions: Schwartz value closed-set with anti-invention + shorthand-mapping guidance; 1-5 score calibration anchors with 3 → 4 inflation named as the DOWNWARD-bias violation; risk-mitigation 30-day rule; recommended-lean two-outcome explicit fork (≥2 quotes → set `job_id`; else `null` + what's-missing). v2 body 14763 chars (vs v1's 1926; 7.7×). sha `979837ae` → `2f07943d`.
+
+- `9a28811` — **`0086_coach_promotion_synthesis_v2_audit`**: bumps `coach_promotion_synthesis` from v1 (seeded at 0047) to v2 — **closes the phase**. Tightens the four enum closed sets (`priority`, `role`, `visibility`, `week`), makes `stretch_projects.targets_capability` integrity load-bearing via byte-equality + three exemplars (the near-miss case "strategic framing" vs "strategic thinking" is the new explicit failure mode), declares `checkpoints_90d.week` as closed integer set `{2, 4, 8, 12}`, and names the five H2 headings in `development_plan_md` exactly so the renderer can rely on them. v2 body 15555 chars (vs v1's 3361; 4.6×). sha `8ad3dcec` → `a04ebbd5`.
+
+- Docs sweep: `docs/09-roadmap.md::Phase 1.6.g` lists all three shipped entries and reduces the queued list to 6 unaudited prompts; `docs/02-data-model.md` migration list extended through `0086`; `docs/05-agents.md::Known kinds` updated for `coach_synthesis` / `coach_offer_decision_synthesis` / `coach_promotion_synthesis`.
+
+**Conventions used.** All six audit conventions from `docs/05-agents.md::Prompts location` apply across the trio: byte-identity sha256 guard (eleventh through thirteenth concrete uses), Builder extraction docstring section, PRODUCTION CONTEXT block (seventh through ninth variants), triple-quote-trap guard (fifth through seventh proactive uses), static chain-drift CI guard (auto-enforced; passed after each ship). The authority-direction cascade convention applies as a SOLE-AUTHORITY declaration for all three (no code-side mirror exists for any of the rules).
+
+**Sixth extraction-source variation** introduced by 0084 — single re.search against a seed migration's pre-template constant (`COACH_SYNTHESIS` in 0019 / `_OFFER_DECISION_SYNTHESIS` in 0045 / `_PROMOTION_SYNTHESIS` in 0047). Distinct from the prior five: `_BOOTSTRAP_SYSTEM` in agent file (0075/0076/0079); `_SEEDS` list entry in 0074 (0077/0078/0080); two-regex + concatenation from a single migration's two constants (0081); single-regex from a pre-template migration body constant (0082); two-regex from two source migrations concatenated (0083).
+
+**Out of scope (deliberate).** Code-side quote-count validation in `coach.py`. Adding a post-LLM check would require a schema change + a UI error path. The audit closes the prompt-side drift; the code-side validation gap is recorded as a follow-up ship.
+
+**Queued (6 unaudited prompts remain).** `coach_career_base_addendum`, `coach_offer_decision_addendum` (already at v2 from 0046 but never audited under modern conventions), `coach_promotion_addendum`, `coach_memory_compact`, `career_brief_compose`, and the three extraction prompts (`linkedin_extract` / `achievements_extract` / `career_base_extract`). Ship cadence is behaviour-drift-driven, not scheduled.
+
+**Refs.** Commits `bcb3674` + `73e4308` + `9a28811`. Plan at `~/.claude/plans/what-s-next-twinkly-thacker.md`. Migration head moves from `0083` to `0086`.
