@@ -480,9 +480,9 @@ In this prod DB, `0063` silently no-op'd at deploy time because `0054` had alrea
 
 **Postmortem.** Captured in `docs/13-decisions.md::2026-05-20 — Postmortem: migration-chain assumption drift`. Five lessons enumerated; key one: per-migration self-consistency does not imply chain-consistency. The break happens at the boundary between migrations where one's side effect invalidates another's precondition.
 
-**Follow-up audit (open).** `0054._AFFECTED_KINDS` was 9 kinds, all of which received a free version bump from anchor-prepending. Any subsequent per-kind migration using `if row.version >= new_version: return` against a hardcoded target may have silently no-op'd in prod the same way `0063` did. Audit the 9 kinds against post-`0054` migrations before the next per-prompt audit batch ships. Either (a) ship a normalisation migration, or (b) fold the missed content into the next per-kind audit (the `0082` pattern).
+**Follow-up audit (closed 2026-05-21).** Swept all 9 kinds in `0054._AFFECTED_KINDS` against post-`0054` migrations. Only `0063` ever silently no-op'd; commit `7f80447` already repaired it by patching `0082`'s `_PRIOR_CONTENT` to match live state. The other 8 kinds use either content-based guards (`0055`) or byte-identity sha256 guards (`0068`+), so the version-bump side effect from `0054` doesn't break their preconditions. No remediation migration needed. Closure ADR at `docs/13-decisions.md::2026-05-21 — Phase 1.6.h follow-up audit closed: 9-kind sweep clean`. Postmortem lesson #5 closed by a static chain-drift CI guard at `backend/tests/migrations/test_chain_drift.py`.
 
-This work blocks: the next per-prompt audit migration. None should ship until the 9-kind sweep is complete and any silent no-ops are surfaced.
+The per-prompt audit gate is reopened.
 
 ## Phase 1.5.r — Frontend revamp: landing + app shell (May 20, 2026)
 

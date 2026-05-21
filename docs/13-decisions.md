@@ -3916,3 +3916,33 @@ This audit is queued before the next batch of per-prompt audit migrations.
 Future contributors who land Fraunces or `<MarginalTimeline>` on a product page will break the split. The directory layout is the lightweight guardrail; the convention is documented in `docs/04-frontend.md::Design system`.
 
 **Refs.** Phase 1.5.r in `docs/09-roadmap.md`. Plan at `~/.claude/plans/before-we-proceed-with-inherited-shamir.md`. Commits: `8af4220` (Phases 1–3), `7f80447` (MarginalTimeline a11y follow-ups + bundle finding), `2ba27e4` (Phase 4), `b069668` (Phase 5).
+
+---
+
+## 2026-05-21 — Phase 1.6.h follow-up audit closed: 9-kind sweep clean
+
+**Status.** Accepted; the per-prompt-audit gate left open by the 2026-05-20 postmortem is lifted.
+
+**Context.** The 2026-05-20 postmortem ("migration-chain assumption drift") flagged that `0054_data_envelope_anchor` bumped the `version` column on 9 prompt kinds as a side effect of anchor-prepending, and that any later per-kind migration using `if row.version >= new_version: return` against a hardcoded target may have silently no-op'd in prod the way `0063_coach_system_v4_stage_sentinel` did. That postmortem queued an audit of the 9 kinds against post-`0054` migrations and explicitly blocked the next per-prompt audit batch until the sweep landed.
+
+**Audit result.** Inventory of every post-`0054` migration writing to `prompt_templates` for one of the 9 kinds:
+
+| Kind | Latest writer | Guard pattern | Status |
+|---|---|---|---|
+| `coach_system` | `0082` | byte-identity sha256 (`_PRIOR_SHA256`) | safe; `0063` silently no-op'd in prod, repaired by `0082` (commit `7f80447`) |
+| `assessment` | `0069` | byte-identity (`_PRIOR_CONTENT`) | safe; `_PRIOR_CONTENT` includes `_ANCHOR` |
+| `tailoring` | `0072` | byte-identity (`_PRIOR_CONTENT`) | safe |
+| `cover_letter` | `0073` | byte-identity (`_PRIOR_CONTENT`) | safe |
+| `interview_prep` | `0070` | byte-identity (`_PRIOR_CONTENT`) | safe |
+| `cv_splitter` | `0071` | byte-identity (`_PRIOR_CONTENT`) | safe |
+| `cv_composer` | `0081` (over `0055`) | byte-identity sha256 (`0081`); content-header check + numeric-fallback in `0055` (hybrid but `0055` writes `_ANCHOR + body` explicitly, so the `_ANCHOR`-bump side effect from `0054` is the intended live state — no drift) | safe |
+| `linkedin` | `0083` | byte-identity sha256 | safe |
+| `normalize_ad` | `0068` | byte-identity (`_PRIOR_CONTENT`) | safe |
+
+`0063_coach_system_v4_stage_sentinel` is the only migration that used the dangerous `if row.version >= new_version: return` pattern against a hardcoded target. It is the single confirmed silent no-op in prod; commit `7f80447` retroactively installed its intended content via `0082`'s `_NEW_CONTENT`. All 8 other kinds either avoided the version-guard trap (`0055` via content-header detection that runs correctly post-anchor, `0068`+ via byte-identity guards) or never used a hardcoded-version guard in the first place.
+
+**Decision.** Close the follow-up audit. No remediation migration is needed — neither path (a) normalisation nor path (b) fold-into-next-audit applies. The "next per-prompt audit migration" gate at `docs/09-roadmap.md::Phase 1.6.h` is reopened.
+
+**Durable preventive control.** Postmortem lesson #5 (the missing CI guard) is closed via a static-analysis test landed in the same commit: `backend/tests/migrations/test_chain_drift.py`. The test walks `backend/alembic/versions/` per-kind in chain order and asserts that each audit migration's declared "prior" content matches the previous writer's declared "new" content (byte-identity at the sha256 level). This catches the next `0063`-class silent no-op at PR review time without requiring a Postgres CI fixture. A runtime variant (apply migrations against a real Postgres step-by-step, snapshot the live row, compare sha) is queued as a follow-up if a side-effect-only migration class (the `0054` shape — touches rows without going through the audit convention) ever recurs.
+
+**Refs.** Postmortem ADR at `docs/13-decisions.md::2026-05-20 — Postmortem: migration-chain assumption drift`. Repair commit `7f80447`. Phase block at `docs/09-roadmap.md::Phase 1.6.h`.
