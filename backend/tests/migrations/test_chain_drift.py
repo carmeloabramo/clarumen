@@ -50,6 +50,9 @@ _OPTIONAL_NAMES = ("_PRIOR_SHA256", "_NEW_SHA256")
 
 _REVISION_PREFIX_RE = re.compile(r"^(\d{4})_")
 
+# Tuple shape returned by _audit_migrations(): (revision int, path, constants).
+AuditMigration = tuple[int, Path, dict[str, str]]
+
 
 def _extract_constants(path: Path) -> dict[str, str] | None:
     """Parse `path` as Python and return a dict of top-level string
@@ -94,12 +97,12 @@ def _revision_int(path: Path) -> int:
     return int(match.group(1))
 
 
-def _audit_migrations() -> list[tuple[int, Path, dict[str, str]]]:
+def _audit_migrations() -> list[AuditMigration]:
     """Discover audit migrations following the _KIND convention.
 
     Returned tuples are sorted by revision number ascending.
     """
-    results: list[tuple[int, Path, dict[str, str]]] = []
+    results: list[AuditMigration] = []
     for path in MIGRATIONS_DIR.glob("*.py"):
         constants = _extract_constants(path)
         if constants is None:
@@ -114,7 +117,7 @@ def _sha256(text: str) -> str:
 
 
 @pytest.fixture(scope="module")
-def audit_migrations() -> list[tuple[int, Path, dict[str, str]]]:
+def audit_migrations() -> list[AuditMigration]:
     migrations = _audit_migrations()
     assert migrations, (
         "no audit migrations discovered under "
@@ -124,11 +127,11 @@ def audit_migrations() -> list[tuple[int, Path, dict[str, str]]]:
     return migrations
 
 
-def test_required_constants_present(audit_migrations: list[tuple[int, Path, dict[str, str]]]) -> None:
+def test_required_constants_present(audit_migrations: list[AuditMigration]) -> None:
     """Every migration declaring `_KIND` must also declare
     `_PRIOR_CONTENT` and `_NEW_CONTENT` per the 0068+ convention."""
     failures: list[str] = []
-    for revision, path, constants in audit_migrations:
+    for _revision, path, constants in audit_migrations:
         missing = [name for name in _REQUIRED_NAMES if name not in constants]
         if missing:
             failures.append(f"{path.name}: missing {missing}")
@@ -140,7 +143,7 @@ def test_required_constants_present(audit_migrations: list[tuple[int, Path, dict
     )
 
 
-def test_declared_sha256_matches_content(audit_migrations: list[tuple[int, Path, dict[str, str]]]) -> None:
+def test_declared_sha256_matches_content(audit_migrations: list[AuditMigration]) -> None:
     """For migrations that declare `_PRIOR_SHA256` / `_NEW_SHA256`
     (the 0075+ pattern), the declared hashes must agree with the
     actual sha256 of the declared content. The migration's runtime
@@ -148,7 +151,7 @@ def test_declared_sha256_matches_content(audit_migrations: list[tuple[int, Path,
     time; this test catches the divergence at PR-review time so a
     bad merge can't slip through into a deploy crash."""
     failures: list[str] = []
-    for revision, path, constants in audit_migrations:
+    for _revision, path, constants in audit_migrations:
         for content_key, sha_key in (
             ("_PRIOR_CONTENT", "_PRIOR_SHA256"),
             ("_NEW_CONTENT", "_NEW_SHA256"),
@@ -170,7 +173,7 @@ def test_declared_sha256_matches_content(audit_migrations: list[tuple[int, Path,
     )
 
 
-def test_chain_byte_identity_per_kind(audit_migrations: list[tuple[int, Path, dict[str, str]]]) -> None:
+def test_chain_byte_identity_per_kind(audit_migrations: list[AuditMigration]) -> None:
     """For each prompt kind, every consecutive pair of audit
     migrations (ordered by revision number) must agree at the
     boundary: the later migration's `_PRIOR_CONTENT` must byte-equal
@@ -183,7 +186,7 @@ def test_chain_byte_identity_per_kind(audit_migrations: list[tuple[int, Path, di
     Any future side-effect migration that modifies a prompt row
     without going through this convention will manifest here when
     the next per-kind audit ships."""
-    by_kind: dict[str, list[tuple[int, Path, dict[str, str]]]] = {}
+    by_kind: dict[str, list[AuditMigration]] = {}
     for entry in audit_migrations:
         kind = entry[2]["_KIND"]
         by_kind.setdefault(kind, []).append(entry)
@@ -192,7 +195,9 @@ def test_chain_byte_identity_per_kind(audit_migrations: list[tuple[int, Path, di
     for kind, entries in by_kind.items():
         # entries is already in revision-ascending order because the
         # source list is sorted that way.
-        for earlier, later in zip(entries, entries[1:]):
+        # zip(strict=False) is intentional: entries[1:] is one shorter
+        # than entries by construction — we want exactly that pairing.
+        for earlier, later in zip(entries, entries[1:], strict=False):
             earlier_new = earlier[2]["_NEW_CONTENT"]
             later_prior = later[2]["_PRIOR_CONTENT"]
             if earlier_new == later_prior:
