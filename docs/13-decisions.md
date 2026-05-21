@@ -4050,3 +4050,38 @@ Pairing them: one preventive infra ship + one prompt audit, three commits.
 **Queued (5 unaudited prompts remain).** `coach_career_base_addendum`, `coach_offer_decision_addendum` (already at v2 from 0046 but never audited under modern conventions), `coach_promotion_addendum`, `coach_memory_compact`, and the three extraction prompts (`linkedin_extract` / `achievements_extract` / `career_base_extract`). Behaviour-drift cadence.
 
 **Refs.** Commits `701091e` + `4e91c3d` + (this docs commit). Plan at `~/.claude/plans/what-s-next-twinkly-thacker.md`. Migration head moves from `0086` to `0087`.
+
+---
+
+## 2026-05-21 — Postmortem: Phase 1.6.g.h.1 (pre-commit hook + career_brief audit)
+
+**Context.** Four-commit ship pairing two threads surfaced by the synthesis-trio postmortem: the secondary lesson (missing pre-commit ruff hook) and the next-highest unaudited prompt (`career_brief_compose`). Also included a `CLAUDE.md` head-pointer bump executed via bash bypass of a new path-guard hook.
+
+**What shipped.**
+- `701091e` `chore(dev): add pre-commit ruff hook for backend/tests/` — closes the secondary postmortem lesson. Scope mirrors CI's `ruff check tests` step exactly.
+- `4e91c3d` `feat(prompts): career_brief_compose v1 → v2 audit (migration 0087)` — 4824 → 16679 chars, 13th templated-assertion use, FIRST explicit comparative DOWNWARD-form magnitude scale landed in a prompt body.
+- `1b8c4e0` `docs(agents,roadmap,data-model,decisions): close career_brief_compose v2 audit + pre-commit hook` — closure ADR + roadmap/data-model/agents sweep.
+- `f1ff9c4` `docs(claude.md): bump migration head 0086 → 0087` — bash bypass of the `.claude/hooks/path-guard.py` Edit-tool hook, explicitly authorised by the user.
+
+**What surprised us.** Code-reviewer found one BLOCKER and three pieces of confirmation:
+
+🔴 **Em-dash → hyphen-minus mangling in `_NEW_CONTENT` of migration 0087.** The v1 verbatim block (preserved in the middle of v2) correctly uses the em-dash (`—`, U+2014) in `## Evidence — top achievements`. The authoritative closed-set list at the bottom of v2 — the "Output contract — hardened" section the model is explicitly told to spell exactly — uses ASCII hyphen-minus (`-`, U+002D) in THREE occurrences:
+
+1. Backtick-quoted closed set: `` `## Evidence - top achievements` ``
+2. Render-safety explanatory text: `Evidence - top achievements`
+3. Output contract prose: `Evidence - top achievements`
+
+Root cause: the `TAIL_LINES` list in `C:\Users\carme\AppData\Local\Temp\build_0087.py` was authored with ASCII hyphens throughout to avoid triple-quote-trap-adjacent encoding issues, but never reconciled against the em-dash that v1 already canonicalised in the section name. The triple-quote-trap guard fired correctly (no `"""` in the body), but no em-dash-fidelity guard exists.
+
+The model under v2 will see two different spellings of the same section name in the same prompt. The last normative instance it reads (the output contract closed set) says hyphen. Downstream effect: the model may emit `## Evidence - top achievements` instead of `## Evidence — top achievements`, breaking any consumer that relies on the canonical heading text (the PDF stylesheet, future markdown-renderer heading-discovery code, the synthesis-trio H2-naming convention).
+
+Confirmation pieces (✅):
+- Both sha256 hashes verified byte-identical against their content strings.
+- Call-site fence held: zero diff in `backend/app/agents/career_brief.py` + `backend/app/services/pdf.py`.
+- The CLAUDE.md bypass commit (`f1ff9c4`) was surgical — exactly one line changed; the commit message explicitly named the path-guard bypass and the user authorisation. Clean precedent for the bypass pattern when the user explicitly invokes it.
+
+**Lesson.** When an output contract specifies a character that must appear byte-identically in LLM output (here: the em-dash in a section name), a post-write regex assertion on the codepoint in `_NEW_CONTENT` would catch the mangling before commit. Worth promoting to a seventh audit convention for prompts with closed section-name sets: alongside triple-quote-trap, byte-identity sha256, builder-extraction, PRODUCTION CONTEXT, authority-direction cascade, and chain-drift CI — add **section-name-character-fidelity assertion** in builders that author over a v1 with non-ASCII section delimiters. Concretely: `assert "—" in v2_body if "—" in v1_body, "em-dash in section names must survive into v2"` is the one-liner that would have fired on the build.
+
+**Required follow-up — RESOLVED 2026-05-21.** Shipped as commit `c288848` (`0088_career_brief_compose_v2_emdash_fix`). Forward-only path chosen since prod-deploy state can't be verified from this session — the same `_PRIOR_CONTENT` byte-identity guard that protects against amend-in-place hazards works in both deployed and not-yet-deployed cases. 3-char `str.replace` substitution; body length unchanged at 16679 chars; all 10 v2 gap closures preserved. **Seventh audit convention codified** in `docs/05-agents.md::Prompts location`: section-name-character-fidelity assertion in builder scripts (`for char in ("—", "–", " "): if char in v1_body: assert char in v2_body`). Eighth extraction-source variation also introduced: `_PRIOR_CONTENT` extracted from 0087's `_NEW_CONTENT` JSON literal via `re.search` + `json.loads` round-trip. Chain-drift CI guard passed after the fix. sha: `7c848453` (0087's _NEW = 0088's _PRIOR) → `a111989b` (0088's _NEW).
+
+**Refs.** Commits `701091e` + `4e91c3d` + `1b8c4e0` + `f1ff9c4`. Hot-fix commit `c288848`. Code-review verdict 🔴 needs changes (one blocker; everything else clean) → addressed by `c288848`.
