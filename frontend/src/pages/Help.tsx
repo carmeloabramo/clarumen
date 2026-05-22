@@ -83,10 +83,12 @@ export default function Help() {
 
       <motion.div
         className="space-y-4"
-        initial={reduce ? false : 'hidden'}
-        whileInView={reduce ? undefined : 'show'}
-        viewport={{ once: true, margin: '-80px' }}
-        variants={reduce ? undefined : STAGGER_CONTAINER}
+        {...(reduce ? {} : {
+          initial: 'hidden',
+          whileInView: 'show',
+          viewport: { once: true, margin: '-80px' },
+          variants: STAGGER_CONTAINER,
+        })}
       >
         {SECTIONS.map(({ key, href, i18n }) => (
           <motion.div key={key} variants={reduce ? undefined : STAGGER_ITEM}>

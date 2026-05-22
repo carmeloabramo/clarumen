@@ -577,10 +577,12 @@ export default function PersonalityTests() {
 
       <motion.div
         className="grid gap-4"
-        initial={reduce ? false : 'hidden'}
-        whileInView={reduce ? undefined : 'show'}
-        viewport={{ once: true, margin: '-80px' }}
-        variants={reduce ? undefined : STAGGER_CONTAINER}
+        {...(reduce ? {} : {
+          initial: 'hidden',
+          whileInView: 'show',
+          viewport: { once: true, margin: '-80px' },
+          variants: STAGGER_CONTAINER,
+        })}
       >
         {TESTS.map((test) => {
           const result = results.find((r) => r.test_kind === test.kind)

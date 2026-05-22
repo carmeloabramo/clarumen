@@ -45,7 +45,7 @@ export default function Billing() {
             </p>
             <div className="flex items-baseline gap-1">
               <span className="text-display text-3xl md:text-4xl font-medium tracking-tight text-foreground">
-                €{t('landing.pricing.amount')}
+                {t('landing.pricing.currencySymbol')}{t('landing.pricing.amount')}
               </span>
               <span className="text-sm text-muted-foreground">
                 {t('landing.pricing.per')}

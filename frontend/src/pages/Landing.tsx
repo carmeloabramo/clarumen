@@ -176,12 +176,12 @@ export default function Landing() {
                   <span>Clarumen</span>
                 </div>
                 <nav className="mt-4 flex flex-col gap-0.5 text-[13.5px]">
-                  <NavLinkMock active label="Home" icon={<HomeIcon className="h-3.5 w-3.5 opacity-70" />} />
-                  <NavLinkMock label="Board" icon={<LayoutDashboard className="h-3.5 w-3.5 opacity-70" />} />
-                  <NavLinkMock label="Career base" icon={<ListChecks className="h-3.5 w-3.5 opacity-70" />} />
-                  <NavLinkMock label="Strategy" icon={<Layers className="h-3.5 w-3.5 opacity-70" />} />
-                  <NavLinkMock label="Coach" icon={<MessageCircle className="h-3.5 w-3.5 opacity-70" />} />
-                  <NavLinkMock label="Personality" icon={<Sun className="h-3.5 w-3.5 opacity-70" />} />
+                  <NavLinkMock active label={t('landing.preview.navLabels.home')} icon={<HomeIcon className="h-3.5 w-3.5 opacity-70" />} />
+                  <NavLinkMock label={t('landing.preview.navLabels.board')} icon={<LayoutDashboard className="h-3.5 w-3.5 opacity-70" />} />
+                  <NavLinkMock label={t('landing.preview.navLabels.careerBase')} icon={<ListChecks className="h-3.5 w-3.5 opacity-70" />} />
+                  <NavLinkMock label={t('landing.preview.navLabels.strategy')} icon={<Layers className="h-3.5 w-3.5 opacity-70" />} />
+                  <NavLinkMock label={t('landing.preview.navLabels.coach')} icon={<MessageCircle className="h-3.5 w-3.5 opacity-70" />} />
+                  <NavLinkMock label={t('landing.preview.navLabels.personality')} icon={<Sun className="h-3.5 w-3.5 opacity-70" />} />
                 </nav>
               </aside>
 
@@ -379,7 +379,7 @@ export default function Landing() {
                   {t('landing.pricing.name')}
                 </p>
                 <p className="mt-3 flex items-baseline gap-1 text-foreground">
-                  <span className="text-[20px] font-medium">€</span>
+                  <span className="text-[20px] font-medium">{t('landing.pricing.currencySymbol')}</span>
                   <span className="text-[48px] md:text-[56px] font-medium tracking-display leading-none">
                     {t('landing.pricing.amount')}
                   </span>

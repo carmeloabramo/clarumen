@@ -1170,6 +1170,14 @@
     },
     "preview": {
       "aria": "Clarumen Home — product preview",
+      "navLabels": {
+        "home": "Home",
+        "board": "Board",
+        "careerBase": "Career base",
+        "strategy": "Strategy",
+        "coach": "Coach",
+        "personality": "Personality"
+      },
       "metaDate": "Tuesday, 20 May",
       "metaStatus": "Searcher · week 6",
       "greetingTitle": "Good afternoon, Marco.",
@@ -1301,6 +1309,7 @@
       "title": "One plan. One price.",
       "sub": "Pricing your career intelligence by the document doesn't make sense. You're paying to maintain and grow an asset over time.",
       "name": "Clarumen — monthly",
+      "currencySymbol": "€",
       "amount": "29",
       "per": "/ month",
       "everything": "Everything. Career base, coach, strategy library, kanban, personality, tailored CVs, interview prep. Cancel anytime.",

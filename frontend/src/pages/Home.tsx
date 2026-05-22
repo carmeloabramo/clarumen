@@ -280,10 +280,12 @@ export default function Home() {
       {hasAnyData && (
         <motion.div
           className="grid gap-4 md:grid-cols-2"
-          initial={reduce ? false : 'hidden'}
-          whileInView={reduce ? undefined : 'show'}
-          viewport={{ once: true, margin: '-80px' }}
-          variants={reduce ? undefined : STAGGER_CONTAINER}
+          {...(reduce ? {} : {
+            initial: 'hidden',
+            whileInView: 'show',
+            viewport: { once: true, margin: '-80px' },
+            variants: STAGGER_CONTAINER,
+          })}
         >
           <motion.div variants={reduce ? undefined : STAGGER_ITEM}><WinsPanel wins={summary.wins_this_week} /></motion.div>
           <motion.div variants={reduce ? undefined : STAGGER_ITEM}><SinceLastVisitStrip data={summary.since_last_visit} /></motion.div>
@@ -301,10 +303,12 @@ export default function Home() {
       {hasAnyData && (
         <motion.div
           className="grid grid-cols-2 md:grid-cols-4 gap-4"
-          initial={reduce ? false : 'hidden'}
-          whileInView={reduce ? undefined : 'show'}
-          viewport={{ once: true, margin: '-80px' }}
-          variants={reduce ? undefined : STAGGER_CONTAINER}
+          {...(reduce ? {} : {
+            initial: 'hidden',
+            whileInView: 'show',
+            viewport: { once: true, margin: '-80px' },
+            variants: STAGGER_CONTAINER,
+          })}
         >
           {stats.map(stat => (
             <motion.div key={stat.label} variants={reduce ? undefined : STAGGER_ITEM}>

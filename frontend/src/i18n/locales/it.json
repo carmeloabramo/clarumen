@@ -1169,6 +1169,14 @@
       ]
     },
     "preview": {
+      "navLabels": {
+        "home": "Home",
+        "board": "Bacheca",
+        "careerBase": "Career base",
+        "strategy": "Strategia",
+        "coach": "Coach",
+        "personality": "Personalità"
+      },
       "aria": "Clarumen Home — anteprima prodotto",
       "metaDate": "Martedì, 20 maggio",
       "metaStatus": "Searcher · settimana 6",
@@ -1301,6 +1309,7 @@
       "title": "Un piano. Un prezzo.",
       "sub": "Far pagare l'intelligenza di carriera per documento non ha senso. Stai pagando per mantenere e far crescere un asset nel tempo.",
       "name": "Clarumen — mensile",
+      "currencySymbol": "€",
       "amount": "29",
       "per": "/ mese",
       "everything": "Tutto. Career base, coach, libreria di strategia, kanban, personalità, CV su misura, preparazione colloquio. Disdici quando vuoi.",

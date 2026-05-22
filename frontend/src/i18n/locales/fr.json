@@ -1169,6 +1169,14 @@
       ]
     },
     "preview": {
+      "navLabels": {
+        "home": "Accueil",
+        "board": "Tableau",
+        "careerBase": "Career base",
+        "strategy": "Stratégie",
+        "coach": "Coach",
+        "personality": "Personnalité"
+      },
       "aria": "Clarumen Home — aperçu produit",
       "metaDate": "Mardi 20 mai",
       "metaStatus": "Searcher · semaine 6",
@@ -1301,6 +1309,7 @@
       "title": "Un plan. Un prix.",
       "sub": "Facturer l'intelligence de carrière au document n'a pas de sens. Vous payez pour maintenir et faire croître un actif au fil du temps.",
       "name": "Clarumen — mensuel",
+      "currencySymbol": "€",
       "amount": "29",
       "per": "/ mois",
       "everything": "Tout. Career base, coach, bibliothèque de stratégie, kanban, personnalité, CV sur mesure, préparation d'entretien. Annulez à tout moment.",
