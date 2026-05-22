@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import i18n from '../i18n'
 import { api } from '../api'
-import MarkdownField from '../components/MarkdownField'
+import TipTapField from '../components/TipTapField'
 import CoachMemoryCard from '../components/CoachMemoryCard'
 import CoachStageStrip from '../components/CoachStageStrip'
 import SaveInsightButton from '../components/SaveInsightButton'
@@ -755,11 +755,11 @@ export default function CareerCoach() {
         </div>
         {synthesis.directions.map((d) =>
           activeSlot === d.slot ? (
-            <MarkdownField
+            <TipTapField
               key={d.slot}
               value={drafts[d.slot] ?? ''}
               onSave={(md) => setDrafts((prev) => ({ ...prev, [d.slot]: md }))}
-              height={500}
+              minHeight="500px"
             />
           ) : null
         )}
@@ -767,19 +767,19 @@ export default function CareerCoach() {
 
       <div>
         <h2 className="text-base font-semibold mb-3 text-foreground">{t('careerCoach.synthesis.achievementLibrary')}</h2>
-        <MarkdownField
+        <TipTapField
           value={drafts.achievements_md ?? ''}
           onSave={(md) => setDrafts((prev) => ({ ...prev, achievements_md: md }))}
-          height={400}
+          minHeight="400px"
         />
       </div>
 
       <div>
         <h2 className="text-base font-semibold mb-3 text-foreground">{t('careerCoach.synthesis.positioning')}</h2>
-        <MarkdownField
+        <TipTapField
           value={drafts.positioning_md ?? ''}
           onSave={(md) => setDrafts((prev) => ({ ...prev, positioning_md: md }))}
-          height={300}
+          minHeight="300px"
         />
       </div>
 

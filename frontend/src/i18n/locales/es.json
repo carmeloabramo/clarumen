@@ -27,6 +27,16 @@
       "save": "Guardar",
       "saving": "Guardando…"
     },
+    "tiptapField": {
+      "toolbar": {
+        "heading": "Encabezado",
+        "bold": "Negrita",
+        "italic": "Cursiva",
+        "bulletList": "Lista con viñetas",
+        "link": "Enlace",
+        "linkPrompt": "URL del enlace (déjalo en blanco para quitar)"
+      }
+    },
     "themeToggle": {
       "ariaLabel": "Cambiar tema",
       "light": "Claro",

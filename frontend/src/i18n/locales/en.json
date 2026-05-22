@@ -27,6 +27,16 @@
       "save": "Save",
       "saving": "Saving…"
     },
+    "tiptapField": {
+      "toolbar": {
+        "heading": "Heading",
+        "bold": "Bold",
+        "italic": "Italic",
+        "bulletList": "Bullet list",
+        "link": "Link",
+        "linkPrompt": "Link URL (leave blank to remove)"
+      }
+    },
     "themeToggle": {
       "ariaLabel": "Toggle theme",
       "light": "Light",

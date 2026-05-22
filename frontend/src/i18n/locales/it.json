@@ -27,6 +27,16 @@
       "save": "Salva",
       "saving": "Salvataggio…"
     },
+    "tiptapField": {
+      "toolbar": {
+        "heading": "Titolo",
+        "bold": "Grassetto",
+        "italic": "Corsivo",
+        "bulletList": "Elenco puntato",
+        "link": "Collegamento",
+        "linkPrompt": "URL del collegamento (lascia vuoto per rimuovere)"
+      }
+    },
     "themeToggle": {
       "ariaLabel": "Cambia tema",
       "light": "Chiaro",

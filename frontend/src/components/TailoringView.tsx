@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
+import TipTapField from './TipTapField'
 import LanguageConfirmDialog from './LanguageConfirmDialog'
 import { useAccount } from '../hooks/useAccount'
 
@@ -165,12 +165,11 @@ export default function TailoringView({ job, onChange }: Props) {
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Textarea
+        <TipTapField
           value={md}
-          onChange={(e) => setMd(e.target.value)}
-          rows={32}
+          onChange={setMd}
           placeholder={t('jobs.tailorEmpty')}
-          className="font-mono text-[13px] leading-relaxed border-hairline"
+          minHeight="65vh"
         />
         <Card className="border-hairline shadow-xs">
           <CardContent className="p-0 overflow-hidden">

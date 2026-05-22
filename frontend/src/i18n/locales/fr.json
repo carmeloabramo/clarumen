@@ -27,6 +27,16 @@
       "save": "Sauvegarder",
       "saving": "Sauvegarde…"
     },
+    "tiptapField": {
+      "toolbar": {
+        "heading": "Titre",
+        "bold": "Gras",
+        "italic": "Italique",
+        "bulletList": "Liste à puces",
+        "link": "Lien",
+        "linkPrompt": "URL du lien (laisser vide pour retirer)"
+      }
+    },
     "themeToggle": {
       "ariaLabel": "Changer le thème",
       "light": "Clair",
