@@ -102,7 +102,7 @@ export default function TailoringView({ job, onChange }: Props) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 mb-3">
+      <div className="rounded-md border border-hairline bg-card px-3 py-2 mb-4 flex flex-wrap items-center gap-2">
         <Select value={variant} onValueChange={(v) => setVariant(v as CVSlot)}>
           <SelectTrigger className="w-44">
             <SelectValue />
@@ -159,15 +159,15 @@ export default function TailoringView({ job, onChange }: Props) {
       </div>
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Textarea
           value={md}
           onChange={(e) => setMd(e.target.value)}
           rows={32}
           placeholder={t('jobs.tailorEmpty')}
-          className="font-mono"
+          className="font-mono text-[13px] leading-relaxed border-hairline"
         />
-        <Card>
+        <Card className="border-hairline shadow-xs">
           <CardContent className="p-0 overflow-hidden">
             {pdfUrl ? (
               <iframe src={pdfUrl} title="cv-pdf" className="w-full bg-white" style={{ height: '70vh' }} />

@@ -169,9 +169,9 @@ export default function JobDetail() {
           <InterviewPrepView job={job} onChange={reload} />
         </TabsContent>
         <TabsContent value="raw" className="mt-5">
-          <Card>
-            <CardContent className="p-4">
-              <pre className="text-sm whitespace-pre-wrap text-foreground">{job.raw_text}</pre>
+          <Card className="border-hairline shadow-xs">
+            <CardContent className="p-5">
+              <pre className="text-sm whitespace-pre-wrap text-foreground font-mono leading-relaxed">{job.raw_text}</pre>
             </CardContent>
           </Card>
         </TabsContent>
@@ -232,15 +232,15 @@ function StructuredView({ job }: { job: JobDetailT }) {
 
   return (
     <div className="space-y-4">
-      <Card>
-        <CardContent className="p-4 flex flex-wrap gap-6 text-sm">
+      <Card className="border-hairline shadow-xs">
+        <CardContent className="p-5 flex flex-wrap gap-x-8 gap-y-2 text-sm">
           {n.seniority && <div><span className="text-muted-foreground">{t('jobs.detail.structured.seniority')}:</span> {n.seniority}</div>}
           {n.industry && <div><span className="text-muted-foreground">{t('jobs.detail.structured.industry')}:</span> {n.industry}</div>}
           {n.remote_policy && <div><span className="text-muted-foreground">{t('jobs.detail.structured.remote')}:</span> {n.remote_policy}</div>}
         </CardContent>
       </Card>
-      <Card>
-        <CardContent className="p-4 space-y-5">
+      <Card className="border-hairline shadow-xs">
+        <CardContent className="p-5 space-y-5">
           <Section title={t('jobs.detail.structured.responsibilities')} items={n.responsibilities} />
           <Section title={t('jobs.detail.structured.requirements')} items={n.requirements} />
           <Section title={t('jobs.detail.structured.niceToHave')} items={n.nice_to_have} />
@@ -292,8 +292,8 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <Card>
-        <CardContent className="p-4 space-y-2 text-sm">
+      <Card className="border-hairline shadow-xs">
+        <CardContent className="p-5 space-y-2 text-sm">
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.status')}:</span> {job.status}</div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.fit')}:</span> {job.fit_score ?? dash} / 10</div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.tier')}:</span> {job.tier ?? dash}</div>
@@ -303,8 +303,8 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.applied')}:</span> {job.applied_at ? new Date(job.applied_at).toLocaleDateString() : dash}</div>
         </CardContent>
       </Card>
-      <Card>
-        <CardContent className="p-4 space-y-3">
+      <Card className="border-hairline shadow-xs">
+        <CardContent className="p-5 space-y-4">
           <div className="space-y-1.5">
             <Label className="text-xs uppercase tracking-wide text-muted-foreground">{t('jobs.detail.overview.energyRating')}</Label>
             <StarRating value={energy} onChange={setEnergy} />

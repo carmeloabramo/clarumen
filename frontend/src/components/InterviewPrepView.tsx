@@ -29,19 +29,19 @@ export default function InterviewPrepView({ job, onChange }: Props) {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-3 gap-4">
+      <div className="rounded-md border border-hairline bg-card px-3 py-2 mb-3 flex justify-between items-center gap-4">
         <p className="text-sm text-muted-foreground">
           {t('jobs.interviewPrepHint')}
         </p>
-        <Button onClick={run} disabled={busy} className="shrink-0">
+        <Button onClick={run} disabled={busy} size="sm" className="shrink-0">
           {busy ? t('common.generating') : job.interview_prep_md ? t('common.regenerate') : t('common.generate')}
         </Button>
       </div>
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
       {job.interview_prep_md ? (
-        <Card>
+        <Card className="border-hairline shadow-xs">
           <CardContent
-            className="p-4"
+            className="p-5"
             data-color-mode={resolvedTheme === 'dark' ? 'dark' : 'light'}
           >
             <MDEditor.Markdown source={job.interview_prep_md} style={{ background: 'transparent' }} />

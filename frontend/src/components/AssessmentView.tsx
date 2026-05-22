@@ -7,7 +7,6 @@ import { JobDetail } from '../types'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 
 type Props = { job: JobDetail; onChange: () => void }
@@ -24,10 +23,25 @@ const SEVERITY_KEYS = {
   nice_to_have: 'jobs.assessment.severity.nice_to_have',
 } as const satisfies Record<'blocker' | 'soft' | 'nice_to_have', string>
 
+// Sage-monochrome badge classes for matches (strength) and gaps (severity).
+// Replaces the prior emerald/blue/amber + red/amber/muted treatments. The
+// brief is "one accent, used sparingly" — discriminability comes from fill
+// intensity, not hue. The accompanying dot on each block label still carries
+// positive / attention / critical semantics for the at-a-glance read.
+function strengthBadgeClasses(s: 'strong' | 'moderate' | 'weak'): string {
+  if (s === 'strong') return 'bg-primary text-primary-foreground'
+  if (s === 'moderate') return 'bg-accent text-accent-foreground'
+  return 'border border-border-strong text-muted-foreground'
+}
+
+function severityBadgeClasses(s: 'blocker' | 'soft' | 'nice_to_have'): string {
+  if (s === 'blocker') return 'bg-primary text-primary-foreground'
+  if (s === 'soft') return 'bg-accent text-accent-foreground'
+  return 'border border-border-strong text-muted-foreground'
+}
+
 // Empty-state card shared between the `idle` branch and the
-// `succeeded`-but-missing-assessment_json edge case. Both render the
-// same Card + Run button + error line. Extracted to avoid drift if the
-// empty-state UI changes.
+// `succeeded`-but-missing-assessment_json edge case.
 function NoAssessmentYet({
   onRun,
   busy,
@@ -39,11 +53,9 @@ function NoAssessmentYet({
 }) {
   const { t } = useTranslation()
   return (
-    <Card>
-      <CardContent className="p-6 text-center">
-        <p className="text-muted-foreground mb-4">
-          {t('jobs.assessment.noneYet')}
-        </p>
+    <Card className="border-hairline shadow-xs">
+      <CardContent className="p-8 text-center">
+        <p className="text-muted-foreground mb-5">{t('jobs.assessment.noneYet')}</p>
         <Button onClick={onRun} disabled={busy}>
           {busy ? t('jobs.assessment.running') : t('jobs.assessment.run')}
         </Button>
@@ -73,8 +85,7 @@ export default function AssessmentView({ job, onChange }: Props) {
   // Auto-fire lifecycle (migration 0060 + 0061): the assessment runs
   // as a background task on job creation and on manual refresh. The
   // five states map to distinct UI:
-  //   idle      — never been assessed; no auto-fire queued. UI shows Run.
-  //               Backfilled state for jobs created before commit 4da0225.
+  //   idle      — never been assessed; no auto-fire queued.
   //   pending   — auto-fire queued; will start within seconds.
   //   running   — Opus call in flight (~60-120s).
   //   failed    — assessment_error carries the user-facing reason; Retry.
@@ -87,8 +98,8 @@ export default function AssessmentView({ job, onChange }: Props) {
 
   if (status === 'pending' || status === 'running') {
     return (
-      <Card>
-        <CardContent className="p-6 text-center">
+      <Card className="border-hairline shadow-xs">
+        <CardContent className="p-8 text-center">
           <Loader2 className="h-5 w-5 mx-auto mb-3 animate-spin text-primary" />
           <p className="text-sm text-foreground font-medium">
             {status === 'pending'
@@ -122,13 +133,7 @@ export default function AssessmentView({ job, onChange }: Props) {
   }
 
   const a = job.assessment_json
-
-  // Status is 'succeeded' but assessment_json is missing — narrow edge
-  // case (e.g. backfilled rows from migration 0060 without assessment_json).
-  // Treat as if no assessment exists; offer the manual Refresh entrypoint.
-  if (!a) {
-    return <NoAssessmentYet onRun={run} busy={busy} error={error} />
-  }
+  if (!a) return <NoAssessmentYet onRun={run} busy={busy} error={error} />
 
   const copyTalkingPoints = () => {
     const lines: string[] = [`# ${t('jobs.assessment.talkingPointsHeader')}`]
@@ -145,110 +150,117 @@ export default function AssessmentView({ job, onChange }: Props) {
     toast.success(t('jobs.assessment.talkingPointsCopied'))
   }
 
-  const strengthBadge = (s: 'strong' | 'moderate' | 'weak') => {
-    const styles = {
-      strong: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300',
-      moderate: 'bg-blue-100 text-blue-900 dark:bg-blue-950/50 dark:text-blue-300',
-      weak: 'bg-muted text-muted-foreground',
-    }
-    return <span className={cn('text-xs rounded px-2 py-0.5 font-medium', styles[s])}>{t(STRENGTH_KEYS[s])}</span>
-  }
-
-  const severityBadge = (s: 'blocker' | 'soft' | 'nice_to_have') => {
-    const styles = {
-      blocker: 'bg-red-100 text-red-900 dark:bg-red-950/50 dark:text-red-300',
-      soft: 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300',
-      nice_to_have: 'bg-muted text-muted-foreground',
-    }
-    return <span className={cn('text-xs rounded px-2 py-0.5 font-medium', styles[s])}>{t(SEVERITY_KEYS[s])}</span>
-  }
-
   return (
     <div className="space-y-4">
-      <Card>
-        <CardContent className="p-4 flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-          <div>
-            <div className="text-3xl font-semibold text-foreground">{a.overall.fit_score} / 10</div>
-            <div className="text-sm text-foreground mt-1">
+      {/* Score card — big quiet 52px tabular sage number anchors the page.
+          The voice line (tier + recommendation + cv slot) sits to its right. */}
+      <div className="rounded-lg border border-hairline bg-card p-6 flex flex-col md:flex-row md:items-start md:justify-between gap-5">
+        <div className="flex items-baseline gap-4">
+          <div className="text-[52px] font-medium leading-none tracking-tight tabular-nums text-primary">
+            {a.overall.fit_score}
+            <span className="text-[22px] text-muted-foreground font-normal ml-1">/ 10</span>
+          </div>
+          <div className="flex flex-col gap-1 max-w-prose">
+            <span className="text-[11px] uppercase tracking-[0.08em] font-medium text-primary">
               {t('jobs.assessment.tierLine', {
                 tier: a.overall.tier,
                 recommendation: a.overall.apply_recommendation.toUpperCase(),
                 slot: a.overall.recommended_cv_slot,
               })}
-            </div>
-            <p className="text-sm text-muted-foreground mt-2 max-w-xl">{a.overall.rationale}</p>
-            {a.hidden_signals.length > 0 && (
-              <p className="text-xs text-muted-foreground/70 mt-2">
-                {t('jobs.assessment.hiddenSignals')} {a.hidden_signals.join(' · ')}
-              </p>
-            )}
+            </span>
           </div>
-          <div className="flex gap-2 shrink-0">
-            <Button variant="outline" size="sm" onClick={copyTalkingPoints}>
-              <Copy className="h-3.5 w-3.5" />
-              {t('jobs.assessment.copyTalkingPoints')}
-            </Button>
-            <Button size="sm" onClick={run} disabled={busy}>
-              {busy ? t('jobs.assessment.rerunning') : t('jobs.assessment.rerun')}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        </div>
+        <div className="flex gap-2 shrink-0">
+          <Button variant="outline" size="sm" onClick={copyTalkingPoints}>
+            <Copy className="h-3.5 w-3.5" />
+            {t('jobs.assessment.copyTalkingPoints')}
+          </Button>
+          <Button size="sm" onClick={run} disabled={busy}>
+            {busy ? t('jobs.assessment.rerunning') : t('jobs.assessment.rerun')}
+          </Button>
+        </div>
+      </div>
 
-      <Tabs defaultValue="matches">
-        <TabsList>
-          <TabsTrigger value="matches">{t('jobs.assessment.matchesTab', { count: a.matches.length })}</TabsTrigger>
-          <TabsTrigger value="gaps">{t('jobs.assessment.gapsTab', { count: a.gaps.length })}</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="matches" className="mt-4 space-y-2">
-          {(['strong', 'moderate', 'weak'] as const).flatMap((s) =>
-            a.matches.filter((m) => m.strength === s).map((m, i) => (
-              <Card key={`${s}-${i}`}>
-                <CardContent className="p-3">
+      {/* Side-by-side strengths + gaps. Replaces the prior Tabs(Matches/Gaps)
+          split — both visible simultaneously now, no tab-switching to compare.
+          Per-item details/summary preserves the evidence + quote disclosure. */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section className="rounded-lg border border-hairline bg-card p-5">
+          <h3 className="flex items-center gap-2 text-[11px] uppercase tracking-[0.06em] font-medium text-muted-foreground mb-4">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
+            {t('jobs.assessment.matchesTab', { count: a.matches.length })}
+          </h3>
+          <ul className="space-y-3">
+            {(['strong', 'moderate', 'weak'] as const).flatMap((s) =>
+              a.matches.filter((m) => m.strength === s).map((m, i) => (
+                <li key={`${s}-${i}`}>
                   <details>
-                    <summary className="cursor-pointer flex items-center justify-between">
-                      <span className="text-sm font-medium text-foreground">{m.requirement}</span>
-                      {strengthBadge(s)}
+                    <summary className="cursor-pointer flex items-start justify-between gap-3 list-none">
+                      <span className="text-sm text-foreground leading-snug">{m.requirement}</span>
+                      <span className={cn('shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium', strengthBadgeClasses(s))}>
+                        {t(STRENGTH_KEYS[s])}
+                      </span>
                     </summary>
-                    <div className="mt-3 space-y-2 text-sm">
+                    <div className="mt-3 ml-3 space-y-2 text-sm border-l border-hairline pl-3">
                       {m.evidence.map((e, j) => (
-                        <div key={j} className="border-l-2 border-border pl-3">
+                        <div key={j}>
                           <div className="text-foreground">{e.talking_point}</div>
-                          {e.quote && <div className="text-xs text-muted-foreground mt-1 italic">"{e.quote}"</div>}
-                          <div className="text-xs text-muted-foreground/70">— {e.source}</div>
+                          {e.quote && (
+                            <div className="text-xs text-muted-foreground mt-1 italic">"{e.quote}"</div>
+                          )}
+                          <div className="text-xs text-muted-foreground/70 mt-0.5">— {e.source}</div>
                         </div>
                       ))}
                     </div>
                   </details>
-                </CardContent>
-              </Card>
-            ))
-          )}
-        </TabsContent>
+                </li>
+              ))
+            )}
+          </ul>
+        </section>
 
-        <TabsContent value="gaps" className="mt-4 space-y-2">
-          {(['blocker', 'soft', 'nice_to_have'] as const).flatMap((s) =>
-            a.gaps.filter((g) => g.severity === s).map((g, i) => (
-              <Card key={`${s}-${i}`}>
-                <CardContent className="p-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-foreground">{g.requirement}</span>
-                    {severityBadge(s)}
+        <section className="rounded-lg border border-hairline bg-card p-5">
+          <h3 className="flex items-center gap-2 text-[11px] uppercase tracking-[0.06em] font-medium text-muted-foreground mb-4">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-attention" aria-hidden style={{ background: 'hsl(38 92% 50%)' }} />
+            {t('jobs.assessment.gapsTab', { count: a.gaps.length })}
+          </h3>
+          <ul className="space-y-3">
+            {(['blocker', 'soft', 'nice_to_have'] as const).flatMap((s) =>
+              a.gaps.filter((g) => g.severity === s).map((g, i) => (
+                <li key={`${s}-${i}`} className="space-y-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-sm text-foreground leading-snug">{g.requirement}</span>
+                    <span className={cn('shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium', severityBadgeClasses(s))}>
+                      {t(SEVERITY_KEYS[s])}
+                    </span>
                   </div>
-                  <div className="text-sm text-foreground mt-2">
-                    <strong>{t('jobs.assessment.missing')}</strong> <span className="text-muted-foreground">{g.what_is_missing}</span>
+                  <div className="text-sm text-muted-foreground">
+                    <strong className="text-foreground font-medium">{t('jobs.assessment.missing')}</strong>{' '}
+                    {g.what_is_missing}
                   </div>
-                  <div className="text-sm text-foreground mt-1">
-                    <strong>{t('jobs.assessment.mitigation')}</strong> <span className="text-muted-foreground">{g.mitigation}</span>
+                  <div className="text-sm text-muted-foreground">
+                    <strong className="text-foreground font-medium">{t('jobs.assessment.mitigation')}</strong>{' '}
+                    {g.mitigation}
                   </div>
-                </CardContent>
-              </Card>
-            ))
-          )}
-        </TabsContent>
-      </Tabs>
+                </li>
+              ))
+            )}
+          </ul>
+        </section>
+      </div>
 
+      {/* Voice paragraph at the bottom — the brutal-honest read the brief
+          calls out. Stands alone, no heading. Less chrome, more whitespace. */}
+      <div className="rounded-lg border border-hairline bg-card p-6">
+        <p className="text-sm text-foreground leading-relaxed max-w-prose">
+          {a.overall.rationale}
+        </p>
+        {a.hidden_signals.length > 0 && (
+          <p className="text-xs text-muted-foreground mt-3">
+            {t('jobs.assessment.hiddenSignals')} {a.hidden_signals.join(' · ')}
+          </p>
+        )}
+      </div>
     </div>
   )
 }
