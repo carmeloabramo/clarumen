@@ -135,7 +135,7 @@ export default function CareerBase() {
             {t('careerBase.discovery.editOrAskCoach')}
           </p>
           {showImportNudge && (
-            <Alert className="bg-primary/5 border-primary/30 pr-2 flex items-start gap-3">
+            <Alert className="bg-accent/40 border-primary/40 pr-2 flex items-start gap-3">
               <MessageCircle className="h-4 w-4 mt-0.5" />
               <div className="flex-1">
                 <AlertTitle>{t('careerBase.firstImportNudge.title')}</AlertTitle>
@@ -338,7 +338,7 @@ function RolesPanel({
   return (
     <div className="space-y-4">
       {showMigration && (
-        <Alert className="bg-primary/5 border-primary/30">
+        <Alert className="bg-accent/40 border-primary/40">
           <Sparkles className="h-4 w-4" />
           <AlertDescription className="flex items-center justify-between gap-4">
             <span>{t('careerBase.timeline.migrationBanner')}</span>
@@ -363,7 +363,7 @@ function RolesPanel({
       </div>
 
       {roles.length === 0 && !showMigration && (
-        <div className="border border-dashed border-border rounded-lg p-10 text-center text-sm text-muted-foreground">
+        <div className="border border-dashed border-hairline rounded-lg p-10 text-center text-sm text-muted-foreground">
           {t('careerBase.timeline.emptyStatePrefix')}
           <button onClick={onImportClick} className="underline text-primary">
             {t('careerBase.timeline.emptyStateLink')}
@@ -448,7 +448,7 @@ function PromotionNudge({ roleId, title, company }: { roleId: string; title: str
     setDismissed(true)
   }
   return (
-    <Alert className="bg-primary/5 border-primary/30 pr-2 flex items-start gap-3">
+    <Alert className="bg-accent/40 border-primary/40 pr-2 flex items-start gap-3">
       <Target className="h-4 w-4 mt-0.5" />
       <div className="flex-1">
         <AlertTitle>{t('careerBase.promotionNudge.title', { title, company })}</AlertTitle>
@@ -523,8 +523,8 @@ function RoleCard({
       ref={cardRef}
       id={`role-${role.id}`}
       className={cn(
-        'group border rounded-lg p-4 transition-colors',
-        highlight ? 'border-primary ring-2 ring-primary/40' : 'border-border hover:border-primary/40',
+        'group border rounded-lg p-4 transition-colors shadow-xs',
+        highlight ? 'border-primary ring-2 ring-primary/40' : 'border-hairline hover:border-primary/40',
       )}
     >
       <div className="flex items-start justify-between gap-4">
@@ -609,7 +609,7 @@ function RoleCard({
             size="icon"
             onClick={onDelete}
             aria-label={t('careerBase.timeline.deleteRoleAria')}
-            className="text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -703,7 +703,7 @@ function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
           onDrop={onDrop}
           onDragOver={(e) => e.preventDefault()}
           className={cn(
-            'border-2 border-dashed border-border rounded-lg p-10 text-center',
+            'border-2 border-dashed border-hairline rounded-lg p-10 text-center',
             'hover:border-primary/40 hover:bg-accent/30 transition-colors cursor-pointer'
           )}
           onClick={() => fileRef.current?.click()}

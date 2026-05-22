@@ -382,7 +382,7 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
                   {linkedAchievements.map(a => (
                     <li
                       key={a.id}
-                      className="text-sm border border-border rounded-md px-3 py-2 bg-muted/30"
+                      className="text-sm border border-hairline rounded-md px-3 py-2 bg-muted/30"
                     >
                       <div className="text-foreground">{a.title}</div>
                       {a.metric && (

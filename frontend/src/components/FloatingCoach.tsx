@@ -89,7 +89,7 @@ export default function FloatingCoach({
           side="right"
           className="flex flex-col p-0 w-full sm:max-w-md sm:w-[28rem]"
         >
-          <SheetHeader className="px-4 py-3 border-b border-border">
+          <SheetHeader className="px-4 py-3 border-b border-hairline">
             <SheetTitle>{t('floatingCoach.title')}</SheetTitle>
             <SheetDescription className="text-xs">
               {t('floatingCoach.subtitle')}
