@@ -50,7 +50,7 @@ export default function MoodCheckIn({ onLogged, onSkip }: Props) {
   }
 
   return (
-    <Card>
+    <Card className="border-hairline shadow-xs">
       <CardContent className="p-5 space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1">
@@ -94,7 +94,7 @@ export default function MoodCheckIn({ onLogged, onSkip }: Props) {
               className={`flex-1 min-h-11 rounded-md border px-1 py-2 text-xs transition-colors ${
                 picked === score
                   ? 'border-primary bg-primary/10 text-foreground'
-                  : 'border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground'
+                  : 'border-hairline text-muted-foreground hover:border-border-strong hover:text-foreground'
               } disabled:opacity-50`}
             >
               {t(`home.mood.scale.${key}` as 'home.mood.scale.heavy')}

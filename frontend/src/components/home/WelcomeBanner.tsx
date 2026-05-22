@@ -29,7 +29,7 @@ export default function WelcomeBanner() {
   }
 
   return (
-    <Card className="border-primary/30 bg-primary/5">
+    <Card className="border-hairline bg-accent/40 shadow-xs">
       <CardContent className="p-5 flex items-start gap-4">
         <Sparkles className="h-5 w-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
         <div className="flex-1 space-y-2">

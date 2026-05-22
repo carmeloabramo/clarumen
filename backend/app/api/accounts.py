@@ -349,13 +349,29 @@ def get_home_summary(
         a.last_home_at = now
         db.commit()
 
+    # Stats-foot freshness metadata (sage redesign Home rebuild). Mirrors
+    # the bundle mock's per-stat subtext lines. Returned as raw strings /
+    # ISO timestamps; frontend handles display formatting + i18n.
+    positioning_variant_names = [c.title for c in cvs if c.content_md.strip() and c.title][:3]
+    pipeline_breakdown = {
+        "interview": sum(1 for j in jobs if j.status == "interview"),
+        "applied": sum(1 for j in jobs if j.status == "applied"),
+    }
+    top_fit_role_names = [
+        j.company for j in jobs if (j.tier or "").lower() == "a" and j.company
+    ][:4]
+
     return {
         "career_base_filled": career_base_filled,
+        "career_base_last_edited_at": career_base.updated_at.isoformat() if career_base and career_base.updated_at else None,
         "strategy_counts": {
             "cvs": cvs_with_content,
             "achievements": 1 if (achievements_doc and achievements_doc.content_md.strip()) else 0,
             "positioning": 1 if (positioning and positioning.content_md.strip()) else 0,
         },
+        "positioning_variant_names": positioning_variant_names,
+        "pipeline_breakdown": pipeline_breakdown,
+        "top_fit_role_names": top_fit_role_names,
         "open_coach_session_id": str(open_session.id) if open_session else None,
         "jobs_by_tier": jobs_by_tier,
         "mood": {

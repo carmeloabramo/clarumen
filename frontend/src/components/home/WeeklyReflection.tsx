@@ -36,7 +36,7 @@ export default function WeeklyReflection({ initialContent, lastWeekContent, onSa
   }
 
   return (
-    <Card>
+    <Card className="border-hairline shadow-xs">
       <CardContent className="p-5 space-y-3">
         <div>
           <p className="text-sm font-medium text-foreground">{t('home.weeklyReflection.prompt')}</p>

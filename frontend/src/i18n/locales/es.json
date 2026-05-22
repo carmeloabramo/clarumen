@@ -177,6 +177,12 @@
     "greetingAfternoon": "Buenas tardes",
     "greetingEvening": "Buenas noches",
     "greetingWith": "{{greeting}}, {{name}}.",
+    "greetingMeta": "Bienvenido de vuelta",
+    "intentPathLabel": "{{path}}",
+    "intentPath": {
+      "searcher": "Searcher",
+      "optimizer": "Optimizer"
+    },
     "nextStep": "Siguiente paso",
     "actions": {
       "buildCareerBase": "Construye tu Base de Carrera",
@@ -194,6 +200,8 @@
       "logAchievementSub": "Captura una victoria reciente mientras está fresca"
     },
     "stats": {
+      "title": "Tu búsqueda",
+      "openBoard": "Abrir tablero",
       "careerBase": "Base de Carrera",
       "careerBaseReady": "Lista",
       "careerBaseEmpty": "Vacía",
@@ -203,7 +211,13 @@
       "careerFoundation": "Base de carrera",
       "positioningVariants": "Variantes de posicionamiento",
       "pipeline": "Pipeline",
-      "topFitRoles": "Puestos más afines"
+      "topFitRoles": "Puestos más afines",
+      "foot": {
+        "editedToday": "Editada hoy",
+        "editedDaysAgo_one": "Editada hace {{count}} día",
+        "editedDaysAgo_other": "Editada hace {{count}} días",
+        "pipelineBreakdown": "{{interview}} en entrevista · {{applied}} en revisión"
+      }
     },
     "todayFocus": {
       "prompt": "¿Qué te resulta más vivo trabajar hoy?"
@@ -227,18 +241,17 @@
       "weeklyTrendDown": "Esta semana se siente más pesada que la anterior",
       "weeklyTrendFlat": "Estable semana a semana"
     },
-    "wins": {
-      "title": "Victorias de esta semana",
-      "empty": "Aún no hay victorias esta semana — aparecerán aquí a medida que avances."
-    },
-    "sinceLastVisit": {
-      "title": "Desde tu última visita",
-      "firstVisit": "Bienvenido — esta es tu primera visita.",
-      "empty": "Bienvenido de vuelta — nada nuevo desde la última vez.",
-      "achievements": "logros",
-      "jobs": "ofertas",
-      "coach": "sesiones de coaching",
-      "personality": "tests de personalidad"
+    "activity": {
+      "title": "Actividad reciente",
+      "sinceWeekday": "Desde {{weekday}}",
+      "seeAll": "Ver todo",
+      "empty": "Nada nuevo aún — tu actividad aparecerá aquí a medida que ocurra.",
+      "kinds": {
+        "application": "Postulado",
+        "interview": "Entrevista",
+        "achievement": "Registrado",
+        "coachClosed": "Cerrado"
+      }
     },
     "weeklyReflection": {
       "prompt": "Una cosa que aprendiste esta semana sobre tu búsqueda.",

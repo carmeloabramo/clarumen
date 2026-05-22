@@ -177,6 +177,12 @@
     "greetingAfternoon": "Good afternoon",
     "greetingEvening": "Good evening",
     "greetingWith": "{{greeting}}, {{name}}.",
+    "greetingMeta": "Welcome back",
+    "intentPathLabel": "{{path}}",
+    "intentPath": {
+      "searcher": "Searcher",
+      "optimizer": "Optimizer"
+    },
     "nextStep": "Next step",
     "actions": {
       "buildCareerBase": "Build your Career Base",
@@ -194,6 +200,8 @@
       "logAchievementSub": "Capture a recent win while it's fresh"
     },
     "stats": {
+      "title": "Your search",
+      "openBoard": "Open board",
       "careerBase": "Career Base",
       "careerBaseReady": "Ready",
       "careerBaseEmpty": "Empty",
@@ -203,7 +211,13 @@
       "careerFoundation": "Career foundation",
       "positioningVariants": "Positioning variants",
       "pipeline": "Pipeline",
-      "topFitRoles": "Top-fit roles"
+      "topFitRoles": "Top-fit roles",
+      "foot": {
+        "editedToday": "Edited today",
+        "editedDaysAgo_one": "Edited {{count}} day ago",
+        "editedDaysAgo_other": "Edited {{count}} days ago",
+        "pipelineBreakdown": "{{interview}} in interview · {{applied}} in review"
+      }
     },
     "todayFocus": {
       "prompt": "What feels most alive to work on today?"
@@ -227,18 +241,17 @@
       "weeklyTrendDown": "This week feels heavier than last",
       "weeklyTrendFlat": "Steady week over week"
     },
-    "wins": {
-      "title": "Wins this week",
-      "empty": "No wins logged this week yet — they'll show up here as you go."
-    },
-    "sinceLastVisit": {
-      "title": "Since your last visit",
-      "firstVisit": "Welcome — this is your first visit.",
-      "empty": "Welcome back — nothing new since you were last here.",
-      "achievements": "achievements",
-      "jobs": "jobs",
-      "coach": "coach sessions",
-      "personality": "personality tests"
+    "activity": {
+      "title": "Recent activity",
+      "sinceWeekday": "Since {{weekday}}",
+      "seeAll": "See all",
+      "empty": "Nothing new yet — your activity will appear here as it happens.",
+      "kinds": {
+        "application": "Applied",
+        "interview": "Interview",
+        "achievement": "Logged",
+        "coachClosed": "Closed"
+      }
     },
     "weeklyReflection": {
       "prompt": "One thing you learned this week about your search.",

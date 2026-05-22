@@ -9,7 +9,7 @@ export default function TodayFocusCard({ tiles }: { tiles: FocusTile[] }) {
   const { t } = useTranslation()
   if (tiles.length === 0) return null
   return (
-    <Card>
+    <Card className="border-hairline shadow-xs">
       <CardContent className="p-5 space-y-4">
         <p className="text-sm font-medium text-foreground">{t('home.todayFocus.prompt')}</p>
         <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
@@ -17,7 +17,7 @@ export default function TodayFocusCard({ tiles }: { tiles: FocusTile[] }) {
             <Link
               key={tile.href + tile.label}
               to={tile.href}
-              className="group rounded-md border border-border p-3 hover:border-primary hover:bg-accent transition-colors"
+              className="group rounded-md border border-hairline p-3 hover:border-primary hover:bg-accent/40 transition-colors"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>

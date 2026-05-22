@@ -177,6 +177,12 @@
     "greetingAfternoon": "Bon après-midi",
     "greetingEvening": "Bonsoir",
     "greetingWith": "{{greeting}}, {{name}}.",
+    "greetingMeta": "Bon retour",
+    "intentPathLabel": "{{path}}",
+    "intentPath": {
+      "searcher": "Searcher",
+      "optimizer": "Optimizer"
+    },
     "nextStep": "Prochaine étape",
     "actions": {
       "buildCareerBase": "Construisez votre Socle Carrière",
@@ -194,6 +200,8 @@
       "logAchievementSub": "Capturez une victoire récente pendant qu'elle est fraîche"
     },
     "stats": {
+      "title": "Votre recherche",
+      "openBoard": "Ouvrir le tableau",
       "careerBase": "Socle Carrière",
       "careerBaseReady": "Prêt",
       "careerBaseEmpty": "Vide",
@@ -203,7 +211,13 @@
       "careerFoundation": "Socle de carrière",
       "positioningVariants": "Variantes de positionnement",
       "pipeline": "Pipeline",
-      "topFitRoles": "Postes les plus adaptés"
+      "topFitRoles": "Postes les plus adaptés",
+      "foot": {
+        "editedToday": "Modifié aujourd'hui",
+        "editedDaysAgo_one": "Modifié il y a {{count}} jour",
+        "editedDaysAgo_other": "Modifié il y a {{count}} jours",
+        "pipelineBreakdown": "{{interview}} en entretien · {{applied}} en attente"
+      }
     },
     "todayFocus": {
       "prompt": "Sur quoi avez-vous le plus envie de travailler aujourd'hui ?"
@@ -227,18 +241,17 @@
       "weeklyTrendDown": "Cette semaine est plus lourde que la précédente",
       "weeklyTrendFlat": "Stable d'une semaine à l'autre"
     },
-    "wins": {
-      "title": "Victoires de la semaine",
-      "empty": "Aucune victoire enregistrée cette semaine — elles apparaîtront ici au fur et à mesure."
-    },
-    "sinceLastVisit": {
-      "title": "Depuis votre dernière visite",
-      "firstVisit": "Bienvenue — c'est votre première visite.",
-      "empty": "Bon retour — rien de nouveau depuis la dernière fois.",
-      "achievements": "réussites",
-      "jobs": "offres",
-      "coach": "sessions de coaching",
-      "personality": "tests de personnalité"
+    "activity": {
+      "title": "Activité récente",
+      "sinceWeekday": "Depuis {{weekday}}",
+      "seeAll": "Tout voir",
+      "empty": "Rien de nouveau — votre activité apparaîtra ici au fur et à mesure.",
+      "kinds": {
+        "application": "Candidature",
+        "interview": "Entretien",
+        "achievement": "Enregistré",
+        "coachClosed": "Clôturé"
+      }
     },
     "weeklyReflection": {
       "prompt": "Une chose que vous avez apprise cette semaine sur votre recherche.",
