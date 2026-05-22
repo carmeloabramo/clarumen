@@ -382,7 +382,7 @@ function Quiz({
 
       <div className="mb-6">
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-lg font-semibold text-foreground">
+          <h2 className="text-lg font-medium tracking-tight text-foreground">
             {t(`personalityTests.tests.${test.kind}.name` as 'personalityTests.tests.big5.name')}
           </h2>
           <span className="text-sm text-muted-foreground">
@@ -413,8 +413,8 @@ function Quiz({
             <div
               key={gi}
               onClick={() => setActiveQ(idx)}
-              className={`border rounded-md p-4 cursor-pointer transition-colors ${
-                isActive ? 'border-primary bg-accent/30' : 'border-border'
+              className={`border rounded-md p-4 cursor-pointer transition-colors bg-card shadow-xs ${
+                isActive ? 'border-primary bg-accent/30' : 'border-hairline'
               }`}
             >
               <p className="text-sm text-foreground mb-3">
@@ -435,7 +435,7 @@ function Quiz({
                     className={`${isMobile ? 'px-3 py-2.5 text-sm text-left' : 'px-1 py-2 text-xs text-center'} rounded border leading-tight transition-colors ${
                       answers[gi] === vi + 1
                         ? 'bg-primary text-primary-foreground border-primary'
-                        : 'border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground'
+                        : 'border-hairline text-muted-foreground hover:border-primary/40 hover:text-foreground'
                     }`}
                   >
                     {label}
