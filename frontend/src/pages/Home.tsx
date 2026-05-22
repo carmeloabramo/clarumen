@@ -16,7 +16,17 @@ import TodayFocusCard, { FocusTile } from '../components/home/TodayFocusCard'
 import WelcomeBanner from '../components/home/WelcomeBanner'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
-import { Stagger, StaggerItem } from '@/components/motion'
+import { motion, useReducedMotion, type Variants } from 'framer-motion'
+
+const STAGGER_EASE = [0.16, 1, 0.3, 1] as const
+const STAGGER_CONTAINER: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.06 } },
+}
+const STAGGER_ITEM: Variants = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: STAGGER_EASE } },
+}
 
 type MoodEntry = { date: string; score: number }
 type MoodToday = { score: number; note: string | null; logged_at: string }
@@ -157,6 +167,7 @@ export default function Home() {
   // rule react-hooks/rules-of-hooks (enabled via eslint.config.js)
   // catches this at editor save-time — don't disable it.
   const [moodSkipped, setMoodSkipped] = useState<boolean>(() => moodIsSkippedToday())
+  const reduce = useReducedMotion()
 
   useEffect(() => {
     api.get<Account>('/accounts/me').then(setAccount).catch(() => null)
@@ -267,10 +278,16 @@ export default function Home() {
       <TodayFocusCard tiles={tiles} />
 
       {hasAnyData && (
-        <Stagger className="grid gap-4 md:grid-cols-2">
-          <StaggerItem><WinsPanel wins={summary.wins_this_week} /></StaggerItem>
-          <StaggerItem><SinceLastVisitStrip data={summary.since_last_visit} /></StaggerItem>
-        </Stagger>
+        <motion.div
+          className="grid gap-4 md:grid-cols-2"
+          initial={reduce ? false : 'hidden'}
+          whileInView={reduce ? undefined : 'show'}
+          viewport={{ once: true, margin: '-80px' }}
+          variants={reduce ? undefined : STAGGER_CONTAINER}
+        >
+          <motion.div variants={reduce ? undefined : STAGGER_ITEM}><WinsPanel wins={summary.wins_this_week} /></motion.div>
+          <motion.div variants={reduce ? undefined : STAGGER_ITEM}><SinceLastVisitStrip data={summary.since_last_visit} /></motion.div>
+        </motion.div>
       )}
 
       {hasAnyData && showReflection && (
@@ -282,9 +299,15 @@ export default function Home() {
       )}
 
       {hasAnyData && (
-        <Stagger className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <motion.div
+          className="grid grid-cols-2 md:grid-cols-4 gap-4"
+          initial={reduce ? false : 'hidden'}
+          whileInView={reduce ? undefined : 'show'}
+          viewport={{ once: true, margin: '-80px' }}
+          variants={reduce ? undefined : STAGGER_CONTAINER}
+        >
           {stats.map(stat => (
-            <StaggerItem key={stat.label}>
+            <motion.div key={stat.label} variants={reduce ? undefined : STAGGER_ITEM}>
               <Link to={stat.href} className="block h-full">
                 <Card className="border-hairline shadow-xs hover:border-border-strong transition-colors h-full">
                   <CardContent className="p-4">
@@ -293,9 +316,9 @@ export default function Home() {
                   </CardContent>
                 </Card>
               </Link>
-            </StaggerItem>
+            </motion.div>
           ))}
-        </Stagger>
+        </motion.div>
       )}
     </PageContainer>
   )

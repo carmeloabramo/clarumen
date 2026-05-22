@@ -1112,93 +1112,298 @@
   },
   "landing": {
     "nav": {
+      "howItWorks": "Come funziona",
+      "whoFor": "Per chi è",
+      "pricing": "Prezzi",
+      "faq": "FAQ",
       "signIn": "Accedi",
-      "startFree": "Inizia gratis"
+      "start": "Inizia"
     },
     "hero": {
-      "title": "Porta avanti la tua carriera, con un aiuto che ti conosce davvero.",
-      "subtitle": "CV su misura, un coach che ricorda ogni ruolo che hai ricoperto e prossimi passi chiari — che tu stia cercando lavoro, crescendo nel tuo ruolo o valutando un'offerta.",
-      "startFree": "Inizia gratis",
-      "alreadyAccount": "Hai già un account"
+      "tagPre": "Pre-lancio · ",
+      "tagStrong": "su invito",
+      "titleLine1": "Uno stratega di carriera.",
+      "titleLine2": "Non uno strumento per CV.",
+      "sub": "Clarumen è un tavolo da lavoro silenzioso per il lavoro strategico che la maggior parte delle ricerche di lavoro salta — capire chi sei, scegliere una direzione, costruire il posizionamento e solo poi scrivere il CV. Pensato per professionisti a metà carriera che preferiscono pensare invece di sgomitare.",
+      "primaryCta": "Inizia da quello che sta succedendo",
+      "secondaryCta": "Vedi come funziona",
+      "microcopyStrong": "€29 / mese.",
+      "microcopyRest": "Disdici quando vuoi. Niente trappole di trial, niente vincoli annuali."
     },
-    "founder": {
-      "eyebrow": "Dal fondatore",
-      "title": "Perché ho creato Clarumen",
-      "body": "Sono Carmelo. Quindici anni tra consulenza, pharma, telco e HR tech, un paio di startup e lavoro di Go-to-Market in Indeed. Ho creato Clarumen perché ogni strumento di ricerca lavoro che ho provato inseguiva lo stesso vicolo cieco — candidature di massa, CV sempre più corti, sempre meno contesto — e nessuno mi aiutava a tenere il quadro generale di dove volevo andare. La mia carriera non è stata una linea retta, e ho conosciuto tante persone con carriere altrettanto non lineari; il formato standard di CV che LinkedIn e la maggior parte delle aziende richiedono punisce silenziosamente questa realtà. Clarumen è ciò che avrei voluto trovare: un coach che tiene insieme tutta la tua storia e ti aiuta a decidere cosa farne.",
-      "signature": "— Carmelo, fondatore"
-    },
-    "problem": {
-      "eyebrow": "Per chi è Clarumen?",
-      "optimizer": {
-        "badge": "L'Ottimizzatore",
-        "title": "Sai cosa vuoi — ti serve una leva.",
-        "body": "Hai in mente un ruolo o un'azienda target. Il problema è che ogni candidatura parte da zero — un CV che non si adatta bene, una lettera di presentazione scritta a mezzanotte. Clarumen ti dà una libreria di carriera che costruisci una volta e da cui attingi ogni volta."
-      },
-      "searcher": {
-        "badge": "L'Esploratore",
-        "title": "Sei a un bivio. La chiarezza viene prima del CV.",
-        "body": "Hai superato il tuo ruolo attuale ma non sei sicuro di dove andare. Prima di candidarti, devi riflettere. Clarumen parte da una sessione di coaching, non da un template — perché il CV giusto nasce dal conoscere la tua direzione."
-      }
-    },
-    "howItWorks": {
-      "title": "Come funziona",
-      "step1": {
-        "title": "Costruisci la tua Career Base",
-        "body": "Importa il tuo CV o descrivi la tua storia. Clarumen la struttura in una base di conoscenza che usa in ogni sessione e candidatura."
-      },
-      "step2": {
-        "title": "Pensa con il tuo Coach",
-        "body": "Lavora su direzione, posizionamento e strategia con un consulente che ricorda ogni sessione precedente — non una pagina bianca ogni volta."
-      },
-      "step3": {
-        "title": "Candidati con precisione",
-        "body": "Genera un CV su misura per ogni ruolo, valuta il fit, preparati ai colloqui. Ogni output è radicato nella tua storia reale e nella tua strategia."
-      }
-    },
-    "whatsIncluded": {
-      "title": "Cosa è incluso"
-    },
-    "features": [
-      "Career Base — storia di carriera completa, strutturata e ricercabile",
-      "Career Coach AI — sessioni di strategia guidate che si accumulano nel tempo",
-      "Libreria di Strategia — CV master, banca dei risultati, dichiarazione di posizionamento",
-      "Valutazione del lavoro e generazione di CV su misura",
-      "Insight di personalità integrati nel coaching",
-      "Generazione del profilo LinkedIn dalla tua libreria di strategia",
-      "Esportazione PDF per ogni CV su misura",
-      "Tutti i tuoi dati sono tuoi — esportazione JSON completa in qualsiasi momento"
-    ],
-    "pricing": {
-      "title": "Prezzi semplici",
-      "planName": "Clarumen Pro",
-      "price": "€29",
-      "perMonth": " / mese",
-      "cta": "Inizia",
-      "disclaimer": "Nessuna carta di credito richiesta. Pagamento gestito via email per ora."
-    },
-    "faq": {
-      "title": "Domande frequenti",
-      "items": [
+    "flow": {
+      "aria": "Come funziona Clarumen",
+      "steps": [
         {
-          "q": "Posso cancellare in qualsiasi momento?",
-          "a": "Sì. Mandaci un'email e cancelleremo immediatamente. Nessun vincolo, nessuna domanda."
+          "label": "Raccontaci cosa sta succedendo",
+          "sub": "5 min · una domanda aperta"
         },
         {
-          "q": "Cosa succede ai miei dati se cancello?",
-          "a": "Il tuo profilo e tutti i dati rimangono accessibili per 30 giorni. Puoi esportare una copia completa in qualsiasi momento da Impostazioni → Esporta i tuoi dati."
+          "label": "Costruisci la base",
+          "sub": "Storia di carriera → risultati → posizionamento"
         },
         {
-          "q": "C'è una politica di rimborso?",
-          "a": "Se non sei soddisfatto entro i primi 14 giorni, scrivici per un rimborso completo."
+          "label": "Confronta col coach",
+          "sub": "Direzione prima del targeting, ogni volta"
         },
         {
-          "q": "In cosa è diverso da un costruttore di CV?",
-          "a": "Clarumen lavora a monte del CV. Ti aiuta a capire cosa vuoi, dove andare e come comunicare il tuo valore — il CV è un output di questo processo, non il punto di partenza."
+          "label": "Candidati con strategia",
+          "sub": "CV su misura, valutazioni di fit, preparazione"
         }
       ]
     },
+    "antiPitch": {
+      "isnt": "Non è",
+      "items": [
+        {
+          "not": "Un AI che scrive CV.",
+          "is": "Un interlocutore strategico per decidere cosa scrivere."
+        },
+        {
+          "not": "Un infilatore di parole chiave per ATS.",
+          "is": "Un coach per la strategia a monte delle parole chiave."
+        },
+        {
+          "not": "Uno strumento di candidatura di massa.",
+          "is": "Un workbench per candidarsi a meno ruoli, con miglior fit."
+        }
+      ]
+    },
+    "preview": {
+      "aria": "Clarumen Home — anteprima prodotto",
+      "metaDate": "Martedì, 20 maggio",
+      "metaStatus": "Searcher · settimana 6",
+      "greetingTitle": "Buon pomeriggio, Marco.",
+      "greetingContext": "Sono successe cinque cose dall'ultima volta che eri qui martedì. Niente qui sotto richiede attenzione immediata.",
+      "sectionOneThing": "Se hai dieci minuti tranquilli",
+      "sectionYourSearch": "La tua ricerca",
+      "focusTag": "L'unica cosa",
+      "focusLabel": "Riprendi la sessione del coach lasciata venerdì.",
+      "focusSub": "Ti sei fermato a metà — \"cosa mi mancherebbe di questo lavoro?\"",
+      "alts": [
+        {
+          "title": "Registra un risultato",
+          "sub": "Offsite Notion, giovedì."
+        },
+        {
+          "title": "Rivedi la pipeline",
+          "sub": "11 aperti · 4 meritano un secondo sguardo."
+        }
+      ],
+      "state": [
+        {
+          "label": "Career base",
+          "value": "Pronta",
+          "foot": "Modificata 4 giorni fa"
+        },
+        {
+          "label": "Posizionamento",
+          "value": "3",
+          "unit": "varianti",
+          "foot": "PM · Lead · IC"
+        },
+        {
+          "label": "Pipeline",
+          "value": "11",
+          "unit": "aperti",
+          "foot": "2 in colloquio"
+        },
+        {
+          "label": "Ruoli top-fit",
+          "value": "4",
+          "unit": "tier A",
+          "foot": "Linear · Notion · …"
+        }
+      ]
+    },
+    "paths": {
+      "eyebrow": "Due punti di partenza",
+      "title": "Dipende da dove ti trovi.",
+      "sub": "La maggior parte degli strumenti per la carriera fa passare tutti dallo stesso flusso. È sbagliato: chi ha già chiara la direzione ha bisogno di aiuto diverso da chi non ce l'ha. Clarumen prima chiede, poi instrada.",
+      "searcher": {
+        "name": "Il Searcher",
+        "mark": "A",
+        "tagline": "Direzione poco chiara. Ha bisogno di pensare prima di candidarsi.",
+        "body": "Hai superato il tuo ruolo, o sei in burnout, o il lavoro ha preso una piega storta. Non riesci ad articolare il tuo valore con chiarezza perché non ti sei ancora seduto con la domanda.",
+        "list": [
+          "Un coach che parte dalla consapevolezza, non dall'upload del CV",
+          "Storia di carriera modellata come base su cui ragionare",
+          "Varianti di posizionamento costruite su energia e fit, non sullo status",
+          "Direzione strategica prima di mirare a ruoli specifici"
+        ],
+        "cta": "Inizia da qui"
+      },
+      "optimizer": {
+        "name": "L'Optimizer",
+        "mark": "B",
+        "tagline": "Sa la direzione. Vuole un'esecuzione più affilata.",
+        "body": "Hai un obiettivo. I ruoli che vuoi sono reali e hanno un nome. Sei stanco di riscrivere varianti dello stesso CV da zero, e vorresti una preparazione colloquio specifica per l'annuncio di lavoro.",
+        "list": [
+          "CV su misura basati sulla tua libreria di risultati",
+          "Valutazioni di fit brutalmente oneste per annunci specifici",
+          "Preparazione al colloquio che legge ciò che hai già scritto",
+          "Una kanban che regge una ricerca lunga"
+        ],
+        "cta": "Inizia da qui"
+      }
+    },
+    "process": {
+      "eyebrow": "Come funziona",
+      "title": "Prima la persona, poi il CV — non il contrario.",
+      "sub": "Il CV è l'artefatto finale di un processo strategico. La maggior parte degli strumenti parte da lì. Clarumen parte a monte.",
+      "steps": [
+        {
+          "num": "Step 01",
+          "title": "Raccontaci cosa sta succedendo",
+          "body": "Una domanda aperta, nessun upload richiesto. Cinque minuti. Dalla tua risposta, Clarumen instrada Searcher o Optimizer."
+        },
+        {
+          "num": "Step 02",
+          "title": "Costruisci comprensione",
+          "body": "Career base, risultati, posizionamento e personalità. Il modello di te a cui tutto a valle attinge."
+        },
+        {
+          "num": "Step 03",
+          "title": "Confrontati col coach",
+          "body": "Un coach ancorato a ciò che gli hai raccontato. Direzione strategica prima, targeting dopo, narrazione alla fine."
+        },
+        {
+          "num": "Step 04",
+          "title": "Candidati con strategia",
+          "body": "CV su misura, valutazioni di fit, preparazione colloquio — tutti che leggono la stessa base. Meno candidature, miglior fit."
+        }
+      ]
+    },
+    "compounding": {
+      "eyebrow": "Cosa si compone",
+      "title": "Più lo usi, più i consigli diventano specifici.",
+      "sub": "La maggior parte degli strumenti per la carriera chiude la relazione quando arrivi al documento. Clarumen è progettato per essere tenuto — e il valore cresce con ciò che sa di te.",
+      "items": [
+        {
+          "title": "Una base, non una sessione",
+          "body": "Storia, strategia, risultati e personalità vivono tutti in un modello strutturato — tuo, esportabile, conservato tra una ricerca e l'altra."
+        },
+        {
+          "title": "Un coach che ricorda",
+          "body": "Ogni riflessione e decisione alimenta il modello. I consigli si adattano alla tua forma — energia, fit, valori — non best practice generiche."
+        },
+        {
+          "title": "Resta, non ti incastra",
+          "body": "Resti perché diventa più utile, non perché andarsene è doloroso. Esporta i tuoi dati quando vuoi. Niente rinnovi-trappola."
+        }
+      ]
+    },
+    "quote": {
+      "text": "Ho smesso di aprire l'app per controllare un numero. Ho iniziato ad aprirla per pensare. La differenza è tutta lì.",
+      "attr": "L.B. — beta tester, ottava settimana"
+    },
+    "pricing": {
+      "eyebrow": "Prezzi",
+      "title": "Un piano. Un prezzo.",
+      "sub": "Far pagare l'intelligenza di carriera per documento non ha senso. Stai pagando per mantenere e far crescere un asset nel tempo.",
+      "name": "Clarumen — mensile",
+      "amount": "29",
+      "per": "/ mese",
+      "everything": "Tutto. Career base, coach, libreria di strategia, kanban, personalità, CV su misura, preparazione colloquio. Disdici quando vuoi.",
+      "includes": [
+        "Sessioni coach illimitate",
+        "Career base e libreria di strategia",
+        "PDF di CV su misura",
+        "Test di personalità",
+        "Kanban + preparazione colloquio",
+        "Esportazione completa dei dati, sempre"
+      ],
+      "cta": "Inizia",
+      "noCard": "Niente carta di credito per la prima settimana."
+    },
+    "faq": {
+      "eyebrow": "FAQ",
+      "title": "Cosa chiedono le persone prima di iscriversi.",
+      "items": [
+        {
+          "q": "È solo un altro AI per CV?",
+          "a": "No. Gli AI per CV prendono una persona e producono un documento. Clarumen prende una persona e la aiuta a capirsi, a scegliere una direzione, a costruire il posizionamento e solo poi a produrre un CV. Il documento è l'output finale, non il prodotto."
+        },
+        {
+          "q": "Perché un abbonamento se l'output è un CV?",
+          "a": "Perché l'output non è un CV. Stai pagando per mantenere e far crescere un modello strutturato della tua carriera — storia, risultati, posizionamento e decisioni — che cresce di valore più lo conservi. Disdici quando vuoi; esporta tutto quando lo fai."
+        },
+        {
+          "q": "Si candiderà ai ruoli per me?",
+          "a": "No. La candidatura di massa automatica è esattamente il tipo di cosa contro cui Clarumen è costruito. Ti candiderai a meno ruoli, in modo più deliberato, con un fit più forte. È il design."
+        },
+        {
+          "q": "Per chi è il prodotto, davvero?",
+          "a": "Professionisti a metà carriera — tipicamente 8-15 anni di esperienza — bloccati sulla direzione o consapevoli della direzione ma che vogliono un'esecuzione più affilata. Persone articolate abbastanza da riflettere, ma senza precedente lavoro strutturato sulla carriera."
+        },
+        {
+          "q": "Quali dati usa l'AI?",
+          "a": "Solo ciò che gli racconti tu. Career base, riflessioni e materiali caricati. Non addestriamo modelli condivisi sui tuoi dati; nulla esce dal tuo account. Esportazione completa e cancellazione completa sono controlli di prima classe."
+        },
+        {
+          "q": "Come si differenzia da un coach umano?",
+          "a": "Non è un sostituto — un grande coach umano è più potente e costa all'incirca venti volte di più. Clarumen è ciò che usi tra una sessione e l'altra, o al posto di una quando non puoi permetterti la cadenza. Il modello tiene il contesto, così il lavoro non riparte da zero ogni volta."
+        }
+      ]
+    },
+    "finalCta": {
+      "title": "Inizia da quello che sta succedendo.",
+      "sub": "Una domanda aperta. Cinque minuti. Nessun CV richiesto. Da qui, Clarumen instrada il resto.",
+      "cta": "Inizia gratis per una settimana",
+      "microcopy": "Niente carta di credito per la prima settimana. €29 / mese dopo."
+    },
     "footer": {
-      "copyright": "© 2026"
+      "pitch": "Un tavolo da lavoro silenzioso per il lavoro strategico del cambio di ruolo. Per professionisti a metà carriera che preferiscono pensare invece di sgomitare.",
+      "productH": "Prodotto",
+      "companyH": "Azienda",
+      "legalH": "Legale",
+      "productLinks": [
+        {
+          "label": "Come funziona",
+          "href": "#how"
+        },
+        {
+          "label": "Per chi è",
+          "href": "#paths"
+        },
+        {
+          "label": "Prezzi",
+          "href": "#pricing"
+        },
+        {
+          "label": "FAQ",
+          "href": "#faq"
+        }
+      ],
+      "companyLinks": [
+        {
+          "label": "Chi siamo",
+          "href": "/"
+        },
+        {
+          "label": "Manifesto",
+          "href": "/"
+        },
+        {
+          "label": "Contatti",
+          "href": "mailto:hello@clarumen.com"
+        }
+      ],
+      "legalLinks": [
+        {
+          "label": "Privacy",
+          "href": "/"
+        },
+        {
+          "label": "Termini",
+          "href": "/"
+        },
+        {
+          "label": "Esporta dati",
+          "href": "/settings"
+        }
+      ],
+      "copyright": "© Clarumen 2026",
+      "tagline": "Fatto per le settimane silenziose."
     }
   },
   "feedback": {

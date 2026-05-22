@@ -1,454 +1,486 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { FadeIn, Reveal, motion, useScroll, useSpring } from '@/components/motion'
-import { SquigglyUnderline } from '@/components/marketing/SquigglyUnderline'
-import { DropCap } from '@/components/marketing/DropCap'
-import { MarginalTimeline } from '@/components/marketing/MarginalTimeline'
+import {
+  ArrowRight,
+  Home as HomeIcon,
+  LayoutDashboard,
+  ListChecks,
+  Layers,
+  MessageCircle,
+  Sun,
+  Check,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import CrescentA from '@/components/CrescentA'
+import { cn } from '@/lib/utils'
 
-const TIMELINE_MARKS = [
-  { numeral: 'I', label: '', at: 0.04 },
-  { numeral: 'II', label: '', at: 0.18 },
-  { numeral: 'III', label: '', at: 0.36 },
-  { numeral: 'IV', label: '', at: 0.52 },
-  { numeral: 'V', label: '', at: 0.66 },
-  { numeral: 'VI', label: '', at: 0.80 },
-  { numeral: 'VII', label: '', at: 0.93 },
-]
+type FlowStep = { label: string; sub: string }
+type AntiPair = { not: string; is: string }
+type FocusAlt = { title: string; sub: string }
+type StateItem = { label: string; value: string; unit?: string; foot: string }
+type PathListItem = string
+type ProcessStep = { num: string; title: string; body: string }
+type CompoundItem = { title: string; body: string }
+type FaqItem = { q: string; a: string }
+type FooterLink = { label: string; href: string }
+
+function arr<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : []
+}
 
 export default function Landing() {
   const { t } = useTranslation()
-  const rawFeatures = t('landing.features', { returnObjects: true })
-  const features: string[] = Array.isArray(rawFeatures) ? rawFeatures : []
-  const rawFaq = t('landing.faq.items', { returnObjects: true })
-  const faqItems: Array<{ q: string; a: string }> = Array.isArray(rawFaq) ? rawFaq : []
+  const [scrolled, setScrolled] = useState(false)
 
-  const { scrollYProgress } = useScroll()
-  const progress = useSpring(scrollYProgress, { stiffness: 100, damping: 30 })
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  const flowSteps = arr<FlowStep>(t('landing.flow.steps', { returnObjects: true }))
+  const antiPairs = arr<AntiPair>(t('landing.antiPitch.items', { returnObjects: true }))
+  const previewAlts = arr<FocusAlt>(t('landing.preview.alts', { returnObjects: true }))
+  const previewState = arr<StateItem>(t('landing.preview.state', { returnObjects: true }))
+  const searcherList = arr<PathListItem>(t('landing.paths.searcher.list', { returnObjects: true }))
+  const optimizerList = arr<PathListItem>(t('landing.paths.optimizer.list', { returnObjects: true }))
+  const processSteps = arr<ProcessStep>(t('landing.process.steps', { returnObjects: true }))
+  const compoundItems = arr<CompoundItem>(t('landing.compounding.items', { returnObjects: true }))
+  const priceIncludes = arr<string>(t('landing.pricing.includes', { returnObjects: true }))
+  const faqItems = arr<FaqItem>(t('landing.faq.items', { returnObjects: true }))
+  const footerProduct = arr<FooterLink>(t('landing.footer.productLinks', { returnObjects: true }))
+  const footerCompany = arr<FooterLink>(t('landing.footer.companyLinks', { returnObjects: true }))
+  const footerLegal = arr<FooterLink>(t('landing.footer.legalLinks', { returnObjects: true }))
 
   return (
-    <div className="paper paper-grain min-h-[100dvh] text-foreground selection:bg-primary/15">
-      <MarginalTimeline marks={TIMELINE_MARKS} />
-
-      {/* Top scroll-progress hairline */}
-      <motion.div
-        aria-hidden
-        className="fixed top-0 left-0 right-0 z-50 h-px origin-left bg-primary/70"
-        style={{ scaleX: progress }}
-      />
-
-      {/* Quiet top bar */}
-      <header className="relative z-30">
-        <div className="mx-auto max-w-[860px] px-6 md:px-10 pt-6 md:pt-8 flex items-baseline justify-between">
-          <Link
-            to="/"
-            className="font-editorial text-[15px] tracking-tight text-foreground"
-            style={{ fontVariationSettings: "'opsz' 36, 'SOFT' 80, 'wght' 520" }}
-          >
-            Clarumen
+    <div className="min-h-[100dvh] bg-background text-foreground antialiased">
+      {/* ── Nav ────────────────────────────────────────────── */}
+      <nav
+        className={cn(
+          'fixed top-0 inset-x-0 z-40 backdrop-blur-md transition-[background,border] duration-200',
+          scrolled
+            ? 'bg-background/82 border-b border-hairline'
+            : 'bg-background/40 border-b border-transparent',
+        )}
+      >
+        <div className="mx-auto max-w-[1200px] px-6 md:px-10 h-16 flex items-center justify-between gap-6">
+          <Link to="/" className="inline-flex items-center gap-2 font-medium tracking-tight text-foreground">
+            <CrescentA size={20} />
+            <span className="text-[15px]">Clarumen</span>
           </Link>
-          <nav className="flex items-baseline gap-5 text-[13px]">
-            <Link
-              to="/login"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-            >
-              {t('landing.nav.signIn')}
-            </Link>
-            <Link
-              to="/signup"
-              className="font-editorial italic text-primary hover:text-foreground transition-colors"
-              style={{ fontVariationSettings: "'opsz' 14, 'SOFT' 100, 'wght' 460" }}
-            >
-              {t('landing.nav.startFree')} &nbsp;&rarr;
-            </Link>
-          </nav>
+          <div className="hidden md:flex items-center gap-7 text-[13.5px] text-muted-foreground">
+            <a href="#how" className="hover:text-foreground transition-colors">{t('landing.nav.howItWorks')}</a>
+            <a href="#paths" className="hover:text-foreground transition-colors">{t('landing.nav.whoFor')}</a>
+            <a href="#pricing" className="hover:text-foreground transition-colors">{t('landing.nav.pricing')}</a>
+            <a href="#faq" className="hover:text-foreground transition-colors">{t('landing.nav.faq')}</a>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button asChild variant="ghost" size="sm" className="h-9 text-[13.5px]">
+              <Link to="/login">{t('landing.nav.signIn')}</Link>
+            </Button>
+            <Button asChild size="sm" className="h-9 text-[13.5px]">
+              <Link to="/signup">
+                {t('landing.nav.start')}
+                <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          </div>
         </div>
-      </header>
+      </nav>
 
-      {/* I. Hero */}
+      {/* ── Hero ───────────────────────────────────────────── */}
       <section
-        id="sec-i"
-        className="relative mx-auto max-w-[860px] px-6 md:px-10 pt-20 md:pt-32 pb-20 md:pb-28"
+        className="relative pt-32 md:pt-40 pb-16 md:pb-24 overflow-hidden"
+        style={{
+          background:
+            'radial-gradient(ellipse 60% 50% at 80% 0%, hsl(var(--accent) / 0.55), transparent 60%), radial-gradient(ellipse 50% 40% at 15% 30%, hsl(var(--accent) / 0.35), transparent 55%)',
+        }}
       >
-        <FadeIn delay={0.05}>
-          <p className="roman-numeral text-[11px] text-muted-foreground mb-10">I.</p>
-        </FadeIn>
-        <FadeIn delay={0.15}>
-          <h1 className="editorial-headline text-[44px] md:text-[68px] lg:text-[78px] text-foreground max-w-[18ch]">
-            {t('landing.hero.title')}
+        <div className="mx-auto max-w-[1200px] px-6 md:px-10">
+          <span className="inline-flex items-center gap-2 rounded-full border border-hairline bg-card/60 backdrop-blur-sm px-3 py-1 text-[12px] text-muted-foreground">
+            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+            <span>
+              {t('landing.hero.tagPre')}
+              <strong className="font-medium text-foreground">{t('landing.hero.tagStrong')}</strong>
+            </span>
+          </span>
+
+          <h1 className="mt-6 text-[44px] md:text-[64px] leading-[1.05] tracking-display font-medium text-foreground max-w-[18ch]">
+            {t('landing.hero.titleLine1')}
+            <br />
+            <span className="text-primary">{t('landing.hero.titleLine2')}</span>
           </h1>
-        </FadeIn>
 
-        <FadeIn delay={0.35}>
-          <div className="mt-10 md:mt-14 grid md:grid-cols-12 gap-8 items-start">
-            <p className="md:col-span-7 editorial-body text-[17px] md:text-[19px] text-foreground/85 max-w-[42ch]">
-              {t('landing.hero.subtitle')}
-            </p>
-            <div className="md:col-span-5 md:pt-2">
-              <Link
-                to="/signup"
-                className="group inline-flex items-baseline gap-2 font-editorial italic text-[19px] text-primary"
-                style={{ fontVariationSettings: "'opsz' 24, 'SOFT' 100, 'wght' 460" }}
-              >
-                <SquigglyUnderline delay={1.0}>{t('landing.hero.startFree')}</SquigglyUnderline>
-                <span className="text-foreground/60 transition-transform group-hover:translate-x-1">
-                  &rarr;
-                </span>
+          <p className="mt-6 max-w-[58ch] text-[16px] md:text-[17px] leading-relaxed text-foreground/85">
+            {t('landing.hero.sub')}
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Button asChild size="lg" className="h-12 px-6 text-[15px]">
+              <Link to="/signup">
+                {t('landing.hero.primaryCta')}
+                <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
-              <p className="mt-3 text-[12px] text-muted-foreground">
-                {t('landing.hero.alreadyAccount')}{' '}
-                <Link
-                  to="/login"
-                  className="text-foreground underline underline-offset-4 decoration-muted-foreground/40 hover:decoration-foreground"
-                >
-                  {t('landing.nav.signIn')}
-                </Link>
-              </p>
-            </div>
+            </Button>
+            <Button asChild size="lg" variant="secondary" className="h-12 px-6 text-[15px]">
+              <a href="#how">{t('landing.hero.secondaryCta')}</a>
+            </Button>
           </div>
-        </FadeIn>
 
-        <div className="mt-24 md:mt-32 flex items-center justify-center gap-4">
-          <div className="h-px w-12 bg-hairline" />
-          <span className="ornament text-sm">&sect;</span>
-          <div className="h-px w-12 bg-hairline" />
-        </div>
-      </section>
-
-      {/* II. Optimizer / Searcher */}
-      <section
-        id="sec-ii"
-        className="relative mx-auto max-w-[860px] px-6 md:px-10 py-20 md:py-28"
-      >
-        <Reveal>
-          <p className="roman-numeral text-[11px] text-muted-foreground mb-6">
-            II. &nbsp;&nbsp;{t('landing.problem.eyebrow')}
+          <p className="mt-4 text-[13px] text-muted-foreground">
+            <strong className="font-medium text-foreground">{t('landing.hero.microcopyStrong')}</strong>{' '}
+            {t('landing.hero.microcopyRest')}
           </p>
-        </Reveal>
 
-        <div className="mt-10 md:mt-14 space-y-16 md:space-y-20">
-          <Reveal delay={0.1}>
-            <article className="grid md:grid-cols-12 gap-6 md:gap-10">
-              <div className="md:col-span-3">
-                <h3
-                  className="font-editorial italic text-[18px] text-primary"
-                  style={{ fontVariationSettings: "'opsz' 24, 'SOFT' 100, 'wght' 440" }}
-                >
-                  {t('landing.problem.optimizer.badge')}
-                </h3>
-              </div>
-              <div className="md:col-span-9">
-                <h4 className="editorial-display text-[26px] md:text-[32px] text-foreground max-w-[26ch]">
-                  {t('landing.problem.optimizer.title')}
-                </h4>
-                <p className="mt-4 editorial-body text-[16px] md:text-[17px] text-foreground/80 max-w-[58ch]">
-                  {t('landing.problem.optimizer.body')}
+          {/* Process flow infographic */}
+          <div
+            aria-label={t('landing.flow.aria')}
+            className="mt-12 md:mt-16 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] gap-3 md:gap-4 items-stretch rounded-2xl border border-hairline bg-card/60 backdrop-blur-sm p-4 md:p-6 shadow-xs"
+          >
+            {flowSteps.map((step, idx) => (
+              <FlowStep key={idx} num={String(idx + 1).padStart(2, '0')} {...step} isLast={idx === flowSteps.length - 1} />
+            ))}
+          </div>
+
+          {/* Anti-pitch row */}
+          <div className="mt-12 md:mt-16 grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-10">
+            {antiPairs.map((pair, idx) => (
+              <div key={idx} className="border-t border-hairline pt-4">
+                <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
+                  {t('landing.antiPitch.isnt')}
                 </p>
-              </div>
-            </article>
-          </Reveal>
-
-          <Reveal delay={0.15}>
-            <article className="grid md:grid-cols-12 gap-6 md:gap-10">
-              <div className="md:col-span-3">
-                <h3
-                  className="font-editorial italic text-[18px] text-primary"
-                  style={{ fontVariationSettings: "'opsz' 24, 'SOFT' 100, 'wght' 440" }}
-                >
-                  {t('landing.problem.searcher.badge')}
-                </h3>
-              </div>
-              <div className="md:col-span-9">
-                <h4 className="editorial-display text-[26px] md:text-[32px] text-foreground max-w-[26ch]">
-                  {t('landing.problem.searcher.title')}
-                </h4>
-                <p className="mt-4 editorial-body text-[16px] md:text-[17px] text-foreground/80 max-w-[58ch]">
-                  {t('landing.problem.searcher.body')}
+                <p className="mt-2 text-[15px] text-muted-foreground line-through decoration-muted-foreground/40">
+                  {pair.not}
                 </p>
+                <p className="mt-2 text-[15px] font-medium text-foreground">{pair.is}</p>
               </div>
-            </article>
-          </Reveal>
-        </div>
-
-        <div className="mt-24 md:mt-28 flex items-center justify-center gap-4">
-          <div className="h-px w-12 bg-hairline" />
-          <span className="ornament text-sm">&sect;</span>
-          <div className="h-px w-12 bg-hairline" />
-        </div>
-      </section>
-
-      {/* III. How it works */}
-      <section
-        id="sec-iii"
-        className="relative mx-auto max-w-[860px] px-6 md:px-10 py-20 md:py-28"
-      >
-        <Reveal>
-          <p className="roman-numeral text-[11px] text-muted-foreground mb-6">III.</p>
-          <h2 className="editorial-display text-[36px] md:text-[48px] text-foreground max-w-[18ch]">
-            {t('landing.howItWorks.title')}
-          </h2>
-        </Reveal>
-
-        <ol className="mt-14 md:mt-16 space-y-12">
-          <Reveal delay={0.05}>
-            <Step numeral="i" title={t('landing.howItWorks.step1.title')} body={t('landing.howItWorks.step1.body')} />
-          </Reveal>
-          <Reveal delay={0.10}>
-            <Step numeral="ii" title={t('landing.howItWorks.step2.title')} body={t('landing.howItWorks.step2.body')} />
-          </Reveal>
-          <Reveal delay={0.15}>
-            <Step numeral="iii" title={t('landing.howItWorks.step3.title')} body={t('landing.howItWorks.step3.body')} />
-          </Reveal>
-        </ol>
-
-        <div className="mt-24 md:mt-28 flex items-center justify-center gap-4">
-          <div className="h-px w-12 bg-hairline" />
-          <span className="ornament text-sm">&sect;</span>
-          <div className="h-px w-12 bg-hairline" />
-        </div>
-      </section>
-
-      {/* IV. What's included */}
-      <section
-        id="sec-iv"
-        className="relative mx-auto max-w-[860px] px-6 md:px-10 py-20 md:py-28"
-      >
-        <Reveal>
-          <p className="roman-numeral text-[11px] text-muted-foreground mb-6">IV.</p>
-          <h2 className="editorial-display text-[36px] md:text-[48px] text-foreground max-w-[18ch]">
-            {t('landing.whatsIncluded.title')}
-          </h2>
-        </Reveal>
-
-        <Reveal delay={0.1}>
-          <ul className="mt-12 md:mt-14 grid sm:grid-cols-2 gap-x-12 gap-y-5">
-            {features.map((f, i) => {
-              const parts = f.split(' — ')
-              const head = parts[0]
-              const tail = parts.slice(1).join(' — ')
-              return (
-                <li
-                  key={f}
-                  className="grid grid-cols-[1.5em_1fr] gap-3 border-b border-hairline pb-4"
-                >
-                  <span className="roman-numeral text-[10px] text-muted-foreground pt-1">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <div>
-                    <p
-                      className="font-editorial text-[16px] md:text-[17px] text-foreground"
-                      style={{
-                        fontVariationSettings:
-                          "'opsz' 24, 'SOFT' 80, 'wght' 520",
-                      }}
-                    >
-                      {head}
-                    </p>
-                    {tail && (
-                      <p className="mt-0.5 editorial-body text-[14px] md:text-[15px] text-foreground/70">
-                        {tail}
-                      </p>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        </Reveal>
-
-        <div className="mt-24 md:mt-28 flex items-center justify-center gap-4">
-          <div className="h-px w-12 bg-hairline" />
-          <span className="ornament text-sm">&sect;</span>
-          <div className="h-px w-12 bg-hairline" />
-        </div>
-      </section>
-
-      {/* V. Pricing as inline footnote */}
-      <section
-        id="sec-v"
-        className="relative mx-auto max-w-[860px] px-6 md:px-10 py-20 md:py-24"
-      >
-        <Reveal>
-          <p className="roman-numeral text-[11px] text-muted-foreground mb-6">
-            V. &nbsp;&nbsp;{t('landing.pricing.title')}
-          </p>
-          <div className="grid md:grid-cols-12 gap-8 items-baseline">
-            <div className="md:col-span-7">
-              <p className="editorial-body text-[18px] md:text-[20px] text-foreground/90 max-w-[44ch]">
-                <strong
-                  className="font-editorial"
-                  style={{
-                    fontVariationSettings:
-                      "'opsz' 36, 'SOFT' 80, 'wght' 560",
-                  }}
-                >
-                  {t('landing.pricing.planName')}
-                </strong>
-                {' — '}
-                <span
-                  className="font-editorial italic text-primary"
-                  style={{
-                    fontVariationSettings:
-                      "'opsz' 36, 'SOFT' 100, 'wght' 440",
-                  }}
-                >
-                  {t('landing.pricing.price')}
-                  {t('landing.pricing.perMonth')}
-                </span>
-                . {t('landing.pricing.disclaimer')}
-              </p>
-            </div>
-            <div className="md:col-span-5 md:pl-6 md:border-l md:border-hairline">
-              <Link
-                to="/signup"
-                className="group inline-flex items-baseline gap-2 font-editorial italic text-[20px] text-primary"
-                style={{
-                  fontVariationSettings:
-                    "'opsz' 36, 'SOFT' 100, 'wght' 460",
-                }}
-              >
-                <SquigglyUnderline delay={0.2}>
-                  {t('landing.pricing.cta')}
-                </SquigglyUnderline>
-                <span className="text-foreground/60 transition-transform group-hover:translate-x-1">
-                  &rarr;
-                </span>
-              </Link>
-            </div>
+            ))}
           </div>
-        </Reveal>
-
-        <div className="mt-24 md:mt-28 flex items-center justify-center gap-4">
-          <div className="h-px w-12 bg-hairline" />
-          <span className="ornament text-sm">&sect;</span>
-          <div className="h-px w-12 bg-hairline" />
         </div>
       </section>
 
-      {/* VI. From the founder — the spine */}
-      <section
-        id="sec-vi"
-        className="relative mx-auto max-w-[860px] px-6 md:px-10 py-24 md:py-32"
-      >
-        <Reveal>
-          <p className="roman-numeral text-[11px] text-muted-foreground mb-6">
-            VI. &nbsp;&nbsp;{t('landing.founder.eyebrow')}
-          </p>
-          <h2 className="editorial-display text-[36px] md:text-[52px] text-foreground max-w-[20ch]">
-            {t('landing.founder.title')}
-          </h2>
-        </Reveal>
-
-        <Reveal delay={0.1}>
-          <div className="mt-10 md:mt-14 max-w-[58ch]">
-            <DropCap letter={t('landing.founder.body').charAt(0)}>
-              {t('landing.founder.body').slice(1)}
-            </DropCap>
-          </div>
-        </Reveal>
-
-        <Reveal delay={0.2}>
-          <div className="mt-10 md:mt-12 flex items-baseline gap-4">
-            <span className="h-px w-10 bg-foreground/30" />
-            <p className="editorial-italic text-[15px] text-foreground/80">
-              {t('landing.founder.signature').replace(/^—\s*/, '')}
-            </p>
-          </div>
-        </Reveal>
-
-        <div className="mt-24 md:mt-28 flex items-center justify-center gap-4">
-          <div className="h-px w-12 bg-hairline" />
-          <span className="ornament text-sm">&sect;</span>
-          <div className="h-px w-12 bg-hairline" />
-        </div>
-      </section>
-
-      {/* VII. FAQ */}
-      <section
-        id="sec-vii"
-        className="relative mx-auto max-w-[860px] px-6 md:px-10 py-20 md:py-28"
-      >
-        <Reveal>
-          <p className="roman-numeral text-[11px] text-muted-foreground mb-6">
-            VII. &nbsp;&nbsp;{t('landing.faq.title')}
-          </p>
-        </Reveal>
-
-        <div className="mt-12 md:mt-16 space-y-12">
-          {faqItems.map(({ q, a }, i) => (
-            <Reveal key={q} delay={0.05 + i * 0.04}>
-              <div className="grid md:grid-cols-12 gap-4 md:gap-8 pb-10 border-b border-hairline last:border-b-0">
-                <div className="md:col-span-3">
-                  <span className="roman-numeral text-[10px] text-muted-foreground">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
+      {/* ── Product preview ────────────────────────────────── */}
+      <section className="py-20 md:py-28 bg-surface-1">
+        <div className="mx-auto max-w-[1200px] px-6 md:px-10">
+          <div
+            aria-label={t('landing.preview.aria')}
+            className="rounded-2xl border border-hairline bg-card shadow-md overflow-hidden"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-[240px_1fr]">
+              {/* Sidebar */}
+              <aside className="bg-accent/40 border-b md:border-b-0 md:border-r border-hairline p-5">
+                <div className="flex items-center gap-2 font-medium text-[14.5px] text-foreground pb-5 border-b border-hairline">
+                  <CrescentA size={18} />
+                  <span>Clarumen</span>
                 </div>
-                <div className="md:col-span-9">
-                  <h3
-                    className="font-editorial text-[19px] md:text-[22px] text-foreground"
-                    style={{
-                      fontVariationSettings:
-                        "'opsz' 36, 'SOFT' 80, 'wght' 520",
-                    }}
-                  >
-                    {q}
+                <nav className="mt-4 flex flex-col gap-0.5 text-[13.5px]">
+                  <NavLinkMock active label="Home" icon={<HomeIcon className="h-3.5 w-3.5 opacity-70" />} />
+                  <NavLinkMock label="Board" icon={<LayoutDashboard className="h-3.5 w-3.5 opacity-70" />} />
+                  <NavLinkMock label="Career base" icon={<ListChecks className="h-3.5 w-3.5 opacity-70" />} />
+                  <NavLinkMock label="Strategy" icon={<Layers className="h-3.5 w-3.5 opacity-70" />} />
+                  <NavLinkMock label="Coach" icon={<MessageCircle className="h-3.5 w-3.5 opacity-70" />} />
+                  <NavLinkMock label="Personality" icon={<Sun className="h-3.5 w-3.5 opacity-70" />} />
+                </nav>
+              </aside>
+
+              {/* Main pane */}
+              <div className="p-6 md:p-8 space-y-7">
+                <div>
+                  <p className="flex items-center gap-2 text-[12px] text-muted-foreground">
+                    <span>{t('landing.preview.metaDate')}</span>
+                    <span className="h-[3px] w-[3px] rounded-full bg-muted-foreground/50" />
+                    <span>{t('landing.preview.metaStatus')}</span>
+                  </p>
+                  <h3 className="mt-1 text-[22px] md:text-[24px] font-medium tracking-tight text-foreground">
+                    {t('landing.preview.greetingTitle')}
                   </h3>
-                  <p className="mt-3 editorial-body text-[16px] md:text-[17px] text-foreground/80 max-w-[58ch]">
-                    {a}
+                  <p className="mt-2 text-[14px] text-foreground/80 max-w-[58ch]">
+                    {t('landing.preview.greetingContext')}
                   </p>
                 </div>
+
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono mb-2.5">
+                    {t('landing.preview.sectionOneThing')}
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-3">
+                    <div className="rounded-xl border border-hairline bg-surface-1 p-4">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-primary font-mono">
+                        <span className="h-[5px] w-[5px] rounded-full bg-primary" />
+                        {t('landing.preview.focusTag')}
+                      </span>
+                      <p className="mt-2 text-[16px] font-medium tracking-tight text-foreground">
+                        {t('landing.preview.focusLabel')}
+                      </p>
+                      <p className="mt-1.5 text-[13px] text-muted-foreground">
+                        {t('landing.preview.focusSub')}
+                      </p>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      {previewAlts.map((alt, i) => (
+                        <div
+                          key={i}
+                          className="rounded-lg border border-hairline bg-card px-3 py-2 flex items-center justify-between gap-2"
+                        >
+                          <div>
+                            <p className="text-[13px] text-foreground">{alt.title}</p>
+                            <p className="text-[11px] text-muted-foreground mt-px">{alt.sub}</p>
+                          </div>
+                          <ArrowRight className="h-3 w-3 text-muted-foreground/60 flex-shrink-0" />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono mb-2.5">
+                    {t('landing.preview.sectionYourSearch')}
+                  </p>
+                  <div className="grid grid-cols-2 md:grid-cols-4 rounded-xl border border-hairline bg-surface-1 overflow-hidden">
+                    {previewState.map((item, i) => (
+                      <div
+                        key={i}
+                        className={cn(
+                          'p-4 flex flex-col gap-1',
+                          i < previewState.length - 1 && 'md:border-r border-hairline',
+                          i < previewState.length - 2 && 'border-b md:border-b-0 border-hairline',
+                        )}
+                      >
+                        <span className="text-[10.5px] uppercase tracking-wider text-muted-foreground font-mono">
+                          {item.label}
+                        </span>
+                        <span className="text-[18px] font-medium tracking-tight text-foreground">
+                          {item.value}
+                          {item.unit && (
+                            <span className="ml-1 text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
+                              {item.unit}
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground">{item.foot}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
-            </Reveal>
-          ))}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Closing ornament + CTA echo (reuses existing key) */}
-      <section className="relative mx-auto max-w-[860px] px-6 md:px-10 py-20 md:py-28 text-center">
-        <Reveal>
-          <span className="ornament text-2xl block mb-8">&sect;</span>
-          <Link
-            to="/signup"
-            className="group inline-flex items-baseline gap-2 font-editorial italic text-[22px] md:text-[26px] text-primary"
-            style={{
-              fontVariationSettings: "'opsz' 36, 'SOFT' 100, 'wght' 460",
-            }}
-          >
-            <SquigglyUnderline delay={0.2}>
-              {t('landing.hero.startFree')}
-            </SquigglyUnderline>
-            <span className="text-foreground/60 transition-transform group-hover:translate-x-1">
-              &rarr;
-            </span>
-          </Link>
-        </Reveal>
+      {/* ── Two paths ──────────────────────────────────────── */}
+      <section id="paths" className="py-20 md:py-28">
+        <div className="mx-auto max-w-[1200px] px-6 md:px-10">
+          <SectionHead
+            eyebrow={t('landing.paths.eyebrow')}
+            title={t('landing.paths.title')}
+            sub={t('landing.paths.sub')}
+          />
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <PathCard
+              name={t('landing.paths.searcher.name')}
+              mark={t('landing.paths.searcher.mark')}
+              tagline={t('landing.paths.searcher.tagline')}
+              body={t('landing.paths.searcher.body')}
+              list={searcherList}
+              cta={t('landing.paths.searcher.cta')}
+            />
+            <PathCard
+              name={t('landing.paths.optimizer.name')}
+              mark={t('landing.paths.optimizer.mark')}
+              tagline={t('landing.paths.optimizer.tagline')}
+              body={t('landing.paths.optimizer.body')}
+              list={optimizerList}
+              cta={t('landing.paths.optimizer.cta')}
+            />
+          </div>
+        </div>
       </section>
 
-      {/* Colophon footer */}
-      <footer className="relative border-t border-hairline mt-12">
-        <div className="mx-auto max-w-[860px] px-6 md:px-10 py-12 md:py-16">
-          <div className="grid md:grid-cols-12 gap-6 items-baseline">
-            <div className="md:col-span-6">
-              <p
-                className="font-editorial text-[18px] text-foreground"
-                style={{
-                  fontVariationSettings:
-                    "'opsz' 36, 'SOFT' 80, 'wght' 520",
-                }}
+      {/* ── Process / How it works ─────────────────────────── */}
+      <section id="how" className="py-20 md:py-28 bg-surface-1">
+        <div className="mx-auto max-w-[1200px] px-6 md:px-10">
+          <SectionHead
+            eyebrow={t('landing.process.eyebrow')}
+            title={t('landing.process.title')}
+            sub={t('landing.process.sub')}
+          />
+          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {processSteps.map((step, i) => (
+              <article
+                key={i}
+                className={cn(
+                  'rounded-xl border border-hairline bg-card p-5 shadow-xs',
+                  i === 0 && 'ring-1 ring-primary/30 border-primary/40',
+                )}
               >
-                Clarumen
-              </p>
-              <p className="mt-1 roman-numeral text-[10px] text-muted-foreground">
-                {t('landing.footer.copyright')}
+                <p className="text-[10.5px] uppercase tracking-wider text-muted-foreground font-mono">
+                  {step.num}
+                </p>
+                <h3 className="mt-2 text-[17px] font-medium tracking-tight text-foreground">
+                  {step.title}
+                </h3>
+                <p className="mt-2 text-[14px] leading-relaxed text-foreground/80">{step.body}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Compounding ────────────────────────────────────── */}
+      <section className="py-20 md:py-28">
+        <div className="mx-auto max-w-[1200px] px-6 md:px-10">
+          <SectionHead
+            eyebrow={t('landing.compounding.eyebrow')}
+            title={t('landing.compounding.title')}
+            sub={t('landing.compounding.sub')}
+          />
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+            {compoundItems.map((item, i) => (
+              <article key={i} className="border-t border-hairline pt-5">
+                <h3 className="text-[17px] font-medium tracking-tight text-foreground">
+                  {item.title}
+                </h3>
+                <p className="mt-3 text-[14.5px] leading-relaxed text-foreground/80">{item.body}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Quote ──────────────────────────────────────────── */}
+      <section className="py-20 md:py-28 bg-accent/30 border-y border-hairline">
+        <div className="mx-auto max-w-[820px] px-6 md:px-10 text-center">
+          <p aria-hidden className="text-[64px] leading-none text-primary/30 font-serif">&ldquo;</p>
+          <p className="mt-2 text-[20px] md:text-[24px] leading-relaxed font-medium tracking-tight text-foreground max-w-[44ch] mx-auto">
+            {t('landing.quote.text')}
+          </p>
+          <p className="mt-6 text-[13px] text-muted-foreground">
+            {t('landing.quote.attr')}
+          </p>
+        </div>
+      </section>
+
+      {/* ── Pricing ────────────────────────────────────────── */}
+      <section id="pricing" className="py-20 md:py-28">
+        <div className="mx-auto max-w-[1200px] px-6 md:px-10">
+          <SectionHead
+            eyebrow={t('landing.pricing.eyebrow')}
+            title={t('landing.pricing.title')}
+            sub={t('landing.pricing.sub')}
+          />
+          <div className="mt-12 max-w-[720px] mx-auto rounded-2xl border border-hairline bg-card p-8 md:p-10 shadow-md">
+            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-8 items-end">
+              <div>
+                <p className="text-[13px] uppercase tracking-wider text-muted-foreground font-mono">
+                  {t('landing.pricing.name')}
+                </p>
+                <p className="mt-3 flex items-baseline gap-1 text-foreground">
+                  <span className="text-[20px] font-medium">€</span>
+                  <span className="text-[48px] md:text-[56px] font-medium tracking-display leading-none">
+                    {t('landing.pricing.amount')}
+                  </span>
+                  <span className="text-[14px] text-muted-foreground ml-1">
+                    {t('landing.pricing.per')}
+                  </span>
+                </p>
+                <p className="mt-4 text-[14.5px] leading-relaxed text-foreground/80 max-w-[48ch]">
+                  {t('landing.pricing.everything')}
+                </p>
+                <ul className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
+                  {priceIncludes.map((line, i) => (
+                    <li key={i} className="flex items-start gap-2 text-[14px] text-foreground/85">
+                      <Check className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="flex flex-col items-stretch md:items-end gap-3">
+                <Button asChild size="lg" className="h-12 px-6 text-[15px]">
+                  <Link to="/signup">
+                    {t('landing.pricing.cta')}
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Link>
+                </Button>
+                <p className="text-center text-[12px] text-muted-foreground max-w-[20ch] md:text-right">
+                  {t('landing.pricing.noCard')}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── FAQ ────────────────────────────────────────────── */}
+      <section id="faq" className="py-20 md:py-28 bg-surface-1">
+        <div className="mx-auto max-w-[820px] px-6 md:px-10">
+          <SectionHead
+            eyebrow={t('landing.faq.eyebrow')}
+            title={t('landing.faq.title')}
+          />
+          <div className="mt-12 divide-y divide-hairline border-y border-hairline">
+            {faqItems.map((item, i) => (
+              <details key={i} className="group py-5" open={i === 0}>
+                <summary className="cursor-pointer list-none flex items-center justify-between gap-4 text-[15.5px] md:text-[16.5px] font-medium tracking-tight text-foreground">
+                  <span>{item.q}</span>
+                  <span className="text-muted-foreground transition-transform group-open:rotate-45 select-none">
+                    +
+                  </span>
+                </summary>
+                <p className="mt-3 text-[14.5px] leading-relaxed text-foreground/80 max-w-[64ch]">
+                  {item.a}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Final CTA ──────────────────────────────────────── */}
+      <section className="py-20 md:py-28">
+        <div className="mx-auto max-w-[820px] px-6 md:px-10 text-center">
+          <h2 className="text-[36px] md:text-[44px] font-medium tracking-display leading-[1.1] text-foreground max-w-[18ch] mx-auto">
+            {t('landing.finalCta.title')}
+          </h2>
+          <p className="mt-4 text-[16px] text-foreground/80 max-w-[52ch] mx-auto">
+            {t('landing.finalCta.sub')}
+          </p>
+          <Button asChild size="lg" className="mt-8 h-12 px-6 text-[15px]">
+            <Link to="/signup">
+              {t('landing.finalCta.cta')}
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+          </Button>
+          <p className="mt-4 text-[12.5px] text-muted-foreground">
+            {t('landing.finalCta.microcopy')}
+          </p>
+        </div>
+      </section>
+
+      {/* ── Footer ─────────────────────────────────────────── */}
+      <footer className="border-t border-hairline bg-surface-1">
+        <div className="mx-auto max-w-[1200px] px-6 md:px-10 py-12 md:py-16">
+          <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr_1fr] gap-10">
+            <div>
+              <Link to="/" className="inline-flex items-center gap-2 font-medium text-foreground">
+                <CrescentA size={20} />
+                <span className="text-[15px]">Clarumen</span>
+              </Link>
+              <p className="mt-4 text-[13.5px] leading-relaxed text-foreground/75 max-w-[40ch]">
+                {t('landing.footer.pitch')}
               </p>
             </div>
-            <div className="md:col-span-6 md:text-right">
-              <a
-                href="mailto:hello@clarumen.com"
-                className="editorial-body text-[14px] text-foreground hover:text-primary transition-colors"
-              >
-                hello@clarumen.com
-              </a>
-            </div>
+            <FooterCol heading={t('landing.footer.productH')} links={footerProduct} />
+            <FooterCol heading={t('landing.footer.companyH')} links={footerCompany} />
+            <FooterCol heading={t('landing.footer.legalH')} links={footerLegal} />
+          </div>
+          <div className="mt-10 pt-6 border-t border-hairline flex flex-col md:flex-row md:items-center md:justify-between gap-2 text-[12px] text-muted-foreground">
+            <span>{t('landing.footer.copyright')}</span>
+            <span>{t('landing.footer.tagline')}</span>
           </div>
         </div>
       </footer>
@@ -456,27 +488,145 @@ export default function Landing() {
   )
 }
 
-function Step({ numeral, title, body }: { numeral: string; title: string; body: string }) {
+function FlowStep({
+  num,
+  label,
+  sub,
+  isLast,
+}: {
+  num: string
+  label: string
+  sub: string
+  isLast: boolean
+}) {
   return (
-    <li className="grid md:grid-cols-12 gap-6">
-      <div className="md:col-span-2 flex md:block items-baseline gap-3">
-        <span
-          className="font-editorial italic text-primary"
-          style={{
-            fontVariationSettings: "'opsz' 144, 'SOFT' 100, 'wght' 380",
-            fontSize: '56px',
-            lineHeight: '1',
-          }}
-        >
-          {numeral}
+    <>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
+          {num}
         </span>
+        <span className="text-[14px] font-medium tracking-tight text-foreground">{label}</span>
+        <span className="text-[12.5px] text-muted-foreground leading-snug">{sub}</span>
       </div>
-      <div className="md:col-span-10">
-        <h3 className="editorial-display text-[22px] md:text-[26px] text-foreground">{title}</h3>
-        <p className="mt-2 editorial-body text-[16px] md:text-[17px] text-foreground/80 max-w-[58ch]">
-          {body}
-        </p>
-      </div>
-    </li>
+      {!isLast && (
+        <span aria-hidden className="hidden md:flex items-center justify-center text-muted-foreground/50">
+          <ArrowRight className="h-3.5 w-3.5" />
+        </span>
+      )}
+    </>
+  )
+}
+
+function SectionHead({
+  eyebrow,
+  title,
+  sub,
+}: {
+  eyebrow: string
+  title: string
+  sub?: string
+}) {
+  return (
+    <header className="max-w-[680px]">
+      <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
+        {eyebrow}
+      </p>
+      <h2 className="mt-3 text-[32px] md:text-[40px] font-medium tracking-display leading-[1.1] text-foreground">
+        {title}
+      </h2>
+      {sub && (
+        <p className="mt-4 text-[15.5px] leading-relaxed text-foreground/80 max-w-[58ch]">{sub}</p>
+      )}
+    </header>
+  )
+}
+
+function PathCard({
+  name,
+  mark,
+  tagline,
+  body,
+  list,
+  cta,
+}: {
+  name: string
+  mark: string
+  tagline: string
+  body: string
+  list: string[]
+  cta: string
+}) {
+  return (
+    <article className="rounded-2xl border border-hairline bg-card p-7 md:p-8 shadow-xs flex flex-col">
+      <header className="flex items-center justify-between gap-4 pb-5 border-b border-hairline">
+        <h3 className="text-[20px] font-medium tracking-tight text-foreground">{name}</h3>
+        <span
+          aria-hidden
+          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-hairline text-[12px] font-mono text-muted-foreground"
+        >
+          {mark}
+        </span>
+      </header>
+      <p className="mt-5 text-[15px] italic text-primary">{tagline}</p>
+      <p className="mt-3 text-[14.5px] leading-relaxed text-foreground/80">{body}</p>
+      <ul className="mt-5 space-y-2.5 text-[14px] text-foreground/85">
+        {list.map((item, i) => (
+          <li key={i} className="flex items-start gap-2">
+            <span aria-hidden className="text-primary mt-1.5 h-1 w-1 rounded-full bg-primary flex-shrink-0" />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+      <Button asChild size="sm" variant="secondary" className="mt-7 h-10 self-start">
+        <Link to="/signup">
+          {cta}
+          <ArrowRight className="ml-2 h-3.5 w-3.5" />
+        </Link>
+      </Button>
+    </article>
+  )
+}
+
+function NavLinkMock({
+  label,
+  icon,
+  active,
+}: {
+  label: string
+  icon: React.ReactNode
+  active?: boolean
+}) {
+  return (
+    <span
+      className={cn(
+        'flex items-center gap-2 px-2.5 py-1.5 rounded-md text-foreground/80',
+        active && 'bg-accent/60 text-foreground font-medium',
+      )}
+    >
+      {icon}
+      <span>{label}</span>
+    </span>
+  )
+}
+
+function FooterCol({ heading, links }: { heading: string; links: FooterLink[] }) {
+  return (
+    <div>
+      <h4 className="text-[12px] uppercase tracking-wider text-muted-foreground font-mono mb-3">
+        {heading}
+      </h4>
+      <ul className="space-y-2">
+        {links.map((link, i) => (
+          <li key={i}>
+            <a
+              href={link.href}
+              className="text-[13.5px] text-foreground/80 hover:text-foreground transition-colors"
+            >
+              {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

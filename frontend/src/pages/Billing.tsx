@@ -18,7 +18,7 @@ export default function Billing() {
 
   const status = account?.subscription_status ?? null
 
-  const rawFeatures = t('landing.features', { returnObjects: true })
+  const rawFeatures = t('landing.pricing.includes', { returnObjects: true })
   const features: string[] = Array.isArray(rawFeatures) ? rawFeatures : []
   const rawFaq = t('landing.faq.items', { returnObjects: true })
   const faqItems: Array<{ q: string; a: string }> = Array.isArray(rawFaq) ? rawFaq : []
@@ -41,14 +41,14 @@ export default function Billing() {
         <div className="flex items-start justify-between gap-4 mb-5">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-1.5">
-              {t('landing.pricing.planName')}
+              {t('landing.pricing.name')}
             </p>
             <div className="flex items-baseline gap-1">
               <span className="text-display text-3xl md:text-4xl font-medium tracking-tight text-foreground">
-                {t('landing.pricing.price')}
+                €{t('landing.pricing.amount')}
               </span>
               <span className="text-sm text-muted-foreground">
-                {t('landing.pricing.perMonth')}
+                {t('landing.pricing.per')}
               </span>
             </div>
           </div>

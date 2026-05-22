@@ -1,6 +1,6 @@
 import { HTMLAttributes, ReactNode } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
-import { HoverLift } from '@/components/motion'
 
 type FeatureCardProps = HTMLAttributes<HTMLDivElement> & {
   icon?: ReactNode
@@ -16,9 +16,15 @@ const SPAN = {
   tall: 'md:row-span-2'
 }
 
+const HOVER_EASE = [0.16, 1, 0.3, 1] as const
+
 export function FeatureCard({ icon, title, description, children, className, span = 'default', ...rest }: FeatureCardProps) {
+  const reduce = useReducedMotion()
   return (
-    <HoverLift className={SPAN[span]}>
+    <motion.div
+      className={cn(reduce ? '' : 'will-change-transform', SPAN[span])}
+      {...(reduce ? {} : { whileHover: { y: -2 }, transition: { duration: 0.2, ease: HOVER_EASE } })}
+    >
       <div
         className={cn(
           'group relative h-full rounded-lg border border-hairline bg-card p-6 md:p-7 shadow-xs transition-colors',
@@ -38,6 +44,6 @@ export function FeatureCard({ icon, title, description, children, className, spa
         )}
         {children}
       </div>
-    </HoverLift>
+    </motion.div>
   )
 }

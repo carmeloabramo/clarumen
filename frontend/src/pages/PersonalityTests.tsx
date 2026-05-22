@@ -19,7 +19,17 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
-import { Stagger, StaggerItem } from '@/components/motion'
+import { motion, useReducedMotion, type Variants } from 'framer-motion'
+
+const STAGGER_EASE = [0.16, 1, 0.3, 1] as const
+const STAGGER_CONTAINER: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.06 } },
+}
+const STAGGER_ITEM: Variants = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: STAGGER_EASE } },
+}
 
 // IPIP-50 Big Five — public domain, ipip.ori.org
 // [text, dimension (E/A/C/N/O), reverse-scored]
@@ -509,6 +519,7 @@ export default function PersonalityTests() {
   const [loading, setLoading] = useState(true)
   const [resetting, setResetting] = useState<string | null>(null)
   const [resetTarget, setResetTarget] = useState<string | null>(null)
+  const reduce = useReducedMotion()
 
   useEffect(() => {
     api.get<PersonalityResult[]>('/personality/results').then((r) => {
@@ -564,11 +575,17 @@ export default function PersonalityTests() {
         divider={false}
       />
 
-      <Stagger className="grid gap-4">
+      <motion.div
+        className="grid gap-4"
+        initial={reduce ? false : 'hidden'}
+        whileInView={reduce ? undefined : 'show'}
+        viewport={{ once: true, margin: '-80px' }}
+        variants={reduce ? undefined : STAGGER_CONTAINER}
+      >
         {TESTS.map((test) => {
           const result = results.find((r) => r.test_kind === test.kind)
           return (
-            <StaggerItem key={test.kind}>
+            <motion.div key={test.kind} variants={reduce ? undefined : STAGGER_ITEM}>
             <Card className="border-hairline shadow-xs">
               <CardContent className="p-5">
                 <div className="flex items-start justify-between gap-4">
@@ -617,10 +634,10 @@ export default function PersonalityTests() {
                 )}
               </CardContent>
             </Card>
-            </StaggerItem>
+            </motion.div>
           )
         })}
-      </Stagger>
+      </motion.div>
 
       <AlertDialog open={resetTarget !== null} onOpenChange={(open) => { if (!open) setResetTarget(null) }}>
         <AlertDialogContent>

@@ -7,7 +7,17 @@ import FeedbackDialog from '../components/FeedbackDialog'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { SectionCard } from '@/components/app/SectionCard'
-import { Stagger, StaggerItem } from '@/components/motion'
+import { motion, useReducedMotion, type Variants } from 'framer-motion'
+
+const STAGGER_EASE = [0.16, 1, 0.3, 1] as const
+const STAGGER_CONTAINER: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.06 } },
+}
+const STAGGER_ITEM: Variants = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: STAGGER_EASE } },
+}
 
 type SectionKey =
   | 'careerBase'
@@ -61,6 +71,7 @@ const SECTIONS: ReadonlyArray<{ key: SectionKey; href: string; i18n: SectionStri
 export default function Help() {
   const { t } = useTranslation()
   const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const reduce = useReducedMotion()
 
   return (
     <PageContainer size="sm" className="space-y-8">
@@ -70,9 +81,15 @@ export default function Help() {
         <p className="text-sm leading-relaxed text-foreground whitespace-pre-line">{t('help.intro.body')}</p>
       </SectionCard>
 
-      <Stagger className="space-y-4">
+      <motion.div
+        className="space-y-4"
+        initial={reduce ? false : 'hidden'}
+        whileInView={reduce ? undefined : 'show'}
+        viewport={{ once: true, margin: '-80px' }}
+        variants={reduce ? undefined : STAGGER_CONTAINER}
+      >
         {SECTIONS.map(({ key, href, i18n }) => (
-          <StaggerItem key={key}>
+          <motion.div key={key} variants={reduce ? undefined : STAGGER_ITEM}>
             <SectionCard title={t(i18n.title)}>
               <p className="text-sm leading-relaxed text-foreground whitespace-pre-line mb-4 max-w-prose">{t(i18n.body)}</p>
               <Button asChild variant="outline" size="sm">
@@ -82,9 +99,9 @@ export default function Help() {
                 </Link>
               </Button>
             </SectionCard>
-          </StaggerItem>
+          </motion.div>
         ))}
-      </Stagger>
+      </motion.div>
 
       <SectionCard padding="md" className="flex items-start justify-between gap-4">
         <div>

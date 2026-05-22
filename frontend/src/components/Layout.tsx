@@ -26,7 +26,7 @@ import { Toaster } from '@/components/ui/sonner'
 import FeedbackDialog from './FeedbackDialog'
 import { ThemeToggle } from './ThemeToggle'
 import { cn } from '@/lib/utils'
-import { motion, AnimatePresence, useReducedMotion } from '@/components/motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 
 type AccountCtx = { account?: { id: string; email: string } }
 
