@@ -1,14 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import Link from '@tiptap/extension-link'
 import { Markdown } from 'tiptap-markdown'
-import { useTheme } from 'next-themes'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Bold, Heading as HeadingIcon, Italic, Link as LinkIcon, List } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
 // tiptap-markdown extends the editor's storage at runtime but ships no
@@ -36,6 +44,14 @@ declare module '@tiptap/core' {
  *
  * Markdown roundtrip via `tiptap-markdown` — markdown is the wire format;
  * editor.storage.markdown.getMarkdown() pulls it back on every onUpdate.
+ *
+ * Reset-on-prop-change uses an internal "did the last change come from inside
+ * the editor?" flag instead of a raw string compare. tiptap-markdown normalises
+ * whitespace on output (trailing newlines, blank-line collapse), so a naive
+ * `current !== value` check would misfire every render when the parent
+ * reflects our own onChange output back as the value prop. The flag is set
+ * on onUpdate (controlled flow) and on save (committed flow); the effect
+ * consumes the flag and skips the reset when the prop change is our echo.
  */
 
 type SharedProps = {
@@ -61,16 +77,20 @@ type Props = SaveProps | ChangeProps
 export default function TipTapField(props: Props) {
   const { value, label, placeholder, minHeight = '240px', className } = props
   const { t } = useTranslation()
-  const { resolvedTheme } = useTheme()
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [linkOpen, setLinkOpen] = useState(false)
+  const [linkUrl, setLinkUrl] = useState('')
+
+  // Tracks whether the most-recent change to the document came from inside
+  // the editor (onUpdate or save). The reset effect consumes the flag and
+  // skips the setContent — preserving cursor position and avoiding the
+  // normalisation-loop bug.
+  const fromInternalRef = useRef(false)
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({
-        // tiptap-markdown handles heading parsing; starter-kit's headings stay.
-        // Disable code-block highlighting — not needed for prose CV / strategy content.
-      }),
+      StarterKit,
       Placeholder.configure({ placeholder: placeholder ?? '' }),
       Link.configure({ openOnClick: false, autolink: true }),
       Markdown.configure({
@@ -83,6 +103,7 @@ export default function TipTapField(props: Props) {
     ],
     content: value,
     onUpdate: ({ editor }) => {
+      fromInternalRef.current = true
       const md = editor.storage.markdown.getMarkdown() as string
       if (props.onChange) {
         props.onChange(md)
@@ -92,27 +113,29 @@ export default function TipTapField(props: Props) {
     },
     editorProps: {
       attributes: {
-        // Tailwind prose for typographic rhythm; theme-aware via next-themes.
-        // overflow-y: auto so long documents scroll inside the editor surface.
-        class: cn(
-          'prose prose-sm max-w-none focus:outline-none px-4 py-3 overflow-y-auto',
-          resolvedTheme === 'dark' && 'dark:prose-invert',
-        ),
+        // Tailwind's `dark:` variant applies based on the `.dark` ancestor at
+        // render time, not on whether this className was conditionally added —
+        // so a static class string is correct here and updates when the user
+        // toggles theme. (Previous version read resolvedTheme inside this
+        // closure, which was stale after mount.)
+        class: 'prose prose-sm dark:prose-invert max-w-none focus:outline-none px-4 py-3 overflow-y-auto',
         style: `min-height: ${minHeight}; max-height: 70vh;`,
       },
     },
   })
 
-  // Reset editor content when prop value changes from outside (e.g. parent
-  // re-fetches). Matches MarkdownField's `useEffect([value])` behaviour.
-  // Guard against the editor being null during teardown.
+  // External prop change → reset editor content. Skipped when fromInternalRef
+  // is set, meaning the new value is just the parent reflecting our own
+  // onChange output back. See class docstring for the normalisation-loop
+  // rationale.
   useEffect(() => {
     if (!editor) return
-    const current = editor.storage.markdown.getMarkdown() as string
-    if (current !== value) {
-      editor.commands.setContent(value, { emitUpdate: false })
-      setDirty(false)
+    if (fromInternalRef.current) {
+      fromInternalRef.current = false
+      return
     }
+    editor.commands.setContent(value, { emitUpdate: false })
+    setDirty(false)
   }, [value, editor])
 
   const save = async () => {
@@ -120,6 +143,9 @@ export default function TipTapField(props: Props) {
     setSaving(true)
     try {
       const md = editor.storage.markdown.getMarkdown() as string
+      // Mark this change as internal so the parent's value reflection doesn't
+      // trigger a wasted setContent + cursor jump.
+      fromInternalRef.current = true
       await props.onSave(md)
       setDirty(false)
       toast.success(t('common.saved'))
@@ -128,16 +154,22 @@ export default function TipTapField(props: Props) {
     }
   }
 
-  const promptLink = () => {
+  const openLinkDialog = () => {
     if (!editor) return
-    const prev = editor.getAttributes('link').href as string | undefined
-    const url = window.prompt(t('components.tiptapField.toolbar.linkPrompt'), prev ?? '')
-    if (url === null) return
+    const prev = (editor.getAttributes('link').href as string | undefined) ?? ''
+    setLinkUrl(prev)
+    setLinkOpen(true)
+  }
+
+  const applyLink = () => {
+    if (!editor) return
+    const url = linkUrl.trim()
     if (url === '') {
       editor.chain().focus().unsetLink().run()
-      return
+    } else {
+      editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run()
     }
-    editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run()
+    setLinkOpen(false)
   }
 
   if (!editor) return null
@@ -180,7 +212,7 @@ export default function TipTapField(props: Props) {
         </ToolbarButton>
         <ToolbarButton
           active={editor.isActive('link')}
-          onClick={promptLink}
+          onClick={openLinkDialog}
           ariaLabel={t('components.tiptapField.toolbar.link')}
         >
           <LinkIcon className="h-3.5 w-3.5" />
@@ -199,6 +231,37 @@ export default function TipTapField(props: Props) {
           </Button>
         </div>
       )}
+
+      <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('components.tiptapField.toolbar.link')}</DialogTitle>
+            <DialogDescription>
+              {t('components.tiptapField.toolbar.linkPrompt')}
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            value={linkUrl}
+            onChange={(e) => setLinkUrl(e.target.value)}
+            placeholder="https://"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                applyLink()
+              }
+            }}
+            autoFocus
+          />
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setLinkOpen(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button onClick={applyLink}>
+              {t('components.markdownField.save')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

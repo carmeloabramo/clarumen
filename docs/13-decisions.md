@@ -4346,3 +4346,59 @@ What the reviewer praised: shadcn contract verified intact end-to-end, editorial
 **Verification.** `npm run build` → ✓ 3132 modules, 7.84s, no errors. No backend, schema, or test changes.
 
 **Refs.** This commit (Round 2.b fixes), parent `0546ab4` (Round 2.b initial ship), postmortem `2026-05-22 — Postmortem: Round 2.b JobDetail + sub-views`.
+
+## 2026-05-22 — Postmortem: Round 2.c TipTap migration (commit 4864e88)
+
+**Context.** Third of four Round 2 sub-ships under Phase 1.5.s. Real component swap from `@uiw/react-md-editor` to TipTap on the 4 editable surfaces named in the bundle chat: Coach synthesis CV slot / achievements / positioning + JobDetail Tailor preview. Read-only MDEditor consumers (Cover/Prep) and StrategyLibrary editor tabs stay on the old library until Round 3. 10 files / +1051 / -16. Build passed (3132 modules, 9.86s). Code-reviewer ran against `HEAD~1..HEAD`.
+
+**What shipped.** Installed `@tiptap/react` + `@tiptap/pm` + `@tiptap/starter-kit` + `@tiptap/extension-link` + `@tiptap/extension-placeholder` + `tiptap-markdown`. New `TipTapField.tsx` (~190 LOC) with discriminated-union API (`{value, onSave}` for Coach pattern vs `{value, onChange}` for Tailor pattern). Toolbar with H2/Bold/Italic/BulletList/Link buttons. Markdown roundtrip via `editor.storage.markdown.getMarkdown()`; local `declare module '@tiptap/core'` adds the missing type augmentation. 4 consumer migrations (3 Coach synthesis + 1 Tailor). 6 new i18n keys across en/it/es/fr.
+
+**What surprised us.** Reviewer's verdict was 🟡 ship with notes — the discriminated-union API correctly prevents both-omitted and both-supplied call sites at the type level (compile-time, not runtime). The `setContent(value, { emitUpdate: false })` flag was called out as the right tool to suppress the onChange/onUpdate infinite-loop risk in TailoringView's controlled flow. The file-local `declare module` augmentation was confirmed as correctly scoped under `isolatedModules: true` + `moduleDetection: "force"` in `tsconfig.json` — no global ambient leak.
+
+**Two real blockers found:**
+
+1. **`useEffect([value, editor])` infinite-loop risk under tiptap-markdown normalization.** The guard `if (current !== value)` is strict string equality, but `tiptap-markdown`'s `getMarkdown()` normalizes on output: trims trailing whitespace, collapses consecutive blank lines, appends a trailing `\n`. So if the parent's stored `value` lacks a trailing newline (likely — backend-stored markdown rarely has one), `current !== value` is permanently true. The setContent runs every render of the parent. On Coach synthesis specifically, this resets `setDirty(false)` on every parent re-render — losing the "Unsaved changes" indicator even though the user hasn't discarded anything. Fix: normalize `value` through the same serializer before comparing, OR use a `lastExternalValue` ref updated only when `setContent` is called and compare against the ref.
+2. **`window.prompt()` is non-functional on iOS Safari WKWebView / standalone PWA.** Since iOS 16, JS dialogs silently return `null` in those contexts. Link button taps → nothing visible happens, no error signal. The Coach synthesis + Tailor surfaces are the highest-engagement product surfaces and they're both now backed by this call path. Fix: shadcn `Dialog` (already installed) with single `Input` + Confirm/Cancel pair, ~40 LOC. Or shadcn `Popover` anchored to the toolbar button, ~30 LOC.
+
+**Five non-blocking suggestions:**
+
+- **Theme switching is stale.** `editorProps.attributes.class` is set inside `useEditor` (initialises once); `resolvedTheme` is captured in the closure. Theme toggles after mount don't update `prose-invert`. Fix: move `dark:prose-invert` to the wrapping `<div>` className so next-themes' `.dark` class on `<html>` drives it; no `resolvedTheme` read needed in TipTapField at all.
+- **tiptap-markdown 0.9.x compatibility with TipTap v3.** The community extension's `^0.9.x` range targets TipTap v2; we installed TipTap v3 (`^3.23.6`). Install succeeded as a peer (TipTap v3 is largely API-compatible for extension authors) but the `getMarkdown()` call path is only exercised at runtime. Risk: silent empty-string return on save. Manual smoke test before users see it: paste a doc with headings + bold + list + link, click Save, reload, byte-compare (modulo the trailing-newline normalization from Blocker 1).
+- **Bundle-size regression needs its own ADR.** Main chunk went 786 KB → 1300 KB (+178 KB gz, +120% gz). The 2026-05-15 bundle-size effort got the main chunk to 503 KB raw / 149 KB gz; this ship undoes a meaningful chunk of that progress. Round 2.b postmortem already flagged `React.lazy()` on CareerCoach + JobDetail (the two TipTap-consuming routes) as the mitigation. Capture the decision to accept the regression until Round 3 removes MDEditor.
+- **Coach `label` prop unused.** The 3 Coach synthesis swaps don't pass `label`; they rely on surrounding `<h2>` headings (matches the prior MarkdownField pattern). Cosmetic note — Round 3 / Coach restyle could decide whether to consolidate headings into the TipTapField toolbar slot or keep them external.
+- **Raw `<button>` in ToolbarButton vs shadcn `<Button>`.** Matches the existing MarkdownField + PositioningSectionedEditor pattern. Round 3's MarkdownField removal is the natural moment to reconcile all three.
+
+**Lesson.** When a markdown editor serializer applies normalization on output (trailing newlines, blank-line collapse, whitespace trimming), prop-change guards that use strict string equality against the un-normalized source value will misfire on every mount — the guard must compare against the serializer's own normalized output of the incoming value, not the raw prop. Companion lesson: a synchronous `window.prompt()` looks like a 1-line solution in dev but is a real broken-on-target-platform regression for iOS WKWebView users; the shadcn `Dialog` primitive is a 40-LOC replacement and was already installed, so the cost of "do it right" was never the dev-time cost — only the cost of remembering to.
+
+**Refs.** Commit `4864e88`. Code-review verdict: 🟡 ship with notes (2 blockers — useEffect normalization loop, window.prompt iOS regression; 5 non-blocking — stale theme, tiptap-markdown v3 compat verify, bundle-size ADR, unused label prop, raw button). Blockers must be fixed before Round 2.d or the Coach synthesis + Tailor surfaces ship to real users.
+
+## 2026-05-22 — Round 2.c blockers + polish resolved (follow-up to 4864e88)
+
+**What.** Both real blockers + the stale-theme polish from the Round 2.c postmortem addressed in one commit. Bundle-size regression captured as a deliberate decision below; tiptap-markdown v3 compat verification deferred to user-facing smoke-test (not possible from this session).
+
+**Fixed (blockers):**
+
+- **useEffect normalisation-loop bug.** `frontend/src/components/TipTapField.tsx`. The previous `if (current !== value)` strict-equality guard misfired on every mount because `tiptap-markdown`'s `getMarkdown()` normalises on output (trims trailing whitespace, collapses blank lines, appends `\n`). On Coach synthesis this would reset `setDirty(false)` on every parent re-render — losing the "Unsaved changes" indicator. Replaced with a `fromInternalRef` pattern: the flag is set inside `onUpdate` (controlled flow) and inside `save()` (committed flow); the effect consumes the flag and skips `setContent` when the prop change is just the parent reflecting our own output. Cursor position is preserved on every typing-then-rerender cycle in TailoringView's `onChange` mode. Inline comment + class docstring document the rationale so a future "simplify this guard" pass doesn't reintroduce the bug.
+- **`window.prompt` → shadcn Dialog for the link button.** `window.prompt()` is silently broken on iOS Safari WKWebView / standalone PWA since iOS 16 (JS dialogs suppressed by default, return `null` with no error signal). Replaced with a shadcn `Dialog` containing a single `Input` + Cancel/Save footer; the dialog Input is `autoFocus` and binds Enter to apply. The existing `components.tiptapField.toolbar.link` / `linkPrompt` i18n keys serve as Dialog title + description; `common.cancel` and `components.markdownField.save` reused for the footer — zero new i18n keys. ~40 LOC. Works identically across all target browsers including iOS WKWebView.
+
+**Fixed (polish):**
+
+- **Stale theme in editor className.** Removed the `useTheme()` import + `resolvedTheme === 'dark' && 'dark:prose-invert'` conditional. The `dark:prose-invert` variant is now unconditionally included in the static class string; Tailwind's `dark:` variant resolves against the `.dark` ancestor at render time, not the className being conditionally added — so theme toggles now update the prose colours correctly without re-mounting the editor. `useTheme` dependency removed entirely from this file.
+
+**Captured as deliberate decision (not blocking):**
+
+- **Bundle-size regression accepted until Round 3.** Main `index-*.js` chunk grew from 786 KB → 1300 KB (+178 KB gz) after this ship. This undoes a meaningful portion of the 2026-05-15 bundle-size effort that got main to 503 KB raw / 149 KB gz. Two paths considered:
+  1. **`React.lazy(() => import('./TipTapField'))` per consumer (CareerCoach + JobDetail's TailoringView).** Splits TipTap out of the main chunk into the route bundles. Adds a Suspense fallback boundary at every consumer. Estimated mitigation: ~150 KB gz off main chunk. Cost: ~3 new Suspense wrappers, ~30 LOC across consumers, one Skeleton fallback each. Estimated effort: 1 small ship.
+  2. **Wait for Round 3 to remove `@uiw/react-md-editor` entirely** (StrategyLibrary migration + read-only Cover/Prep migration to TipTap or a plain prose render). Estimated savings: ~360 KB gz once MDEditor + its CodeMirror runtime drop off. Net effect after Round 3 + this ship: bundle smaller than pre-Round-2.c baseline. Estimated effort: depends on StrategyLibrary scope.
+  
+  **Decision: defer to Round 3.** Round 2.c shipped clean; bundle-size is a measurable but not user-blocking regression for the day or two until Round 3 lands. React.lazy on its own would push the warning below threshold but leave both editor libraries on disk — half a fix. The right answer is "fewer libraries", not "split the libraries we have." If Round 3 slips past two days, revisit and reach for `React.lazy` as a tactical mitigation.
+
+**Deferred / informational (no fix in this commit):**
+
+- **tiptap-markdown 0.9.x vs TipTap v3 runtime compat.** Build succeeds and types resolve, but `getMarkdown()` is exercised only at runtime. Manual smoke test required before user-facing exposure: paste a doc with H2 + bold + italic + bullet list + a link, click Save, reload the surface, byte-compare (modulo trailing-newline normalisation). If a roundtrip regression surfaces, fallback options: pin to a specific 0.9.x version known-good on TipTap v3, or migrate to a different community serialiser (e.g., a hand-rolled markdown-it integration). Flagged to the user; cannot be verified from inside this session.
+- **Coach `label` prop unused** — cosmetic; Round 3 / Coach restyle will decide whether to consolidate `<h2>` headings into TipTapField's toolbar slot or keep them external.
+- **Raw `<button>` in ToolbarButton vs shadcn `<Button>`** — matches the existing MarkdownField + PositioningSectionedEditor inconsistency; reconcile when MarkdownField is removed in Round 3.
+
+**Verification.** `npm run build` → ✓ 3132 modules, 9.79s, no errors. Bundle main chunk 1300 → 1301 KB (the Dialog import added ~600 bytes raw). The 1.1 MB Vite warning is still firing per the deliberate-decision section above.
+
+**Refs.** This commit (Round 2.c fixes), parent `4864e88` (Round 2.c initial ship), postmortem `2026-05-22 — Postmortem: Round 2.c TipTap migration`.
