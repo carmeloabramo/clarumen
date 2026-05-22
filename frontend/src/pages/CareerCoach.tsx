@@ -87,8 +87,8 @@ function CoachErrorBanner({ error, onStartFresh }: { error: CoachError; onStartF
       variant={informational ? 'default' : 'destructive'}
       className={cn(
         'mx-auto max-w-2xl',
-        error.kind === 'off_topic' && 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-900 text-amber-900 dark:text-amber-200',
-        error.kind === 'budget_exceeded' && 'bg-muted/40 border-border text-foreground',
+        error.kind === 'off_topic' && 'bg-attention/10 border-attention/40 text-foreground',
+        error.kind === 'budget_exceeded' && 'bg-muted/40 border-hairline text-foreground',
       )}
     >
       <Icon className="h-4 w-4" />

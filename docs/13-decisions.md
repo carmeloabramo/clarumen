@@ -4424,3 +4424,23 @@ What the reviewer praised: shadcn contract verified intact end-to-end, editorial
 **Round 2 closed.** Four sub-ships (a / b / c / d), four postmortems, four fix-cycle closure ADRs. Foundation + Rounds 1–2 are all live on `origin/main`. The only remaining Round 2 work is `@uiw/react-md-editor` removal, which Round 3 (Career Base + Strategy + Personality) will fold in as a side-effect.
 
 **Refs.** Commit `0939b0c`. Code-review verdict: 🟡 ship with notes (0 blockers; 5 non-blocking — CoachErrorBanner amber outlier, Brain icon affordance, ghost key, bg-attention/10 contrast acceptance, general consistency). No follow-up commit required; the suggestions all fold cleanly into Round 3.
+
+## 2026-05-22 — Round 2.d follow-up: CoachErrorBanner amber outlier resolved (follow-up to 0939b0c)
+
+**What.** The one actionable item from the Round 2.d postmortem fixed. The other four suggestions were "monitor first," "documented in ADR," or "accepted by brief" per the reviewer — no code changes warranted.
+
+**Fixed:**
+
+- **`CoachErrorBanner` (`frontend/src/pages/CareerCoach.tsx:90-91`).** The last hardcoded-amber outlier in the Coach surface. Two branch classNames consolidated onto the registered token system:
+  - `off_topic` branch: `bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-900 text-amber-900 dark:text-amber-200` → `bg-attention/10 border-attention/40 text-foreground`. Single class string, dark-mode handling delegated to the token system (no per-mode override needed).
+  - `budget_exceeded` branch: `border-border` → `border-hairline`. Matches the rest of the file's border discipline shipped in 2.d.
+
+**Decided not to fix (per reviewer recommendations):**
+
+- **CoachMemoryCard Brain icon affordance.** Reviewer explicitly said "monitor first" — the affordance cue is already present (`ChevronDown`/`ChevronUp` on the right edge of the row) so the Brain at `text-primary` is the brand-anchor accent, not the action affordance. Pre-emptive change to `text-muted-foreground` would over-correct against a low-severity risk. Will revisit if first-week users show confusion.
+- **`savesToCareerBase` ghost key.** Documented in the Round 2.d postmortem itself, which is the proper surface. JSON locale files can't carry inline comments; adding a stub component reference for the sole purpose of "using the key once" would be worse than leaving it as a known-pending key.
+- **`bg-attention/10` contrast.** Calm brief explicitly trades urgency for calm — accepted. The `text-attention` icon + `text-foreground` reading text are the primary signal, and both meet WCAG text contrast.
+
+**Verification.** `npm run build` → ✓ 3132 modules, 9.96s, no errors. Bundle delta nil (className-only change).
+
+**Refs.** This commit (Round 2.d follow-up), parent `0939b0c` (Round 2.d initial ship), postmortem `2026-05-22 — Postmortem: Round 2.d CareerCoach restyle — Round 2 closed`.
