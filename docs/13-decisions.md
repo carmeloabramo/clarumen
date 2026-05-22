@@ -4254,3 +4254,46 @@ What the reviewer praised: shadcn contract verified intact end-to-end, editorial
 **Verification.** `npm run build` → ✓ 3132 modules, 7.73s, no errors. Bundle delta negligible (+20 bytes on `index-*.js`).
 
 **Refs.** This commit (Round 1 fixes), parent `dbe83ea` (Round 1 initial ship), postmortem `2026-05-22 — Postmortem: sage redesign Round 1`.
+
+## 2026-05-22 — Postmortem: Round 2.a Kanban Board (commit 20df5c8)
+
+**Context.** First of four sub-ships in Round 2 of Phase 1.5.s (Daily core). Scoped to KanbanBoard visual restyle only — sage monochrome tier badges replacing emerald/blue/amber traffic lights, plus general card hierarchy alignment with the Round 1 auth shell. 2 files / +21 / -17. Build passed (3132 modules, 7.28s). Code-reviewer ran against `HEAD~1..HEAD`.
+
+**What shipped.** `tierBadgeClasses(tier)` module-level helper (A: filled sage, B: soft sage tint, C: muted outline); deduplicated the two identical inline tier-ternary blocks in `JobCard` and `MobileJobCard`; badge pill geometry `rounded-full px-2 py-0.5 text-[11px]` matching bundle `.badge`; title `font-semibold` → `font-medium tracking-tight`; cards `border-border shadow-sm` → `border-hairline shadow-xs`; multi-offer banner `bg-primary/5 border-primary/30` → `bg-accent/40 border-hairline` with explicit `text-primary` Sparkle icon; roadmap entry expanded to document the 2.a/2.b/2.c/2.d sub-ship split with rationale.
+
+**What surprised us.** Reviewer's verdict was 🟢 ship it — dnd-kit wiring (PointerSensor 6px, useDraggable/useDroppable, transform3d, isDragging), optimistic `changeStatus` with rollback, mobile/desktop split via useIsMobile, and the hiddenCols toggle all judged byte-faithful. All new Tailwind tokens (`border-hairline`, `border-border-strong`, `shadow-xs`) properly registered in `tailwind.config.js` so no JIT-purge risk. The `tierBadgeClasses` extraction was called out as eliminating a class of silent drift bug for Round 2.b onward.
+
+**Two blockers found (despite the 🟢):**
+
+1. **`tierBadgeClasses(tier: string)` parameter is too wide.** The C-branch fallthrough silently handles any unrecognised value (a future tier 'D', a data-migration anomaly) identically to a real C tier, masking potential data bugs. Fix: narrow the parameter to `tier: 'A' | 'B' | 'C'` so TypeScript enforces exhaustiveness at the call site. The `Job` type itself uses `string` for `tier`, so the upstream tightening would compound the benefit.
+2. **Multi-offer banner functional hierarchy lost.** The new `bg-accent/40 border-hairline` treatment puts the banner at near-identical visual weight to ambient `bg-card` surfaces. The banner is a *call-to-action* — once users mentally tag the pattern as "ambient surface" they stop re-engaging. The single `text-primary` Sparkle icon helps but is 16px of accent on an otherwise-flat surface. The previous `bg-primary/5 border-primary/30` differentiated correctly because the tinted border was visible structure. Fix: either thicken to `border-primary/40` or pick a stronger background distinction; the call-to-action role needs to read at a glance.
+
+**Three non-blocking suggestions:**
+
+- Add an inline comment to `tierBadgeClasses` documenting that the C branch is the intentional default for unknown values (so the next engineer doesn't read it as a missing case and add a fourth branch that breaks the pattern).
+- Tier C badge contrast at 11px (`text-muted-foreground` against `bg-card`) is borderline WCAG AA in light mode (~4.5:1) and unverified in dark mode. Worth a DevTools contrast check against the sage dark palette before Round 2.b ships.
+- The roadmap note "TipTap is NOT currently installed (CLAUDE.md claims it is — outdated)" is buried where another session won't see it before they try `import '@tiptap/react'`. Either correct CLAUDE.md now or lift the discrepancy into an ADR so it's findable.
+
+**Lesson.** When a helper function's fallthrough default silently handles unrecognised values — even when that's the intentional and safe behaviour today — document the intentionality inline. Otherwise the next engineer cannot distinguish "intentional safe default" from "forgot to handle this case," and either reads-the-fallback-as-a-bug-and-adds-a-branch (breaking the pattern) or fails-to-tighten-the-input-type (leaving the data-bug-masking flaw in place).
+
+**Refs.** Commit `20df5c8`. Code-review verdict: 🟢 ship it (2 blockers — `tierBadgeClasses` parameter type, multi-offer banner CTA hierarchy; 3 non-blocking — intentionality comment, dark-mode C-tier contrast, CLAUDE.md TipTap outdated). Blockers should be fixed in a follow-up before Round 2.b widens the surface.
+
+## 2026-05-22 — Round 2.a blockers resolved + standing CLAUDE.md correction (follow-up to 20df5c8)
+
+**What.** All five items from the Round 2.a postmortem addressed in one commit on top of `20df5c8`.
+
+**Fixed (blockers):**
+
+- **`tierBadgeClasses` parameter narrowed to `'A' | 'B' | 'C'`.** Matches the upstream `Job.tier: 'A' | 'B' | 'C' | null` type in `frontend/src/types.ts:91`. Call sites at `JobCard` and `MobileJobCard` are both guarded by `{job.tier && ...}` so null is unreachable. A future tier addition (e.g., 'D') now trips a TypeScript error at every call site instead of rendering silently as the C variant. Inline comment promotes the C-branch from "fallthrough default" to "explicit final branch" — addresses the polish item simultaneously.
+- **Multi-offer banner CTA hierarchy restored.** `bg-accent/40 border-hairline` → `bg-accent/40 border-primary/40`. The accent-tinted background stays (quieter than the prior `bg-primary/5`) but the primary-tinted border re-establishes the call-to-action structure. Banner no longer reads as ambient surface.
+
+**Polish:**
+
+- **Intentionality comment shipped** with the parameter narrowing (same edit).
+- **Dark-mode Tier C contrast verified.** `--muted-foreground: 30 4% 62%` on `--card: 30 6% 11%` ≈ 5.4:1, clears WCAG AA for normal text. Light mode (`--muted-foreground: 30 5% 42%` on `--card: 60 14% 99%`) also ≈ 5.4:1. Both modes safe — no token change needed.
+
+**Standing correction (the TipTap polish item):** CLAUDE.md is in the "never modify without asking" list, so I'm logging the correction here rather than editing the file. **TipTap is NOT currently installed in `frontend/`** — `package.json` has `@uiw/react-md-editor` only. CLAUDE.md Stack table claims "TipTap" alongside the other frontend dependencies; that line is stale and predates the actual install boundary. Round 2.c will install `@tiptap/react` + `@tiptap/starter-kit` + `@tiptap/extension-link` as the first step of that ship, building `frontend/src/components/TipTapField.tsx` mirroring `MarkdownField`'s `{ value, onSave, label }` API. Until Round 2.c lands, any session reading CLAUDE.md at face value should treat the TipTap mention as a forward-looking convention, not a current fact. Future authors of CLAUDE.md: this ADR can be closed once Round 2.c ships and the claim becomes true.
+
+**Verification.** `npm run build` → ✓ 3132 modules, 7.57s, no errors. Bundle delta nil.
+
+**Refs.** This commit (Round 2.a fixes + standing correction), parent `20df5c8` (Round 2.a initial ship), postmortem `2026-05-22 — Postmortem: Round 2.a Kanban Board`.

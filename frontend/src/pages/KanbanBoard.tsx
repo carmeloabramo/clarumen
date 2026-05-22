@@ -52,9 +52,16 @@ const STATUS_KEYS = {
 // traffic-light treatment. A: filled sage. B: soft sage tint. C: muted
 // outline. Discriminability comes from intensity/shape, not hue, per the
 // calm-system brief (one accent, used sparingly).
-function tierBadgeClasses(tier: string): string {
+//
+// Param is narrowed to the literal union from `Job.tier` so TS enforces
+// exhaustiveness at the call site — if a future tier value is added,
+// every consumer trips a type error here rather than silently rendering
+// as the C variant.
+function tierBadgeClasses(tier: 'A' | 'B' | 'C'): string {
   if (tier === 'A') return 'bg-primary text-primary-foreground'
   if (tier === 'B') return 'bg-accent text-accent-foreground'
+  // C — the explicit final branch (not a fallthrough default). The union
+  // type above guarantees no unknown values reach this line.
   return 'border border-border-strong text-muted-foreground'
 }
 
@@ -168,7 +175,7 @@ export default function KanbanBoard() {
       {error && <p className="text-sm text-destructive mb-3">{error}</p>}
 
       {showOfferBanner && (
-        <Alert className="mb-4 bg-accent/40 border-hairline pr-2 flex items-start gap-3">
+        <Alert className="mb-4 bg-accent/40 border-primary/40 pr-2 flex items-start gap-3">
           <Sparkle className="h-4 w-4 mt-0.5 text-primary" />
           <div className="flex-1">
             <AlertTitle>{t('jobs.board.multiOfferBanner.title')}</AlertTitle>
