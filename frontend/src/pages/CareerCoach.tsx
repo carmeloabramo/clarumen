@@ -447,18 +447,18 @@ export default function CareerCoach() {
         <PageHeader title={t('careerCoach.title')} description={t('careerCoach.subtitle')} divider={false} />
 
         {careerBaseEmpty && (
-          <Alert className="mb-5 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900 text-amber-900 dark:text-amber-200">
-            <AlertTriangle className="h-4 w-4" />
+          <Alert className="mb-5 bg-attention/10 border-attention/40 text-foreground">
+            <AlertTriangle className="h-4 w-4 text-attention" />
             <AlertDescription>
               {t('careerCoach.careerBaseEmptyPrefix')}
-              <Link to="/career-base" className="underline font-medium">{t('careerCoach.careerBaseEmptyLink')}</Link>
+              <Link to="/career-base" className="font-medium text-primary hover:underline underline-offset-2">{t('careerCoach.careerBaseEmptyLink')}</Link>
               {t('careerCoach.careerBaseEmptySuffix')}
             </AlertDescription>
           </Alert>
         )}
 
-        <Card>
-          <CardContent className="p-6 space-y-4">
+        <Card className="border-hairline shadow-xs">
+          <CardContent className="p-6 space-y-5">
             <div className="space-y-2">
               <Label htmlFor="focus-notes" className="text-xs uppercase tracking-wide text-muted-foreground">
                 {t('careerCoach.focusNotesLabel')}
@@ -491,16 +491,16 @@ export default function CareerCoach() {
     return (
       <div className="flex flex-col h-[calc(100dvh-57px)] bg-background">
         {resumedAt && (
-          <div className="text-xs text-muted-foreground text-center py-1.5 border-b border-border bg-muted/30">
+          <div className="text-xs text-muted-foreground text-center py-1.5 border-b border-hairline bg-muted/30">
             {t('careerCoach.resumedFrom', { time: relativeTime(resumedAt) })}
           </div>
         )}
         {turnCount >= NEAR_CAP_TURNS && (
-          <div className="text-xs text-amber-700 dark:text-amber-400 text-center py-1.5 border-b border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30">
+          <div className="text-xs text-attention text-center py-1.5 border-b border-attention/40 bg-attention/10">
             {t('careerCoach.nearCapWarning')}
           </div>
         )}
-        <div className="border-b border-border bg-background/60 backdrop-blur-sm px-3 sm:px-6 py-2.5">
+        <div className="border-b border-hairline bg-background/82 backdrop-blur-md px-3 sm:px-6 py-2.5">
           <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
             {titleEditing ? (
               <div className="flex items-center gap-1.5 flex-1">
@@ -599,10 +599,10 @@ export default function CareerCoach() {
               )}
               <div
                 className={cn(
-                  'max-w-[75%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap',
+                  'max-w-[75%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed',
                   m.role === 'user'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-card border border-border text-card-foreground'
+                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    : 'bg-card border border-hairline text-card-foreground shadow-xs'
                 )}
               >
                 {m.content}
@@ -612,7 +612,7 @@ export default function CareerCoach() {
           })}
           {loading && (
             <div className="flex justify-start">
-              <div className="bg-card border border-border rounded-lg px-4 py-3">
+              <div className="bg-card border border-hairline rounded-lg px-4 py-3 shadow-xs">
                 <span className="flex gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:0ms]" />
                   <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:150ms]" />
@@ -625,7 +625,7 @@ export default function CareerCoach() {
           <div ref={bottomRef} />
         </div>
 
-        <div className="border-t border-border bg-background px-3 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-w-3xl mx-auto w-full">
+        <div className="border-t border-hairline bg-background px-3 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-w-3xl mx-auto w-full">
           <div className="flex gap-2">
             <div className="flex-1 flex flex-col gap-1">
               <Textarea
@@ -645,7 +645,7 @@ export default function CareerCoach() {
               />
               <div className={cn(
                 'text-xs text-right tabular-nums',
-                input.length > MAX_CHARS * 0.9 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground/60'
+                input.length > MAX_CHARS * 0.9 ? 'text-attention' : 'text-muted-foreground/60'
               )}>
                 {input.length} / {MAX_CHARS}
               </div>
@@ -706,12 +706,12 @@ export default function CareerCoach() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-8">
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold mb-1 text-foreground">{t('careerCoach.synthesis.title')}</h1>
+          <h1 className="text-2xl font-medium tracking-tight mb-1 text-foreground">{t('careerCoach.synthesis.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('careerCoach.synthesis.subtitle')}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 shrink-0">
           <Button variant="outline" onClick={startFresh}>
             {t('careerCoach.startFresh')}
           </Button>
@@ -725,22 +725,27 @@ export default function CareerCoach() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {synthesis.directions.map((d) => (
-          <Card key={d.slot}>
+          <Card key={d.slot} className="border-hairline shadow-xs">
             <CardHeader className="pb-3">
-              <CardDescription className="text-xs uppercase tracking-wide">
+              <CardDescription className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
                 {d.slot.replace('_', ' ')}
               </CardDescription>
-              <CardTitle className="text-base">{d.title}</CardTitle>
+              <CardTitle className="text-base font-medium tracking-tight">{d.title}</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground">{d.rationale}</p>
+              <p className="text-sm text-muted-foreground leading-relaxed">{d.rationale}</p>
             </CardContent>
           </Card>
         ))}
       </div>
 
       <div>
-        <h2 className="text-base font-semibold mb-3 text-foreground">{t('careerCoach.synthesis.masterCvs')}</h2>
+        <div className="flex items-baseline gap-3 mb-3 flex-wrap">
+          <h2 className="text-base font-medium tracking-tight text-foreground">{t('careerCoach.synthesis.masterCvs')}</h2>
+          <Link to="/strategy" className="text-xs text-muted-foreground hover:text-primary inline-flex items-center gap-1">
+            {t('careerCoach.synthesis.savesToStrategy')} <span aria-hidden>→</span>
+          </Link>
+        </div>
         <div className="flex gap-2 mb-4 flex-wrap">
           {synthesis.directions.map((d) => (
             <Button
@@ -766,7 +771,12 @@ export default function CareerCoach() {
       </div>
 
       <div>
-        <h2 className="text-base font-semibold mb-3 text-foreground">{t('careerCoach.synthesis.achievementLibrary')}</h2>
+        <div className="flex items-baseline gap-3 mb-3 flex-wrap">
+          <h2 className="text-base font-medium tracking-tight text-foreground">{t('careerCoach.synthesis.achievementLibrary')}</h2>
+          <Link to="/strategy" className="text-xs text-muted-foreground hover:text-primary inline-flex items-center gap-1">
+            {t('careerCoach.synthesis.savesToStrategy')} <span aria-hidden>→</span>
+          </Link>
+        </div>
         <TipTapField
           value={drafts.achievements_md ?? ''}
           onSave={(md) => setDrafts((prev) => ({ ...prev, achievements_md: md }))}
@@ -775,7 +785,12 @@ export default function CareerCoach() {
       </div>
 
       <div>
-        <h2 className="text-base font-semibold mb-3 text-foreground">{t('careerCoach.synthesis.positioning')}</h2>
+        <div className="flex items-baseline gap-3 mb-3 flex-wrap">
+          <h2 className="text-base font-medium tracking-tight text-foreground">{t('careerCoach.synthesis.positioning')}</h2>
+          <Link to="/strategy" className="text-xs text-muted-foreground hover:text-primary inline-flex items-center gap-1">
+            {t('careerCoach.synthesis.savesToStrategy')} <span aria-hidden>→</span>
+          </Link>
+        </div>
         <TipTapField
           value={drafts.positioning_md ?? ''}
           onSave={(md) => setDrafts((prev) => ({ ...prev, positioning_md: md }))}

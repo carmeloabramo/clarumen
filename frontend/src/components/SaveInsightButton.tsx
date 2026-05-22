@@ -47,7 +47,7 @@ export default function SaveInsightButton({ sessionId, messageIdx, className }: 
       disabled={busy}
       title={t('coachChat.bookmarkTooltip')}
       aria-label={t('coachChat.bookmarkTooltip')}
-      className={cn('h-7 w-7 text-muted-foreground hover:text-foreground', className)}
+      className={cn('h-7 w-7 text-muted-foreground hover:text-primary', className)}
     >
       <Bookmark className="h-3.5 w-3.5" />
     </Button>

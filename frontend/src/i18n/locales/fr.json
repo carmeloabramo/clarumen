@@ -484,7 +484,9 @@
       "saving": "Sauvegarde…",
       "masterCvs": "CV maîtres",
       "achievementLibrary": "Bibliothèque de réalisations",
-      "positioning": "Positionnement"
+      "positioning": "Positionnement",
+      "savesToCareerBase": "S'enregistre dans Career base",
+      "savesToStrategy": "S'enregistre dans Strategy library"
     },
     "untitledSession": "Session sans titre",
     "renameSession": "Renommer la session",

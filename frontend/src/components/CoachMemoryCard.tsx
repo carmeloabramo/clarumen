@@ -84,7 +84,7 @@ export default function CoachMemoryCard({ context = 'coach', className }: Props)
   // close — would be noise.
   if (state === 'empty') {
     return (
-      <Card className={cn('border-dashed bg-muted/30', className)}>
+      <Card className={cn('border-dashed border-hairline bg-muted/30', className)}>
         <CardContent className="py-3 px-4 flex items-center gap-2 text-xs text-muted-foreground">
           <Brain className="h-3.5 w-3.5 shrink-0" />
           <span>{t('careerCoach.memory.empty')}</span>
@@ -96,16 +96,16 @@ export default function CoachMemoryCard({ context = 'coach', className }: Props)
   if (!memory) return null
   const updated = new Date(memory.updated_at)
   return (
-    <Card className={cn('bg-muted/20', className)}>
+    <Card className={cn('border-hairline bg-muted/20 shadow-xs', className)}>
       <CardContent className="p-0">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="w-full flex items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-muted/30 transition-colors"
+          className="w-full flex items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-muted/40 transition-colors"
           aria-expanded={open}
           aria-controls={panelId}
         >
-          <Brain className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <Brain className="h-4 w-4 shrink-0 text-primary" />
           <span className="font-medium text-foreground">
             {t('careerCoach.memory.title')}
           </span>
@@ -126,7 +126,7 @@ export default function CoachMemoryCard({ context = 'coach', className }: Props)
           </span>
         </button>
         {open && (
-          <div id={panelId} className="border-t border-border px-4 py-3">
+          <div id={panelId} className="border-t border-hairline px-4 py-3">
             <MarkdownView value={memory.digest_md} className="prose-xs" />
           </div>
         )}

@@ -496,7 +496,9 @@
       "saving": "Saving…",
       "masterCvs": "Master CVs",
       "achievementLibrary": "Achievement library",
-      "positioning": "Positioning"
+      "positioning": "Positioning",
+      "savesToCareerBase": "Saves to Career base",
+      "savesToStrategy": "Saves to Strategy library"
     }
   },
   "careerBase": {
