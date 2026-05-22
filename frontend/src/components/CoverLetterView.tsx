@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
-import MDEditor from '@uiw/react-md-editor'
 import { Download } from 'lucide-react'
-import { useTheme } from 'next-themes'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { CV_SLOTS, CVSlot, JobDetail, MasterCV } from '../types'
@@ -15,6 +13,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import LanguageConfirmDialog from './LanguageConfirmDialog'
+import MarkdownView from './MarkdownView'
 import { useAccount } from '../hooks/useAccount'
 
 type Props = { job: JobDetail; onChange: () => void }
@@ -31,7 +30,6 @@ export default function CoverLetterView({ job, onChange }: Props) {
   const [langDialogOpen, setLangDialogOpen] = useState(false)
   const [pdfReady, setPdfReady] = useState<boolean>(!!job.cover_letter_pdf_path)
   const [docxReady, setDocxReady] = useState<boolean>(!!job.cover_letter_docx_path)
-  const { resolvedTheme } = useTheme()
   const { account } = useAccount()
 
   useEffect(() => {
@@ -147,14 +145,8 @@ export default function CoverLetterView({ job, onChange }: Props) {
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
       {job.cover_letter_md ? (
         <Card className="border-hairline shadow-xs">
-          <CardContent
-            className="p-5"
-            data-color-mode={resolvedTheme === 'dark' ? 'dark' : 'light'}
-          >
-            <MDEditor.Markdown
-              source={job.cover_letter_md}
-              style={{ background: 'transparent' }}
-            />
+          <CardContent className="p-5">
+            <MarkdownView value={job.cover_letter_md} />
           </CardContent>
         </Card>
       ) : (
