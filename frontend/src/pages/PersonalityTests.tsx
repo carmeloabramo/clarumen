@@ -413,8 +413,8 @@ function Quiz({
             <div
               key={gi}
               onClick={() => setActiveQ(idx)}
-              className={`border rounded-md p-4 cursor-pointer transition-colors bg-card shadow-xs ${
-                isActive ? 'border-primary bg-accent/30' : 'border-hairline'
+              className={`border rounded-md p-4 cursor-pointer transition-colors shadow-xs ${
+                isActive ? 'border-primary bg-accent/30 ring-2 ring-primary/40' : 'border-hairline bg-card'
               }`}
             >
               <p className="text-sm text-foreground mb-3">

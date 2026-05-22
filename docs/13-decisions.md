@@ -4635,3 +4635,27 @@ What the reviewer praised: shadcn contract verified intact end-to-end, editorial
 **Lesson.** When a component pair is replaced by a single successor, two seam-bugs hide where the widgets joined: (a) backend queries that served only the deleted components stay alive as dead payload, and (b) UI labels and data windows that came from different sources may no longer agree at the seam. Both surface only after the replacement ships — and only at code review, because the build can't see either. Add a "what backend fields are still being populated for the now-deleted consumer?" check to the rebuild ritual.
 
 **Refs.** Commit `6d7ed42`. Related: prior Home implementation (observations 1280 / 2070 / 1915 / 1923), Phase 1.5.s "outside the rounds" Landing rebuild (`c9a4c5f`, postmortem `7b247c3`).
+
+
+## 2026-05-22 — Round 3.d sage restyle: PersonalityTests Quiz chrome
+
+**Context.** Smallest round in the Phase 1.5.s arc. Two prior phases pre-paid most of the work: Phase 1.6.y T1b moved instrument copy + dimension narratives to i18n, and the Foundation token swap auto-recolored every `bg-primary`/`bg-accent` consumer. Round 3.d cleaned up the remaining `border-border` / `font-semibold` drift on the Quiz sub-component and closed Round 3 of the sage redesign.
+
+**What shipped.** Four className-only edits in `PersonalityTests.tsx`:
+
+- Quiz title `font-semibold` → `font-medium tracking-tight` (Round 2.a pattern).
+- Per-question card resting border `border-border` → `border-hairline`; added `bg-card shadow-xs` to lift onto the same elevation as Round 3.a's RoleCard.
+- Answer-scale buttons resting border `border-border` → `border-hairline`.
+- Answer-button hover `hover:border-foreground/40` → `hover:border-primary/40` (sage hover pattern).
+
+Plus the roadmap entry marking Round 3.d shipped and Round 3 fully closed. No backend / schema / i18n changes. Keyboard nav (1–5 + arrows), `answerActive` callback, results-load + reset AlertDialog flow, framer-motion inline `STAGGER_*` constants all byte-identical. Build: 3132 modules, 14.44s, PersonalityTests chunk 17.44 kB / 6.55 kB gz.
+
+**What surprised us.**
+
+- **Token-layer swaps quietly prepay future rounds.** Reviewer noted the scope was unusually small because Foundation's `--primary` / `--accent` rewrite auto-recolored every consumer that named registered tokens, so "restyle" rounds increasingly collapse to a `grep border-border` sweep on surfaces not yet rebuilt. Worth carrying into Round 4 planning — the visible surface area shrinks each round as the token graph absorbs the work.
+- **`bg-card` + `bg-accent/30` co-presence on the active question card (blocker).** Reviewer flagged that `bg-card` is hardcoded in the base class string and `bg-accent/30` is conditionally injected when `isActive` is true. Both target `background-color` on the same element with no `cn()` / `twMerge`. Tailwind JIT resolves conflicts via compiled stylesheet order, not string order — `bg-accent/30` may lose on some builds. The exact failure mode is documented in the project's own AchievementEditModal `max-h` collision note (around docs/13-decisions.md:1587). Fix: split into branches (`isActive ? 'border-primary bg-accent/30' : 'border-hairline bg-card'`) or wrap composition in `cn()`. Not yet patched.
+- **Active-card elevation differs from Round 3.a.** Round 3.a's highlighted RoleCard uses `ring-2 ring-primary/40` rather than a shadow; 3.d leaves `shadow-xs` on the active card alongside the new `border-primary bg-accent/30`. Probably fine visually (shadow and ring don't conflict), but the treatments don't match across the two surfaces yet — worth an eye-check in dark mode at minimum.
+
+**Lesson.** When a base Tailwind class and a conditional override both target the same CSS property on the same element, always split them into the two branches of the conditional (or use `cn()` / `twMerge`) — never rely on string order; the project's own AchievementEditModal note already showed this is a recurring failure mode. Promotion candidate for `docs/10-conventions.md` as a standing rule: "same-property collisions on a single element must be branch-exclusive, not string-additive."
+
+**Refs.** Commit `3f6ab79`. Related: Round 3.a–3.c postmortems in this file; Phase 1.6.y T1b instrument-copy ship (`598b32b`); Foundation token swap ADR (`2026-05-22 — Sage redesign Foundation shipped; editorial register killed`).
