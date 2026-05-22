@@ -10,7 +10,7 @@ import { api, ApiError, BASE } from '../api'
 import { Achievements, CV_SLOTS, CVSlot, LatestSynthesisResponse, LinkedIn, MasterCV, Positioning } from '../types'
 import AchievementEditModal, { type Achievement, type RoleOption } from '../components/AchievementEditModal'
 import CoachProposalsReview, { type Proposal } from '../components/CoachProposalsReview'
-import MarkdownField from '../components/MarkdownField'
+import TipTapField from '../components/TipTapField'
 import MarkdownView from '../components/MarkdownView'
 import PositioningSectionedEditor from '../components/PositioningSectionedEditor'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -405,7 +405,7 @@ function MasterCVs() {
           coach as the natural way to pick which ones belong here. The
           manual configurator stays available below. */}
       {roleIds.length === 0 && roles.length > 0 && (
-        <Alert className="bg-primary/5 border-primary/30">
+        <Alert className="bg-accent/60 border-primary/40">
           <Sparkles className="h-4 w-4" />
           <AlertDescription className="flex items-center justify-between gap-3">
             <span>{t('strategyLibrary.masterCvs.askCoachToConfigure')}</span>
@@ -431,7 +431,7 @@ function MasterCVs() {
               const selectedAchievements = achievementIdsByRole[r.id] ?? []
               const showPanel = selected && expanded.has(r.id)
               return (
-                <div key={r.id} className="border border-border rounded-md">
+                <div key={r.id} className="border border-hairline rounded-md">
                   <label className="flex items-center gap-2 p-3 cursor-pointer hover:bg-accent/50">
                     <input
                       type="checkbox"
@@ -448,7 +448,7 @@ function MasterCVs() {
                     )}
                   </label>
                   {showPanel && (
-                    <div className="border-t border-border p-3 bg-muted/30 space-y-1.5">
+                    <div className="border-t border-hairline p-3 bg-muted/30 space-y-1.5">
                       {linkedAchievements.length === 0 ? (
                         <p className="text-xs text-muted-foreground">
                           No achievements linked to this role.{' '}
@@ -536,7 +536,7 @@ function MasterCVs() {
             since the last compose. Hidden when content_md is empty
             (never-composed slots can't be stale). */}
         {cv.is_stale && cv.content_md?.trim() && (
-          <Alert className="mb-3 bg-yellow-50 border-yellow-300 dark:bg-yellow-950/30 dark:border-yellow-800">
+          <Alert className="mb-3 bg-attention/10 border-attention/40">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription className="flex items-center justify-between gap-3">
               <span>{t('strategyLibrary.masterCvs.staleBanner')}</span>
@@ -556,7 +556,7 @@ function MasterCVs() {
                   {t('strategyLibrary.masterCvs.doneEditing')}
                 </Button>
               </div>
-              <MarkdownField value={cv.content_md} onSave={saveContent} height={500} />
+              <TipTapField value={cv.content_md} onSave={saveContent} minHeight="500px" />
             </div>
           ) : (
             <div className="space-y-2">
@@ -576,13 +576,13 @@ function MasterCVs() {
                   {t('strategyLibrary.masterCvs.editAdvanced')}
                 </Button>
               </div>
-              <div className="border border-border rounded-md p-4 bg-background">
+              <div className="border border-hairline rounded-md p-4 bg-background shadow-xs">
                 <MarkdownView value={cv.content_md} />
               </div>
             </div>
           )
         ) : (
-          <div className="border border-dashed border-border rounded-lg p-10 text-center text-sm text-muted-foreground">
+          <div className="border-2 border-dashed border-hairline rounded-lg p-10 text-center text-sm text-muted-foreground">
             {t('strategyLibrary.masterCvs.notComposedYet')}
           </div>
         )}
@@ -720,7 +720,7 @@ function AchievementsTab() {
   return (
     <div className="space-y-4">
       {showMigration && (
-        <Alert className="bg-primary/5 border-primary/30">
+        <Alert className="bg-accent/60 border-primary/40">
           <Sparkles className="h-4 w-4" />
           <AlertDescription className="flex items-center justify-between gap-4">
             <span>{t('strategyLibrary.achievements.migrationBanner')}</span>
@@ -733,7 +733,7 @@ function AchievementsTab() {
 
       {/* T1d outbound: when arriving from a role card with ?roleId=... */}
       {filterRoleId && (
-        <Alert className="bg-primary/5 border-primary/30">
+        <Alert className="bg-accent/60 border-primary/40">
           <AlertDescription className="flex items-center justify-between gap-3">
             <span className="text-sm">
               {t('strategyLibrary.achievements.filteredBy', { role: filterRoleTitle ?? '' })}
@@ -758,7 +758,7 @@ function AchievementsTab() {
       </div>
 
       {items.length === 0 && !showMigration && (
-        <div className="border border-dashed border-border rounded-lg p-10 text-center text-sm text-muted-foreground">
+        <div className="border-2 border-dashed border-hairline rounded-lg p-10 text-center text-sm text-muted-foreground">
           {t('strategyLibrary.achievements.emptyPrefix')}
           <a href="/coach" className="underline text-primary">
             {t('strategyLibrary.achievements.coachLink')}
@@ -818,7 +818,7 @@ function AchievementCard({
 }) {
   const { t } = useTranslation()
   return (
-    <div className="group border border-border rounded-lg p-4 hover:border-primary/40 transition-colors">
+    <div className="group border border-hairline rounded-lg p-4 hover:border-primary/40 transition-colors shadow-xs">
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold text-foreground text-sm">{item.title}</h3>
         <div className="flex items-center gap-0.5 text-muted-foreground md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0">
@@ -830,7 +830,7 @@ function AchievementCard({
             size="icon"
             onClick={onDelete}
             aria-label="Delete achievement"
-            className="text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
@@ -953,11 +953,11 @@ function PositioningTab() {
       {isEditing ? (
         <PositioningSectionedEditor value={doc.content_md} onSave={save} />
       ) : hasContent ? (
-        <div className="border border-border rounded-md p-4 bg-background">
+        <div className="border border-hairline rounded-md p-4 bg-background shadow-xs">
           <MarkdownView value={doc.content_md} />
         </div>
       ) : (
-        <div className="border border-dashed border-border rounded-lg p-10 text-center text-sm text-muted-foreground">
+        <div className="border-2 border-dashed border-hairline rounded-lg p-10 text-center text-sm text-muted-foreground">
           {t('strategyLibrary.positioning.placeholder')}
         </div>
       )}
@@ -971,7 +971,7 @@ function PositioningTab() {
               {t('strategyLibrary.positioning.draftModalBody')}
             </DialogDescription>
           </DialogHeader>
-          <div className="max-h-80 overflow-y-auto border border-border rounded-md p-3 bg-muted/30">
+          <div className="max-h-80 overflow-y-auto border border-hairline rounded-md p-3 bg-muted/30">
             {coachDraft && <MarkdownView value={coachDraft} />}
           </div>
           <DialogFooter>
@@ -1141,7 +1141,7 @@ function LinkedInTab() {
   return (
     <div className="space-y-5">
       {showMigration && (
-        <Alert className="bg-primary/5 border-primary/30">
+        <Alert className="bg-accent/60 border-primary/40">
           <Sparkles className="h-4 w-4" />
           <AlertDescription className="flex items-center justify-between gap-4">
             <span>{t('strategyLibrary.linkedin.migrationBanner')}</span>
@@ -1156,7 +1156,7 @@ function LinkedInTab() {
           framing (or nudging the user to pick one). Read-only — primary
           management lives in the CVs tab. */}
       {primarySlot ? (
-        <Alert className="bg-primary/5 border-primary/30">
+        <Alert className="bg-accent/60 border-primary/40">
           <Star className="h-4 w-4 fill-current" />
           <AlertDescription className="flex items-center justify-between gap-3">
             <span className="text-sm">
@@ -1170,7 +1170,7 @@ function LinkedInTab() {
           </AlertDescription>
         </Alert>
       ) : (
-        <Alert className="bg-primary/5 border-primary/30">
+        <Alert className="bg-accent/60 border-primary/40">
           <Star className="h-4 w-4" />
           <AlertDescription className="flex items-center justify-between gap-3">
             <span className="text-sm">{t('strategyLibrary.linkedin.noPrimarySetBanner')}</span>
@@ -1242,7 +1242,7 @@ function LinkedInTab() {
         />
       </div>
 
-      <div className="border border-border rounded-lg p-4 bg-muted/30">
+      <div className="border border-hairline rounded-lg p-4 bg-muted/30">
         <p className="text-xs text-muted-foreground mb-2">
           {t('strategyLibrary.linkedin.experienceNote')}{' '}
           <Link to="/career-base" className="underline text-primary">{t('strategyLibrary.linkedin.editRolesLink')}</Link>
