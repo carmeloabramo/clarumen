@@ -48,6 +48,16 @@ const STATUS_KEYS = {
   rejected: 'jobs.board.statuses.rejected',
 } as const satisfies Record<JobStatus, string>
 
+// Sage-monochrome tier badge classes — replaces the prior emerald/blue/amber
+// traffic-light treatment. A: filled sage. B: soft sage tint. C: muted
+// outline. Discriminability comes from intensity/shape, not hue, per the
+// calm-system brief (one accent, used sparingly).
+function tierBadgeClasses(tier: string): string {
+  if (tier === 'A') return 'bg-primary text-primary-foreground'
+  if (tier === 'B') return 'bg-accent text-accent-foreground'
+  return 'border border-border-strong text-muted-foreground'
+}
+
 export default function KanbanBoard() {
   const { t } = useTranslation()
   const isMobile = useIsMobile()
@@ -123,7 +133,7 @@ export default function KanbanBoard() {
   return (
     <div className="p-3 sm:p-6">
       <div className="flex items-center justify-between mb-3">
-        <h1 className="text-2xl font-semibold text-foreground">{t('jobs.board.title')}</h1>
+        <h1 className="text-2xl font-medium tracking-tight text-foreground">{t('jobs.board.title')}</h1>
         <Button onClick={() => setAdding(true)}>
           <Plus className="h-4 w-4" />
           {t('jobs.board.addJob')}
@@ -158,8 +168,8 @@ export default function KanbanBoard() {
       {error && <p className="text-sm text-destructive mb-3">{error}</p>}
 
       {showOfferBanner && (
-        <Alert className="mb-4 bg-primary/5 border-primary/30 pr-2 flex items-start gap-3">
-          <Sparkle className="h-4 w-4 mt-0.5" />
+        <Alert className="mb-4 bg-accent/40 border-hairline pr-2 flex items-start gap-3">
+          <Sparkle className="h-4 w-4 mt-0.5 text-primary" />
           <div className="flex-1">
             <AlertTitle>{t('jobs.board.multiOfferBanner.title')}</AlertTitle>
             <AlertDescription>
@@ -294,18 +304,12 @@ function MobileJobCard({
 }) {
   const { t } = useTranslation()
   const nav = useNavigate()
-  const tierVariant =
-    job.tier === 'A'
-      ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300'
-      : job.tier === 'B'
-      ? 'bg-blue-100 text-blue-900 dark:bg-blue-950/50 dark:text-blue-300'
-      : 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300'
 
   return (
     <div
       onClick={() => nav(`/jobs/${job.id}`)}
       className={cn(
-        'bg-card border border-border rounded-md p-3 text-sm shadow-sm flex gap-2 items-start',
+        'bg-card border border-hairline rounded-md p-3 text-sm shadow-xs flex gap-2 items-start',
         job.status === 'rejected' && 'opacity-60'
       )}
     >
@@ -330,7 +334,7 @@ function MobileJobCard({
             </Badge>
           )}
           {job.tier && (
-            <span className={cn('rounded px-1.5 py-0.5 font-medium', tierVariant)}>
+            <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium', tierBadgeClasses(job.tier))}>
               {t('jobs.board.tierBadge', { tier: job.tier })}
             </span>
           )}
@@ -373,10 +377,6 @@ function JobCard({ job }: { job: Job }) {
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
     : undefined
 
-  const tierVariant = job.tier === 'A' ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300'
-    : job.tier === 'B' ? 'bg-blue-100 text-blue-900 dark:bg-blue-950/50 dark:text-blue-300'
-    : 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300'
-
   return (
     <div
       ref={setNodeRef}
@@ -406,7 +406,7 @@ function JobCard({ job }: { job: Job }) {
           </Badge>
         )}
         {job.tier && (
-          <span className={cn('rounded px-1.5 py-0.5 font-medium', tierVariant)}>
+          <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium', tierBadgeClasses(job.tier))}>
             {t('jobs.board.tierBadge', { tier: job.tier })}
           </span>
         )}
