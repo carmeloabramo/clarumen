@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import MDEditor from '@uiw/react-md-editor'
-import { useTheme } from 'next-themes'
 import { ChevronDown, ChevronRight, Sparkle } from 'lucide-react'
 import { Job } from '../types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
+import MarkdownView from './MarkdownView'
 
 export type OfferDecisionSynthesis = {
   kind: 'offer_decision'
@@ -31,7 +30,6 @@ type Props = {
 
 export default function OfferDecisionSynthesisView({ synthesis, offers }: Props) {
   const { t } = useTranslation()
-  const { resolvedTheme } = useTheme()
 
   const offerLabel = (jobId: string) => {
     const j = offers.find((o) => o.id === jobId)
@@ -50,20 +48,14 @@ export default function OfferDecisionSynthesisView({ synthesis, offers }: Props)
               {t('offerDecision.recommendedLeanTitle')}
             </CardTitle>
           </CardHeader>
-          <CardContent
-            className="space-y-2"
-            data-color-mode={resolvedTheme === 'dark' ? 'dark' : 'light'}
-          >
+          <CardContent className="space-y-2">
             {synthesis.recommended_lean.job_id && (
               <p className="text-sm font-medium text-foreground">
                 {offerLabel(synthesis.recommended_lean.job_id)}
               </p>
             )}
             <div className="text-sm text-foreground">
-              <MDEditor.Markdown
-                source={synthesis.recommended_lean.rationale_md}
-                style={{ background: 'transparent' }}
-              />
+              <MarkdownView value={synthesis.recommended_lean.rationale_md} />
             </div>
           </CardContent>
         </Card>
