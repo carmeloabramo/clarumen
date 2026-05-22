@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import MDEditor from '@uiw/react-md-editor'
-import { useTheme } from 'next-themes'
 import { Sparkle, Target, Users, Zap, Calendar } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
+import MarkdownView from './MarkdownView'
 
 export type DevelopmentPlan = {
   kind: 'promotion'
@@ -37,7 +36,6 @@ type Props = {
 
 export default function DevelopmentPlanView({ plan }: Props) {
   const { t } = useTranslation()
-  const { resolvedTheme } = useTheme()
 
   // Sort capability gaps by priority desc (high first).
   const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 }
@@ -211,14 +209,8 @@ export default function DevelopmentPlanView({ plan }: Props) {
               {t('promotion.planMarkdownTitle')}
             </CardTitle>
           </CardHeader>
-          <CardContent
-            className="text-sm"
-            data-color-mode={resolvedTheme === 'dark' ? 'dark' : 'light'}
-          >
-            <MDEditor.Markdown
-              source={plan.development_plan_md}
-              style={{ background: 'transparent' }}
-            />
+          <CardContent className="text-sm">
+            <MarkdownView value={plan.development_plan_md} />
           </CardContent>
         </Card>
       )}
