@@ -4483,3 +4483,46 @@ What the reviewer praised: shadcn contract verified intact end-to-end, editorial
 **Verification.** `npm run build` → ✓ 3132 modules, 10.87s, no errors. The `api.upload` helper change is signature-compatible (added a third param with a default value) — all existing `request<T>(p, init)` call sites keep their two-argument signature.
 
 **Refs.** This commit (Round 3.a follow-up), parent `34514bd` (Round 3.a initial ship), postmortem `2026-05-22 — Postmortem: Round 3.a CareerBase restyle`. The `api.upload` helper is now available for any future file-upload consumer (no consumer needs to know about FormData + raw fetch + BASE prefix again).
+
+## 2026-05-22 — Postmortem: Round 3.b StrategyLibrary restyle + MarkdownField → TipTap (commit 708b542)
+
+**Context.** Second of three sub-ships in Round 3 of Phase 1.5.s. Visual restyle of `StrategyLibrary.tsx` + the one actual `MarkdownField` → `TipTapField` migration on the MasterCVs slot editor. Initial inventory listed two MarkdownField sites; verification grep confirmed line 954 is `PositioningSectionedEditor` (self-contained, no nested MarkdownField), so the real migration count is one. 2 files / +21 / -21. Build passed (3132 modules, 11.31s). Code-reviewer ran against `HEAD~1..HEAD`.
+
+**What shipped.** `import MarkdownField` → `import TipTapField`. MasterCVs slot editor at line 559: drop-in 1-line swap (`height={500}` → `minHeight="500px"`). Stale-CV banner hardcoded yellow → `bg-attention/10 border-attention/40`. AchievementCard delete-button hover → `hover:text-destructive hover:bg-destructive/10`. Six `<Alert>` nudges swapped `bg-primary/5 border-primary/30` → `bg-accent/60 border-primary/40` (canonical calm CTA pattern). 10-site `border-border` → `border-hairline` sweep with `shadow-xs` selectively applied to three standalone card surfaces (CV preview, positioning preview, AchievementCard) and `border-2 border-dashed border-hairline` on three empty-states.
+
+**What surprised us.** Reviewer's verdict was 🟢 ship it with **zero blockers**. The `replace_all` Alert sweep was confirmed consistent across all six sites without catching the stale-CV banner (which was correctly kept separate on the `--attention` token). `shadow-xs` placement on the three card surfaces was validated as non-conflicting with parent layouts (none nested inside another shadowed surface). The `minHeight="500px"` vs `height={500}` change was called out as a UX *improvement* for short content (no empty gutter) and for long content (parent page scrolls instead of editor's internal scrollbar), with the only caveat being that dense CVs will fill ~756px of viewport on 1080p displays — a taste decision, not a bug. The discriminated-union wire-up correctly took the Coach pattern (`onSave` provided, `onChange` undefined → internal Save button rendered).
+
+**Six non-blocking suggestions:**
+
+- **`bg-attention/10` stale-CV banner is functionally invisible as a warning surface in light mode.** `--attention: hsl(38 55% 48%)` at 10% alpha over `--background: hsl(60 12% 98%)` composes to roughly `hsl(50 35% 97%)` — a barely perceptible warmth shift. The `AlertCircle` icon + Recompose button carry the affordance, but the surface itself fails as a warning signal. Fix: bump to `bg-attention/20` (~`hsl(50 38% 94%)`) or strengthen to `border-attention/60`. One-character change.
+- **AchievementCard `shadow-xs` + `hover:border-primary/40`** don't visually fight — confirmed by reviewer. `shadow-xs` is essentially invisible at rest (4% opacity, 1px spread); hover border colour dominates.
+- **`minHeight="500px"` for long-CV edge case** — dense CVs will fill ~756px of viewport on 1080p displays (70vh max). Flag only if user testing surfaces complaints; not a bug.
+- **CV preview + positioning preview `shadow-xs` placement** validated as non-nested. No visual layering conflict.
+- **Round 3.c impedance — none.** MarkdownField.tsx unchanged; only CoverLetterView + InterviewPrepView still import it (verified by grep). 3.c can delete MarkdownField + uninstall `@uiw/react-md-editor` without a prior cleanup pass.
+- **TipTapField's i18n key namespace inheritance.** TipTapField reuses `components.markdownField.{save,saving,unsavedChanges}` keys. After MarkdownField.tsx is deleted in 3.c, the namespace name will be semantically orphaned (refers to a deleted component). Low priority. 3.c is the natural moment to rename to `components.tiptapField.*` or move to `common.*`.
+
+**Lesson.** Warning-state alert backgrounds using alpha-composited semantic tokens (`bg-attention/10`) should be validated against the light-mode canvas at design time — a 10% alpha over a near-white background is functionally invisible as a warning surface, and the fix (bump to `/20` or strengthen the border) is trivial but easy to miss in a dark-mode-first review session. Companion lesson: the inventory error from the previous Explore agent's first read (counting `PositioningSectionedEditor` as a MarkdownField site) was caught by a 5-second verification grep before any wrong migration shipped — two minutes of grep saved a real regression and the reviewer's verification of the final state confirmed only the one correct site was changed.
+
+**Refs.** Commit `708b542`. Code-review verdict: 🟢 ship it (0 blockers; 6 non-blocking — stale-banner contrast bump, three confirmation items requiring no action, Round 3.c i18n key rename, Round 3.c impedance-free confirmation). The one actionable item (`bg-attention/10` → `/20`) is a single-character fix.
+
+## 2026-05-22 — Round 3.b follow-up: bg-attention/10 → /20 ripple (follow-up to 708b542)
+
+**What.** The one actionable item from the Round 3.b postmortem fixed. The other five suggestions were confirmations (no action), 3.c-scope concerns (deferred), or taste calls (flag only on user feedback).
+
+**Fixed:**
+
+- **`bg-attention/10` → `bg-attention/20`** across all four sites in the codebase: StrategyLibrary stale-CV banner (line 539), CareerCoach `CoachErrorBanner` off_topic branch (line 90), CareerCoach career-base-empty alert (line 450), CareerCoach near-cap warning bar (line 499). Light-mode composed surface lifts from ~`hsl(50 35% 97%)` (functionally invisible) to ~`hsl(50 38% 94%)` (clearly perceptible warmth shift). Border + icon affordances continue to anchor the signal; the surface now actually reads as a warning rather than relying on the icon alone.
+
+- **Ripple across all four sites, not just StrategyLibrary's banner**, mirroring the Round 3.a follow-up pattern (`bg-accent/40 → /60` was applied to the KanbanBoard banner as a ripple after the CareerBase nudge retune). The canonical "alpha-composited warning surface" treatment is now `/20` everywhere; future consumers of `--attention` should reach for `/20` as the floor for warning fills. `bg-attention/10` is reserved for incidental tinting where the icon is the primary signal — but no current site uses it as such.
+
+**Decided not to fix (per reviewer recommendations):**
+
+- **AchievementCard `shadow-xs` + `hover:border-primary/40`** — reviewer confirmed no visual conflict; no fix needed.
+- **`minHeight="500px"` long-CV viewport edge case** — taste call, flag only on user feedback.
+- **CV preview + positioning preview `shadow-xs` placement** — confirmed non-nested.
+- **Round 3.c impedance** — informational, no fix needed.
+- **TipTapField i18n key namespace orphaning** — flagged for Round 3.c (when MarkdownField.tsx is deleted, rename `components.markdownField.*` → `components.tiptapField.*` or move to `common.*`).
+
+**Verification.** `npm run build` → ✓ 3132 modules, 12.08s, no errors. Bundle delta nil (one-character class change × 4 sites).
+
+**Refs.** This commit (Round 3.b follow-up), parent `708b542` (Round 3.b initial ship), postmortem `2026-05-22 — Postmortem: Round 3.b StrategyLibrary restyle + MarkdownField → TipTap`. The `bg-attention/20` floor is now the canonical "alpha-composited warning surface" treatment alongside the `bg-accent/60` calm-CTA floor from Round 3.a — two registered patterns earning their keep across rounds.

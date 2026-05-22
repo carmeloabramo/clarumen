@@ -536,7 +536,7 @@ function MasterCVs() {
             since the last compose. Hidden when content_md is empty
             (never-composed slots can't be stale). */}
         {cv.is_stale && cv.content_md?.trim() && (
-          <Alert className="mb-3 bg-attention/10 border-attention/40">
+          <Alert className="mb-3 bg-attention/20 border-attention/40">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription className="flex items-center justify-between gap-3">
               <span>{t('strategyLibrary.masterCvs.staleBanner')}</span>

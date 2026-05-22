@@ -87,7 +87,7 @@ function CoachErrorBanner({ error, onStartFresh }: { error: CoachError; onStartF
       variant={informational ? 'default' : 'destructive'}
       className={cn(
         'mx-auto max-w-2xl',
-        error.kind === 'off_topic' && 'bg-attention/10 border-attention/40 text-foreground',
+        error.kind === 'off_topic' && 'bg-attention/20 border-attention/40 text-foreground',
         error.kind === 'budget_exceeded' && 'bg-muted/40 border-hairline text-foreground',
       )}
     >
@@ -447,7 +447,7 @@ export default function CareerCoach() {
         <PageHeader title={t('careerCoach.title')} description={t('careerCoach.subtitle')} divider={false} />
 
         {careerBaseEmpty && (
-          <Alert className="mb-5 bg-attention/10 border-attention/40 text-foreground">
+          <Alert className="mb-5 bg-attention/20 border-attention/40 text-foreground">
             <AlertTriangle className="h-4 w-4 text-attention" />
             <AlertDescription>
               {t('careerCoach.careerBaseEmptyPrefix')}
@@ -496,7 +496,7 @@ export default function CareerCoach() {
           </div>
         )}
         {turnCount >= NEAR_CAP_TURNS && (
-          <div className="text-xs text-attention text-center py-1.5 border-b border-attention/40 bg-attention/10">
+          <div className="text-xs text-attention text-center py-1.5 border-b border-attention/40 bg-attention/20">
             {t('careerCoach.nearCapWarning')}
           </div>
         )}
