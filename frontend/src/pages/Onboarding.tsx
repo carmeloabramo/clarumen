@@ -180,6 +180,7 @@ export default function Onboarding() {
                   </p>
                   <div className="flex flex-col gap-3">
                     <button
+                      type="button"
                       onClick={() => confirm(suggestedPath)}
                       className="w-full rounded-md bg-primary px-5 py-3.5 text-left text-sm text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background"
                     >
@@ -191,6 +192,7 @@ export default function Onboarding() {
                       </span>
                     </button>
                     <button
+                      type="button"
                       onClick={() =>
                         confirm(suggestedPath === 'optimizer' ? 'searcher' : 'optimizer')
                       }
@@ -221,6 +223,7 @@ export default function Onboarding() {
                   </p>
                   <div className="flex flex-col gap-3">
                     <button
+                      type="button"
                       onClick={() => confirm('optimizer')}
                       className="w-full rounded-md border border-border bg-card px-5 py-3.5 text-left text-sm text-card-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background"
                     >
@@ -230,6 +233,7 @@ export default function Onboarding() {
                       </span>
                     </button>
                     <button
+                      type="button"
                       onClick={() => confirm('searcher')}
                       className="w-full rounded-md border border-border bg-card px-5 py-3.5 text-left text-sm text-card-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background"
                     >

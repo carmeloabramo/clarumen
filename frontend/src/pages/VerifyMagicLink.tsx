@@ -47,7 +47,7 @@ export default function VerifyMagicLink() {
           </p>
           <p className="text-muted-foreground text-sm leading-relaxed">{error}</p>
           <Button asChild variant="outline" size="sm">
-            <a href="/">{t('auth.verify.backToLogin')}</a>
+            <a href="/login">{t('auth.verify.backToLogin')}</a>
           </Button>
         </div>
       </AuthShell>

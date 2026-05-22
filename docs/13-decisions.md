@@ -4215,3 +4215,42 @@ What the reviewer praised: shadcn contract verified intact end-to-end, editorial
 **Verification.** `npm run build` → ✓ 3132 modules, 7.31s, no errors. No new `animate-shimmer` references in `frontend/src/`.
 
 **Refs.** This commit (Foundation fixes), parent `26f33a6` (Foundation initial ship), postmortem `2026-05-22 — Postmortem: sage redesign Foundation`.
+
+## 2026-05-22 — Postmortem: sage redesign Round 1 (commit dbe83ea)
+
+**Context.** Round 1 of Phase 1.5.s (Auth + first impressions) shipped a visual restyle of `Login.tsx`, `VerifyMagicLink.tsx`, `Onboarding.tsx`, and added a shared `AuthShell.tsx` wrapper. 5 files / +361 / -275. `npm run build` passed (3132 modules, 7.62s). Code-reviewer ran against `HEAD~1..HEAD`.
+
+**What shipped.** New `AuthShell` (sage radial wash + bordered rounded-2xl card, brand wordmark + small sage mark above); Login wrapped via `<AuthShell wide={isSignup}>` with calmer resend error treatment; VerifyMagicLink wrapped with muted `AlertCircle` glyph replacing the prior red-titled error; Onboarding restructured to brand-pinned-top-left + 1.5px progress hairline at 320ms + max-w-[640px] content column with `pt-12 sm:pt-20`. All API contracts, i18n keys, state machines, the iOS keyboard scroll-into-view useEffect, and the cooldown/requestSeq invalidation logic were preserved byte-for-byte.
+
+**What surprised us.** Reviewer verified the hard constraints — the cooldown timer + requestSeq pattern in Login, the three-step state machine + iOS focus-scroll in Onboarding, the `is_new_account` branch in VerifyMagicLink — are all genuinely byte-faithful and intact. The `role="alert"` vs `role="status"` split (alert on the form's blocking error, status on the ambient resend error) was called out as the right ARIA decision. Onboarding's raw `<button>` path-choice elements were judged keyboard-equivalent to shadcn `<Button>` (same `focus-visible:ring-2 ring-offset-background` pattern, same Tab/Enter/Space semantics, no regression).
+
+**One real blocker found:** `AuthShell`'s brand `<Link to="/">` silently abandons in-flight auth state. From `/verify` while the token-exchange fetch is pending, a brand-mark click navigates client-side to Landing — the token is spent, React Router doesn't abort the fetch, and the user must request a new magic link. Pre-redesign the same link existed on VerifyMagicLink as `<a href="/">` (full reload, fetch aborted naturally). The redesign promoted it to a shell-level affordance, making the silent-abandonment foot-gun more reachable.
+
+**Four non-blocking suggestions:**
+- `<a href="/">` inside `<Button asChild>` on VerifyMagicLink error card says "back to login" but routes to `/` (Landing). Pre-existing bug; more prominent now that this card is the centred error CTA.
+- `AuthShell` types use `React.ReactNode` without importing React (works because `jsx: react-jsx` runtime doesn't require it in scope, but inconsistent with the rest of the codebase that imports types explicitly).
+- Onboarding path-choice raw `<button>` elements have no `type="button"`. No `<form>` parent today, so no submit risk, but defensive-coding convention worth keeping.
+- The dark-mode sage radial wash on `AuthShell` is nearly invisible — `--accent` at `150 14% 22%` vs `--background` at `30 6% 9%` only differs ~13 L points, then `opacity-60` halves it further. Consistent with the calm brief but worth a deliberate visual decision (keep, or bump to `dark:opacity-80`) before Round 2.
+
+**Lesson.** When an auth shell wraps multiple flow states (token exchange in-flight, email-sent waiting, form), any passive navigation affordance on the shell (brand link, back arrow) needs explicit treatment for the in-progress state — silent abandonment on a first-contact surface is the highest-friction failure a new user will encounter, and consolidating affordances into a shared wrapper makes it easy to elevate a previously-page-local foot-gun into a multi-page one without noticing.
+
+**Refs.** Commit `dbe83ea`. Code-review verdict: 🟡 ship with notes (1 blocker — silent token-exchange abandonment via brand link; 4 non-blocking — Verify back-to-login href, React type import, missing `type="button"`, dark-mode wash visibility). Blocker should be fixed before Round 2 ships and the same `AuthShell` reappears in additional contexts.
+
+## 2026-05-22 — Round 1 blocker + polish resolved (follow-up to dbe83ea)
+
+**What.** All five items from the previous postmortem fixed in one commit on top of `dbe83ea`.
+
+**Fixed (blocker):**
+
+- **`AuthShell` brand link silent abandonment.** `<Link to="/">` → `<a href="/">`. Same affordance, same destination, but now triggers a full page reload that aborts any in-flight `/verify` token-exchange fetch cleanly instead of stranding the user on Landing with a spent token and no way back. Behaviour now matches the pre-redesign VerifyMagicLink page. Comment added explaining the choice so a future refactor doesn't "fix" it back to `<Link>`.
+
+**Fixed (polish):**
+
+- **VerifyMagicLink "back to login" destination.** `<a href="/">` → `<a href="/login">`. Pre-existing bug; the button copy promised `/login` and the href delivered Landing. Now consistent. (Pre-existing, but now the centred-error-card CTA so worth correcting.)
+- **`AuthShell` React type import.** `children: React.ReactNode` → `children: ReactNode` with `import type { ReactNode } from 'react'`. Matches the rest of the codebase's convention of importing types explicitly; removes the latent dependency on `React` being in scope via the JSX runtime.
+- **Onboarding path-choice buttons.** Added `type="button"` to all four raw `<button>` elements (suggestedPath confirm + reject pair, and the classify-failed-fallback optimizer/searcher pair). No `<form>` parent today so no actual submit risk; defensive convention only — if someone later wraps a step in a `<form>` this prevents silent accidental submits.
+- **Dark-mode `AuthShell` sage wash visibility.** Added `dark:opacity-80` (light keeps `opacity-60`). Lifts the radial halo from "near-invisible" to "deliberately quiet" in dark mode without violating the calm-system brief.
+
+**Verification.** `npm run build` → ✓ 3132 modules, 7.73s, no errors. Bundle delta negligible (+20 bytes on `index-*.js`).
+
+**Refs.** This commit (Round 1 fixes), parent `dbe83ea` (Round 1 initial ship), postmortem `2026-05-22 — Postmortem: sage redesign Round 1`.
