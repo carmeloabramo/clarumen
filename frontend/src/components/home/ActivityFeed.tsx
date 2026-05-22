@@ -6,7 +6,6 @@ type ActivityItem = { kind: string; label: string; ts: string; href: string | nu
 
 type Props = {
   items: ActivityItem[]
-  sinceLabel?: string | null
 }
 
 const KIND_BADGE_KEYS = {
@@ -29,14 +28,14 @@ function formatWhen(ts: string, lang: string): string {
   return new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(d)
 }
 
-export default function ActivityFeed({ items, sinceLabel }: Props) {
+export default function ActivityFeed({ items }: Props) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language || 'en'
   return (
     <section className="rounded-lg border border-hairline bg-card shadow-xs">
       <header className="flex items-baseline justify-between gap-3 px-5 pt-5 pb-3">
         <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-          {sinceLabel ?? t('home.activity.title')}
+          {t('home.activity.title')}
         </h2>
         <Link
           to="/board"

@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { Account } from '../types'
+import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import MoodCheckIn from '../components/home/MoodCheckIn'
 import MoodSparkline from '../components/home/MoodSparkline'
@@ -37,13 +38,6 @@ type HomeSummary = {
   open_coach_session_id: string | null
   jobs_by_tier: { a: number; b: number; c: number }
   mood: { today: MoodToday | null; history_14d: MoodEntry[] }
-  since_last_visit: {
-    last_visit_at: string | null
-    new_achievements: number
-    new_jobs: number
-    new_coach_activity: number
-    completed_personality_tests: string[]
-  }
   wins_this_week: Array<{ kind: string; label: string; ts: string; href: string | null }>
   weekly_reflection: {
     current_week_start: string
@@ -58,6 +52,16 @@ function greetingKey(): 'home.greetingMorning' | 'home.greetingAfternoon' | 'hom
   if (h < 17) return 'home.greetingAfternoon'
   return 'home.greetingEvening'
 }
+
+// Explicit translation-key map per the i18next.d.ts type-safety pattern
+// (KanbanBoard STATUS_KEYS, 2026-05-13 ADR). Template-literal `t(\`...${id}\`)`
+// would widen to string and skip CustomTypeOptions validation; the cast
+// would silence TS for any future intent_path values added backend-side.
+type IntentPath = 'searcher' | 'optimizer'
+const INTENT_PATH_KEYS = {
+  searcher: 'home.intentPath.searcher',
+  optimizer: 'home.intentPath.optimizer',
+} as const satisfies Record<IntentPath, 'home.intentPath.searcher' | 'home.intentPath.optimizer'>
 
 const MOOD_SKIP_KEY = 'clarumen_mood_skipped_at'
 
@@ -157,7 +161,7 @@ function daysAgo(iso: string | null): number | null {
 }
 
 export default function Home() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [account, setAccount] = useState<Account | null>(null)
   const [summary, setSummary] = useState<HomeSummary | null>(null)
   // ALL hooks in this component must be declared above the
@@ -274,16 +278,11 @@ export default function Home() {
   const showReflection =
     summary.weekly_reflection.current_content === null && isWeekendUtc(new Date())
 
-  // ── Activity feed: format "Since {date}" header label ────────────────
-  const sinceLabel = (() => {
-    if (!summary.since_last_visit.last_visit_at) return null
-    const d = new Date(summary.since_last_visit.last_visit_at)
-    if (isNaN(d.getTime())) return null
-    const when = new Intl.DateTimeFormat(i18n.language || 'en', {
-      weekday: 'long',
-    }).format(d)
-    return t('home.activity.sinceWeekday', { weekday: when })
-  })()
+  const intentPath = account.intent_path as IntentPath | ''
+  const intentLabel =
+    intentPath && intentPath in INTENT_PATH_KEYS
+      ? t('home.intentPathLabel', { path: t(INTENT_PATH_KEYS[intentPath]) })
+      : t('home.greetingMeta')
 
   return (
     <PageContainer size="md" className="space-y-8">
@@ -292,9 +291,7 @@ export default function Home() {
       <header className="flex items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground font-medium mb-2">
-            {account.intent_path
-              ? t('home.intentPathLabel', { path: t(`home.intentPath.${account.intent_path}` as 'home.intentPath.searcher') })
-              : t('home.greetingMeta')}
+            {intentLabel}
           </p>
           <h1 className="text-2xl md:text-[28px] font-medium tracking-tight text-foreground">
             {t('home.greetingWith', { greeting: t(greetingKey()), name: account.name })}
@@ -322,7 +319,7 @@ export default function Home() {
       <TodayFocusCard tiles={tiles} />
 
       {hasAnyData && (
-        <ActivityFeed items={summary.wins_this_week} sinceLabel={sinceLabel} />
+        <ActivityFeed items={summary.wins_this_week} />
       )}
 
       {hasAnyData && showReflection && (
@@ -357,17 +354,18 @@ export default function Home() {
           >
             {stats.map(stat => (
               <motion.div key={stat.label} variants={reduce ? undefined : STAGGER_ITEM}>
-                <Link
-                  to={stat.href}
-                  className="block h-full rounded-lg border border-hairline bg-card shadow-xs px-4 py-4 hover:border-border-strong transition-colors"
-                >
-                  <p className="text-[11px] uppercase tracking-[0.1em] text-muted-foreground mb-1.5">{stat.label}</p>
-                  <p className="text-lg font-medium tracking-tight text-foreground">{stat.value}</p>
-                  {stat.foot && (
-                    <p className="mt-1 text-[11px] text-muted-foreground/80 truncate" title={stat.foot}>
-                      {stat.foot}
-                    </p>
-                  )}
+                <Link to={stat.href} className="block h-full">
+                  <Card className="border-hairline shadow-xs hover:border-border-strong transition-colors h-full">
+                    <CardContent className="p-4">
+                      <p className="text-[11px] uppercase tracking-[0.1em] text-muted-foreground mb-1.5">{stat.label}</p>
+                      <p className="text-lg font-medium tracking-tight text-foreground">{stat.value}</p>
+                      {stat.foot && (
+                        <p className="mt-1 text-[11px] text-muted-foreground/80 truncate" title={stat.foot}>
+                          {stat.foot}
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
                 </Link>
               </motion.div>
             ))}

@@ -208,48 +208,6 @@ def get_home_summary(
         by_day[m.created_at.date().isoformat()] = m.score
     history_14d = [{"date": d, "score": s} for d, s in sorted(by_day.items())]
 
-    # ── Since last visit ────────────────────────────────────────────────
-    if last_visit_at is None:
-        since_last_visit = {
-            "last_visit_at": None,
-            "new_achievements": 0,
-            "new_jobs": 0,
-            "new_coach_activity": 0,
-            "completed_personality_tests": [],
-        }
-    else:
-        new_ach = db.execute(
-            select(func.count()).select_from(Achievement).where(
-                Achievement.account_id == aid,
-                Achievement.created_at > last_visit_at,
-            )
-        ).scalar() or 0
-        new_jobs = db.execute(
-            select(func.count()).select_from(Job).where(
-                Job.account_id == aid,
-                Job.created_at > last_visit_at,
-            )
-        ).scalar() or 0
-        new_coach = db.execute(
-            select(func.count()).select_from(CoachSession).where(
-                CoachSession.account_id == aid,
-                CoachSession.updated_at > last_visit_at,
-            )
-        ).scalar() or 0
-        new_personality = db.execute(
-            select(PersonalityResult.test_kind).where(
-                PersonalityResult.account_id == aid,
-                PersonalityResult.taken_at > last_visit_at,
-            )
-        ).scalars().all()
-        since_last_visit = {
-            "last_visit_at": last_visit_at.isoformat(),
-            "new_achievements": int(new_ach),
-            "new_jobs": int(new_jobs),
-            "new_coach_activity": int(new_coach),
-            "completed_personality_tests": list(new_personality),
-        }
-
     # ── Wins this week (ISO Monday → now) ───────────────────────────────
     wins: list[dict] = []
     apps_week = db.execute(
@@ -358,7 +316,7 @@ def get_home_summary(
         "applied": sum(1 for j in jobs if j.status == "applied"),
     }
     top_fit_role_names = [
-        j.company for j in jobs if (j.tier or "").lower() == "a" and j.company
+        j.title for j in jobs if (j.tier or "").lower() == "a" and j.title
     ][:4]
 
     return {
@@ -386,7 +344,6 @@ def get_home_summary(
             ),
             "history_14d": history_14d,
         },
-        "since_last_visit": since_last_visit,
         "wins_this_week": wins,
         "weekly_reflection": {
             "current_week_start": week_start.isoformat(),

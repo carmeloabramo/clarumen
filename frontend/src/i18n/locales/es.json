@@ -243,7 +243,6 @@
     },
     "activity": {
       "title": "Actividad reciente",
-      "sinceWeekday": "Desde {{weekday}}",
       "seeAll": "Ver todo",
       "empty": "Nada nuevo aún — tu actividad aparecerá aquí a medida que ocurra.",
       "kinds": {
