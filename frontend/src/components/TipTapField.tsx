@@ -219,7 +219,7 @@ export default function TipTapField(props: Props) {
         </ToolbarButton>
         {props.onSave && dirty && (
           <span className="ml-auto text-xs text-attention pr-1">
-            {t('components.markdownField.unsavedChanges')}
+            {t('common.unsavedChanges')}
           </span>
         )}
       </div>
@@ -227,7 +227,7 @@ export default function TipTapField(props: Props) {
       {props.onSave && (
         <div className="border-t border-hairline bg-surface-1 px-3 py-2 flex justify-end">
           <Button size="sm" onClick={save} disabled={!dirty || saving}>
-            {saving ? t('components.markdownField.saving') : t('components.markdownField.save')}
+            {saving ? t('common.saving') : t('common.save')}
           </Button>
         </div>
       )}
@@ -257,7 +257,7 @@ export default function TipTapField(props: Props) {
               {t('common.cancel')}
             </Button>
             <Button onClick={applyLink}>
-              {t('components.markdownField.save')}
+              {t('common.save')}
             </Button>
           </DialogFooter>
         </DialogContent>

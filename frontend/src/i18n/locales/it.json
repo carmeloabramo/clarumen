@@ -19,14 +19,10 @@
     "generating": "Generazione…",
     "close": "Chiudi",
     "saved": "Salvato",
-    "rendering": "Generazione…"
+    "rendering": "Generazione…",
+    "saving": "Salvataggio…"
   },
   "components": {
-    "markdownField": {
-      "unsavedChanges": "Modifiche non salvate",
-      "save": "Salva",
-      "saving": "Salvataggio…"
-    },
     "tiptapField": {
       "toolbar": {
         "heading": "Titolo",

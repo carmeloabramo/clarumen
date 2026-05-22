@@ -19,14 +19,10 @@
     "generating": "Generando…",
     "close": "Cerrar",
     "saved": "Guardado",
-    "rendering": "Generando…"
+    "rendering": "Generando…",
+    "saving": "Guardando…"
   },
   "components": {
-    "markdownField": {
-      "unsavedChanges": "Cambios sin guardar",
-      "save": "Guardar",
-      "saving": "Guardando…"
-    },
     "tiptapField": {
       "toolbar": {
         "heading": "Encabezado",

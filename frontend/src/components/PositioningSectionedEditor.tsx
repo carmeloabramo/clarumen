@@ -345,11 +345,11 @@ export default function PositioningSectionedEditor({ value, onSave }: Props) {
       <div className="flex justify-end gap-2 items-center">
         {dirty && (
           <span className="text-xs text-amber-600 dark:text-amber-400">
-            {t('components.markdownField.unsavedChanges')}
+            {t('common.unsavedChanges')}
           </span>
         )}
         <Button size="sm" onClick={save} disabled={!dirty || saving}>
-          {saving ? t('components.markdownField.saving') : t('components.markdownField.save')}
+          {saving ? t('common.saving') : t('common.save')}
         </Button>
       </div>
     </div>
