@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
+import { AlertCircle, Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
+import AuthShell from '@/components/auth/AuthShell'
 import { Button } from '@/components/ui/button'
 
 export default function VerifyMagicLink() {
@@ -38,24 +39,27 @@ export default function VerifyMagicLink() {
 
   if (error) {
     return (
-      <div className="min-h-full flex items-center justify-center p-8 bg-background">
-        <div className="max-w-sm w-full rounded-lg border border-hairline bg-card p-7 shadow-xs text-center space-y-4">
-          <p className="text-display text-lg font-medium tracking-tight text-destructive">{t('auth.verify.failedTitle')}</p>
+      <AuthShell>
+        <div className="text-center space-y-4">
+          <AlertCircle className="h-8 w-8 mx-auto text-muted-foreground" aria-hidden />
+          <p className="text-display text-[18px] font-medium tracking-tight text-foreground">
+            {t('auth.verify.failedTitle')}
+          </p>
           <p className="text-muted-foreground text-sm leading-relaxed">{error}</p>
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" size="sm">
             <a href="/">{t('auth.verify.backToLogin')}</a>
           </Button>
         </div>
-      </div>
+      </AuthShell>
     )
   }
 
   return (
-    <div className="min-h-full flex items-center justify-center p-8 bg-background">
-      <div className="flex items-center gap-2 text-muted-foreground text-sm">
-        <Loader2 className="h-4 w-4 animate-spin" />
+    <AuthShell>
+      <div className="flex items-center justify-center gap-2 text-muted-foreground text-sm py-4">
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
         {t('auth.verify.signingIn')}
       </div>
-    </div>
+    </AuthShell>
   )
 }
