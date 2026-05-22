@@ -4526,3 +4526,58 @@ What the reviewer praised: shadcn contract verified intact end-to-end, editorial
 **Verification.** `npm run build` → ✓ 3132 modules, 12.08s, no errors. Bundle delta nil (one-character class change × 4 sites).
 
 **Refs.** This commit (Round 3.b follow-up), parent `708b542` (Round 3.b initial ship), postmortem `2026-05-22 — Postmortem: Round 3.b StrategyLibrary restyle + MarkdownField → TipTap`. The `bg-attention/20` floor is now the canonical "alpha-composited warning surface" treatment alongside the `bg-accent/60` calm-CTA floor from Round 3.a — two registered patterns earning their keep across rounds.
+
+
+## 2026-05-22 — refactor(cover-letter): migrate CoverLetterView from MDEditor to MarkdownView
+
+**Context.** Continuation of the Round 3.x MDEditor purge. StrategyLibrary went first (Round 3.b, `708b542`); CoverLetterView is the next read-only preview surface to leave `@uiw/react-md-editor` behind. Other components still import MDEditor, so the bundle does not shrink yet — this is staged demolition, not the final swing.
+
+**What shipped.**
+
+- `frontend/src/components/CoverLetterView.tsx`: `MDEditor.Markdown` JSX swapped for `<MarkdownView value={job.cover_letter_md} />`.
+- `data-color-mode={resolvedTheme === 'dark' ? 'dark' : 'light'}` attribute removed from `CardContent` — dark mode now flows from `dark:prose-invert` on `MarkdownView`'s wrapper.
+- `useTheme` import and the `resolvedTheme` destructure removed in the same unit of work; `MDEditor` import already gone from the prior session turn.
+- Net diff: +3 / -11.
+
+**What surprised us.** Reviewer (SHIP IT, no blockers) called out that the `data-color-mode` attribute and the `useTheme` hook are co-dependent dead weight — removing one without the other leaves an orphan. We caught it inside the same session but it's worth registering as a pattern: any MDEditor read-only consumer carries both, and the migration is only complete when both are gone. Reviewer also flagged a dark-mode visual smoke-test as a QA note (Card background bleed-through under `prose-invert`); not a code issue, but worth eyeballing before Round 3.c closes.
+
+**Lesson.** When migrating off MDEditor read-only surfaces, treat `data-color-mode` + `useTheme` as a single deletable unit — never remove the import without removing the consumer in the same commit, or vice versa. The complete unit of work is the component swap *plus* the theme-attribute teardown.
+
+**Refs.** Commit `6bd95ee`. Prior MDEditor migration: `708b542` (Round 3.b StrategyLibrary).
+
+
+## 2026-05-22 — Round 3.c closure: @uiw/react-md-editor purge complete
+
+**Context.** Round 3.c was the final demolition pass of the MDEditor migration that started in Round 3.b (StrategyLibrary, `708b542`). With CoverLetterView already migrated as the kickoff site (`6bd95ee`), the remaining surface was three read-only `MDEditor.Markdown` consumers + one orphaned editor component (`MarkdownField.tsx`) + the dependency itself. Plan was one commit per site for revertability — four discrete commits.
+
+**What shipped.**
+
+- **`049bd69` — DevelopmentPlanView**: read-only promotion synthesis preview. Same co-dependent unit (MDEditor + useTheme + data-color-mode) removed together per the Round 3.b/c postmortem lesson. +3 / -11.
+- **`e2a907b` — InterviewPrepView**: read-only interview prep preview. Same pattern. +3 / -8.
+- **`d41bd40` — OfferDecisionSynthesisView**: only the `recommended_lean.rationale_md` block used MDEditor; the rest of the file is structured tables/lists already on Tailwind. +3 / -11.
+- **`fc719aa` — MarkdownField deletion + dep uninstall + vite cleanup**: `MarkdownField.tsx` deleted (zero importers, as the Round 3.b postmortem predicted); `npm uninstall @uiw/react-md-editor` (60 transitive packages removed); `md-editor` `manualChunks` entry removed from `vite.config.ts` and surrounding comments rewritten (the lazy-load follow-up they referenced is no longer applicable — the chunk is gone, not deferred). +47 / -1,026.
+
+**What surprised us.**
+
+- **Bundle math was non-linear.** The `md-editor` vendor chunk disappeared entirely (was 1,062 kB / 362 kB gzip), but the main `index.js` chunk grew ~120 kB from absorbing `react-markdown`'s vendor deps that previously co-located in the md-editor chunk. Net: total JS payload 2,363 kB → 1,420 kB (~940 kB / 40
+
+## 2026-05-22 — Round 3.c closure: @uiw/react-md-editor purge complete
+
+**Context.** Round 3.c was the final demolition pass of the MDEditor migration that started in Round 3.b (StrategyLibrary, `708b542`). With CoverLetterView already migrated as the kickoff site (`6bd95ee`), the remaining surface was three read-only `MDEditor.Markdown` consumers + one orphaned editor component (`MarkdownField.tsx`) + the dependency itself. Plan was one commit per site for revertability — four discrete commits.
+
+**What shipped.**
+
+- **`049bd69` — DevelopmentPlanView**: read-only promotion synthesis preview. Same co-dependent unit (MDEditor + useTheme + data-color-mode) removed together per the Round 3.b/c postmortem lesson. +3 / -11.
+- **`e2a907b` — InterviewPrepView**: read-only interview prep preview. Same pattern. +3 / -8.
+- **`d41bd40` — OfferDecisionSynthesisView**: only the `recommended_lean.rationale_md` block used MDEditor; the rest of the file is structured tables/lists already on Tailwind. +3 / -11.
+- **`fc719aa` — MarkdownField deletion + dep uninstall + vite cleanup**: `MarkdownField.tsx` deleted (zero importers, as the Round 3.b postmortem predicted); `npm uninstall @uiw/react-md-editor` (60 transitive packages removed); `md-editor` `manualChunks` entry removed from `vite.config.ts` and surrounding comments rewritten (the lazy-load follow-up they referenced is no longer applicable — the chunk is gone, not deferred). +47 / -1,026.
+
+**What surprised us.**
+
+- **Bundle math was non-linear.** The `md-editor` vendor chunk disappeared entirely (was 1,062 kB / 362 kB gzip), but the main `index.js` chunk grew ~120 kB from absorbing `react-markdown`'s vendor deps that previously co-located in the md-editor chunk. Net: total JS payload 2,363 kB → 1,420 kB (~940 kB / 40% reduction). Per-chunk reads in isolation would have read like a regression on the index chunk; the round total is the only honest metric.
+- **60 transitive packages removed from a single direct-dep uninstall.** A reminder of how much editor-textarea-theming machinery `@uiw/react-md-editor` was carrying along. `react-markdown` alone, already in the tree via `MarkdownView`, covers the read-only need at a fraction of the install footprint.
+- **The "co-dependent unit" lesson held across all four sites without surprise.** Every read-only consumer carried the same triple — `MDEditor` import + `useTheme` hook + `data-color-mode` attribute — and removing them as one piece per commit kept each diff trivial (+3 / -11 pattern repeated three times). The pattern from Round 3.b's postmortem now has five data points; safe to treat as canonical.
+
+**Lesson.** Demolition rounds benefit from one-commit-per-site sequencing even when the per-site work is mechanical: each commit is independently revertable, the build is verified four times instead of once, and the final dep-uninstall commit becomes the natural close-out marker. Auto mode is the right setting once the first site establishes the pattern — sites 2-N are mechanical applications of the postmortem lesson, and pausing on each would be overhead, not safety.
+
+**Refs.** Commits `6bd95ee` (Round 3.c kickoff — CoverLetterView, separate postmortem entry above), `049bd69`, `e2a907b`, `d41bd40`, `fc719aa`. Prior rounds: `708b542` (Round 3.b — StrategyLibrary + TipTapField introduction), `e7fbf54` (Round 3.b follow-up — `bg-attention/20`). Outstanding Round 3 follow-up: TipTapField i18n key rename (`components.markdownField.*` → `components.tiptapField.*` or `common.*`).
