@@ -384,6 +384,7 @@
       "talkingPointsHeader": "Puntos clave (coincidencias fuertes)",
       "matchesTab": "Coincidencias ({{count}})",
       "gapsTab": "Brechas ({{count}})",
+      "rationaleHeading": "Justificación",
       "missing": "Falta:",
       "mitigation": "Mitigación:",
       "strength": {

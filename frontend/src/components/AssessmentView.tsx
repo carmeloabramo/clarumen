@@ -153,8 +153,10 @@ export default function AssessmentView({ job, onChange }: Props) {
   return (
     <div className="space-y-4">
       {/* Score card — big quiet 52px tabular sage number anchors the page.
-          The voice line (tier + recommendation + cv slot) sits to its right. */}
-      <div className="rounded-lg border border-hairline bg-card p-6 flex flex-col md:flex-row md:items-start md:justify-between gap-5">
+          The voice line (tier + recommendation + cv slot) sits to its right.
+          Slightly inset surface (--surface-1) so the score card reads as the
+          page-level anchor, distinct from the bg-card siblings below it. */}
+      <div className="rounded-lg border border-hairline bg-surface-1 p-6 flex flex-col md:flex-row md:items-start md:justify-between gap-5">
         <div className="flex items-baseline gap-4">
           <div className="text-[52px] font-medium leading-none tracking-tight tabular-nums text-primary">
             {a.overall.fit_score}
@@ -221,7 +223,7 @@ export default function AssessmentView({ job, onChange }: Props) {
 
         <section className="rounded-lg border border-hairline bg-card p-5">
           <h3 className="flex items-center gap-2 text-[11px] uppercase tracking-[0.06em] font-medium text-muted-foreground mb-4">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-attention" aria-hidden style={{ background: 'hsl(38 92% 50%)' }} />
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-attention" aria-hidden />
             {t('jobs.assessment.gapsTab', { count: a.gaps.length })}
           </h3>
           <ul className="space-y-3">
@@ -250,8 +252,11 @@ export default function AssessmentView({ job, onChange }: Props) {
       </div>
 
       {/* Voice paragraph at the bottom — the brutal-honest read the brief
-          calls out. Stands alone, no heading. Less chrome, more whitespace. */}
+          calls out. Heading is sr-only (calm design intent + a11y nav
+          landmark for screen readers — addresses the Round 2.b
+          postmortem). */}
       <div className="rounded-lg border border-hairline bg-card p-6">
+        <h3 className="sr-only">{t('jobs.assessment.rationaleHeading')}</h3>
         <p className="text-sm text-foreground leading-relaxed max-w-prose">
           {a.overall.rationale}
         </p>

@@ -42,6 +42,12 @@
     --surface-1: 60 14% 98%;
     --surface-2: 60 10% 95%;
 
+    /* warm-amber semantic for energy / attention / save-insight pins —
+       used sparingly per the calm-system brief (one accent + one
+       attention signal). Matches bundle --attention oklch(0.62 0.08 75). */
+    --attention: 38 55% 48%;
+    --attention-foreground: 60 20% 99%;
+
     --shadow-xs: 0 1px 1px hsl(28 22% 12% / 0.04);
     --shadow-sm: 0 1px 2px hsl(28 22% 12% / 0.04), 0 1px 1px hsl(28 22% 12% / 0.03);
     --shadow-md: 0 4px 14px -2px hsl(28 22% 12% / 0.07), 0 2px 4px -1px hsl(28 22% 12% / 0.04);
@@ -87,6 +93,9 @@
     --border-strong: 30 5% 28%;
     --surface-1: 30 6% 11%;
     --surface-2: 30 5% 14%;
+
+    --attention: 38 60% 65%;
+    --attention-foreground: 30 8% 10%;
 
     --shadow-xs: 0 1px 1px hsl(0 0% 0% / 0.3);
     --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.4);

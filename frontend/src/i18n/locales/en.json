@@ -384,6 +384,7 @@
       "talkingPointsHeader": "Talking points (strong matches)",
       "matchesTab": "Matches ({{count}})",
       "gapsTab": "Gaps ({{count}})",
+      "rationaleHeading": "Rationale",
       "missing": "Missing:",
       "mitigation": "Mitigation:",
       "strength": {

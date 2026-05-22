@@ -384,6 +384,7 @@
       "talkingPointsHeader": "Punti chiave (match forti)",
       "matchesTab": "Match ({{count}})",
       "gapsTab": "Gap ({{count}})",
+      "rationaleHeading": "Motivazione",
       "missing": "Manca:",
       "mitigation": "Mitigazione:",
       "strength": {

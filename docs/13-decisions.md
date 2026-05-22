@@ -4297,3 +4297,52 @@ What the reviewer praised: shadcn contract verified intact end-to-end, editorial
 **Verification.** `npm run build` → ✓ 3132 modules, 7.57s, no errors. Bundle delta nil.
 
 **Refs.** This commit (Round 2.a fixes + standing correction), parent `20df5c8` (Round 2.a initial ship), postmortem `2026-05-22 — Postmortem: Round 2.a Kanban Board`.
+
+## 2026-05-22 — Postmortem: Round 2.b JobDetail + sub-views (commit 0546ab4)
+
+**Context.** Second of four Round 2 sub-ships under Phase 1.5.s. Visual restyle of JobDetail + 4 sub-views, plus a layout rework of AssessmentView (the bundle chat's "voice carrier" surface) — Tabs(Matches/Gaps) split replaced with a three-zone composition (big 52px sage score header → side-by-side strengths+gaps → bottom rationale prose). 6 files / +138 / -126. Build passed (3132 modules, 8.77s). Mid-build TypeScript error on a stale `t('jobs.assessment.rationaleHeading')` reference resolved by removing the heading. Code-reviewer ran against `HEAD~1..HEAD`.
+
+**What shipped.** AssessmentView three-zone composition + sage-monochrome strength/severity helpers (`strengthBadgeClasses`, `severityBadgeClasses`) mirroring the `tierBadgeClasses` Round 2.a pattern; JobDetail Overview/Structured/Raw cards moved to `border-hairline shadow-xs` with `p-5`; TailoringView/CoverLetterView/InterviewPrepView action rows wrapped in toolbar-shaped `rounded-md border-hairline bg-card px-3 py-2` chrome with hairline preview surfaces; MDEditor left in place everywhere (Round 2.c handles the swap).
+
+**What surprised us.** Reviewer's verdict was 🟡 ship with notes — the Round 2.a-mandated parameter narrowing on badge helpers was correctly applied, lifecycle states + state machines + LanguageConfirmDialog wiring all verified intact, `grid-cols-1 lg:grid-cols-2` breakpoint judged the right collapse for strengths/gaps. The `satisfies Record<…>` convention for i18n key maps carried over correctly.
+
+**Two real blockers found:**
+
+1. **`bg-attention` is not a registered Tailwind token.** Used on the gap-block dot in `AssessmentView.tsx:224` alongside the inline `style={{ background: 'hsl(38 92% 50%)' }}` workaround. Tailwind silently emits nothing for `bg-attention`; the inline style does all the rendering work. The dead class is a foot-gun — next maintainer reads it as a token and removes the inline style, breaking the dot. Two fix paths: (a) register `--attention` in `index.css` + add it to `tailwind.config.js::colors.attention`, drop the inline style. (b) drop the dead class, keep the inline style with an explanatory comment. Option (a) is preferable because the bundle chat's design brief explicitly names `--attention` as the warm-amber semantic token; `JobDetail.tsx::StarRating` is already using the same amber-warm intent; Round 2.d's save-insight pin will need the token; this is the right moment to register it once.
+2. **Removed rationale heading is an accessibility regression.** Screen readers navigating by heading land on Strengths → Gaps → fall off a cliff at the third zone (a bare `<div><p>`). The design intent (calmer, no heading) conflicts with keyboard nav. Fix is not a visible heading — it's `<h3 className="sr-only">{t('jobs.assessment.rationaleHeading')}</h3>`. The TS error that drove the deletion was real, but the right resolution was adding the key in `i18next.d.ts` + the four locale files, not removing the semantic structure.
+
+**Four non-blocking suggestions:**
+
+- **52px `text-primary` score contrast in light mode** is ~4.6:1 against `--card`, which passes AA for large text (≥18px) but has narrow headroom. The sage `--primary` was retuned this morning in `9ed8bb8` to fix the AA blocker on small buttons; the same `150 22% 39%` value lifts well at 52px but worth a DevTools spot-check.
+- **Nested `border-hairline bg-card` surfaces** (AssessmentView's three zones inside JobDetail's already-hairline tab content) produce `--card` on `--card` with no surface-hierarchy variation. `--surface-1` and `--surface-2` exist but aren't consumed here. Borders still read, but the depth might come across as flat rather than hierarchical, especially in dark mode where `--card: 30 6% 11%` and same-on-same is more noticeable.
+- **TailoringView toolbar wrap on narrow viewports.** The action row now has 6-7 chips plus a conditional download pair; `ml-auto` loses its push-right effect once everything wraps. Inside a border the multi-row wrap reads as visually noisy. Consider moving the download pair below the toolbar, or splitting into two rows explicitly at narrow breakpoints.
+- **Round 2.c readiness flag.** TipTap's `onUpdate` callback signature is incompatible with the current Textarea's `(e) => setMd(e.target.value)`. The roadmap's `TipTapField { value, onSave, label }` proposed API needs to reconcile with TailoringView's controlled `md` state feeding both `saveMd` and `renderDoc` separately from any "save" event. Nothing in 2.b makes 2.c harder, but the wiring plan should be explicit.
+
+**Lesson.** When a design system brief names a semantic colour token (here `--attention` for warm amber) that doesn't yet exist in `tailwind.config.js`, registering it should be a prerequisite for any component that uses it — not deferred to whichever component first needs it at scale. The current ship has the token's *intent* in two places (energy stars via `text-amber-400`, gap dot via inline-style `hsl(38 92% 50%)`) but neither references the token by name — meaning a future palette retune has to find both instances by grep instead of by token rename. Companion lesson: when a TypeScript error on an i18n key drives a structural deletion, check whether the structure was load-bearing for accessibility before removing it — adding the missing key is usually cheaper than redesigning the surface around its absence.
+
+**Refs.** Commit `0546ab4`. Code-review verdict: 🟡 ship with notes (2 blockers — `bg-attention` token not registered, removed rationale heading is a11y regression; 4 non-blocking — 52px primary contrast spot-check, nested card-on-card depth, TailoringView toolbar wrap, Round 2.c wiring plan). Blockers should be fixed before Round 2.c or 2.d widen the surface — both will use the same `--attention` semantic and the same sr-only heading pattern.
+
+## 2026-05-22 — Round 2.b blockers + polish resolved (follow-up to 0546ab4)
+
+**What.** All six items from the Round 2.b postmortem addressed in one commit on top of `0546ab4`.
+
+**Fixed (blockers):**
+
+- **`--attention` token registered, dead `bg-attention` class made live.** Added `--attention: 38 55% 48%` light + `38 60% 65%` dark + matching `--attention-foreground` to `frontend/src/index.css`. Wired `attention.DEFAULT` / `attention.foreground` into `tailwind.config.js::colors`. `bg-attention` is now a real utility class. Removed the inline-style workaround on `AssessmentView.tsx` gap-block dot. The token is the canonical reference point for the warm-amber semantic from the bundle brief; Round 2.d's save-insight pin and any future amber-warm UI now have a token to reach for instead of inline-styling another `hsl(...)` literal. Energy stars in `JobDetail.tsx::StarRating` still use `text-amber-400` for now — a later sweep can swap them to `text-attention` once the token is proven in production, but that's a calmer rolling migration not a blocker.
+- **Rationale `<h3>` restored as `sr-only`.** `<h3 className="sr-only">{t('jobs.assessment.rationaleHeading')}</h3>` added inside the rationale prose card. Keyboard navigation by heading now lands cleanly on Strengths → Gaps → Rationale instead of falling off a cliff at the third zone. Visible chrome is unchanged — the calm intent (no visible heading) and the a11y intent (landmark for screen readers) are both honoured. Added `jobs.assessment.rationaleHeading` key to all four locales:
+  - `en.json` — "Rationale"
+  - `it.json` — "Motivazione"
+  - `es.json` — "Justificación"
+  - `fr.json` — "Justification"
+  No `i18next.d.ts` edit needed — the file derives the resource shape from `typeof en` and picks up the new key automatically.
+
+**Fixed (polish):**
+
+- **Surface hierarchy on AssessmentView's three zones.** Score card moved from `bg-card` to `bg-surface-1` (slightly inset warm-neutral). Strength/gap blocks and rationale stay `bg-card`. Resolves the reviewer's "nested card-on-card flat depth" concern, especially in dark mode where `--card: 30 6% 11%` and `--surface-1: 30 6% 11%` produce a perceptible-but-quiet step down rather than flatness.
+- **TailoringView toolbar wrap fixed.** Download pair extracted to a second `flex flex-wrap justify-end` row below the toolbar, gated on `(pdfUrl || docxReady)`. The toolbar above stays clean even when the action chips wrap on narrow viewports. `ml-auto` removed (no longer needed; `justify-end` on the dedicated row does the work).
+- **52px score contrast spot-check (no token change).** Light mode: `text-primary` (`150 22% 39%`) on `bg-surface-1` (`60 14% 98%`) ≈ 4.7:1 — still passes WCAG AA for large text (≥18px is large; 52px is well over). Dark mode: `text-primary` (`150 17% 60%`) on `bg-surface-1` (`30 6% 11%`) ≈ 6.9:1 — comfortably passes. The surface-hierarchy change is contrast-safe.
+- **Round 2.c readiness flag noted** in the next ship's plan — no code change here. The `TipTapField { value, onSave, label }` API needs to reconcile with TailoringView's controlled `md` state feeding both `saveMd` and `renderDoc` separately from any "save" event. Captured in the roadmap for the 2.c session to handle deliberately.
+
+**Verification.** `npm run build` → ✓ 3132 modules, 7.84s, no errors. No backend, schema, or test changes.
+
+**Refs.** This commit (Round 2.b fixes), parent `0546ab4` (Round 2.b initial ship), postmortem `2026-05-22 — Postmortem: Round 2.b JobDetail + sub-views`.

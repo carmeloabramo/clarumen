@@ -138,7 +138,12 @@ export default function TailoringView({ job, onChange }: Props) {
         <Button onClick={() => renderDoc('docx')} disabled={busy !== null || !md} variant="outline" size="sm">
           {busy === 'docx' ? t('common.rendering') : t('jobs.downloads.prepareDocx')}
         </Button>
-        <div className="flex items-center gap-2 ml-auto">
+      </div>
+      {/* Downloads live on a second row so the toolbar above stays clean
+          when content wraps on narrow viewports (ml-auto loses its push
+          effect once wrapping begins). */}
+      {(pdfUrl || docxReady) && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 justify-end">
           {pdfUrl && (
             <Button asChild variant="ghost" size="sm">
               <a href={`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`}>
@@ -156,7 +161,7 @@ export default function TailoringView({ job, onChange }: Props) {
             </Button>
           )}
         </div>
-      </div>
+      )}
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

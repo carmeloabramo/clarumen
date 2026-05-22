@@ -384,6 +384,7 @@
       "talkingPointsHeader": "Points clés (correspondances fortes)",
       "matchesTab": "Correspondances ({{count}})",
       "gapsTab": "Écarts ({{count}})",
+      "rationaleHeading": "Justification",
       "missing": "Manque :",
       "mitigation": "Atténuation :",
       "strength": {
