@@ -135,7 +135,7 @@ export default function CareerBase() {
             {t('careerBase.discovery.editOrAskCoach')}
           </p>
           {showImportNudge && (
-            <Alert className="bg-accent/40 border-primary/40 pr-2 flex items-start gap-3">
+            <Alert className="bg-accent/60 border-primary/40 pr-2 flex items-start gap-3">
               <MessageCircle className="h-4 w-4 mt-0.5" />
               <div className="flex-1">
                 <AlertTitle>{t('careerBase.firstImportNudge.title')}</AlertTitle>
@@ -338,7 +338,7 @@ function RolesPanel({
   return (
     <div className="space-y-4">
       {showMigration && (
-        <Alert className="bg-accent/40 border-primary/40">
+        <Alert className="bg-accent/60 border-primary/40">
           <Sparkles className="h-4 w-4" />
           <AlertDescription className="flex items-center justify-between gap-4">
             <span>{t('careerBase.timeline.migrationBanner')}</span>
@@ -363,7 +363,7 @@ function RolesPanel({
       </div>
 
       {roles.length === 0 && !showMigration && (
-        <div className="border border-dashed border-hairline rounded-lg p-10 text-center text-sm text-muted-foreground">
+        <div className="border-2 border-dashed border-hairline rounded-lg p-10 text-center text-sm text-muted-foreground">
           {t('careerBase.timeline.emptyStatePrefix')}
           <button onClick={onImportClick} className="underline text-primary">
             {t('careerBase.timeline.emptyStateLink')}
@@ -448,7 +448,7 @@ function PromotionNudge({ roleId, title, company }: { roleId: string; title: str
     setDismissed(true)
   }
   return (
-    <Alert className="bg-accent/40 border-primary/40 pr-2 flex items-start gap-3">
+    <Alert className="bg-accent/60 border-primary/40 pr-2 flex items-start gap-3">
       <Target className="h-4 w-4 mt-0.5" />
       <div className="flex-1">
         <AlertTitle>{t('careerBase.promotionNudge.title', { title, company })}</AlertTitle>
@@ -637,16 +637,7 @@ function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
     try {
       const form = new FormData()
       form.append('file', file)
-      const res = await fetch('/api/career-base/import/file', {
-        method: 'POST',
-        credentials: 'same-origin',
-        body: form,
-      })
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}))
-        throw new Error(body?.detail ?? `HTTP ${res.status}`)
-      }
-      const data = await res.json()
+      const data = await api.upload<{ content_md: string }>('/career-base/import/file', form)
       onLoad(data.content_md)
     } catch (e) {
       setError(e instanceof Error ? e.message : t('careerBase.importPanel.processingFailed'))

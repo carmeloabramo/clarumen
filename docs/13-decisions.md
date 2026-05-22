@@ -4444,3 +4444,42 @@ What the reviewer praised: shadcn contract verified intact end-to-end, editorial
 **Verification.** `npm run build` → ✓ 3132 modules, 9.96s, no errors. Bundle delta nil (className-only change).
 
 **Refs.** This commit (Round 2.d follow-up), parent `0939b0c` (Round 2.d initial ship), postmortem `2026-05-22 — Postmortem: Round 2.d CareerCoach restyle — Round 2 closed`.
+
+## 2026-05-22 — Postmortem: Round 3.a CareerBase restyle (commit 34514bd)
+
+**Context.** First of three sub-ships in Round 3 of Phase 1.5.s (Strategy & self). Pure visual restyle of CareerBase.tsx + RoleEditModal.tsx + FloatingCoach.tsx. No new components, no API changes, no editor swap (3.b for StrategyLibrary's MarkdownField consumers, 3.c for final MDEditor cleanup). 4 files / +14 / -11. Build passed (3132 modules, 10.60s). Code-reviewer ran against `HEAD~1..HEAD`.
+
+**What shipped.** Three nudge `<Alert>` chrome moved `bg-primary/5 border-primary/30` → `bg-accent/40 border-primary/40` (canonical calm CTA pattern from 2.a); RoleCard gains `shadow-xs` + `border-hairline` resting border; two empty-state dashed containers → `border-hairline`; delete-button hover from hardcoded `text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30` to the registered `text-destructive hover:bg-destructive/10` token pair (last hardcoded-red site in the file). RoleEditModal achievement-item border + FloatingCoach SheetHeader border both `border-border` → `border-hairline`.
+
+**What surprised us.** Reviewer's verdict was 🟢 ship it with **zero blockers**. `shadow-xs` confirmed properly registered in `tailwind.config.js::boxShadow` from Round 2.b (light `0 1px 1px hsl(28 22% 12% / 0.04)` / dark `0 1px 1px hsl(0 0% 0% / 0.3)`). The destructive-token swap was called out as semantically correct — `--destructive: 12 65% 50%` is warm terracotta, no longer hardcoded red, and closes the gap consistently with Round 2's amber → `--attention` sweep. No editorial-* classes reintroduced; no async handler bodies, useState/useEffect/useRef, or refs touched.
+
+**Five non-blocking suggestions (all minor):**
+
+- **`CareerBase.tsx` line 640 — `processFile` direct `fetch` call** instead of going through `src/api.ts`. Pre-existing violation of the codebase's "all fetch calls go through api.ts" convention from `docs/04-frontend.md`. Not introduced by this diff; sits next to lines touched. Round 3 follow-up ticket worthy.
+- **`bg-accent/40` contrast in light mode** is marginally paler than the previous `bg-primary/5` it replaces. Composited lightness ~96–97% over `--background`. The `border-primary/40` carries the visual separation as designed, so the nudges still read as CTAs — but watch in QA. If a user surfaces "I didn't notice that prompt," fix is `bg-accent/60` or full `bg-accent`.
+- **Roles empty-state dashed container** at line 363 uses single-width `border` + `border-dashed border-hairline`. With `--hairline: 40 10% 93%` and dashed-segment halving, the edge is at the limit of visibility on warm-light displays. Import drop-zone at line 703 has `border-2` so it reads fine. Fix if visible regression: `border-2 border-hairline` or fall back to `border-border` on that single site.
+- **Delete-button hover reachability** — `hover:bg-destructive/10` is visible during pointer-enter→pointer-down, before the AlertDialog opens. Cosmetically correct, doesn't fight the AlertDialog flow. Fast-click users rarely see the hover settle, which is fine.
+- **Round 3.b unblocked.** `MarkdownField` not imported or consumed in any of the three files touched; the StrategyLibrary migration in 3.b has no shared state with this ship.
+
+**Lesson.** `bg-accent/40` over a warm near-white background composes lighter than the `bg-primary/5` it replaces. When nudge surfaces use alpha-composited `--accent` as the fill, the border (`border-primary/40`) becomes the primary visual differentiator, so always pair the fill with a visible border rather than relying on the fill alone — otherwise the surface dissolves into the canvas at light-mode lightness levels. Companion lesson: registering a token in one round (`shadow-xs` in 2.b, `--destructive` already in shadcn baseline, `--attention` in 2.b) pays out as mechanical edits across every round afterward. The Round 3.a delete-button fix is the third or fourth time the "hardcoded red → destructive token" mechanical edit has appeared, each time on a different surface — the pattern earned its keep three rounds ago.
+
+**Refs.** Commit `34514bd`. Code-review verdict: 🟢 ship it (0 blockers; 5 non-blocking — pre-existing direct-fetch convention violation, bg-accent/40 contrast watch-item, single-width dashed empty state, delete hover reachability informational, Round 3.b unblocked confirmation). No follow-up `fix all` commit warranted; suggestions either pre-existing (line 640), defensive (empty-state width), or watch-items (contrast).
+
+## 2026-05-22 — Round 3.a follow-up: api.upload helper + nudge contrast bump + dashed border width (follow-up to 34514bd)
+
+**What.** Three of the five Round 3.a postmortem suggestions addressed. The other two (delete-button hover reachability — informational; Round 3.b unblocked — informational) needed no code change.
+
+**Fixed:**
+
+- **`api.upload<T>(path, FormData)` helper** added to `frontend/src/api.ts`. The `request<T>` internal function got a third `jsonBody` parameter (default `true`); when `false`, the `Content-Type: application/json` header is omitted so the browser sets the multipart boundary itself. `api.upload()` is the public surface: same `BASE` prefix handling, same `ApiError` envelope, same credentials. `CareerBase.tsx::processFile` rerouted from a raw `fetch('/api/career-base/import/file', …)` to `api.upload<{ content_md: string }>('/career-base/import/file', form)`. The `/api` prefix is no longer hardcoded in the call site — the path-rewrite fragility flagged in the 2026-05-19 ADR is closed for this surface too. The pre-existing convention violation is resolved at the codebase level, not just patched.
+- **`bg-accent/40` → `bg-accent/60`** on the three CareerBase nudge `<Alert>` surfaces (promotion / import / per-role) AND on the KanbanBoard multi-offer banner (same pattern, same composited-lightness issue). Light-mode composited lightness drops from ~96–97% to ~94–95% — the fill now provides genuine visual separation from `--background`, not just border-edge separation. `border-primary/40` is still doing the structural work; the bump just stops the fill from dissolving into the canvas. Applied in four places (3 in CareerBase, 1 in KanbanBoard) so the canonical "calm CTA" pattern reads consistently across the codebase.
+- **Roles empty-state dashed container width** bumped from default `border` (1px) to `border-2` (2px). With `--hairline: 40 10% 93%` and `border-dashed`'s segment-halving, the 1px edge was at the limit of visibility on warm-light displays. `border-2 border-dashed border-hairline` now matches the import drop-zone's existing weight discipline. Both empty-state surfaces are now visually consistent.
+
+**Decided not to fix (per reviewer recommendations):**
+
+- **Delete-button hover reachability** — reviewer said "fine as-is." Hover state is visible during pointer-enter→pointer-down before the AlertDialog opens; fast-click users rarely see it settle, which is correct behaviour.
+- **Round 3.b unblocked confirmation** — informational only; no fix needed.
+
+**Verification.** `npm run build` → ✓ 3132 modules, 10.87s, no errors. The `api.upload` helper change is signature-compatible (added a third param with a default value) — all existing `request<T>(p, init)` call sites keep their two-argument signature.
+
+**Refs.** This commit (Round 3.a follow-up), parent `34514bd` (Round 3.a initial ship), postmortem `2026-05-22 — Postmortem: Round 3.a CareerBase restyle`. The `api.upload` helper is now available for any future file-upload consumer (no consumer needs to know about FormData + raw fetch + BASE prefix again).

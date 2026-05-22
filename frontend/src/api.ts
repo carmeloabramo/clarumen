@@ -16,11 +16,12 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit, jsonBody = true): Promise<T> {
+  const baseHeaders: HeadersInit = jsonBody ? { 'Content-Type': 'application/json' } : {}
   const res = await fetch(BASE + path, {
     credentials: 'same-origin',
     headers: {
-      'Content-Type': 'application/json',
+      ...baseHeaders,
       ...(init?.headers ?? {}),
     },
     ...init,
@@ -56,4 +57,9 @@ export const api = {
   patch: <T>(p: string, body?: unknown) =>
     request<T>(p, { method: 'PATCH', body: body ? JSON.stringify(body) : undefined }),
   delete: <T>(p: string) => request<T>(p, { method: 'DELETE' }),
+  // Upload helper for multipart/form-data endpoints. Skips the auto-injected
+  // application/json Content-Type so the browser can set the multipart
+  // boundary itself. Same error envelope, same credentials, same BASE prefix.
+  upload: <T>(p: string, form: FormData) =>
+    request<T>(p, { method: 'POST', body: form }, false),
 }
