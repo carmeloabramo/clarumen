@@ -9,7 +9,7 @@ React 18 SPA. Built with Vite, typed with TypeScript, styled with Tailwind CSS +
 - **Tailwind CSS 3.4** with HSL CSS variables for theming
 - **shadcn/ui** component primitives (Radix UI under the hood) — copied into `src/components/ui/`, not npm-locked
 - **framer-motion 12** for reveals, staggers, layout transitions (sliding nav underline, scroll progress, drawn-path underlines on the marketing landing)
-- **Fraunces** variable serif (Google Fonts @import, opsz/SOFT/wght axes) — used only on the marketing landing for the editorial register. Product UI stays on Inter.
+- **Inter** is the sole typeface across product and marketing as of the May 2026 sage redesign (Phase 1.5.s). Fraunces was removed (no `<link>` in `index.html`, no Google Fonts request). The `.font-editorial` / `.editorial-*` / `.roman-numeral` utility classes survive as Inter fallbacks so pre-Round-1 pages (`Landing.tsx`, `marketing/DropCap`, `marketing/MarginalTimeline`) keep rendering until each is rebuilt in its round.
 - **lucide-react** icons
 - **sonner** for toast notifications
 - **next-themes** for light/dark/system theme management
@@ -94,7 +94,7 @@ frontend/
 ├── nginx.conf
 ├── index.html
 ├── vite.config.ts         # @ alias → ./src
-├── tailwind.config.js     # darkMode: 'class', brand teal palette + shadcn HSL tokens
+├── tailwind.config.js     # darkMode: 'class', brand sage palette (50→950) + shadcn HSL tokens
 ├── tsconfig.json          # paths: @/* → src/*
 └── Dockerfile
 ```
@@ -138,7 +138,7 @@ frontend/
 
 ## Theming
 
-CSS variables in `src/index.css` define both light and dark palettes (`:root` and `.dark`). Tailwind config maps semantic colour names (`background`, `foreground`, `primary`, `secondary`, `muted`, `accent`, `destructive`, `border`, `card`, `popover`) to `hsl(var(--token))`. Brand teal lives at `--primary` and is the only colour that doesn't change between modes.
+CSS variables in `src/index.css` define both light and dark palettes (`:root` and `.dark`). Tailwind config maps semantic colour names (`background`, `foreground`, `primary`, `secondary`, `muted`, `accent`, `destructive`, `border`, `card`, `popover`) to `hsl(var(--token))`. Brand sage lives at `--primary` (`150 19% 45%` light, `150 17% 60%` dark — lifted in dark mode for AA contrast on the dark canvas).
 
 `ThemeProvider` (wraps `<App />` in `main.tsx`) is a thin shell over `next-themes` with `attribute="class"`, `defaultTheme="system"`, `enableSystem`. The toggle is `<ThemeToggle />` mounted in the Layout header.
 
@@ -152,20 +152,22 @@ For non-shadcn third-party components that need explicit theme attributes (MDEdi
 
 ## Design system
 
-**Two registers, one token system.** The product UI is calm-premium (Stripe/Linear/Notion-adjacent — hairlines, subtle shadows, restraint). The marketing landing is editorial-literary (Fraunces variable serif, narrow reading measure, roman-numeral section markers, drop cap, hand-drawn underlines, vertical timeline in the left margin). Both pull from the same CSS variables — the divergence is in typography + composition, not in colour or spacing tokens.
+**One register, calm system.** The May 2026 sage redesign collapses the prior two-register (product-calm + marketing-editorial) split into a single Inter-only system. Tone vocabulary: calm > exciting, reassuring > urgent, considered > playful. No countdown timers, no streaks, no shimmer, no confetti. Generous whitespace, soft or no shadows, restrained motion. Warm neutrals, single accent (sage) used sparingly. References: Linear (calm density), Things 3 (warmth), Stripe Dashboard (quiet information), Apple Health (gentle treatment of sensitive subjects). Source-of-truth design bundle: `clarumen-redesign-may-2026` (18 page mocks + `clarumen-system.css`).
 
 **Tokens (in `src/index.css`):**
 
-- Light mode: warm off-white `--background: 40 20% 99%` (intentionally not pure white), refined teal `--primary: 175 70% 28%` (saturation knocked down from the original 84% so it stops shouting), `--radius: 0.625rem` (10px — between Linear's 6 and Stripe's 12).
-- Added: `--hairline`, `--border-strong`, `--surface-1`, `--surface-2`, `--shadow-xs/sm/md` (extremely subtle, ~4% opacity max).
-- Both modes: matched neutral ramps. Dark mode loses the warm-bg tint and goes neutral-cool — verify hairlines have enough contrast against `--card` when reviewing dark-mode changes.
+- Light mode: warm off-white `--background: 60 12% 98%`, sage `--primary: 150 19% 45%` (≈ `#5C8770` / `oklch(0.55 0.058 155)`), sage-tinted `--accent: 150 18% 92%`, `--radius: 0.625rem`.
+- Dark mode: warm-dark canvas `--background: 30 6% 9%`, sage lifted to `--primary: 150 17% 60%` for AA on dark, matching `--accent: 150 14% 22%`.
+- Tailwind `brand.50→950` is the sage scale (`#f1f5f2` → `#16221a`). Use `brand-*` only for one-off accents; primary actions go through `bg-primary` / `text-primary`.
+- Surface helpers (`--hairline`, `--border-strong`, `--surface-1`, `--surface-2`, `--shadow-xs/sm/md/lg`) carried over with warmer hue base.
 
 **Utilities (in `src/index.css`):**
 
-- `.text-display` — display tracking + balance + Inter ss01/cv11 features
-- `.font-editorial`, `.editorial-headline`, `.editorial-display`, `.editorial-body`, `.editorial-italic`, `.roman-numeral` — Fraunces with `font-variation-settings` (opsz 14–144, SOFT 30–100, wght 300–900). Use only on marketing surfaces.
-- `.paper`, `.paper-grain` — warm radial gradient + low-opacity SVG grain. Marketing-only.
-- `.hairline`, `.bg-grid-faint`, `.noise-overlay`
+- `.text-display` — display tracking + balance + Inter ss01/cv11 features.
+- `.font-editorial`, `.editorial-headline`, `.editorial-display`, `.editorial-body`, `.editorial-italic`, `.roman-numeral` — kept as **Inter fallbacks** (no Fraunces, no variation-settings). Existing references in `Landing.tsx` + `marketing/DropCap` + `marketing/MarginalTimeline` render degraded but readable until the Landing rebuild round.
+- `.paper`, `.paper-grain`, `.ornament` — Inter / no-grain no-ops, kept to avoid bare-class warnings until consumers are rewritten.
+- `.hairline`, `.bg-grid-faint`.
+- `@keyframes calm-pulse` — 2.2s opacity 1.0↔0.55 ease — used by `Skeleton` instead of the old shimmer gradient (design brief: no shimmer).
 - Global `@media (prefers-reduced-motion: reduce)` strips animation/transition durations to 0.001ms.
 
 **Primitive layout (under `src/components/`):**

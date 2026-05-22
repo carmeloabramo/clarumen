@@ -525,6 +525,33 @@ Two-register convention (`marketing/` editorial vs `app/` calm-premium) is now l
 
 **ADRs.** `docs/13-decisions.md::2026-05-20 — Frontend revamp: two design registers, code-only assets, Fraunces on marketing` (original ship). `docs/13-decisions.md::2026-05-20 — Frontend revamp Phases 4–6 closed` (closure).
 
+## Phase 1.5.s — Sage redesign Foundation (May 22, 2026)
+
+Visual-system pivot from the Phase 1.5.r two-register design (teal product + Fraunces-editorial landing) to the calm sage system handed off in the `clarumen-redesign-may-2026` Claude Design bundle (18 page mocks + `clarumen-system.css` + chat transcript). Foundation round ships the token swap and motion discipline; per-page rebuilds are queued as Rounds 1–6.
+
+**Foundation shipped (4 files, no schema changes):**
+
+- `frontend/index.html` — Fraunces `<link>` removed (kills the editorial direction at the network layer; -1 blocking stylesheet, -1 preconnect pair).
+- `frontend/src/index.css` — token rewrite. Warm-neutral canvas (`--background: 60 12% 98%` light, `30 6% 9%` dark). Sage primary (`150 19% 45%` light, `150 17% 60%` dark — lifted in dark for AA on dark canvas; ≈ `#5C8770` / `oklch(0.55 0.058 155)`). Sage-tinted `--accent` surface. Warmer shadow ramps. shadcn `hsl(var(--*))` contract preserved — every existing `bg-primary` / `text-primary` / `bg-accent` / `bg-secondary` / `border-input` consumer recolors automatically with zero per-component change. Editorial utility classes (`.font-editorial`, `.editorial-headline`, `.editorial-display`, `.editorial-body`, `.editorial-italic`, `.roman-numeral`, `.paper`, `.paper-grain`, `.ornament`) neutered to Inter fallbacks so consumers (`Landing.tsx`, `marketing/DropCap`, `marketing/MarginalTimeline`) keep rendering until each is rebuilt in its round. Shimmer keyframe removed; replaced by `@keyframes calm-pulse` (2.2s opacity 1.0↔0.55 ease) per design brief "no shimmer / restrained motion".
+- `frontend/tailwind.config.js` — `brand.50→950` scale swapped from teal (`#f0fdfa→#042f2e`) to sage (`#f1f5f2→#16221a`, `500: #5c8770`).
+- `frontend/src/components/ui/skeleton.tsx` — shimmer pseudo-element + gradient deleted; replaced with inline `calm-pulse` animation. Strips one tw `animate-shimmer` consumer from the bundle path while keeping `cn(className)` API intact.
+
+**Verification:** `npm run build` → ✓ 3132 modules, 10.05s, no errors.
+
+**Source of truth.** Design bundle is checked into `/tmp/design/extracted/clarumen-redesign-may-2026/` for the session; the canonical artefacts are `project/clarumen-system.css` (drop-in tokens) and 18 per-page HTML mocks. Locked decisions from the bundle chat: sage accent over teal; Inter only (drop Fraunces entirely); Landing uses "Strategist" hero variant; brand mark is "Crescent A". The two-register convention from Phase 1.5.r is now obsolete — replaced by **one register, calm system**.
+
+**Queued rounds (one per session, in chat-defined order):**
+
+- **Round 1 — Auth + first impressions.** `Login.tsx`, `VerifyMagicLink.tsx`, `Onboarding.tsx`. Auth shell with sage-soft radial wash, 3-step onboarding (ask · confirm · saving) with Searcher / Optimizer / unsure classification.
+- **Round 2 — Daily core.** `KanbanBoard.tsx` (sage tier badges, no traffic lights, multi-offer banner), `JobDetail.tsx` (Assessment tab as the voice carrier; tailor preview renders as formatted CV with thin editor toolbar, no markdown syntax), `CareerCoach.tsx` (memory card at top of chat, save-insight pins, GROW stage strip, synthesis view with rendered-doc editors not raw textareas, destination labels "Saves to Career base / Strategy library →").
+- **Round 3 — Strategy & self.** `CareerBase.tsx` (Roles & timeline, Import, Enrich; review-proposals sheet pending), `StrategyLibrary.tsx` (CVs / Achievements / Positioning / LinkedIn / Direction Brief tabs; review-proposals sheet pending), `PersonalityTests.tsx` (4 instruments, completed cards with inline score bars + one-line narrative, quiz view keyboard-driven).
+- **Round 4 — Specialty flows.** `OfferDecisionView.tsx`, `PromotionCoachView.tsx` (current role → plausible next step, strengths/gaps two-up with actions, 0-90d / 90-180d / 180-365d timeline, conversations with manager + mentor, two honest risks).
+- **Round 5 — Account chrome.** `Settings.tsx` (sticky side-nav with Profile / Language / Your data / Danger zone), `Billing.tsx` (plan card, recent invoices, "what happens to your data if you cancel" FAQ), `Help.tsx` (one-paragraph philosophy + per-surface section cards).
+- **Round 6 — Admin.** `AdminShell.tsx` + 8 sub-views (Usage, Health, Accounts, Prompts, Feedback with per-row delete + bulk CSV export, Moderation, System settings, Analytics).
+- **Plus, outside the rounds:** `Landing.tsx` rebuild (Strategist hero + 4-step process flow 01 Tell us → 02 Build → 03 Coach → 04 Apply + anti-pitch row); `Home.tsx` rebuild against the bundle's `MoodCheckIn` / `MoodSparkline` / `SinceLastVisitStrip` / `TodayFocusCard` / `WeeklyReflection` / `WelcomeBanner` extracted React component stubs; `Crescent A` brand mark as SVG component with the parametric size table from the Logos mock.
+
+**ADR.** `docs/13-decisions.md::2026-05-22 — Sage redesign Foundation shipped; editorial register killed`.
+
 ## Phase 1.6.f — Per-prompt audits on the six newly-seeded prompts (May 20, 2026)
 
 Picks up where Phase 1.6.e #3 left off. The six new prompts seeded by migration 0074 (`intent_classifier` / `coach_extractor` / `enrich_clean` / `role_summary_restructurer` / `safety_distress` / `topic_classifier`) are now audit-ready under the content-based-guard pattern. Audits run on behaviour-drift-driven cadence rather than schedule — the inline constants were production-stable for months, so each per-prompt audit fires only when a specific drift signal or high-leverage gap motivates it.

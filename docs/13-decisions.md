@@ -4147,3 +4147,30 @@ Three non-blocking suggestions from the reviewer (all cosmetic): a nested backti
 **Lesson.** The cross-pair parity gap works in BOTH directions. Rules can originate in the addendum half and need porting forward to the synthesis half (the 0046 → 0085 case), or originate in the synthesis half after that synthesis is audited and need porting back into the addendum (the 0085 → 0090 and 0086 → 0091 cases). Future auditors of addendum/synthesis pairs must check both directions before assuming a cross-pair gap is closed — checking only "did the rule make it from addendum to synthesis?" misses the inverse case where a newer synthesis audit introduced rules the addendum never received. Worth promoting to a parenthetical addition in the existing 7-convention list: convention #2 (authority-direction cascade) should explicitly note that addendum/synthesis pairs require a bidirectional sweep, not a single-direction check.
 
 **Refs.** Commits `bd91804` + `6b64e8e` + `efa76c7` + `196873f`. Code-review verdict: 🟢 ship-it (no blockers; 3 non-blocking cosmetic suggestions).
+
+## 2026-05-22 — Sage redesign Foundation shipped; editorial register killed
+
+**Context.** A Claude Design hand-off bundle (`clarumen-redesign-may-2026`, 18 page mocks + `clarumen-system.css` + chat transcript) lands a calm sage visual system spanning every route in `App.tsx`. The bundle's chat locks four decisions before any code touches: (1) accent moves teal → **sage** (`#5C8770` ≈ `oklch(0.55 0.058 155)`); (2) Inter only, **Fraunces gone**; (3) Landing uses the "Strategist" hero variant; (4) brand mark is "Crescent A". The brief in the chat explicitly forbids shimmer, countdown timers, streaks, confetti, exclamation marks in copy, and bright reds. Tone vocabulary: calm > exciting, reassuring > urgent, considered > playful — for an audience of mid-career job seekers opening the app between rejections.
+
+Two days earlier (Phase 1.5.r, 2026-05-20) shipped a "two registers, one token system" frontend revamp — product UI calm-premium, marketing landing editorial-literary (Fraunces, roman numerals, drop cap, marginal timeline). That convention was named load-bearing in `docs/04-frontend.md::Design system`. The sage bundle pivots away from it: the user told the design assistant "I don't like the editorial style that it's there now," and the assistant re-built every page Inter-only as a result.
+
+**Decision.** Ship a single Foundation round now — token swap + Fraunces removal + skeleton motion fix — gated by `npm run build`. Per-page rebuilds queued as Rounds 1–6 (Auth → Daily core → Strategy/Self → Specialty → Account chrome → Admin) plus three off-round artefacts (Landing rebuild, Home rebuild against the bundle's extracted React component stubs, Crescent A SVG). One round per session with check-ins between rounds, mirroring the design chat's own rhythm.
+
+**Implementation.** Four files, surgical:
+
+- `frontend/index.html` — Fraunces `<link rel="stylesheet">` + `preconnect` pair removed.
+- `frontend/src/index.css` — full token rewrite: warm-neutral canvas, sage `--primary` (`150 19% 45%` / `150 17% 60%` dark, lifted for AA), sage-tinted `--accent`, warmer shadows. Crucially the shadcn `hsl(var(--*))` token *contract* stays — every existing `bg-primary` / `text-primary` / `bg-accent` / `bg-secondary` consumer recolors automatically with zero per-component edits. Editorial utility classes (`.font-editorial`, `.editorial-headline`, `.editorial-display`, `.editorial-body`, `.editorial-italic`, `.roman-numeral`, `.paper`, `.paper-grain`, `.ornament`) survive as Inter / no-op aliases so consumers (`Landing.tsx`, `marketing/DropCap`, `marketing/MarginalTimeline`) keep rendering until each is rebuilt in its round. Shimmer keyframe removed; `@keyframes calm-pulse` (2.2s, opacity 1.0↔0.55 ease) added.
+- `frontend/tailwind.config.js` — `brand.50→950` scale swapped from teal to sage (`#f1f5f2` → `#16221a`, `500: #5c8770`).
+- `frontend/src/components/ui/skeleton.tsx` — shimmer pseudo-element + gradient deleted; inline `calm-pulse` animation. API (`className` pass-through) unchanged.
+
+**Trade-offs considered.**
+
+- **Token contract: keep shadcn `hsl()` vs adopt bundle's `oklch()` + `data-theme="light/dark"`.** Kept `hsl()`. The bundle's contract would have forced re-touching every shadcn primitive. With values-only changes, the diff stays 4 files instead of 40 and the May 20 revamp doesn't regress. Cost: a small contrast-fidelity loss vs the oklch source, judged invisible at sRGB rendering.
+- **Editorial classes: delete vs neutralize.** Neutralized. Deletion would have caused bare unstyled text on Landing + marketing components until their rebuild rounds — visible regression for users. Aliasing means each per-page round can swap them out incrementally with no coordinated mass-rename.
+- **Full sweep now vs round-by-round.** Round-by-round. The bundle covers 18 pages plus a logo; a one-shot rebuild would produce an unreviewable diff and almost certainly regress functionality (the recently-shipped May 20 frontend revamp is still settling). Asking the user up-front before any edits, per the README's explicit "If anything is ambiguous, ask the user to confirm before you start implementing."
+
+**What this supersedes.** The "two registers, one token system" convention from `2026-05-20 — Frontend revamp: two design registers, code-only assets, Fraunces on marketing` and `2026-05-20 — Frontend revamp Phases 4–6 closed`. Going forward there is **one register, calm system**. Fraunces is no longer loaded; references to it in `docs/04-frontend.md` have been updated.
+
+**Verification.** `npm run build` → ✓ 3132 modules transformed, 10.05s, no errors. No backend, schema, or test changes. CI on commit pending.
+
+**Refs.** This commit (Foundation). Bundle source: `clarumen-redesign-may-2026/` (Claude Design hand-off, May 13 → May 22, 2026). Roadmap entry: `docs/09-roadmap.md::Phase 1.5.s — Sage redesign Foundation (May 22, 2026)`.

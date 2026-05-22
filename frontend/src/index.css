@@ -1,6 +1,7 @@
-/* Fraunces variable font is loaded via <link> in frontend/index.html for
-   parallel download alongside the JS bundle (an @import here would block
-   on the compiled CSS bundle download first). */
+/* Clarumen — design tokens (sage system, May 2026)
+   Sage accent locked: #5C8770 ≈ oklch(0.55 0.058 155).
+   Token VALUES updated; shadcn hsl() contract preserved so every existing
+   bg-primary / text-primary / bg-secondary consumer recolors automatically. */
 
 @tailwind base;
 @tailwind components;
@@ -8,84 +9,98 @@
 
 @layer base {
   :root {
-    --background: 40 20% 99%;
-    --foreground: 220 14% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 220 14% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 220 14% 11%;
-    --primary: 175 70% 28%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 30 14% 96%;
-    --secondary-foreground: 220 14% 14%;
-    --muted: 30 12% 96%;
-    --muted-foreground: 220 8% 42%;
-    --accent: 30 14% 96%;
-    --accent-foreground: 220 14% 14%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 175 70% 28%;
+    /* warm-neutral canvas, not cool grey */
+    --background: 60 12% 98%;
+    --foreground: 30 8% 14%;
+    --card: 60 14% 99%;
+    --card-foreground: 30 8% 14%;
+    --popover: 60 14% 99%;
+    --popover-foreground: 30 8% 14%;
+
+    /* sage primary */
+    --primary: 150 19% 45%;
+    --primary-foreground: 60 20% 99%;
+
+    --secondary: 60 10% 95%;
+    --secondary-foreground: 30 8% 18%;
+    --muted: 60 9% 95%;
+    --muted-foreground: 30 5% 42%;
+
+    /* sage-tinted accent surface */
+    --accent: 150 18% 92%;
+    --accent-foreground: 150 30% 22%;
+
+    --destructive: 12 65% 50%;
+    --destructive-foreground: 60 20% 99%;
+    --border: 40 10% 89%;
+    --input: 40 10% 89%;
+    --ring: 150 19% 45%;
     --radius: 0.625rem;
 
-    --hairline: 220 13% 94%;
-    --border-strong: 220 13% 82%;
-    --surface-1: 30 14% 98%;
-    --surface-2: 30 12% 96%;
+    --hairline: 40 10% 93%;
+    --border-strong: 40 8% 80%;
+    --surface-1: 60 14% 98%;
+    --surface-2: 60 10% 95%;
 
-    --shadow-xs: 0 1px 1px hsl(220 14% 11% / 0.03);
-    --shadow-sm: 0 1px 2px hsl(220 14% 11% / 0.04), 0 1px 1px hsl(220 14% 11% / 0.03);
-    --shadow-md: 0 4px 8px hsl(220 14% 11% / 0.05), 0 2px 4px hsl(220 14% 11% / 0.04);
+    --shadow-xs: 0 1px 1px hsl(28 22% 12% / 0.04);
+    --shadow-sm: 0 1px 2px hsl(28 22% 12% / 0.04), 0 1px 1px hsl(28 22% 12% / 0.03);
+    --shadow-md: 0 4px 14px -2px hsl(28 22% 12% / 0.07), 0 2px 4px -1px hsl(28 22% 12% / 0.04);
+    --shadow-lg: 0 24px 60px -16px hsl(28 22% 12% / 0.12), 0 8px 16px -4px hsl(28 22% 12% / 0.06);
 
-    --sidebar-background: 30 14% 98%;
-    --sidebar-foreground: 220 8% 32%;
-    --sidebar-primary: 220 14% 11%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 30 12% 96%;
-    --sidebar-accent-foreground: 220 14% 14%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 175 70% 28%;
+    --sidebar-background: 60 14% 98%;
+    --sidebar-foreground: 30 5% 32%;
+    --sidebar-primary: 30 8% 14%;
+    --sidebar-primary-foreground: 60 20% 99%;
+    --sidebar-accent: 150 18% 92%;
+    --sidebar-accent-foreground: 150 30% 22%;
+    --sidebar-border: 40 10% 89%;
+    --sidebar-ring: 150 19% 45%;
   }
 
   .dark {
-    --background: 222 20% 7%;
-    --foreground: 210 20% 95%;
-    --card: 222 20% 9%;
-    --card-foreground: 210 20% 95%;
-    --popover: 222 20% 9%;
-    --popover-foreground: 210 20% 95%;
-    --primary: 175 60% 48%;
-    --primary-foreground: 222 20% 7%;
-    --secondary: 222 14% 14%;
-    --secondary-foreground: 210 20% 95%;
-    --muted: 222 14% 12%;
-    --muted-foreground: 215 14% 62%;
-    --accent: 222 14% 14%;
-    --accent-foreground: 210 20% 95%;
-    --destructive: 0 62% 45%;
-    --destructive-foreground: 210 20% 98%;
-    --border: 222 12% 18%;
-    --input: 222 12% 18%;
-    --ring: 175 60% 48%;
+    --background: 30 6% 9%;
+    --foreground: 60 15% 95%;
+    --card: 30 6% 11%;
+    --card-foreground: 60 15% 95%;
+    --popover: 30 6% 11%;
+    --popover-foreground: 60 15% 95%;
 
-    --hairline: 222 12% 14%;
-    --border-strong: 222 12% 26%;
-    --surface-1: 222 20% 9%;
-    --surface-2: 222 14% 12%;
+    /* sage lifts in dark for AA on dark canvas */
+    --primary: 150 17% 60%;
+    --primary-foreground: 30 8% 10%;
 
-    --shadow-xs: 0 1px 1px hsl(0 0% 0% / 0.25);
-    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.3), 0 1px 1px hsl(0 0% 0% / 0.2);
-    --shadow-md: 0 4px 8px hsl(0 0% 0% / 0.35), 0 2px 4px hsl(0 0% 0% / 0.25);
+    --secondary: 30 5% 16%;
+    --secondary-foreground: 60 15% 95%;
+    --muted: 30 5% 14%;
+    --muted-foreground: 30 4% 62%;
 
-    --sidebar-background: 222 20% 9%;
-    --sidebar-foreground: 215 14% 70%;
-    --sidebar-primary: 210 20% 95%;
-    --sidebar-primary-foreground: 222 20% 7%;
-    --sidebar-accent: 222 14% 14%;
-    --sidebar-accent-foreground: 210 20% 95%;
-    --sidebar-border: 222 12% 18%;
-    --sidebar-ring: 175 60% 48%;
+    --accent: 150 14% 22%;
+    --accent-foreground: 150 25% 82%;
+
+    --destructive: 12 60% 52%;
+    --destructive-foreground: 60 20% 98%;
+    --border: 30 5% 20%;
+    --input: 30 5% 20%;
+    --ring: 150 17% 60%;
+
+    --hairline: 30 5% 16%;
+    --border-strong: 30 5% 28%;
+    --surface-1: 30 6% 11%;
+    --surface-2: 30 5% 14%;
+
+    --shadow-xs: 0 1px 1px hsl(0 0% 0% / 0.3);
+    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.4);
+    --shadow-md: 0 4px 16px -2px hsl(0 0% 0% / 0.5);
+    --shadow-lg: 0 24px 60px -16px hsl(0 0% 0% / 0.7);
+
+    --sidebar-background: 30 6% 11%;
+    --sidebar-foreground: 30 4% 68%;
+    --sidebar-primary: 60 15% 95%;
+    --sidebar-primary-foreground: 30 8% 9%;
+    --sidebar-accent: 150 14% 22%;
+    --sidebar-accent-foreground: 150 25% 82%;
+    --sidebar-border: 30 5% 20%;
+    --sidebar-ring: 150 17% 60%;
   }
 }
 
@@ -103,6 +118,10 @@
   html, body, #root {
     height: 100%;
   }
+  ::selection {
+    background: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
+  }
 }
 
 @layer utilities {
@@ -111,96 +130,54 @@
   }
 
   .text-display {
-    letter-spacing: -0.03em;
+    letter-spacing: -0.022em;
     text-wrap: balance;
     font-feature-settings: 'ss01', 'cv11';
   }
 
-  .font-editorial {
-    font-family: 'Fraunces', ui-serif, Georgia, 'Times New Roman', serif;
-    font-feature-settings: 'ss01' on, 'ss02' on, 'ss03' on;
-  }
-
-  .editorial-headline {
-    font-family: 'Fraunces', ui-serif, Georgia, serif;
-    font-variation-settings: 'opsz' 144, 'SOFT' 60, 'wght' 380;
-    letter-spacing: -0.022em;
-    line-height: 1.02;
-    font-feature-settings: 'ss01' on, 'ss03' on;
-    text-wrap: balance;
-  }
-
-  .editorial-display {
-    font-family: 'Fraunces', ui-serif, Georgia, serif;
-    font-variation-settings: 'opsz' 120, 'SOFT' 50, 'wght' 420;
-    letter-spacing: -0.018em;
-    line-height: 1.05;
-    text-wrap: balance;
-  }
-
-  .editorial-body {
-    font-family: 'Fraunces', ui-serif, Georgia, serif;
-    font-variation-settings: 'opsz' 14, 'SOFT' 100, 'wght' 380;
-    font-feature-settings: 'ss01' on, 'kern' on, 'liga' on;
-    line-height: 1.65;
-  }
-
-  .editorial-italic {
-    font-family: 'Fraunces', ui-serif, Georgia, serif;
-    font-style: italic;
-    font-variation-settings: 'opsz' 14, 'SOFT' 100, 'wght' 380;
-  }
-
+  /* Editorial classes are kept as Inter fallbacks so pages that still
+     reference them (Landing.tsx, marketing/DropCap, MarginalTimeline)
+     keep rendering until each is rebuilt in its respective round.
+     They no longer pull Fraunces or apply serif treatments. */
+  .font-editorial,
+  .editorial-headline,
+  .editorial-display,
+  .editorial-body,
+  .editorial-italic,
   .roman-numeral {
-    font-family: 'Fraunces', ui-serif, Georgia, serif;
-    font-style: italic;
-    font-variation-settings: 'opsz' 14, 'SOFT' 100, 'wght' 400;
-    font-feature-settings: 'smcp' on;
-    letter-spacing: 0.06em;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-style: normal;
+    font-variation-settings: normal;
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+  }
+  .editorial-body {
+    letter-spacing: 0;
+    line-height: 1.55;
+  }
+  .roman-numeral {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.78em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
   }
 
   .paper {
-    background-image:
-      radial-gradient(ellipse at top, hsl(40 30% 97%) 0%, transparent 60%),
-      radial-gradient(ellipse at bottom right, hsl(175 30% 97%) 0%, transparent 50%);
     background-color: hsl(var(--background));
   }
-
   .paper-grain {
     position: relative;
   }
-  .paper-grain::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 1;
-    opacity: 0.04;
-    mix-blend-mode: multiply;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.3 0 0 0 0 0.2 0 0 0 1 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-  }
-
-  .dark .paper {
-    background-image:
-      radial-gradient(ellipse at top, hsl(222 25% 9%) 0%, transparent 60%),
-      radial-gradient(ellipse at bottom right, hsl(175 30% 10%) 0%, transparent 50%);
-  }
-
-  .dark .paper-grain::before {
-    opacity: 0.06;
-    mix-blend-mode: screen;
+  .ornament {
+    display: inline-block;
+    color: hsl(var(--primary));
+    opacity: 0.5;
   }
 
   .hanging-indent {
     padding-left: 1.75em;
     text-indent: -1.75em;
-  }
-
-  /* Decorative caret used as a small ornament between sections */
-  .ornament {
-    display: inline-block;
-    color: hsl(var(--primary));
-    opacity: 0.5;
   }
 
   .text-balance {
@@ -217,16 +194,6 @@
       linear-gradient(to bottom, hsl(var(--hairline)) 1px, transparent 1px);
     background-size: 64px 64px;
   }
-
-  .noise-overlay::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0.025;
-    mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-  }
 }
 
 @keyframes fadeIn {
@@ -239,9 +206,10 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes shimmer {
-  0%   { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+/* Calm pulse for skeletons — no shimmer (design brief: restrained motion). */
+@keyframes calm-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.55; }
 }
 
 @media (prefers-reduced-motion: reduce) {
