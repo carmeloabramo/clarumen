@@ -6,8 +6,7 @@ function Skeleton({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      style={{ animation: "calm-pulse 2.2s cubic-bezier(.32,.72,.36,1) infinite" }}
-      className={cn("rounded-md bg-muted/60", className)}
+      className={cn("rounded-md bg-border animate-calm-pulse", className)}
       {...props}
     />
   )

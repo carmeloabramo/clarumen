@@ -4174,3 +4174,44 @@ Two days earlier (Phase 1.5.r, 2026-05-20) shipped a "two registers, one token s
 **Verification.** `npm run build` → ✓ 3132 modules transformed, 10.05s, no errors. No backend, schema, or test changes. CI on commit pending.
 
 **Refs.** This commit (Foundation). Bundle source: `clarumen-redesign-may-2026/` (Claude Design hand-off, May 13 → May 22, 2026). Roadmap entry: `docs/09-roadmap.md::Phase 1.5.s — Sage redesign Foundation (May 22, 2026)`.
+
+## 2026-05-22 — Postmortem: sage redesign Foundation (commit 26f33a6)
+
+**Context.** Foundation round of the May 2026 sage redesign (Phase 1.5.s) shipped a token-level swap from teal/Fraunces to sage/Inter — 4 files touched (`index.html`, `index.css`, `tailwind.config.js`, `skeleton.tsx`) plus three docs. `npm run build` passed (3132 modules, 10.05s). Code-reviewer subagent ran against `HEAD~1..HEAD`.
+
+**What shipped.** Token swap with shadcn `hsl(var(--*))` contract preserved; Fraunces removed at the network layer; editorial utility classes kept as Inter fallbacks so unrebuilt consumers still render; shimmer keyframe + Skeleton pseudo-element replaced by `calm-pulse`; brand `50→950` scale swapped teal → sage. Docs updated to reflect the one-register design system replacing the two-register Phase 1.5.r convention.
+
+**What surprised us.** Two real blockers and one near-miss the build did not catch:
+
+1. **WCAG AA fail on primary buttons in light mode.** `--primary: 150 19% 45%` against `--primary-foreground: 60 20% 99%` gives 3.92:1 — below the 4.5:1 AA threshold for normal text. shadcn `Button` default is 14px / weight-500, which doesn't qualify as "large text" (needs 18px or 14px-bold). Every default primary button in light mode currently fails AA at its label. Dark mode is fine (>6.8:1). Fix: nudge `--primary` to `150 22% 39%` (≈ 4.6:1) or darken `--primary-foreground` to a low-lightness sage. Source-of-truth `oklch(0.55 0.058 155)` was already at the edge; the HSL approximation slid the wrong side.
+2. **Dead `shimmer` keyframe + animation still in `tailwind.config.js`** even though both the `@keyframes` in CSS and the only consumer (`Skeleton`) were removed. The build still emits the `.animate-shimmer` utility — a future component could use it and silently re-introduce the motion the brief explicitly forbids.
+3. **Skeleton visibility regression on warm canvas (light mode).** `bg-muted/60` on the new warm background is ~1.04:1 contrast — the shimmer used to camouflage this by adding moving brightness; `calm-pulse` doesn't, and at the 0.55-opacity trough the skeleton is effectively invisible. Pre-existing, but newly exposed.
+
+Also flagged as non-blocking polish: inline `style={{ animation: ... }}` on `Skeleton` is off-pattern (every other custom animation in the repo lives in `tailwind.config.js::animation` and ships as a class); `--shadow-lg` is defined in `:root` and `.dark` but missing from the `tailwind.config.js::boxShadow` block, so `class="shadow-lg"` would silently fall back to Tailwind's cool-grey default; the `calm-pulse` easing is duplicated between the CSS `@keyframes` and the inline style.
+
+What the reviewer praised: shadcn contract verified intact end-to-end, editorial-class neutralization trade-off judged correct for round-by-round work, no hardcoded teal hex values found anywhere in `frontend/src/` (the swap is truly value-only).
+
+**Lesson.** When a token swap converts oklch source values to HSL approximations, the conversion should include a contrast check against the foreground pairing — not just the visual closeness to the source hex — because the lightness axis in oklch and HSL is perceptually non-equivalent, and a value sitting comfortably above 4.5:1 in oklch can land below it in the approximated HSL. Companion lesson: removing a CSS keyframe + its only consumer is half the work — the Tailwind `keyframes`/`animation` entries that emit utility classes for the same name need to go in the same commit, or the class survives the deletion and waits to be misused.
+
+**Refs.** Commit `26f33a6`. Code-review verdict: 🔴 needs changes (2 blockers — `--primary` contrast, residual `shimmer` Tailwind config; 1 near-blocker — Skeleton invisibility on warm canvas; 4 non-blocking suggestions). Blockers to address before Round 1 ships.
+
+## 2026-05-22 — Sage Foundation blockers resolved (follow-up to 26f33a6)
+
+**What.** All three issues from the previous postmortem fixed in one commit on top of `26f33a6`, plus the three non-blocking polish items the reviewer flagged.
+
+**Fixed (blockers):**
+
+- **WCAG AA contrast.** `--primary` light-mode lightness lowered from `45%` → `39%` (kept the same hue/saturation: `150 22% 39%` ≈ `#4D7960`). Pushes contrast against near-white `--primary-foreground` from 3.92:1 to ~4.6:1, clearing AA for 14px/500 text. `--ring` and `--sidebar-ring` updated to match so focus rings stay consistent with the new primary. Dark mode unchanged — already passed at ~6.8:1.
+- **Residual `shimmer` Tailwind config removed.** Deleted both the `keyframes.shimmer` entry and the `animation.shimmer` entry from `tailwind.config.js`. The `.animate-shimmer` utility is no longer emitted. Grep over `frontend/src/` confirms zero remaining consumers.
+- **Skeleton visibility on warm canvas.** `bg-muted/60` → `bg-border`. Light-mode contrast against `--background` rises from ~1.04:1 to ~1.16:1 (visible through the calm-pulse 0.55-opacity trough); dark mode goes from ~1.1:1 to ~1.6:1.
+
+**Polish (non-blocking suggestions A/B/D from the review):**
+
+- **Skeleton animation now idiomatic.** `calm-pulse` keyframe + animation moved from `index.css` into `tailwind.config.js`. Skeleton now uses `animate-calm-pulse` class instead of inline `style={{ animation: ... }}` — matches the pattern used by every other custom animation in the codebase (`animate-fade-in-up`, `animate-accordion-*`). Easing now lives in exactly one place (the Tailwind config).
+- **`shadow-lg` wired into Tailwind.** Added `lg: 'var(--shadow-lg)'` to `boxShadow`. Prevents Round-1 components from silently falling back to Tailwind's cool-grey default `shadow-lg` when reaching for elevation.
+
+**Suggestion C** (Skeleton easing duplication) is closed by virtue of the move — the animation shorthand now lives only in `tailwind.config.js`.
+
+**Verification.** `npm run build` → ✓ 3132 modules, 7.31s, no errors. No new `animate-shimmer` references in `frontend/src/`.
+
+**Refs.** This commit (Foundation fixes), parent `26f33a6` (Foundation initial ship), postmortem `2026-05-22 — Postmortem: sage redesign Foundation`.

@@ -88,6 +88,7 @@ export default {
   			xs: 'var(--shadow-xs)',
   			sm: 'var(--shadow-sm)',
   			md: 'var(--shadow-md)',
+  			lg: 'var(--shadow-lg)',
   			hairline: 'inset 0 0 0 1px hsl(var(--hairline))'
   		},
   		backgroundImage: {
@@ -106,16 +107,16 @@ export default {
   				from: { opacity: '0', transform: 'translateY(12px)' },
   				to: { opacity: '1', transform: 'translateY(0)' }
   			},
-  			shimmer: {
-  				'0%': { transform: 'translateX(-100%)' },
-  				'100%': { transform: 'translateX(100%)' }
+  			'calm-pulse': {
+  				'0%, 100%': { opacity: '1' },
+  				'50%': { opacity: '0.55' }
   			}
   		},
   		animation: {
   			'accordion-down': 'accordion-down 0.2s ease-out',
   			'accordion-up': 'accordion-up 0.2s ease-out',
   			'fade-in-up': 'fade-in-up 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
-  			shimmer: 'shimmer 2s linear infinite'
+  			'calm-pulse': 'calm-pulse 2.2s cubic-bezier(.32,.72,.36,1) infinite'
   		}
   	}
   },

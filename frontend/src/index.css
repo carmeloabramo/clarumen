@@ -17,8 +17,8 @@
     --popover: 60 14% 99%;
     --popover-foreground: 30 8% 14%;
 
-    /* sage primary */
-    --primary: 150 19% 45%;
+    /* sage primary — light L tuned so #FFF foreground hits WCAG AA (>4.5:1) on 14px/500 */
+    --primary: 150 22% 39%;
     --primary-foreground: 60 20% 99%;
 
     --secondary: 60 10% 95%;
@@ -34,7 +34,7 @@
     --destructive-foreground: 60 20% 99%;
     --border: 40 10% 89%;
     --input: 40 10% 89%;
-    --ring: 150 19% 45%;
+    --ring: 150 22% 39%;
     --radius: 0.625rem;
 
     --hairline: 40 10% 93%;
@@ -54,7 +54,7 @@
     --sidebar-accent: 150 18% 92%;
     --sidebar-accent-foreground: 150 30% 22%;
     --sidebar-border: 40 10% 89%;
-    --sidebar-ring: 150 19% 45%;
+    --sidebar-ring: 150 22% 39%;
   }
 
   .dark {
@@ -204,12 +204,6 @@
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateY(12px); }
   to   { opacity: 1; transform: translateY(0); }
-}
-
-/* Calm pulse for skeletons — no shimmer (design brief: restrained motion). */
-@keyframes calm-pulse {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.55; }
 }
 
 @media (prefers-reduced-motion: reduce) {
