@@ -29,7 +29,7 @@ export default function AdminHealth() {
 
   const rows: [string, React.ReactNode][] = [
     ['API key', health.api_key_configured
-      ? <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium"><CheckCircle2 className="h-4 w-4" /> Configured</span>
+      ? <span className="inline-flex items-center gap-1.5 text-accent-foreground font-medium"><CheckCircle2 className="h-4 w-4" /> Configured</span>
       : <span className="inline-flex items-center gap-1.5 text-destructive font-medium"><XCircle className="h-4 w-4" /> NOT SET — LLM calls will fail</span>
     ],
     ['Default model', <span className="font-mono text-sm">{health.default_model}</span>],

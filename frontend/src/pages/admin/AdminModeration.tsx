@@ -56,15 +56,15 @@ const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
 ]
 
 const STATUS_STYLES: Record<string, string> = {
-  reviewed: 'bg-blue-100 text-blue-900 dark:bg-blue-950/50 dark:text-blue-300',
+  reviewed: 'bg-primary/10 text-primary',
   dismissed: 'bg-muted text-muted-foreground',
-  escalated: 'bg-red-100 text-red-900 dark:bg-red-950/50 dark:text-red-300',
+  escalated: 'bg-destructive/10 text-destructive',
 }
 
 function StatusBadge({ status }: { status: string | null }) {
   if (!status) {
     return (
-      <span className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300">
+      <span className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium bg-attention/10 text-attention">
         <ShieldQuestion className="h-3 w-3" />
         unreviewed
       </span>
@@ -215,7 +215,7 @@ function APIWriteFlagsSection() {
                       size="sm"
                       disabled={patchingId === r.id || r.status === 'escalated'}
                       onClick={() => patchStatus(r.id, 'escalated')}
-                      className="text-red-600 hover:text-red-700"
+                      className="text-destructive hover:text-destructive/80"
                       title="Escalate for account review"
                     >
                       Escalate

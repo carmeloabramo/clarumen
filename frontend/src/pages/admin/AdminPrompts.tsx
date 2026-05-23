@@ -226,9 +226,9 @@ export default function AdminPrompts() {
                     key={idx}
                     className={
                       line.kind === 'add'
-                        ? 'bg-green-100 dark:bg-green-950/40 text-green-900 dark:text-green-200'
+                        ? 'bg-accent/40 text-accent-foreground'
                         : line.kind === 'del'
-                        ? 'bg-red-100 dark:bg-red-950/40 text-red-900 dark:text-red-200'
+                        ? 'bg-destructive/10 text-destructive'
                         : 'text-foreground/80'
                     }
                   >

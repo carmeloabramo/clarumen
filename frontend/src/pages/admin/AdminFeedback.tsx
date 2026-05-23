@@ -35,10 +35,10 @@ const KIND_ICONS: Record<string, typeof Bug> = {
 }
 
 const KIND_STYLES: Record<string, string> = {
-  bug: 'bg-red-100 text-red-900 dark:bg-red-950/50 dark:text-red-300',
-  idea: 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300',
-  praise: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300',
-  question: 'bg-blue-100 text-blue-900 dark:bg-blue-950/50 dark:text-blue-300',
+  bug: 'bg-destructive/10 text-destructive',
+  idea: 'bg-attention/10 text-attention',
+  praise: 'bg-accent/40 text-accent-foreground',
+  question: 'bg-primary/10 text-primary',
 }
 
 function KindBadge({ kind }: { kind: string }) {
@@ -150,7 +150,7 @@ export default function AdminFeedback() {
                       size="icon"
                       disabled={deletingId === r.id}
                       onClick={() => handleDelete(r.id)}
-                      className="text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                      className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                       aria-label="Delete feedback"
                     >
                       <Trash2 className="h-4 w-4" />
