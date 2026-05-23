@@ -31,7 +31,7 @@ export default function OfferComparisonTable({ offers }: Props) {
             ? `${j.comp_min ?? '?'}–${j.comp_max ?? '?'} ${j.currency ?? ''}`.trim()
             : '—'
         return (
-          <Card key={j.id} className="border-hairline">
+          <Card key={j.id} className="border-hairline shadow-xs">
             <CardContent className="p-4 space-y-2">
               <div>
                 <h3 className="font-medium tracking-tight text-foreground">

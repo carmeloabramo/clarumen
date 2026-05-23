@@ -4679,3 +4679,30 @@ Plus the roadmap entry marking Round 3.d shipped and Round 3 fully closed. No ba
 **Lesson.** —
 
 **Refs.** Commits `e70d5ee` (fix), `3f6ab79` (original ship). Related: prior postmortem in this file (Round 3.d sage restyle).
+
+
+## 2026-05-23 — Round 4 sage restyle: specialty flows (offer decision + promotion)
+
+**Context.** Round 4 of Phase 1.5.s. Phase 1.9's two specialty flows brought onto the sage system — offer-decision (`/decide-offer`) + promotion (`/grow-here`) plus their four read-only sub-components. Six files, 12 className-only edits across ~1,006 LOC. Token hygiene was already mostly right from the original Phase 1.9 ship (May 15); the drift was confined to four registered patterns.
+
+**What shipped.**
+
+- 6 sites `border-border` → `border-hairline` (chat container outer in both pages; matrix row separators + PremortemCard outer in `OfferDecisionSynthesisView`; three sub-card borders + the 90-day checkpoint left rail in `DevelopmentPlanView`).
+- 2 sites `font-semibold` → `font-medium tracking-tight` (`OfferComparisonTable` offer title; `CurrentRoleSummary` role title).
+- 2 sites `bg-primary/5` → `bg-accent/40` on standalone CTA cards (`OfferDecisionSynthesisView` recommended-lean card; `DevelopmentPlanView` target-role card).
+- 1 site `border-primary/20` → `border-hairline` (`OfferComparisonTable` offer card).
+- 1 site `border-amber-500 text-amber-600 dark:text-amber-400` → `border-attention text-attention` (`DevelopmentPlanView` medium-priority gap badge). High-priority badge kept on `border-destructive text-destructive`.
+- Roadmap entry marking Round 4 shipped.
+
+Build: 3132 modules, 8.98s. Main chunk +0.02 kB.
+
+**What surprised us.**
+
+- **Reviewer green-lit cleanly — zero blockers.** State machine discipline confirmed across all six files (useEffect polls, POST synthesize, extractor failure toast, `onSessionChange`, PremortemCard collapse). The `e70d5ee` lesson held: Badge in `DevelopmentPlanView.tsx:79-88` is a single `cn()` call with three mutually exclusive branches — no same-property collision.
+- **`border-attention` is now a four-surface token.** Originally registered in Round 2.b for the CareerCoach amber alert + near-cap warning; landed on the stale-CV banner in Round 3.b; the off-topic nudge picked it up later; Round 4 adds the medium-priority gap badge. Reviewer verified dark-mode contrast: light mode ~4.2:1 against `--card`, dark mode ~5.1:1 — both pass AA. The semantic ("something worth your attention, not a hard stop") fits every consumer.
+- **CTA card tier vs. stacked-list nudge tier diverged into two patterns.** Round 3.a's `<Alert>` nudges used `bg-accent/40`. Round 3.b's six `<Alert>` nudges stacked inside a list used `bg-accent/60` to separate them visually. Round 4's two CTA cards are standalone card-level elements, so `bg-accent/40` is correct (lighter fill reads cleaner when there's no list peer to disambiguate against).
+- **Non-blocking suggestion: offer cards could carry `shadow-xs`.** `OfferComparisonTable` offer cards now read `border-hairline` flat; every other data card in the tree (`AssessmentView`, `CoverLetterView`, `TailoringView`) carries `shadow-xs`. Reviewer flagged this as a visual-elevation consistency note for Round 5/6 — not a Round 4 blocker. Worth picking up if a third surface lands flat.
+
+**Lesson.** Canonical CTA-card highlight pattern: `border-primary/40 bg-accent/40` for **standalone card-level CTAs**. Reserve `bg-accent/60` for **stacked `<Alert>` sequences** where higher fill weight is needed to separate items in a list. Promotion candidate for `docs/10-conventions.md` if a third instance of each tier lands.
+
+**Refs.** Commit `a3583d9`. Related: Round 3.a CTA-pattern registration; Round 3.b stacked-Alert tier; Round 2.b `border-attention` token registration; `e70d5ee` same-property collision lesson.
