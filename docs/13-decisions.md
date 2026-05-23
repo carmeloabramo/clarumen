@@ -4653,9 +4653,29 @@ Plus the roadmap entry marking Round 3.d shipped and Round 3 fully closed. No ba
 **What surprised us.**
 
 - **Token-layer swaps quietly prepay future rounds.** Reviewer noted the scope was unusually small because Foundation's `--primary` / `--accent` rewrite auto-recolored every consumer that named registered tokens, so "restyle" rounds increasingly collapse to a `grep border-border` sweep on surfaces not yet rebuilt. Worth carrying into Round 4 planning — the visible surface area shrinks each round as the token graph absorbs the work.
-- **`bg-card` + `bg-accent/30` co-presence on the active question card (blocker).** Reviewer flagged that `bg-card` is hardcoded in the base class string and `bg-accent/30` is conditionally injected when `isActive` is true. Both target `background-color` on the same element with no `cn()` / `twMerge`. Tailwind JIT resolves conflicts via compiled stylesheet order, not string order — `bg-accent/30` may lose on some builds. The exact failure mode is documented in the project's own AchievementEditModal `max-h` collision note (around docs/13-decisions.md:1587). Fix: split into branches (`isActive ? 'border-primary bg-accent/30' : 'border-hairline bg-card'`) or wrap composition in `cn()`. Not yet patched.
+- **`bg-card` + `bg-accent/30` co-presence on the active question card (blocker).** Reviewer flagged that `bg-card` is hardcoded in the base class string and `bg-accent/30` is conditionally injected when `isActive` is true. Both target `background-color` on the same element with no `cn()` / `twMerge`. Tailwind JIT resolves conflicts via compiled stylesheet order, not string order — `bg-accent/30` may lose on some builds. The exact failure mode is documented in the project's own AchievementEditModal `max-h` collision note (around docs/13-decisions.md:1587). Fix: split into branches (`isActive ? 'border-primary bg-accent/30' : 'border-hairline bg-card'`) or wrap composition in `cn()`. Patched in `e70d5ee`.
 - **Active-card elevation differs from Round 3.a.** Round 3.a's highlighted RoleCard uses `ring-2 ring-primary/40` rather than a shadow; 3.d leaves `shadow-xs` on the active card alongside the new `border-primary bg-accent/30`. Probably fine visually (shadow and ring don't conflict), but the treatments don't match across the two surfaces yet — worth an eye-check in dark mode at minimum.
 
 **Lesson.** When a base Tailwind class and a conditional override both target the same CSS property on the same element, always split them into the two branches of the conditional (or use `cn()` / `twMerge`) — never rely on string order; the project's own AchievementEditModal note already showed this is a recurring failure mode. Promotion candidate for `docs/10-conventions.md` as a standing rule: "same-property collisions on a single element must be branch-exclusive, not string-additive."
 
 **Refs.** Commit `3f6ab79`. Related: Round 3.a–3.c postmortems in this file; Phase 1.6.y T1b instrument-copy ship (`598b32b`); Foundation token swap ADR (`2026-05-22 — Sage redesign Foundation shipped; editorial register killed`).
+
+
+## 2026-05-22 — Round 3.d fixup: branch-exclusive className + RoleCard ring parity
+
+**Context.** Two-line fix addressing the `3f6ab79` postmortem findings. Closes both items in code (not just in notes).
+
+**What shipped.**
+
+- `PersonalityTests.tsx:416` — moved `bg-card` from the base string into the inactive branch; active branch now owns `bg-accent/30 ring-2 ring-primary/40`, inactive owns `border-hairline bg-card`. `shadow-xs` stays on the base since it applies equally to both states.
+- Postmortem entry for `3f6ab79` appended to `docs/13-decisions.md`.
+
+**What surprised us.**
+
+- **Reviewer green-lit the plain-ternary split** — no `cn()` / `twMerge` wrapper required when the branches are simple and readable. The convention candidate from the prior postmortem ("same-property collisions must be branch-exclusive, not string-additive") doesn't mandate a specific mechanism; readability picks the tool. Worth carrying this nuance forward if the rule gets promoted to `docs/10-conventions.md`.
+- **Doc-vs-code drift in the same commit.** The fixup landed in `e70d5ee` but the postmortem entry for `3f6ab79` was authored before the patch and said "Not yet patched". Reviewer caught it; corrected to "Patched in `e70d5ee`" in the same docs sweep. Reminder: when a postmortem and its own fix land in adjacent commits, the postmortem text needs to reflect the *as-of-shipped* state, not the as-of-authored state.
+- **Inactive-card resting shadow** — non-blocking suggestion. `shadow-xs` stays on the base class, so the inactive quiz card now carries `border-hairline bg-card shadow-xs` resting elevation. May or may not match Round 3.a's RoleCard resting; needs eye-check in dark mode. Not patched in this commit.
+
+**Lesson.** —
+
+**Refs.** Commits `e70d5ee` (fix), `3f6ab79` (original ship). Related: prior postmortem in this file (Round 3.d sage restyle).
