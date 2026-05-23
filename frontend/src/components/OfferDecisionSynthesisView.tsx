@@ -41,7 +41,7 @@ export default function OfferDecisionSynthesisView({ synthesis, offers }: Props)
     <div className="space-y-4">
       {/* Recommended lean — top of the page so users see it first */}
       {synthesis.recommended_lean && (
-        <Card className="border-primary/40 bg-primary/5">
+        <Card className="border-primary/40 bg-accent/40">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-base">
               <Sparkle className="h-4 w-4 text-primary" />
@@ -172,7 +172,7 @@ function ValueFitMatrix({
         </thead>
         <tbody>
           {matrix.map((row, i) => (
-            <tr key={i} className="border-t border-border">
+            <tr key={i} className="border-t border-hairline">
               <td className="py-2 pr-3 align-top">
                 <p className="text-foreground">{row.criterion}</p>
                 {row.schwartz_value && (
@@ -223,7 +223,7 @@ function ScoreDots({ score }: { score: number }) {
 function PremortemCard({ label, narrative }: { label: string; narrative: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="border border-border rounded-md">
+    <div className="border border-hairline rounded-md">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

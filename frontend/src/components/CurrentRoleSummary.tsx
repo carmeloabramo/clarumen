@@ -25,7 +25,7 @@ export default function CurrentRoleSummary({ role }: Props) {
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-foreground">{role.title}</h3>
+            <h3 className="font-medium tracking-tight text-foreground">{role.title}</h3>
             <p className="text-sm text-muted-foreground">
               {role.company}
               {role.location ? ` · ${role.location}` : ''}

@@ -31,10 +31,10 @@ export default function OfferComparisonTable({ offers }: Props) {
             ? `${j.comp_min ?? '?'}–${j.comp_max ?? '?'} ${j.currency ?? ''}`.trim()
             : '—'
         return (
-          <Card key={j.id} className="border-primary/20">
+          <Card key={j.id} className="border-hairline">
             <CardContent className="p-4 space-y-2">
               <div>
-                <h3 className="font-semibold text-foreground">
+                <h3 className="font-medium tracking-tight text-foreground">
                   {j.title || t('jobs.detail.untitled')}
                 </h3>
                 <p className="text-sm text-muted-foreground">

@@ -53,7 +53,7 @@ export default function DevelopmentPlanView({ plan }: Props) {
   return (
     <div className="space-y-4">
       {/* Target role */}
-      <Card className="border-primary/40 bg-primary/5">
+      <Card className="border-primary/40 bg-accent/40">
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-base">
             <Target className="h-4 w-4 text-primary" />
@@ -76,13 +76,13 @@ export default function DevelopmentPlanView({ plan }: Props) {
           </CardHeader>
           <CardContent className="space-y-3">
             {sortedGaps.map((g, i) => (
-              <div key={i} className="border border-border rounded-md p-3">
+              <div key={i} className="border border-hairline rounded-md p-3">
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <p className="text-sm font-medium text-foreground">{g.capability}</p>
                   <Badge variant="outline" className={cn(
                     'text-xs',
                     g.priority === 'high' && 'border-destructive text-destructive',
-                    g.priority === 'medium' && 'border-amber-500 text-amber-600 dark:text-amber-400',
+                    g.priority === 'medium' && 'border-attention text-attention',
                     g.priority === 'low' && 'text-muted-foreground',
                   )}>
                     {t(`promotion.priority.${g.priority}` as const)}
@@ -128,7 +128,7 @@ export default function DevelopmentPlanView({ plan }: Props) {
                   </p>
                   <div className="space-y-2">
                     {group.map((s, i) => (
-                      <div key={i} className="border border-border rounded-md p-2.5">
+                      <div key={i} className="border border-hairline rounded-md p-2.5">
                         <p className="text-sm font-medium text-foreground">{s.name_or_label}</p>
                         <p className="text-xs text-muted-foreground mt-0.5">
                           {s.relationship_state}
@@ -160,7 +160,7 @@ export default function DevelopmentPlanView({ plan }: Props) {
           </CardHeader>
           <CardContent className="space-y-2">
             {plan.stretch_projects.map((p, i) => (
-              <div key={i} className="border border-border rounded-md p-3">
+              <div key={i} className="border border-hairline rounded-md p-3">
                 <div className="flex items-start justify-between gap-2 mb-1">
                   <p className="text-sm font-medium text-foreground">{p.title}</p>
                   <Badge variant="outline" className="text-xs">
@@ -187,7 +187,7 @@ export default function DevelopmentPlanView({ plan }: Props) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <ol className="space-y-2 border-l-2 border-border pl-4">
+            <ol className="space-y-2 border-l-2 border-hairline pl-4">
               {plan.checkpoints_90d.map((c, i) => (
                 <li key={i} className="text-sm">
                   <p className="text-xs text-muted-foreground font-medium">
