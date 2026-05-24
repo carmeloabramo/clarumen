@@ -120,13 +120,25 @@
       "loginLink": "Sign in"
     },
     "login": {
-      "title": "Welcome back",
-      "subtitle": "Enter your email and we'll send a sign-in link.",
-      "emailLabel": "Email address",
-      "submit": "Send sign-in link",
+      "title": "Sign back in.",
+      "subtitle": "A link will land in your inbox. Tap it from the same browser — no password to remember.",
+      "emailLabel": "Email",
+      "submit": "Send me a link",
       "sending": "Sending…",
       "noAccount": "No account yet?",
-      "signupLink": "Create one"
+      "signupLink": "Create one",
+      "checkInbox": "Check your inbox.",
+      "checkInboxBody": "We sent a link to {{email}}. Open it from the same browser you're on now.",
+      "sameBrowserHint": "Didn't arrive? Look in spam, or wait a moment and try again.",
+      "resend": "Resend",
+      "resending": "Resending…",
+      "resendIn": "Resend in {{seconds}}s",
+      "useDifferentEmail": "Use a different email"
+    },
+    "footer": {
+      "legal": "By signing in you accept our",
+      "termsLink": "terms",
+      "privacyLink": "privacy"
     },
     "verify": {
       "checking": "Verifying your link…",

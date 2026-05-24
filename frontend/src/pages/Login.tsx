@@ -109,8 +109,43 @@ export default function Login({ mode = 'login' }: Props) {
     }
   }
 
+  // Sent-state copy: split by mode so login + signup can diverge.
+  const sentKeys = isSignup
+    ? {
+        checkInbox: 'auth.signup.checkInbox' as const,
+        checkInboxBody: 'auth.signup.checkInboxBody' as const,
+        sameBrowserHint: 'auth.signup.sameBrowserHint' as const,
+        resending: 'auth.signup.resending' as const,
+        resendIn: 'auth.signup.resendIn' as const,
+        resend: 'auth.signup.resend' as const,
+        useDifferentEmail: 'auth.signup.useDifferentEmail' as const,
+      }
+    : {
+        checkInbox: 'auth.login.checkInbox' as const,
+        checkInboxBody: 'auth.login.checkInboxBody' as const,
+        sameBrowserHint: 'auth.login.sameBrowserHint' as const,
+        resending: 'auth.login.resending' as const,
+        resendIn: 'auth.login.resendIn' as const,
+        resend: 'auth.login.resend' as const,
+        useDifferentEmail: 'auth.login.useDifferentEmail' as const,
+      }
+
   return (
-    <AuthShell wide={isSignup}>
+    <AuthShell
+      wide={isSignup}
+      footer={
+        <>
+          {t('auth.footer.legal')}{' '}
+          <a href="#terms" className="underline underline-offset-2 hover:text-foreground">
+            {t('auth.footer.termsLink')}
+          </a>
+          {' · '}
+          <a href="#privacy" className="underline underline-offset-2 hover:text-foreground">
+            {t('auth.footer.privacyLink')}
+          </a>
+        </>
+      }
+    >
       <h1 className="text-display text-[22px] font-medium tracking-tight leading-snug text-center text-foreground mb-2 text-balance">
         {isSignup ? t('auth.signup.title') : t('auth.login.title')}
       </h1>
@@ -120,15 +155,17 @@ export default function Login({ mode = 'login' }: Props) {
 
       {stage === 'sent' ? (
         <div className="text-center space-y-4 py-1">
-          <Mail className="h-8 w-8 mx-auto text-primary" />
+          <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent">
+            <Mail className="h-5 w-5 text-accent-foreground" />
+          </div>
           <p className="text-foreground font-medium tracking-tight">
-            {t('auth.signup.checkInbox')}
+            {t(sentKeys.checkInbox)}
           </p>
           <p className="text-muted-foreground text-sm leading-relaxed">
-            {t('auth.signup.checkInboxBody', { email })}
+            {t(sentKeys.checkInboxBody, { email })}
           </p>
           <p className="text-muted-foreground/70 text-xs">
-            {t('auth.signup.sameBrowserHint')}
+            {t(sentKeys.sameBrowserHint)}
           </p>
           {errorMsg && (
             <p className="text-sm text-muted-foreground" role="status">
@@ -143,10 +180,10 @@ export default function Login({ mode = 'login' }: Props) {
               disabled={cooldown > 0 || resending}
             >
               {resending
-                ? t('auth.signup.resending')
+                ? t(sentKeys.resending)
                 : cooldown > 0
-                ? t('auth.signup.resendIn', { seconds: cooldown })
-                : t('auth.signup.resend')}
+                ? t(sentKeys.resendIn, { seconds: cooldown })
+                : t(sentKeys.resend)}
             </Button>
             <Button
               variant="ghost"
@@ -160,7 +197,7 @@ export default function Login({ mode = 'login' }: Props) {
                 setResending(false)
               }}
             >
-              {t('auth.signup.useDifferentEmail')}
+              {t(sentKeys.useDifferentEmail)}
             </Button>
           </div>
         </div>
@@ -238,7 +275,7 @@ export default function Login({ mode = 'login' }: Props) {
           )}
 
           <Button type="submit" className="w-full">
-            {t('auth.signup.submit')}
+            {isSignup ? t('auth.signup.submit') : t('auth.login.submit')}
           </Button>
 
           <p className="text-xs text-muted-foreground text-center pt-1">

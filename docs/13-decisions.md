@@ -4788,3 +4788,27 @@ Foundation only — `plan_tier` enum + quota counter columns on `accounts` (migr
 **Lesson.** When a dependency factory like `require_plan` raises a 402 with a `f"...{sorted(allowed)}"` detail, lock down the user-facing string at authoring time. The enforcement ship that wires it to real endpoints will be under pressure (Stripe webhook, refund policy, UI gating all landing together) and the cleanup will be skipped — leaving `['pro_annual', 'pro_monthly']` in a production error toast. The rule generalises: error-detail strings on dependency primitives are user-facing copy as soon as the primitive is wired, even if the primitive itself isn't. Authored as a separate concern from the primitive's gating logic.
 
 **Refs.** Commits `1159388` (docs), `c936d44` (frontend), `59cb74e` (backend). Related: `e70d5ee` same-property collision rule (clarified scope); KanbanBoard `STATUS_KEYS` postmortem (Record<> for backend-driven enums); Phase 1.5.s sage closeout (sage tokens used in PlanCard).
+
+
+## 2026-05-24 — Login page redesign: brand moves inside auth card; sent-state copy + legal footer
+
+**Context.** A user-supplied design mock surfaced three deltas on `/login` vs. the Phase 1.5.s Round 1 ship: brand mark placement, copy register, and a missing legal footer. This entry reverses one Round 1 decision (brand outside card) and tightens the sent-state copy to the mock.
+
+**What changed.**
+
+- **Brand moved from outside the card to inside, top-centered.** `AuthShell` now renders the `<a href="/">` + Crescent A + "Clarumen" wordmark **inside** the card's top, above `{children}`. Round 1 placed it above the card on the rationale that a clearer brand presence at first contact was the goal. On review with the mock in hand, the outside-placement read as detached — the inside-placement creates tighter visual coherence with the form below. Both auth surfaces (Login, VerifyMagicLink) inherit the change consistently; only `AuthShell.tsx` was modified for this part.
+- **Crescent A is now the actual mark, not a placeholder square.** Round 1 used an inline `<span className="bg-primary">` as a stand-in. The `CrescentA` component shipped on May 22 as a parametric brand SVG — wired up at size 20 here.
+- **`AuthShell` gains an optional `footer?: ReactNode` prop** for the new legal line below the card. The caller owns the markup so anchor `href`s stay co-located with the page that needs them. Login passes `By signing in you accept our terms · privacy` with `#terms` / `#privacy` placeholder hrefs (real `/terms` and `/privacy` routes are gated on the cloud-migration P0 `/data-handling` page).
+- **Login form copy refreshed**: `auth.login.title` "Welcome back" → "Sign back in." (note the period); `subtitle` rewritten to the warmer "A link will land in your inbox. Tap it from the same browser — no password to remember."; `emailLabel` "Email address" → "Email"; `submit` "Send sign-in link" → "Send me a link".
+- **Sent-state i18n keys split per mode**: Login previously reused `auth.signup.*` keys for the entire sent stage (`checkInbox`, `checkInboxBody`, `sameBrowserHint`, `resend`, `resending`, `resendIn`, `useDifferentEmail`). New mirrored `auth.login.*` keys allow login and signup to diverge in copy. Login + signup pick the right namespace via a `sentKeys` lookup object keyed on `isSignup`.
+- **Mail icon now sits in a sage-tinted circle** instead of as a bare lucide glyph — matches the mock and gives the sent state a more deliberate "we did something" visual anchor.
+- **Latent bug caught and fixed**: the submit button at line 241 was hardcoded to `t('auth.signup.submit')` regardless of mode, so login users saw signup's "Create account" copy. Now mode-aware: `isSignup ? t('auth.signup.submit') : t('auth.login.submit')`. This bug was visible in `/login` since the i18n Phase B ship (May 12) — six days of users saw signup copy on the login submit button. Caught by the deliberate copy review against the mock.
+
+**What surprised us.**
+
+- **Round 1's brand-outside-the-card decision didn't survive contact with a design mock.** The May 22 rationale was reasonable in the abstract; reviewing it against an actual layout flipped the call. Worth a meta-lesson: design decisions taken without a concrete mock often need to be revisited once a mock lands. Especially when the cost of reversal is one component change.
+- **The submit button bug.** Six days in production, mode-agnostic copy on a mode-aware page, and the build never caught it because both `auth.signup.submit` and `auth.login.submit` exist as valid i18n keys. TypeScript can't catch a logic bug that compiles; only the deliberate copy review against the mock surfaced it. Argues for "treat copy review as an audit" alongside the existing visual review when a design mock is available.
+
+**Lesson.** When the design system is mature enough that "restyle" rounds collapse to className swaps, the unaddressed risk is **copy drift** — wrong-mode strings, stale phrasing, namespace reuse across diverging surfaces. None of these surface in a build or in a token-token visual check. The audit fix: when a page has mode-branching, every user-facing string in the branching scope should be grepped for `isSignup ? t(... ) : t(...)`. Anywhere the conditional is absent on a string but present on logic is a likely bug.
+
+**Refs.** Commit (pending). Related: Round 1 AuthShell introduction (May 22, `2945`); i18n Phase B login refactor (May 12, `779`); CrescentA component ship (May 22, `3090` / `3123`).

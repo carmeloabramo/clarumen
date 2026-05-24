@@ -120,13 +120,25 @@
       "loginLink": "Iniciar sesión"
     },
     "login": {
-      "title": "Bienvenido de nuevo",
-      "subtitle": "Introduce tu correo electrónico y te enviaremos un enlace de acceso.",
-      "emailLabel": "Correo electrónico",
-      "submit": "Enviar enlace de acceso",
+      "title": "Vuelve a entrar.",
+      "subtitle": "Un enlace llegará a tu bandeja. Ábrelo desde el mismo navegador — sin contraseña que recordar.",
+      "emailLabel": "Correo",
+      "submit": "Envíame un enlace",
       "sending": "Enviando…",
       "noAccount": "¿Aún no tienes cuenta?",
-      "signupLink": "Crear una"
+      "signupLink": "Crear una",
+      "checkInbox": "Revisa tu bandeja.",
+      "checkInboxBody": "Hemos enviado un enlace a {{email}}. Ábrelo desde el mismo navegador que usas ahora.",
+      "sameBrowserHint": "¿No ha llegado? Revisa el spam, o espera un momento e inténtalo de nuevo.",
+      "resend": "Reenviar",
+      "resending": "Reenviando…",
+      "resendIn": "Reenvía en {{seconds}}s",
+      "useDifferentEmail": "Usar otro correo"
+    },
+    "footer": {
+      "legal": "Al iniciar sesión aceptas nuestros",
+      "termsLink": "términos",
+      "privacyLink": "privacidad"
     },
     "verify": {
       "checking": "Verificando tu enlace…",

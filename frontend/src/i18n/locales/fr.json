@@ -120,13 +120,25 @@
       "loginLink": "Se connecter"
     },
     "login": {
-      "title": "Bon retour",
-      "subtitle": "Saisissez votre e-mail et nous vous enverrons un lien de connexion.",
-      "emailLabel": "Adresse e-mail",
-      "submit": "Envoyer le lien de connexion",
+      "title": "Reconnectez-vous.",
+      "subtitle": "Un lien arrivera dans votre boîte. Ouvrez-le depuis le même navigateur — pas de mot de passe à retenir.",
+      "emailLabel": "E-mail",
+      "submit": "Envoyez-moi un lien",
       "sending": "Envoi en cours…",
       "noAccount": "Pas encore de compte ?",
-      "signupLink": "En créer un"
+      "signupLink": "En créer un",
+      "checkInbox": "Vérifiez votre boîte.",
+      "checkInboxBody": "Nous avons envoyé un lien à {{email}}. Ouvrez-le depuis le même navigateur que vous utilisez maintenant.",
+      "sameBrowserHint": "Pas reçu ? Vérifiez les spams, ou attendez un instant et réessayez.",
+      "resend": "Renvoyer",
+      "resending": "Renvoi en cours…",
+      "resendIn": "Renvoi dans {{seconds}}s",
+      "useDifferentEmail": "Utiliser une autre e-mail"
+    },
+    "footer": {
+      "legal": "En vous connectant vous acceptez nos",
+      "termsLink": "conditions",
+      "privacyLink": "confidentialité"
     },
     "verify": {
       "checking": "Vérification du lien…",

@@ -120,13 +120,25 @@
       "loginLink": "Accedi"
     },
     "login": {
-      "title": "Bentornato",
-      "subtitle": "Inserisci la tua email e ti invieremo un link di accesso.",
-      "emailLabel": "Indirizzo email",
-      "submit": "Invia link di accesso",
+      "title": "Bentornato.",
+      "subtitle": "Un link arriverà nella tua casella. Aprilo dallo stesso browser — niente password da ricordare.",
+      "emailLabel": "Email",
+      "submit": "Inviami un link",
       "sending": "Invio in corso…",
       "noAccount": "Non hai ancora un account?",
-      "signupLink": "Creane uno"
+      "signupLink": "Creane uno",
+      "checkInbox": "Controlla la posta.",
+      "checkInboxBody": "Abbiamo inviato un link a {{email}}. Aprilo dallo stesso browser che stai usando ora.",
+      "sameBrowserHint": "Non è arrivato? Controlla lo spam, oppure aspetta un momento e riprova.",
+      "resend": "Reinvia",
+      "resending": "Reinvio in corso…",
+      "resendIn": "Reinvio tra {{seconds}}s",
+      "useDifferentEmail": "Usa un'altra email"
+    },
+    "footer": {
+      "legal": "Accedendo accetti i nostri",
+      "termsLink": "termini",
+      "privacyLink": "privacy"
     },
     "verify": {
       "checking": "Verifica del link in corso…",
