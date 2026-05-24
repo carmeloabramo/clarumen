@@ -6,6 +6,7 @@ export type Account = {
   name: string
   is_admin: boolean
   subscription_status: 'active' | 'inactive'
+  plan_tier?: 'free' | 'pro_monthly' | 'pro_annual'
   intent_path: 'optimizer' | 'searcher' | ''
   interface_language: string
   cv_language: string

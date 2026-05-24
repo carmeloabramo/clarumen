@@ -1318,23 +1318,57 @@
     },
     "pricing": {
       "eyebrow": "Pricing",
-      "title": "One plan. One price.",
-      "sub": "Pricing your career intelligence by the document doesn't make sense. You're paying to maintain and grow an asset over time.",
-      "name": "Clarumen — monthly",
+      "title": "Three ways to start.",
+      "sub": "Free forever for exploring. Monthly when you're job-hunting. Annual when you're committed.",
       "currencySymbol": "€",
-      "amount": "29",
-      "per": "/ month",
-      "everything": "Everything. Career base, coach, strategy library, kanban, personality, tailored CVs, interview prep. Cancel anytime.",
-      "includes": [
-        "Unlimited coach sessions",
-        "Career base & strategy library",
-        "Tailored CV PDFs",
-        "Personality assessments",
-        "Kanban + interview prep",
-        "Full data export, always"
-      ],
-      "cta": "Start",
-      "noCard": "No card required for the first week."
+      "featuredBadge": "Most popular",
+      "currentBadge": "Your plan",
+      "currentCta": "Current plan",
+      "noCard": "No card required during beta.",
+      "tiers": {
+        "free": {
+          "name": "Explorer",
+          "price": "0",
+          "per": "/ month",
+          "tagline": "Build your career base, take the assessments, see what the coach can do. Free forever.",
+          "includes": [
+            "Career base + 4 personality tests, unlimited",
+            "5 job adds per month",
+            "1 tailored CV + cover letter per month (PDF)",
+            "1 coach session per month with synthesis",
+            "1 CV upload (lifetime)"
+          ],
+          "cta": "Start free"
+        },
+        "proMonthly": {
+          "name": "Pro · Monthly",
+          "price": "29",
+          "per": "/ month",
+          "tagline": "Everything unlocked. Unlimited coach, tailoring, prep, brief.",
+          "includes": [
+            "Unlimited coach sessions, all four contexts",
+            "Unlimited tailored CVs + cover letters",
+            "Interview prep + Career Brief PDF",
+            "LinkedIn variant generation",
+            "3 master CV slots, PDF + DOCX export"
+          ],
+          "cta": "Start monthly"
+        },
+        "proAnnual": {
+          "name": "Pro · Annual",
+          "price": "19",
+          "per": "/ month",
+          "annualNote": "billed €228/year — save 34%",
+          "tagline": "Same Pro, lower monthly. Best value for an active search.",
+          "includes": [
+            "Everything in Pro Monthly",
+            "~34% off vs monthly",
+            "Access continues through your paid period",
+            "No refund on cancellation"
+          ],
+          "cta": "Start annual"
+        }
+      }
     },
     "faq": {
       "eyebrow": "FAQ",

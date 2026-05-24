@@ -1318,23 +1318,57 @@
     },
     "pricing": {
       "eyebrow": "Prezzi",
-      "title": "Un piano. Un prezzo.",
-      "sub": "Far pagare l'intelligenza di carriera per documento non ha senso. Stai pagando per mantenere e far crescere un asset nel tempo.",
-      "name": "Clarumen — mensile",
+      "title": "Tre modi per iniziare.",
+      "sub": "Gratis per esplorare. Mensile quando sei in cerca. Annuale quando ti impegni.",
       "currencySymbol": "€",
-      "amount": "29",
-      "per": "/ mese",
-      "everything": "Tutto. Career base, coach, libreria di strategia, kanban, personalità, CV su misura, preparazione colloquio. Disdici quando vuoi.",
-      "includes": [
-        "Sessioni coach illimitate",
-        "Career base e libreria di strategia",
-        "PDF di CV su misura",
-        "Test di personalità",
-        "Kanban + preparazione colloquio",
-        "Esportazione completa dei dati, sempre"
-      ],
-      "cta": "Inizia",
-      "noCard": "Niente carta di credito per la prima settimana."
+      "featuredBadge": "Più scelto",
+      "currentBadge": "Il tuo piano",
+      "currentCta": "Piano attivo",
+      "noCard": "Nessuna carta richiesta durante la beta.",
+      "tiers": {
+        "free": {
+          "name": "Explorer",
+          "price": "0",
+          "per": "/ mese",
+          "tagline": "Costruisci la tua career base, fai i test di personalità, scopri cosa fa il coach. Gratis per sempre.",
+          "includes": [
+            "Career base + 4 test di personalità, illimitati",
+            "5 lavori aggiunti al mese",
+            "1 CV + lettera su misura al mese (PDF)",
+            "1 sessione coach al mese con sintesi",
+            "1 caricamento CV (a vita)"
+          ],
+          "cta": "Inizia gratis"
+        },
+        "proMonthly": {
+          "name": "Pro · Mensile",
+          "price": "29",
+          "per": "/ mese",
+          "tagline": "Tutto sbloccato. Coach, CV su misura, preparazione, brief — senza limiti.",
+          "includes": [
+            "Sessioni coach illimitate, tutti e quattro i contesti",
+            "CV e lettere di presentazione su misura illimitati",
+            "Preparazione colloquio + Career Brief PDF",
+            "Generazione variante LinkedIn",
+            "3 slot CV master, esport PDF + DOCX"
+          ],
+          "cta": "Inizia mensile"
+        },
+        "proAnnual": {
+          "name": "Pro · Annuale",
+          "price": "19",
+          "per": "/ mese",
+          "annualNote": "fatturato €228/anno — risparmi il 34%",
+          "tagline": "Stesso Pro, mensile più basso. Il miglior valore per una ricerca attiva.",
+          "includes": [
+            "Tutto del Pro Mensile",
+            "~34% di sconto rispetto al mensile",
+            "Accesso fino alla fine del periodo pagato",
+            "Nessun rimborso in caso di cancellazione"
+          ],
+          "cta": "Inizia annuale"
+        }
+      }
     },
     "faq": {
       "eyebrow": "FAQ",

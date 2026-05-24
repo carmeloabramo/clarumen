@@ -9,10 +9,10 @@ import {
   Layers,
   MessageCircle,
   Sun,
-  Check,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import CrescentA from '@/components/CrescentA'
+import { PlanCard } from '@/components/marketing/PlanCard'
 import { cn } from '@/lib/utils'
 
 type FlowStep = { label: string; sub: string }
@@ -48,7 +48,6 @@ export default function Landing() {
   const optimizerList = arr<PathListItem>(t('landing.paths.optimizer.list', { returnObjects: true }))
   const processSteps = arr<ProcessStep>(t('landing.process.steps', { returnObjects: true }))
   const compoundItems = arr<CompoundItem>(t('landing.compounding.items', { returnObjects: true }))
-  const priceIncludes = arr<string>(t('landing.pricing.includes', { returnObjects: true }))
   const faqItems = arr<FaqItem>(t('landing.faq.items', { returnObjects: true }))
   const footerProduct = arr<FooterLink>(t('landing.footer.productLinks', { returnObjects: true }))
   const footerCompany = arr<FooterLink>(t('landing.footer.companyLinks', { returnObjects: true }))
@@ -372,46 +371,14 @@ export default function Landing() {
             title={t('landing.pricing.title')}
             sub={t('landing.pricing.sub')}
           />
-          <div className="mt-12 max-w-[720px] mx-auto rounded-2xl border border-hairline bg-card p-8 md:p-10 shadow-md">
-            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-8 items-end">
-              <div>
-                <p className="text-[13px] uppercase tracking-wider text-muted-foreground font-mono">
-                  {t('landing.pricing.name')}
-                </p>
-                <p className="mt-3 flex items-baseline gap-1 text-foreground">
-                  <span className="text-[20px] font-medium">{t('landing.pricing.currencySymbol')}</span>
-                  <span className="text-[48px] md:text-[56px] font-medium tracking-display leading-none">
-                    {t('landing.pricing.amount')}
-                  </span>
-                  <span className="text-[14px] text-muted-foreground ml-1">
-                    {t('landing.pricing.per')}
-                  </span>
-                </p>
-                <p className="mt-4 text-[14.5px] leading-relaxed text-foreground/80 max-w-[48ch]">
-                  {t('landing.pricing.everything')}
-                </p>
-                <ul className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
-                  {priceIncludes.map((line, i) => (
-                    <li key={i} className="flex items-start gap-2 text-[14px] text-foreground/85">
-                      <Check className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="flex flex-col items-stretch md:items-end gap-3">
-                <Button asChild size="lg" className="h-12 px-6 text-[15px]">
-                  <Link to="/signup">
-                    {t('landing.pricing.cta')}
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Link>
-                </Button>
-                <p className="text-center text-[12px] text-muted-foreground max-w-[20ch] md:text-right">
-                  {t('landing.pricing.noCard')}
-                </p>
-              </div>
-            </div>
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            <PlanCard tier="free" />
+            <PlanCard tier="proMonthly" />
+            <PlanCard tier="proAnnual" featured />
           </div>
+          <p className="mt-6 text-center text-[12px] text-muted-foreground">
+            {t('landing.pricing.noCard')}
+          </p>
         </div>
       </section>
 

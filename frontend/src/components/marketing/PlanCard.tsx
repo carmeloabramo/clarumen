@@ -1,0 +1,105 @@
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Check } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+
+export type PlanTier = 'free' | 'pro_monthly' | 'pro_annual'
+type TierKey = 'free' | 'proMonthly' | 'proAnnual'
+
+const TIER_TO_BACKEND: Record<TierKey, PlanTier> = {
+  free: 'free',
+  proMonthly: 'pro_monthly',
+  proAnnual: 'pro_annual',
+}
+
+type Props = {
+  tier: TierKey
+  featured?: boolean
+  currentTier?: PlanTier | null
+  ctaTarget?: string
+}
+
+function arr<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : []
+}
+
+export function PlanCard({ tier, featured = false, currentTier = null, ctaTarget = '/signup' }: Props) {
+  const { t } = useTranslation()
+
+  // Tier-specific translation keys. Cast widens to the free-tier literal so
+  // the type-checker stops on each lookup; runtime resolves via the actual
+  // template-built path. Single-component scope, no backend-driven drift.
+  const k = (suffix: string) =>
+    `landing.pricing.tiers.${tier}.${suffix}` as 'landing.pricing.tiers.free.name'
+
+  const includes = arr<string>(t(k('includes'), { returnObjects: true }))
+  const isCurrent = currentTier === TIER_TO_BACKEND[tier]
+  const showAnnualNote = tier === 'proAnnual'
+
+  return (
+    <div
+      className={cn(
+        'relative rounded-2xl border bg-card p-6 md:p-8 shadow-xs flex flex-col',
+        featured ? 'border-primary/40 ring-2 ring-primary/40' : 'border-hairline',
+      )}
+    >
+      {featured && (
+        <span className="absolute -top-3 left-6 inline-flex items-center rounded-full bg-primary px-3 py-1 text-[11px] font-medium text-primary-foreground tracking-tight">
+          {t('landing.pricing.featuredBadge')}
+        </span>
+      )}
+      {isCurrent && !featured && (
+        <span className="absolute -top-3 right-6 inline-flex items-center rounded-full bg-accent px-3 py-1 text-[11px] font-medium text-accent-foreground tracking-tight">
+          {t('landing.pricing.currentBadge')}
+        </span>
+      )}
+
+      <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
+        {t(k('name'))}
+      </p>
+
+      <p className="mt-3 flex items-baseline gap-1 text-foreground">
+        <span className="text-[18px] font-medium">{t('landing.pricing.currencySymbol')}</span>
+        <span className="text-[40px] md:text-[48px] font-medium tracking-tight leading-none">
+          {t(k('price'))}
+        </span>
+        <span className="text-[13px] text-muted-foreground ml-1">{t(k('per'))}</span>
+      </p>
+
+      {showAnnualNote && (
+        <p className="mt-1 text-[12px] text-muted-foreground">
+          {t('landing.pricing.tiers.proAnnual.annualNote')}
+        </p>
+      )}
+
+      <p className="mt-4 text-[14px] leading-relaxed text-foreground/80">{t(k('tagline'))}</p>
+
+      <ul className="mt-5 space-y-2 flex-1">
+        {includes.map((line, i) => (
+          <li key={i} className="flex items-start gap-2 text-[14px] text-foreground/85">
+            <Check className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+            <span>{line}</span>
+          </li>
+        ))}
+      </ul>
+
+      <Button
+        asChild={!isCurrent}
+        disabled={isCurrent}
+        size="lg"
+        variant={featured ? 'default' : 'outline'}
+        className="mt-6 h-12 w-full text-[15px]"
+      >
+        {isCurrent ? (
+          <span>{t('landing.pricing.currentCta')}</span>
+        ) : (
+          <Link to={ctaTarget}>
+            {t(k('cta'))}
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Link>
+        )}
+      </Button>
+    </div>
+  )
+}
