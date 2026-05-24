@@ -40,7 +40,7 @@ def is_free(account: Account) -> bool:
     return account.plan_tier == "free"
 
 
-def monthly_quota(account: Account, kind: QuotaKind) -> tuple[int, float]:
+def monthly_quota(account: Account, kind: QuotaKind) -> tuple[int, int | float]:
     """Return (used, limit) for a quota kind. Limit is math.inf for paid tiers."""
     used_attr = {
         "jobs": "monthly_jobs_added",
@@ -53,7 +53,7 @@ def monthly_quota(account: Account, kind: QuotaKind) -> tuple[int, float]:
     return (used, _FREE_LIMITS[kind])
 
 
-def cv_uploads_remaining(account: Account) -> float:
+def cv_uploads_remaining(account: Account) -> int | float:
     """Return remaining lifetime CV uploads. math.inf for paid tiers."""
     if not is_free(account):
         return math.inf

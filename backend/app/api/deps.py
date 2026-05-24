@@ -88,10 +88,9 @@ def require_plan(*tiers: str):
 
     def _dep(account: Account = Depends(current_account)) -> Account:
         if account.plan_tier not in allowed:
-            raise HTTPException(
-                status_code=402,
-                detail=f"Requires plan: {sorted(allowed)}",
-            )
+            # Fixed user-facing copy. Internal tier names stay out of the
+            # client response; the API client maps the 402 to its own CTA copy.
+            raise HTTPException(status_code=402, detail="Upgrade required")
         return account
 
     return _dep

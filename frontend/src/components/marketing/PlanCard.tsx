@@ -44,12 +44,14 @@ export function PlanCard({ tier, featured = false, currentTier = null, ctaTarget
         featured ? 'border-primary/40 ring-2 ring-primary/40' : 'border-hairline',
       )}
     >
-      {featured && (
+      {/* When the user is on the featured plan, the "Your plan" badge wins —
+          ownership is the more useful signal than recommendation. */}
+      {featured && !isCurrent && (
         <span className="absolute -top-3 left-6 inline-flex items-center rounded-full bg-primary px-3 py-1 text-[11px] font-medium text-primary-foreground tracking-tight">
           {t('landing.pricing.featuredBadge')}
         </span>
       )}
-      {isCurrent && !featured && (
+      {isCurrent && (
         <span className="absolute -top-3 right-6 inline-flex items-center rounded-full bg-accent px-3 py-1 text-[11px] font-medium text-accent-foreground tracking-tight">
           {t('landing.pricing.currentBadge')}
         </span>

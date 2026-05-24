@@ -4764,3 +4764,27 @@ Foundation only — `plan_tier` enum + quota counter columns on `accounts` (migr
 - **Free-tier 5-job-adds/month limit** may need to lift to 10 if conversion data shows free users churning at the wall before they convert.
 
 **Refs.** `docs/14-pricing.md` (canonical reference), `docs/09-roadmap.md` Phase 2.0/2.1/2.2 entries, planned migration `0092_account_plan_tier_and_quotas`. Related: Phase 1.5.s sage closeout (this ship lands on the same calm system).
+
+
+## 2026-05-24 — Phase 2.0 pricing tier foundation: 3-commit ship train (docs + frontend + backend)
+
+**Context.** Pricing strategy from prior planning iteration turned into three independently rollback-safe commits. No endpoint gated; no Stripe; foundation only.
+
+**What shipped.**
+
+- **`1159388` docs:** new `docs/14-pricing.md` canonical reference; ADR in `docs/13-decisions.md`; Phase 2.0/2.1/2.2 entries in `docs/09-roadmap.md`.
+- **`c936d44` frontend:** new `frontend/src/components/marketing/PlanCard.tsx` (~100 LOC) with sage tokens (`border-hairline shadow-xs`; featured adds `border-primary/40 ring-2 ring-primary/40`); 3-card grid on Landing + Billing; `landing.pricing.*` i18n restructured across EN/IT/ES/FR; `Account.plan_tier?` optional field added to frontend types.
+- **`59cb74e` backend:** migration `0092_account_plan_tier_and_quotas` (6 new columns + CHECK constraint + UPDATE backfill); Account model gains the 6 mapped columns; new `backend/app/services/quotas.py` (4 read-side helpers); `require_plan(*tiers)` factory in `backend/app/api/deps.py`; `plan_tier` added to `AccountMeOut`.
+
+**What surprised us.**
+
+- **Reviewer green-lit cleanly, zero blockers.** Migration discipline tight: server_defaults on every column, CHECK created after columns, downgrade drops constraint before columns. `require_plan` factory pattern verified sound — closure captures `allowed` at call time; FastAPI memoises per dependency identity, so independent call sites get independent dependency instances; no cross-contamination. `PlanCard` className composition does not create the `e70d5ee` same-property collision (only `border-*` and `ring-*` toggle on the conditional; no `bg-*` override).
+- **The `e70d5ee` template-literal cast concern doesn't apply uniformly.** Reviewer noted that PlanCard's `t(\`landing.pricing.tiers.${tier}.${suffix}\` as 'landing.pricing.tiers.free.name')` cast is acceptable here because `tier` is a closed `TierKey` union prop, not a backend-driven value. The KanbanBoard / Home `INTENT_PATH_KEYS` postmortem warning was specifically about backend-sourced enum values (e.g. `account.intent_path`). Local string-literal-union props are a different shape and the cast is safe. **Worth documenting this distinction** — the rule isn't "always use Record<>", it's "Record<> for backend-driven enums; cast OK for local union props." If this pattern lands a third time, promote the nuance into `docs/10-conventions.md`.
+- **402 detail leaks internal tier names.** `require_plan` raises `HTTPException(status_code=402, detail=f"Requires plan: {sorted(allowed)}")`. When Phase 2.2 wires this to real endpoints, the detail becomes client-visible — internal tier names (`['pro_annual', 'pro_monthly']`) leaking into UI is sloppy. Patch to a fixed `"Upgrade required"` string before enforcement ships. Non-blocking for Phase 2.0 (not wired anywhere yet) but a real Phase 2.2 cleanup item if not pre-empted.
+- **"Your plan" badge suppressed on the featured card.** PlanCard renders `currentBadge` only when `isCurrent && !featured`. If a user is on Pro Annual (the featured tier), they see "Most popular" but no "Your plan" — the two badges compete for the same `top-3` real estate. Reviewer flagged this as a conscious-decision opportunity before Stripe lands. Either: stack the badges, swap "Most popular" → "Your plan" when the user is on it, or hide "Most popular" on the user's own row.
+- **Minor type drift in `quotas.py`.** `monthly_quota` returns `tuple[int, float]` but the free-limit branch returns `int`. Runtime fine; type annotation slightly imprecise. `int | float` would be more honest. Style note only.
+- **Stale phrasing in `docs/14-pricing.md`.** The doc says the migration is "planned alongside this doc" — shipped in the same train, so this reads as stale. Worth tightening before Phase 2.1 handoff.
+
+**Lesson.** When a dependency factory like `require_plan` raises a 402 with a `f"...{sorted(allowed)}"` detail, lock down the user-facing string at authoring time. The enforcement ship that wires it to real endpoints will be under pressure (Stripe webhook, refund policy, UI gating all landing together) and the cleanup will be skipped — leaving `['pro_annual', 'pro_monthly']` in a production error toast. The rule generalises: error-detail strings on dependency primitives are user-facing copy as soon as the primitive is wired, even if the primitive itself isn't. Authored as a separate concern from the primitive's gating logic.
+
+**Refs.** Commits `1159388` (docs), `c936d44` (frontend), `59cb74e` (backend). Related: `e70d5ee` same-property collision rule (clarified scope); KanbanBoard `STATUS_KEYS` postmortem (Record<> for backend-driven enums); Phase 1.5.s sage closeout (sage tokens used in PlanCard).

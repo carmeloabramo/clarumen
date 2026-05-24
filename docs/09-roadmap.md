@@ -834,11 +834,11 @@ The compounding layer. The longer a user engages, the better the advice.
 
 ### Phase 2.0 — Pricing tier foundation (shipped May 24, 2026)
 
-Three-tier pricing structure (Free / Pro Monthly [amount] / Pro Annual [amount]) decided and documented; foundation primitives landed without enforcement or Stripe. Canonical reference: `docs/14-pricing.md`.
+Three-tier pricing structure (Free / Pro Monthly [amount] / Pro Annual [amount]) decided and documented; foundation primitives landed without enforcement or Stripe. Canonical reference: `docs/14-pricing.md`. Three commits: `1159388` (docs), `c936d44` (frontend), `59cb74e` (backend).
 
-- Frontend: Landing + Billing rebuilt as 3-card grid with new `<PlanCard>` primitive; `landing.pricing.*` i18n block restructured across EN/IT/ES/FR.
-- Backend: migration `0092_account_plan_tier_and_quotas` adds `plan_tier` enum + 5 quota-counter columns to `accounts`. New `backend/app/services/quotas.py` (read-side helpers) + `require_plan(*tiers)` dependency factory in `deps.py`. No endpoint gated yet; existing `require_active_subscription` keeps working.
-- Backfill: `subscription_status='active'` → `plan_tier='pro_monthly'`; `'inactive'` → `'free'`. Preserves beta semantics.
+- Frontend (`c936d44`): Landing + Billing rebuilt as 3-card grid with new `<PlanCard>` primitive in `frontend/src/components/marketing/PlanCard.tsx`; `landing.pricing.*` i18n block restructured across EN/IT/ES/FR (machine translations, native review carried forward). `Account.plan_tier?` optional field added to `frontend/src/types.ts`.
+- Backend (`59cb74e`): migration `0092_account_plan_tier_and_quotas` adds `plan_tier` enum + 5 quota-counter columns to `accounts` (`monthly_jobs_added`, `monthly_apps_used`, `monthly_coach_sessions`, `monthly_quota_reset_at`, `cv_uploads_lifetime`). CHECK constraint enforces the enum at the DB layer. New `backend/app/services/quotas.py` (read-side helpers: `is_free`, `monthly_quota`, `cv_uploads_remaining`, `should_reset_quota`). New `require_plan(*tiers)` dependency factory in `backend/app/api/deps.py`. `AccountMeOut` response shape includes `plan_tier`. No endpoint gated yet; existing `require_active_subscription` keeps working unchanged.
+- Backfill: `subscription_status='active'` → `plan_tier='pro_monthly'`; `'inactive'` → `'free'` (via the `server_default`). Preserves beta semantics — existing active accounts keep paid-equivalent access; new signups default to free.
 
 Carry-forwards (Phase 2.1 + 2.2 below):
 
