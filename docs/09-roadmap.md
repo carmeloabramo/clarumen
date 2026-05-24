@@ -832,6 +832,21 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 
 The compounding layer. The longer a user engages, the better the advice.
 
+### Phase 2.0 — Pricing tier foundation (shipped May 24, 2026)
+
+Three-tier pricing structure (Free / Pro Monthly [amount] / Pro Annual [amount]) decided and documented; foundation primitives landed without enforcement or Stripe. Canonical reference: `docs/14-pricing.md`.
+
+- Frontend: Landing + Billing rebuilt as 3-card grid with new `<PlanCard>` primitive; `landing.pricing.*` i18n block restructured across EN/IT/ES/FR.
+- Backend: migration `0092_account_plan_tier_and_quotas` adds `plan_tier` enum + 5 quota-counter columns to `accounts`. New `backend/app/services/quotas.py` (read-side helpers) + `require_plan(*tiers)` dependency factory in `deps.py`. No endpoint gated yet; existing `require_active_subscription` keeps working.
+- Backfill: `subscription_status='active'` → `plan_tier='pro_monthly'`; `'inactive'` → `'free'`. Preserves beta semantics.
+
+Carry-forwards (Phase 2.1 + 2.2 below):
+
+- [ ] **Phase 2.1 — Stripe + checkout.** Stripe SDK + products (Pro Monthly, Pro Annual) + webhook handler + checkout flow + customer portal for cancel/manage. Pre-launch checklist gate.
+- [ ] **Phase 2.2 — Quota enforcement.** Wire `require_plan` + per-action quota increments into the 4 LLM-triggering endpoints (job add, tailoring, coach turn, CV upload). Lazy quota reset on read. Frontend feature-gate UI (limit-reached banners, upgrade CTAs).
+
+### Phase 2 features
+
 - [x] Personality assessments integrated into all LLM context (Big5, RIASEC, Schwartz PVQ-21, Spector WLCS; rendered in shared agent context with interpretive guidance)
 - [x] **Cover letters per job** — shipped May 13, 2026. `cover_letter` agent in `backend/app/agents/cover_letter.py` following the tailoring pattern. Migration `0025_seed_cover_letter_prompt` adds `jobs.cover_letter_md TEXT NULL` and seeds the `cover_letter` prompt (persona: career marketer in candidate's voice; banned AI-tells list; 4-paragraph structure Hook → Fit → Motivation → CTA; JD keyword mirroring; truthful re-emphasis; ≤350-word cap; body-only output, user adds salutation). `POST /jobs/{id}/cover-letter` + `CoverLetterView.tsx` tab in JobDetail rendered via `MDEditor.Markdown`.
 - [ ] Career decision log (which roles pursued, outcomes)

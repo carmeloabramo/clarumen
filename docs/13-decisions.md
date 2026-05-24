@@ -4729,3 +4729,38 @@ Build: 3132 modules, 8.98s. Main chunk +0.02 kB.
 **Refs.** Commits `e0cb6d3` (Round 5 closeout), `81fc4f3` (Round 6 ship). Related: Round 2.d positive-anchor pattern (Brain icon `text-primary`); Round 3.a CTA-pattern `bg-accent/40`; Round 3.b stacked-Alert tier `bg-accent/60`; `83ca003` CTA-card tier convention. **Phase 1.5.s closes** — see roadmap entry for the full six-round summary.
 
 **Post-close eye-check pass (2026-05-23).** All three outstanding visual-QA items from the recent postmortem chain resolved via token analysis (no dev-server needed). (1) **PersonalityTests inactive question card** — composes to `border-hairline shadow-xs bg-card` byte-for-byte identical to Round 3.a's RoleCard resting state; identical tokens cannot render differently; closed by construction. (2) **AdminHealth configured icon** `text-primary` — matches the codebase's three-instance positive-anchor pattern (CoachMemoryCard populated Brain icon, `reviewed` badge, `question` badge); closed by pattern alignment. (3) **AdminPrompts diff-added line** `bg-accent/60 text-accent-foreground` — dark-mode math: `--accent` `hsl(150 14% 22%)` at 60% on `--card` `hsl(30 6% 11%)` blends to ~`hsl(150 14% 18%)`, providing visible luminance separation from neighbouring un-filled lines; foreground `hsl(150 25% 82%)` against blended fill gives ~7:1 contrast (well above AA); the `c731118` `/40` → `/60` bump prediction holds; closed by math. No Tier 2 Playwright fallback invoked. **Phase 1.5.s is now wholly closed** — no open visual concerns, no carried-forward visual TODOs.
+
+
+## 2026-05-24 — Pricing tier decision: Free / [amount] monthly / [amount] annual
+
+**Context.** Pre-launch, the Landing page advertised a single [amount]/month price with no tier structure. A pricing memo (plan-mode history) settled on a three-tier structure with token-economics-disciplined free quotas. This ADR records the decision; the canonical reference lives in `docs/14-pricing.md`.
+
+**Decision.**
+
+- **Free / Explorer ([amount]/month)** — full Clarumen surface area, hard monthly caps on every LLM-triggering action: 5 job adds, 1 tailored application, 1 coach session with synthesis (Optimizer/Searcher only), 1 CV upload per account lifetime, 1 master CV slot. Free-user cost ceiling ~[amount]/month.
+- **Pro Monthly ([amount])** — unlimited; all four coach contexts; PDF + DOCX; 3 master CV slots.
+- **Pro Annual ([amount]/yr ≈ [amount]/month effective)** — same as Pro Monthly, ~34% off. **No refund on cancellation** (the discount is the trade for commitment; access continues through the paid-through period).
+- **No lifetime tier** — coach is an ongoing relationship with real per-call LLM cost; lifetime undersells the model.
+
+**What's never gated** (on principle, not by accident): Career Base read/write, personality tests, job tracker UI for already-added jobs, safety-critical paths (distress detection + crisis handoff). User's own data + zero-LLM features + safety stay free regardless of plan.
+
+**Why this shape.**
+
+- [amount] anchors at parity with Teal+ / Rezi Pro / LinkedIn Premium Career — the dominant entry-level price for AI career tools in May 2026. Defensible but undersold given Clarumen ships coach + builder + assessment + brief in one product.
+- Free tier gates on the **coach synthesis artefact**, not on CV count or template variety — that's the differentiator vs. resume-builder competitors.
+- Free includes **one full coach session with synthesis per month** (not chat-only demo), so the user experiences the wow once and converts on direct evidence.
+- Annual at [amount]/month effective is the midpoint of competitor discounts (LinkedIn 30-50%, Kickresume 65%, Enhancv 32%, Rezi 59%).
+- No refund engine — clean policy, no admin tooling burden, copy softens via "keep access through your paid period."
+
+**What ships now.**
+
+Foundation only — `plan_tier` enum + quota counter columns on `accounts` (migration `0092_account_plan_tier_and_quotas`) + read-side helpers in `services/quotas.py` + `require_plan(*tiers)` factory in `deps.py`. Frontend Landing + Billing pages move to a 3-card grid via a new `<PlanCard>` primitive; `landing.pricing.*` i18n block restructured across EN/IT/ES/FR. **No endpoint gated, no Stripe, no quota enforcement** — those land in Phase 2.1 and 2.2 respectively.
+
+**Carry-forwards.**
+
+- **Phase 2.1 — Stripe + checkout.** SDK, products, webhook, customer portal. Gates pre-launch.
+- **Phase 2.2 — Quota enforcement.** Wire `require_plan` + per-action quota increments into the 4 LLM-triggering endpoints. Lazy quota reset on read. Frontend feature-gate UI.
+- **Annual price calibration.** Decide after first 100 paid signups whether [amount] holds or moves to [amount] ([amount]/month effective, 17% off).
+- **Free-tier 5-job-adds/month limit** may need to lift to 10 if conversion data shows free users churning at the wall before they convert.
+
+**Refs.** `docs/14-pricing.md` (canonical reference), `docs/09-roadmap.md` Phase 2.0/2.1/2.2 entries, planned migration `0092_account_plan_tier_and_quotas`. Related: Phase 1.5.s sage closeout (this ship lands on the same calm system).
