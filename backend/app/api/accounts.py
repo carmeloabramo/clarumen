@@ -85,6 +85,7 @@ class AccountMeOut(BaseModel):
     name: str
     is_admin: bool
     subscription_status: str
+    plan_tier: str
     intent_path: str
     interface_language: str
     cv_language: str
@@ -97,6 +98,7 @@ class AccountMeOut(BaseModel):
             name=a.name or "",
             is_admin=a.is_admin,
             subscription_status=a.subscription_status,
+            plan_tier=a.plan_tier,
             intent_path=a.intent_path or "",
             interface_language=a.interface_language,
             cv_language=a.cv_language,

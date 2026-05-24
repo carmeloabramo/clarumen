@@ -3,7 +3,7 @@ import secrets
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Boolean, ForeignKey, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -21,6 +21,27 @@ class Account(Base):
     )
     subscription_status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="active", server_default="active"
+    )
+    # Phase 2.0 pricing tier foundation (migration 0092). Enum enforced via
+    # CHECK constraint at the DB layer. Values: 'free' | 'pro_monthly' |
+    # 'pro_annual'. Not yet gating any endpoint — see docs/14-pricing.md.
+    plan_tier: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="free", server_default="free"
+    )
+    monthly_jobs_added: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    monthly_apps_used: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    monthly_coach_sessions: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    monthly_quota_reset_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    cv_uploads_lifetime: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
     )
     intent_answer: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
     intent_path: Mapped[str] = mapped_column(

@@ -72,3 +72,26 @@ def require_active_subscription(
     if not a or a.subscription_status != "active":
         raise HTTPException(status_code=402, detail="Active subscription required")
     return aid
+
+
+def require_plan(*tiers: str):
+    """Dependency factory enforcing membership in one of ``*tiers``.
+
+    Phase 2.0 foundation. Not wired into any endpoint yet — Phase 2.2 enforcement
+    will apply this to the 4 LLM-triggering endpoints (job add, tailoring, coach
+    turn, CV upload). The existing ``require_active_subscription`` keeps working
+    unchanged until Stripe (Phase 2.1) takes over.
+
+    Values come from ``accounts.plan_tier`` — see docs/14-pricing.md.
+    """
+    allowed = set(tiers)
+
+    def _dep(account: Account = Depends(current_account)) -> Account:
+        if account.plan_tier not in allowed:
+            raise HTTPException(
+                status_code=402,
+                detail=f"Requires plan: {sorted(allowed)}",
+            )
+        return account
+
+    return _dep
