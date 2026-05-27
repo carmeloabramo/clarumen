@@ -4,27 +4,18 @@ import { useTranslation } from 'react-i18next'
 import { Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { isFlagSet, setLocalFlag } from '@/lib/localFlags'
 
 const STORAGE_KEY = 'clarumen_welcome_dismissed_at'
 
 export default function WelcomeBanner() {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(() => {
-    try {
-      return localStorage.getItem(STORAGE_KEY) === null
-    } catch {
-      return true
-    }
-  })
+  const [open, setOpen] = useState(() => !isFlagSet(STORAGE_KEY))
 
   if (!open) return null
 
   const dismiss = () => {
-    try {
-      localStorage.setItem(STORAGE_KEY, new Date().toISOString())
-    } catch {
-      // localStorage unavailable (private mode, etc.) — fall through to hide anyway.
-    }
+    setLocalFlag(STORAGE_KEY)
     setOpen(false)
   }
 

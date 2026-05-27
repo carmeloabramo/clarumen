@@ -27,17 +27,24 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
+import { isFlagSet, setLocalFlag } from '@/lib/localFlags'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 
 type Tab = 'edit' | 'import'
 
 const NUDGE_KEY = 'clarumen_career_enrich_nudge_dismissed_at'
+const OPTIMIZER_INTRO_DISMISS_KEY = 'clarumen_optimizer_intro_dismissed_at'
 
 export default function CareerBase() {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const initialTab = searchParams.get('tab') === 'import' ? 'import' : 'edit'
+  // `from=onboarding` is the Bucket B B17 trigger for the Optimizer first-wow
+  // intro card. Intentionally persists in the URL after `replace: true` so a
+  // user bookmarking this URL will see the intro card on fresh devices until
+  // they dismiss — that's the intended UX, not a bug to "fix" by stripping
+  // the param.
   const fromOnboarding = searchParams.get('from') === 'onboarding'
   const [tab, setTab] = useState<Tab>(initialTab)
   const [doc, setDoc] = useState<CareerBaseType | null>(null)
@@ -82,16 +89,14 @@ export default function CareerBase() {
     setDoc({ content_md: md })
     setTab('edit')
     window.scrollTo(0, 0)
-    if (typeof window !== 'undefined' && !window.localStorage.getItem(NUDGE_KEY)) {
+    if (!isFlagSet(NUDGE_KEY)) {
       setShowImportNudge(true)
     }
   }
 
   const dismissImportNudge = () => {
     setShowImportNudge(false)
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(NUDGE_KEY, new Date().toISOString())
-    }
+    setLocalFlag(NUDGE_KEY)
   }
 
   const openCoachWithHint = (hint: string) => {
@@ -624,8 +629,6 @@ function RoleCard({
 // Import panel
 // ---------------------------------------------------------------------------
 
-const OPTIMIZER_INTRO_DISMISS_KEY = 'clarumen_optimizer_intro_dismissed_at'
-
 function ImportPanel({
   onLoad,
   showOnboardingIntro = false,
@@ -639,9 +642,7 @@ function ImportPanel({
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
-  const [introDismissed, setIntroDismissed] = useState(() =>
-    Boolean(typeof window !== 'undefined' && localStorage.getItem(OPTIMIZER_INTRO_DISMISS_KEY))
-  )
+  const [introDismissed, setIntroDismissed] = useState(() => isFlagSet(OPTIMIZER_INTRO_DISMISS_KEY))
   const showIntro = showOnboardingIntro && !introDismissed
 
   const processFile = async (file: File) => {
@@ -699,7 +700,7 @@ function ImportPanel({
             <button
               type="button"
               onClick={() => {
-                localStorage.setItem(OPTIMIZER_INTRO_DISMISS_KEY, new Date().toISOString())
+                setLocalFlag(OPTIMIZER_INTRO_DISMISS_KEY)
                 setIntroDismissed(true)
               }}
               className="text-[12.5px] text-muted-foreground hover:text-foreground"

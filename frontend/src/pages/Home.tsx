@@ -6,6 +6,7 @@ import { api } from '../api'
 import { Account } from '../types'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { isFlagSet, setLocalFlag } from '@/lib/localFlags'
 import MoodCheckIn from '../components/home/MoodCheckIn'
 import MoodSparkline from '../components/home/MoodSparkline'
 import ActivityFeed from '../components/home/ActivityFeed'
@@ -172,10 +173,10 @@ export default function Home() {
   // fetches resolve. Any hook placed below the early-return runs on
   // render 2 but not render 1, causing React error #310.
   const [moodSkipped, setMoodSkipped] = useState<boolean>(() => moodIsSkippedToday())
+  // Legacy values stored as '1' read as truthy via isFlagSet, so the
+  // migration to localFlags is forward-compatible for already-dismissed users.
   const [coachNudgeDismissed, setCoachNudgeDismissed] = useState<boolean>(
-    () =>
-      typeof window !== 'undefined' &&
-      window.localStorage.getItem(COACH_NUDGE_DISMISS_KEY) === '1',
+    () => isFlagSet(COACH_NUDGE_DISMISS_KEY),
   )
   const reduce = useReducedMotion()
 
@@ -349,9 +350,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => {
-                  if (typeof window !== 'undefined') {
-                    window.localStorage.setItem(COACH_NUDGE_DISMISS_KEY, '1')
-                  }
+                  setLocalFlag(COACH_NUDGE_DISMISS_KEY)
                   setCoachNudgeDismissed(true)
                 }}
                 className="text-[13px] text-muted-foreground hover:text-foreground transition-colors"
