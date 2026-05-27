@@ -55,6 +55,12 @@ type Synthesis = {
   positioning_md: string
 }
 
+// Bucket B B25 — per-session tone preference. NULL on the wire means
+// "use the base prompt without an extra directive block" (the default
+// balanced behaviour). The three named values map to the
+// `_TONE_DIRECTIVES` dict on the backend.
+export type CoachTone = 'facilitative' | 'balanced' | 'directive'
+
 type CoachSession = {
   id: string
   phase: Phase
@@ -68,9 +74,13 @@ type CoachSession = {
   // Server-derived: stage of the most recent assistant message; null
   // when no assistant turn yet or pre-0063 session.
   current_stage: CoachStage | null
+  // B25: per-session tone preference; NULL means base behaviour.
+  tone: CoachTone | null
   created_at: string
   updated_at: string
 }
+
+const TONE_OPTIONS: CoachTone[] = ['facilitative', 'balanced', 'directive']
 
 type Drafts = Record<string, string>
 
@@ -126,6 +136,11 @@ export default function CareerCoach() {
   const [titleEditing, setTitleEditing] = useState(false)
   const [titleDraft, setTitleDraft] = useState('')
   const [titleSaving, setTitleSaving] = useState(false)
+  // B25 — selected tone for the current session. NULL means "balanced
+  // base behaviour" (no directive block sent to the LLM); the selector
+  // surfaces it as the middle pill so the user has an obvious neutral.
+  const [tone, setToneState] = useState<CoachTone | null>(null)
+  const [toneSaving, setToneSaving] = useState(false)
   // Re-entrancy guard for saveTitle — must be a ref, not state. React
   // batches state updates so two rapid Enter keypresses both read the
   // stale `titleSaving=false` value before the re-render lands, firing
@@ -165,6 +180,7 @@ export default function CareerCoach() {
         setMessages(session.messages)
         setResumedAt(session.updated_at)
         setTitle(session.title)
+        setToneState(session.tone)
         if (session.phase === 'synthesis' && session.synthesis) {
           hydrateSynthesis(session.synthesis)
           setPhase('synthesis')
@@ -298,6 +314,7 @@ export default function CareerCoach() {
       setSessionId(session.id)
       setResumedAt(null)
       setTitle(session.title)
+      setToneState(session.tone)
       setPhase('chat')
       const opening = notes.trim()
         ? t('careerCoach.openingWithNotes', { notes })
@@ -345,6 +362,7 @@ export default function CareerCoach() {
     setError(null)
     setTitle(null)
     setTitleEditing(false)
+    setToneState(null)
     setPhase('ready')
   }
 
@@ -394,6 +412,30 @@ export default function CareerCoach() {
     } finally {
       savingTitleRef.current = false
       setTitleSaving(false)
+    }
+  }
+
+  // B25 — set the per-session tone. The server persists + the next
+  // coach turn picks up the new directive block. We update local state
+  // optimistically and revert on failure; the user's next message
+  // either way reads the freshly-persisted preference because the
+  // backend reads `session.tone` at the top of `send_message`.
+  const setTone = async (next: CoachTone | null) => {
+    if (!sessionId || toneSaving) return
+    if (next === tone) return
+    const prev = tone
+    setToneState(next)
+    setToneSaving(true)
+    try {
+      await api.patch<CoachSession>(
+        `/coach/sessions/${sessionId}/tone`,
+        { tone: next },
+      )
+    } catch {
+      setToneState(prev)
+      toast.error(t('careerCoach.toneSaveError'))
+    } finally {
+      setToneSaving(false)
     }
   }
 
@@ -569,6 +611,40 @@ export default function CareerCoach() {
               </div>
             )}
             <CoachStageStrip currentStage={currentStage} className="shrink-0" />
+          </div>
+          {/* B25 — per-session tone selector. Sits as a slim second row
+              under the title/stage row so it's discoverable but not
+              shouty. Three pills; the middle ('balanced') is the
+              functional default (NULL on the wire), so when nothing
+              is selected we treat that as the selected pill. */}
+          <div className="max-w-3xl mx-auto mt-1.5 flex items-center justify-end gap-1.5">
+            <span className="text-[11px] text-muted-foreground mr-1">
+              {t('careerCoach.tone.label')}
+            </span>
+            {TONE_OPTIONS.map((opt) => {
+              const effective = tone ?? 'balanced'
+              const selected = effective === opt
+              return (
+                <Button
+                  key={opt}
+                  size="sm"
+                  variant={selected ? 'default' : 'outline'}
+                  className="h-6 px-2 text-[11px]"
+                  disabled={toneSaving}
+                  onClick={() => {
+                    // Clicking 'balanced' clears to NULL on the wire so
+                    // the backend's "no extra block" path stays the
+                    // observable default.
+                    void setTone(opt === 'balanced' ? null : opt)
+                  }}
+                  title={t(`careerCoach.tone.${opt}Tooltip`)}
+                  aria-label={t(`careerCoach.tone.${opt}Tooltip`)}
+                  aria-pressed={selected}
+                >
+                  {t(`careerCoach.tone.${opt}`)}
+                </Button>
+              )
+            })}
           </div>
         </div>
         <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-4 max-w-3xl mx-auto w-full">

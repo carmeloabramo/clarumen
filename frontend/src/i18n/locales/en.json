@@ -501,6 +501,16 @@
     "titleSave": "Save",
     "titleCancel": "Cancel",
     "titleSaveError": "Could not save title",
+    "toneSaveError": "Could not save tone preference",
+    "tone": {
+      "label": "Tone:",
+      "facilitative": "Facilitative",
+      "balanced": "Balanced",
+      "directive": "Directive",
+      "facilitativeTooltip": "Heavier on open questions, reflections, and affirmations. You drive the answers.",
+      "balancedTooltip": "Default mix of questions, reflections, and occasional concrete suggestions.",
+      "directiveTooltip": "Concrete next-step pointers when you ask. Still grounded in what you said."
+    },
     "memory": {
       "title": "What the coach remembers",
       "empty": "Your coach will start remembering once you close your first session.",

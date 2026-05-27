@@ -38,6 +38,12 @@ class CoachSession(Base):
     context: Mapped[str] = mapped_column(
         String(40), nullable=False, default="coach", server_default="coach"
     )
+    # Bucket B B25 — per-session tone preference (migration 0103). NULL
+    # produces the base-prompt behaviour (no extra directive block). The
+    # three enum values are enforced at the DB layer by a CHECK
+    # constraint; the agent's `_TONE_DIRECTIVES` dict is the matching
+    # client-side source of truth.
+    tone: Mapped[str | None] = mapped_column(String(40), nullable=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False
