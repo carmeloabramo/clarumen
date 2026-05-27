@@ -7,6 +7,7 @@ import {
   BarChart3,
   DollarSign,
   FileCode,
+  Filter,
   Inbox,
   LineChart,
   LogOut,
@@ -40,6 +41,7 @@ const SECTIONS = [
     labelKey: 'admin.sidebar.sections.operations',
     items: [
       { to: '/admin', labelKey: 'admin.sidebar.usage', icon: DollarSign, end: true },
+      { to: '/admin/funnel', labelKey: 'admin.sidebar.funnel', icon: Filter },
       { to: '/admin/health', labelKey: 'admin.sidebar.health', icon: Activity },
       { to: '/admin/feedback', labelKey: 'admin.sidebar.feedback', icon: Inbox },
       { to: '/admin/moderation', labelKey: 'admin.sidebar.moderation', icon: ShieldAlert },
@@ -69,6 +71,7 @@ const SECTIONS = [
 // AdminPath from the keys without losing the literal-string narrowing.
 const PAGE_TITLE_KEY = {
   '/admin': 'admin.sidebar.usage',
+  '/admin/funnel': 'admin.sidebar.funnel',
   '/admin/health': 'admin.sidebar.health',
   '/admin/feedback': 'admin.sidebar.feedback',
   '/admin/moderation': 'admin.sidebar.moderation',

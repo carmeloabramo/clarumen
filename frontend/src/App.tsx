@@ -38,6 +38,7 @@ const Billing = lazy(() => import('./pages/Billing'))
 const Help = lazy(() => import('./pages/Help'))
 const AdminShell = lazy(() => import('./pages/admin/AdminShell'))
 const AdminUsage = lazy(() => import('./pages/admin/AdminUsage'))
+const AdminFunnel = lazy(() => import('./pages/admin/AdminFunnel'))
 const AdminPrompts = lazy(() => import('./pages/admin/AdminPrompts'))
 const AdminAccounts = lazy(() => import('./pages/admin/AdminAccounts'))
 const AdminHealth = lazy(() => import('./pages/admin/AdminHealth'))
@@ -101,6 +102,7 @@ export default function App() {
               rather than a tab inside the regular app. */}
           <Route path="/admin" element={<AdminShell />}>
             <Route index element={<AdminUsage />} />
+            <Route path="funnel" element={<AdminFunnel />} />
             <Route path="prompts" element={<AdminPrompts />} />
             <Route path="accounts" element={<AdminAccounts />} />
             <Route path="settings" element={<AdminSettings />} />
