@@ -91,6 +91,9 @@ class CoachSessionOut(BaseModel):
     # up without scanning the messages JSONB on the client. `None` means
     # the session has no assistant turn yet.
     current_stage: str | None
+    # B25 — per-session tone preference. NULL means "balanced base prompt
+    # behaviour" (no extra directive block appended to the system prompt).
+    tone: str | None
     created_at: datetime
     updated_at: datetime
 
@@ -292,6 +295,7 @@ async def send_message(
     msgs.append({"role": "user", "content": body.content})
     user_content = body.content
     session_context = session.context
+    session_tone = session.tone
     final_session_id = session.id
 
     async def event_generator():
@@ -306,7 +310,7 @@ async def send_message(
             final_stage: str | None = None
 
             async for delta, stage in coach_agent.coach_turn_stream(
-                db, aid, msgs, context=session_context,
+                db, aid, msgs, context=session_context, tone=session_tone,
             ):
                 # The consumer disconnected — close the upstream
                 # Anthropic stream by returning from the generator.
@@ -565,6 +569,56 @@ def rename_session(
     if session.account_id != aid:
         raise HTTPException(status_code=403, detail="Forbidden")
     session.title = body.title
+    session.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(session)
+    return session
+
+
+_ALLOWED_TONES = frozenset({"facilitative", "balanced", "directive"})
+
+
+class ToneIn(BaseModel):
+    # Nullable on purpose — NULL means "use the base prompt without a
+    # tone directive block." The DB CHECK constraint (migration 0103)
+    # enforces the same enum at the storage layer.
+    tone: str | None = Field(default=None, max_length=40)
+
+    @field_validator("tone")
+    @classmethod
+    def _validate_tone(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        if v not in _ALLOWED_TONES:
+            raise ValueError(
+                f"tone must be one of {sorted(_ALLOWED_TONES)} or null"
+            )
+        return v
+
+
+@router.patch("/sessions/{session_id}/tone", response_model=CoachSessionOut)
+def set_session_tone(
+    session_id: UUID,
+    body: ToneIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> CoachSession:
+    """B25 — set the per-session tone preference. NULL clears the
+    preference (back to base-prompt behaviour). Allowed on open
+    sessions only — changing tone on a closed (synthesised) session
+    has no effect because no more turns will fire. The frontend hides
+    the selector when the session is closed."""
+    session = db.get(CoachSession, session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+    if session.account_id != aid:
+        raise HTTPException(status_code=403, detail="Forbidden")
+    if session.status != "open":
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot change tone on a closed session",
+        )
+    session.tone = body.tone
     session.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(session)

@@ -520,6 +520,16 @@
     "titleSave": "Salva",
     "titleCancel": "Annulla",
     "titleSaveError": "Impossibile salvare il titolo",
+    "toneSaveError": "Impossibile salvare la preferenza di tono",
+    "tone": {
+      "label": "Tono:",
+      "facilitative": "Facilitativo",
+      "balanced": "Equilibrato",
+      "directive": "Direttivo",
+      "facilitativeTooltip": "Più domande aperte, riflessioni e affermazioni. Sei tu a guidare le risposte.",
+      "balancedTooltip": "Mix predefinito di domande, riflessioni e suggerimenti concreti quando serve.",
+      "directiveTooltip": "Indicazioni concrete sui passi successivi quando le chiedi. Sempre basate su ciò che hai detto."
+    },
     "memory": {
       "title": "Cosa ricorda il coach",
       "empty": "Il coach inizierà a ricordare dopo che avrai chiuso la tua prima sessione.",

@@ -24,6 +24,61 @@ _CONTEXT_ADDENDUM_KIND = {
     "promotion": "coach_promotion_addendum",
 }
 
+# Per-session tone modifiers (Bucket B B25, migration 0103). Three frozen
+# strings appended as an UNCACHED system block after the addendum, before
+# the language directive — keeps the cached strategy + memory blocks
+# byte-stable across tone changes.
+#
+# Hardcoded here rather than in `prompt_templates`: these are stylistic
+# modifiers, not authoritative coaching rules — admins should not be
+# editing tone calibration via /admin/prompts. The hard rules (safety,
+# evidence-grounding, GROW stage sentinels) stay in `coach_system` and
+# are unaffected by tone selection.
+#
+# Each directive opens with the literal `TONE PREFERENCE:` anchor so the
+# output-filter regression set (B7) can be extended with a per-tone
+# fingerprint if needed.
+_TONE_DIRECTIVES: dict[str, str] = {
+    "facilitative": (
+        "TONE PREFERENCE: facilitative\n\n"
+        "This user has selected a facilitative tone for this session. "
+        "Adapt your turn shape accordingly:\n"
+        "- Lean heavier on Open Questions, Reflections, and Affirmations "
+        "(OARS-O/R/A). Trust the user to find their own answer.\n"
+        "- Limit Advice and Information to at most 1 instance per turn. "
+        "If you would normally offer a suggestion, first ask an open "
+        "question that invites them to surface it themselves.\n"
+        "- Prefer 'what comes up for you when…' / 'how do you read that…' "
+        "over 'I'd suggest…' / 'one option is…'.\n\n"
+        "Hard rules unchanged: safety / distress handoff, evidence > "
+        "inference, their words > yours, GROW stage sentinels."
+    ),
+    "balanced": (
+        "TONE PREFERENCE: balanced\n\n"
+        "This user has selected a balanced tone for this session — the "
+        "default behaviour described in the base prompt. Apply OARS + "
+        "GROW as written. Mix open questions, reflections, and "
+        "occasional concrete suggestions when the user names a stuck "
+        "point. No additional modulation beyond the base prompt."
+    ),
+    "directive": (
+        "TONE PREFERENCE: directive\n\n"
+        "This user has selected a directive tone for this session. "
+        "Adapt your turn shape accordingly:\n"
+        "- When the user explicitly asks for guidance, offer concrete "
+        "next-step pointers rather than reflecting the question back.\n"
+        "- Keep suggestions actionable and specific — name a concrete "
+        "behaviour, framework, or person to talk to, not an abstract "
+        "principle.\n"
+        "- Still ask one well-targeted open question per turn to keep "
+        "the conversation collaborative; do not lecture.\n\n"
+        "Hard rules unchanged: safety / distress handoff, evidence > "
+        "inference, their words > yours, GROW stage sentinels. "
+        "Directive does NOT mean inventing facts about the user — "
+        "ground every suggestion in something they said."
+    ),
+}
+
 # GROW stages the visible-scaffolding strip lights up. `other` is the
 # escape hatch the prompt uses for scope refusals, crisis handoffs,
 # factual-claim deferrals, and CV-honesty reframes — i.e. turns that
@@ -100,6 +155,7 @@ def _build_system(
     db: Session,
     account_id: UUID,
     context: str = "coach",
+    tone: str | None = None,
 ) -> list[dict]:
     strategy = _strategy_context(db, account_id)
     blocks: list[dict] = [
@@ -121,6 +177,12 @@ def _build_system(
         # Appended after the cached strategy block so the base system + strategy
         # blocks stay byte-stable across contexts and the prompt cache holds.
         blocks.append({"type": "text", "text": get_prompt(db, addendum_kind)})
+    # B25 — tone directive sits AFTER the cached strategy/memory blocks
+    # and AFTER the addendum so the cache prefix is unaffected by tone
+    # changes. NULL tone -> no block appended -> byte-identical to
+    # pre-B25 behaviour.
+    if tone is not None and tone in _TONE_DIRECTIVES:
+        blocks.append({"type": "text", "text": _TONE_DIRECTIVES[tone]})
     directive = _language_directive(_account_interface_language(db, account_id))
     if directive:
         blocks.append({"type": "text", "text": directive})
@@ -132,6 +194,7 @@ def coach_turn(
     account_id: UUID,
     messages: list[dict[str, str]],
     context: str = "coach",
+    tone: str | None = None,
 ) -> tuple[str, str]:
     # Distress detection: pass the last 3 user turns concatenated, not just
     # the latest one. Distress trajectory often emerges across turns ("I'm
@@ -156,7 +219,7 @@ def coach_turn(
         # Crisis turns are not GROW moves — the strip greys out via 'other'.
         return crisis_message(language=_account_interface_language(db, account_id)), "other"
 
-    system = _build_system(db, account_id, context=context)
+    system = _build_system(db, account_id, context=context, tone=tone)
     # Bucket A A24 — raised from 1000 → 1400 to prevent stage-sentinel
     # truncation on Summary turns under coach_system v5's expanded body.
     # The sentinel parser falls back to 'other' on truncation, which breaks
@@ -180,6 +243,7 @@ async def coach_turn_stream(
     account_id: UUID,
     messages: list[dict[str, str]],
     context: str = "coach",
+    tone: str | None = None,
 ) -> AsyncIterator[tuple[str, str | None]]:
     """Async streaming variant of `coach_turn`. Yields tuples of
     ``(text_delta, stage_or_none)``:
@@ -219,7 +283,7 @@ async def coach_turn_stream(
         )
         return
 
-    system = _build_system(db, account_id, context=context)
+    system = _build_system(db, account_id, context=context, tone=tone)
 
     accumulated = ""  # everything the LLM has emitted so far (raw)
     emitted_len = 0   # chars already yielded to the consumer
