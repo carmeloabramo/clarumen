@@ -36,6 +36,7 @@ type HomeSummary = {
   pipeline_breakdown: { interview: number; applied: number }
   top_fit_role_names: string[]
   open_coach_session_id: string | null
+  coach_sessions_count: number
   jobs_by_tier: { a: number; b: number; c: number }
   mood: { today: MoodToday | null; history_14d: MoodEntry[] }
   wins_this_week: Array<{ kind: string; label: string; ts: string; href: string | null }>
@@ -64,6 +65,7 @@ const INTENT_PATH_KEYS = {
 } as const satisfies Record<IntentPath, 'home.intentPath.searcher' | 'home.intentPath.optimizer'>
 
 const MOOD_SKIP_KEY = 'clarumen_mood_skipped_at'
+const COACH_NUDGE_DISMISS_KEY = 'clarumen_coach_nudge_dismissed'
 
 function todayUtcKey(): string {
   return new Date().toISOString().slice(0, 10)
@@ -170,6 +172,11 @@ export default function Home() {
   // fetches resolve. Any hook placed below the early-return runs on
   // render 2 but not render 1, causing React error #310.
   const [moodSkipped, setMoodSkipped] = useState<boolean>(() => moodIsSkippedToday())
+  const [coachNudgeDismissed, setCoachNudgeDismissed] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      window.localStorage.getItem(COACH_NUDGE_DISMISS_KEY) === '1',
+  )
   const reduce = useReducedMotion()
 
   useEffect(() => {
@@ -317,6 +324,44 @@ export default function Home() {
       )}
 
       <TodayFocusCard tiles={tiles} />
+
+      {/* Bucket A A22 — first-coach-session nudge. Shows for users who
+          completed onboarding (intent_path set) but never opened the coach.
+          Dismissible per device via localStorage. */}
+      {account.intent_path !== '' && summary.coach_sessions_count === 0 && !coachNudgeDismissed && (
+        <Card className="border-primary/30 bg-primary/5">
+          <CardContent className="p-5 md:p-6 flex flex-col md:flex-row md:items-center gap-4">
+            <div className="flex-1 min-w-0">
+              <p className="text-[15px] font-medium text-foreground">
+                {t('homeCoachNudge.title')}
+              </p>
+              <p className="mt-1 text-[13.5px] text-foreground/80 leading-relaxed">
+                {t('homeCoachNudge.body')}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Link
+                to="/coach"
+                className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+              >
+                {t('homeCoachNudge.cta')}
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.localStorage.setItem(COACH_NUDGE_DISMISS_KEY, '1')
+                  }
+                  setCoachNudgeDismissed(true)
+                }}
+                className="text-[13px] text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {t('homeCoachNudge.dismiss')}
+              </button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {hasAnyData && (
         <ActivityFeed items={summary.wins_this_week} />

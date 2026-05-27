@@ -1458,11 +1458,11 @@
       "legalLinks": [
         {
           "label": "Privacidad",
-          "href": "/"
+          "href": "/privacy"
         },
         {
           "label": "Términos",
-          "href": "/"
+          "href": "/terms"
         },
         {
           "label": "Exportar datos",
@@ -1508,5 +1508,29 @@
       "analytics": "Analíticas",
       "backToApp": "Volver a la app"
     }
+  },
+  "landingFounder": {
+    "eyebrow": "Del fundador",
+    "title": "Por qué construí Clarumen",
+    "body": "Soy Carmelo. Quince años entre consultoría, pharma, telco y HR tech, un par de startups, más trabajo Go-to-Market en Indeed. Construí Clarumen porque cada herramienta de búsqueda de empleo que probé perseguía el mismo callejón sin salida — candidaturas masivas, CVs más cortos, menos contexto — y ninguna me ayudaba a sostener la imagen más grande de hacia dónde quería ir. Mi carrera no ha sido una línea recta, y he conocido a mucha gente cuyas carreras tampoco lo son; el formato de CV estándar que LinkedIn y la mayoría de las empresas esperan castiga silenciosamente eso. Clarumen es lo que quería que existiera: un coach que sostiene toda tu historia y te ayuda a decidir qué hacer con ella.",
+    "signature": "— Carmelo, fundador"
+  },
+  "homeCoachNudge": {
+    "title": "Aún no has conocido al coach",
+    "body": "Inicia una sesión gratuita — el coach se ancla en tu Base de Carrera y te ayuda a nombrar una dirección.",
+    "cta": "Inicia tu sesión gratuita",
+    "dismiss": "Ahora no"
+  },
+  "privacy": {
+    "title": "Privacidad",
+    "backHome": "Volver al inicio",
+    "draftAlertTitle": "Borrador — requiere revisión legal",
+    "draftAlertBody": "Esta política de privacidad es un esquema destinado a la preparación pre-UAT del Bucket A. Debe ser reemplazada por una copia revisada legalmente antes del lanzamiento público."
+  },
+  "terms": {
+    "title": "Términos del servicio",
+    "backHome": "Volver al inicio",
+    "draftAlertTitle": "Borrador — requiere revisión legal",
+    "draftAlertBody": "Estos términos son un esquema destinado a la preparación pre-UAT del Bucket A. Deben ser reemplazados por una copia revisada legalmente antes del lanzamiento público."
   }
 }

@@ -1458,11 +1458,11 @@
       "legalLinks": [
         {
           "label": "Confidentialité",
-          "href": "/"
+          "href": "/privacy"
         },
         {
           "label": "Conditions",
-          "href": "/"
+          "href": "/terms"
         },
         {
           "label": "Export des données",
@@ -1508,5 +1508,29 @@
       "analytics": "Analytique",
       "backToApp": "Retour à l'app"
     }
+  },
+  "landingFounder": {
+    "eyebrow": "Du fondateur",
+    "title": "Pourquoi j'ai créé Clarumen",
+    "body": "Je suis Carmelo. Quinze ans entre conseil, pharma, télécom et HR tech, deux startups, plus du travail Go-to-Market chez Indeed. J'ai créé Clarumen parce que chaque outil de recherche d'emploi que j'ai essayé poursuivait la même impasse — candidatures massives, CV plus courts, moins de contexte — et aucun ne m'aidait à tenir l'image plus grande d'où je voulais aller. Ma carrière n'a pas été une ligne droite, et j'ai rencontré beaucoup de personnes dont les carrières ne le sont pas non plus ; le format CV standard que LinkedIn et la plupart des entreprises attendent punit silencieusement cela. Clarumen est ce que je voulais qui existe : un coach qui tient toute votre histoire et vous aide à décider quoi en faire.",
+    "signature": "— Carmelo, fondateur"
+  },
+  "homeCoachNudge": {
+    "title": "Vous n'avez pas encore rencontré le coach",
+    "body": "Commencez une session gratuite — le coach s'ancre dans votre Base de Carrière et vous aide à nommer une direction.",
+    "cta": "Commencez votre session gratuite",
+    "dismiss": "Pas maintenant"
+  },
+  "privacy": {
+    "title": "Confidentialité",
+    "backHome": "Retour à l'accueil",
+    "draftAlertTitle": "Brouillon — nécessite une révision juridique",
+    "draftAlertBody": "Cette politique de confidentialité est un squelette destiné à la préparation pré-UAT du Bucket A. Elle doit être remplacée par un texte révisé juridiquement avant le lancement public."
+  },
+  "terms": {
+    "title": "Conditions de service",
+    "backHome": "Retour à l'accueil",
+    "draftAlertTitle": "Brouillon — nécessite une révision juridique",
+    "draftAlertBody": "Ces conditions sont un squelette destiné à la préparation pré-UAT du Bucket A. Elles doivent être remplacées par un texte révisé juridiquement avant le lancement public."
   }
 }

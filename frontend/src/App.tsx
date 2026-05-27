@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import Landing from './pages/Landing'
 import Login from './pages/Login'
+import Privacy from './pages/Privacy'
+import Terms from './pages/Terms'
 import VerifyMagicLink from './pages/VerifyMagicLink'
 import Home from './pages/Home'
 import KanbanBoard from './pages/KanbanBoard'
@@ -64,6 +66,8 @@ export default function App() {
         <Route path="/login" element={<Login mode="login" />} />
         <Route path="/signup" element={<Login mode="signup" />} />
         <Route path="/verify" element={<VerifyMagicLink />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
 
         {/* Requires account session */}
         <Route element={<RequireAccount />}>
