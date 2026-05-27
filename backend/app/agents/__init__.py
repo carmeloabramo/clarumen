@@ -624,24 +624,29 @@ def _record_usage(
     except Exception:
         log.warning("Failed to record LLM usage", exc_info=True)
         session.rollback()
+    finally:
+        session.close()
 
-    # Bucket B B8 — spend anomaly sidecar. Sampling gate skips the
-    # high-frequency Haiku classifier calls (sub-cent each, dozens per
-    # coach turn). The detector is internally try/except so a failure
-    # here will NOT propagate; we still log via the inner finally.
+    # Bucket B B8 — spend anomaly sidecar. Runs on its OWN fresh session:
+    # the usage-write session above may have rolled back from a connectivity
+    # or driver error, in which case reusing it could surface a broken
+    # connection back to the pool. A fresh SessionLocal() decouples the
+    # two writes' failure modes. Sampling gate skips the high-frequency
+    # Haiku classifier calls (sub-cent each, dozens per coach turn).
     if c_cents >= 1:
+        sidecar = SessionLocal()
         try:
             from app.services import spend_anomaly
             spend_anomaly.check_and_flag(
-                session, account_id=account_id, request_id=request_id,
+                sidecar, account_id=account_id, request_id=request_id,
             )
         except Exception:
             log.warning("spend_anomaly sidecar raised (non-critical)", exc_info=True)
-
-    try:
-        session.close()
-    except Exception:
-        pass
+        finally:
+            try:
+                sidecar.close()
+            except Exception:
+                pass
 
 
 def call(
