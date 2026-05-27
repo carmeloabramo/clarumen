@@ -366,6 +366,7 @@
         "tailor": "Tailor CV",
         "cover": "Cover letter",
         "prep": "Interview prep",
+        "mock": "Mock interview",
         "raw": "Raw ad",
         "structured": "Structured"
       },
@@ -1508,5 +1509,23 @@
       "analytics": "Analytics",
       "backToApp": "Back to app"
     }
+  },
+  "jobsMockInterview": {
+    "title": "Mock interview",
+    "intro": "Three STAR-style questions tailored to this job, with per-answer feedback. Free plan: 1 mock interview per account. Pro: unlimited.",
+    "start": "Start mock interview",
+    "questionN": "Question {{n}} / {{total}}",
+    "scoreN": "Score {{n}}",
+    "answerPlaceholder": "Walk through your answer in STAR shape: situation, task, what you specifically did, and the result.",
+    "submitAnswer": "Submit answer",
+    "yourAnswer": "Your answer",
+    "completedTitle": "Mock interview review",
+    "startAnother": "Start another",
+    "errorNoTurn": "Could not find the current question for this session.",
+    "upgradeRequired": "You've used your free mock interview. Upgrade to Pro for unlimited mock interviews.",
+    "starCompleteness": "STAR completeness",
+    "recruiterReadback": "What the recruiter would remember",
+    "gaps": "Gaps to tighten",
+    "tightenedReframe": "A tighter reframe"
   }
 }

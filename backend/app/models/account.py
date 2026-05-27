@@ -43,6 +43,12 @@ class Account(Base):
     cv_uploads_lifetime: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
+    # Bucket A A18 (migration 0097). Lifetime counter for the
+    # mock-interview wow-trigger: free tier 1/lifetime, Pro unlimited.
+    # See docs/14-pricing.md.
+    lifetime_mock_interviews: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     intent_answer: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
     intent_path: Mapped[str] = mapped_column(
         String(16), nullable=False, default="", server_default=""

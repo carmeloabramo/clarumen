@@ -8,6 +8,7 @@ from app.models.event import Event  # noqa: F401
 from app.models.feedback import Feedback  # noqa: F401
 from app.models.job import Job, JobEvent  # noqa: F401
 from app.models.linkedin_profile import LinkedInProfile  # noqa: F401
+from app.models.mock_interview import MockInterviewSession, MockInterviewTurn  # noqa: F401
 from app.models.mood import MoodLog  # noqa: F401
 from app.models.refusal import AgentRefusal  # noqa: F401
 from app.models.reflection import WeeklyReflection  # noqa: F401

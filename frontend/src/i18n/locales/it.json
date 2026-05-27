@@ -366,6 +366,7 @@
         "tailor": "Adatta CV",
         "cover": "Lettera di presentazione",
         "prep": "Preparazione colloquio",
+        "mock": "Colloquio simulato",
         "raw": "Annuncio originale",
         "structured": "Strutturato"
       },
@@ -1508,5 +1509,23 @@
       "analytics": "Analitiche",
       "backToApp": "Torna all'app"
     }
+  },
+  "jobsMockInterview": {
+    "title": "Colloquio simulato",
+    "intro": "Tre domande in stile STAR personalizzate per questo lavoro, con feedback per ogni risposta. Piano gratuito: 1 colloquio simulato per account. Pro: illimitato.",
+    "start": "Inizia il colloquio simulato",
+    "questionN": "Domanda {{n}} / {{total}}",
+    "scoreN": "Punteggio {{n}}",
+    "answerPlaceholder": "Esponi la tua risposta in formato STAR: situazione, compito, cosa hai fatto tu specificamente, e il risultato.",
+    "submitAnswer": "Invia risposta",
+    "yourAnswer": "La tua risposta",
+    "completedTitle": "Revisione del colloquio simulato",
+    "startAnother": "Inizia un altro",
+    "errorNoTurn": "Impossibile trovare la domanda corrente per questa sessione.",
+    "upgradeRequired": "Hai usato il tuo colloquio simulato gratuito. Passa a Pro per colloqui simulati illimitati.",
+    "starCompleteness": "Completezza STAR",
+    "recruiterReadback": "Cosa ricorderebbe il recruiter",
+    "gaps": "Lacune da migliorare",
+    "tightenedReframe": "Una riformulazione più tesa"
   }
 }

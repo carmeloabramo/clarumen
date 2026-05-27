@@ -366,6 +366,7 @@
         "tailor": "Adapter le CV",
         "cover": "Lettre de motivation",
         "prep": "Préparation entretien",
+        "mock": "Entretien simulé",
         "raw": "Annonce brute",
         "structured": "Structuré"
       },
@@ -1508,5 +1509,23 @@
       "analytics": "Analytique",
       "backToApp": "Retour à l'app"
     }
+  },
+  "jobsMockInterview": {
+    "title": "Entretien simulé",
+    "intro": "Trois questions de style STAR adaptées à ce poste, avec un feedback par réponse. Plan gratuit : 1 entretien simulé par compte. Pro : illimité.",
+    "start": "Démarrer l'entretien simulé",
+    "questionN": "Question {{n}} / {{total}}",
+    "scoreN": "Score {{n}}",
+    "answerPlaceholder": "Présentez votre réponse au format STAR : situation, tâche, ce que vous avez fait spécifiquement, et le résultat.",
+    "submitAnswer": "Envoyer la réponse",
+    "yourAnswer": "Votre réponse",
+    "completedTitle": "Revue de l'entretien simulé",
+    "startAnother": "En démarrer un autre",
+    "errorNoTurn": "Impossible de trouver la question actuelle pour cette session.",
+    "upgradeRequired": "Vous avez utilisé votre entretien simulé gratuit. Passez à Pro pour des entretiens simulés illimités.",
+    "starCompleteness": "Complétude STAR",
+    "recruiterReadback": "Ce que le recruteur retiendrait",
+    "gaps": "Lacunes à resserrer",
+    "tightenedReframe": "Une reformulation plus serrée"
   }
 }

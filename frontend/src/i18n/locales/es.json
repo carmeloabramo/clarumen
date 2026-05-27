@@ -366,6 +366,7 @@
         "tailor": "Adaptar CV",
         "cover": "Carta de presentación",
         "prep": "Preparación de entrevista",
+        "mock": "Entrevista simulada",
         "raw": "Anuncio original",
         "structured": "Estructurado"
       },
@@ -1508,5 +1509,23 @@
       "analytics": "Analíticas",
       "backToApp": "Volver a la app"
     }
+  },
+  "jobsMockInterview": {
+    "title": "Entrevista simulada",
+    "intro": "Tres preguntas estilo STAR adaptadas a este trabajo, con feedback por respuesta. Plan gratuito: 1 entrevista simulada por cuenta. Pro: ilimitado.",
+    "start": "Iniciar entrevista simulada",
+    "questionN": "Pregunta {{n}} / {{total}}",
+    "scoreN": "Puntuación {{n}}",
+    "answerPlaceholder": "Explica tu respuesta en formato STAR: situación, tarea, qué hiciste específicamente, y el resultado.",
+    "submitAnswer": "Enviar respuesta",
+    "yourAnswer": "Tu respuesta",
+    "completedTitle": "Revisión de la entrevista simulada",
+    "startAnother": "Iniciar otra",
+    "errorNoTurn": "No se pudo encontrar la pregunta actual para esta sesión.",
+    "upgradeRequired": "Has usado tu entrevista simulada gratuita. Pasa a Pro para entrevistas simuladas ilimitadas.",
+    "starCompleteness": "Completitud STAR",
+    "recruiterReadback": "Lo que recordaría el reclutador",
+    "gaps": "Vacíos a mejorar",
+    "tightenedReframe": "Una reformulación más concisa"
   }
 }
