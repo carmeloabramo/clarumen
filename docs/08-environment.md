@@ -28,7 +28,11 @@ All variables are set in `.env` (local dev) or in the docker-compose env block (
 | `WEB_PORT` | `8080` | Host port the `web` container binds to. Change if 8080 is taken. |
 | `CORS_ORIGINS` | `http://localhost:5173,http://localhost:8080` | Comma-separated list of allowed CORS origins. Add your production domain. |
 | `SENTRY_DSN` | _(unset)_ | If set and `sentry-sdk[fastapi]` is installed, enables Sentry error tracking. |
+| `LOG_FORMAT` | _(unset, pretty)_ | Set to `json` in production. Switches `structlog` from human-readable ConsoleRenderer to JSON output (Loki / Grafana ready). |
+| `LOG_LEVEL` | `INFO` | Standard Python logging level. Set to `DEBUG` for verbose tracing. |
 | `DATA_ROOT` | _(unset)_ | Used by `docker-compose.nas.yml` only. Path prefix for NAS dataset mounts (e.g. `/mnt/tank/apps/clarumen`). |
+| `BACKUP_RCLONE_REMOTE` | _(unset)_ | Optional. rclone remote name for off-NAS backup uploads (e.g. `b2-eu:clarumen-backups`). See `docs/07-deployment.md` Backups → Off-NAS copy. |
+| `BACKUP_RCLONE_PATH` | _(unset)_ | Optional. Path prefix inside the remote bucket (e.g. `clarumen-prod`). |
 
 ## Frontend build-time variables (GitHub Actions secrets)
 

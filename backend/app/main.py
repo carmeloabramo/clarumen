@@ -1,9 +1,11 @@
 import logging
 import os
 import re
+import sys
 import uuid
 from contextlib import asynccontextmanager
 
+import structlog
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -18,7 +20,60 @@ from app.api.jobs import router as jobs_router
 from app.api.personality import router as personality_router
 from app.api.strategy import router as strategy_router
 
-log = logging.getLogger(__name__)
+# ── Structured logging (Bucket A A13) ─────────────────────────────────────────
+# structlog feeds JSON to stdout for Loki / Grafana consumption later.
+# Existing `logging.getLogger(__name__)` calls across the codebase automatically
+# render through the structlog pipeline via the stdlib bridge — no per-module
+# rewrites needed. Request-scoped contextvars (`request_id`, `account_id`) are
+# bound in the middleware below and appear on every log line emitted during
+# the request.
+#
+# Output format:
+#   - JSON when `LOG_FORMAT=json` (production, NAS, CI)
+#   - Pretty key=value when unset (local dev, easier to read)
+
+
+def _configure_structlog() -> None:
+    json_mode = os.environ.get("LOG_FORMAT", "").lower() == "json"
+    timestamper = structlog.processors.TimeStamper(fmt="iso", utc=True)
+    shared_processors: list = [
+        structlog.contextvars.merge_contextvars,
+        structlog.stdlib.add_log_level,
+        timestamper,
+    ]
+    if json_mode:
+        renderer: structlog.types.Processor = structlog.processors.JSONRenderer()
+    else:
+        renderer = structlog.dev.ConsoleRenderer(colors=False)
+    # stdlib bridge: every `logging.getLogger(...)` call produces structlog output
+    logging.basicConfig(
+        format="%(message)s",
+        stream=sys.stdout,
+        level=os.environ.get("LOG_LEVEL", "INFO").upper(),
+    )
+    structlog.configure(
+        processors=[
+            *shared_processors,
+            structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
+        ],
+        logger_factory=structlog.stdlib.LoggerFactory(),
+        wrapper_class=structlog.stdlib.BoundLogger,
+        cache_logger_on_first_use=True,
+    )
+    formatter = structlog.stdlib.ProcessorFormatter(
+        foreign_pre_chain=shared_processors,
+        processors=[
+            structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+            renderer,
+        ],
+    )
+    root = logging.getLogger()
+    for handler in root.handlers:
+        handler.setFormatter(formatter)
+
+
+_configure_structlog()
+log = structlog.get_logger(__name__)
 
 # ── Sentry (optional — install sentry-sdk[fastapi] to enable) ─────────────────
 _SENTRY_DSN = os.environ.get("SENTRY_DSN", "")
@@ -131,9 +186,39 @@ app.add_middleware(
 
 @app.middleware("http")
 async def request_id_middleware(request: Request, call_next):
+    """Per-request structured-logging context (Bucket A A13).
+
+    Sets `request.state.request_id` (kept for any existing reader) AND binds
+    the same id plus the resolved account_id (if any) into structlog's
+    contextvars so every log line emitted during this request carries them.
+    Clears the contextvars after the response to prevent cross-request leakage
+    on the same worker thread.
+    """
     rid = request.headers.get("X-Request-ID") or str(uuid.uuid4())[:8]
     request.state.request_id = rid
-    response = await call_next(request)
+    # Best-effort account_id resolution from the signed session cookie. Done
+    # here (not as a dependency) so unauthenticated paths still get a clean
+    # context with `request_id` even when no account is bound yet.
+    aid = None
+    try:
+        from app.services.session import COOKIE_NAME, decode_account
+
+        cookie = request.cookies.get(COOKIE_NAME)
+        if cookie:
+            aid = decode_account(cookie)
+    except Exception:  # pragma: no cover — non-critical log binding
+        pass
+    structlog.contextvars.clear_contextvars()
+    structlog.contextvars.bind_contextvars(
+        request_id=rid,
+        account_id=aid,
+        path=request.url.path,
+        method=request.method,
+    )
+    try:
+        response = await call_next(request)
+    finally:
+        structlog.contextvars.clear_contextvars()
     response.headers["X-Request-ID"] = rid
     return response
 
