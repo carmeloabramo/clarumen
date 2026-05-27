@@ -120,10 +120,17 @@ def request_magic_link(
     account = db.query(Account).filter(Account.email == email).first()
     is_new_account = False
     if not account:
+        # B14: the signup form no longer shows a CV-language picker. If the
+        # client sends only interface_language (auto-detected from the
+        # browser) we default cv_language to match it — semantically "I see
+        # the UI in X, my CVs should default to X too." Falls through to
+        # "en" when neither is supplied.
+        new_interface = requested_interface or "en"
+        new_cv = requested_cv or requested_interface or "en"
         account = Account(
             email=email,
-            interface_language=requested_interface or "en",
-            cv_language=requested_cv or "en",
+            interface_language=new_interface,
+            cv_language=new_cv,
         )
         db.add(account)
         db.flush()
