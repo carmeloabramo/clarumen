@@ -26,6 +26,7 @@ from app.models.coach_extraction import CoachExtractionProposal
 from app.models.coach_memory import CoachMemory
 from app.models.coach_session import CoachSession
 from app.models.strategy import MasterCV, PositioningDoc
+from app.services import rate_limit
 from app.services.agent_refusals import log_refusal
 from app.services.coach_config import get_coach_config
 from app.services.career_render import sync_achievement_doc, sync_career_base_doc
@@ -238,6 +239,11 @@ async def send_message(
     for those, matching the pre-streaming contract.
     """
     session = _get_open_session(db, session_id, aid)
+
+    # Bucket B B6 — per-account hour cap. Sits before the topic classifier
+    # so an attacker can't burn Haiku budget on a tight loop of off-topic
+    # turns. After the session existence check so 404 still fires first.
+    rate_limit.check_keyed("heavy_llm", str(aid), max_calls=30, window_seconds=3600)
 
     cfg = get_coach_config(db)
 
