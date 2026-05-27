@@ -157,7 +157,11 @@ def coach_turn(
         return crisis_message(language=_account_interface_language(db, account_id)), "other"
 
     system = _build_system(db, account_id, context=context)
-    reply = call("coach", db, account_id, system_blocks=system, messages=messages, max_tokens=1000, prompt_kind="coach_system")
+    # Bucket A A24 — raised from 1000 → 1400 to prevent stage-sentinel
+    # truncation on Summary turns under coach_system v5's expanded body.
+    # The sentinel parser falls back to 'other' on truncation, which breaks
+    # the visible stage-scaffolding strip in the chat UI.
+    reply = call("coach", db, account_id, system_blocks=system, messages=messages, max_tokens=1400, prompt_kind="coach_system")
     if not reply:
         raise LLMError("Empty coach response")
     return parse_stage_sentinel(reply)
@@ -225,7 +229,8 @@ async def coach_turn_stream(
         account_id,
         system_blocks=system,
         messages=messages,
-        max_tokens=1000,
+        # Bucket A A24 — matches the non-streaming variant at line ~160.
+        max_tokens=1400,
         prompt_kind="coach_system",
     ):
         if not delta:

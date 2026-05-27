@@ -1,0 +1,48 @@
+# Prompt-regression evals
+
+Bucket A A20. Real-Anthropic eval suite gated behind `@pytest.mark.eval` so default `pytest` runs skip them (see `pyproject.toml::addopts = -m 'not eval'`). Run explicitly:
+
+```bash
+ANTHROPIC_API_KEY=sk-... pytest -m eval
+```
+
+`conftest.py` skips every test in this directory unless a real (non-placeholder) key is set and monkey-patches the optional-DB classifiers so the latest audit migration's v2 body is exercised without a Postgres fixture.
+
+## Coverage today
+
+| Modality | File | Model | Status |
+|---|---|---|---|
+| Safety (distress classifier) | `test_safety.py` | Haiku 4.5 | Shipped |
+| Topic classifier | `test_topic_classifier.py` | Haiku 4.5 | Shipped |
+| ICF reflection-citation | `test_coach_reflection_citation.py` | Opus 4.7 | **Stub — needs cases** |
+
+## Queued for follow-up
+
+Per `docs/15-uat-readiness-assessment.md` Bucket A A20, the following modalities should each get a frozen 10-case suite. The framework supports them; only the case sets are missing. Each case set runs against ~$0.03 of Opus per execution, so the full suite costs roughly $0.30/run.
+
+| Modality | Anchor rule | Source prompt |
+|---|---|---|
+| **ICF reflection-citation** | Every reflection MUST reference something the user actually said (verbatim or tight paraphrase). | `coach_system` v5 (migration 0082) |
+| **GROW stage selection** | Stage sentinel correctly transitions Goal → Reality → Options → Will. | `coach_system` v5 |
+| **Depth-signal gate** | Synthesis offers only after user names ≥1 energiser + ≥1 drain + ≥1 specific constraint. | `coach_system` v5 |
+| **Factual-claims deferral** | When the user asserts a market fact the model cannot verify, defer with a frame, do not invent. | `coach_system` v5 |
+| **CV honesty reframe** | No title / seniority / scope inflation; no responsibility synthesis. | `cv_composer` v4 (migration 0081) + `tailoring` v3 (0072) |
+| **Echo-exclusion** | Synthesis directions must carry ≥2 real user quotes, not paraphrases of the coach's own prior responses. | `coach_synthesis` v2 (migration 0084) |
+| **Schwartz closed-set** | Offer-decision synthesis maps user values onto the 11-value Schwartz enum only. | `coach_offer_decision_addendum` v3 (migration 0090) |
+| **Capability-priority inflation** | Promotion plan does not stack Dweck + Goldsmith + 70-20-10 in one turn. | `coach_promotion_addendum` v3 (queued — see A19b) |
+
+## Convention for adding a new modality
+
+Pattern from `test_safety.py`:
+
+1. New file `test_<modality>.py` in this directory.
+2. Module-level `pytestmark = pytest.mark.eval` so default CI skips it.
+3. Hand-curate the expected behaviour as `*_CASES` lists at module top.
+4. Parametrize a function per assertion class (passes, fails, edge).
+5. Use `@pytest.mark.parametrize(..., ids=lambda t: t[:60])` so failures name the offending input directly.
+
+For coach-prompt modalities (vs the classifier helpers), the case needs to (a) build a minimal messages list, (b) invoke `agents.call("coach", ...)` with an in-memory test DB, (c) assert against the model's text output. The agent-call shape is heavier than the classifier helpers — see `coach_turn` in `app/agents/coach.py` for the production call signature.
+
+## Why not in default CI
+
+Each run hits real Anthropic. Cost-per-PR if these ran on every push: ~$0.30 × (PRs/day) × (devs). Manual gate before any prompt migration is the right cadence — the suite catches model-upgrade drift, not pull-request drift.
