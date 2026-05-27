@@ -8,15 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
   SUPPORTED_UI_LANGUAGES,
-  LANGUAGE_LABELS,
   type SupportedLanguage,
 } from '../i18n/languages'
 
@@ -46,8 +38,12 @@ export default function Login({ mode = 'login' }: Props) {
       ? (current as SupportedLanguage)
       : detectDefaultLanguage()
   }, [i18n.language])
-  const [interfaceLanguage, setInterfaceLanguage] = useState<SupportedLanguage>(initialInterface)
-  const [cvLanguage, setCvLanguage] = useState<SupportedLanguage>('en')
+  // B14: signup form is email-only. interface_language is auto-detected from
+  // the browser and submitted silently so the magic-link email arrives in the
+  // user's language. cv_language is omitted from the body — the backend
+  // defaults it to interface_language on first signup (auth.py:122). User
+  // overrides either preference via the existing Settings page post-signup.
+  const [interfaceLanguage] = useState<SupportedLanguage>(initialInterface)
   const [cooldown, setCooldown] = useState(0)
   const [resending, setResending] = useState(false)
   // Bumped on every user action that should invalidate in-flight resends
@@ -68,7 +64,6 @@ export default function Login({ mode = 'login' }: Props) {
     const body: Record<string, string> = { email: email.trim().toLowerCase() }
     if (isSignup) {
       body.interface_language = interfaceLanguage
-      body.cv_language = cvLanguage
     }
     await api.post('/auth/request', body)
     // Only flip the UI language AFTER the POST succeeds, so a failed signup
@@ -217,56 +212,6 @@ export default function Login({ mode = 'login' }: Props) {
               placeholder="you@example.com"
             />
           </div>
-
-          {isSignup && (
-            <>
-              <div className="space-y-1.5">
-                <Label htmlFor="interface_language">
-                  {t('auth.signup.interfaceLanguageLabel')}
-                </Label>
-                <Select
-                  value={interfaceLanguage}
-                  onValueChange={(v) => setInterfaceLanguage(v as SupportedLanguage)}
-                >
-                  <SelectTrigger id="interface_language">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SUPPORTED_UI_LANGUAGES.map((code) => (
-                      <SelectItem key={code} value={code}>
-                        {LANGUAGE_LABELS[code]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  {t('auth.signup.interfaceLanguageHint')}
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="cv_language">{t('auth.signup.cvLanguageLabel')}</Label>
-                <Select
-                  value={cvLanguage}
-                  onValueChange={(v) => setCvLanguage(v as SupportedLanguage)}
-                >
-                  <SelectTrigger id="cv_language">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SUPPORTED_UI_LANGUAGES.map((code) => (
-                      <SelectItem key={code} value={code}>
-                        {LANGUAGE_LABELS[code]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  {t('auth.signup.cvLanguageHint')}
-                </p>
-              </div>
-            </>
-          )}
 
           {stage === 'error' && (
             <p className="text-sm text-destructive" role="alert">
