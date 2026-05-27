@@ -246,6 +246,17 @@ def _atomic_increment_counter(
             {"aid": aid},
         ).first()
         used = used_row[0] if used_row is not None else 0
+        # B18 funnel event. Emit only on the limit-guard trip (limit is set),
+        # not when the account row is missing — the latter is a 500-class bug,
+        # not a user-funnel signal. Emitting at the helper level means every
+        # future Phase 2.2 / C18 caller picks the event up without extra wiring.
+        if limit is not None and used_row is not None:
+            from app.services.analytics import track
+            track(
+                "quota_hit",
+                account_id=aid,
+                properties={"kind": kind, "used": used, "limit": limit},
+            )
         raise QuotaExceeded(kind, used=used, limit=limit or 0)
     return int(row[0])
 

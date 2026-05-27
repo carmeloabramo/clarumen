@@ -413,6 +413,20 @@ def usage_summary(
     return {"period_days": days, "totals": totals, "by_agent": by_agent, "by_day": by_day}
 
 
+@router.get("/analytics/funnel")
+def analytics_funnel(
+    days: int = 30,
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict:
+    # Defensive clamp so a bad query string can't blow the window math up
+    # — the page renders 7 / 30 / 90, the upper bound covers a year for an
+    # ad-hoc audit.
+    days = max(1, min(days, 365))
+    from app.services.funnel import aggregate
+    return aggregate(db, days)
+
+
 @router.get("/usage", response_model=list[UsageRow])
 def list_usage(
     account_id: UUID | None = None,

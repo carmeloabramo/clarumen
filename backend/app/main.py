@@ -15,6 +15,7 @@ from app.api.auth import router as auth_router
 from app.api.career_base import router as career_base_router
 from app.api.coach import router as coach_router
 from app.api.feedback import router as feedback_router
+from app.api.funnel import router as funnel_router
 from app.api.health import router as health_router
 from app.api.jobs import router as jobs_router
 from app.api.mock_interview import router as mock_interview_router
@@ -245,6 +246,7 @@ app.include_router(auth_router, prefix="/api")
 app.include_router(career_base_router, prefix="/api")
 app.include_router(coach_router, prefix="/api")
 app.include_router(feedback_router, prefix="/api")
+app.include_router(funnel_router, prefix="/api")
 app.include_router(health_router, prefix="/api")
 app.include_router(personality_router, prefix="/api")
 app.include_router(strategy_router, prefix="/api")

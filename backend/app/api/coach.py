@@ -201,6 +201,17 @@ def create_session(
     db.add(session)
     db.commit()
     db.refresh(session)
+
+    # B18 funnel event. Mirrors coach_message_sent fire-and-forget shape further
+    # down in this file. Admin Funnel page derives first_coach_session via
+    # MIN(created_at) per (account_id, event).
+    from app.services.analytics import track
+    track(
+        "coach_session_started",
+        account_id=aid,
+        properties={"context": session.context},
+    )
+
     return session
 
 
@@ -460,6 +471,24 @@ def synthesize_session(
     session.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(session)
+
+    # B18 funnel event. Fires only on synthesis success — the insufficient_depth
+    # branch above returns 400 before this point, so we never log a "completed"
+    # event for an empty synthesis.
+    from app.services.analytics import track
+    directions = (
+        result.get("directions", []) if isinstance(result, dict) else []
+    )
+    track(
+        "coach_synthesis_completed",
+        account_id=aid,
+        properties={
+            "context": session.context,
+            "kind": session.synthesis_kind,
+            "directions_count": len(directions) if isinstance(directions, list) else 0,
+        },
+    )
+
     return session
 
 
