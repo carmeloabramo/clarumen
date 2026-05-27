@@ -851,6 +851,65 @@ def update_api_write_flag(
     return _flag_with_email_to_out(flag, email)
 
 
+class LLMOutputFlagOut(BaseModel):
+    id: UUID
+    account_id: UUID | None
+    account_email: str | None
+    pattern: str
+    agent_name: str
+    excerpt: str
+    request_id: str | None
+    created_at: datetime
+
+
+@router.get("/moderation/output-flags", response_model=list[LLMOutputFlagOut])
+def list_llm_output_flags(
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+    pattern: str | None = None,
+    limit: int = Query(default=200, ge=1, le=1000),
+) -> list[LLMOutputFlagOut]:
+    """Read-only view onto auth_events tagged ``event_type='llm_output_flagged'``
+    (Bucket B B7 output post-validation). Each row is a model response that
+    matched one of the suspicious patterns in ``services/output_filter.py``
+    — envelope-tag echo, system-prompt echo, jailbreak echo.
+
+    Flag-don't-block: the response already went to the user; this surface
+    is for after-the-fact triage. Pairs with the API write flags + agent
+    refusals viewers on the same page so an admin has one place to see
+    all three sides of the moderation surface (input flags, refusals,
+    output flags).
+    """
+    from app.models.auth_event import AuthEvent
+
+    stmt = (
+        select(AuthEvent, Account.email)
+        .outerjoin(Account, Account.id == AuthEvent.account_id)
+        .where(AuthEvent.event_type == "llm_output_flagged")
+        .order_by(AuthEvent.created_at.desc())
+        .limit(limit)
+    )
+    rows = db.execute(stmt).all()
+    out: list[LLMOutputFlagOut] = []
+    for ev, email in rows:
+        meta = ev.meta or {}
+        if pattern and meta.get("pattern") != pattern:
+            continue
+        out.append(
+            LLMOutputFlagOut(
+                id=ev.id,
+                account_id=ev.account_id,
+                account_email=email,
+                pattern=str(meta.get("pattern", "unknown")),
+                agent_name=str(meta.get("agent_name", "unknown")),
+                excerpt=str(meta.get("excerpt", "")),
+                request_id=ev.request_id,
+                created_at=ev.created_at,
+            )
+        )
+    return out
+
+
 @router.get("/moderation/refusals", response_model=list[AgentRefusalOut])
 def list_agent_refusals(
     _: UUID = Depends(require_admin),
