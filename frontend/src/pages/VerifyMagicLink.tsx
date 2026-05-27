@@ -19,10 +19,12 @@ export default function VerifyMagicLink() {
       return
     }
 
+    // Bucket A A2 — POST the token in the request body. Magic-link URL
+    // lands the user on this SPA page (which a GET-only mail prefetcher
+    // can reach without burning the token); only when JS runs do we
+    // actually submit the token to the backend.
     api
-      .get<{ ok: boolean; is_new_account: boolean }>(
-        `/auth/verify?token=${encodeURIComponent(token)}`,
-      )
+      .post<{ ok: boolean; is_new_account: boolean }>('/auth/verify', { token })
       .then((res) => {
         // Phase 1.8: no more profile picker. Route on is_new_account from
         // the verify response — accounts < 15 min old get onboarding, the

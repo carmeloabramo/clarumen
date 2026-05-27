@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_account_id
@@ -37,6 +38,38 @@ def _is_secure(request: Request) -> bool:
     if fwd:
         return fwd == "https"
     return request.url.scheme == "https"
+
+
+def _emit_auth_event(
+    db: Session,
+    *,
+    account_id: UUID | None,
+    event_type: str,
+    request: Request,
+    meta: dict | None = None,
+) -> None:
+    """Bucket A A5 — append-only audit row for any authentication event.
+
+    Event types in current use: magic_link_requested, magic_link_invalidated,
+    verify_success, verify_failure, logout. Future: key_decrypt (when crypto
+    actually has callers), admin_action. GDPR Art. 33 forensics primitive —
+    "what did the attacker access" becomes answerable from this table.
+    """
+    from app.models.auth_event import AuthEvent
+    from app.services import rate_limit as _rl
+
+    ua = request.headers.get("user-agent", "")[:512] or None
+    ip = _rl.client_ip(request)
+    db.add(
+        AuthEvent(
+            account_id=account_id,
+            event_type=event_type,
+            ip=ip,
+            ua=ua,
+            request_id=getattr(request.state, "request_id", None),
+            meta=meta,
+        )
+    )
 
 
 class RequestBody(BaseModel):
@@ -101,6 +134,16 @@ def request_magic_link(
         if requested_cv and account.cv_language != requested_cv:
             account.cv_language = requested_cv
 
+    # Bucket A A17 — invalidate any unused tokens for this account before
+    # issuing a new one. Without this, every resend stacks valid tokens for
+    # 15 minutes and widens the bypass window for any logged/intercepted
+    # token. The new row below is the only valid token after this UPDATE.
+    db.execute(
+        update(MagicToken)
+        .where(MagicToken.account_id == account.id, MagicToken.used_at.is_(None))
+        .values(used_at=datetime.now(timezone.utc))
+    )
+
     raw = generate_token()
     token = MagicToken(
         account_id=account.id,
@@ -108,6 +151,17 @@ def request_magic_link(
         expires_at=datetime.now(timezone.utc) + timedelta(minutes=_TOKEN_TTL_MINUTES),
     )
     db.add(token)
+
+    # Bucket A A5 — auth_events audit row for the magic-link request.
+    # Append-only; never updated. Survives token deletion via FK SET NULL.
+    _emit_auth_event(
+        db,
+        account_id=account.id,
+        event_type="magic_link_requested",
+        request=request,
+        meta={"is_new_account": is_new_account},
+    )
+
     db.commit()
 
     # Seed the strategy library on first signup so the account has the default
@@ -134,14 +188,24 @@ def request_magic_link(
     return {"ok": True}
 
 
-@router.get("/verify")
+class VerifyBody(BaseModel):
+    token: str = Field(min_length=1, max_length=512)
+
+
+# Bucket A A2 — verify is POST-only. Magic-link URL goes to the FRONTEND
+# /verify route (a static SPA load that doesn't burn the token). The SPA
+# then POSTs the token to this endpoint. Corporate email scanners (Outlook
+# Safe Links, Mimecast, Proofpoint) that do GET-only link previews can no
+# longer consume the token before the human clicks. A GET request to this
+# endpoint returns 405 Method Not Allowed, which is the desired behaviour.
+@router.post("/verify")
 def verify_magic_link(
-    token: str,
+    body: VerifyBody,
     request: Request,
     response: Response,
     db: Session = Depends(get_db),
 ) -> dict:
-    h = hash_token(token)
+    h = hash_token(body.token)
     now = datetime.now(timezone.utc)
 
     row = (
@@ -154,10 +218,17 @@ def verify_magic_link(
         .first()
     )
     if not row:
+        _emit_auth_event(
+            db,
+            account_id=None,
+            event_type="verify_failure",
+            request=request,
+            meta={"reason": "invalid_or_expired_token"},
+        )
+        db.commit()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
 
     row.used_at = now
-    db.commit()
 
     secure = _is_secure(request)
     cookie_val = encode_account(str(row.account_id))
@@ -182,6 +253,16 @@ def verify_magic_link(
         event = "signup_completed" if is_new_account else "login_completed"
         track(event, account_id=row.account_id)
 
+    _emit_auth_event(
+        db,
+        account_id=row.account_id,
+        event_type="verify_success",
+        request=request,
+        meta={"is_new_account": is_new_account},
+    )
+
+    db.commit()
+
     return {
         "ok": True,
         "account_id": str(row.account_id),
@@ -190,8 +271,29 @@ def verify_magic_link(
 
 
 @router.post("/logout")
-def logout(request: Request, response: Response) -> dict:
+def logout(
+    request: Request,
+    response: Response,
+    session: str | None = Cookie(default=None, alias=COOKIE_NAME),
+    db: Session = Depends(get_db),
+) -> dict:
     secure = _is_secure(request)
+    aid: UUID | None = None
+    if session:
+        decoded = decode_account(session)
+        if decoded:
+            try:
+                aid = UUID(decoded)
+            except ValueError:
+                aid = None
+    _emit_auth_event(
+        db,
+        account_id=aid,
+        event_type="logout",
+        request=request,
+        meta=None,
+    )
+    db.commit()
     response.delete_cookie(key=COOKIE_NAME, httponly=True, secure=secure, samesite="lax")
     return {"ok": True}
 
