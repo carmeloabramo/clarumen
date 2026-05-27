@@ -23,6 +23,10 @@ from pathlib import Path
 _AUTH_PY = (
     Path(__file__).resolve().parents[2] / "app" / "api" / "auth.py"
 )
+# Parse once at import time so both tests (and any future ones in this
+# module) share a single AST. The file is read-only as far as the tests
+# are concerned — re-parsing per test would just be wasted I/O.
+_AUTH_TREE = ast.parse(_AUTH_PY.read_text(encoding="utf-8"))
 
 
 def _find_function(tree: ast.Module, name: str) -> ast.FunctionDef:
@@ -38,8 +42,7 @@ def test_request_magic_link_inherits_cv_language_from_interface() -> None:
     and looks for a chain of ``requested_cv or requested_interface or "en"``
     — name order matters (``requested_cv`` first, then the fallback).
     """
-    tree = ast.parse(_AUTH_PY.read_text(encoding="utf-8"))
-    fn = _find_function(tree, "request_magic_link")
+    fn = _find_function(_AUTH_TREE, "request_magic_link")
 
     for node in ast.walk(fn):
         if not isinstance(node, ast.BoolOp) or not isinstance(node.op, ast.Or):
@@ -78,8 +81,7 @@ def test_request_magic_link_still_defaults_interface_to_en() -> None:
     accidentally drop the interface_language safety net while reshuffling
     the cv_language fallback.
     """
-    tree = ast.parse(_AUTH_PY.read_text(encoding="utf-8"))
-    fn = _find_function(tree, "request_magic_link")
+    fn = _find_function(_AUTH_TREE, "request_magic_link")
 
     for node in ast.walk(fn):
         if not isinstance(node, ast.BoolOp) or not isinstance(node.op, ast.Or):
