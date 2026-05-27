@@ -4965,3 +4965,30 @@ Foundation only — `plan_tier` enum + quota counter columns on `accounts` (migr
 **Lesson.** When introducing a new service module that joins a circular import cycle, document the cycle explicitly in the deferred-import comment ("deferred to break the `agents → spend_anomaly → budget → agents.BudgetExceeded` cycle") so a future reviewer can distinguish intentional cycle-breaking from copy-paste defensive noise — applying the same documentation standard the B24 lazy-import ADR established for derived-value computations.
 
 **Refs.** Commits `ae72709` (B5), `c713a20` (B6), `e4b471a` (B8 detector), `14e7a72` (B8 admin), `6e5b4d2` (docs fold-in), `f581219` (merge). Related ADRs: B24 lazy-import (2026-05-27 earlier), CI lint hotfix (2026-05-27 earlier), the AST-only test primitive lineage going back to PR 7's `test_auth_sessions.py`.
+
+
+## 2026-05-27 — Merge B9 — account-scoped composite indexes (Bucket B)
+
+**Context.** Bucket B B9 continuation after the security bundle ship. Closes the post-0033 index gap that lets the hottest list endpoint (`/jobs` ordered by `created_at DESC` within account scope) fall back to a seq-scan at ~100-user scale. Investigation pass before writing the migration cut the assessment doc's 6-index list down to 3 — the other three were already covered by existing constraints / column-level `index=True`.
+
+**What shipped.**
+- Migration `0102_account_indexes.py` chaining from `0101`. Three composite B-tree indexes via `CREATE INDEX IF NOT EXISTS`, symmetric `DROP INDEX IF EXISTS` in downgrade. No `CONCURRENTLY` — deliberate single-instance NAS Postgres call (~sub-second AccessExclusiveLock); cloud cutover will revisit.
+- `ix_jobs_account_created` on `jobs(account_id, created_at DESC)` — primary list endpoint, also covers bare account_id lookups via leftmost-prefix.
+- `ix_jobs_account_status` on `jobs(account_id, status)` — covers the status-filter path at `api/jobs.py:152`.
+- `ix_coach_sessions_account_status_context` on `coach_sessions(account_id, status, context)` — covers the resume-by-context query at `api/coach.py:130-131`.
+- Model `__table_args__` updates in `job.py` + `coach_session.py` declaring the indexes (keeps SQLAlchemy autogenerate honest).
+- 3-test AST guard in `tests/migrations/test_account_indexes.py` — walks each model, asserts each index name is declared, plus pins migration revision metadata (`revision=0102`, `down_revision=0101`).
+
+**What surprised us.**
+- Reviewer praised the migration docstring's "considered and dropped" section as the best in the repo and worth standardising on every future index migration. The pattern: list each candidate, name the existing coverage that makes it redundant, cite the migration / constraint / column declaration that provides it. Three minutes of investigation per index saved both a too-large migration and the "trust the doc, don't verify" precedent.
+- Reviewer flagged the `DESC` divergence between DDL and model: migration creates `jobs(account_id, created_at DESC)` in raw SQL but the model `Index()` declaration carries no sort direction. They're functionally equivalent at the planner level — Postgres B-trees scan in either direction equally well — and SQLAlchemy 2.0 autogenerate does NOT compare sort directions by default (so no spurious migration is generated). BUT the intent is misrepresented: the model and DDL describe slightly different schemas to a human reader. Either drop `DESC` from the DDL (cleanest — it buys nothing) or add `postgresql_ops={"created_at": "DESC"}` to the model `Index()` call. Worth a one-line follow-up.
+- The investigation pass found three "already covered" cases worth documenting for future-self:
+  - `UniqueConstraint(account_id, variant)` in `master_cvs` doubles as a B-tree index in Postgres (leftmost-prefix covers bare `WHERE account_id = ?`).
+  - Column-level `index=True` on `agent_refusals.account_id` creates `ix_agent_refusals_account_id` automatically.
+  - Migration `0011` already created `ix_llm_usage_profile` on `(account_id, created_at)` — that one's been there since Day 1.
+- AST-only test pattern delivered a fifth time across the session (CORS, rate-limit wiring, output-filter, spend-anomaly, now indexes). The Python-stdlib `ast.parse` primitive against the model files is rapidly becoming this project's go-to schema-discipline guard. Worth promoting to a one-paragraph convention note in `docs/10-conventions.md` next time docs are touched.
+- AST test file deliberately omits `import pytest` (no fixtures, no markers, just plain `def test_*` + `assert`). Reviewer confirmed this matches the corrected pattern from the f03dca7 CI-hotfix ADR earlier today. The "copy-paste import block from test_safety.py" antipattern that landed unused `import pytest` in three prior test files is now extinct.
+
+**Lesson.** When a migration creates an index with a non-default sort direction (`DESC`) via raw DDL, the corresponding model `Index()` declaration should either carry the matching `postgresql_ops={"<col>": "DESC"}` kwarg or the DDL should drop the direction entirely — the two sources must agree, or every future autogenerate run silently represents the schema as something other than what the migration produced. (Specific to this codebase: prefer dropping the DDL `DESC` since Postgres B-trees scan in either direction equally well; the direction buys nothing and introduces a semantic divergence between the model and the schema.)
+
+**Refs.** Commits `a13ea44` (feat), `37270d4` (merge). Related ADRs: lazy-import (B24 + security-bundle follow-ups, today), CI lint hotfix (f03dca7, today), the AST-only test primitive lineage from PR 7's `test_auth_sessions.py`. Investigation pre-check called out `UniqueConstraint`-as-index and column-level `index=True` as already-covered patterns worth remembering next time the assessment doc proposes an index list.
