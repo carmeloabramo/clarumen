@@ -39,7 +39,13 @@ Run a fast pre-push check before publishing changes. Read-only assessment + a bu
 
 7. **Cross-check `docs/13-decisions.md`.** If any of the outgoing commits introduced an architectural choice not yet captured there, suggest running `/decision`.
 
-8. **Report a one-screen summary**:
+8. **Backward-looking session debt check** (catches missed postmortems / roadmap stanzas from earlier ships in the session). Added 2026-05-27 after a session shipped 5 items but forgot to append roadmap stanzas + postmortems until a manual catch-up; `/ship-check` had only ever looked forward at outgoing commits.
+   - List recent merge commits on `main`: `git log --merges --since="36 hours ago" --oneline main` (Bash).
+   - For each merge commit's short-hash: grep `docs/13-decisions.md` for the hash. If absent and the merge looks like a feature/fix (not a docs-only catch-up), flag as **"Missing postmortem: `<hash>` <subject>"**.
+   - For each feature-shaped merge: also grep `docs/09-roadmap.md` for the branch name or feature keyword (e.g. `B17`, `bucket-b-b10`). If absent, flag as **"Missing roadmap stanza: `<hash>` <subject>"**.
+   - Report findings as a punch list. Do not auto-fix — surface to the user so they can decide whether to run `/postmortem <range>` and/or append a roadmap stanza before the next ship.
+
+9. **Report a one-screen summary**:
    - ✅ / ❌ Ruff status
    - ✅ / ❌ Frontend lint status
    - ✅ / ❌ Build status
@@ -47,6 +53,7 @@ Run a fast pre-push check before publishing changes. Read-only assessment + a bu
    - N commits to push, M files touched
    - Roadmap items that look related
    - Outstanding doc updates (decisions or roadmap)
+   - **Session debt punch list** from step 8 (missing postmortems / roadmap stanzas, if any)
    - Suggested commit/push command if everything looks clean
 
 ## Notes
