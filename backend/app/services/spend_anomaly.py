@@ -45,8 +45,24 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+# `app.services.budget` is imported at module level (not lazily). The
+# cycle `agents.__init__ → spend_anomaly → budget → agents.BudgetExceeded`
+# is broken at the AGENTS end — `agents/__init__.py::_record_usage`
+# imports `spend_anomaly` lazily — so by the time this module loads,
+# `app.agents` is already a fully-initialised module and `budget`'s own
+# (lazy) `BudgetExceeded` import resolves cleanly. The B24 ADR
+# (docs/13-decisions.md, 2026-05-27) makes the case for module-level
+# imports absent a genuine cycle.
+#
+# Import shape note: `from app.services import budget` (not
+# `from app.services.budget import _load_config`). The latter would bind
+# `_load_config` into this module's namespace at load time, breaking the
+# common `monkeypatch.setattr("app.services.budget._load_config", ...)`
+# test idiom — patches against the source module wouldn't apply here.
+# Going through the module each call preserves the patch-the-source contract.
 from app.models.auth_event import AuthEvent
 from app.models.usage import LLMUsage
+from app.services import budget
 
 log = logging.getLogger(__name__)
 
@@ -151,9 +167,10 @@ def check_and_flag(
 
         # 3. Daily cap — same source as budget.check uses. Pull it directly
         # rather than recompute, so a future tier-aware daily cap (Pro vs
-        # Free) is automatically reflected here.
-        from app.services.budget import _load_config
-        _global_cents, daily_cap_cents = _load_config(db)
+        # Free) is automatically reflected here. `budget._load_config` is
+        # resolved via the module dict each call (see import block above
+        # for the monkeypatch-friendly shape rationale).
+        _global_cents, daily_cap_cents = budget._load_config(db)
 
         # 4. Trip check — pure function, no IO.
         reason = _should_flag(int(s_1h_cents), int(s_24h_cents), int(daily_cap_cents))
