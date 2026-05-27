@@ -4923,3 +4923,24 @@ Foundation only — `plan_tier` enum + quota counter columns on `accounts` (migr
 **Lesson.** When a pure derived value is computed in a `from_model` classmethod that is called on every read endpoint, the lazy-import pattern should be reserved for genuine circular-dependency breaks; absent a circular dependency, a module-level import is both cheaper to read and consistent with the project's own documented lesson on deferred imports. Generalises: every reach for a defensive pattern should have a named threat behind it — if the threat doesn't exist on this codepath, the defensive pattern adds noise without subtracting risk.
 
 **Refs.** Commit `b489f61`. No migration. Related: `Assessment` Pydantic schema (`app/schemas/assessment.py`); `MasterCV.is_stale` (similar derived-not-stored pattern, ADR 2026-05-16); the deferred-import ADRs further up this log.
+
+
+## 2026-05-27 — CI lint hotfix: silent ruff failures across three merges
+
+**Context.** While shipping B7 (LLM output post-validation, commit `dbc09eb` to main), discovered the `ci` workflow had been failing on the three preceding merges — B24 (`b489f61`), PR 7 (`5e9c58a`), B7 (`dbc09eb`) — without a single status check being noticed. The `build-images` job was green throughout. None of the three failures were *bugs*; all six were ruff lint violations (I001 unsorted imports ×3, F401 unused `pytest` import ×2, E501 line too long ×1) across the three new pure-function test modules added during the sprint.
+
+**What shipped.** Single hotfix commit `f03dca7` direct to main:
+- `ruff check tests/ --fix` mechanically resolved 5 of 6 (the I001/F401 set).
+- Manual multi-line wrap on `backend/tests/services/test_match_score.py:46` — the blocker-gap dict literal had collapsed to a 105-char single line.
+- 58/58 tests still pass after the cleanup; `ci` returned green on `f03dca7`.
+
+**What surprised us.**
+- **Asymmetric CI signals are silent failures by default.** `build-images` (Docker layer build) and `ci` (lint + pytest) are independent jobs. The terminal `gh run list` output sorts by recency, not by status, and a green Docker build sitting on top of a red lint job reads as "everything's fine" at a glance. Three consecutive merges normalised the red-but-not-flagged state.
+- **Copy-paste artifacts cluster.** All three new test modules (`test_match_score.py`, `test_auth_sessions.py`, `test_output_filter.py`) carried the same import block copy-pasted from `test_safety.py` — including the `import pytest` line that `test_safety.py` needs for its `@pytest.mark.eval` marker but none of the three new modules use. The same scaffold mistake propagated three times because each ship was developed against the prior ship's template, not against a from-scratch test.
+- **Local pre-flight was incomplete.** `pytest backend/tests/services/...` was the standard pre-push verification across all three ships. Pytest is lint-agnostic — it only fails on import errors and assertion failures, not on style. CI's `ruff check` step is the only thing that catches I001/F401/E501. Running pytest locally and assuming a green CI is the failure mode the three silent merges revealed.
+
+**Lesson.** Pre-flight checks must match the union of what CI runs, not the subset that catches "real" bugs. For backend ships specifically: `ruff check backend/tests/ && pytest backend/tests/...` is the minimum, not pytest alone. For the workflow-level reflex: after `git push` to main, the next command in muscle memory is `gh run list --limit 1` — confirming the push reached GitHub is not the same as confirming the push's CI runs are green. A green `build-images` does not imply a green `ci`. The three-merge silent-failure window happened because the founder mental model was "push → wait for the email if it fails" and neither GitHub notifications nor a Slack hook were wired up at the time of these ships. Until the notification path is wired, the post-push `gh run list` check is the human substitute.
+
+**Generalises**: every new test scaffold deserves a from-scratch import block reviewed against what the test actually uses. `import pytest` is only needed when the file uses fixtures, markers, or `pytest.raises` — not when it's pure `def test_*` + `assert`. The lint-discipline reflex on a new test file is "what does this file *actually* import" not "what does the template have." Same lesson as the lazy-import ADR from `b489f61` two days ago: every defensive pattern (including a stray import) should have a named threat behind it. If there's no threat, the pattern is noise that the linter will eventually catch.
+
+**Refs.** Commits `b489f61` (B24), `5e9c58a` (PR 7), `dbc09eb` (B7) — the three merges that landed with red `ci`. Hotfix `f03dca7`. Related ADRs: the B24 lazy-import ADR from earlier today; the AST-only test pattern from PR 7 (which is what made these tests not need `import pytest` in the first place).

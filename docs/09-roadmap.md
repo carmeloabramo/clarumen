@@ -1017,6 +1017,8 @@ Closes the last open layer of the 5-layer prompt-injection defence. Until now: i
 
 **Out of scope** (queued separately): per-pattern severity in `meta`; an anomaly alert on flag rate (Bucket B B8 — separate ship); auto-masking of flagged responses (escalation only if real attacks land).
 
+**Follow-up hotfix (commit `f03dca7`)**: the `ci` workflow had been silently red across the three preceding merges (B24 + PR 7 + B7 — three new `tests/services/test_*.py` modules carried the same copy-paste import block from `test_safety.py`, including an unused `import pytest` and an unsorted import block). The `build-images` job was green throughout, masking the lint failure in the usual status check. Hotfix: `ruff check tests/ --fix` auto-resolved 5 of 6 (I001 + F401) + a manual multi-line wrap on `test_match_score.py:46` (E501, 105 chars). 58/58 tests still pass; `ci` returned green on `f03dca7`. Routine update: pre-flight checklist for backend ships is now `ruff check tests/ && pytest tests/...`, not pytest alone. Captured as an ADR in `docs/13-decisions.md`.
+
 ## Solo-founder development setup
 
 Project-level Claude Code configuration is committed at:
@@ -1037,3 +1039,23 @@ Deferred:
 - No structured logging / observability beyond basic FastAPI logs
 - No artifact versioning (tailored CVs overwrite each other)
 - No async LLM queue (synchronous calls are fine at personal scale; will need rethinking at SaaS scale)
+
+## Phase 1.6.d — Bucket B security bundle: B5 + B6 + B8 (May 27, 2026)
+
+Continuation of the Bucket B security thread after B4 (sessions table) and B7 (output post-validation). Three independent P1 items the May 26 UAT assessment ranked together, all S-effort, all NAS-shippable, all defence-in-depth additions to the existing infrastructure (`services/rate_limit.py`, `services/budget.py`, `models/auth_event.py`). Single PR, four commits, no migration.
+
+**Shipped on branch `feat/bucket-b-security-bundle`**:
+
+- **B5 — CORS tighten** (`backend/app/main.py`). Replaced `allow_methods=["*"]` / `allow_headers=["*"]` with the explicit lists the routers actually use (`["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]` + `["Content-Type", "X-Request-ID"]`). Added `expose_headers=["X-Request-ID"]` — the backend has been setting `X-Request-ID` on every response since PR 4 but browsers were silently stripping it from JS reach because it was never exposed. Frontend can now surface the request id in support-handoff toasts. `max_age=600` reduces preflight chatter on chatty SPA paths. AST-only test in `tests/api/test_cors_config.py` pins the invariant — future PR that reverts to `*` or drops `X-Request-ID` from `expose_headers` fails immediately.
+
+- **B6 — heavy-LLM 30/hr per-account cap**. New `rate_limit.check_keyed("heavy_llm", str(aid), 30, 3600)` on the four endpoints that drive Anthropic spend: `POST /jobs/{id}/assess` (`jobs.py:309`), `POST /coach/sessions/{id}/message` (`coach.py:243`), `POST /accounts/me/seed-from-cv` (`accounts.py:478`, layered on top of the existing per-minute global cap), `POST /accounts/me/classify-intent` (`accounts.py:547`). 30/hr is well above a real user's ceiling (~5-8 coach turns + 2-3 assess calls per active hour) but well below an attacker's natural rate; closes the "burn budget via cheapest endpoint" path. 4 AST-only wiring tests in `tests/api/test_rate_limit_wiring.py` walk each handler's body and assert the `rate_limit.check_keyed("heavy_llm", ...)` call is present — catches the regression class where a future refactor silently drops the wrapper.
+
+- **B8 — per-account spend-anomaly detector**. New `backend/app/services/spend_anomaly.py` exposes `check_and_flag(db, account_id, request_id)`. Pure trip-logic `_should_flag(s_1h, s_24h, daily_cap)` returns one of `"ratio"` (1h spend > 3× prior-23h average), `"cap_50pct"` (24h spend > 50% of configured daily cap), or `None`. Trip emits an `auth_events` row with `event_type="spend_anomaly_flagged"` and meta carrying `{trip_reason, s_1h_cents, s_24h_cents, daily_cap_cents}`. Once-per-account-per-hour debounce via the existing `ix_auth_events_account_created` index lookup; without that, a sustained burn would fire 30+ flags an hour and drown the moderation queue. Wired into `agents/__init__.py::_record_usage` as a sidecar with a sampling gate (`cost_cents >= 1`) that skips high-frequency Haiku classifier calls. Top-level try/except + nested rollback try/except so a sidecar failure NEVER blocks the caller's response — same flag-don't-block discipline as `injection_filter` + `output_filter`. 14 unit tests cover the pure trip-logic plus the integration entry via stub-Session DB seam (no psycopg2 needed locally).
+
+- **Admin moderation panel**. `GET /admin/moderation/spend-anomalies` in `admin.py` returns the last N `spend_anomaly_flagged` rows joined to `accounts.email`. New `SpendAnomaliesSection` in `frontend/src/pages/admin/AdminModeration.tsx` sits between `LLMOutputFlagsSection` and `AgentRefusalsSection` — same expand-toggle shape, columns (When / Account / Trip / 1h spend / 24h spend / Daily cap). No ack action (these are alerts, not moderation items). Action lever from the panel is "investigate account + revoke sessions via `/auth/sessions`" if a compromised cookie is suspected.
+
+**Why these three together**: shared infrastructure (`auth_events` + `rate_limit` + `budget`), shared test scaffolding (AST-only for wiring guards, pure-function for new logic), and the bundle closes three distinct attack surfaces that surface as user count crosses ~50 — CORS hardening defends post-launch traffic, per-hour cap defends against a compromised cookie burning budget through any cheap endpoint, spend-anomaly catches the same compromise even faster via in-line detection.
+
+**Deliberate plan divergence**: the plan called for i18n keys on the new admin section, but the existing `LLMOutputFlagsSection` and `AgentRefusalsSection` use inline English strings (admin is founder-only). Following the neighbour convention is the better call than introducing a one-off localised section.
+
+**Out of scope** (queued separately): auto-blocking on anomaly trip — flag-don't-block is correct at this stage, escalation only if real abuse lands. Per-tier anomaly thresholds (Pro vs Free). Cross-account aggregate alert ("platform-wide spend in the last hour > X" — separate item). Sliding rate-limits on the *read* endpoints. Redis-backed sliding window — the in-process deque is fine until the multi-instance cutover (Bucket C).
