@@ -904,6 +904,34 @@ Full pre-migration checklist in `docs/12-cloud-migration-checklist.md` — deriv
 - [ ] Staging environment + CI deploy stage
 - [ ] DPIA (GDPR Art. 35) + DPAs with all processors
 
+## Phase 1.5.z — Bucket A pre-UAT readiness (May 27, 2026)
+
+Eight-item ship closing 22 of 24 items from `docs/15-uat-readiness-assessment.md` Bucket A (pre-UAT, NAS-only). Migration head advances `0092 → 0096` across 4 expand-only migrations. No destructive migrations; everything composes with private-beta operation.
+
+**5 PRs shipped, branched from main, awaiting merge:**
+
+- **PR 1 — `feat/bucket-a-copy-config`** (`b264feb` + `38c719f`, +543 / -32, migration 0093). A6 Resend click-tracking docs · A7 dropped the false-trial "free for a week" CTA in `landing.finalCta` (all 4 locales) · A10 restored the outcome-first hero subtitle "Tailored CVs, a coach with memory, clear next steps" · A21 raised free-tier quotas (jobs 5→10/mo, CV upload lifetime→1/mo via new `accounts.monthly_cv_uploads` column; `cv_uploads_lifetime` kept as historical record) · A23 verified `require_plan` already returns "Upgrade required" (deps.py:93).
+
+- **PR 2 — `feat/bucket-a-landing-trust`** (`b9f2044`, +420 / -8, no migration). A8 restored the founder section between Pricing and FAQ (lost in Landing rebuild `c9a4c5f`; bio verbatim from ADR 2026-05-17 `6774812`) · A9 shipped DRAFT Privacy + Terms pages at `/privacy` + `/terms` with `<Alert variant="warning">` banners ("needs legal review before public launch"); footer + auth-footer links now resolve · A22 first-coach-session nudge `<Card>` on Home (shows when `intent_path` set + `coach_sessions_count===0` + not dismissed; backend adds `coach_sessions_count` to `/accounts/me/home-summary`). New top-level i18n namespaces: `landingFounder`, `homeCoachNudge`, `privacy`, `terms` (4 locales; IT/ES/FR queued for native review with the existing ~80-key batch).
+
+- **PR 3 — `feat/bucket-a-ops-observability`** (`3e5339d`, +242 / -2, migration 0094). A11 pre-UAT restore-drill runbook in `docs/07-deployment.md` (operator executes once + quarterly; results table left empty for the first row) · A12 off-NAS backup destination patterns (USB-rsync or rclone-to-B2-EU; new `BACKUP_RCLONE_REMOTE` + `BACKUP_RCLONE_PATH` env vars documented) · A13 `structlog` JSON via stdlib bridge (`LOG_FORMAT=json` for prod); request-id middleware now binds `{request_id, account_id, path, method}` to `structlog.contextvars` so every log line during the request carries them · A14 verified `/health` exists; runbook for Better Stack + Uptime Kuma added · A15 verified per-agent cost panel already shipped in `AdminUsage.tsx` · A16 `pg_stat_statements` migration 0094 with explicit operator prerequisite (`shared_preload_libraries='pg_stat_statements'` + Postgres restart BEFORE first upgrade).
+
+- **PR 4 — `feat/bucket-a-security-core`** (`0a24140`, +524 / -19, migration 0095). A1 verified Sentry `before_send` PII scrubber already in `main.py:23-84` · A2 magic-link verify is now POST-only (`{token}` body); GET returns 405 so corporate email scanners doing GET-only previews never burn the single-use token. Magic-link URL points at the frontend `/verify` SPA route which JS-POSTs to backend after the page loads · A3 secret split via env-var fallback: new `SESSION_SECRET` (cookies) + `DATA_ENCRYPTION_KEY` (`crypto.encrypt/decrypt` AES-GCM key), both fall back to `APP_SECRET`. **No re-encryption migration needed** — grep confirmed zero callers of `crypto.encrypt/decrypt` in the codebase. Cutover runbook in `docs/06-auth.md` · A4 static cascade test (`backend/tests/test_account_cascade.py`) walks every ORM model via AST and asserts every `ForeignKey("accounts.id", ...)` declares an explicit `ondelete=` from `{CASCADE, SET NULL, RESTRICT}`; pins the file set (16 model files today) · A5 new `auth_events` table via migration 0095 with `(account_id, created_at)` + `(event_type, created_at)` indexes. Events: `magic_link_requested`, `verify_success`, `verify_failure`, `logout`. `_emit_auth_event` helper wires the structlog `request_id` so audit rows correlate with log lines · A17 magic-link single-use invalidation on resend.
+
+- **PR 5 — `feat/bucket-a-prompts`** (`1f3a0d1`, +277 / -2, migration 0096). A19a `coach_career_base_addendum` v3 — additive: two new exemplar pairs (Affirmation + Summary) inserted between Scope-redirect and `### Out of scope` to close the OARS-surface gap. SHA256 byte-identity verified against 0089's `_NEW_CONTENT`; chain-drift test passes · A20 prompt-regression eval framework — new `README.md` documents convention + queues 8 modality case sets; new stub test file for reflection-citation as the pattern template · A24 raised `coach_turn` `max_tokens` from 1000 → 1400 on both sync + streaming paths (`coach.py:160` + `:228`).
+
+**Deferred (queued for PR 5b — mechanical, same generator pattern):**
+- A19b `coach_promotion_addendum` v3 (framework-overload INCORRECT exemplar)
+- A19c `coach_extractor` v3 (evidence-weight prioritisation under the 8-cap)
+- 7 more eval modality case sets (framework + first stub shipped)
+
+**Deferred (PR 6 — biggest remaining piece):**
+- A18 mock-interview MVP text-only (new migration + new agent + new API + new JobDetail tab + quota wiring). Free-tier exposure decision pending: hard-gate behind Pro vs. 1/lifetime as a wow-trigger.
+
+**Pre-existing wins** flagged by the audit but already shipped in `main` before this session (credited in commit bodies, no new work): A1 Sentry scrubber, A14 `/health` endpoint, A15 per-agent cost panel, A23 `require_plan` "Upgrade required" string.
+
+**Recommended merge order**: PR 1 → PR 3 → PR 2 → PR 4 → PR 5. Migration sequence: 0093 → 0094 → 0095 → 0096.
+
 ## Solo-founder development setup
 
 Project-level Claude Code configuration is committed at:
