@@ -302,10 +302,99 @@ function AgentRefusalsSection() {
   )
 }
 
+type LLMOutputFlag = {
+  id: string
+  account_id: string | null
+  account_email: string | null
+  pattern: string
+  agent_name: string
+  excerpt: string
+  request_id: string | null
+  created_at: string
+}
+
+function LLMOutputFlagsSection() {
+  const [rows, setRows] = useState<LLMOutputFlag[] | null>(null)
+  const [expanded, setExpanded] = useState<boolean>(false)
+
+  useEffect(() => {
+    api.get<LLMOutputFlag[]>('/admin/moderation/output-flags').then(setRows).catch(() => setRows([]))
+  }, [])
+
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <h2 className="text-lg font-semibold text-foreground">
+          LLM output flags
+          {rows && <span className="text-sm font-normal text-muted-foreground ml-2">({rows.length})</span>}
+        </h2>
+        <Button variant="outline" size="sm" onClick={() => setExpanded(e => !e)}>
+          {expanded ? 'Collapse' : 'Expand'}
+        </Button>
+      </div>
+
+      <p className="text-xs text-muted-foreground">
+        Read-only view onto LLM responses that matched a post-validation pattern from <code className="font-mono">services/output_filter.py</code>
+        {' '}— envelope-tag echo, system-prompt echo, jailbreak-payload echo. Flag-don't-block; the response already went to the
+        user. Use these as after-the-fact signals of attempted bypass (or false positives worth tuning).
+        Each excerpt is HTML-escaped at write time and rendered in a <code className="font-mono">&lt;pre&gt;</code> block.
+      </p>
+
+      {!expanded ? null : rows === null ? (
+        <div className="space-y-2">
+          {[1, 2, 3].map(i => <Skeleton key={i} className="h-14 w-full" />)}
+        </div>
+      ) : rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No output flags logged.</p>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-32">When</TableHead>
+              <TableHead className="w-48">Account</TableHead>
+              <TableHead className="w-40">Agent</TableHead>
+              <TableHead className="w-40">Pattern</TableHead>
+              <TableHead>Excerpt</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map(r => (
+              <TableRow key={r.id}>
+                <TableCell className="text-xs text-muted-foreground">
+                  {new Date(r.created_at).toLocaleString()}
+                  {r.request_id && (
+                    <div className="font-mono text-[10px] mt-0.5">req {r.request_id}</div>
+                  )}
+                </TableCell>
+                <TableCell className="text-xs">
+                  <div className="font-medium text-foreground">{r.account_email ?? 'unknown'}</div>
+                  {r.account_id && (
+                    <div className="text-muted-foreground font-mono">{r.account_id.slice(0, 8)}…</div>
+                  )}
+                </TableCell>
+                <TableCell className="text-xs font-mono">{r.agent_name}</TableCell>
+                <TableCell className="text-xs">
+                  <Badge variant="secondary" className="text-[10px] py-0 font-mono">{r.pattern}</Badge>
+                </TableCell>
+                <TableCell className="text-xs max-w-xl">
+                  <pre className="whitespace-pre-wrap break-words font-mono text-[11px] bg-muted/30 rounded p-2 max-h-32 overflow-auto">
+                    {r.excerpt}
+                  </pre>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </section>
+  )
+}
+
 export default function AdminModeration() {
   return (
     <div className="space-y-8">
       <APIWriteFlagsSection />
+      <LLMOutputFlagsSection />
       <AgentRefusalsSection />
     </div>
   )

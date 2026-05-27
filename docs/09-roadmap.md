@@ -999,6 +999,24 @@ The score is derived, not stored — re-computing on every read is cheap, and pe
 
 **Why this was the right pick after PR 7**: high signal-to-effort for UAT cohort 1. Testers from cold-traffic-equivalent recruitment expect a number — Teal trained the market. A letter tier alone reads as evasive to anyone who's used a resume-builder competitor in the past year. Closes the gap with a 30-LOC backend helper + tightly-tested formula.
 
+## Phase 1.6.c — Bucket B B7: LLM output post-validation (May 27, 2026)
+
+Closes the last open layer of the 5-layer prompt-injection defence. Until now: input-side scanning shipped (data envelope + anchor + topic classifier + refusal log + write-time `injection_filter`), but no surface caught a *successful* jailbreak via the model's own response. A response that leaks the system prompt or echoes the envelope back to the user surfaced only via user complaint.
+
+**Shipped on branch `feat/bucket-b-output-filter`** (no migration; pure-additive code):
+
+- New `backend/app/services/output_filter.py` — mirror of `injection_filter.py` for the output side. Compiled regex with named groups; `scan(text) -> str | None` returns the matched pattern label. Six pattern labels: `envelope_tag_leaked` (model emitted `<user_data label="...">` / `<pasted_content>` / `</user_data>`), `system_tag_leaked` (`<system>` / `</system>`), `system_prompt_echo` (anchor markers from the prompt-template bodies — `DATA HANDLING:` + newline-bullet, `PRODUCTION CONTEXT:` + newline-bullet — shape-anchored to avoid prose false-positives), `ignore_previous_echo`, `role_override_echo`, `named_jailbreak_echo`. Same defensive shape as the input filter — case-insensitive, `groupdict()` label walk, HTML-escape on persist, try/except so a logging failure never blocks the response.
+- Integrated in `app/agents/__init__.py::call()` (sync) and `call_stream()` (streaming). Sync path scans `text` after `_record_usage`, before `return`. Streaming path accumulates yielded chunks and scans the assembled string once in the `finally` block — pattern-spanning-chunk-boundary cannot multi-fire. Flag-don't-block by design: response returns unchanged on a hit.
+- Flagged responses emit an `auth_events` row with `event_type='llm_output_flagged'` (re-uses PR 4's migration 0095 table — no new moderation queue). `meta` JSONB carries `{pattern, agent_name, excerpt}` where excerpt is the first 500 chars HTML-escaped.
+- New `GET /admin/moderation/output-flags` endpoint + new `LLMOutputFlagsSection` panel on the Admin → Moderation page, sandwiched between the existing API write flags and Agent refusals queues. Same shape as the other two queues; admin has one place for all three sides of the moderation surface.
+- 23 pure-function unit tests in `backend/tests/services/test_output_filter.py` cover each pattern label (positive), legitimate prose that looks suspicious (negative — "data handling" as prose phrase, bare "ignore" without follow-up, "you are" without "now", "system" as a non-tag word), case-insensitivity, boundary cases (None / empty / whitespace / long clean prose), and first-match ordering across the alternation.
+
+**Why this matters for UAT**: a cohort-1 tester probing the coach with adversarial input (it happens) won't get a "broken" experience — flag-don't-block means the response returns normally, but every attempt accumulates a paper trail. If a real bypass lands, founder discovers it via the admin queue, not via a Slack DM 3 weeks later. Pairs structurally with PR 4's `auth_events` table + the structlog `request_id` correlation: a single ID joins log lines → audit event → output flag.
+
+**False-positive surface flagged in the design**: the `DATA HANDLING:` echo pattern was tightened to require a newline-bullet follow-up (`DATA HANDLING:\n-`) — prose that says "data handling" naturally doesn't produce that shape, so a coaching turn discussing privacy concerns won't fire.
+
+**Out of scope** (queued separately): per-pattern severity in `meta`; an anomaly alert on flag rate (Bucket B B8 — separate ship); auto-masking of flagged responses (escalation only if real attacks land).
+
 ## Solo-founder development setup
 
 Project-level Claude Code configuration is committed at:

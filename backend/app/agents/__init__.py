@@ -738,6 +738,25 @@ def call(
                 msg.usage.input_tokens, msg.usage.output_tokens,
                 latency_ms, True, request_id,
             )
+            # Bucket B B7 — output post-validation. Scan the LLM's
+            # response for injection-bypass signals (envelope-tag echo,
+            # system-prompt echo, jailbreak-payload echo). Flag-don't-
+            # block: any hit emits an auth_events row with
+            # event_type="llm_output_flagged"; `text` returns unchanged
+            # so a false positive cannot break user-facing flows. See
+            # `app/services/output_filter.py` for the pattern table.
+            from app.services import output_filter as _output_filter
+
+            matched = _output_filter.scan(text)
+            if matched:
+                _output_filter.flag(
+                    db,
+                    account_id=account_id,
+                    agent_name=agent_name,
+                    pattern=matched,
+                    output_excerpt=text,
+                    request_id=request_id,
+                )
             return text
         except (APIConnectionError, RateLimitError) as exc:
             last_exc = exc
@@ -822,10 +841,17 @@ async def call_stream(
     in_tokens = 0
     out_tokens = 0
     ok = False
+    # Bucket B B7 — accumulate the full response for post-validation
+    # scan after the stream closes. Yielded chunks pass through unchanged;
+    # the scan runs once per call against the assembled string (not per
+    # chunk — patterns that span a chunk boundary would otherwise multi-
+    # fire on legitimate content).
+    accumulated = ""
     try:
         async with client.messages.stream(**kwargs) as stream:
             async for text in stream.text_stream:
                 if text:
+                    accumulated += text
                     yield text
             final_msg = await stream.get_final_message()
             in_tokens = final_msg.usage.input_tokens
@@ -842,3 +868,19 @@ async def call_stream(
     finally:
         latency_ms = int((time.monotonic() - t0) * 1000)
         _record_usage(account_id, agent_name, model, in_tokens, out_tokens, latency_ms, ok, request_id)
+        # Output post-validation runs in `finally` (after usage logging)
+        # so a flag fires even when the stream errored mid-response —
+        # partial output can still leak a system-prompt echo.
+        if accumulated:
+            from app.services import output_filter as _output_filter
+
+            matched = _output_filter.scan(accumulated)
+            if matched:
+                _output_filter.flag(
+                    db,
+                    account_id=account_id,
+                    agent_name=agent_name,
+                    pattern=matched,
+                    output_excerpt=accumulated,
+                    request_id=request_id,
+                )
