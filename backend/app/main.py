@@ -180,8 +180,21 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    # Explicit lists instead of "*" — defence-in-depth (Bucket B B5).
+    # Methods set = union actually used across `app/api/*.py` routers
+    # (43 GET, 41 POST, 10 PUT, 8 PATCH, 8 DELETE). OPTIONS is the
+    # CORS preflight verb.
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    # Content-Type is the only header the frontend sends today
+    # (frontend/src/api.ts). X-Request-ID is accepted so a client can
+    # optionally seed request correlation; main.py:198 reads it on the
+    # way in if present.
+    allow_headers=["Content-Type", "X-Request-ID"],
+    # The backend has been setting `X-Request-ID` on every response
+    # since PR 4 but browsers strip it from JS reach unless exposed.
+    # Frontend can now surface the id in support-handoff toasts.
+    expose_headers=["X-Request-ID"],
+    max_age=600,
 )
 
 
