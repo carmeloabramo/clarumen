@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, Numeric, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -68,6 +68,16 @@ class Job(Base):
     )
     applied_at: Mapped[datetime | None] = mapped_column(nullable=True)
     rejected_at: Mapped[datetime | None] = mapped_column(nullable=True)
+
+    # Composite indexes added by migration 0102 (Bucket B B9). The primary
+    # list endpoint orders by created_at desc within account scope; the
+    # second covers the status-filter path at `api/jobs.py:152`. Both also
+    # cover bare `WHERE account_id = ?` via leftmost-prefix, so there is
+    # no separate single-column FK index needed.
+    __table_args__ = (
+        Index("ix_jobs_account_created", "account_id", "created_at"),
+        Index("ix_jobs_account_status", "account_id", "status"),
+    )
 
 
 class JobEvent(Base):

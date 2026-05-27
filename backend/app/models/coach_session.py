@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import ForeignKey, String, Text, func
+from sqlalchemy import ForeignKey, Index, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -41,6 +41,18 @@ class CoachSession(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+    # Composite index added by migration 0102 (Bucket B B9). Covers the
+    # "current open coach session for this context" query at
+    # `api/coach.py:130-131`. The single-column `ix_coach_sessions_account_id`
+    # already exists via the `index=True` on account_id above; this
+    # composite is the material upgrade for the 3-column WHERE path.
+    __table_args__ = (
+        Index(
+            "ix_coach_sessions_account_status_context",
+            "account_id", "status", "context",
+        ),
     )
 
     @property
