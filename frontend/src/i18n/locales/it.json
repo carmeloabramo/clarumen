@@ -1563,6 +1563,10 @@
     "revokeAll": "Disconnetti gli altri dispositivi",
     "revokeAllHint": "{{count}} altre sessioni. Disconnettile tutte se sospetti un cookie compromesso.",
     "confirmRevokeAllTitle": "Disconnettere gli altri dispositivi?",
-    "confirmRevokeAllBody": "Verranno terminate {{count}} altre sessioni immediatamente. La tua sessione corrente resta attiva."
+    "confirmRevokeAllBody": "Verranno terminate {{count}} altre sessioni immediatamente. La tua sessione corrente resta attiva.",
+    "ageJustNow": "ora",
+    "ageMinutesAgo": "{{count}}m fa",
+    "ageHoursAgo": "{{count}}h fa",
+    "ageDaysAgo": "{{count}}g fa"
   }
 }

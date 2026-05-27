@@ -1563,6 +1563,10 @@
     "revokeAll": "Déconnecter les autres appareils",
     "revokeAllHint": "{{count}} autres sessions. Déconnectez-les toutes en cas de cookie compromis.",
     "confirmRevokeAllTitle": "Déconnecter les autres appareils ?",
-    "confirmRevokeAllBody": "Cela mettra fin à {{count}} autres sessions immédiatement. Votre session actuelle reste active."
+    "confirmRevokeAllBody": "Cela mettra fin à {{count}} autres sessions immédiatement. Votre session actuelle reste active.",
+    "ageJustNow": "à l'instant",
+    "ageMinutesAgo": "il y a {{count}}m",
+    "ageHoursAgo": "il y a {{count}}h",
+    "ageDaysAgo": "il y a {{count}}j"
   }
 }

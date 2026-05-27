@@ -1563,6 +1563,10 @@
     "revokeAll": "Sign out other devices",
     "revokeAllHint": "{{count}} other sessions. Sign them all out at once if you suspect a leaked cookie.",
     "confirmRevokeAllTitle": "Sign out other devices?",
-    "confirmRevokeAllBody": "This will end {{count}} other sessions immediately. Your current session here stays signed in."
+    "confirmRevokeAllBody": "This will end {{count}} other sessions immediately. Your current session here stays signed in.",
+    "ageJustNow": "just now",
+    "ageMinutesAgo": "{{count}}m ago",
+    "ageHoursAgo": "{{count}}h ago",
+    "ageDaysAgo": "{{count}}d ago"
   }
 }

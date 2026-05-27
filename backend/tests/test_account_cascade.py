@@ -149,3 +149,50 @@ def test_no_account_scoped_model_was_silently_dropped(expected_files: list[str])
         f"{sorted(missing)}. Confirm the column was renamed (not silently "
         "removed) and update the expected list."
     )
+
+
+def test_no_unlisted_account_scoped_model() -> None:
+    """The reverse of the removal-detection test: catches NEW model files
+    that carry an accounts.id FK but were never added to ``expected_files``.
+
+    Caught by the PR 7 postmortem (Bucket B B4) — PR 4 originally missed
+    ``auth_event.py``, PR 6 missed ``mock_interview.py``; both were
+    backfilled defensively. This test makes the inventory self-maintaining:
+    a new model that FKs ``accounts.id`` will fail this test until added
+    to the pinned list at the same time, surfacing the inventory drift at
+    PR-review time instead of N PRs later.
+    """
+    # Build the same expected_files literal that the parametrized
+    # removal-detection test uses. Kept in sync by reading the actual
+    # constants from that test parameter — no duplication.
+    src = (Path(__file__).read_text(encoding="utf-8"))
+    tree = ast.parse(src)
+    expected: list[str] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        if not (isinstance(node.func, ast.Attribute) and node.func.attr == "parametrize"):
+            continue
+        # The parametrize call's second positional arg is the values list.
+        if len(node.args) < 2:
+            continue
+        values = node.args[1]
+        if not isinstance(values, ast.List):
+            continue
+        for item in values.elts:
+            if not isinstance(item, ast.List):
+                continue
+            for entry in item.elts:
+                if isinstance(entry, ast.Constant) and isinstance(entry.value, str):
+                    expected.append(entry.value)
+        break  # first parametrize on this module is the one we want
+    assert expected, "could not locate the expected_files list in this test module"
+
+    fks = _iter_account_fks()
+    files_with_fks = {p for (p, _, _) in fks}
+    unlisted = files_with_fks - set(expected)
+    assert not unlisted, (
+        "Model files carry an accounts.id FK but are NOT in the pinned "
+        f"expected_files inventory: {sorted(unlisted)}. Add each one to "
+        "the parametrize list above so a future removal is detected."
+    )

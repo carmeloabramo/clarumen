@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { api } from '../api'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -47,18 +48,19 @@ function shortUA(ua: string | null): string {
   return os ? `${browser} on ${os}` : browser
 }
 
-function relativeAge(iso: string): string {
+function relativeAge(iso: string, t: TFunction): string {
   const now = Date.now()
   const then = new Date(iso).getTime()
   if (Number.isNaN(then)) return '—'
   const diffMin = Math.floor((now - then) / 60_000)
-  if (diffMin < 1) return 'just now'
-  if (diffMin < 60) return `${diffMin}m ago`
+  if (diffMin < 1) return t('settingsSessions.ageJustNow')
+  if (diffMin < 60) return t('settingsSessions.ageMinutesAgo', { count: diffMin })
   const diffHr = Math.floor(diffMin / 60)
-  if (diffHr < 24) return `${diffHr}h ago`
+  if (diffHr < 24) return t('settingsSessions.ageHoursAgo', { count: diffHr })
   const diffDay = Math.floor(diffHr / 24)
-  if (diffDay < 30) return `${diffDay}d ago`
-  return new Date(iso).toLocaleDateString()
+  if (diffDay < 30) return t('settingsSessions.ageDaysAgo', { count: diffDay })
+  // Past 30 days: native locale date formatting via the i18n language.
+  return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 export default function ActiveSessionsPanel() {
@@ -141,7 +143,7 @@ export default function ActiveSessionsPanel() {
                 {s.is_current && <Badge variant="secondary">{t('settingsSessions.thisDevice')}</Badge>}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                {t('settingsSessions.lastSeen', { age: relativeAge(s.last_seen_at) })}
+                {t('settingsSessions.lastSeen', { age: relativeAge(s.last_seen_at, t) })}
                 {s.ip && (
                   <>
                     {' · '}

@@ -224,3 +224,15 @@ The secret split is structural defence-in-depth, not a forced rotation. To roll 
 4. After ≥1 day of successful operation, remove `APP_SECRET` from `.env`. Restart. If anything regresses, restore `APP_SECRET` (still required for the legacy fallback paths to engage).
 
 A future migration will populate `accounts.anthropic_api_key_enc` (or equivalent) using `DATA_ENCRYPTION_KEY` directly. At that point, the WARNING fallback becomes a hard error and `APP_SECRET` can be deleted from the codebase entirely.
+
+### ⚠️ Bucket B B4 + Bucket A A3 — combined cutover guard rails
+
+The sessions-table salt bump (B4) and the APP_SECRET split (A3) are typically deployed in the same maintenance window so users re-authenticate exactly once. **Do not rotate `SESSION_SECRET` again during the cutover settle window** — the v2-salted `auth_sessions` cookies sign with `SESSION_SECRET`, so a rotation invalidates every freshly-issued v2 cookie alongside the legacy v1 ones. The settle window is bounded by the deletion of the legacy `encode_account` / `decode_account` helpers from `services/session.py` (scheduled for a follow-up commit once no v1 cookies remain in the wild — typically 30 days post-deploy given the 30-day cookie max-age).
+
+The safe order is:
+
+1. Set `SESSION_SECRET=<current APP_SECRET value>` and `DATA_ENCRYPTION_KEY=<fresh>` per the A3 runbook.
+2. Ship the B4 code (salt bump to v2 + sessions table). Users re-authenticate once.
+3. Hold `SESSION_SECRET` and `DATA_ENCRYPTION_KEY` steady for ≥30 days.
+4. Drop `APP_SECRET` from `.env` after ≥1 day with the split in effect.
+5. Once legacy decoder cleanup ships and no v1 cookies remain, rotation of `SESSION_SECRET` becomes safe again (the rotation invalidates every active session; treat as a planned full-user re-auth event).

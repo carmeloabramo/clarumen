@@ -1563,6 +1563,10 @@
     "revokeAll": "Cerrar sesión en otros dispositivos",
     "revokeAllHint": "{{count}} otras sesiones. Ciérralas todas si sospechas de una cookie filtrada.",
     "confirmRevokeAllTitle": "¿Cerrar sesión en otros dispositivos?",
-    "confirmRevokeAllBody": "Esto finalizará {{count}} otras sesiones inmediatamente. Tu sesión actual aquí permanece activa."
+    "confirmRevokeAllBody": "Esto finalizará {{count}} otras sesiones inmediatamente. Tu sesión actual aquí permanece activa.",
+    "ageJustNow": "ahora",
+    "ageMinutesAgo": "hace {{count}}m",
+    "ageHoursAgo": "hace {{count}}h",
+    "ageDaysAgo": "hace {{count}}d"
   }
 }
