@@ -118,6 +118,8 @@ def test_every_account_fk_uses_allowed_ondelete() -> None:
             "account.py",  # MagicToken
             "achievement.py",
             "api_write_flag.py",
+            "auth_event.py",
+            "auth_session.py",
             "career_role.py",
             "coach_extraction.py",
             "coach_memory.py",
