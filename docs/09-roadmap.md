@@ -1059,3 +1059,66 @@ Continuation of the Bucket B security thread after B4 (sessions table) and B7 (o
 **Deliberate plan divergence**: the plan called for i18n keys on the new admin section, but the existing `LLMOutputFlagsSection` and `AgentRefusalsSection` use inline English strings (admin is founder-only). Following the neighbour convention is the better call than introducing a one-off localised section.
 
 **Out of scope** (queued separately): auto-blocking on anomaly trip — flag-don't-block is correct at this stage, escalation only if real abuse lands. Per-tier anomaly thresholds (Pro vs Free). Cross-account aggregate alert ("platform-wide spend in the last hour > X" — separate item). Sliding rate-limits on the *read* endpoints. Redis-backed sliding window — the in-process deque is fine until the multi-instance cutover (Bucket C).
+
+## Phase 1.6.e — Bucket B B9: account-scoped composite indexes (May 27, 2026)
+
+Closes the "Postgres doesn't auto-index FKs" gap the May 26 UAT assessment flagged as a P1 DB risk. Post-0033 tenancy collapse left every hot list query (`select(Job).where(Job.account_id == aid).order_by(created_at.desc())` and friends) falling back to seq-scan at ~100 users. Three composite indexes added via migration `0102_account_indexes` to cover the dominant access patterns on `jobs` and `coach_sessions`.
+
+**Shipped on branch `feat/bucket-b-account-indexes`** plus hotfix `fix/b9-index-desc-divergence`:
+
+- Migration `0102_account_indexes` adds `ix_jobs_account_created (account_id, created_at)`, `ix_jobs_account_status (account_id, status)`, `ix_coach_sessions_account_status_context (account_id, status, context)`. ORM-side declarations via `__table_args__ = (Index(...),)` on `models/job.py` and `models/coach_session.py` so autogenerate stays clean.
+- Static guard test `tests/migrations/test_account_indexes.py` walks the model's `__table__.indexes` and asserts each index by name. Catches the regression class where a future model refactor drops the `__table_args__` block without anyone noticing until the migration history diverges.
+- **Hotfix follow-up** (`50b46a5`): the migration's raw `op.execute("CREATE INDEX … (account_id, created_at DESC)")` carried a `DESC` keyword the matching `Index()` declaration in the model did not. Postgres B-trees scan in either direction equally, so the keyword is semantically a no-op — but SQLAlchemy 2.0 autogenerate comparison ignores sort direction, which means model/DDL would silently diverge on every future autogenerate run. Hotfix drops the `DESC` from the migration DDL to align with the model. ADR appended for the lesson.
+
+**Why this was the right pick after B7**: zero-risk index batch, every query path already wants the index, the migration is reversible. The cost is two minutes of index build at deploy time; the benefit is every Bucket A → Bucket C ship that touches a list endpoint stays under 50ms.
+
+## Phase 1.6.f — Bucket B B10: atomic quota reserve helpers (May 27, 2026)
+
+Closes the "Phase 2.2 enforcement cannot land safely without race-free quota helpers" gap. Migration 0092 added five quota columns to `accounts`; `services/quotas.py` shipped as read-only. The hottest concurrency case was two simultaneous `POST /jobs` from the same account both reading `monthly_jobs_added=9` and both succeeding past the limit of 10. B10 ships the write-side helpers so the eventual C18 wiring is mechanical and race-free.
+
+**Shipped on branch `feat/bucket-b-b10-atomic-quotas`**:
+
+- `backend/app/services/quotas.py` gains `QuotaExceeded` exception + four helpers: `_advance_one_calendar_month` (pure calendar math, snaps day-overflow to last valid day — Jan 31 + 1mo → Feb 28), `_maybe_reset_monthly_quota` (single `UPDATE ... RETURNING` with WHERE-clause guard on the watermark; two concurrent expired-watermark requests both observe the past watermark but only the first matches and resets, the second sees the freshly-advanced watermark), `_atomic_increment_counter` (single `UPDATE ... RETURNING` with optional `AND counter < :limit` guard; rowcount=0 triggers a fallback SELECT for the message then `raise QuotaExceeded`), `reserve_quota` (composite: reset then increment, framework-free so the test module has no FastAPI import).
+- Column-vs-attribute split: `_USED_ATTR` (for ORM getattr reads) and `_COLUMN_BY_KIND` (for raw-SQL writes) are kept as separate dicts even though identical today. Decoupling them lets the model rename one without silently breaking the other.
+- 17 pure-function / stub-Session tests in `backend/tests/services/test_quotas.py` follow the `test_spend_anomaly.py` seam: calendar math (mid-month, year rollover, leap year, day-overflow), reset concurrency idempotency, paid-tier unconditional path, both paid tiers skip guard, column-per-kind dispatch, parameter binding correctness. No psycopg2 dep.
+- Ruff clean on both new files before commit (per the May 27 silent-CI lint postmortem).
+
+**Out of scope** (Phase 2.2 / Bucket C C18): wiring `reserve_quota` into the four LLM-triggering endpoints (job add, tailoring, coach turn, CV upload); frontend quota-hit upsell modal (C19); `require_plan` retrofit; atomic refactor of the existing `lifetime_mock_interviews` increment (currently race-free on single-worker NAS).
+
+## Phase 1.6.g — Bucket B marketing micro-batch (B15 + B16 + B20) (May 27, 2026)
+
+Three copy-shaped marketing items bundled because they share Landing.tsx + Billing.tsx + the four locale files. All concretely scoped to claims defensible *today* — the trust block deliberately omits anything that would need B1 (DPIA) / B2 (DPAs) paperwork to back, since EU consumer law treats unsupported marketing claims as unrecoverable.
+
+**Shipped on branch `feat/bucket-b-marketing-batch`**:
+
+- **B15 — Landing pricing sub-eyebrow.** FAQ #2 ("Why a subscription if the output is a CV?") is the line Lens 5 named as "the line that earns [amount]" but sat buried at FAQ position 2. New `landing.pricing.subEyebrow` key renders one line under the pricing title: "You're not paying for a CV. You're paying to maintain and grow a structured model of your career." Existing `sub` (route-by-intent line) preserved.
+- **B16 — EU residency + data-policy trust block.** New `<section>` slotted between Founder and FAQ on Landing, styled to match Founder's vertical typography. Six keys under `landingTrust.*`. Three claim scopes shipped: "Hosted in the EU today and on cloud cutover" (NAS today, Supabase/Fly eu-central-1 target — true for data-at-rest), "Anthropic does not train its models on API inputs" (per published Commercial Terms, linked from the block in a new tab), "Full export and full deletion are first-class controls" (export + erasure endpoints exist today). Deliberately omitted: "GDPR-compliant" badge, "no vendor anywhere trains on your data," ISO/SOC certifications.
+- **B20 — Billing comparative pricing anchor.** One line above the existing beta-note: "Pro Annual is [amount]/month effective — less than half of LinkedIn Premium Career, with a coach that remembers you." [amount]/[amount] = 42% — "less than half" is mathematically defensible and reads stronger than the audit's draft "half."
+- 8 new top-level scalar i18n keys × 4 locales. IT/ES/FR mechanical translations joined the existing ~80-key native-review queue. `npm run build` clean. No backend changes.
+
+**Follow-up flagged in postmortem**: the `landingTrust.title` ("Built EU-first") is solid for data-at-rest but inference is still direct Anthropic API (US) pre-Bedrock cutover. The body copy is correctly scoped to hosting; the title is positioning, not technical assertion. Worth re-reading at launch-gate.
+
+## Phase 1.6.h — Bucket B B17: Optimizer onboarding first wow (May 27, 2026)
+
+Closes the asymmetric-momentum bug between Searcher (lands on `/coach` with immediate context-aware first turn) and Optimizer (dropped onto an empty `ImportPanel` with no acknowledgement of the just-completed onboarding). The actual UX bug was not "empty state" but the momentum asymmetry across the two intent paths.
+
+**Shipped on branch `feat/bucket-b-b17-optimizer-wow`**:
+
+- `Onboarding.tsx:76` — one-line URL change appending `&from=onboarding` to the Optimizer post-confirm nav. `replace: true` preserved.
+- `CareerBase.tsx` reads `from` searchParam, passes `showOnboardingIntro` to the local `ImportPanel` component. `ImportPanel` mounts a conditional intro card above the file/paste toggle, gated by `showOnboardingIntro && !isFlagSet(OPTIMIZER_INTRO_DISMISS_KEY)` (post-`localFlags` extract). Card acknowledges the choice, names the why ("real stuff, without inventing anything" — mirrors the existing ImportPanel disclaimer framing), provides a `/coach` escape link, and a one-time dismiss button.
+- Dismiss key parallels the Home welcome banner (`clarumen_welcome_dismissed_at`) and Home coach nudge (`clarumen_coach_nudge_dismissed`). Card never shows for returning Optimizers visiting `/career-base?tab=import` without `from=onboarding` — bookmark edge case is intentional.
+- 4 new i18n keys × 4 locales under `careerBase.optimizerIntro.*`. IT/ES/FR mechanical translations queued.
+
+**Why hybrid won over either pure option**: routing Optimizers to `/home` (audit option A) would have dropped the import nudge (the right input for what they want); a static intro paragraph on `ImportPanel` (option B) would have lacked the escape hatch. The conditional card keeps both: directional pull toward CV upload + reversible motion toward the coach if they realise mid-flow they want to think first.
+
+## Phase 1.6.i — Frontend localFlags helper + B17 review follow-ups (May 27, 2026)
+
+Cleanup ship that closed the B17 postmortem lesson the same day. Four dismiss-pattern instances were drifting on three axes — the `typeof window` guard, the private-mode try/catch, and the stored value shape (ISO timestamp vs `'1'`). A fifth instance (B17's optimizer intro) made the helper extraction net-positive.
+
+**Shipped on branch `chore/localflags-helper`**:
+
+- New `frontend/src/lib/localFlags.ts` exports `getLocalFlag`, `setLocalFlag`, `clearLocalFlag`, `isFlagSet`. Each guards on `typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'` + wraps storage calls in try/catch (private-mode browsers throw on `getItem`/`setItem`).
+- Migrated four call sites: `WelcomeBanner.tsx`, `Home.tsx` (coach nudge — legacy `'1'` reads as truthy via `isFlagSet`, forward-compatible), `CareerBase.tsx` (enrich nudge), `CareerBase.tsx` (optimizer intro). New writes are ISO timestamps so a future "users dismissed after date X" query works without a data migration.
+- B17 nits also closed: `OPTIMIZER_INTRO_DISMISS_KEY` moved from mid-file scope (inside `ImportPanel`) to top-of-file alongside `NUDGE_KEY` so the localStorage keyspace is greppable from one block; bookmark-edge-case comment added next to the `fromOnboarding` read.
+
+**Out of scope** (different patterns, not dismiss flags): `MOOD_SKIP_KEY` (per-day value), `OFFER_NUDGE_KEY` (per-count value), `MockInterviewView` session restore (per-job id), `PasswordGate` (auth value).
