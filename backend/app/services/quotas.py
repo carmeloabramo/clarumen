@@ -253,7 +253,7 @@ def _atomic_increment_counter(
         if limit is not None and used_row is not None:
             from app.services.analytics import track
             track(
-                "quota_hit",
+                "quota_exceeded",
                 account_id=aid,
                 properties={"kind": kind, "used": used, "limit": limit},
             )

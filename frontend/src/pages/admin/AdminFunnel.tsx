@@ -23,7 +23,7 @@ const EVENT_LABEL: Record<string, string> = {
   coach_session_started: 'First coach session opened',
   coach_synthesis_completed: 'First synthesis completed',
   job_tailored: 'First tailored CV',
-  quota_hit: 'Hit free-tier quota',
+  quota_exceeded: 'Hit free-tier quota',
   upgrade_clicked: 'Clicked upgrade CTA',
 }
 
@@ -35,13 +35,16 @@ export default function AdminFunnel() {
   const [summary, setSummary] = useState<Summary | null>(null)
   const [days, setDays] = useState(30)
   const [loading, setLoading] = useState(true)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     setLoading(true)
+    setSummary(null)
     api.get<Summary>(`/admin/analytics/funnel?days=${days}`)
       .then(setSummary)
+      .catch(() => {/* surfaces via the !summary fallback below */})
       .finally(() => setLoading(false))
-  }, [days])
+  }, [days, reloadKey])
 
   if (loading) {
     return (
@@ -53,7 +56,16 @@ export default function AdminFunnel() {
       </div>
     )
   }
-  if (!summary) return <p className="text-destructive text-sm">Failed to load funnel data.</p>
+  if (!summary) {
+    return (
+      <div className="space-y-3">
+        <p className="text-destructive text-sm">Failed to load funnel data.</p>
+        <Button size="sm" variant="secondary" onClick={() => setReloadKey(k => k + 1)}>
+          Retry
+        </Button>
+      </div>
+    )
+  }
 
   const cohortTotal = summary.cohort_total
   const rows = summary.funnel

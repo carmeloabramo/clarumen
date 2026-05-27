@@ -472,9 +472,12 @@ def synthesize_session(
     db.commit()
     db.refresh(session)
 
-    # B18 funnel event. Fires only on synthesis success — the insufficient_depth
-    # branch above returns 400 before this point, so we never log a "completed"
-    # event for an empty synthesis.
+    # B18 funnel event. Fires only on synthesis success. The three early-return
+    # paths above all raise before reaching this post-commit emit:
+    #   - BudgetExceeded → 429 (line ~424)
+    #   - LLMError       → 502 (line ~432)
+    #   - insufficient_depth → 400 (line ~455)
+    # So we never log a "completed" event for an empty or failed synthesis.
     from app.services.analytics import track
     directions = (
         result.get("directions", []) if isinstance(result, dict) else []

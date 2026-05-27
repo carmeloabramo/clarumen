@@ -88,11 +88,11 @@ def test_coach_synthesis_completed_event_wired_in_synthesize_session() -> None:
     )
 
 
-def test_quota_hit_event_wired_in_atomic_increment_counter() -> None:
+def test_quota_exceeded_event_wired_in_atomic_increment_counter() -> None:
     src = (_SERVICES_ROOT / "quotas.py").read_text(encoding="utf-8")
     fn = _find_function(ast.parse(src), "_atomic_increment_counter")
-    assert _has_track_call(fn, "quota_hit"), (
-        "quotas._atomic_increment_counter missing track('quota_hit', ...)"
+    assert _has_track_call(fn, "quota_exceeded"), (
+        "quotas._atomic_increment_counter missing track('quota_exceeded', ...)"
     )
 
 

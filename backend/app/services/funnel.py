@@ -9,10 +9,12 @@ per event. This matches PostHog's own funnel model: "first occurrence ever"
 rather than "occurrence inside the window", so the funnel never reports a
 user as "completing" an upgrade-click before they've signed up.
 
-Cohort = the set of ``account_id``s that have a ``signup`` event in the
-window. Every funnel-row count is the size of the cohort sub-set that has
-ever produced that event (regardless of when, before or inside the
-window). Drop-off is computed as ``1 - (count / cohort_total)``.
+Cohort = the set of ``account_id``s that have a ``signup_completed`` event
+in the window. (The audit spec uses the shorthand "signup"; the canonical
+event name emitted from ``api/auth.py::verify_magic_link`` is
+``signup_completed``.) Every funnel-row count is the size of the cohort
+sub-set that has ever produced that event (regardless of when, before or
+inside the window). Drop-off is computed as ``1 - (count / cohort_total)``.
 
 By-day is keyed on ``DATE(created_at)`` of the FIRST occurrence of the
 event for each cohort account, so the "Daily new completions" stack reads
@@ -39,7 +41,7 @@ FUNNEL_EVENTS: tuple[str, ...] = (
     "coach_session_started",
     "coach_synthesis_completed",
     "job_tailored",
-    "quota_hit",
+    "quota_exceeded",
     "upgrade_clicked",
 )
 
@@ -86,12 +88,10 @@ def aggregate(db: Session, days: int) -> dict[str, Any]:
         )
         SELECT
             firsts.event AS event,
-            COUNT(DISTINCT firsts.account_id) AS accounts,
             firsts.first_at AS first_at,
             firsts.account_id AS account_id
         FROM firsts
         JOIN cohort ON cohort.account_id = firsts.account_id
-        GROUP BY firsts.event, firsts.first_at, firsts.account_id
         """
     )
     rows = db.execute(sql, {"events": list(FUNNEL_EVENTS), "since": since}).all()

@@ -23,15 +23,10 @@ from app.services.funnel import FUNNEL_EVENTS, aggregate
 
 
 def _row(event: str, account_id: UUID, first_at: datetime) -> SimpleNamespace:
-    # ``accounts`` was in the SQL projection but the Python step doesn't
-    # read it — keeping the field present so the stub row mirrors the
-    # real SQL shape (cheap protection against a future refactor that
-    # starts using it).
     return SimpleNamespace(
         event=event,
         account_id=account_id,
         first_at=first_at,
-        accounts=1,
     )
 
 
@@ -81,7 +76,7 @@ def test_single_account_full_walk_renders_100pct_per_step() -> None:
         _row("coach_session_started", aid, now - timedelta(hours=4)),
         _row("coach_synthesis_completed", aid, now - timedelta(hours=3)),
         _row("job_tailored", aid, now - timedelta(hours=2)),
-        _row("quota_hit", aid, now - timedelta(hours=1)),
+        _row("quota_exceeded", aid, now - timedelta(hours=1)),
         _row("upgrade_clicked", aid, now),
     ]
     out = aggregate(_stub_session(rows), days=7)
