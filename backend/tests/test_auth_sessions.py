@@ -24,7 +24,6 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-
 MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "alembic" / "versions"
 MODELS_DIR = Path(__file__).resolve().parent.parent / "app" / "models"
 API_DIR = Path(__file__).resolve().parent.parent / "app" / "api"

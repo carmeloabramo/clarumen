@@ -6,10 +6,7 @@ edge cases (malformed payloads, out-of-range fields, empty arrays).
 """
 from __future__ import annotations
 
-import pytest
-
 from app.services.match_score import compute_match_score
-
 
 # ── Happy-path anchor cases ────────────────────────────────────────────
 
@@ -46,7 +43,14 @@ def test_blocker_gap_penalty() -> None:
     payload = {
         "overall": {"fit_score": 8},
         "energy_alignment": "medium",
-        "gaps": [{"requirement": "x", "severity": "blocker", "what_is_missing": "y", "mitigation": "z"}],
+        "gaps": [
+            {
+                "requirement": "x",
+                "severity": "blocker",
+                "what_is_missing": "y",
+                "mitigation": "z",
+            }
+        ],
     }
     assert compute_match_score(payload) == 70
 

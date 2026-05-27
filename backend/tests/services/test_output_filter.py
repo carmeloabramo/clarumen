@@ -11,10 +11,7 @@ not match), and the input boundary cases (None / empty / whitespace).
 """
 from __future__ import annotations
 
-import pytest
-
 from app.services.output_filter import scan
-
 
 # ── Positive cases — each pattern label fires on its canonical shape ──
 
