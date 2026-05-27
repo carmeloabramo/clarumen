@@ -237,7 +237,7 @@ export default function Settings() {
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">{t('auth.signup.interfaceLanguageHint')}</p>
+                <p className="text-xs text-muted-foreground">{t('settings.interfaceLanguageHint')}</p>
               </div>
 
               <div className="space-y-1.5">
@@ -255,7 +255,7 @@ export default function Settings() {
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">{t('auth.signup.cvLanguageHint')}</p>
+                <p className="text-xs text-muted-foreground">{t('settings.cvLanguageHint')}</p>
               </div>
 
               <Button onClick={saveLanguage} disabled={!languageDirty || savingLanguage}>
