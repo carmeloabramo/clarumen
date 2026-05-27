@@ -90,6 +90,10 @@ export type Job = {
   currency: string | null
   fit_score: number | null
   tier: 'A' | 'B' | 'C' | null
+  // Bucket B B24 — derived 0-100 score from assessment_json.
+  // See backend/app/services/match_score.py for the formula. null when
+  // the assessment hasn't run yet or the payload is malformed.
+  match_score: number | null
   cv_variant_used: string | null
   energy_rating: number | null
   notes: string

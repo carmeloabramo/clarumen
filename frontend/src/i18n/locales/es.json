@@ -373,6 +373,14 @@
       "tabSelectorAria": "Sección",
       "overview": {
         "status": "Estado",
+        "match": "Match",
+        "matchBand": {
+          "exceptional": "Excepcional",
+          "strong": "Fuerte",
+          "solid": "Sólido",
+          "stretch": "Stretch",
+          "skip": "Saltar"
+        },
         "fit": "Encaje",
         "tier": "Tier",
         "comp": "Retribución",

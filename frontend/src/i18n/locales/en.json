@@ -373,6 +373,14 @@
       "tabSelectorAria": "Section",
       "overview": {
         "status": "Status",
+        "match": "Match",
+        "matchBand": {
+          "exceptional": "Exceptional",
+          "strong": "Strong",
+          "solid": "Solid",
+          "stretch": "Stretch",
+          "skip": "Skip"
+        },
         "fit": "Fit",
         "tier": "Tier",
         "comp": "Comp",
