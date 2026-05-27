@@ -6,7 +6,9 @@ All variables are set in `.env` (local dev) or in the docker-compose env block (
 
 | Variable | Example | Description |
 |----------|---------|-------------|
-| `APP_SECRET` | `openssl rand -hex 32` | Signs session cookies and encrypts API keys at rest (AES-GCM). **Rotating this invalidates all sessions and stored API keys.** |
+| `APP_SECRET` | `openssl rand -hex 32` | **Legacy** (pre-Bucket-A). Fallback for both session-cookie signing and the AES-GCM data key when the dedicated variables below are unset. Retire by setting both `SESSION_SECRET` and `DATA_ENCRYPTION_KEY` (see `docs/06-auth.md` cutover runbook). |
+| `SESSION_SECRET` | `openssl rand -hex 32` | Bucket A A3 — signs the `ja_session` cookie. Optional; falls back to `APP_SECRET`. Rotating forces all logged-in users to re-authenticate. |
+| `DATA_ENCRYPTION_KEY` | `openssl rand -hex 32` | Bucket A A3 — derives the AES-GCM key for `app/services/crypto.py`. Optional today (no data is encrypted); will become required once the first caller lands. |
 | `DB_URL` | `postgresql+psycopg://user:pass@db:5432/clarumen` | SQLAlchemy connection string for Postgres. |
 | `RESEND_API_KEY` | `re_abc123…` | Resend API key for sending magic-link emails. Get one at resend.com. |
 | `BASE_URL` | `https://jobs.yourdomain.com` | Public base URL. Used to construct magic-link hrefs in emails. Must be accessible from the user's browser. |

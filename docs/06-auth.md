@@ -20,23 +20,37 @@ Until 2026-05-14 the model had a second `ja_profile` cookie for switching betwee
    - Find or create Account by email (new accounts get the language prefs from the request)
    - On first creation, seed_account_defaults() inserts the strategy library
      (3 master CV slots + achievement/positioning/career-base/linkedin docs)
+   - **Invalidate any unused magic_tokens for this account** (Bucket A A17 —
+     UPDATE magic_tokens SET used_at=now() WHERE account_id=:aid AND used_at IS NULL).
+     Without this, every resend stacked valid tokens for 15 min and widened the
+     bypass window for a logged or intercepted token.
    - Generate 32-byte random token
    - Store SHA-256(token) in magic_tokens table (TTL: 15 min, single-use)
-   - Send email via Resend: link is GET /api/auth/verify?token=<raw_token>
+   - Emit `magic_link_requested` row in auth_events (Bucket A A5)
+   - Send email via Resend: link points at the FRONTEND SPA route
+     `{BASE_URL}/verify?token=<raw_token>` — NOT the backend endpoint
    - Return 200 {"ok": true} — always, regardless of whether email exists
 
 3. User clicks link in email
-   → GET /api/auth/verify?token=<raw_token>
+   → browser loads FRONTEND `/verify?token=<raw_token>` (a static SPA route).
+   The token is in the URL but only the SPA — not the backend — sees it at
+   this stage. Corporate email scanners (Outlook Safe Links, Mimecast,
+   Proofpoint) that do GET-only link previews never reach the backend.
 
-4. Backend:
+4. Frontend JS runs and POSTs the token to the backend:
+   → POST /api/auth/verify {"token": "<raw_token>"}
+
+5. Backend (Bucket A A2 — verify is POST-only; a GET returns 405):
    - Hash the token, look up magic_tokens (must be unused and not expired)
    - Mark token as used
    - Set ja_session cookie (signed, contains account_id; 30-day max-age)
    - Emit signup_completed or login_completed analytics event
      (disambiguated by account age: <15 min = signup, else login)
+   - Emit `verify_success` row in auth_events (or `verify_failure` if the
+     token was invalid/expired/already-used)
    - Return {ok: true, account_id, is_new_account}
 
-5. Frontend routes on `is_new_account` from the verify response:
+6. Frontend routes on `is_new_account` from the verify response:
    - `is_new_account=true` → `/onboarding` (Optimizer/Searcher classification)
    - `is_new_account=false` → `/home` directly
    Subsequent requests carry ja_session and the FastAPI deps resolve the
@@ -48,7 +62,32 @@ Until 2026-05-14 the model had a second `ja_profile` cookie for switching betwee
 
 ## Logout
 
-- `POST /api/auth/logout` — deletes the `ja_session` cookie. User must re-authenticate via email.
+- `POST /api/auth/logout` — deletes the `ja_session` cookie + emits a `logout` row in `auth_events`. User must re-authenticate via email.
+
+## Auth-event audit log (Bucket A A5)
+
+Append-only `auth_events` table records authentication-related actions:
+
+- `magic_link_requested` — every `/auth/request` call.
+- `verify_success` / `verify_failure` — every `/auth/verify` outcome.
+- `logout` — every `/auth/logout`.
+- Future: `key_decrypt` (once `crypto.encrypt/decrypt` has callers), `admin_action`.
+
+Each row carries `account_id` (nullable; SET NULL on account delete so the trail survives Art. 17 erasure in anonymised form), `event_type`, `ip` (INET), `ua`, `request_id` (correlates with structlog output — see `docs/07-deployment.md`), `meta` (JSONB free-form), `created_at`. Indexed on `(account_id, created_at)` and `(event_type, created_at)`.
+
+Primary use: GDPR Art. 33 forensics. Secondary: anomaly alerts on per-account spend or repeated `verify_failure` from one IP.
+
+Retention: 90 days post-launch. A scheduled cleanup task will null the `account_id` after the window so personal identifiers age out while the event-rate timeline remains for ops analysis. Not yet scheduled.
+
+## Cascade verification (Bucket A A4)
+
+`backend/tests/test_account_cascade.py` is a static-analysis pytest that walks every ORM model file and asserts:
+
+1. Every `ForeignKey("accounts.id", ...)` call declares an explicit `ondelete=`.
+2. Allowed values are `CASCADE`, `SET NULL`, `RESTRICT` (no other).
+3. The set of files declaring such an FK matches a pinned expected list — a future refactor that silently removes one of them is caught.
+
+These pass today (16 files, all CASCADE / SET NULL / RESTRICT). The check is static because the pytest harness uses SQLite (`conftest.py` sets `DB_URL=sqlite:///:memory:`) which does not enforce ON DELETE clauses; a Postgres runtime variant is queued for the pre-UAT restore drill (see `docs/07-deployment.md`).
 
 ## Route protection
 
@@ -127,6 +166,19 @@ The legacy `profiles` table was dropped in migration 0033. Every former `profile
 
 | Variable | Purpose |
 |----------|---------|
-| `APP_SECRET` | Signs session cookies (itsdangerous). Rotating this invalidates all sessions. |
+| `APP_SECRET` | **Legacy** (pre-Bucket-A). Still read as fallback by both session cookie signing AND `crypto.encrypt/decrypt` key derivation. Set both `SESSION_SECRET` and `DATA_ENCRYPTION_KEY` to retire it. |
+| `SESSION_SECRET` | Bucket A A3 — signs `ja_session` cookies. Falls back to `APP_SECRET` when unset. Rotating this invalidates all existing cookies (forced logout). |
+| `DATA_ENCRYPTION_KEY` | Bucket A A3 — derives the AES-GCM key for `crypto.encrypt/decrypt` (data at rest). Falls back to `APP_SECRET` when unset, with a WARNING log every call. No data is encrypted today (the crypto module is infrastructure ahead of its first caller) so the fallback is harmless for now. |
 | `RESEND_API_KEY` | Resend API key for sending magic-link emails |
 | `BASE_URL` | Public base URL used in magic-link email hrefs |
+
+### Bucket A A3 cutover runbook
+
+The secret split is structural defence-in-depth, not a forced rotation. To roll it out without forcing a logout:
+
+1. Add `SESSION_SECRET=<current APP_SECRET value>` to `.env`. Existing cookies keep verifying because the signing key is unchanged.
+2. Add `DATA_ENCRYPTION_KEY=$(openssl rand -hex 32)` to `.env`. (Distinct from `SESSION_SECRET`. There is no data to re-encrypt today; the new key is just declared for the next caller.)
+3. Restart the API container. Logs confirm `SESSION_SECRET` is in use; the `crypto:` WARNING about `APP_SECRET` fallback disappears.
+4. After ≥1 day of successful operation, remove `APP_SECRET` from `.env`. Restart. If anything regresses, restore `APP_SECRET` (still required for the legacy fallback paths to engage).
+
+A future migration will populate `accounts.anthropic_api_key_enc` (or equivalent) using `DATA_ENCRYPTION_KEY` directly. At that point, the WARNING fallback becomes a hard error and `APP_SECRET` can be deleted from the codebase entirely.
