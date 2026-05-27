@@ -569,6 +569,18 @@ def update_intent(
     a.intent_path = body.path
     db.commit()
     db.refresh(a)
+
+    # B18 funnel event — fires on the moment the user commits to an intent path.
+    # Symmetric across Optimizer and Searcher; called "onboarding_complete" rather
+    # than "intent_set" because this is the earliest defensible "committed" signal
+    # for the funnel and matches the audit naming in docs/15-uat-readiness-assessment.md.
+    from app.services.analytics import track
+    track(
+        "onboarding_complete",
+        account_id=aid,
+        properties={"intent_path": body.path},
+    )
+
     return AccountMeOut.from_model(a)
 
 
