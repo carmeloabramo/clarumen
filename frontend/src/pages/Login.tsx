@@ -43,7 +43,7 @@ export default function Login({ mode = 'login' }: Props) {
   // user's language. cv_language is omitted from the body — the backend
   // defaults it to interface_language on first signup (auth.py:122). User
   // overrides either preference via the existing Settings page post-signup.
-  const [interfaceLanguage] = useState<SupportedLanguage>(initialInterface)
+  const interfaceLanguage = initialInterface
   const [cooldown, setCooldown] = useState(0)
   const [resending, setResending] = useState(false)
   // Bumped on every user action that should invalidate in-flight resends
@@ -127,7 +127,6 @@ export default function Login({ mode = 'login' }: Props) {
 
   return (
     <AuthShell
-      wide={isSignup}
       footer={
         <>
           {t('auth.footer.legal')}{' '}

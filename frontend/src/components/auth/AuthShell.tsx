@@ -4,7 +4,6 @@ import { cn } from '@/lib/utils'
 
 type Props = {
   children: ReactNode
-  wide?: boolean
   className?: string
   /**
    * Optional content rendered below the card (e.g. legal links). Centered,
@@ -14,19 +13,14 @@ type Props = {
   footer?: ReactNode
 }
 
-export default function AuthShell({ children, wide = false, className, footer }: Props) {
+export default function AuthShell({ children, className, footer }: Props) {
   return (
     <main className="relative min-h-screen flex items-center justify-center overflow-hidden px-4 py-12 sm:py-16 bg-background">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_50%_35%_at_50%_-10%,hsl(var(--accent))_0%,transparent_70%)] opacity-60 dark:opacity-80"
       />
-      <div
-        className={cn(
-          'relative w-full animate-fade-in-up',
-          wide ? 'max-w-md' : 'max-w-sm',
-        )}
-      >
+      <div className="relative w-full max-w-sm animate-fade-in-up">
         <div
           className={cn(
             'rounded-2xl border border-hairline bg-card p-8 sm:p-10 shadow-md',
