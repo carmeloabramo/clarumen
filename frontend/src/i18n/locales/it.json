@@ -1141,7 +1141,8 @@
     "betaCta": "Gratuito durante la beta",
     "betaCtaTooltip": "Siamo in beta privata — la fatturazione non è ancora attiva.",
     "betaNote": "Clarumen è gratuito mentre siamo in beta privata. Ti scriveremo via email prima di qualsiasi addebito.",
-    "faqLabel": "Domande frequenti"
+    "faqLabel": "Domande frequenti",
+    "priceAnchor": "Pro Annuale è €19/mese effettivi — meno della metà di LinkedIn Premium Career, con un coach che ti ricorda."
   },
   "landing": {
     "nav": {
@@ -1341,6 +1342,7 @@
       "eyebrow": "Prezzi",
       "title": "Tre modi per iniziare.",
       "sub": "Gratis per esplorare. Mensile quando sei in cerca. Annuale quando ti impegni.",
+      "subEyebrow": "Non stai pagando per un CV. Stai pagando per mantenere e far crescere un modello strutturato della tua carriera.",
       "currencySymbol": "€",
       "featuredBadge": "Più scelto",
       "currentBadge": "Il tuo piano",
@@ -1523,6 +1525,14 @@
     "title": "Perché ho creato Clarumen",
     "body": "Sono Carmelo. Quindici anni tra consulenza, pharma, telco e HR tech, un paio di startup, più lavoro Go-to-Market in Indeed. Ho creato Clarumen perché ogni strumento per la ricerca del lavoro che ho provato seguiva la stessa strada cieca — candidature di massa, CV più corti, meno contesto — e nessuno mi aiutava a tenere il quadro più grande di dove volevo andare. La mia carriera non è stata una linea retta, e ho incontrato molte persone le cui carriere non lo sono; il formato CV standard che LinkedIn e la maggior parte delle aziende si aspettano punisce silenziosamente questo. Clarumen è quello che volevo esistesse: un coach che tiene insieme la tua storia e ti aiuta a decidere cosa farne.",
     "signature": "— Carmelo, fondatore"
+  },
+  "landingTrust": {
+    "eyebrow": "Fiducia",
+    "title": "Costruito prima per l'UE, nessun addestramento sui tuoi dati.",
+    "body1": "Ospitato nell'UE oggi e al passaggio al cloud. Il tuo modello di carriera non lascia mai la piattaforma su cui ti sei registrato.",
+    "body2": "Anthropic, il fornitore del modello dietro il coach, non addestra i suoi modelli sui messaggi che invii tramite l'API. Non vendiamo né condividiamo mai i tuoi dati con terze parti.",
+    "body3": "Esportazione completa e cancellazione completa sono controlli di prima classe. Sempre.",
+    "anthropicLink": "Politica dati di Anthropic →"
   },
   "homeCoachNudge": {
     "title": "Non hai ancora incontrato il coach",

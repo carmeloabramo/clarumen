@@ -371,6 +371,9 @@ export default function Landing() {
             title={t('landing.pricing.title')}
             sub={t('landing.pricing.sub')}
           />
+          <p className="mt-6 text-center text-[14.5px] leading-relaxed text-foreground/80 max-w-[64ch] mx-auto">
+            {t('landing.pricing.subEyebrow')}
+          </p>
           <div className="mt-12 grid gap-6 md:grid-cols-3">
             <PlanCard tier="free" />
             <PlanCard tier="proMonthly" />
@@ -396,6 +399,37 @@ export default function Landing() {
           </p>
           <p className="mt-6 text-[13.5px] text-muted-foreground italic">
             {t('landingFounder.signature')}
+          </p>
+        </div>
+      </section>
+
+      {/* ── Trust (Bucket B B16 — EU residency + data-policy stance) ─── */}
+      <section id="trust" className="py-20 md:py-28 border-t border-hairline">
+        <div className="mx-auto max-w-[820px] px-6 md:px-10">
+          <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground font-medium">
+            {t('landingTrust.eyebrow')}
+          </p>
+          <h2 className="mt-3 text-[28px] md:text-[36px] font-medium tracking-display leading-[1.15] text-foreground">
+            {t('landingTrust.title')}
+          </h2>
+          <p className="mt-6 text-[15.5px] leading-relaxed text-foreground/85 max-w-[64ch]">
+            {t('landingTrust.body1')}
+          </p>
+          <p className="mt-4 text-[15.5px] leading-relaxed text-foreground/85 max-w-[64ch]">
+            {t('landingTrust.body2')}
+          </p>
+          <p className="mt-4 text-[15.5px] leading-relaxed text-foreground/85 max-w-[64ch]">
+            {t('landingTrust.body3')}
+          </p>
+          <p className="mt-6 text-[13.5px]">
+            <a
+              href="https://www.anthropic.com/legal/commercial-terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline"
+            >
+              {t('landingTrust.anthropicLink')}
+            </a>
           </p>
         </div>
       </section>
