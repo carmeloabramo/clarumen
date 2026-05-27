@@ -307,6 +307,10 @@ def assess(
     in the background, the same code path the auto-fire uses.
     """
     rate_limit.check(aid)
+    # Bucket B B6 — per-account hour cap on top of the per-minute global cap.
+    # Closes "burn budget via cheapest endpoint" by capping total LLM-triggering
+    # POSTs to ~30/hr per account regardless of which heavy endpoint fires.
+    rate_limit.check_keyed("heavy_llm", str(aid), max_calls=30, window_seconds=3600)
     j = _job_for_account(db, job_id, aid)
     j.assessment_status = "pending"
     j.assessment_error = None

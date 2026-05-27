@@ -1,0 +1,188 @@
+"""Per-account LLM-spend anomaly detector (Bucket B B8).
+
+Closes the "compromised cookie = silent bill bomb" gap. Today, an attacker
+with a leaked session cookie has 24 hours to burn against the per-account
+daily cap (`LLM_ACCOUNT_DAILY_BUDGET_CENTS`) before the budget circuit
+breaker (`services/budget.py`) refuses the next call. By then the bill is
+already incurred. This module fires earlier — inside `_record_usage` after
+each LLM call lands — and emits an `auth_events` row when either of two
+thresholds trips:
+
+1. **Ratio trip** — 1-hour spend exceeds 3× the prior-23-hour average.
+   Catches the "normal user yesterday, attacker today" pattern.
+2. **Cap-half trip** — 24-hour spend exceeds 50% of the configured daily
+   cap. Catches the slower-burn pattern that's still on track to hit cap.
+
+**Flag-don't-block by design.** Same discipline as `injection_filter`
+(input side) and `output_filter` (output side): emit the audit row, let
+the caller's response continue. The admin moderation page surfaces the
+flags; founder action lever today is "investigate the account + force
+logout via `/auth/sessions`" — automation lives in B8's follow-up not in
+this ship.
+
+**Debounce: once per account per hour.** Without this, a single sustained
+burn would fire 30+ flags an hour and drown the moderation queue. Looking
+up the most-recent flag for this account via the existing
+`ix_auth_events_account_created` index is sub-millisecond at 100 users
+and well within the budget for a per-LLM-call sidecar.
+
+**Sampling gate (cost discipline).** The caller skips this module when
+`cost_cents < 1` — that filters out the high-frequency Haiku
+safety/topic-classifier calls (sub-cent each, dozens per coach turn). At
+~100 users the two SUM queries are negligible, but burning them on a
+0.1-cent classifier call is pointless either way.
+
+Pure-function shape outside the DB roundtrip — the trip math
+(`_should_flag`) is exposed for direct unit testing without a fixture.
+"""
+from __future__ import annotations
+
+import logging
+from datetime import UTC, datetime, timedelta
+from typing import Literal
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.models.auth_event import AuthEvent
+from app.models.usage import LLMUsage
+
+log = logging.getLogger(__name__)
+
+# Trip thresholds. Tunable via env vars later if needed; constants today
+# match the May 26 UAT assessment line for B8.
+_RATIO_MULTIPLIER = 3.0           # 1h spend > 3× prior-23h average
+_CAP_FRACTION = 0.5               # 24h spend > 50% of daily cap
+_DEBOUNCE_SECONDS = 3600          # one flag per account per hour, max
+
+EVENT_TYPE = "spend_anomaly_flagged"
+TripReason = Literal["ratio", "cap_50pct"]
+
+
+def _should_flag(
+    s_1h_cents: int,
+    s_24h_cents: int,
+    daily_cap_cents: int,
+) -> TripReason | None:
+    """Pure trip-logic. Returns the first reason that fires, or None.
+
+    Order matters: the ratio check runs first so a "sudden burst on top
+    of a slow burn" surfaces as a ratio trip (the more diagnostic label)
+    rather than the cap_50pct trip. Caller still receives both numbers
+    in the audit meta so the founder can see the full picture.
+
+    The ratio check uses ``(s_24h - s_1h) / 23`` as the prior-23h
+    average — accounts with zero history (`s_24h == s_1h`) get a zero
+    denominator and are skipped, not crashed on. A user's very first
+    LLM call cannot meaningfully ratio-trip; only the cap check can fire.
+    """
+    prior_23h_cents = s_24h_cents - s_1h_cents
+    if prior_23h_cents > 0:
+        prior_avg_per_hour = prior_23h_cents / 23.0
+        if s_1h_cents > _RATIO_MULTIPLIER * prior_avg_per_hour:
+            return "ratio"
+
+    if daily_cap_cents > 0 and s_24h_cents > _CAP_FRACTION * daily_cap_cents:
+        return "cap_50pct"
+
+    return None
+
+
+def check_and_flag(
+    db: Session,
+    *,
+    account_id: UUID,
+    request_id: str | None = None,
+) -> None:
+    """Run the spend windows + trip check. Emit an audit row if tripped.
+
+    Wrapped in a top-level try/except so anomaly logging NEVER blocks or
+    fails the caller's response — same defensive shape as
+    ``injection_filter.flag`` and ``output_filter.flag``. The caller has
+    already returned the LLM response to the user by the time we get here.
+
+    Three DB roundtrips on the happy path (no recent flag → SUMs → no
+    trip): one debounce SELECT + two SUM queries. Both SUMs hit
+    ``ix_llm_usage_profile`` (account_id, created_at); the debounce hits
+    ``ix_auth_events_account_created`` (account_id, created_at). All three
+    are sub-millisecond at 100 users.
+    """
+    try:
+        now = datetime.now(UTC)
+
+        # 1. Debounce — if we already flagged this account in the last hour,
+        # skip the SUM queries entirely. Sub-millisecond index hit.
+        debounce_cutoff = now - timedelta(seconds=_DEBOUNCE_SECONDS)
+        recent_flag = db.execute(
+            select(AuthEvent.id)
+            .where(
+                AuthEvent.account_id == account_id,
+                AuthEvent.event_type == EVENT_TYPE,
+                AuthEvent.created_at > debounce_cutoff,
+            )
+            .limit(1)
+        ).scalar_one_or_none()
+        if recent_flag is not None:
+            return
+
+        # 2. Spend windows. Both queries against the (account_id, created_at)
+        # index. The 1h window is a prefix of the 24h window — we keep them
+        # as two queries rather than computing inside Python because Postgres
+        # is faster at the SUM than round-tripping every row.
+        cutoff_1h = now - timedelta(hours=1)
+        cutoff_24h = now - timedelta(hours=24)
+
+        s_1h_cents = db.execute(
+            select(func.coalesce(func.sum(LLMUsage.cost_cents), 0))
+            .where(
+                LLMUsage.account_id == account_id,
+                LLMUsage.created_at >= cutoff_1h,
+            )
+        ).scalar_one() or 0
+
+        s_24h_cents = db.execute(
+            select(func.coalesce(func.sum(LLMUsage.cost_cents), 0))
+            .where(
+                LLMUsage.account_id == account_id,
+                LLMUsage.created_at >= cutoff_24h,
+            )
+        ).scalar_one() or 0
+
+        # 3. Daily cap — same source as budget.check uses. Pull it directly
+        # rather than recompute, so a future tier-aware daily cap (Pro vs
+        # Free) is automatically reflected here.
+        from app.services.budget import _load_config
+        _global_cents, daily_cap_cents = _load_config(db)
+
+        # 4. Trip check — pure function, no IO.
+        reason = _should_flag(int(s_1h_cents), int(s_24h_cents), int(daily_cap_cents))
+        if reason is None:
+            return
+
+        # 5. Emit the audit row. Meta carries the full picture so the
+        # founder can see both numbers + the cap at trip time. No PII
+        # in here — only cost integers + the reason label.
+        db.add(
+            AuthEvent(
+                account_id=account_id,
+                event_type=EVENT_TYPE,
+                request_id=request_id,
+                meta={
+                    "trip_reason": reason,
+                    "s_1h_cents": int(s_1h_cents),
+                    "s_24h_cents": int(s_24h_cents),
+                    "daily_cap_cents": int(daily_cap_cents),
+                },
+            )
+        )
+        db.commit()
+    except Exception:
+        log.warning(
+            "spend_anomaly.check_and_flag failed (non-critical)",
+            exc_info=True,
+        )
+        try:
+            db.rollback()
+        except Exception:
+            pass

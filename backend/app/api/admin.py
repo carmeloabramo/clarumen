@@ -910,6 +910,62 @@ def list_llm_output_flags(
     return out
 
 
+class SpendAnomalyOut(BaseModel):
+    id: UUID
+    account_id: UUID | None
+    account_email: str | None
+    trip_reason: str
+    s_1h_cents: int
+    s_24h_cents: int
+    daily_cap_cents: int
+    request_id: str | None
+    created_at: datetime
+
+
+@router.get("/moderation/spend-anomalies", response_model=list[SpendAnomalyOut])
+def list_spend_anomalies(
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+    limit: int = Query(default=200, ge=1, le=1000),
+) -> list[SpendAnomalyOut]:
+    """Read-only view onto auth_events tagged ``event_type='spend_anomaly_flagged'``
+    (Bucket B B8 per-account spend anomaly). Each row is a moment when the
+    detector observed either a ratio-burst (1h spend > 3× prior-23h avg) or
+    a slow burn (24h spend > 50% of daily cap) on a single account.
+
+    These are alerts, not moderation items — no ack action. Founder
+    investigation lever is to inspect the account + ``/auth/sessions``
+    revoke if a compromised cookie is suspected.
+    """
+    from app.models.auth_event import AuthEvent
+
+    stmt = (
+        select(AuthEvent, Account.email)
+        .outerjoin(Account, Account.id == AuthEvent.account_id)
+        .where(AuthEvent.event_type == "spend_anomaly_flagged")
+        .order_by(AuthEvent.created_at.desc())
+        .limit(limit)
+    )
+    rows = db.execute(stmt).all()
+    out: list[SpendAnomalyOut] = []
+    for ev, email in rows:
+        meta = ev.meta or {}
+        out.append(
+            SpendAnomalyOut(
+                id=ev.id,
+                account_id=ev.account_id,
+                account_email=email,
+                trip_reason=str(meta.get("trip_reason", "unknown")),
+                s_1h_cents=int(meta.get("s_1h_cents", 0) or 0),
+                s_24h_cents=int(meta.get("s_24h_cents", 0) or 0),
+                daily_cap_cents=int(meta.get("daily_cap_cents", 0) or 0),
+                request_id=ev.request_id,
+                created_at=ev.created_at,
+            )
+        )
+    return out
+
+
 @router.get("/moderation/refusals", response_model=list[AgentRefusalOut])
 def list_agent_refusals(
     _: UUID = Depends(require_admin),

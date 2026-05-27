@@ -474,6 +474,8 @@ def seed_from_cv(
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
     rate_limit.check(aid)
+    # Bucket B B6 — per-account hour cap on top of the per-minute global cap.
+    rate_limit.check_keyed("heavy_llm", str(aid), max_calls=30, window_seconds=3600)
     try:
         variants = cv_splitter.split_cv_into_variants(db, aid, body.raw_cv_text)
     except LLMError as e:
@@ -542,6 +544,10 @@ def classify_intent(
     a = db.get(Account, aid)
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
+    # Bucket B B6 — per-account hour cap. Haiku is cheap but a tight loop
+    # of classify-intent could still rack up; same cap as the heavier endpoints
+    # so a single attacker can't pick the cheapest one to burn budget through.
+    rate_limit.check_keyed("heavy_llm", str(aid), max_calls=30, window_seconds=3600)
     return classifier.classify_intent(db, aid, body.answer.strip())
 
 
