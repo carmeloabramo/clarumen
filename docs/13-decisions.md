@@ -4812,3 +4812,25 @@ Foundation only — `plan_tier` enum + quota counter columns on `accounts` (migr
 **Lesson.** When the design system is mature enough that "restyle" rounds collapse to className swaps, the unaddressed risk is **copy drift** — wrong-mode strings, stale phrasing, namespace reuse across diverging surfaces. None of these surface in a build or in a token-token visual check. The audit fix: when a page has mode-branching, every user-facing string in the branching scope should be grepped for `isSignup ? t(... ) : t(...)`. Anywhere the conditional is absent on a string but present on logic is a likely bug.
 
 **Refs.** Commit (pending). Related: Round 1 AuthShell introduction (May 22, `2945`); i18n Phase B login refactor (May 12, `779`); CrescentA component ship (May 22, `3090` / `3123`).
+
+## 2026-05-27 — Bucket A PR 5: coach_career_base v3 + max_tokens raise + eval framework
+
+**Context.** PR 5 of the Bucket A pre-UAT readiness ship (5-PR cycle closing 22 of 24 items from `docs/15-uat-readiness-assessment.md`). This range covers the prompts PR + the roadmap recap committed immediately after.
+
+**What shipped.**
+
+- Migration `0096_coach_career_base_addendum_v3_audit`: two additive OARS exemplar pairs (Affirmation + Summary) inserted between Scope-redirect and `### Out of scope`. SHA256 byte-identity against `0089_..._v2_audit._NEW_CONTENT` verified at generator time and re-verified by `test_chain_drift.py` on every PR.
+- `coach.py` `coach_turn` `max_tokens` raised 1000 → 1400 on both sync (line 160) and streaming (line 228) paths. The third `max_tokens` site at line 287 is `coach_synthesize` and is intentionally untouched (12000, different operation).
+- `backend/tests/evals/README.md` documents the convention + queues 8 modality case sets. `backend/tests/evals/test_coach_reflection_citation.py` is a deliberate skip-stub demonstrating the parametrize-by-CASES pattern; the in-memory-DB + prompt-template-seed harness for coach-prompt evals does not exist yet.
+- `docs/09-roadmap.md` Phase 1.5.z entry stitches all 5 Bucket A branches with merge-order recommendation (PR 1 → PR 3 → PR 2 → PR 4 → PR 5; migration sequence 0093 → 0094 → 0095 → 0096).
+
+**What surprised us.**
+
+- **Migration boilerplate is in its final shape.** The chain-drift discipline (sha256-on-both-ends, idempotent upgrade, downgrade-from-versions-table) is robust enough that 0096's generator was a one-shot Python script reading 0089's `_NEW_CONTENT` via AST and splicing the two new pairs. The pattern is reusable verbatim for A19b + A19c.
+- **Exemplar voice transferred cleanly.** Pattern-matching the existing CORRECT/INCORRECT format (user-data-anchor + named failure mode) produced new pairs that read as native, not bolted-on. Code-reviewer agent confirmed voice + structure match the three pre-existing pairs.
+- **Eval stub triggered a doc/code mismatch.** The eval `conftest.py` description claims it "monkey-patches the optional-DB classifiers so the latest audit migration's v2 body is exercised" — but the new reflection-citation stub skips unconditionally; it does not exercise any migration body. Anyone trying to run it with `ANTHROPIC_API_KEY` set would waste time before noticing the skip. README needs a one-line caveat that coach-prompt modalities need a separate DB harness before the conftest approach applies.
+- **Roadmap merge order is non-numeric on purpose** (PR 1 → 3 → 2 → 4 → 5; PR 2 has no migration so it floats). Anyone running the migration chain alongside the PR queue will hit this — worth a parenthetical in the roadmap.
+
+**Lesson.** When a worked-examples section covers only a subset of the technique's surfaces (here: Reflection + open-question probes but not Affirmation or Summary), the gap is invisible in prompt review but surfaces as behavioural drift once real sessions accumulate. Tracking which OARS surfaces have exemplar coverage as an explicit checklist item during prompt audits would catch this class of gap before UAT — same shape as the data-handling-anchor checklist that closes injection-envelope drift across agents. Worth promoting to a standing audit-checklist item: every coaching-prompt audit asserts coverage across all four OARS surfaces.
+
+**Refs.** Commits `1f3a0d1` (PR 5 prompts ship) + `ef9dba9` (roadmap recap). Migration head 0095 → 0096. Related: 0089 `_NEW_CONTENT` (May 21, 0089 v2 audit); chain-drift test (`backend/tests/migrations/test_chain_drift.py`); pre-existing eval harness (`backend/tests/evals/conftest.py`).
