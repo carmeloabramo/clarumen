@@ -126,6 +126,7 @@ def test_every_account_fk_uses_allowed_ondelete() -> None:
             "feedback.py",
             "job.py",
             "linkedin_profile.py",
+            "mock_interview.py",
             "mood.py",
             "reflection.py",
             "refusal.py",
