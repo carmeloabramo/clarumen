@@ -390,11 +390,103 @@ function LLMOutputFlagsSection() {
   )
 }
 
+type SpendAnomaly = {
+  id: string
+  account_id: string | null
+  account_email: string | null
+  trip_reason: string
+  s_1h_cents: number
+  s_24h_cents: number
+  daily_cap_cents: number
+  request_id: string | null
+  created_at: string
+}
+
+function SpendAnomaliesSection() {
+  const [rows, setRows] = useState<SpendAnomaly[] | null>(null)
+  const [expanded, setExpanded] = useState<boolean>(false)
+
+  useEffect(() => {
+    api.get<SpendAnomaly[]>('/admin/moderation/spend-anomalies').then(setRows).catch(() => setRows([]))
+  }, [])
+
+  const fmt = (cents: number): string => `$${(cents / 100).toFixed(2)}`
+
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <h2 className="text-lg font-semibold text-foreground">
+          Spend anomalies
+          {rows && <span className="text-sm font-normal text-muted-foreground ml-2">({rows.length})</span>}
+        </h2>
+        <Button variant="outline" size="sm" onClick={() => setExpanded(e => !e)}>
+          {expanded ? 'Collapse' : 'Expand'}
+        </Button>
+      </div>
+
+      <p className="text-xs text-muted-foreground">
+        Per-account LLM spend trips: ratio-burst (1h spend &gt; 3× prior-23h average) or slow-burn
+        (24h spend &gt; 50% of daily cap). Source: <code className="font-mono">services/spend_anomaly.py</code>.
+        Alerts only — no ack action. Investigation lever is to inspect the account and revoke
+        sessions via <code className="font-mono">/auth/sessions</code> if a compromised cookie is suspected.
+      </p>
+
+      {!expanded ? null : rows === null ? (
+        <div className="space-y-2">
+          {[1, 2, 3].map(i => <Skeleton key={i} className="h-14 w-full" />)}
+        </div>
+      ) : rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No spend anomalies logged.</p>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-32">When</TableHead>
+              <TableHead className="w-48">Account</TableHead>
+              <TableHead className="w-32">Trip</TableHead>
+              <TableHead className="w-24 text-right">1h spend</TableHead>
+              <TableHead className="w-24 text-right">24h spend</TableHead>
+              <TableHead className="w-24 text-right">Daily cap</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map(r => (
+              <TableRow key={r.id}>
+                <TableCell className="text-xs text-muted-foreground">
+                  {new Date(r.created_at).toLocaleString()}
+                  {r.request_id && (
+                    <div className="font-mono text-[10px] mt-0.5">req {r.request_id}</div>
+                  )}
+                </TableCell>
+                <TableCell className="text-xs">
+                  <div className="font-medium text-foreground">{r.account_email ?? 'unknown'}</div>
+                  {r.account_id && (
+                    <div className="text-muted-foreground font-mono">{r.account_id.slice(0, 8)}…</div>
+                  )}
+                </TableCell>
+                <TableCell className="text-xs">
+                  <Badge variant="secondary" className="text-[10px] py-0 font-mono">{r.trip_reason}</Badge>
+                </TableCell>
+                <TableCell className="text-xs text-right font-mono">{fmt(r.s_1h_cents)}</TableCell>
+                <TableCell className="text-xs text-right font-mono">{fmt(r.s_24h_cents)}</TableCell>
+                <TableCell className="text-xs text-right font-mono text-muted-foreground">
+                  {r.daily_cap_cents > 0 ? fmt(r.daily_cap_cents) : '—'}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </section>
+  )
+}
+
 export default function AdminModeration() {
   return (
     <div className="space-y-8">
       <APIWriteFlagsSection />
       <LLMOutputFlagsSection />
+      <SpendAnomaliesSection />
       <AgentRefusalsSection />
     </div>
   )
