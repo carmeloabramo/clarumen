@@ -8,6 +8,7 @@ import { LANGUAGE_LABELS } from '../i18n/languages'
 import AssessmentView from '../components/AssessmentView'
 import TailoringView from '../components/TailoringView'
 import InterviewPrepView from '../components/InterviewPrepView'
+import MockInterviewView from '../components/MockInterviewView'
 import CoverLetterView from '../components/CoverLetterView'
 import { useAccount } from '../hooks/useAccount'
 import {
@@ -39,7 +40,7 @@ import { cn } from '@/lib/utils'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 
-const TAB_KEYS = ['overview', 'assessment', 'tailor', 'cover', 'prep', 'structured', 'raw'] as const
+const TAB_KEYS = ['overview', 'assessment', 'tailor', 'cover', 'prep', 'mock', 'structured', 'raw'] as const
 type Tab = (typeof TAB_KEYS)[number]
 
 export default function JobDetail() {
@@ -148,6 +149,7 @@ export default function JobDetail() {
             <TabsTrigger value="tailor">{t('jobs.detail.tabs.tailor')}</TabsTrigger>
             <TabsTrigger value="cover">{t('jobs.detail.tabs.cover')}</TabsTrigger>
             <TabsTrigger value="prep">{t('jobs.detail.tabs.prep')}</TabsTrigger>
+            <TabsTrigger value="mock">{t('jobs.detail.tabs.mock')}</TabsTrigger>
             <TabsTrigger value="structured">{t('jobs.detail.tabs.structured')}</TabsTrigger>
             <TabsTrigger value="raw">{t('jobs.detail.tabs.raw')}</TabsTrigger>
           </TabsList>
@@ -167,6 +169,9 @@ export default function JobDetail() {
         </TabsContent>
         <TabsContent value="prep" className="mt-5">
           <InterviewPrepView job={job} onChange={reload} />
+        </TabsContent>
+        <TabsContent value="mock" className="mt-5">
+          <MockInterviewView job={job} onChange={reload} />
         </TabsContent>
         <TabsContent value="raw" className="mt-5">
           <Card className="border-hairline shadow-xs">

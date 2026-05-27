@@ -17,6 +17,7 @@ from app.api.coach import router as coach_router
 from app.api.feedback import router as feedback_router
 from app.api.health import router as health_router
 from app.api.jobs import router as jobs_router
+from app.api.mock_interview import router as mock_interview_router
 from app.api.personality import router as personality_router
 from app.api.strategy import router as strategy_router
 
@@ -233,6 +234,7 @@ app.include_router(health_router, prefix="/api")
 app.include_router(personality_router, prefix="/api")
 app.include_router(strategy_router, prefix="/api")
 app.include_router(jobs_router, prefix="/api")
+app.include_router(mock_interview_router, prefix="/api")
 
 
 @app.get("/")

@@ -930,7 +930,27 @@ Eight-item ship closing 22 of 24 items from `docs/15-uat-readiness-assessment.md
 
 **Pre-existing wins** flagged by the audit but already shipped in `main` before this session (credited in commit bodies, no new work): A1 Sentry scrubber, A14 `/health` endpoint, A15 per-agent cost panel, A23 `require_plan` "Upgrade required" string.
 
-**Recommended merge order**: PR 1 → PR 3 → PR 2 → PR 4 → PR 5. Migration sequence: 0093 → 0094 → 0095 → 0096.
+**Recommended merge order**: PR 1 → PR 3 → PR 2 → PR 4 → PR 5 → PR 6. Migration sequence: 0093 → 0094 → 0095 → 0096 → 0097 → 0098.
+
+## Phase 1.5.z.2 — Bucket A PR 6: mock-interview MVP (May 27, 2026)
+
+Closes the last open item from `docs/15-uat-readiness-assessment.md` Bucket A: **A18 — async mock-interview MVP**. Identified by Lens 7 (competitive feature audit) as the most-damaging "best-in-market" absence — every relevant competitor (Yoodli, Final Round AI, Career.io, Teal) ships at least async mock-interview practice; Clarumen had a static interview-prep markdown page.
+
+**Shipped on branch `feat/bucket-a-mock-interview`** (`0da33af`, +1229 / -1, migrations 0097 + 0098):
+
+- **Backend** — two new tables (`mock_interview_sessions` + `mock_interview_turns` with `UNIQUE(session_id, idx)` + CHECK constraints on `status`, `idx 0..10`, `score 1..5`) + a new `accounts.lifetime_mock_interviews` int column for the free-tier wow-trigger quota. New ORM model module + registration in `models/__init__.py`. New agent module `interview_mock.py` with `generate_questions()` + `generate_feedback()` routed through `call()` for budget + usage logging. Two prompt seeds pinned to Sonnet 4.6 via the `prompt_templates.model` column (migration 0098): `interview_mock_questions` (3 STAR-suitable questions, JSON `{questions:[str×3]}`) and `interview_mock_feedback` (per-answer scoring with 1-5 rubric, JSON `{star_completeness, recruiter_readback, gaps, narrative, score}`). Both prompts carry `DATA HANDLING:` anchors inline and wrap pasted blobs in `<pasted_content>` envelopes via `_wrap_pasted`. Three API endpoints under `backend/app/api/mock_interview.py`: `POST /jobs/{job_id}/mock-interview/start`, `POST /mock-interview/{session_id}/answer`, `GET /mock-interview/{session_id}`. Router registered in `main.py`.
+
+- **Frontend** — new JobDetail "Mock interview" tab (8th tab; the existing `TAB_KEYS`-driven mobile `<Select>` picks it up automatically). New `MockInterviewView` component with three states: empty (Start button + intro), in-progress (previously-answered turns collapsed above + current question card with answer textarea), completed (full review with score, STAR completeness, recruiter readback, gaps, tightened reframe per turn). localStorage session restore so mid-answer reloads don't lose the user's place. 16 new i18n keys under top-level `jobsMockInterview.*` namespace across en/it/es/fr (mechanical IT/ES/FR translations queued for native review). New `jobs.detail.tabs.mock` key in each locale.
+
+**Quota policy (free-tier exposure decision):**
+
+Free tier gets **1 mock interview per account lifetime** as a wow-trigger — mirrors the free coach-session "wow once" decision documented in `docs/14-pricing.md`. Counter increments BEFORE the LLM call so abandoned sessions still count (otherwise free users could spam the start endpoint to keep getting questions). The increment rolls back on LLM failure so transient errors don't burn the user's quota. Per-session cost ceiling ~[amount] on Sonnet 4.6 (1 questions call + 3 feedback calls). Pro tiers unlimited.
+
+**Verification**: chain-drift test passes. All 4 locales JSON-parse + TS build green. Atomic-quota-increment pattern queued for Phase 2.2 (currently single-worker NAS makes the simple read-then-write race-free in practice).
+
+**Follow-up flagged**: the static cascade test (`backend/tests/test_account_cascade.py`, currently on `feat/bucket-a-security-core`) carries a pinned `expected_files` list. After both PR 4 and PR 6 merge to main, the list needs `mock_interview.py` added — otherwise the test fails on main. One-line patch as a cleanup commit alongside the merge.
+
+**Bucket A status: complete.** 24 items + 4 pre-existing wins + 3 deferred-to-PR-5b across 6 PRs. Migration head `0092 → 0098`. UAT cohort 1 invitations can go out once the 6 PRs merge to main.
 
 ## Solo-founder development setup
 
