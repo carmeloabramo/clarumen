@@ -18,13 +18,17 @@ type Props = {
   featured?: boolean
   currentTier?: PlanTier | null
   ctaTarget?: string
+  // Fires synchronously before the Link navigates. Billing.tsx uses this to
+  // POST /funnel/upgrade-click for the B18 funnel; Landing's PlanCards leave
+  // it undefined because the cold-traffic visitor has no account_id yet.
+  onCtaClick?: (backendTier: PlanTier) => void
 }
 
 function arr<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : []
 }
 
-export function PlanCard({ tier, featured = false, currentTier = null, ctaTarget = '/signup' }: Props) {
+export function PlanCard({ tier, featured = false, currentTier = null, ctaTarget = '/signup', onCtaClick }: Props) {
   const { t } = useTranslation()
 
   // Tier-specific translation keys. Cast widens to the free-tier literal so
@@ -96,7 +100,7 @@ export function PlanCard({ tier, featured = false, currentTier = null, ctaTarget
         {isCurrent ? (
           <span>{t('landing.pricing.currentCta')}</span>
         ) : (
-          <Link to={ctaTarget}>
+          <Link to={ctaTarget} onClick={() => onCtaClick?.(TIER_TO_BACKEND[tier])}>
             {t(k('cta'))}
             <ArrowRight className="ml-2 h-4 w-4" />
           </Link>

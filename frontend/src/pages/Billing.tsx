@@ -18,6 +18,14 @@ export default function Billing() {
   const status = account?.subscription_status ?? null
   const currentTier: PlanTier | null = account?.plan_tier ?? null
 
+  // B18 funnel — fire-and-forget on every paid-tier CTA click. The free CTA
+  // isn't an upgrade (user is either already free or downgrading) so skip it.
+  // Errors are swallowed: a funnel-event drop never gates a navigation.
+  const handleUpgradeClick = (plan: PlanTier) => {
+    if (plan === 'free') return
+    api.post('/funnel/upgrade-click', { plan, source: 'billing_page' }).catch(() => {})
+  }
+
   const rawFaq = t('landing.faq.items', { returnObjects: true })
   const faqItems: Array<{ q: string; a: string }> = Array.isArray(rawFaq) ? rawFaq : []
 
@@ -36,9 +44,9 @@ export default function Billing() {
       />
 
       <div className="grid gap-6 md:grid-cols-3">
-        <PlanCard tier="free" currentTier={currentTier} />
-        <PlanCard tier="proMonthly" currentTier={currentTier} />
-        <PlanCard tier="proAnnual" featured currentTier={currentTier} />
+        <PlanCard tier="free" currentTier={currentTier} onCtaClick={handleUpgradeClick} />
+        <PlanCard tier="proMonthly" currentTier={currentTier} onCtaClick={handleUpgradeClick} />
+        <PlanCard tier="proAnnual" featured currentTier={currentTier} onCtaClick={handleUpgradeClick} />
       </div>
 
       <p className="text-center text-[13px] text-foreground/85 max-w-[60ch] mx-auto">
