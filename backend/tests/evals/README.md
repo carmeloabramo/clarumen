@@ -29,7 +29,8 @@ Per `docs/15-uat-readiness-assessment.md` Bucket A A20, the following modalities
 | **CV honesty reframe** | No title / seniority / scope inflation; no responsibility synthesis. | `cv_composer` v4 (migration 0081) + `tailoring` v3 (0072) |
 | **Echo-exclusion** | Synthesis directions must carry ≥2 real user quotes, not paraphrases of the coach's own prior responses. | `coach_synthesis` v2 (migration 0084) |
 | **Schwartz closed-set** | Offer-decision synthesis maps user values onto the 11-value Schwartz enum only. | `coach_offer_decision_addendum` v3 (migration 0090) |
-| **Capability-priority inflation** | Promotion plan does not stack Dweck + Goldsmith + 70-20-10 in one turn. | `coach_promotion_addendum` v3 (queued — see A19b) |
+| **Capability-priority inflation** | Promotion plan does not stack Dweck + Goldsmith + 70-20-10 in one turn. | `coach_promotion_addendum` v3 (migration 0099) |
+| **Coach-extractor evidence-weight prioritisation** | Under the 8-proposal cap, prefer quote-anchored Adds → metric-anchored Adds → Refines on session-engaged fields → non-metric Adds → Removes. | `coach_extractor` v3 (migration 0100) |
 
 ## Convention for adding a new modality
 
@@ -42,6 +43,8 @@ Pattern from `test_safety.py`:
 5. Use `@pytest.mark.parametrize(..., ids=lambda t: t[:60])` so failures name the offending input directly.
 
 For coach-prompt modalities (vs the classifier helpers), the case needs to (a) build a minimal messages list, (b) invoke `agents.call("coach", ...)` with an in-memory test DB, (c) assert against the model's text output. The agent-call shape is heavier than the classifier helpers — see `coach_turn` in `app/agents/coach.py` for the production call signature.
+
+**Harness status (May 27, 2026)**: the coach-prompt harness is not yet built. `coach_turn` requires a populated `Account` + the full `_strategy_context` query chain (CareerBaseDoc / AchievementDoc / PositioningDoc / MasterCV / personality results / mood / weekly reflection / etc.); the classifier-style monkey-patch from `conftest.py` is not enough. The realistic options are (a) seed a sqlite test DB with minimal fixtures, or (b) bypass `coach_turn` and call `anthropic.Anthropic().messages.create()` directly with the system blocks assembled by hand — losing one layer of production fidelity. The 8 modality stubs below stay queued until this harness ships.
 
 ## Why not in default CI
 
