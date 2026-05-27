@@ -1,8 +1,24 @@
-"""Quota model read-side helpers — Phase 2.0 pricing tier foundation.
+"""Quota model helpers — Phase 2.0 pricing tier foundation + Bucket B B10.
 
-Pure logic, no DB writes. Phase 2.2 enforcement (TBD) will call these from the
-4 LLM-triggering endpoints (job add, tailoring, coach turn, CV upload) and
-increment the counter columns on the account row.
+Two surfaces:
+
+1. **Read-side** (`is_free`, `monthly_quota`, `cv_uploads_remaining`,
+   `should_reset_quota`). Pure logic, no DB writes. Used by `/auth/me` and
+   `/accounts/me/home-summary` to surface quota state to the frontend.
+
+2. **Write-side** (`reserve_quota`, plus the two atomic primitives
+   `_maybe_reset_monthly_quota` and `_atomic_increment_counter`) — Bucket B
+   B10. Each side-effect lands in **one** `UPDATE ... RETURNING` statement so
+   the row's lock window contains both the read and the write; two concurrent
+   POSTs from the same account cannot both observe `counter=limit-1` and both
+   succeed.
+
+The Phase 2.2 endpoint wiring (Bucket C C18) will call ``reserve_quota`` from
+the 4 LLM-triggering endpoints (job add, tailoring, coach turn, CV upload)
+before the LLM dispatch. Reserving before (not after) the LLM call is
+intentional: abandoned sessions still consume quota — same rationale as the
+mock-interview counter (docs/09-roadmap.md Phase 1.5.z.2). On LLM failure the
+caller's transaction rolls back and the increment unwinds with it.
 
 Canonical reference: docs/14-pricing.md.
 
@@ -20,8 +36,12 @@ gating — see migration `0093_quota_cv_uploads_monthly`.
 from __future__ import annotations
 
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.models.account import Account
 
@@ -42,6 +62,34 @@ _USED_ATTR: dict[QuotaKind, str] = {
     "coach_sessions": "monthly_coach_sessions",
     "cv_uploads": "monthly_cv_uploads",
 }
+
+# Maps QuotaKind to the DB column name. Identical to _USED_ATTR today but
+# kept as a separate dict because the column name is the write-side identity
+# (interpolated into SQL) while _USED_ATTR is the ORM attribute name (read via
+# getattr). Decoupling them lets the model rename one without silently breaking
+# the other — a class of drift the cascade test pattern catches elsewhere.
+_COLUMN_BY_KIND: dict[QuotaKind, str] = {
+    "jobs": "monthly_jobs_added",
+    "apps": "monthly_apps_used",
+    "coach_sessions": "monthly_coach_sessions",
+    "cv_uploads": "monthly_cv_uploads",
+}
+
+
+class QuotaExceeded(Exception):
+    """Raised by ``reserve_quota`` when the free-tier limit is reached.
+
+    The API layer translates this to ``HTTPException(402, "Upgrade required")``
+    — the same string ``require_plan`` returns from ``api/deps.py``.
+    Translation happens at the call site so this module stays framework-free
+    (test_quotas.py has no FastAPI dependency).
+    """
+
+    def __init__(self, kind: QuotaKind, used: int, limit: int) -> None:
+        self.kind = kind
+        self.used = used
+        self.limit = limit
+        super().__init__(f"Quota exceeded for {kind}: {used}/{limit}")
 
 
 def is_free(account: Account) -> bool:
@@ -76,5 +124,153 @@ def should_reset_quota(account: Account, now: datetime | None = None) -> bool:
     """
     if account.monthly_quota_reset_at is None:
         return False
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(UTC)
     return account.monthly_quota_reset_at <= current
+
+
+# ── Write-side primitives (Bucket B B10) ──────────────────────────────
+
+
+def _advance_one_calendar_month(dt: datetime) -> datetime:
+    """Return ``dt`` advanced by exactly one calendar month.
+
+    Day-overflow rule: Jan 31 + 1 month → Feb 28 (or 29 in a leap year);
+    Mar 31 → Apr 30. Snaps to the last valid day of the target month rather
+    than crossing into a later month. Matches the way most billing systems
+    handle "1 month later" so the watermark stays anchored to the day of the
+    user's first quota use rather than drifting forward.
+    """
+    if dt.month == 12:
+        year, month = dt.year + 1, 1
+    else:
+        year, month = dt.year, dt.month + 1
+    day = dt.day
+    while day > 28:
+        try:
+            return dt.replace(year=year, month=month, day=day)
+        except ValueError:
+            day -= 1
+    return dt.replace(year=year, month=month, day=day)
+
+
+def _maybe_reset_monthly_quota(
+    db: Session, aid: UUID, *, now: datetime | None = None
+) -> datetime | None:
+    """Atomically reset all four monthly counters if the watermark is in the past.
+
+    Single ``UPDATE ... RETURNING`` with a WHERE-clause guard on the watermark:
+    if two concurrent requests both observe an expired watermark, only the
+    first UPDATE matches and resets; the second sees the freshly-advanced
+    watermark and matches zero rows. No risk of zeroing a counter another
+    request just incremented in the new window.
+
+    First-ever reservation (``monthly_quota_reset_at IS NULL``): also matches
+    and seeds the watermark + zeros the counters (which are already zero from
+    the column default, but the watermark advance is the important effect).
+
+    Returns the new watermark on success, or ``None`` when the WHERE clause
+    didn't match (watermark already advanced by another request, or in the
+    future) — that's a no-op, not an error.
+    """
+    current = now or datetime.now(UTC)
+    next_window = _advance_one_calendar_month(current)
+    result = db.execute(
+        text(
+            """
+            UPDATE accounts
+            SET monthly_jobs_added = 0,
+                monthly_apps_used = 0,
+                monthly_coach_sessions = 0,
+                monthly_cv_uploads = 0,
+                monthly_quota_reset_at = :next_window
+            WHERE id = :aid
+              AND (monthly_quota_reset_at IS NULL
+                   OR monthly_quota_reset_at <= :now)
+            RETURNING monthly_quota_reset_at
+            """
+        ),
+        {"aid": aid, "now": current, "next_window": next_window},
+    )
+    row = result.first()
+    return row[0] if row is not None else None
+
+
+def _atomic_increment_counter(
+    db: Session, aid: UUID, kind: QuotaKind, *, limit: int | None
+) -> int:
+    """Atomically increment one counter, optionally guarded by a limit.
+
+    ``limit=None`` skips the guard (paid tiers) but keeps the same
+    single-statement UPDATE so the row lock still holds. ``limit=N`` adds
+    ``AND counter < N`` to the WHERE clause; a row count of 0 means the guard
+    fired — raise ``QuotaExceeded`` with the limit echoed back.
+
+    Returns the new counter value on success.
+
+    Note: the column name is interpolated into the SQL string (not a bind
+    parameter) because Postgres won't accept a parameter in the SET / WHERE
+    position. Safe here because ``_COLUMN_BY_KIND`` is a closed dict keyed by
+    the ``QuotaKind`` Literal — every value is a hard-coded identifier,
+    never user input.
+    """
+    column = _COLUMN_BY_KIND[kind]
+    if limit is None:
+        sql = text(
+            f"""
+            UPDATE accounts
+            SET {column} = {column} + 1
+            WHERE id = :aid
+            RETURNING {column}
+            """
+        )
+        params: dict[str, object] = {"aid": aid}
+    else:
+        sql = text(
+            f"""
+            UPDATE accounts
+            SET {column} = {column} + 1
+            WHERE id = :aid AND {column} < :limit
+            RETURNING {column}
+            """
+        )
+        params = {"aid": aid, "limit": limit}
+    result = db.execute(sql, params)
+    row = result.first()
+    if row is None:
+        # Either the account is gone (shouldn't happen — caller already
+        # authenticated) or the limit guard tripped. We need the current
+        # value for the QuotaExceeded message; read it back. A separate
+        # SELECT after a failed UPDATE is acceptable: it's the cold path.
+        used_row = db.execute(
+            text(f"SELECT {column} FROM accounts WHERE id = :aid"),
+            {"aid": aid},
+        ).first()
+        used = used_row[0] if used_row is not None else 0
+        raise QuotaExceeded(kind, used=used, limit=limit or 0)
+    return int(row[0])
+
+
+def reserve_quota(
+    db: Session,
+    aid: UUID,
+    kind: QuotaKind,
+    *,
+    plan_tier: str,
+    now: datetime | None = None,
+) -> int:
+    """Reset the monthly window if stale, then atomically claim one unit.
+
+    Returns the new counter value on success. Raises ``QuotaExceeded`` if the
+    free-tier limit is already reached; paid tiers skip the limit guard.
+
+    The caller commits or rolls back the surrounding transaction. On rollback
+    (e.g. the LLM call raises after ``reserve_quota`` succeeds) the increment
+    is undone with the transaction.
+
+    ``plan_tier`` is passed in rather than re-read from the DB so the caller
+    decides freshness — at the FastAPI layer the ``current_account`` dep
+    already loaded the row.
+    """
+    _maybe_reset_monthly_quota(db, aid, now=now)
+    limit: int | None = _FREE_LIMITS[kind] if plan_tier == "free" else None
+    return _atomic_increment_counter(db, aid, kind, limit=limit)
