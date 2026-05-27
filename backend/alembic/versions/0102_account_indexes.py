@@ -15,11 +15,15 @@ have an FK constraint) actually fall back to seq-scan on
 Three composites added, each backed by a real query path verified by
 grepping `backend/app/api/` before writing this migration:
 
-1. `ix_jobs_account_created` on `jobs(account_id, created_at DESC)`
+1. `ix_jobs_account_created` on `jobs(account_id, created_at)`
    The primary jobs-list endpoint at `api/jobs.py` orders by created_at
    desc within account scope. `jobs.account_id` has NO index today;
    this composite covers both the list ordering AND single-column
-   `WHERE account_id = ?` via leftmost-prefix.
+   `WHERE account_id = ?` via leftmost-prefix. No `DESC` clause in the
+   index definition — Postgres B-trees scan forward and backward equally
+   well, and dropping the explicit direction keeps the DDL aligned with
+   the model's `Index()` declaration (autogenerate consistency). The
+   B9 postmortem ADR (2026-05-27) captured the rationale.
 
 2. `ix_jobs_account_status` on `jobs(account_id, status)`
    `api/jobs.py:152` filters by `Job.status` alongside the implicit
@@ -63,7 +67,7 @@ depends_on = None
 def upgrade() -> None:
     op.execute(
         "CREATE INDEX IF NOT EXISTS ix_jobs_account_created "
-        "ON jobs (account_id, created_at DESC)"
+        "ON jobs (account_id, created_at)"
     )
     op.execute(
         "CREATE INDEX IF NOT EXISTS ix_jobs_account_status "
