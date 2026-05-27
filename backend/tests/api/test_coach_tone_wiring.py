@@ -44,6 +44,12 @@ def test_send_message_threads_tone_into_coach_turn_stream() -> None:
     `coach_turn_stream`. AST-walks every keyword argument to a call
     whose callable name resolves to `coach_turn_stream` and asserts
     at least one is the `tone` keyword.
+
+    Note: the actual `coach_turn_stream(...)` call lives inside a
+    nested `async def event_generator()` declared inside
+    `send_message` (`api/coach.py:297`). ``ast.walk`` descends into
+    nested function definitions, so the walk reaches the call
+    directly — no manual recursion into the inner function needed.
     """
     fn = _find_function(_COACH_API_TREE, "send_message")
     for node in ast.walk(fn):

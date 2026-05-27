@@ -141,6 +141,14 @@ export default function CareerCoach() {
   // surfaces it as the middle pill so the user has an obvious neutral.
   const [tone, setToneState] = useState<CoachTone | null>(null)
   const [toneSaving, setToneSaving] = useState(false)
+  // B25 review follow-up — explicit session status so the tone selector
+  // (and any future open-session-only control) gates on a single field
+  // rather than inferring from `phase`. Hydrated from every API
+  // response that returns a session; reset on start-fresh. The PATCH
+  // /tone endpoint 409s on closed sessions; without this gate, a
+  // session closed in another tab would show an interactive selector
+  // that snaps back on click (optimistic-then-revert).
+  const [sessionStatus, setSessionStatus] = useState<string | null>(null)
   // Re-entrancy guard for saveTitle — must be a ref, not state. React
   // batches state updates so two rapid Enter keypresses both read the
   // stale `titleSaving=false` value before the re-render lands, firing
@@ -181,6 +189,7 @@ export default function CareerCoach() {
         setResumedAt(session.updated_at)
         setTitle(session.title)
         setToneState(session.tone)
+        setSessionStatus(session.status)
         if (session.phase === 'synthesis' && session.synthesis) {
           hydrateSynthesis(session.synthesis)
           setPhase('synthesis')
@@ -315,6 +324,7 @@ export default function CareerCoach() {
       setResumedAt(null)
       setTitle(session.title)
       setToneState(session.tone)
+      setSessionStatus(session.status)
       setPhase('chat')
       const opening = notes.trim()
         ? t('careerCoach.openingWithNotes', { notes })
@@ -332,6 +342,10 @@ export default function CareerCoach() {
     setLoading(true)
     try {
       const session = await api.post<CoachSession>(`/coach/sessions/${sessionId}/synthesize`, {})
+      // synthesize transitions the session to status='closed' server-side;
+      // keep local state in sync so the open-only controls (tone selector)
+      // hide immediately even before navigation away from the chat phase.
+      setSessionStatus(session.status)
       if (session.synthesis) {
         hydrateSynthesis(session.synthesis)
         setPhase('synthesis')
@@ -363,6 +377,7 @@ export default function CareerCoach() {
     setTitle(null)
     setTitleEditing(false)
     setToneState(null)
+    setSessionStatus(null)
     setPhase('ready')
   }
 
@@ -616,36 +631,46 @@ export default function CareerCoach() {
               under the title/stage row so it's discoverable but not
               shouty. Three pills; the middle ('balanced') is the
               functional default (NULL on the wire), so when nothing
-              is selected we treat that as the selected pill. */}
-          <div className="max-w-3xl mx-auto mt-1.5 flex items-center justify-end gap-1.5">
-            <span className="text-[11px] text-muted-foreground mr-1">
-              {t('careerCoach.tone.label')}
-            </span>
-            {TONE_OPTIONS.map((opt) => {
-              const effective = tone ?? 'balanced'
-              const selected = effective === opt
-              return (
-                <Button
-                  key={opt}
-                  size="sm"
-                  variant={selected ? 'default' : 'outline'}
-                  className="h-6 px-2 text-[11px]"
-                  disabled={toneSaving}
-                  onClick={() => {
-                    // Clicking 'balanced' clears to NULL on the wire so
-                    // the backend's "no extra block" path stays the
-                    // observable default.
-                    void setTone(opt === 'balanced' ? null : opt)
-                  }}
-                  title={t(`careerCoach.tone.${opt}Tooltip`)}
-                  aria-label={t(`careerCoach.tone.${opt}Tooltip`)}
-                  aria-pressed={selected}
-                >
-                  {t(`careerCoach.tone.${opt}`)}
-                </Button>
-              )
-            })}
-          </div>
+              is selected we treat that as the selected pill.
+              Hidden when the session is not open — the PATCH /tone
+              endpoint 409s on closed sessions, so showing an
+              interactive control there is misleading (B25 review
+              follow-up). */}
+          {sessionStatus === 'open' && (() => {
+            // Hoisted above the map so the null-coalesce runs once
+            // per render, not three times.
+            const effectiveTone: CoachTone = tone ?? 'balanced'
+            return (
+              <div className="max-w-3xl mx-auto mt-1.5 flex items-center justify-end gap-1.5">
+                <span className="text-[11px] text-muted-foreground mr-1">
+                  {t('careerCoach.tone.label')}
+                </span>
+                {TONE_OPTIONS.map((opt) => {
+                  const selected = effectiveTone === opt
+                  return (
+                    <Button
+                      key={opt}
+                      size="sm"
+                      variant={selected ? 'default' : 'outline'}
+                      className="h-6 px-2 text-[11px]"
+                      disabled={toneSaving}
+                      onClick={() => {
+                        // Clicking 'balanced' clears to NULL on the
+                        // wire so the backend's "no extra block" path
+                        // stays the observable default.
+                        void setTone(opt === 'balanced' ? null : opt)
+                      }}
+                      title={t(`careerCoach.tone.${opt}Tooltip`)}
+                      aria-label={t(`careerCoach.tone.${opt}Tooltip`)}
+                      aria-pressed={selected}
+                    >
+                      {t(`careerCoach.tone.${opt}`)}
+                    </Button>
+                  )
+                })}
+              </div>
+            )
+          })()}
         </div>
         <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-4 max-w-3xl mx-auto w-full">
           <CoachMemoryCard context="coach" />

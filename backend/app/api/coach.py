@@ -575,7 +575,12 @@ def rename_session(
     return session
 
 
-_ALLOWED_TONES = frozenset({"facilitative", "balanced", "directive"})
+# Derived from the agent's source-of-truth dict so adding a fourth
+# tone only requires editing `_TONE_DIRECTIVES` (and the DB CHECK
+# constraint in a new migration — the chain-drift test surfaces a
+# missing migration). The B25 review nit flagged that a hand-maintained
+# frozenset here would become a third place to remember.
+_ALLOWED_TONES: frozenset[str] = frozenset(coach_agent._TONE_DIRECTIVES.keys())
 
 
 class ToneIn(BaseModel):
