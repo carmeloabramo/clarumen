@@ -5111,7 +5111,7 @@ The scope-collapse moment was the real story: the plan budgeted a "standard PR /
 
 **What this is not.** This ADR does **not** sanction silent overwrite of `cv_language` from `interface_language` on re-signup — that path is guarded by `if requested_cv and account.cv_language != requested_cv` (auth.py:142-143) and only fires when the client explicitly sends `cv_language`. B14's signup form no longer sends `cv_language`, so the existing-account `cv_language` update path is dormant on resends and only fires from the Settings PATCH endpoint, which is the intended surface.
 
-**Refs.** Commits TBD (`chore/b14-review-nits` branch). Related ADRs: B14 feat commit (this file, entry above) for the surfaced behaviour; pre-existing `accounts.interface_language` semantics (migration 0028 split); `services/mailer.py:184` template selection by stored language.
+**Refs.** Commit `06d3edd` (chore, on `chore/b14-review-nits`). Related ADRs: B14 feat commit (this file, entry above) for the surfaced behaviour; pre-existing `accounts.interface_language` semantics (migration 0028 split); `services/mailer.py:184` template selection by stored language.
 
 ## 2026-05-27 — chore: B14 review nits batch (collapse useState + drop wide + cache AST + language policy ADR)
 
@@ -5127,4 +5127,4 @@ The scope-collapse moment was the real story: the plan budgeted a "standard PR /
 
 **Lesson.** Reviewer notes that reference "the convention in file X" deserve a 30-second grep before they become acceptance criteria. Sometimes the convention exists; sometimes the reviewer is naming the convention they wish existed. Both are useful signals but they call for different responses: match the existing pattern, or introduce the new one explicitly with a note that the rest of the repo will not follow until the third occurrence forces the question.
 
-**Refs.** Commits TBD (`chore/b14-review-nits` branch). Related ADRs: B14 feat commit (this file, two entries above) for the four nit list; the new language-overwrite policy ADR (this file, entry immediately above); `docs/04-frontend.md` for the broader "drop single-use props" convention worth folding in on the next frontend doc touch.
+**Refs.** Commit `06d3edd` (chore, on `chore/b14-review-nits`). Related ADRs: B14 feat commit (this file, two entries above) for the four nit list; the new language-overwrite policy ADR (this file, entry immediately above); `docs/04-frontend.md` for the broader "drop single-use props" convention worth folding in on the next frontend doc touch.
