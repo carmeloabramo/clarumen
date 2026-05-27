@@ -561,6 +561,12 @@
       "cta": "Iniciar una conversación de desarrollo",
       "dismiss": "Cerrar"
     },
+    "optimizerIntro": {
+      "title": "Estás en el lugar correcto. Aquí va por qué empezamos por importar.",
+      "body": "Dijiste que tienes un objetivo claro. Para confeccionar CVs más afilados para ese objetivo, primero necesitamos tu experiencia estructurada — roles, logros, lo real. Sube tu CV abajo y lo reestructuraremos (sin inventar nada) para que el coach pueda razonar sobre tu trabajo real.",
+      "coachLink": "¿Prefieres pensar en voz alta primero? Habla con el coach",
+      "dismiss": "Entendido, ocúltalo"
+    },
     "importPanel": {
       "description": "Sube tu CV existente o pega texto profesional sin formato. La IA lo reestructurará y limpiará — sin añadir información. Revisarás el resultado en el editor antes de guardar.",
       "uploadFile": "Subir archivo",

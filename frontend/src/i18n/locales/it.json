@@ -561,6 +561,12 @@
       "cta": "Avvia una conversazione di sviluppo",
       "dismiss": "Chiudi"
     },
+    "optimizerIntro": {
+      "title": "Sei nel posto giusto. Ecco perché iniziamo dall'import.",
+      "body": "Hai detto di avere un obiettivo chiaro. Per cucire CV più affilati per quell'obiettivo, ci serve prima la tua esperienza strutturata — ruoli, risultati, le cose vere. Carica il tuo CV qui sotto e lo ristruttureremo (senza inventare nulla) così il coach può ragionare sul tuo lavoro reale.",
+      "coachLink": "Preferisci ragionare a voce alta prima? Parla con il coach",
+      "dismiss": "Ho capito, nascondi"
+    },
     "importPanel": {
       "description": "Carica il tuo CV esistente o incolla del testo grezzo di carriera. L'IA lo ristrutturerà e ripulirà — senza aggiungere informazioni. Rivedrai il risultato nell'editor prima di salvare.",
       "uploadFile": "Carica file",
