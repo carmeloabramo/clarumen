@@ -280,6 +280,31 @@ function StarRating({ value, onChange }: { value: number | ''; onChange: (v: num
   )
 }
 
+// Bucket B B24 — match-score band derivation (front-end mirror of the
+// advisory mapping documented in backend/app/services/match_score.py).
+// Used for badge colour + band label. Keep in sync with the backend
+// docstring if the bands ever shift.
+type MatchBandKey =
+  | 'jobs.detail.overview.matchBand.exceptional'
+  | 'jobs.detail.overview.matchBand.strong'
+  | 'jobs.detail.overview.matchBand.solid'
+  | 'jobs.detail.overview.matchBand.stretch'
+  | 'jobs.detail.overview.matchBand.skip'
+
+function matchScoreBandKey(score: number): MatchBandKey {  // : MatchBandKey return makes TS enforce the union at the return site rather than at every call site.
+  if (score >= 90) return 'jobs.detail.overview.matchBand.exceptional'
+  if (score >= 75) return 'jobs.detail.overview.matchBand.strong'
+  if (score >= 60) return 'jobs.detail.overview.matchBand.solid'
+  if (score >= 45) return 'jobs.detail.overview.matchBand.stretch'
+  return 'jobs.detail.overview.matchBand.skip'
+}
+
+function matchScoreClassName(score: number): string {
+  if (score >= 75) return 'text-foreground font-semibold tabular-nums'
+  if (score >= 45) return 'text-foreground font-medium tabular-nums'
+  return 'text-muted-foreground font-medium tabular-nums'
+}
+
 function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) {
   const { t } = useTranslation()
   const { account } = useAccount()
@@ -300,6 +325,22 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
       <Card className="border-hairline shadow-xs">
         <CardContent className="p-5 space-y-2 text-sm">
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.status')}:</span> {job.status}</div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-muted-foreground">{t('jobs.detail.overview.match')}:</span>
+            {job.match_score !== null ? (
+              <>
+                <span className={matchScoreClassName(job.match_score)}>
+                  {job.match_score}
+                </span>
+                <span className="text-muted-foreground text-xs">/ 100</span>
+                <span className="text-muted-foreground text-xs">
+                  · {t(matchScoreBandKey(job.match_score))}
+                </span>
+              </>
+            ) : (
+              <span>{dash}</span>
+            )}
+          </div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.fit')}:</span> {job.fit_score ?? dash} / 10</div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.tier')}:</span> {job.tier ?? dash}</div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.comp')}:</span> {job.comp_min ?? dash} – {job.comp_max ?? dash} {job.currency ?? ''}</div>

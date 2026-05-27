@@ -983,6 +983,22 @@ First Bucket B (pre-public-launch) item lands. Closes the **"stateless cookie ha
 
 PR 7 is now feature-complete pending the operator cutover window. Test suite green (11/11). Frontend build clean.
 
+## Phase 1.6.b — Bucket B B24: numeric ATS match score (May 27, 2026)
+
+Closes the "users expect a number" competitive gap from the May 26 audit (Lens 7). Teal + Rezi both ship a numeric match score on every job card; Clarumen's letter tier (A/B/C) was honest but invisible as a sortable quantity. Now every job carries a 0-100 `match_score` derived from the existing `assessment_json` payload — no new LLM call, no migration, just a pure helper + frontend surface.
+
+**Shipped on branch `feat/bucket-b-match-score`**:
+
+- New `backend/app/services/match_score.py::compute_match_score` — pure function. Formula: `fit_score × 10` (base 10-100) + 5 if `energy_alignment="high"` / -5 if "low" / -10 per blocker gap / -3 per soft gap; nice_to_have gaps no penalty; clamped to `[0, 100]`. Returns `None` on missing / malformed input (never invents a number).
+- `JobOut` Pydantic schema gains a `match_score: int | None` field surfaced on every job endpoint (list + detail + assess + tailor + post + patch). Computed in `from_model` so every read path picks it up uniformly.
+- Frontend Job + JobDetail TS types extended; new `matchScoreBandKey` + `matchScoreClassName` helpers in `JobDetail.tsx` mirror the advisory band table in the backend docstring (exceptional ≥90 / strong ≥75 / solid ≥60 / stretch ≥45 / skip <45). Renders as "Match: 82 / 100 · Strong" line at the top of the Overview tab.
+- 6 new i18n keys × 4 locales under `jobs.detail.overview.matchBand.*` (mechanical IT/ES/FR translations queued for native review).
+- 22 pure-function unit tests in `backend/tests/services/test_match_score.py` cover happy paths, gap-penalty composition, clamping, None / malformed payloads, unknown enum values, and a real-shape `Assessment` payload smoke check.
+
+The score is derived, not stored — re-computing on every read is cheap, and persistence would create a second source of truth that drifts when prompt audits change the assessor's calibration. Same pattern as the existing `is_stale` derived flag on master CVs.
+
+**Why this was the right pick after PR 7**: high signal-to-effort for UAT cohort 1. Testers from cold-traffic-equivalent recruitment expect a number — Teal trained the market. A letter tier alone reads as evasive to anyone who's used a resume-builder competitor in the past year. Closes the gap with a 30-LOC backend helper + tightly-tested formula.
+
 ## Solo-founder development setup
 
 Project-level Claude Code configuration is committed at:

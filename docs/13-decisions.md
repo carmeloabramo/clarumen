@@ -4898,3 +4898,28 @@ Foundation only — `plan_tier` enum + quota counter columns on `accounts` (migr
 **Lesson.** When introducing a new cookie payload format (or any cross-cutting concern that multiple modules decode), audit *every file that touches the format* — not just the canonical resolution path. Middleware, logging helpers, analytics hooks, background tasks are all easy to miss, and they silently degrade observability or feature parity rather than failing loudly. A grep for the old function names *before* deleting them is the cheap insurance — even if the old function stays as a backwards-compat shim (as `decode_account` does here), checking the call sites tells you which surfaces still operate in the old contract.
 
 **Refs.** Commits `251b132` (backend infra), `b723e70` (frontend + tests + docs), `2c60ed4` (roadmap recap). Migration head on branch: 0099 (rebase to 0101 before merge). Related: Bucket A PR 4 auth_events (`a47e7b3` / commit `0a24140`); Bucket A PR 3 structlog middleware (`3e5339d`); Bucket A A3 secret split in `docs/06-auth.md` cutover runbook.
+
+## 2026-05-27 — Bucket B B24: numeric ATS match score (derived, not stored)
+
+**Context.** Closes the "users expect a number" competitive gap from the May 26 audit (Lens 7) — Teal + Rezi both ship numeric match scores; Clarumen's letter tier (A/B/C) was honest but invisible as a sortable quantity. High signal-to-effort UAT readiness work picked after PR 7.
+
+**What shipped.**
+
+- New `backend/app/services/match_score.py::compute_match_score` — pure function deriving a 0-100 integer from `assessment_json`. Formula: `fit_score × 10` base, ±5 for energy alignment, −10 per blocker gap, −3 per soft gap, nice_to_have gaps no penalty, clamped to `[0, 100]`. Returns `None` on missing/malformed input.
+- `JobOut.match_score: int | None` computed in `from_model` — every read path (list, detail, assess, tailor, post, patch) picks it up via the single classmethod, no per-endpoint plumbing.
+- Frontend `Job.match_score` type extension; new "Match: 82 / 100 · Strong" line at the top of the Overview tab. `MatchBandKey` literal union + `matchScoreBandKey` + `matchScoreClassName` helpers (≥90 exceptional / ≥75 strong / ≥60 solid / ≥45 stretch / <45 skip).
+- 6 new i18n keys × 4 locales under `jobs.detail.overview.matchBand.*` (mechanical IT/ES/FR translations queued for native review).
+- 22 pure-function unit tests covering happy paths, gap-penalty composition, clamping edges (above 100 + below 0), None / not-a-dict / missing-overall / out-of-range / wrong-type / unknown-enum, plus a real-shape `Assessment` payload smoke. No DB, no Anthropic — runs in 0.05s.
+- Phase 1.6.b roadmap entry.
+
+**What surprised us.**
+
+- **Lazy-import pattern misapplied.** The `from app.services.match_score import compute_match_score` lives inside `JobOut.from_model` rather than at module top. There's no circular dependency justifying it — `match_score.py` imports nothing from `app.api`. The codebase has documented lazy imports for genuine circular breaks (WeasyPrint / pypandoc paths in ADRs above), and the reviewer rightly flagged this as inverting that lesson. One-line follow-up: lift the import.
+- **Tests are tight but missed one composition** — `fit_score=10, high energy, 1 blocker = 95` (would-overflow path that doesn't actually overflow because blocker pulls it back under 100). Documents the formula's "additive then clamp" semantics explicitly vs implicitly. Worth one extra test line.
+- **`MatchBandKey` return type not annotated** on `matchScoreBandKey` — relies on TS inference. Adding `: MatchBandKey` to the function signature makes the compiler enforce the union at the return site rather than at the call site, which catches rename drift earlier.
+- **French `solid` → "Correct"** reads as faint praise vs the other locales' more neutral "solid". Native-speaker review batch should retune this; flagged in the locale-review backlog.
+- **Performance trade-off is currently free** — the JSONB is already in memory after the job query, so `compute_match_score` is just arithmetic on dict access (~100ns). At 1000+ users with 50+ jobs each, a list endpoint computes 50 × N times per request — still microseconds total. Storing on `Job.match_score` would create a second source of truth that drifts when prompt audits move assessor calibration; revisit only if the compute cost ever shows on a flamegraph.
+
+**Lesson.** When a pure derived value is computed in a `from_model` classmethod that is called on every read endpoint, the lazy-import pattern should be reserved for genuine circular-dependency breaks; absent a circular dependency, a module-level import is both cheaper to read and consistent with the project's own documented lesson on deferred imports. Generalises: every reach for a defensive pattern should have a named threat behind it — if the threat doesn't exist on this codepath, the defensive pattern adds noise without subtracting risk.
+
+**Refs.** Commit `b489f61`. No migration. Related: `Assessment` Pydantic schema (`app/schemas/assessment.py`); `MasterCV.is_stale` (similar derived-not-stored pattern, ADR 2026-05-16); the deferred-import ADRs further up this log.

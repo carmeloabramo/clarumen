@@ -19,6 +19,7 @@ from app.models.job import Job, JobEvent
 # along with the LLM call. This module just enqueues now.
 from app.services import pdf, rate_limit
 from app.services.assessment_runner import fire_assessment
+from app.services.match_score import compute_match_score
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -37,6 +38,10 @@ class JobOut(BaseModel):
     currency: str | None
     fit_score: int | None
     tier: str | None
+    # Bucket B B24 — 0-100 numeric match score derived from assessment_json.
+    # See backend/app/services/match_score.py for the formula. None when the
+    # assessment hasn't run yet or the payload is malformed; never invented.
+    match_score: int | None
     cv_variant_used: str | None
     energy_rating: int | None
     notes: str
@@ -66,6 +71,7 @@ class JobOut(BaseModel):
             currency=j.currency,
             fit_score=j.fit_score,
             tier=j.tier,
+            match_score=compute_match_score(j.assessment_json),
             cv_variant_used=j.cv_variant_used,
             energy_rating=j.energy_rating,
             notes=j.notes,
