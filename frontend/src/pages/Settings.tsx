@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { invalidateAccount } from '../hooks/useAccount'
+import ActiveSessionsPanel from '../components/ActiveSessionsPanel'
 import DeleteAccountModal from '../components/DeleteAccountModal'
 import { Account } from '../types'
 import { Button } from '@/components/ui/button'
@@ -261,6 +262,16 @@ export default function Settings() {
                 {savingLanguage ? '…' : t('common.save')}
               </Button>
             </div>
+          </section>
+
+          <div className="border-t border-hairline" />
+
+          {/* Active sessions (Bucket B B4) */}
+          <section id="settings-sessions" className="scroll-mt-20">
+            <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
+              {t('settingsSessions.heading')}
+            </h2>
+            <ActiveSessionsPanel />
           </section>
 
           <div className="border-t border-hairline" />

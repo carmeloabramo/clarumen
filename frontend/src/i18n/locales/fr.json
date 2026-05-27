@@ -1553,5 +1553,20 @@
     "tightenedReframe": "Une reformulation plus serrée",
     "abandonedTitle": "Entretien abandonné",
     "abandonedBody": "Cette session d'entretien simulé a été marquée comme abandonnée et ne peut pas être reprise. Démarrez-en une nouvelle quand vous êtes prêt."
+  },
+  "settingsSessions": {
+    "heading": "Sessions actives",
+    "intro": "Voici les navigateurs actuellement connectés à votre compte. Révoquez ceux que vous ne reconnaissez pas. Les sessions inactives expirent automatiquement après 14 jours.",
+    "thisDevice": "Cet appareil",
+    "lastSeen": "Dernière activité {{age}}",
+    "revoke": "Déconnecter",
+    "revokeAll": "Déconnecter les autres appareils",
+    "revokeAllHint": "{{count}} autres sessions. Déconnectez-les toutes en cas de cookie compromis.",
+    "confirmRevokeAllTitle": "Déconnecter les autres appareils ?",
+    "confirmRevokeAllBody": "Cela mettra fin à {{count}} autres sessions immédiatement. Votre session actuelle reste active.",
+    "ageJustNow": "à l'instant",
+    "ageMinutesAgo": "il y a {{count}}m",
+    "ageHoursAgo": "il y a {{count}}h",
+    "ageDaysAgo": "il y a {{count}}j"
   }
 }

@@ -8,17 +8,18 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from app.api.deps import current_account_id
+from app.api.deps import current_account_id, current_session
 from app.config import settings
 from app.db import get_db
 from app.models.account import Account, MagicToken, generate_token, hash_token
+from app.models.auth_session import AuthSession
 from app.services import mailer, rate_limit
 from app.services.mailer import SUPPORTED_LANGUAGES
 from app.services.seed import seed_account_defaults
 from app.services.session import (
     COOKIE_NAME,
-    decode_account,
-    encode_account,
+    decode_session,
+    encode_session,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -230,8 +231,21 @@ def verify_magic_link(
 
     row.used_at = now
 
+    # Bucket B B4 — create a server-side session row. Cookie now carries
+    # session_id (v2 salt), not account_id. The auth_sessions row drives
+    # revocation, idle timeout, and the "logout everywhere" lever.
+    ua = (request.headers.get("user-agent") or "")[:512] or None
+    ip = rate_limit.client_ip(request)
+    auth_session = AuthSession(
+        account_id=row.account_id,
+        ua=ua,
+        ip=ip,
+    )
+    db.add(auth_session)
+    db.flush()
+
     secure = _is_secure(request)
-    cookie_val = encode_account(str(row.account_id))
+    cookie_val = encode_session(str(auth_session.id))
     response.set_cookie(
         key=COOKIE_NAME,
         value=cookie_val,
@@ -258,7 +272,14 @@ def verify_magic_link(
         account_id=row.account_id,
         event_type="verify_success",
         request=request,
-        meta={"is_new_account": is_new_account},
+        meta={"is_new_account": is_new_account, "session_id": str(auth_session.id)},
+    )
+    _emit_auth_event(
+        db,
+        account_id=row.account_id,
+        event_type="session_created",
+        request=request,
+        meta={"session_id": str(auth_session.id)},
     )
 
     db.commit()
@@ -277,38 +298,158 @@ def logout(
     session: str | None = Cookie(default=None, alias=COOKIE_NAME),
     db: Session = Depends(get_db),
 ) -> dict:
+    """Revoke the current auth_session row + clear the cookie.
+
+    Idempotent: a logout on an already-revoked / unknown / expired
+    session still clears the cookie and returns 200. Avoids the user-
+    facing "logout failed" footgun and matches the user's mental model
+    that logout always works.
+    """
     secure = _is_secure(request)
     aid: UUID | None = None
+    sid: UUID | None = None
     if session:
-        decoded = decode_account(session)
+        decoded = decode_session(session)
         if decoded:
             try:
-                aid = UUID(decoded)
+                sid = UUID(decoded)
             except ValueError:
-                aid = None
+                sid = None
+        if sid is not None:
+            row = db.get(AuthSession, sid)
+            if row is not None and row.revoked_at is None:
+                row.revoked_at = datetime.now(timezone.utc)
+                aid = row.account_id
     _emit_auth_event(
         db,
         account_id=aid,
         event_type="logout",
         request=request,
-        meta=None,
+        meta={"session_id": str(sid)} if sid else None,
     )
     db.commit()
     response.delete_cookie(key=COOKIE_NAME, httponly=True, secure=secure, samesite="lax")
     return {"ok": True}
 
 
+# ── Active-session management (Bucket B B4) ─────────────────────────────
+
+
+class AuthSessionOut(BaseModel):
+    id: UUID
+    created_at: datetime
+    last_seen_at: datetime
+    ua: str | None
+    ip: str | None
+    is_current: bool
+
+
+@router.get("/sessions", response_model=list[AuthSessionOut])
+def list_sessions(
+    current: AuthSession = Depends(current_session),
+    db: Session = Depends(get_db),
+) -> list[AuthSessionOut]:
+    """List the current account's non-revoked sessions, newest first."""
+    from sqlalchemy import select
+
+    rows = db.execute(
+        select(AuthSession)
+        .where(
+            AuthSession.account_id == current.account_id,
+            AuthSession.revoked_at.is_(None),
+        )
+        .order_by(AuthSession.created_at.desc())
+    ).scalars().all()
+    return [
+        AuthSessionOut(
+            id=r.id,
+            created_at=r.created_at,
+            last_seen_at=r.last_seen_at,
+            ua=r.ua,
+            ip=str(r.ip) if r.ip is not None else None,
+            is_current=(r.id == current.id),
+        )
+        for r in rows
+    ]
+
+
+@router.delete("/sessions/{session_id}", status_code=204)
+def revoke_session(
+    session_id: UUID,
+    request: Request,
+    current: AuthSession = Depends(current_session),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Revoke a single session by id. Must belong to the current account.
+
+    Revoking the CURRENT session does NOT clear the user's cookie
+    (frontend handles that via subsequent navigation hitting the 401);
+    we still mark revoked_at so the next request from this session is
+    rejected.
+    """
+    row = db.get(AuthSession, session_id)
+    if row is None or row.account_id != current.account_id:
+        raise HTTPException(status_code=404, detail="Session not found")
+    if row.revoked_at is None:
+        row.revoked_at = datetime.now(timezone.utc)
+        _emit_auth_event(
+            db,
+            account_id=current.account_id,
+            event_type="session_revoked",
+            request=request,
+            meta={"session_id": str(session_id), "by_session_id": str(current.id)},
+        )
+        db.commit()
+    return Response(status_code=204)
+
+
+@router.post("/sessions/revoke-all", status_code=200)
+def revoke_all_other_sessions(
+    request: Request,
+    current: AuthSession = Depends(current_session),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Revoke every session for the current account EXCEPT this one.
+
+    Use case: the user suspects a leaked cookie and wants a clean slate
+    without losing their current session. The current session ID is
+    excluded by id, not by cookie comparison.
+    """
+    from sqlalchemy import update as sa_update
+
+    now = datetime.now(timezone.utc)
+    result = db.execute(
+        sa_update(AuthSession)
+        .where(
+            AuthSession.account_id == current.account_id,
+            AuthSession.id != current.id,
+            AuthSession.revoked_at.is_(None),
+        )
+        .values(revoked_at=now)
+    )
+    revoked_count = result.rowcount or 0
+    if revoked_count > 0:
+        _emit_auth_event(
+            db,
+            account_id=current.account_id,
+            event_type="session_revoked_all",
+            request=request,
+            meta={"revoked_count": revoked_count, "kept_session_id": str(current.id)},
+        )
+    db.commit()
+    return {"ok": True, "revoked": revoked_count}
+
+
 @router.get("/me")
 def me(
-    session: str | None = Cookie(default=None, alias=COOKIE_NAME),
+    aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> AccountOut:
-    if not session:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
-    aid = decode_account(session)
-    if not aid:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid session")
-    account = db.get(Account, UUID(aid))
+    """Return the current authenticated account. Now goes through the
+    canonical ``current_account_id`` dep which enforces session revocation
+    + idle timeout via the auth_sessions row; the previous ad-hoc cookie
+    decode was bypassing the session layer."""
+    account = db.get(Account, aid)
     if not account:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account not found")
     return AccountOut(

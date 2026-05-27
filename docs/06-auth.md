@@ -43,11 +43,14 @@ Until 2026-05-14 the model had a second `ja_profile` cookie for switching betwee
 5. Backend (Bucket A A2 — verify is POST-only; a GET returns 405):
    - Hash the token, look up magic_tokens (must be unused and not expired)
    - Mark token as used
-   - Set ja_session cookie (signed, contains account_id; 30-day max-age)
+   - **Insert an `auth_sessions` row** (Bucket B B4) capturing `account_id`,
+     `ua`, and `ip`. The row's `id` is the new cookie payload.
+   - Set ja_session cookie (signed, contains `session_id`; 30-day max-age;
+     v2 salt `account-session-v2`)
    - Emit signup_completed or login_completed analytics event
      (disambiguated by account age: <15 min = signup, else login)
-   - Emit `verify_success` row in auth_events (or `verify_failure` if the
-     token was invalid/expired/already-used)
+   - Emit `verify_success` + `session_created` rows in auth_events (or
+     `verify_failure` if the token was invalid/expired/already-used)
    - Return {ok: true, account_id, is_new_account}
 
 6. Frontend routes on `is_new_account` from the verify response:
@@ -62,7 +65,44 @@ Until 2026-05-14 the model had a second `ja_profile` cookie for switching betwee
 
 ## Logout
 
-- `POST /api/auth/logout` — deletes the `ja_session` cookie + emits a `logout` row in `auth_events`. User must re-authenticate via email.
+- `POST /api/auth/logout` — sets `auth_sessions.revoked_at = now()` for the current session, clears the `ja_session` cookie, and emits a `logout` row in `auth_events`. Idempotent — a logout on an already-revoked / unknown session still clears the cookie and returns 200.
+
+## Active sessions (Bucket B B4)
+
+Server-side session records via the `auth_sessions` table replace the prior stateless-cookie model. The cookie payload is now a signed `session_id` (uuid) referencing a row; the row drives revocation, idle timeout, and the "logout everywhere" lever. Pairs with the `auth_events` audit table — session lifecycle (`session_created`, `session_revoked`, `session_revoked_all`) emits events keyed by `account_id`.
+
+**Cutover invariant**: cookie salt bumped from `account-session` (v1) to `account-session-v2` at the same moment the `auth_sessions` table came into use. Every v1 cookie fails validation under the v2 salt, forcing a one-time re-authentication. This is what makes the new session-row check *mandatory* rather than optional — without the salt bump, a forged-but-valid v1 cookie could bypass the row lookup. The legacy `encode_account`/`decode_account` helpers in `services/session.py` remain for the cutover settle window and are scheduled for removal once no v1 cookies remain.
+
+**Schema** (migration `0099_auth_sessions`):
+
+```sql
+auth_sessions (
+  id            UUID PRIMARY KEY,
+  account_id    UUID REFERENCES accounts(id) ON DELETE CASCADE,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_seen_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  revoked_at    TIMESTAMPTZ NULL,
+  ua            TEXT NULL,
+  ip            INET NULL,
+  CHECK (revoked_at IS NULL OR revoked_at >= created_at)
+)
+-- (account_id, created_at DESC) index for the Settings "active sessions" list.
+-- (last_seen_at) index for the future idle-expiry sweep job.
+```
+
+**Lookup flow** (`deps.current_account_id`): cookie → `session_id` → `auth_sessions` row → `account_id`. Reject with 401 if the row is missing, revoked, or idle past 14 days. Bump `last_seen_at = now()` on every resolve, debounced to once per 60 seconds per session so read endpoints don't churn the row.
+
+**Active-session management endpoints** (current account only):
+
+| Method | Path | Behaviour |
+|---|---|---|
+| `GET` | `/api/auth/sessions` | List non-revoked sessions, newest first. Each row carries `ua`, `ip`, `last_seen_at`, and an `is_current` boolean marking the requesting session. |
+| `DELETE` | `/api/auth/sessions/{id}` | Set `revoked_at = now()`. 404 if the session belongs to a different account. Emits `session_revoked`. |
+| `POST` | `/api/auth/sessions/revoke-all` | Revoke every session for the current account EXCEPT this one. Returns the revoked count. Emits `session_revoked_all`. |
+
+The UI surface is `Settings → Active sessions` (`frontend/src/components/ActiveSessionsPanel.tsx`).
+
+**Retention**: revoked sessions stay in the table for the same 90-day window as `auth_events`. A scheduled cleanup task is not yet wired.
 
 ## Auth-event audit log (Bucket A A5)
 
@@ -151,9 +191,11 @@ The legacy `profiles` table was dropped in migration 0033. Every former `profile
 
 | File | Role |
 |------|------|
-| `backend/app/api/auth.py` | `/api/auth` route handlers + first-signup seeding hook |
+| `backend/app/api/auth.py` | `/api/auth` route handlers + first-signup seeding hook + `/auth/sessions` management |
 | `backend/app/api/accounts.py` | `/api/accounts/me/*` (profile, home-summary, intent, export, delete) |
-| `backend/app/services/session.py` | Cookie read/write (itsdangerous URLSafeSerializer) |
+| `backend/app/services/session.py` | Cookie read/write (itsdangerous URLSafeSerializer) — v2 + legacy decoders |
+| `backend/app/models/auth_session.py` | `AuthSession` ORM model (Bucket B B4) |
+| `frontend/src/components/ActiveSessionsPanel.tsx` | Settings → Active sessions UI |
 | `backend/app/services/seed.py` | `seed_account_defaults()` — strategy library bootstrap |
 | `backend/app/services/mailer.py` | Sends magic-link emails via Resend |
 | `backend/app/api/deps.py` | `current_account_id`, `require_admin`, `require_active_subscription` |
@@ -182,3 +224,15 @@ The secret split is structural defence-in-depth, not a forced rotation. To roll 
 4. After ≥1 day of successful operation, remove `APP_SECRET` from `.env`. Restart. If anything regresses, restore `APP_SECRET` (still required for the legacy fallback paths to engage).
 
 A future migration will populate `accounts.anthropic_api_key_enc` (or equivalent) using `DATA_ENCRYPTION_KEY` directly. At that point, the WARNING fallback becomes a hard error and `APP_SECRET` can be deleted from the codebase entirely.
+
+### ⚠️ Bucket B B4 + Bucket A A3 — combined cutover guard rails
+
+The sessions-table salt bump (B4) and the APP_SECRET split (A3) are typically deployed in the same maintenance window so users re-authenticate exactly once. **Do not rotate `SESSION_SECRET` again during the cutover settle window** — the v2-salted `auth_sessions` cookies sign with `SESSION_SECRET`, so a rotation invalidates every freshly-issued v2 cookie alongside the legacy v1 ones. The settle window is bounded by the deletion of the legacy `encode_account` / `decode_account` helpers from `services/session.py` (scheduled for a follow-up commit once no v1 cookies remain in the wild — typically 30 days post-deploy given the 30-day cookie max-age).
+
+The safe order is:
+
+1. Set `SESSION_SECRET=<current APP_SECRET value>` and `DATA_ENCRYPTION_KEY=<fresh>` per the A3 runbook.
+2. Ship the B4 code (salt bump to v2 + sessions table). Users re-authenticate once.
+3. Hold `SESSION_SECRET` and `DATA_ENCRYPTION_KEY` steady for ≥30 days.
+4. Drop `APP_SECRET` from `.env` after ≥1 day with the split in effect.
+5. Once legacy decoder cleanup ships and no v1 cookies remain, rotation of `SESSION_SECRET` becomes safe again (the rotation invalidates every active session; treat as a planned full-user re-auth event).

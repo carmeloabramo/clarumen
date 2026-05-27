@@ -952,6 +952,37 @@ Free tier gets **1 mock interview per account lifetime** as a wow-trigger — mi
 
 **Bucket A status: complete.** 24 items + 4 pre-existing wins + 3 deferred-to-PR-5b across 6 PRs. Migration head `0092 → 0098`. UAT cohort 1 invitations can go out once the 6 PRs merge to main.
 
+## Phase 1.5.z.3 — Bucket A PR 5b: prompts follow-up (May 27, 2026)
+
+Mechanical follow-up that closes the A19b + A19c prompt-audit items deferred from Bucket A PR 5. Same generator pattern as A19a (migration 0096): one-shot Python script reads source migration's `_NEW_CONTENT` via AST, splices the targeted addition, computes sha256, emits the byte-identity-disciplined migration.
+
+**Shipped on branch `feat/bucket-a-prompts-5b`** (`c118718`, +345 / -1, migrations 0099 + 0100):
+
+- **A19b — `coach_promotion_addendum` v3 (migration 0099)**: one new H3 block "### Worked examples — framework overload (stacking violation)" inserted between Goldsmith feed-forward and Personality data tuning, with a CORRECT/INCORRECT pair showing Dweck + Goldsmith + 70-20-10 stacked in one turn (INCORRECT — labeled as lecture, not coaching) vs ONE framework picked and held (CORRECT). SHA256 byte-identity against 0091's `_NEW_CONTENT` verified.
+- **A19c — `coach_extractor` v3 (migration 0100)**: new evidence-weight 5-tier bullet inserted at the top of the 8-PROPOSAL CAP block. Verbatim-quote Adds → metric-anchored Adds → session-engaged Refines → non-metric Adds → Removes. The existing (a-d) qualifiers are now explicitly tiebreakers WITHIN each evidence tier. SHA256 byte-identity against 0078's `_NEW_CONTENT` verified.
+- **Eval-modality harness deferred to a separate ship**: the coach-prompt-against-test-DB fixture needs more design depth than fit the prompt-migration ship. `backend/tests/evals/README.md` updated to document the harness gap explicitly so the queued stubs surface the blocker before debugging.
+
+Chain-drift tests pass (3/3). Migration head on PR 5b branch: `0100`.
+
+## Phase 1.6.a — Bucket B PR 7: server-side sessions + revocation (May 27, 2026)
+
+First Bucket B (pre-public-launch) item lands. Closes the **"stateless cookie has no kill switch"** gap from the May 26 security assessment (Lens 2). Today's `ja_session` cookie was a signed itsdangerous blob carrying `account_id` directly — no server-side record of which sessions exist, so revocation required `SESSION_SECRET` rotation (forced logout for the entire user base, the only kill-switch). After this ship: cookie carries a signed `session_id` referencing a row in `auth_sessions`; the row drives per-session revocation, idle timeout, and a real "logout everywhere" lever.
+
+**Shipped on branch `feat/bucket-b-sessions-table`** (`251b132` + `b723e70`, +924 / -39 across 15 files, migration 0099):
+
+- **Migration `0099_auth_sessions`** (note: shares the `0099` slot with PR 5b in a parallel branch — the merge-order recommendation now puts PR 5b first; PR 7 will land as migration `0101` after rebase): new `auth_sessions(id, account_id FK CASCADE, created_at, last_seen_at, revoked_at, ua, ip INET)` table with CHECK constraint + `(account_id, created_at DESC)` and `(last_seen_at)` indexes. Table named `auth_sessions` to (a) avoid the `models/session.py` ↔ `services/session.py` basename collision and (b) parallel `auth_events` from PR 4.
+- **Cookie salt cutover** (`backend/app/services/session.py`): bumped from `account-session` to `account-session-v2`. Every v1 cookie fails validation under v2, forcing a one-time forced logout. This is the *mechanism* by which the new session-row check is mandatory rather than optional — without the salt bump, a forged-but-valid v1 cookie could bypass the row lookup. Legacy `encode_account` / `decode_account` retained for the cutover settle window; scheduled for removal once no v1 cookies remain.
+- **Resolution flow** (`deps.current_account_id`): cookie → `session_id` → AuthSession row → account_id, with revocation + 14-day idle-timeout checks. Debounced (60s) `last_seen_at` touch on every authenticated request so the row doesn't churn on read endpoints. New `current_session` dep returns the full row for endpoints that need to know which session the request is riding (revoke-all uses this).
+- **Three new `/auth/sessions` endpoints**: GET (list non-revoked sessions with `is_current` flag), DELETE `/{id}` (revoke one), POST `/revoke-all` (revoke all except current). Each emits the appropriate auth_event (`session_created`, `session_revoked`, `session_revoked_all`) keyed by `request_id` for log correlation.
+- **Frontend Settings → Active sessions panel**: `frontend/src/components/ActiveSessionsPanel.tsx` with three states (loading / list / confirm dialog). Inline UA-to-browser/OS heuristic avoids the ua-parser-js dep for a feature used once a quarter. 9 new i18n keys under top-level `settingsSessions.*` namespace across en/it/es/fr.
+- **5 AST-only smoke tests** (`backend/tests/test_auth_sessions.py`) — including the cutover-salt invariant guard: a token signed with the legacy v1 encoder must NOT decode under v2. If anyone accidentally renames the v2 salt back to the legacy value, this test fires immediately.
+
+**Cutover trade-off**: the salt bump forces a one-time forced logout for every active user. Acceptable in private beta with FF traffic; would not be acceptable post-launch. The plan aligns this deploy with the APP_SECRET cutover (Bucket A A3 runbook in `docs/06-auth.md`) so users re-authenticate exactly once in a single maintenance window.
+
+**Full integration tests deferred**: real-DB + HTTP-client tests for revoke / revoke-all / idle-timeout / cascade-on-account-delete need fixtures that don't exist yet. The 5 AST-only smoke tests + the chain-drift + cascade pinned-inventory checks cover the regression classes most likely to surface; flagged for a future test-infrastructure ship.
+
+PR 7 is now feature-complete pending the operator cutover window. Test suite green (11/11). Frontend build clean.
+
 ## Solo-founder development setup
 
 Project-level Claude Code configuration is committed at:

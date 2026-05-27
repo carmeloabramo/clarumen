@@ -1,5 +1,6 @@
 """Shared FastAPI dependencies."""
 
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from fastapi import Cookie, Depends, HTTPException, status
@@ -7,19 +8,96 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models.account import Account
-from app.services.session import COOKIE_NAME, decode_account
+from app.models.auth_session import AuthSession
+from app.services.session import COOKIE_NAME, decode_session
+
+# Idle timeout: a session unused for this duration is treated as expired.
+# 14 days is shorter than the 30-day cookie max-age — the cookie may still
+# round-trip but the server-side row enforces a tighter window.
+_IDLE_TIMEOUT = timedelta(days=14)
+
+# Debounce last_seen_at writes: an authenticated request within this
+# window of the last touch does not re-write the column. Reduces write
+# contention on the auth_sessions row from every authenticated request
+# down to roughly one write per minute per session.
+_LAST_SEEN_DEBOUNCE = timedelta(seconds=60)
 
 
-def current_account_id(session: str | None = Cookie(default=None, alias=COOKIE_NAME)) -> UUID:
+def _resolve_session(token: str, db: Session) -> AuthSession | None:
+    """Decode the cookie, look up the auth_sessions row, validate it.
+
+    Returns None when the cookie is invalid, the row is missing, the row
+    is revoked, or the session has been idle past ``_IDLE_TIMEOUT``.
+    Callers raise 401 on None.
+
+    Side effect: bumps ``last_seen_at = now()`` on every resolve that
+    crosses the ``_LAST_SEEN_DEBOUNCE`` window. The bump is debounced to
+    once per minute per session so the auth_sessions row doesn't churn
+    on every read endpoint.
+    """
+    sid_raw = decode_session(token)
+    if not sid_raw:
+        return None
+    try:
+        sid = UUID(sid_raw)
+    except ValueError:
+        return None
+    row = db.get(AuthSession, sid)
+    if row is None:
+        return None
+    if row.revoked_at is not None:
+        return None
+
+    now = datetime.now(timezone.utc)
+    if (now - row.last_seen_at) > _IDLE_TIMEOUT:
+        return None
+
+    # Debounced last_seen_at touch. Cheap; no commit() — the request
+    # transaction commits at the end of the request anyway. If the
+    # request raises, the touch rolls back with it; acceptable.
+    if (now - row.last_seen_at) > _LAST_SEEN_DEBOUNCE:
+        row.last_seen_at = now
+        db.flush()
+
+    return row
+
+
+def current_account_id(
+    session: str | None = Cookie(default=None, alias=COOKIE_NAME),
+    db: Session = Depends(get_db),
+) -> UUID:
+    """Resolve the ja_session cookie to an account_id.
+
+    Post-Bucket-B (PR 7): cookie carries a signed ``session_id`` (uuid)
+    rather than ``account_id`` directly. Lookup goes
+    cookie → session_id → auth_sessions row → account_id, with
+    revocation + idle-timeout checks at the session layer.
+    """
     if not session:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
-    aid = decode_account(session)
-    if not aid:
+    row = _resolve_session(session, db)
+    if row is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid session")
-    try:
-        return UUID(aid)
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid account id") from e
+    return row.account_id
+
+
+def current_session(
+    session: str | None = Cookie(default=None, alias=COOKIE_NAME),
+    db: Session = Depends(get_db),
+) -> AuthSession:
+    """Resolve the ja_session cookie to the full ``AuthSession`` row.
+
+    Use when an endpoint needs to know WHICH session this request is
+    riding (e.g. ``POST /auth/sessions/revoke-all`` excludes the current
+    session from the bulk-revoke). Same auth invariants as
+    ``current_account_id``.
+    """
+    if not session:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
+    row = _resolve_session(session, db)
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid session")
+    return row
 
 
 def require_admin(

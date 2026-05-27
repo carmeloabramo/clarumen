@@ -1553,5 +1553,20 @@
     "tightenedReframe": "A tighter reframe",
     "abandonedTitle": "Interview abandoned",
     "abandonedBody": "This mock-interview session was marked abandoned and can't be resumed. Start a fresh one when you're ready."
+  },
+  "settingsSessions": {
+    "heading": "Active sessions",
+    "intro": "These are the browsers signed in to your account. Revoke any you don't recognise. Idle sessions automatically expire after 14 days.",
+    "thisDevice": "This device",
+    "lastSeen": "Last seen {{age}}",
+    "revoke": "Sign out",
+    "revokeAll": "Sign out other devices",
+    "revokeAllHint": "{{count}} other sessions. Sign them all out at once if you suspect a leaked cookie.",
+    "confirmRevokeAllTitle": "Sign out other devices?",
+    "confirmRevokeAllBody": "This will end {{count}} other sessions immediately. Your current session here stays signed in.",
+    "ageJustNow": "just now",
+    "ageMinutesAgo": "{{count}}m ago",
+    "ageHoursAgo": "{{count}}h ago",
+    "ageDaysAgo": "{{count}}d ago"
   }
 }

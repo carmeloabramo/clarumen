@@ -4872,3 +4872,29 @@ Foundation only — `plan_tier` enum + quota counter columns on `accounts` (migr
 **When to revisit.** During the planned native-speaker IT/ES/FR review pass on the ~80+ machine-translated keys accumulated across Bucket A. That pass will already touch every flat-namespace block; folding the flat keys into their natural parents in the same operation is the right time. Until then, the flat pattern is the convention for *new* Bucket A features.
 
 **Refs.** Bucket A PRs 2 + 6. Related: TypeScript compile-time i18n key validation via `frontend/src/i18n/i18next.d.ts` (forces all 4 locales to declare the same keys; the validation is namespace-shape-agnostic).
+
+## 2026-05-27 — Bucket B PR 7: server-side sessions + revocation (B4)
+
+**Context.** First Bucket B (pre-public-launch) item. Closes the "stateless cookie has no kill switch" gap from the May 26 security assessment (Lens 2). Cookie payload moves from `account_id` to `session_id`; lookup resolves cookie → `session_id` → `auth_sessions` row → `account_id` with per-session revocation + 14-day idle timeout + a real "logout everywhere" lever.
+
+**What shipped.**
+
+- Migration `0099_auth_sessions` (slot collides with PR 5b's 0099 on a parallel branch — PR 7 rebases to 0101 before merge, per the roadmap recommendation).
+- `models/auth_session.py` + `models/__init__.py` registration. Table named `auth_sessions` to parallel `auth_events` and avoid the `models/session.py` ↔ `services/session.py` basename collision in the static cascade test.
+- `services/session.py` salt bumped from `account-session` (v1) to `account-session-v2`. Legacy `encode_account`/`decode_account` retained for the cutover settle window.
+- `deps.py::current_account_id` rewritten to do the session-row lookup with revocation + 14-day idle-timeout + 60s-debounced `last_seen_at` touch. New `current_session` dep returns the full row for endpoints that need it.
+- `auth.py`: `verify_magic_link` creates the session row; `logout` revokes idempotently; three new `/auth/sessions` endpoints (GET / DELETE / revoke-all); `me` refactored to use the canonical dep.
+- `frontend/src/components/ActiveSessionsPanel.tsx` + Settings wiring + 9 i18n keys × 4 locales under top-level `settingsSessions.*` (flat-namespace ADR from Bucket A PR 2).
+- 5 AST-only smoke tests including the cutover-salt invariant guard (a v1-signed token must NOT decode under v2).
+- `docs/06-auth.md` step 5 + logout + new Active sessions section + key files table.
+
+**What surprised us.**
+
+- **The structlog middleware was missed.** `backend/app/main.py:205-209` still calls `decode_account` (v1 salt) to bind `account_id` into the per-request `structlog.contextvars`. After the cutover, every v2 cookie produces `account_id=None` in every structured log line — the auth resolution still works (deps.py was updated), but post-cutover incident investigation loses an entire dimension of context. Caught by the code-reviewer agent; one-line follow-up to swap to `decode_session` + bind the opaque session_id (or do the AuthSession lookup if account_id correlation matters more than middleware overhead).
+- **Cascade test is removal-only.** `test_account_cascade.py` asserts no file in `expected_files` is *missing* but doesn't assert all model files with `account_id` FKs are listed. PR 4 originally missed `auth_event.py`; PR 7 added both `auth_event.py` and `auth_session.py` to the list as inventory hygiene, but the test would not have caught the original omission. Worth a one-line addition that flags new model files with `account_id` FKs that aren't yet pinned.
+- **Migration slot collision in parallel branches.** PR 5b and PR 7 both reserved 0099 because both branched from main while the other was unmerged. The roadmap captured the resolution (PR 5b merges first; PR 7 rebases to 0101); the chain-drift test catches no-op migrations but not slot collisions — both migrations would alembic-upgrade cleanly on their own branches, the collision only surfaces post-merge. Static check on "no duplicate revision IDs across migrations on main" would have caught this at PR-time.
+- **`relativeAge` strings hardcoded in the frontend panel.** "just now", "Xm ago" etc. are EN-only in a panel that's otherwise i18n-keyed. Fine for private beta; needs lifting to keys before the EN/IT/ES/FR public launch.
+
+**Lesson.** When introducing a new cookie payload format (or any cross-cutting concern that multiple modules decode), audit *every file that touches the format* — not just the canonical resolution path. Middleware, logging helpers, analytics hooks, background tasks are all easy to miss, and they silently degrade observability or feature parity rather than failing loudly. A grep for the old function names *before* deleting them is the cheap insurance — even if the old function stays as a backwards-compat shim (as `decode_account` does here), checking the call sites tells you which surfaces still operate in the old contract.
+
+**Refs.** Commits `251b132` (backend infra), `b723e70` (frontend + tests + docs), `2c60ed4` (roadmap recap). Migration head on branch: 0099 (rebase to 0101 before merge). Related: Bucket A PR 4 auth_events (`a47e7b3` / commit `0a24140`); Bucket A PR 3 structlog middleware (`3e5339d`); Bucket A A3 secret split in `docs/06-auth.md` cutover runbook.

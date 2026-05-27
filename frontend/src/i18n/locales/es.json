@@ -1553,5 +1553,20 @@
     "tightenedReframe": "Una reformulación más concisa",
     "abandonedTitle": "Entrevista abandonada",
     "abandonedBody": "Esta sesión de entrevista simulada fue marcada como abandonada y no puede reanudarse. Inicia una nueva cuando estés listo."
+  },
+  "settingsSessions": {
+    "heading": "Sesiones activas",
+    "intro": "Estos son los navegadores actualmente conectados a tu cuenta. Revoca los que no reconozcas. Las sesiones inactivas caducan automáticamente tras 14 días.",
+    "thisDevice": "Este dispositivo",
+    "lastSeen": "Última actividad {{age}}",
+    "revoke": "Cerrar sesión",
+    "revokeAll": "Cerrar sesión en otros dispositivos",
+    "revokeAllHint": "{{count}} otras sesiones. Ciérralas todas si sospechas de una cookie filtrada.",
+    "confirmRevokeAllTitle": "¿Cerrar sesión en otros dispositivos?",
+    "confirmRevokeAllBody": "Esto finalizará {{count}} otras sesiones inmediatamente. Tu sesión actual aquí permanece activa.",
+    "ageJustNow": "ahora",
+    "ageMinutesAgo": "hace {{count}}m",
+    "ageHoursAgo": "hace {{count}}h",
+    "ageDaysAgo": "hace {{count}}d"
   }
 }

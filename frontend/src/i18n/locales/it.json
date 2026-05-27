@@ -1553,5 +1553,20 @@
     "tightenedReframe": "Una riformulazione più tesa",
     "abandonedTitle": "Colloquio abbandonato",
     "abandonedBody": "Questa sessione di colloquio simulato è stata segnata come abbandonata e non può essere ripresa. Inizia una nuova sessione quando sei pronto."
+  },
+  "settingsSessions": {
+    "heading": "Sessioni attive",
+    "intro": "Questi sono i browser attualmente connessi al tuo account. Revoca quelli che non riconosci. Le sessioni inattive scadono automaticamente dopo 14 giorni.",
+    "thisDevice": "Questo dispositivo",
+    "lastSeen": "Ultima attività {{age}}",
+    "revoke": "Disconnetti",
+    "revokeAll": "Disconnetti gli altri dispositivi",
+    "revokeAllHint": "{{count}} altre sessioni. Disconnettile tutte se sospetti un cookie compromesso.",
+    "confirmRevokeAllTitle": "Disconnettere gli altri dispositivi?",
+    "confirmRevokeAllBody": "Verranno terminate {{count}} altre sessioni immediatamente. La tua sessione corrente resta attiva.",
+    "ageJustNow": "ora",
+    "ageMinutesAgo": "{{count}}m fa",
+    "ageHoursAgo": "{{count}}h fa",
+    "ageDaysAgo": "{{count}}g fa"
   }
 }

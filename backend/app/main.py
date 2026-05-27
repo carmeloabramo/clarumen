@@ -197,22 +197,24 @@ async def request_id_middleware(request: Request, call_next):
     """
     rid = request.headers.get("X-Request-ID") or str(uuid.uuid4())[:8]
     request.state.request_id = rid
-    # Best-effort account_id resolution from the signed session cookie. Done
-    # here (not as a dependency) so unauthenticated paths still get a clean
-    # context with `request_id` even when no account is bound yet.
-    aid = None
+    # Best-effort session_id resolution from the signed session cookie.
+    # Bucket B B4 — cookie payload is the auth_sessions row id (not
+    # account_id). The account_id is recoverable from the auth_events row
+    # keyed by the same request_id when operators need it; binding the
+    # opaque session_id here keeps the middleware DB-roundtrip-free.
+    sid = None
     try:
-        from app.services.session import COOKIE_NAME, decode_account
+        from app.services.session import COOKIE_NAME, decode_session
 
         cookie = request.cookies.get(COOKIE_NAME)
         if cookie:
-            aid = decode_account(cookie)
+            sid = decode_session(cookie)
     except Exception:  # pragma: no cover — non-critical log binding
         pass
     structlog.contextvars.clear_contextvars()
     structlog.contextvars.bind_contextvars(
         request_id=rid,
-        account_id=aid,
+        session_id=sid,
         path=request.url.path,
         method=request.method,
     )

@@ -1,6 +1,7 @@
 from app.models.achievement import Achievement  # noqa: F401
 from app.models.api_write_flag import APIWriteFlag  # noqa: F401
 from app.models.auth_event import AuthEvent  # noqa: F401
+from app.models.auth_session import AuthSession  # noqa: F401
 from app.models.career_role import CareerRole  # noqa: F401
 from app.models.coach_extraction import CoachExtractionProposal  # noqa: F401
 from app.models.coach_memory import CoachMemory  # noqa: F401
