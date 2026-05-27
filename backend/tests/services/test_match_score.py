@@ -96,6 +96,22 @@ def test_clamps_above_100() -> None:
     assert compute_match_score(payload) == 100
 
 
+def test_additive_then_clamp_semantics() -> None:
+    """Modifiers compose ADDITIVELY before the clamp — a blocker pulling the
+    overflow back into range yields the additive result, not 100.
+
+    fit_score=10 + high energy + 1 blocker = 100 + 5 - 10 = 95.
+    Documents the formula's "additive then clamp" semantics explicitly so
+    a future refactor that clamps each term independently fails the test.
+    """
+    payload = {
+        "overall": {"fit_score": 10},
+        "energy_alignment": "high",
+        "gaps": [{"severity": "blocker"}],
+    }
+    assert compute_match_score(payload) == 95
+
+
 def test_clamps_below_zero() -> None:
     """fit_score=1 + low energy + 5 blockers → would be -50; clamps to 0."""
     payload = {

@@ -291,7 +291,7 @@ type MatchBandKey =
   | 'jobs.detail.overview.matchBand.stretch'
   | 'jobs.detail.overview.matchBand.skip'
 
-function matchScoreBandKey(score: number): MatchBandKey {
+function matchScoreBandKey(score: number): MatchBandKey {  // : MatchBandKey return makes TS enforce the union at the return site rather than at every call site.
   if (score >= 90) return 'jobs.detail.overview.matchBand.exceptional'
   if (score >= 75) return 'jobs.detail.overview.matchBand.strong'
   if (score >= 60) return 'jobs.detail.overview.matchBand.solid'

@@ -19,6 +19,7 @@ from app.models.job import Job, JobEvent
 # along with the LLM call. This module just enqueues now.
 from app.services import pdf, rate_limit
 from app.services.assessment_runner import fire_assessment
+from app.services.match_score import compute_match_score
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -58,8 +59,6 @@ class JobOut(BaseModel):
 
     @classmethod
     def from_model(cls, j: Job) -> "JobOut":
-        from app.services.match_score import compute_match_score
-
         return cls(
             id=j.id,
             title=j.title,
