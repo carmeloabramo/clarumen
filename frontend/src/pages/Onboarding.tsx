@@ -73,7 +73,7 @@ export default function Onboarding() {
     try {
       await api.patch('/accounts/me/intent', { answer, path })
       if (path === 'optimizer') {
-        nav('/career-base?tab=import', { replace: true })
+        nav('/career-base?tab=import&from=onboarding', { replace: true })
       } else {
         nav('/coach', { replace: true })
       }

@@ -38,6 +38,7 @@ export default function CareerBase() {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const initialTab = searchParams.get('tab') === 'import' ? 'import' : 'edit'
+  const fromOnboarding = searchParams.get('from') === 'onboarding'
   const [tab, setTab] = useState<Tab>(initialTab)
   const [doc, setDoc] = useState<CareerBaseType | null>(null)
   const [loading, setLoading] = useState(true)
@@ -188,7 +189,7 @@ export default function CareerBase() {
         </TabsContent>
 
         <TabsContent value="import" className="mt-5">
-          <ImportPanel onLoad={handleNewContent} />
+          <ImportPanel onLoad={handleNewContent} showOnboardingIntro={fromOnboarding} />
         </TabsContent>
       </Tabs>
 
@@ -623,13 +624,25 @@ function RoleCard({
 // Import panel
 // ---------------------------------------------------------------------------
 
-function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
+const OPTIMIZER_INTRO_DISMISS_KEY = 'clarumen_optimizer_intro_dismissed_at'
+
+function ImportPanel({
+  onLoad,
+  showOnboardingIntro = false,
+}: {
+  onLoad: (md: string) => void
+  showOnboardingIntro?: boolean
+}) {
   const { t } = useTranslation()
   const [mode, setMode] = useState<'file' | 'paste'>('file')
   const [pasteText, setPasteText] = useState('')
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const [introDismissed, setIntroDismissed] = useState(() =>
+    Boolean(typeof window !== 'undefined' && localStorage.getItem(OPTIMIZER_INTRO_DISMISS_KEY))
+  )
+  const showIntro = showOnboardingIntro && !introDismissed
 
   const processFile = async (file: File) => {
     setProcessing(true)
@@ -668,6 +681,35 @@ function ImportPanel({ onLoad }: { onLoad: (md: string) => void }) {
 
   return (
     <div className="max-w-2xl">
+      {showIntro && (
+        <div className="mb-6 rounded-lg border border-hairline bg-accent/40 px-5 py-4">
+          <p className="text-[14.5px] font-medium text-foreground mb-1.5">
+            {t('careerBase.optimizerIntro.title')}
+          </p>
+          <p className="text-[14px] leading-relaxed text-foreground/85 mb-3">
+            {t('careerBase.optimizerIntro.body')}
+          </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-2 items-center">
+            <Link
+              to="/coach"
+              className="text-[13.5px] text-primary hover:underline underline-offset-4"
+            >
+              {t('careerBase.optimizerIntro.coachLink')} →
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.setItem(OPTIMIZER_INTRO_DISMISS_KEY, new Date().toISOString())
+                setIntroDismissed(true)
+              }}
+              className="text-[12.5px] text-muted-foreground hover:text-foreground"
+            >
+              {t('careerBase.optimizerIntro.dismiss')}
+            </button>
+          </div>
+        </div>
+      )}
+
       <p className="text-sm text-muted-foreground mb-5">
         {t('careerBase.importPanel.description')}
       </p>

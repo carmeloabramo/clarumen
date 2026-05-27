@@ -561,6 +561,12 @@
       "cta": "Lancer une conversation de développement",
       "dismiss": "Fermer"
     },
+    "optimizerIntro": {
+      "title": "Vous êtes au bon endroit. Voici pourquoi on commence par l'import.",
+      "body": "Vous avez dit avoir une cible claire. Pour tailler des CV plus affûtés pour cette cible, il nous faut d'abord votre expérience structurée — postes, réalisations, la matière réelle. Téléversez votre CV ci-dessous et nous le restructurerons (sans rien inventer) pour que le coach puisse raisonner sur votre travail réel.",
+      "coachLink": "Vous préférez réfléchir à voix haute d'abord ? Parlez au coach",
+      "dismiss": "Compris, masquer"
+    },
     "importPanel": {
       "description": "Téléversez votre CV existant ou collez du texte de carrière brut. L'IA le restructurera et nettoiera — sans ajouter d'informations. Vous reverrez le résultat dans l'éditeur avant de sauvegarder.",
       "uploadFile": "Téléverser un fichier",

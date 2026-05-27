@@ -561,6 +561,12 @@
       "cta": "Start a development conversation",
       "dismiss": "Dismiss"
     },
+    "optimizerIntro": {
+      "title": "You're in the right place. Here's why we're starting with import.",
+      "body": "You said you've got a clear target. To tailor sharper CVs for it, we first need your structured experience — roles, achievements, the real stuff. Drop your CV below and we'll restructure it (without inventing anything) so the coach can reason about your actual work.",
+      "coachLink": "Prefer to think out loud first? Talk to the coach",
+      "dismiss": "Got it, hide this"
+    },
     "importPanel": {
       "description": "Upload your existing CV or paste raw career text. The AI will restructure and clean it — without adding any information. You'll review the result in the editor before saving.",
       "uploadFile": "Upload file",
