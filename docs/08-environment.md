@@ -46,3 +46,10 @@ To add or update: **GitHub repo → Settings → Secrets and variables → Actio
 - `APP_SECRET` should be a random 32-byte hex string. Generate with `openssl rand -hex 32`.
 - `RESEND_API_KEY` is sensitive — rotate it if exposed. Keep it out of docker-compose YAML files that are committed to git; pass it via a secret manager or `.env` file on the host.
 - `POSTGRES_PASSWORD` should be a strong random string in production. The default in `.env.example` is intentionally weak — change it.
+
+## Resend configuration
+
+The Resend API key alone is not enough; two dashboard settings must be set correctly for the magic-link flow to be secure.
+
+- **Click-tracking — DISABLED for the magic-link template** (Bucket A A6). Resend rewrites links inside templates with click-tracking enabled, which logs the rewritten URL (including the `?token=` query parameter) before forwarding the user. With click-tracking on, the magic-link token is recorded in Resend's logs before it reaches the user, which is both a credential-in-logs risk and burns the single-use token if the user clicks the wrapper twice. Toggle off at **Resend dashboard → Domains → (the domain) → Click tracking**, or per-template if the dashboard supports it.
+- **Open-tracking** is acceptable (no token leakage; just a transparent-pixel beacon) but disable if you want to minimise telemetry on transactional email.
