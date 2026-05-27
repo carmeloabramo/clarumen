@@ -177,6 +177,13 @@ def get_home_summary(
         .limit(1)
     ).scalar_one_or_none()
 
+    # Bucket A A22 — total coach-session count powers the "first-coach-session"
+    # nudge on Home. Counts ALL sessions (open, closed, abandoned) — once a
+    # user has engaged the coach even briefly, the nudge is hidden.
+    coach_sessions_count = db.execute(
+        select(func.count(CoachSession.id)).where(CoachSession.account_id == aid)
+    ).scalar() or 0
+
     career_base_filled = bool(career_base and career_base.content_md.strip())
     cvs_with_content = sum(1 for c in cvs if c.content_md.strip())
 
@@ -333,6 +340,7 @@ def get_home_summary(
         "pipeline_breakdown": pipeline_breakdown,
         "top_fit_role_names": top_fit_role_names,
         "open_coach_session_id": str(open_session.id) if open_session else None,
+        "coach_sessions_count": coach_sessions_count,
         "jobs_by_tier": jobs_by_tier,
         "mood": {
             "today": (

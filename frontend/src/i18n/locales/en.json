@@ -1458,11 +1458,11 @@
       "legalLinks": [
         {
           "label": "Privacy",
-          "href": "/"
+          "href": "/privacy"
         },
         {
           "label": "Terms",
-          "href": "/"
+          "href": "/terms"
         },
         {
           "label": "Data export",
@@ -1508,5 +1508,29 @@
       "analytics": "Analytics",
       "backToApp": "Back to app"
     }
+  },
+  "landingFounder": {
+    "eyebrow": "From the founder",
+    "title": "Why I built Clarumen",
+    "body": "I'm Carmelo. Fifteen years across consulting, pharma, telco, and HR tech, a couple of startups, plus Go-to-Market work at Indeed. I built Clarumen because every job-hunt tool I tried chased the same dead end — mass-apply, shorter CVs, less context — and none helped me hold the bigger picture of where I wanted to go. My career hasn't been a straight line, and I've met a lot of people whose careers aren't either; the standard CV format LinkedIn and most companies expect quietly punishes that. Clarumen is what I wanted to exist: a coach that holds your whole story and helps you decide what to do with it.",
+    "signature": "— Carmelo, founder"
+  },
+  "homeCoachNudge": {
+    "title": "You haven't met the coach yet",
+    "body": "Start a free session — the coach grounds itself in your Career Base and helps you name a direction.",
+    "cta": "Start your free session",
+    "dismiss": "Not now"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "backHome": "Back to home",
+    "draftAlertTitle": "Draft — needs legal review",
+    "draftAlertBody": "This privacy policy is a skeleton intended for Bucket A pre-UAT readiness. It must be replaced with legally-reviewed copy before public launch."
+  },
+  "terms": {
+    "title": "Terms of service",
+    "backHome": "Back to home",
+    "draftAlertTitle": "Draft — needs legal review",
+    "draftAlertBody": "These terms are a skeleton intended for Bucket A pre-UAT readiness. They must be replaced with legally-reviewed copy before public launch."
   }
 }
