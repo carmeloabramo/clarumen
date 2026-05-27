@@ -576,7 +576,7 @@ def update_intent(
     # for the funnel and matches the audit naming in docs/15-uat-readiness-assessment.md.
     from app.services.analytics import track
     track(
-        "onboarding_complete",
+        "onboarding_completed",
         account_id=aid,
         properties={"intent_path": body.path},
     )

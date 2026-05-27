@@ -18,13 +18,13 @@ type Summary = {
 }
 
 const EVENT_LABEL: Record<string, string> = {
-  signup: 'Sign-up',
-  onboarding_complete: 'Onboarding committed (intent set)',
+  signup_completed: 'Sign-up',
+  onboarding_completed: 'Onboarding committed (intent set)',
   coach_session_started: 'First coach session opened',
   coach_synthesis_completed: 'First synthesis completed',
   job_tailored: 'First tailored CV',
   quota_hit: 'Hit free-tier quota',
-  upgrade_click: 'Clicked upgrade CTA',
+  upgrade_clicked: 'Clicked upgrade CTA',
 }
 
 function formatPct(p: number) {

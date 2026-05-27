@@ -34,13 +34,13 @@ from sqlalchemy.orm import Session
 # step. signup is always the cohort denominator. job_tailored is the
 # concrete event name for what the audit calls "first_tailored_cv".
 FUNNEL_EVENTS: tuple[str, ...] = (
-    "signup",
-    "onboarding_complete",
+    "signup_completed",
+    "onboarding_completed",
     "coach_session_started",
     "coach_synthesis_completed",
     "job_tailored",
     "quota_hit",
-    "upgrade_click",
+    "upgrade_clicked",
 )
 
 
@@ -81,7 +81,7 @@ def aggregate(db: Session, days: int) -> dict[str, Any]:
         cohort AS (
             SELECT account_id, first_at
             FROM firsts
-            WHERE event = 'signup'
+            WHERE event = 'signup_completed'
               AND first_at >= :since
         )
         SELECT
@@ -110,7 +110,7 @@ def aggregate(db: Session, days: int) -> dict[str, Any]:
         bucket = by_day.setdefault(day, {ev: 0 for ev in FUNNEL_EVENTS})
         bucket[ev] = bucket.get(ev, 0) + 1
 
-    cohort_total = len(headline.get("signup", set()))
+    cohort_total = len(headline.get("signup_completed", set()))
     funnel = []
     for ev in FUNNEL_EVENTS:
         accounts = len(headline.get(ev, set()))

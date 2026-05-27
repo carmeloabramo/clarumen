@@ -50,7 +50,7 @@ def upgrade_click(
     # rate. Same scope-key shape as the B6 heavy_llm cap.
     rate_limit.check_keyed("upgrade_click", str(aid), 60, 3600)
     track(
-        "upgrade_click",
+        "upgrade_clicked",
         account_id=aid,
         properties={"plan": body.plan, "source": body.source},
     )
