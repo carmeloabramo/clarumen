@@ -4812,3 +4812,41 @@ Foundation only — `plan_tier` enum + quota counter columns on `accounts` (migr
 **Lesson.** When the design system is mature enough that "restyle" rounds collapse to className swaps, the unaddressed risk is **copy drift** — wrong-mode strings, stale phrasing, namespace reuse across diverging surfaces. None of these surface in a build or in a token-token visual check. The audit fix: when a page has mode-branching, every user-facing string in the branching scope should be grepped for `isSignup ? t(... ) : t(...)`. Anywhere the conditional is absent on a string but present on logic is a likely bug.
 
 **Refs.** Commit (pending). Related: Round 1 AuthShell introduction (May 22, `2945`); i18n Phase B login refactor (May 12, `779`); CrescentA component ship (May 22, `3090` / `3123`).
+
+## 2026-05-27 — Bucket A PR 6: mock-interview MVP (A18)
+
+**Context.** Final PR of the Bucket A pre-UAT cycle. Closes the most-damaging "best-in-market" gap identified by Lens 7 of the assessment: every relevant competitor (Yoodli, Final Round AI, Career.io, Teal) ships at least async mock-interview practice; Clarumen had a static interview-prep markdown page.
+
+**What shipped.**
+
+- Migration 0097: `mock_interview_sessions` + `mock_interview_turns` tables with CHECK + UNIQUE constraints + `(account_id, created_at DESC)` index; `accounts.lifetime_mock_interviews` int counter column.
+- Migration 0098: two new prompt_templates rows (`interview_mock_questions`, `interview_mock_feedback`) pinned to Sonnet 4.6 via the `model` column. Both prompts carry `DATA HANDLING:` anchors inline and reference the `<pasted_content>` envelope.
+- New agent `interview_mock.py` with `generate_questions()` + `generate_feedback()` routed through `call()`. Both wrap pasted inputs (JD, candidate_summary, candidate_answer) via `_wrap_pasted`.
+- New API `mock_interview.py` with three endpoints (start / answer / get) registered in `main.py`. Free-tier quota = 1 per account lifetime; increments BEFORE the LLM call so abandoned sessions count.
+- Frontend: 8th JobDetail tab + new `MockInterviewView` component with three states (empty / in-progress / completed). localStorage session-restore. 16 new i18n keys × 4 locales under top-level `jobsMockInterview.*` (matching the Bucket A PR 2 flat-namespace pattern).
+- Roadmap recap as Phase 1.5.z.2.
+
+**What surprised us.**
+
+- **Dead-code rollback in the LLM-error path.** The quota increment + LLM call are in the same SQLAlchemy transaction; on `LLMError` the `HTTPException` raise causes `get_db` to rollback the whole transaction, which discards the increment anyway. The manual `lifetime_mock_interviews -= 1` + `db.flush()` in the except block is redundant defence — and worse, it implies a `commit()` happened that didn't. A future maintainer adding a `commit()` before the LLM call would silently break the rollback guarantee unless they noticed the comment. Replace with an explicit "no commit before this line" invariant comment.
+- **Status enum partial coverage in the frontend.** `MockInterviewView` checks `if (session.status === 'open')` explicitly, but the `'abandoned'` branch silently falls through to the completed render — abandoned sessions show null answers and null feedback, which is confusing rather than broken. The DB CHECK constraint allows 'abandoned' but no code path yet writes it; the frontend should still guard explicitly.
+- **Flat-vs-nested i18n namespace tension is now permanent in the jobs namespace.** Tab label at `jobs.detail.tabs.mock` (nested) lives alongside 16 sibling keys at `jobsMockInterview.*` (flat). Matches the prior Bucket A PR 2 decision but creates a split that will be a non-trivial merge if i18n is ever extracted to namespace files. Worth an ADR acknowledging the intentional split for Bucket A features.
+
+**Lesson.** When a quota counter is incremented in a `flush()`-only path (no preceding `commit()`), any subsequent exception rolls back the increment automatically via the transaction — a manual decrement in the except block is redundant and *obscures* the real rollback mechanism. Document the transactional invariant with an inline comment ("# no commit before this line — exceptions auto-rollback the increment") instead of writing defensive arithmetic that can never fire. Same principle generalises: defensive code that "fixes" something the transaction is already fixing is worse than no code at all, because it implies a mental model the codebase doesn't actually follow.
+
+**Refs.** Commits `0da33af` (PR 6 mock-interview ship) + `00fffcc` (roadmap recap). Migration head 0096 → 0098. Related: Lens 7 of `docs/15-uat-readiness-assessment.md`; quota pattern from migration 0092; data-handling anchor pattern from migration 0054; flat-namespace i18n decision from Bucket A PR 2 (`homeCoachNudge`, `landingFounder`, `privacy`, `terms`).
+
+## 2026-05-27 — ADR: flat top-level i18n namespaces for Bucket A features
+
+**Decision.** Bucket A user-facing features ship their i18n keys under top-level flat namespaces (`homeCoachNudge`, `landingFounder`, `privacy`, `terms`, `jobsMockInterview`) rather than nesting inside the existing parent namespaces (`home`, `landing`, `jobs.detail`). The pattern was set by Bucket A PR 2 and continued through PR 6.
+
+**Why.** Two reasons:
+
+- **Surgical risk.** The locale JSON files are ~1500 lines each across 4 locales. A nested insertion requires matching context near the target namespace, walking the JSON tree, and risking a malformed-JSON or wrong-bracket Edit that breaks the build silently. A top-level append is one Edit per locale, idempotent, low-risk.
+- **Bucket A timeline.** Pre-UAT readiness ship had ~24 items across 6 PRs in a compressed window. Optimising for ship velocity beat optimising for namespace purity.
+
+**Cost.** A permanent inconsistency in the jobs namespace: the Mock Interview tab label is at `jobs.detail.tabs.mock` (nested, alongside the other 7 tabs) while the 18 keys driving the Mock Interview tab body sit at `jobsMockInterview.*` (flat, alongside the other Bucket A top-levels). Same pattern for `homeCoachNudge` (nudge body) vs `home.*` (everything else on Home). If i18n is ever extracted to per-namespace files (e.g. `en/jobs.json`, `en/home.json`), the flat namespaces need a one-time migration into their natural parents.
+
+**When to revisit.** During the planned native-speaker IT/ES/FR review pass on the ~80+ machine-translated keys accumulated across Bucket A. That pass will already touch every flat-namespace block; folding the flat keys into their natural parents in the same operation is the right time. Until then, the flat pattern is the convention for *new* Bucket A features.
+
+**Refs.** Bucket A PRs 2 + 6. Related: TypeScript compile-time i18n key validation via `frontend/src/i18n/i18next.d.ts` (forces all 4 locales to declare the same keys; the validation is namespace-shape-agnostic).

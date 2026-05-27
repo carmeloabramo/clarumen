@@ -1526,6 +1526,8 @@
     "starCompleteness": "Completitud STAR",
     "recruiterReadback": "Lo que recordaría el reclutador",
     "gaps": "Vacíos a mejorar",
-    "tightenedReframe": "Una reformulación más concisa"
+    "tightenedReframe": "Una reformulación más concisa",
+    "abandonedTitle": "Entrevista abandonada",
+    "abandonedBody": "Esta sesión de entrevista simulada fue marcada como abandonada y no puede reanudarse. Inicia una nueva cuando estés listo."
   }
 }

@@ -150,19 +150,26 @@ def start_mock_interview(
 
     candidate_summary = _resolve_candidate_summary(db, account.id)
 
-    # Increment counter BEFORE the LLM call. A failed LLM still counts —
-    # the wow-trigger is "the user got to start once", not "they got a
-    # working session". Acceptable for the 1-lifetime free model.
+    # Increment counter BEFORE the LLM call. The increment is INSIDE the
+    # request transaction — there is no commit() between here and the
+    # final db.commit() at the bottom of this function. Any HTTPException
+    # raised below (including the 502 in the LLMError branch) propagates
+    # out of get_db, which rolls the entire transaction back, discarding
+    # this increment automatically.
+    #
+    # INVARIANT: do not add a db.commit() between this line and the LLM
+    # call below. The transactional rollback IS the quota refund on
+    # LLM failure. A premature commit would break that guarantee and the
+    # except branch would need to re-do the work the transaction was
+    # going to do for free.
     account.lifetime_mock_interviews = account.lifetime_mock_interviews + 1
     db.flush()
 
     try:
         questions = generate_questions(db, account.id, jd_text, candidate_summary)
     except LLMError as exc:
-        # Roll back the counter on LLM failure so a transient error
-        # doesn't burn the user's lifetime quota.
-        account.lifetime_mock_interviews = account.lifetime_mock_interviews - 1
-        db.flush()
+        # No manual rollback needed — see INVARIANT above. The 502
+        # raise unwinds through get_db, which calls session.rollback().
         raise HTTPException(status_code=502, detail=f"LLM error: {exc}") from exc
 
     session_row = MockInterviewSession(

@@ -1526,6 +1526,8 @@
     "starCompleteness": "STAR completeness",
     "recruiterReadback": "What the recruiter would remember",
     "gaps": "Gaps to tighten",
-    "tightenedReframe": "A tighter reframe"
+    "tightenedReframe": "A tighter reframe",
+    "abandonedTitle": "Interview abandoned",
+    "abandonedBody": "This mock-interview session was marked abandoned and can't be resumed. Start a fresh one when you're ready."
   }
 }

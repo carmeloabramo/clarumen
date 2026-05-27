@@ -212,6 +212,29 @@ export default function MockInterviewView({ job }: Props) {
     )
   }
 
+  // ─── Abandoned state ────────────────────────────────────────────────
+  // The DB CHECK constraint allows 'abandoned' but no code path writes
+  // it yet (start endpoint only sets 'open'; answer endpoint flips to
+  // 'completed'). Guard explicitly so a future abandoned-marker doesn't
+  // silently render as a confusing all-null completed view.
+  if (session.status === 'abandoned') {
+    return (
+      <Card className="border-hairline shadow-xs">
+        <CardContent className="p-5 space-y-3">
+          <h3 className="text-base font-medium text-foreground">
+            {t('jobsMockInterview.abandonedTitle')}
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            {t('jobsMockInterview.abandonedBody')}
+          </p>
+          <Button onClick={resetSession} size="sm">
+            {t('jobsMockInterview.startAnother')}
+          </Button>
+        </CardContent>
+      </Card>
+    )
+  }
+
   // ─── Completed state ────────────────────────────────────────────────
   return (
     <div className="space-y-4">

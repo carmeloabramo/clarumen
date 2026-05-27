@@ -1526,6 +1526,8 @@
     "starCompleteness": "Complétude STAR",
     "recruiterReadback": "Ce que le recruteur retiendrait",
     "gaps": "Lacunes à resserrer",
-    "tightenedReframe": "Une reformulation plus serrée"
+    "tightenedReframe": "Une reformulation plus serrée",
+    "abandonedTitle": "Entretien abandonné",
+    "abandonedBody": "Cette session d'entretien simulé a été marquée comme abandonnée et ne peut pas être reprise. Démarrez-en une nouvelle quand vous êtes prêt."
   }
 }
