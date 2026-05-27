@@ -604,6 +604,7 @@ def _record_usage(
     from app.db import SessionLocal
     from app.models.usage import LLMUsage
 
+    c_cents = cost_cents(model, input_tokens, output_tokens)
     session = SessionLocal()
     try:
         session.add(
@@ -613,7 +614,7 @@ def _record_usage(
                 model=model,
                 input_tokens=input_tokens,
                 output_tokens=output_tokens,
-                cost_cents=cost_cents(model, input_tokens, output_tokens),
+                cost_cents=c_cents,
                 latency_ms=latency_ms,
                 ok=ok,
                 request_id=request_id,
@@ -623,8 +624,24 @@ def _record_usage(
     except Exception:
         log.warning("Failed to record LLM usage", exc_info=True)
         session.rollback()
-    finally:
+
+    # Bucket B B8 — spend anomaly sidecar. Sampling gate skips the
+    # high-frequency Haiku classifier calls (sub-cent each, dozens per
+    # coach turn). The detector is internally try/except so a failure
+    # here will NOT propagate; we still log via the inner finally.
+    if c_cents >= 1:
+        try:
+            from app.services import spend_anomaly
+            spend_anomaly.check_and_flag(
+                session, account_id=account_id, request_id=request_id,
+            )
+        except Exception:
+            log.warning("spend_anomaly sidecar raised (non-critical)", exc_info=True)
+
+    try:
         session.close()
+    except Exception:
+        pass
 
 
 def call(
