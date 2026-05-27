@@ -1,8 +1,14 @@
 """auth_sessions table — server-side session records + revocation (Bucket B B4)
 
-Revision ID: 0099
-Revises: 0098
+Revision ID: 0101
+Revises: 0100
 Create Date: 2026-05-27
+
+Rebased from migration slot 0099 to 0101 at merge time — PR 5b
+(`feat/bucket-a-prompts-5b`) shipped migrations 0099 + 0100 in parallel
+to this branch, so this file claimed 0099 on its own branch but had to
+be rebased after PR 5b merged to main. Substantive content unchanged
+from the branch-local 0099 version; only the revision metadata moves.
 
 Closes the "stateless cookie has no kill switch" gap from the May 26
 security assessment (Lens 2). Today's ja_session cookie is a signed
@@ -53,8 +59,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import INET, UUID
 
-revision: str = "0099"
-down_revision: str | None = "0098"
+revision: str = "0101"
+down_revision: str | None = "0100"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

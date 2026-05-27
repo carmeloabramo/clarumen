@@ -30,10 +30,14 @@ MODELS_DIR = Path(__file__).resolve().parent.parent / "app" / "models"
 API_DIR = Path(__file__).resolve().parent.parent / "app" / "api"
 
 
-def test_migration_0099_metadata() -> None:
-    """0099 declares the expected revision + down_revision."""
-    path = MIGRATIONS_DIR / "0099_auth_sessions.py"
-    assert path.exists(), "migration 0099 not found"
+def test_migration_0101_metadata() -> None:
+    """0101 declares the expected revision + down_revision.
+
+    Rebased from 0099 to 0101 at merge time — PR 5b's migrations 0099 +
+    0100 landed in parallel on a different branch.
+    """
+    path = MIGRATIONS_DIR / "0101_auth_sessions.py"
+    assert path.exists(), "migration 0101 not found"
     tree = ast.parse(path.read_text(encoding="utf-8"))
     rev: str | None = None
     down: str | None = None
@@ -44,13 +48,13 @@ def test_migration_0099_metadata() -> None:
                 rev = node.value.value
             elif name == "down_revision" and isinstance(node.value, ast.Constant):
                 down = node.value.value
-    assert rev == "0099", f"revision mismatch: {rev!r}"
-    assert down == "0098", f"down_revision mismatch: {down!r}"
+    assert rev == "0101", f"revision mismatch: {rev!r}"
+    assert down == "0100", f"down_revision mismatch: {down!r}"
 
 
-def test_migration_0099_creates_auth_sessions_table() -> None:
-    """0099 source mentions every column the ORM model relies on."""
-    body = (MIGRATIONS_DIR / "0099_auth_sessions.py").read_text(encoding="utf-8")
+def test_migration_0101_creates_auth_sessions_table() -> None:
+    """0101 source mentions every column the ORM model relies on."""
+    body = (MIGRATIONS_DIR / "0101_auth_sessions.py").read_text(encoding="utf-8")
     # Table + every column the AuthSession ORM model declares.
     assert 'create_table(\n        "auth_sessions"' in body
     for col in (
@@ -62,7 +66,7 @@ def test_migration_0099_creates_auth_sessions_table() -> None:
         '"ua"',
         '"ip"',
     ):
-        assert col in body, f"column {col} missing from 0099"
+        assert col in body, f"column {col} missing from 0101"
     # CHECK constraint
     assert 'revoked_at IS NULL OR revoked_at >= created_at' in body
     # Both indexes
