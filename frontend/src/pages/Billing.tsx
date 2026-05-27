@@ -41,6 +41,10 @@ export default function Billing() {
         <PlanCard tier="proAnnual" featured currentTier={currentTier} />
       </div>
 
+      <p className="text-center text-[13px] text-foreground/85 max-w-[60ch] mx-auto">
+        {t('billing.priceAnchor')}
+      </p>
+
       <p className="text-center text-xs text-muted-foreground">{t('billing.betaNote')}</p>
 
       <div>

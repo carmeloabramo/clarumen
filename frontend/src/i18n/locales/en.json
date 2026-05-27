@@ -1141,7 +1141,8 @@
     "betaCta": "Free during beta",
     "betaCtaTooltip": "We're in private beta — billing isn't active yet.",
     "betaNote": "Clarumen is free while we're in private beta. We'll email you before any charge.",
-    "faqLabel": "FAQ"
+    "faqLabel": "FAQ",
+    "priceAnchor": "Pro Annual is €19/month effective — less than half of LinkedIn Premium Career, with a coach that remembers you."
   },
   "landing": {
     "nav": {
@@ -1341,6 +1342,7 @@
       "eyebrow": "Pricing",
       "title": "Three ways to start.",
       "sub": "Free forever for exploring. Monthly when you're job-hunting. Annual when you're committed.",
+      "subEyebrow": "You're not paying for a CV. You're paying to maintain and grow a structured model of your career.",
       "currencySymbol": "€",
       "featuredBadge": "Most popular",
       "currentBadge": "Your plan",
@@ -1523,6 +1525,14 @@
     "title": "Why I built Clarumen",
     "body": "I'm Carmelo. Fifteen years across consulting, pharma, telco, and HR tech, a couple of startups, plus Go-to-Market work at Indeed. I built Clarumen because every job-hunt tool I tried chased the same dead end — mass-apply, shorter CVs, less context — and none helped me hold the bigger picture of where I wanted to go. My career hasn't been a straight line, and I've met a lot of people whose careers aren't either; the standard CV format LinkedIn and most companies expect quietly punishes that. Clarumen is what I wanted to exist: a coach that holds your whole story and helps you decide what to do with it.",
     "signature": "— Carmelo, founder"
+  },
+  "landingTrust": {
+    "eyebrow": "Trust",
+    "title": "Built EU-first, no training on your data.",
+    "body1": "Hosted in the EU today and on cloud cutover. Your career model never leaves the platform you signed up to.",
+    "body2": "Anthropic, the model provider behind the coach, does not train its models on the messages you send through the API. We never sell or share your data with third parties.",
+    "body3": "Full export and full deletion are first-class controls. Always.",
+    "anthropicLink": "Anthropic's data policy →"
   },
   "homeCoachNudge": {
     "title": "You haven't met the coach yet",
