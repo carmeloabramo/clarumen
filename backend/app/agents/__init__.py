@@ -573,7 +573,10 @@ def _strategy_context(
         # session with multiple offers still sees the full set via that
         # block, while the common single-offer case gets its comp anchor
         # here. Data-gated (exactly one 'offer' job) so the prompt-cache
-        # key stays stable for accounts not in this scenario.
+        # key stays stable for accounts not in this scenario. Like the >=2
+        # block, the negotiation addendum reads this section; other contexts
+        # (tailoring, assessment, ...) ignore it — no harm, just extra
+        # cached tokens for a user who happens to have one open offer.
         j = offers[0]
         comp_range = ""
         if j.comp_min is not None or j.comp_max is not None:

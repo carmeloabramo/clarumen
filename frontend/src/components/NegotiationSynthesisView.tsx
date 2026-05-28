@@ -123,8 +123,8 @@ export default function NegotiationSynthesisView({ synthesis }: Props) {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            {levers.map((l, i) => (
-              <div key={i} className="border border-hairline rounded-md p-3">
+            {levers.map((l) => (
+              <div key={l.lever} className="border border-hairline rounded-md p-3">
                 <div className="flex items-start justify-between gap-2 mb-1">
                   <p className="text-sm font-medium text-foreground">{l.lever}</p>
                   <Badge variant="outline" className="text-xs">
@@ -156,8 +156,8 @@ export default function NegotiationSynthesisView({ synthesis }: Props) {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            {anticipated_pushback.map((p, i) => (
-              <div key={i} className="border border-hairline rounded-md p-3">
+            {anticipated_pushback.map((p) => (
+              <div key={p.objection} className="border border-hairline rounded-md p-3">
                 <p className="text-xs text-muted-foreground font-medium">
                   {t('negotiation.pushbackObjection')}
                 </p>

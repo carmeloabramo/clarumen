@@ -55,9 +55,17 @@ export default function NegotiationCoachView() {
     api
       .get<Job[]>('/jobs?status=offer')
       .then((offers) => {
-        const picked =
-          (jobParam && offers.find((j) => j.id === jobParam)) ||
-          (offers.length === 1 ? offers[0] : null)
+        // A negotiation is always about one specific offer. When a ?job=
+        // param is present, resolve it strictly: if that job has left
+        // 'offer' status it's gone, so null out and show the not-ready
+        // guard — never fall through to the single-offer auto-detect,
+        // which would silently substitute a different offer's data. The
+        // auto-detect path applies only when no param was given.
+        const picked = jobParam
+          ? (offers.find((j) => j.id === jobParam) ?? null)
+          : offers.length === 1
+            ? offers[0]
+            : null
         setOffer(picked)
       })
       .catch(() => setOffer(null))
