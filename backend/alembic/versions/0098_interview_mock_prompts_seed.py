@@ -94,9 +94,11 @@ def upgrade() -> None:
     ]:
         bind.execute(
             sa.text(
+                # prompt_templates has no created_at column; updated_at fills
+                # from its server_default(now()). Match the seed pattern in 0074.
                 "INSERT INTO prompt_templates "
-                "(id, kind, content, version, model, thinking_effort, created_at, updated_at) "
-                "VALUES (gen_random_uuid(), :k, :c, 1, :m, NULL, now(), now()) "
+                "(id, kind, content, version, model) "
+                "VALUES (gen_random_uuid(), :k, :c, 1, :m) "
                 "ON CONFLICT (kind) DO NOTHING"
             ),
             {"k": kind, "c": body, "m": "claude-sonnet-4-6"},
