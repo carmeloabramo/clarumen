@@ -37,14 +37,15 @@ _PLACEHOLDER_UUID = UUID("00000000-0000-0000-0000-000000000000")
 # Fallback synthesis_kind per context — used when the LLM output doesn't
 # include an explicit "kind" field (the offer_decision synthesis prompt
 # does, but the directions synthesis predates the discriminator). Keeping
-# this in sync with _SYNTHESIS_KIND_BY_CONTEXT in agents/coach.py: when
-# Phase 2 adds 'promotion', add the entry here in the same change so the
-# fallback can't silently mislabel new contexts as 'directions'.
+# this in sync with _SYNTHESIS_KIND_BY_CONTEXT in agents/coach.py: every
+# new context adds its entry here in the same change so the fallback can't
+# silently mislabel it as 'directions'.
 _SYNTHESIS_KIND_FALLBACK = {
     "coach": "directions",
     "career_base": "directions",
     "offer_decision": "offer_decision",
     "promotion": "promotion",
+    "negotiation": "negotiation",
 }
 
 router = APIRouter(prefix="/coach", tags=["coach"])
@@ -55,13 +56,14 @@ router = APIRouter(prefix="/coach", tags=["coach"])
 # CHECK in migration 0045 is forward-looking; the API stays pinned to
 # fully-shipped contexts. Phase 2 (promotion) added here atomically with
 # its addendum + synthesis + /grow-here entry point + frontend renderer
-# in migration 0047. The DB is the floor; the API is the contract.
-_ALLOWED_CONTEXTS = {"coach", "career_base", "offer_decision", "promotion"}
+# in migration 0047. Negotiation (B22) added with migration 0104 + the
+# /negotiate-salary entry point. The DB is the floor; the API is the contract.
+_ALLOWED_CONTEXTS = {"coach", "career_base", "offer_decision", "promotion", "negotiation"}
 # Synthesis kinds the latest-closed-synthesis endpoint will surface.
 # Mirrors the values written by /sessions/{id}/synthesize via the
 # context→kind fallback table. Same allowlist discipline as
 # _ALLOWED_CONTEXTS — keeps the GET filter from being an open string.
-_ALLOWED_SYNTHESIS_KINDS = {"directions", "offer_decision", "promotion"}
+_ALLOWED_SYNTHESIS_KINDS = {"directions", "offer_decision", "promotion", "negotiation"}
 
 
 class LatestSynthesisOut(BaseModel):
@@ -449,6 +451,12 @@ def synthesize_session(
                 "Not enough of your own words yet for a grounded development plan. Keep "
                 "chatting — the coach will produce a plan once you've named your target "
                 "role, at least one capability gap, and at least one key stakeholder."
+            )
+        elif session.context == "negotiation":
+            depth_message = (
+                "Not enough of your own words yet for a grounded negotiation plan. Keep "
+                "chatting — the coach will produce a plan once you've named the offer "
+                "numbers, your walk-away point, and at least one priority beyond base salary."
             )
         else:
             depth_message = (
@@ -927,11 +935,12 @@ def extract_proposals(
     if session.account_id != aid:
         raise HTTPException(status_code=403, detail="Forbidden")
 
-    # Offer-decision sessions don't extract: there are no field-level
-    # edits to apply (achievements/positioning/role bullets are not the
-    # artefact of an offer-comparison conversation). Early-return [] so
-    # the frontend's drawer-close trigger silently no-ops.
-    if session.context == "offer_decision":
+    # Offer-decision and negotiation sessions don't extract: there are no
+    # field-level edits to apply (achievements/positioning/role bullets are
+    # not the artefact of an offer-comparison or salary-negotiation
+    # conversation). Early-return [] so the frontend's drawer-close trigger
+    # silently no-ops.
+    if session.context in ("offer_decision", "negotiation"):
         return []
 
     proposals = run_extractor(db, aid, session_id)

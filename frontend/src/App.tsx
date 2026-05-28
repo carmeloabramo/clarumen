@@ -11,6 +11,7 @@ import KanbanBoard from './pages/KanbanBoard'
 import JobDetail from './pages/JobDetail'
 import OfferDecisionView from './pages/OfferDecisionView'
 import PromotionCoachView from './pages/PromotionCoachView'
+import NegotiationCoachView from './pages/NegotiationCoachView'
 import CareerBase from './pages/CareerBase'
 import StrategyLibrary from './pages/StrategyLibrary'
 import CareerCoach from './pages/CareerCoach'
@@ -87,6 +88,7 @@ export default function App() {
             <Route path="/jobs/:id" element={<JobDetail />} />
             <Route path="/decide-offer" element={<OfferDecisionView />} />
             <Route path="/grow-here" element={<PromotionCoachView />} />
+            <Route path="/negotiate-salary" element={<NegotiationCoachView />} />
             <Route path="/career-base" element={<CareerBase />} />
             <Route path="/strategy" element={<StrategyLibrary />} />
             <Route path="/coach" element={<CareerCoach />} />

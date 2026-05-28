@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ExternalLink, Star } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Handshake, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { JobDetail as JobDetailT } from '../types'
@@ -116,14 +116,25 @@ export default function JobDetail() {
           </Button>
         }
         actions={
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setDeleteOpen(true)}
-            className="text-destructive hover:text-destructive hover:bg-destructive/10"
-          >
-            {t('jobs.detail.delete')}
-          </Button>
+          <div className="flex items-center gap-2">
+            {job.status === 'offer' && (
+              <Button
+                size="sm"
+                onClick={() => nav(`/negotiate-salary?job=${job.id}`)}
+              >
+                <Handshake className="h-4 w-4" />
+                {t('jobs.detail.negotiate')}
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setDeleteOpen(true)}
+              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+            >
+              {t('jobs.detail.delete')}
+            </Button>
+          </div>
         }
         divider={false}
       />

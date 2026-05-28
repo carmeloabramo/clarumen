@@ -355,6 +355,7 @@
       "back": "Back to board",
       "untitled": "(untitled)",
       "delete": "Delete",
+      "negotiate": "Negotiate this offer",
       "deleteConfirm": "Delete this job?",
       "postedIn": "Posted in {{language}}",
       "openOriginalAd": "Original job ad",
@@ -799,6 +800,53 @@
     "coach": {
       "openingHint": "You're staying in this role and want to grow in it. What's the version of yourself, 12 months from now, that this conversation should help build? Or — what's the most concrete blocker to your next level?",
       "placeholder": "Talk through your growth…"
+    }
+  },
+  "negotiation": {
+    "title": "Negotiate your offer",
+    "subtitle": "Prepare your ask with the coach — your range, the levers worth pulling, and a script you can use.",
+    "offerLabel": "What you're negotiating",
+    "compRangeLabel": "Compensation on offer",
+    "noCompRange": "No range recorded — add it on the job's Overview tab for a sharper anchor.",
+    "coachHeader": "Talk through your negotiation",
+    "synthesisHeader": "Your negotiation plan",
+    "synthesizeCta": "Get my plan",
+    "targetRangeTitle": "Your range",
+    "floorLabel": "Floor",
+    "anchorLabel": "Open with",
+    "stretchLabel": "Stretch",
+    "batnaTitle": "Your BATNA",
+    "batnaWalkAway": "Walk-away",
+    "leversTitle": "Levers to pull",
+    "leverAsk": "Ask",
+    "leverWhy": "Why it's reasonable",
+    "pushbackTitle": "If they push back",
+    "pushbackObjection": "They might say",
+    "pushbackResponse": "You can answer",
+    "scriptTitle": "Your script (copy-friendly)",
+    "noSessionYet": "Send the coach a message first to start a session.",
+    "notReadyTitle": "No offer to negotiate yet.",
+    "notReadyBody": "This page opens from a job in your Offer column. Move a job to Offer on the board, then start the negotiation from its detail page.",
+    "backToBoard": "Back to board",
+    "backToJob": "Back to job",
+    "strength": {
+      "strong": "Strong",
+      "moderate": "Moderate",
+      "weak": "Weak"
+    },
+    "category": {
+      "base": "Base",
+      "equity": "Equity",
+      "bonus": "Bonus",
+      "benefits": "Benefits",
+      "title": "Title",
+      "scope": "Scope",
+      "start_date": "Start date",
+      "other": "Other"
+    },
+    "coach": {
+      "openingHint": "You've got an offer and want to negotiate. Tell me the numbers on the table, what you'd walk away for, and what matters most beyond base pay.",
+      "placeholder": "Talk through your negotiation…"
     }
   },
   "personalityTests": {
