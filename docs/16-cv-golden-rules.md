@@ -25,15 +25,18 @@ impact (rule 4); do not manufacture precision.
 
 1. **Accomplishments, not responsibilities.** If the candidate's replacement
    would write the same bullet, it is a duty, not an achievement. Recruiters
-   screen for impact: ~58% say measurable achievements are what make a CV stand
-   out; ~75% want specific achievements over duty lists.
+   screen for impact: recruiter-survey roundups report ~58% citing measurable
+   achievements as the top stand-out factor and ~75% wanting specific
+   achievements over duty lists (secondary sources — directional; see the
+   sourcing caveat below).
    - CORRECT: "Cut deploy time from 40 min to 6 min by rebuilding the CI pipeline."
    - INCORRECT: "Responsible for the CI/CD pipeline and deployments."
 
 2. **Quantify.** Ask how much / how many / how often / what result. Use %, $,
-   time, scale, headcount, volume. Quantified resumes draw ~40% more recruiter
-   attention (HBR), spend ~3.2x longer in review, and are ~5x more likely to be
-   forwarded to a hiring manager.
+   time, scale, headcount, volume. Quantified resumes are widely cited as drawing
+   ~40% more recruiter attention, ~3.2x longer review, and ~5x more forwards —
+   figures from secondary career-advice roundups (see the sourcing caveat below);
+   treat as directional, not verified primary data.
 
 3. **STAR / CAR / XYZ bullet shape.** Strong action verb + what you did +
    measurable result. "Accomplished X by doing Y, resulting in Z."
@@ -107,10 +110,19 @@ never captured — they can only re-emphasise and mine what is there.
 
 ## Sources
 
+**Sourcing caveat.** The percentages and multipliers in the rules above
+(~40% / ~3.2x / ~5x, and the ~58% / ~75% / ~62% / ~80% recruiter figures) are
+summarised from secondary career-advice roundups and vendor blogs, not verified
+against the primary studies. Treat them as directional evidence for *where each
+rule points*, not as citable primary statistics. The firmer end of this list is
+the peer-reviewed field experiments (Bertrand & Mullainathan; gap-callback
+studies) and the named eye-tracking studies.
+
 - Ladders / A4CV recruiter eye-tracking studies — 6–7.4s scan, F-pattern,
   progression read via titles + dates.
-- Harvard Business Review and 2024–2025 talent-acquisition studies summarised in
-  quantification roundups — 40% attention lift, 3.2x review time, 5x forward rate.
+- Quantification roundups citing Harvard Business Review and 2024–2025
+  talent-acquisition write-ups — the ~40% attention / ~3.2x review / ~5x forward
+  figures (secondary; the primary studies were not individually verified).
 - Korn Ferry, "5 Résumé Resolutions for 2025"; Robert Half, executive-resume
   guidance — business-impact numbers, the non-numeric fallback.
 - Columbia Career Education and STAR/CAR/XYZ bullet-writing guides — bullet shape.
