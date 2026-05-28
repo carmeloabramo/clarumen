@@ -40,7 +40,7 @@ type CoachSession = {
 
 type Props = {
   /** Backend context — drives prompt addendum + session isolation. */
-  context: 'coach' | 'career_base' | 'offer_decision' | 'promotion'
+  context: 'coach' | 'career_base' | 'offer_decision' | 'promotion' | 'negotiation'
   /** Optional placeholder when chat is empty. Defaults to "Ask the coach…". */
   placeholder?: string
   /** Optional opening assistant message shown before the user has sent anything.

@@ -355,6 +355,7 @@
       "back": "Retour au tableau",
       "untitled": "(sans titre)",
       "delete": "Supprimer",
+      "negotiate": "Négocier cette offre",
       "deleteConfirm": "Supprimer cette offre ?",
       "postedIn": "Publiée en {{language}}",
       "openOriginalAd": "Annonce originale",
@@ -799,6 +800,53 @@
     "coach": {
       "openingHint": "Vous restez dans ce rôle et voulez grandir. Quelle est la version de vous-même dans 12 mois que cette conversation devrait aider à construire ? Ou — quel est le blocage le plus concret vers votre prochain niveau ?",
       "placeholder": "Discutez votre croissance…"
+    }
+  },
+  "negotiation": {
+    "title": "Négociez votre offre",
+    "subtitle": "Préparez votre demande avec le coach — votre fourchette, les leviers à activer et un script prêt à l'emploi.",
+    "offerLabel": "Ce que vous négociez",
+    "compRangeLabel": "Rémunération proposée",
+    "noCompRange": "Aucune fourchette enregistrée — ajoutez-la dans l'onglet Aperçu de l'offre pour un point d'ancrage plus précis.",
+    "coachHeader": "Discutez votre négociation",
+    "synthesisHeader": "Votre plan de négociation",
+    "synthesizeCta": "Obtenir mon plan",
+    "targetRangeTitle": "Votre fourchette",
+    "floorLabel": "Plancher",
+    "anchorLabel": "Ouvrez avec",
+    "stretchLabel": "Objectif ambitieux",
+    "batnaTitle": "Votre BATNA",
+    "batnaWalkAway": "Point de rupture",
+    "leversTitle": "Leviers à activer",
+    "leverAsk": "Demande",
+    "leverWhy": "Pourquoi c'est raisonnable",
+    "pushbackTitle": "S'ils résistent",
+    "pushbackObjection": "Ils pourraient dire",
+    "pushbackResponse": "Vous pouvez répondre",
+    "scriptTitle": "Votre script (prêt à copier)",
+    "noSessionYet": "Envoyez d'abord un message au coach pour démarrer une session.",
+    "notReadyTitle": "Aucune offre à négocier pour l'instant.",
+    "notReadyBody": "Cette page s'ouvre depuis une offre dans votre colonne Offre. Déplacez une offre vers Offre sur le tableau, puis démarrez la négociation depuis sa page de détail.",
+    "backToBoard": "Retour au tableau",
+    "backToJob": "Retour à l'offre",
+    "strength": {
+      "strong": "Forte",
+      "moderate": "Modérée",
+      "weak": "Faible"
+    },
+    "category": {
+      "base": "Base",
+      "equity": "Equity",
+      "bonus": "Prime",
+      "benefits": "Avantages",
+      "title": "Titre",
+      "scope": "Périmètre",
+      "start_date": "Date de début",
+      "other": "Autre"
+    },
+    "coach": {
+      "openingHint": "Vous avez une offre et voulez négocier. Donnez-moi les chiffres sur la table, ce pour quoi vous quitteriez la négociation et ce qui compte le plus au-delà du salaire de base.",
+      "placeholder": "Discutez votre négociation…"
     }
   },
   "personalityTests": {

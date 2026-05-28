@@ -22,6 +22,7 @@ _CONTEXT_ADDENDUM_KIND = {
     "career_base": "coach_career_base_addendum",
     "offer_decision": "coach_offer_decision_addendum",
     "promotion": "coach_promotion_addendum",
+    "negotiation": "coach_negotiation_addendum",
 }
 
 # Per-session tone modifiers (Bucket B B25, migration 0103). Three frozen
@@ -118,6 +119,7 @@ _SYNTHESIS_KIND_BY_CONTEXT = {
     "career_base": "coach_synthesis",  # career_base reuses the direction synthesis
     "offer_decision": "coach_offer_decision_synthesis",
     "promotion": "coach_promotion_synthesis",
+    "negotiation": "coach_negotiation_synthesis",
 }
 
 

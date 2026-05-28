@@ -355,6 +355,7 @@
       "back": "Torna alla bacheca",
       "untitled": "(senza titolo)",
       "delete": "Elimina",
+      "negotiate": "Negozia questa offerta",
       "deleteConfirm": "Eliminare questo lavoro?",
       "postedIn": "Pubblicato in {{language}}",
       "openOriginalAd": "Annuncio originale",
@@ -799,6 +800,53 @@
     "coach": {
       "openingHint": "Stai restando in questo ruolo e vuoi crescere. Qual è la versione di te stesso fra 12 mesi che questa conversazione dovrebbe aiutare a costruire? Oppure — qual è il blocco più concreto verso il prossimo livello?",
       "placeholder": "Discuti la tua crescita…"
+    }
+  },
+  "negotiation": {
+    "title": "Negozia la tua offerta",
+    "subtitle": "Prepara la tua richiesta con il coach — la tua forbice, le leve su cui puntare e uno script da usare.",
+    "offerLabel": "Cosa stai negoziando",
+    "compRangeLabel": "Retribuzione offerta",
+    "noCompRange": "Nessuna forbice registrata — aggiungila nella scheda Panoramica dell'offerta per un'ancora più precisa.",
+    "coachHeader": "Discuti la tua negoziazione",
+    "synthesisHeader": "Il tuo piano di negoziazione",
+    "synthesizeCta": "Ottieni il mio piano",
+    "targetRangeTitle": "La tua forbice",
+    "floorLabel": "Minimo",
+    "anchorLabel": "Apri con",
+    "stretchLabel": "Obiettivo ambizioso",
+    "batnaTitle": "La tua BATNA",
+    "batnaWalkAway": "Punto di rottura",
+    "leversTitle": "Leve su cui puntare",
+    "leverAsk": "Richiesta",
+    "leverWhy": "Perché è ragionevole",
+    "pushbackTitle": "Se oppongono resistenza",
+    "pushbackObjection": "Potrebbero dire",
+    "pushbackResponse": "Puoi rispondere",
+    "scriptTitle": "Il tuo script (pronto da copiare)",
+    "noSessionYet": "Invia prima un messaggio al coach per avviare una sessione.",
+    "notReadyTitle": "Nessuna offerta da negoziare per ora.",
+    "notReadyBody": "Questa pagina si apre da un lavoro nella colonna Offerta. Sposta un lavoro su Offerta nella board, poi avvia la negoziazione dalla sua pagina di dettaglio.",
+    "backToBoard": "Torna alla board",
+    "backToJob": "Torna al lavoro",
+    "strength": {
+      "strong": "Forte",
+      "moderate": "Moderata",
+      "weak": "Debole"
+    },
+    "category": {
+      "base": "Base",
+      "equity": "Equity",
+      "bonus": "Bonus",
+      "benefits": "Benefit",
+      "title": "Titolo",
+      "scope": "Ambito",
+      "start_date": "Data di inizio",
+      "other": "Altro"
+    },
+    "coach": {
+      "openingHint": "Hai un'offerta e vuoi negoziare. Dimmi i numeri sul tavolo, per cosa lasceresti la trattativa e cosa conta di più oltre alla retribuzione base.",
+      "placeholder": "Discuti la tua negoziazione…"
     }
   },
   "personalityTests": {
