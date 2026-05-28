@@ -5201,3 +5201,17 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 
 **Refs.** Related: `docs/09-roadmap.md` Phase 1.6.p; the tailoring/cv_composer audit migrations.
 
+
+---
+
+## 2026-05-28 — CV pipeline quantification: capture → compose → tailor
+
+**Status.** Accepted.
+
+**Context.** Master CVs read like a laundry list with no numbers, and it was unclear whether numbers ever reached the tailored CV. Investigation traced the failure upstream: numbers only exist if a user typed them into `Achievement.metric`; `career_base_extract` (0031) was told to never invent metrics and did nothing to capture numbers already in the source prose or to flag their absence; and the generation prompts (`cv_composer`, `tailoring`) propagate faithfully but made quantification conditional ("include a number IF the library supports one") with no accomplishment-vs-duty doctrine, action-verb rule, or active library-mining. The system is correctly anti-fabrication first (over-claiming a CV with the candidate's real name is unrecoverable), so the fix could not be "add numbers" — only capture real ones, mine ones that exist, and impose structure on truthful content.
+
+**Decision.** Distilled a research-backed rubric (`docs/16-cv-golden-rules.md`) from top HR / headhunting sources (Ladders/A4CV eye-tracking, HBR/2025 TA quantification studies, Korn Ferry, Robert Half, Columbia/STAR-CAR guides, accomplishment-vs-responsibility literature, Bertrand & Mullainathan and gap-callback field experiments) and validated the four CV-pipeline prompts against it. Shipped four additive audit migrations (`0110`–`0113`, single head): `career_base_extract` active number-capture + leave-null-don't-dress-up; `cv_composer` v6 accomplishment-framing section + real non-numeric fallback; `tailoring` v5 parity framing + active library-mining + progression visibility; `coach_career_base_addendum` v4 So-what laddering + proactive metric-gap nudge. All changes sit inside the existing anti-fabrication guardrails; the fabrication line is unchanged in every prompt.
+
+**Consequences.** Numbers already present in pasted history are now captured instead of dropped; the Career Base coach proactively elicits the numbers a candidate did not write down; and a number-less master bullet can pick up a real library metric at tailoring time. The durable backstop — a `needs_metric` flag + UI surfacing of metric-less achievements — was deliberately deferred (prompt-only scope) and is the recommended fast follow; without it, capture still depends on the user pasting numbers or engaging the coach. `positioning` prompt review is also deferred. Local validation covered syntax, ast-constant extraction, sha256 self-consistency, chain-drift byte-identity (`test_chain_drift.py` green), and a linear single-head chain; `alembic upgrade head` against Postgres was NOT run locally (no DB in this session) and is validated by the build-images pipeline. The paid eval gate (`-m eval`) was not run. Rubric lives at `docs/16-cv-golden-rules.md` and is cited by each migration docstring + `docs/05-agents.md`.
+
+**Refs.** Migrations `0110`–`0113`; `docs/16-cv-golden-rules.md`; `docs/05-agents.md` (CV quantification ship note); chain-drift guard `backend/tests/migrations/test_chain_drift.py`.

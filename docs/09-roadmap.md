@@ -1255,3 +1255,21 @@ A tailored CV that overflows two pages reads as undisciplined to recruiters, but
 **Out of scope** (deliberately deferred): a hard server-side reject of >2-page CVs (the UI nudge + condense action is the chosen UX); auto-condense on render (kept user-initiated so the candidate stays in control of what gets trimmed); per-template page budgets (2 pages is universal); condensing the cover letter or career brief (CV-only).
 
 Migration head: `0109_cv_composer_v5_audit`.
+
+## Phase 1.6.q — CV quantification: capture → compose → tailor (May 28, 2026)
+
+Master CVs read like a laundry list with no numbers. Root cause is upstream: numbers only exist if a user typed them into `Achievement.metric`, and nothing forced capture — `career_base_extract` was told never to invent metrics and did nothing to capture numbers already in the source prose, while the generation prompts made quantification conditional with no accomplishment-vs-duty doctrine. The fix holds the anti-fabrication line hard (over-claiming is unrecoverable): the only levers are capture real numbers, mine ones that already exist, and impose accomplishment structure on truthful content.
+
+**Shipped (prompt-only — no schema or frontend changes):**
+
+- **Golden-rules rubric** (`docs/16-cv-golden-rules.md`): ten research-distilled rules (accomplishments-not-duties, quantify, STAR/CAR shape, action-verb openers, non-numeric impact fallback, 6-second F-pattern scan, ATS keyword mirroring, customization, honest framing) with sources (Ladders/A4CV eye-tracking, HBR/2025 TA studies, Korn Ferry, Robert Half, Columbia/STAR-CAR, Bertrand & Mullainathan). Cited by each migration docstring + `docs/05-agents.md`.
+- **`career_base_extract`** (migration `0110`, first audit migration for this kind, content-guard pattern): actively pulls every number / %/$/duration/headcount/scale figure in the source prose into the achievement `metric` field, and keeps genuinely number-less responsibilities `metric=null` rather than dressing them up — the empty field is what lets the gap be flagged downstream. "NEVER invent" stays first and dominant.
+- **`cv_composer` v6** (migration `0111`): adds a `# Accomplishment framing (not a duty list)` section (action-verb openers, STAR/CAR shape, banned weak openers, defers visibly to `# Truthful re-emphasis`) and upgrades the non-numeric fallback from a flat "stays qualitative" to a real qualitative outcome (what it was designed to do / who it served).
+- **`tailoring` v5** (migration `0112`): parity accomplishment-framing section; an ACTIVE library-mining rule (a number-less master bullet picks up a real metric the achievement library already holds, hard-bounded to never fabricate, round up, or mis-attribute); and a progression-visibility bullet in the 6-second-scan section.
+- **`coach_career_base_addendum` v4** (migration `0113`, sha256 pattern, additive seam between the Summary pair and `### Out of scope`): two new worked-example pairs — `So-what laddering` (press a vague outcome to a verifiable number) and `Proactive metric-gap nudge` (name a number-less role and offer a concrete metric dimension) — so the Career Base coach elicits the numbers a candidate did not write down.
+
+**Verification.** Chain-drift green (`test_chain_drift.py`, 3 passed); sha256 self-consistency; ast-constant extraction round-trip; linear single-head chain `0109 → 0110 → 0111 → 0112 → 0113`; `py_compile` clean. **⚠️ `alembic upgrade head` against Postgres NOT run locally** (no DB in session) — validated by the build-images pipeline. The paid eval gate (`-m eval`, queued "CV honesty reframe" modality) was not run; it is the recommended pre-merge check.
+
+**Out of scope** (deferred): the durable capture backstop — a `needs_metric` flag + UI surfacing of metric-less achievements (chosen prompt-only scope; recommended fast follow); `positioning` prompt review; a PRODUCTION CONTEXT header for `career_base_extract` (kept the bump minimal/additive).
+
+Migration head: `0113_coach_career_base_addendum_v4_metric_elicitation`.
