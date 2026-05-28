@@ -103,6 +103,8 @@ Every lever's `category` MUST be one of the eight allowed values. Every figure i
 INSUFFICIENT DEPTH FALLBACK: if the conversation contains too few user messages (or no quotable phrases) to satisfy the >=2-quotes rule for script_md, do NOT fabricate. Return exactly: {"error": "insufficient_depth"} — no other keys, no prose."""
 
 
+# Constraint body as it stood before this migration (set by 0045,
+# unchanged by 0047). Used only by downgrade() to restore the prior CHECK.
 _OLD_CONTEXT_CHECK = "context IN ('coach', 'career_base', 'offer_decision', 'promotion')"
 _NEW_CONTEXT_CHECK = (
     "context IN ('coach', 'career_base', 'offer_decision', 'promotion', 'negotiation')"
@@ -145,6 +147,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # prompt_template_versions.template_id is FK ON DELETE CASCADE, so the
+    # prompt_templates delete below would clear these rows too — the explicit
+    # version delete is belt-and-suspenders, mirroring the 0045/0047 downgrade
+    # shape and staying correct if a future migration repoints the FK.
     op.execute(
         "DELETE FROM prompt_template_versions "
         "WHERE kind IN ('coach_negotiation_addendum', 'coach_negotiation_synthesis')"
