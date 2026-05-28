@@ -45,7 +45,10 @@ log = logging.getLogger(__name__)
 #         content matches what 0074 seeded at version=1 — sha256 prefix
 #         e21a449bfe913d9b... (full hash in 0074's docstring).
 # DIVERGENCE: migration 0075 (Phase 1.6.f audit #1, 2026-05-20) bumped
-#         the DB row to v2 with eight additive gap closures. This
+#         the DB row to v2 with eight additive gap closures; migration
+#         0105 (Phase 1.6.o, B21, 2026-05-28) bumped it to v3 by adding
+#         the SHARED CONFIDENCE ANCHOR block (paired-guardrail
+#         calibration, byte-identical with topic_classifier v3). This
 #         fallback stays at v1 by design — see the 2026-05-20 audit-
 #         postmortem ADR in docs/13-decisions.md for the rationale
 #         (the seed-time-vs-fallback-time invariant is intentional —
