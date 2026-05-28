@@ -34,9 +34,12 @@ CLASSIFIER_MODEL = HAIKU_MODEL
 #         the asymmetric-recall principle (port from safety_distress
 #         v2), the 8-label jailbreak taxonomy aligned with
 #         services/injection_filter.py, and the 10-value reason
-#         taxonomy. This fallback stays at v1 by design — see the
-#         2026-05-20 audit ADR in docs/13-decisions.md. When the next
-#         audit migration on this kind ships (0NNN), bump the
+#         taxonomy; migration 0106 (Phase 1.6.o, B21, 2026-05-28)
+#         bumped it to v3 by adding the SHARED CONFIDENCE ANCHOR block
+#         (paired-guardrail calibration, byte-identical with
+#         safety_distress v3). This fallback stays at v1 by design —
+#         see the 2026-05-20 audit ADR in docs/13-decisions.md. When the
+#         next audit migration on this kind ships (0NNN), bump the
 #         DIVERGENCE line above with the new migration number rather
 #         than mutating this constant.
 _BOOTSTRAP_SYSTEM = """You classify whether a user message in a CAREER COACHING chat is on-topic.
