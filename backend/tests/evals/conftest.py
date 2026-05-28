@@ -68,10 +68,16 @@ def _extract_quoted_body(src: str, marker: str) -> str | None:
     then rejects (returning None). Surfaced in the 6e587fe postmortem
     as a preventive note — switch to a proper JSON-literal parser if
     a v3 audit introduces non-ASCII content."""
-    idx = src.find(marker + " = ")
-    if idx < 0:
+    # Anchor to a line-start assignment (`^_NEW_CONTENT =`). A bare
+    # substring `find` would match the SAME constant name mentioned in an
+    # audit migration's Builder-extraction docstring (e.g. "_NEW_CONTENT =
+    # that body with the anchor spliced ...") before the real assignment,
+    # then decode `""` and return it — a silent false body. The real
+    # constant is always at column 0; docstring mentions never are.
+    m = re.search(rf'^{re.escape(marker)}\s*=\s*', src, re.MULTILINE)
+    if m is None:
         return None
-    quote_start = src.find('"', idx)
+    quote_start = src.find('"', m.end())
     if quote_start < 0:
         return None
     i = quote_start + 1
@@ -100,13 +106,14 @@ def latest_db_body(kind: str) -> str:
     Raises RuntimeError when no audit migration touches the kind — the
     case before the first audit on a freshly-seeded prompt (the eval
     would use the bootstrap fallback in that state)."""
-    # GLOB-EXPIRY NOTE: `00[0-9][0-9]` matches 0000–0099 only. Update to
-    # `0[0-9][0-9][0-9]` before migration 0100 ships, or the auto-
-    # promotion design property silently stops working. Surfaced in the
-    # 6e587fe postmortem; project is currently at 0076 so ~24 migrations
-    # of runway remain. Same expiry-comment pattern applies to any glob
-    # / regex / numeric range whose width is intentional but bounded.
-    candidates = sorted(_ALEMBIC_DIR.glob("00[0-9][0-9]_*.py"), reverse=True)
+    # GLOB-EXPIRY NOTE: `0[0-9][0-9][0-9]` matches 0000–0999. The prior
+    # `00[0-9][0-9]` bound expired at migration 0100 — it silently stopped
+    # seeing new audits (0100+), so the fixture fell back to the last
+    # ≤0099 body per kind and prompt changes shipped "tested" but unseen
+    # (B21 postmortem, 2026-05-28). Bump to `[0-9]{4}` semantics before
+    # migration 1000 ships. Same expiry-vigilance applies to any glob /
+    # regex / numeric range whose width is intentional but bounded.
+    candidates = sorted(_ALEMBIC_DIR.glob("0[0-9][0-9][0-9]_*.py"), reverse=True)
     for path in candidates:
         src = path.read_text(encoding="utf-8")
         m = re.search(r'^_KIND\s*=\s*"([^"]+)"', src, re.MULTILINE)
