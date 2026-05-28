@@ -61,7 +61,7 @@ A named workspace within an account. An account can have multiple profiles (e.g.
 ### `jobs`
 One row per tracked job opportunity.
 
-Key columns: `title`, `company`, `location`, `source_url`, `raw_text`, `normalized_json` (JSONB), `status` (enum: `to_assess / applied / interview / offer / rejected`), `fit_score`, `tier`, `energy_rating`, `tailored_cv_md`, `tailored_cv_pdf_path`, `assessment_json` (JSONB), `interview_prep_md`, `cover_letter_md` (NULL until generated, set by `POST /jobs/{id}/cover-letter`), `detected_language` (ISO 639-1 code emitted by the normalizer; NULL on legacy rows; triggers per-job confirmation modal when ≠ `accounts.cv_language`), `notes`, `applied_at`, `rejected_at`.
+Key columns: `title`, `company`, `location`, `source_url`, `raw_text`, `normalized_json` (JSONB), `status` (enum: `to_assess / applied / interview / offer / rejected`), `fit_score`, `tier`, `energy_rating`, `tailored_cv_md`, `tailored_cv_pdf_path`, `tailored_cv_pages` (INTEGER, NULL = not rendered / invalidated; template-accurate page count measured at PDF render, drives the >2-page warning + condense action), `assessment_json` (JSONB), `interview_prep_md`, `cover_letter_md` (NULL until generated, set by `POST /jobs/{id}/cover-letter`), `detected_language` (ISO 639-1 code emitted by the normalizer; NULL on legacy rows; triggers per-job confirmation modal when ≠ `accounts.cv_language`), `notes`, `applied_at`, `rejected_at`.
 
 ### `job_events`
 Audit trail of status changes and LLM calls on a job.

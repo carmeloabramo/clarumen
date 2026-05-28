@@ -91,6 +91,7 @@ class JobDetailOut(JobOut):
     tailored_cv_md: str
     tailored_cv_pdf_path: str | None
     tailored_cv_docx_path: str | None
+    tailored_cv_pages: int | None
     interview_prep_md: str
     cover_letter_md: str | None
     cover_letter_pdf_path: str | None
@@ -109,6 +110,7 @@ class JobDetailOut(JobOut):
             tailored_cv_md=j.tailored_cv_md,
             tailored_cv_pdf_path=j.tailored_cv_pdf_path,
             tailored_cv_docx_path=j.tailored_cv_docx_path,
+            tailored_cv_pages=j.tailored_cv_pages,
             interview_prep_md=j.interview_prep_md,
             cover_letter_md=j.cover_letter_md,
             cover_letter_pdf_path=j.cover_letter_pdf_path,
@@ -354,6 +356,7 @@ def tailor(
     # surface as "Download" buttons on next page load if not cleared.
     j.tailored_cv_pdf_path = None
     j.tailored_cv_docx_path = None
+    j.tailored_cv_pages = None
     db.add(JobEvent(job_id=j.id, event_type="tailored", payload_json={"variant": body.variant}))
     db.commit()
 
@@ -384,6 +387,7 @@ def update_tailored_cv(
     # in /tailor — see the comment there).
     j.tailored_cv_pdf_path = None
     j.tailored_cv_docx_path = None
+    j.tailored_cv_pages = None
     db.commit()
     return {"ok": True}
 
@@ -407,18 +411,20 @@ def render_cv_unified(
     j = _job_for_account(db, job_id, aid)
     if not j.tailored_cv_md.strip():
         raise HTTPException(status_code=400, detail="No tailored CV markdown to render")
+    pages: int | None = None
     try:
         if body.format == "pdf":
-            path = pdf.render_cv(
+            path, pages = pdf.render_cv(
                 account_id=aid,
                 job_id=j.id,
                 markdown=j.tailored_cv_md,
                 template_key=body.template_key,
             )
             j.tailored_cv_pdf_path = path
+            j.tailored_cv_pages = pages
             db.add(JobEvent(
                 job_id=j.id, event_type="pdf_rendered",
-                payload_json={"template": body.template_key, "kind": "cv"},
+                payload_json={"template": body.template_key, "kind": "cv", "pages": pages},
             ))
         else:
             path = pdf.render_cv_docx(
@@ -432,7 +438,45 @@ def render_cv_unified(
     except pdf.PDFError as e:
         raise HTTPException(status_code=500, detail=f"{body.format.upper()} render failed: {e}") from e
     db.commit()
-    return {"ok": True, "format": body.format, "path": path}
+    return {"ok": True, "format": body.format, "path": path, "pages": pages}
+
+
+class CondenseResp(BaseModel):
+    markdown: str
+
+
+@router.post("/{job_id}/cv/condense", response_model=CondenseResp)
+def condense_tailored_cv(
+    job_id: UUID,
+    aid: UUID = Depends(current_account_id),
+    _sub: UUID = Depends(require_active_subscription),
+    db: Session = Depends(get_db),
+) -> CondenseResp:
+    """Compress the current tailored CV to ≤2 pages, preserving every role
+    (no employment gaps). Invalidates the rendered files + page count so the
+    UI re-renders and re-measures."""
+    rate_limit.check(aid)
+    j = _job_for_account(db, job_id, aid)
+    current = (j.tailored_cv_md or "").strip()
+    if not current:
+        raise HTTPException(status_code=400, detail="No tailored CV to condense")
+    if j.tailored_cv_pages is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Render the CV to a PDF first so its page count can be measured",
+        )
+    from_pages = j.tailored_cv_pages
+    try:
+        md = tailoring.condense_cv(db, aid, j.raw_text, current, from_pages)
+    except LLMError as e:
+        raise HTTPException(status_code=502, detail=f"Condense failed: {e}") from e
+    j.tailored_cv_md = md.strip()
+    j.tailored_cv_pdf_path = None
+    j.tailored_cv_docx_path = None
+    j.tailored_cv_pages = None
+    db.add(JobEvent(job_id=j.id, event_type="condensed", payload_json={"from_pages": from_pages}))
+    db.commit()
+    return CondenseResp(markdown=j.tailored_cv_md)
 
 
 @router.post("/{job_id}/cover-letter/render")

@@ -460,7 +460,12 @@
       "tailoring": "Tailoring…",
       "saveMarkdown": "Save markdown",
       "renderPdf": "Render PDF",
-      "downloadPdf": "Download PDF"
+      "downloadPdf": "Download PDF",
+      "pageCount_one": "Renders to {{count}} page.",
+      "pageCount_other": "Renders to {{count}} pages.",
+      "tooLong": "This CV renders to {{count}} pages. Recruiters expect 2 or fewer — condense to keep every role without the overflow.",
+      "condense": "Condense to 2 pages",
+      "condensing": "Condensing…"
     },
     "tailorEmpty": "Tailored CV markdown will appear here. Edit freely.",
     "pdfEmpty": "PDF preview will appear here after Render PDF.",

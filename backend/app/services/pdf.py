@@ -58,7 +58,16 @@ def _out_dir(account_id: UUID) -> Path:
     return out
 
 
-def render_cv(*, account_id: UUID, job_id: UUID, markdown: str, template_key: str) -> str:
+def render_cv(
+    *, account_id: UUID, job_id: UUID, markdown: str, template_key: str
+) -> tuple[str, int]:
+    """Render the tailored CV to PDF and return (path, page_count).
+
+    The page count is measured from the laid-out document with the chosen
+    template's CSS — the only template-accurate way to know how many pages
+    the recruiter will actually receive. Callers use it to warn / offer a
+    condense action when the targeted CV exceeds 2 pages.
+    """
     if template_key not in VALID_TEMPLATES:
         raise PDFError(f"Unknown template '{template_key}'")
     css_path = TEMPLATES_DIR / f"{template_key}.css"
@@ -78,10 +87,13 @@ def render_cv(*, account_id: UUID, job_id: UUID, markdown: str, template_key: st
             "Cairo / Pango / GDK-Pixbuf system libraries (see backend/Dockerfile)."
         ) from e
     try:
-        HTML(string=html).write_pdf(str(out_path))
+        # Render once, count pages, then write from the same laid-out doc.
+        doc = HTML(string=html).render()
+        pages = len(doc.pages)
+        doc.write_pdf(str(out_path))
     except Exception as e:  # WeasyPrint raises various
         raise PDFError(str(e)) from e
-    return str(out_path)
+    return str(out_path), pages
 
 
 def render_career_brief_pdf(*, account_id: UUID, markdown: str) -> str:

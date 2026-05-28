@@ -37,6 +37,10 @@ class Job(Base):
     tailored_cv_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     tailored_cv_pdf_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     tailored_cv_docx_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Page count of the last rendered tailored-CV PDF (template-accurate,
+    # measured at render). NULL = not yet rendered / invalidated by an edit.
+    # Drives the >2-page warning + condense action.
+    tailored_cv_pages: Mapped[int | None] = mapped_column(Integer, nullable=True)
     assessment_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     assessment_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     interview_prep_md: Mapped[str] = mapped_column(Text, nullable=False, default="")

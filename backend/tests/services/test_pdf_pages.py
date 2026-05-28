@@ -1,0 +1,51 @@
+"""Tests for the page-count return value of app.services.pdf.render_cv.
+
+The tailored CV that gets sent to employers must fit 2 pages. render_cv
+measures the real, template-laid-out page count so the API/UI can warn and
+offer a condense action. These tests pin that measurement: a short CV is one
+page, a long one overflows.
+
+WeasyPrint pulls in native deps (Cairo / Pango / GDK-Pixbuf) that aren't
+present on every dev machine — `importorskip` skips cleanly when the stack
+is absent (same spirit as the lazy import inside render_cv itself).
+"""
+
+from __future__ import annotations
+
+from uuid import uuid4
+
+import pytest
+
+pytest.importorskip("weasyprint")
+
+from app.services import pdf  # noqa: E402  (after importorskip)
+
+
+def test_render_cv_short_is_single_page(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(pdf, "PDF_DIR", tmp_path)
+    md = (
+        "# Jane Doe\n\n"
+        "San Francisco, jane@example.com\n\n"
+        "## Summary\n\nSenior engineer with a short, focused CV.\n\n"
+        "## Experience\n\n"
+        "- Led a small team and shipped one thing.\n"
+    )
+    path, pages = pdf.render_cv(
+        account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="modern_minimalist"
+    )
+    assert path.endswith(".pdf")
+    assert pages == 1
+
+
+def test_render_cv_long_overflows_multiple_pages(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(pdf, "PDF_DIR", tmp_path)
+    bullets = "\n".join(
+        f"- Bullet number {i} with enough descriptive text to occupy a full "
+        "line of horizontal space on an A4 page."
+        for i in range(200)
+    )
+    md = "# Jane Doe\n\n## Experience\n\n" + bullets + "\n"
+    _path, pages = pdf.render_cv(
+        account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="classic_executive"
+    )
+    assert pages >= 3

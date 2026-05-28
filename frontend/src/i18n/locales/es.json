@@ -460,7 +460,12 @@
       "tailoring": "Adaptando…",
       "saveMarkdown": "Guardar markdown",
       "renderPdf": "Generar PDF",
-      "downloadPdf": "Descargar PDF"
+      "downloadPdf": "Descargar PDF",
+      "pageCount_one": "Genera {{count}} página.",
+      "pageCount_other": "Genera {{count}} páginas.",
+      "tooLong": "Este CV genera {{count}} páginas. Los reclutadores esperan 2 o menos: condensa para mantener todos los puestos sin excederte.",
+      "condense": "Condensar a 2 páginas",
+      "condensing": "Condensando…"
     },
     "tailorEmpty": "El CV adaptado en Markdown aparecerá aquí. Edítalo libremente.",
     "pdfEmpty": "La vista previa del PDF aparecerá aquí después de renderizar.",
