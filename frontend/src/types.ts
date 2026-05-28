@@ -112,6 +112,7 @@ export type JobDetail = Job & {
   tailored_cv_md: string
   tailored_cv_pdf_path: string | null
   tailored_cv_docx_path: string | null
+  tailored_cv_pages: number | null
   interview_prep_md: string
   cover_letter_md: string | null
   cover_letter_pdf_path: string | null

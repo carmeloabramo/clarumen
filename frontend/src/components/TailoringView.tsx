@@ -41,6 +41,7 @@ export default function TailoringView({ job, onChange }: Props) {
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [langDialogOpen, setLangDialogOpen] = useState(false)
+  const [pages, setPages] = useState<number | null>(job.tailored_cv_pages ?? null)
   const { account } = useAccount()
 
   const fireTailor = async (targetLanguage?: string) => {
@@ -55,6 +56,7 @@ export default function TailoringView({ job, onChange }: Props) {
       // Download buttons disappear until the user re-renders.
       setPdfUrl(null)
       setDocxReady(false)
+      setPages(null)
       onChange()
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(null) }
@@ -78,6 +80,7 @@ export default function TailoringView({ job, onChange }: Props) {
       // PDF/DOCX — same reasoning as fireTailor.
       setPdfUrl(null)
       setDocxReady(false)
+      setPages(null)
       onChange()
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(null) }
@@ -89,15 +92,48 @@ export default function TailoringView({ job, onChange }: Props) {
     setBusy(format); setError(null)
     try {
       await api.put(`/jobs/${job.id}/tailored-cv`, { markdown: md })
-      await api.post(`/jobs/${job.id}/cv/render`, { format, template_key: template })
+      const res = await api.post<{ pages: number | null }>(
+        `/jobs/${job.id}/cv/render`, { format, template_key: template }
+      )
       if (format === 'pdf') {
         setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
+        setPages(res.pages ?? null)
       } else {
         setDocxReady(true)
       }
       onChange()
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(null) }
+  }
+
+  // Compress an over-long CV to <=2 pages without dropping roles, then
+  // re-render so the page count reflects the condensed result. The condense
+  // button is only shown when pages > 2, and any editor edit clears pages
+  // (see onMarkdownChange) — so condense is only reachable when the editor
+  // matches the last-rendered, server-saved body. That invariant is what
+  // makes it safe to skip a PUT here: there are never unsaved edits to lose.
+  const condense = async () => {
+    setBusy('condense'); setError(null)
+    try {
+      const res = await api.post<{ markdown: string }>(`/jobs/${job.id}/cv/condense`, {})
+      setMd(res.markdown)
+      setDocxReady(false)
+      const r = await api.post<{ pages: number | null }>(
+        `/jobs/${job.id}/cv/render`, { format: 'pdf', template_key: template }
+      )
+      setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
+      setPages(r.pages ?? null)
+      onChange()
+    } catch (e) { setError((e as Error).message) }
+    finally { setBusy(null) }
+  }
+
+  // Editing the markdown makes the last-measured page count stale, so clear
+  // it — this hides the condense banner until the user re-renders, which
+  // also guarantees condense never runs against unsaved edits.
+  const onMarkdownChange = (v: string) => {
+    setMd(v)
+    setPages(null)
   }
 
   return (
@@ -164,10 +200,25 @@ export default function TailoringView({ job, onChange }: Props) {
       )}
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
 
+      {pages != null && (pages > 2 ? (
+        <div className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 flex flex-wrap items-center gap-2">
+          <p className="text-destructive text-sm flex-1 min-w-[12rem]">
+            {t('jobs.tailoring.tooLong', { count: pages })}
+          </p>
+          <Button onClick={condense} disabled={busy !== null} size="sm">
+            {busy === 'condense' ? t('jobs.tailoring.condensing') : t('jobs.tailoring.condense')}
+          </Button>
+        </div>
+      ) : (
+        <p className="mb-3 text-sm text-muted-foreground">
+          {t('jobs.tailoring.pageCount', { count: pages })}
+        </p>
+      ))}
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <TipTapField
           value={md}
-          onChange={setMd}
+          onChange={onMarkdownChange}
           placeholder={t('jobs.tailorEmpty')}
           minHeight="65vh"
         />
