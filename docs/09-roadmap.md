@@ -1273,3 +1273,17 @@ Master CVs read like a laundry list with no numbers. Root cause is upstream: num
 **Out of scope** (deferred): the durable capture backstop — a `needs_metric` flag + UI surfacing of metric-less achievements (chosen prompt-only scope; recommended fast follow); `positioning` prompt review; a PRODUCTION CONTEXT header for `career_base_extract` (kept the bump minimal/additive).
 
 Migration head: `0113_coach_career_base_addendum_v4_metric_elicitation`.
+
+## Phase 1.6.r — CV quantification closure: persist, surface, eval (May 29, 2026)
+
+Closes the three execution gaps left by 1.6.q (which was prompt-only). Without these, the captured numbers never reached the library and the deliberate gaps were invisible — the rubric's "capture is the bottleneck" loop stayed open.
+
+**Shipped:**
+
+- **Persist captured metrics on import.** `career_base_extract`'s nested `achievements[]` (with the metrics 0110 captures) are now persisted as structured `Achievement` rows linked to the imported role, instead of being silently dropped. New `_persist_extracted_achievements` helper + `ExtractedAchievementIn` schema (`{text→title, metric, skills}`); `ExtractResult.achievements_created`. Import gated on an empty career base (no roles AND no achievements) so re-runs never duplicate.
+- **Surface the gap (`needs_metric`).** Migration `0114` adds `achievements.metric_dismissed_at`. `AchievementOut.needs_metric` is derived (metric empty AND not dismissed). New `POST /strategy/achievements/items/{id}/dismiss-metric`. Frontend: "Add a number" nudge + "No number applies" dismiss per card, "N missing a number" count on the Achievements tab. i18n 6 keys × 4 locales.
+- **Honesty eval + unit tests.** `tests/evals/test_cv_honesty.py` (real Anthropic, `-m eval`, DB-free via `latest_db_body` + pure `_format_user_prompt`): capture, non-numeric fallback, anti-fabrication. Free unit tests: import mapping (`test_career_base_extract.py`), derived flag (`test_achievement_needs_metric.py`), composer honesty guards (`test_cv_composer.py`). Eval gate stays manual/cron.
+
+**Verification.** Frontend `npm run build` + `tsc --noEmit` clean; ruff clean on all new test files; AST-parse clean on all changed Python. **⚠️ NOT run in session** (no backend deps/venv): pytest suite, `app` import, `alembic upgrade head`/`downgrade`. `test_cv_honesty.py` ships behind a `_VALIDATED=False` skip until first run green in a configured env.
+
+Migration head: `0114_achievement_metric_dismissed`.

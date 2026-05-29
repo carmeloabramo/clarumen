@@ -16,10 +16,11 @@ from app.agents import enrich as enrich_agent
 from app.agents.role_summary_restructurer import restructure_role_summary
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
+from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.strategy import CareerBaseDoc
 from app.services import injection_filter, rate_limit
-from app.services.career_render import sync_career_base_doc
+from app.services.career_render import sync_achievement_doc, sync_career_base_doc
 
 router = APIRouter(prefix="/career-base", tags=["career-base"])
 
@@ -85,6 +86,26 @@ class RoleOut(BaseModel):
 class ExtractResult(BaseModel):
     created: int
     skipped: int
+    # Achievements lifted out of the extracted roles' nested `achievements[]`
+    # and persisted as structured Achievement rows linked to the role. Before
+    # this field the extractor's captured metrics were silently dropped (only
+    # CareerRole rows were saved) — see the 2026-05-29 ADR.
+    achievements_created: int = 0
+
+
+class ExtractedAchievementIn(BaseModel):
+    """The per-role achievement shape emitted by the `career_base_extract`
+    prompt: `{"text", "metric", "skills"}`. Note the LLM uses `text`, while the
+    structured Achievement model / AchievementIn use `title` — we map across on
+    persist. Caps mirror AchievementIn (strategy.py): title 300, metric 600,
+    skills 12. Unknown keys are ignored so a prompt tweak that adds a field
+    doesn't 422 the whole import."""
+
+    text: str = Field(min_length=1, max_length=300)
+    metric: str | None = Field(default=None, max_length=600)
+    skills: list[str] = Field(default_factory=list, max_length=12)
+
+    model_config = {"extra": "ignore"}
 
 
 def _get_or_create(db: Session, aid: UUID) -> CareerBaseDoc:
@@ -315,6 +336,56 @@ def delete_role(
     sync_career_base_doc(db, aid)
 
 
+def _persist_extracted_achievements(
+    db: Session,
+    aid: UUID,
+    role_id: UUID,
+    raw_achievements: object,
+) -> int:
+    """Persist the `achievements[]` nested under one extracted role as
+    structured Achievement rows linked to `role_id`. Maps the prompt's `text`
+    onto `title`, passes `metric`/`skills` through, and leaves `context` and
+    `user_edited_at` null (consistent with the markdown-extract path). Invalid
+    or over-length entries are skipped individually — never drops the role.
+    Returns the number of achievements created."""
+    if not isinstance(raw_achievements, list):
+        return 0
+    count = 0
+    for item in raw_achievements:
+        if not isinstance(item, dict):
+            continue
+        try:
+            parsed = ExtractedAchievementIn(**item)
+        except ValidationError:
+            continue
+        db.add(
+            Achievement(
+                id=uuid4(),
+                account_id=aid,
+                role_id=role_id,
+                title=parsed.text,
+                context=None,
+                metric=parsed.metric,
+                skills=parsed.skills,
+            )
+        )
+        count += 1
+        matched = injection_filter.scan_many(parsed.text, parsed.metric)
+        if matched:
+            raw, field = next(
+                (
+                    (v, n)
+                    for v, n in ((parsed.text, "title"), (parsed.metric, "metric"))
+                    if v and injection_filter.scan(v) == matched
+                ),
+                (parsed.text, "title"),
+            )
+            injection_filter.flag(
+                db, aid, "POST /career-base/roles/extract-from-markdown", field, raw, matched
+            )
+    return count
+
+
 @router.post("/roles/extract-from-markdown", response_model=ExtractResult)
 def extract_roles_from_markdown(
     aid: UUID = Depends(current_account_id),
@@ -322,14 +393,24 @@ def extract_roles_from_markdown(
     db: Session = Depends(get_db),
 ) -> ExtractResult:
     """One-time migration: convert the user's existing free-text content_md
-    into structured CareerRole rows. Safe to call multiple times — only
-    inserts when career_roles is empty for this profile (so a re-run after a
-    partial failure starts from a clean slate).
+    into structured CareerRole rows *and* the achievements nested under each
+    role (the `career_base_extract` prompt captures source numbers into those
+    achievements' `metric` field). Safe to call multiple times — only inserts
+    when the career base is empty for this account, so a re-run after a partial
+    failure starts from a clean slate and we never duplicate achievements.
     """
     rate_limit.check(aid)
     existing = _list_roles(db, aid)
     if existing:
         raise HTTPException(status_code=409, detail="career_roles is not empty; refusing to extract")
+    # Gate on the whole career base, not just roles: achievements can exist
+    # without roles (the legacy markdown-extract path creates role-less rows),
+    # and re-running would otherwise duplicate them.
+    existing_ach = db.execute(
+        select(Achievement.id).where(Achievement.account_id == aid).limit(1)
+    ).scalar_one_or_none()
+    if existing_ach:
+        raise HTTPException(status_code=409, detail="achievements is not empty; refusing to extract")
 
     doc = db.execute(
         select(CareerBaseDoc).where(CareerBaseDoc.account_id == aid)
@@ -348,10 +429,15 @@ def extract_roles_from_markdown(
 
     created = 0
     skipped = 0
+    achievements_created = 0
     for entry in raw_roles:
         if not isinstance(entry, dict):
             skipped += 1
             continue
+        # Capture the nested achievements before RoleIn (extra='ignore') drops
+        # the key. These carry the metrics the extractor lifted from the source
+        # prose — persisting them is the whole point of the 2026-05-29 fix.
+        raw_achievements = entry.get("achievements")
         # The extractor LLM may omit summaries; keep the row instead of
         # dropping it (the user can refine it post-import). RoleIn now
         # requires a non-empty summary, so synthesise a placeholder.
@@ -371,9 +457,10 @@ def extract_roles_from_markdown(
         if parsed.end_date and parsed.end_date < parsed.start_date:
             skipped += 1
             continue
+        role_id = uuid4()
         db.add(
             CareerRole(
-                id=uuid4(),
+                id=role_id,
                 account_id=aid,
                 company=parsed.company,
                 title=parsed.title,
@@ -386,7 +473,14 @@ def extract_roles_from_markdown(
             )
         )
         created += 1
+        achievements_created += _persist_extracted_achievements(
+            db, aid, role_id, raw_achievements
+        )
 
     db.commit()
     sync_career_base_doc(db, aid)
-    return ExtractResult(created=created, skipped=skipped)
+    if achievements_created:
+        sync_achievement_doc(db, aid)
+    return ExtractResult(
+        created=created, skipped=skipped, achievements_created=achievements_created
+    )

@@ -33,6 +33,14 @@ class Achievement(Base):
     skills: Mapped[list[str]] = mapped_column(
         ARRAY(String), nullable=False, default=list, server_default="{}"
     )
+    # Set when the user explicitly marks a number-less achievement as
+    # "not applicable" (a genuinely qualitative achievement — golden-rule 4).
+    # Suppresses the `needs_metric` nudge so the gap UI doesn't nag forever.
+    # NULL = never dismissed; a null `metric` with a null dismissal is what
+    # `AchievementOut.needs_metric` flags. Added in 0114.
+    metric_dismissed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -46,3 +54,10 @@ class Achievement(Base):
     # from `updated_at`, which fires on any write — including extractor-
     # applied proposals — and would defeat the cooldown purpose.
     user_edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    @property
+    def needs_metric(self) -> bool:
+        """True when this achievement has no quantified impact and the gap has
+        not been dismissed. Drives the "Add a number" nudge in the UI. Read by
+        AchievementOut via Pydantic's from_attributes."""
+        return not (self.metric or "").strip() and self.metric_dismissed_at is None

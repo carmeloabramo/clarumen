@@ -672,6 +672,9 @@ class AchievementOut(BaseModel):
     metric: str | None
     skills: list[str]
     role_id: UUID | None
+    # Derived (Achievement.needs_metric): true when metric is empty and the
+    # gap has not been dismissed. Drives the "Add a number" nudge in the UI.
+    needs_metric: bool
 
     model_config = {"from_attributes": True}
 
@@ -791,6 +794,25 @@ def update_achievement(
     out = AchievementOut.model_validate(item)  # snapshot before sync's second commit
     sync_achievement_doc(db, aid)
     return out
+
+
+@router.post("/achievements/items/{item_id}/dismiss-metric", response_model=AchievementOut)
+def dismiss_achievement_metric(
+    item_id: UUID,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> AchievementOut:
+    """Mark a number-less achievement as genuinely qualitative (golden-rule 4),
+    suppressing the "Add a number" nudge. Idempotent — re-dismissing just
+    refreshes the timestamp. Does not touch user_edited_at (this is not a
+    content edit, so the extractor cooldown logic should not fire)."""
+    item = db.get(Achievement, item_id)
+    if not item or item.account_id != aid:
+        raise HTTPException(status_code=404, detail="Achievement not found")
+    item.metric_dismissed_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(item)
+    return AchievementOut.model_validate(item)
 
 
 @router.delete("/achievements/items/{item_id}", status_code=204)

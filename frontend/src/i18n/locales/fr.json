@@ -1115,7 +1115,13 @@
       "reformatFailed": "Échec du reformatage.",
       "reformatting": "Reformatage en cours…",
       "reformatBtn": "Reformater mes réalisations",
-      "migrationBanner": "Nous avons amélioré Réalisations. Reformatez vos notes existantes en éléments structurés que vous pouvez modifier, lier à des rôles et réutiliser dans les CV."
+      "migrationBanner": "Nous avons amélioré Réalisations. Reformatez vos notes existantes en éléments structurés que vous pouvez modifier, lier à des rôles et réutiliser dans les CV.",
+      "needsMetricBadge": "Ajouter un chiffre",
+      "dismissMetric": "Aucun chiffre applicable",
+      "metricDismissed": "Marqué comme non applicable.",
+      "dismissFailed": "Échec de la mise à jour. Réessayez.",
+      "missingNumberCount_one": "{{count}} réalisation sans chiffre",
+      "missingNumberCount_other": "{{count}} réalisations sans chiffre"
     },
     "positioning": {
       "emptyPrefix": "Votre énoncé de positionnement est vide. Lancez le ",

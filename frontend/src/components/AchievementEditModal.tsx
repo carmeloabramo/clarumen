@@ -27,6 +27,9 @@ export type Achievement = {
   metric: string | null
   skills: string[]
   role_id: string | null
+  // Derived server-side (Achievement.needs_metric): true when metric is empty
+  // and the gap has not been dismissed. Drives the "Add a number" nudge.
+  needs_metric: boolean
 }
 
 export type RoleOption = { id: string; company: string; title: string }
