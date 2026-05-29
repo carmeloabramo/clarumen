@@ -136,3 +136,34 @@ def test_prompt_no_roles_emits_summary_fallback():
         achievements_by_role={},
     )
     assert "compose a one-page summary CV" in out
+
+
+def test_prompt_emits_no_metric_segment_when_metric_is_none():
+    """Honesty guard at the input layer: a metric-less achievement must reach
+    the LLM with no fabricated number. The composer only appends the `— _..._`
+    metric segment when a.metric is truthy, so a null metric leaves the bullet
+    as a bare title — the deliberate gap stays a gap."""
+    r1 = _role()
+    a = _ach(title="Stood up the first on-call rotation", metric=None)
+    out = _format_user_prompt(
+        target_audience=None,
+        positioning="",
+        selected_roles=[r1],
+        achievements_by_role={r1.id: [a]},
+    )
+    assert "Stood up the first on-call rotation" in out
+    # No metric italics segment, and nothing invented after the title.
+    assert "_None_" not in out
+    assert "- Stood up the first on-call rotation\n" in out + "\n"
+
+
+def test_prompt_emits_metric_segment_only_when_present():
+    r1 = _role()
+    a = _ach(title="Grew conversion", metric="18%")
+    out = _format_user_prompt(
+        target_audience=None,
+        positioning="",
+        selected_roles=[r1],
+        achievements_by_role={r1.id: [a]},
+    )
+    assert "- Grew conversion — _18%_" in out

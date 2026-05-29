@@ -90,6 +90,8 @@ Audit trail of status changes and LLM calls on a job.
 | `prompt_template_versions` | Append-only archive of every prior content for each `prompt_templates` row. Powers diff + one-click revert in `/admin/prompts`. Columns: `template_id` (FK CASCADE), `kind`, `version`, `content`, `created_at`, `created_by_account_id` (nullable). `UNIQUE(template_id, version)`. |
 | `feedback` | User feedback submissions from the in-app widget. Columns: `account_id`, optional `profile_id`, `kind` (bug/idea/praise/question), `text`, optional `url`, `user_agent`, `contact_email`, `created_at`. Indexed on `created_at` and `kind`. |
 
+The structured `career_roles` and `achievements` tables (account-scoped, Phase C) carry the canonical role + achievement library. `achievements` columns: `account_id`, `role_id` (FK → career_roles, `SET NULL` on delete), `title`, `context`, `metric` (nullable — null = no quantified impact yet), `skills[]`, `user_edited_at`, and `metric_dismissed_at` (nullable, migration `0114` — set when the user marks a number-less achievement "not applicable"; drives the derived `needs_metric` UI nudge = `metric` empty AND `metric_dismissed_at IS NULL`).
+
 ### `platform_config`
 Key-value admin settings (e.g. per-profile spending limits, feature flags). Managed via the admin UI.
 

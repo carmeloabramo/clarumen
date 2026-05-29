@@ -108,6 +108,15 @@ proactively probe for the numbers a candidate did not think to write down. The
 generation prompts (`cv_composer`, `tailoring`) cannot create impact that was
 never captured — they can only re-emphasise and mine what is there.
 
+**Closure (Phase 1.6.r, 2026-05-29).** The capture loop is now wired end to end:
+the career-base import persists the extractor's captured metrics into
+`Achievement.metric` (previously dropped), and metric-less achievements surface
+in the UI via the derived `needs_metric` flag (a "missing a number" nudge,
+dismissable per golden-rule 4 via `metric_dismissed_at`) so the candidate is
+actually asked to fill the gap the extractor deliberately left null. The
+anti-fabrication and capture behaviours are guarded by `tests/evals/
+test_cv_honesty.py` (`-m eval`).
+
 ## Sources
 
 **Sourcing caveat.** The percentages and multipliers in the rules above
