@@ -610,6 +610,8 @@
       "emptyStateLink": "importa da un file CV",
       "emptyStateSuffix": ".",
       "roleSaved": "Ruolo salvato",
+      "roleSavedWithAchievements_one": "Ruolo salvato — {{count}} risultato estratto",
+      "roleSavedWithAchievements_other": "Ruolo salvato — {{count}} risultati estratti",
       "deleteConfirm": "Eliminare \"{{title}} presso {{company}}\"?",
       "roleDeleted": "Ruolo eliminato",
       "deleteFailed": "Eliminazione fallita",

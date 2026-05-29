@@ -610,6 +610,8 @@
       "emptyStateLink": "importa desde un archivo de CV",
       "emptyStateSuffix": ".",
       "roleSaved": "Rol guardado",
+      "roleSavedWithAchievements_one": "Rol guardado — {{count}} logro extraído",
+      "roleSavedWithAchievements_other": "Rol guardado — {{count}} logros extraídos",
       "deleteConfirm": "¿Eliminar \"{{title}} en {{company}}\"?",
       "roleDeleted": "Rol eliminado",
       "deleteFailed": "La eliminación falló",

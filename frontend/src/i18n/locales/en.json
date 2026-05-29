@@ -610,6 +610,8 @@
       "emptyStateLink": "import from a CV file",
       "emptyStateSuffix": ".",
       "roleSaved": "Role saved",
+      "roleSavedWithAchievements_one": "Role saved — {{count}} achievement extracted",
+      "roleSavedWithAchievements_other": "Role saved — {{count}} achievements extracted",
       "deleteConfirm": "Delete \"{{title}} at {{company}}\"?",
       "roleDeleted": "Role deleted",
       "deleteFailed": "Delete failed",

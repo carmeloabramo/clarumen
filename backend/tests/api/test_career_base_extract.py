@@ -159,3 +159,116 @@ def test_extract_flushes_role_before_its_achievements(monkeypatch):
     i_ach = next(i for i, e in enumerate(seq) if e == ("add", "Achievement"))
     i_flush = next(i for i in range(i_role + 1, len(seq)) if seq[i] == ("flush", None))
     assert i_role < i_flush < i_ach, f"role must be flushed before its achievement: {seq}"
+
+
+# ── _extract_achievements_for_role (manual-create auto-extraction) ──────────────
+
+
+class _CommitSpySession:
+    """Fake session for the manual-create helper: records added objects and
+    whether commit fired. The helper only `.add`s (clean inputs skip the
+    injection_filter write path) and commits once when achievements landed."""
+
+    def __init__(self) -> None:
+        self.added: list[object] = []
+        self.commits = 0
+
+    def add(self, obj: object) -> None:
+        self.added.append(obj)
+
+    def flush(self) -> None:
+        # No-op: _persist_extracted_achievements doesn't flush today, but keep the
+        # spy robust if it ever does (the try/except would otherwise swallow the
+        # AttributeError silently).
+        pass
+
+    def commit(self) -> None:
+        self.commits += 1
+
+
+def test_manual_create_extracts_and_links_achievements(monkeypatch):
+    """Happy path: the helper mines the pasted summary via the career_base_extract
+    extractor and persists the achievements linked to the given role_id."""
+    import app.api.career_base as cb
+
+    monkeypatch.setattr(
+        cb.enrich_agent,
+        "extract_roles_from_md",
+        lambda db, aid, md: [
+            {
+                "company": "Acme",  # role-level fields are ignored by the helper
+                "title": "Engineer",
+                "achievements": [
+                    {"text": "1 of 30 ideas reached the final", "metric": "1/30", "skills": ["innovation"]},
+                    {"text": "Migrated 450 SharePoint sites on schedule", "metric": "450 sites", "skills": []},
+                ],
+            }
+        ],
+    )
+    monkeypatch.setattr(cb, "sync_achievement_doc", lambda db, aid: None)
+
+    db = _CommitSpySession()
+    aid, role_id = uuid4(), uuid4()
+    count = cb._extract_achievements_for_role(db, aid, role_id, "pasted job description")
+
+    assert count == 2
+    assert len(db.added) == 2
+    assert all(a.role_id == role_id and a.account_id == aid for a in db.added)
+    assert db.commits == 1  # committed once because achievements landed
+
+
+def test_manual_create_harvests_across_role_dicts_and_skips_non_dicts(monkeypatch):
+    import app.api.career_base as cb
+
+    monkeypatch.setattr(
+        cb.enrich_agent,
+        "extract_roles_from_md",
+        lambda db, aid, md: [
+            {"achievements": [{"text": "A", "metric": None, "skills": []}]},
+            "not a dict",  # ignored
+            {"achievements": [{"text": "B", "metric": None, "skills": []}]},
+        ],
+    )
+    monkeypatch.setattr(cb, "sync_achievement_doc", lambda db, aid: None)
+
+    db = _CommitSpySession()
+    count = cb._extract_achievements_for_role(db, uuid4(), uuid4(), "prose")
+    assert count == 2
+    assert [a.title for a in db.added] == ["A", "B"]
+
+
+def test_manual_create_extraction_failure_is_swallowed(monkeypatch):
+    """LLM failure must never fail the create: the role is already committed, so
+    the helper logs and returns 0 without touching the session."""
+    import app.api.career_base as cb
+    from app.agents import LLMError
+
+    def _boom(db, aid, md):
+        raise LLMError("anthropic down")
+
+    monkeypatch.setattr(cb.enrich_agent, "extract_roles_from_md", _boom)
+
+    db = _CommitSpySession()
+    count = cb._extract_achievements_for_role(db, uuid4(), uuid4(), "prose")
+    assert count == 0
+    assert db.added == []
+    assert db.commits == 0
+
+
+def test_manual_create_blank_summary_skips_llm_call(monkeypatch):
+    """Empty/whitespace summary returns 0 without ever calling the extractor."""
+    import app.api.career_base as cb
+
+    called = False
+
+    def _spy(db, aid, md):
+        nonlocal called
+        called = True
+        return []
+
+    monkeypatch.setattr(cb.enrich_agent, "extract_roles_from_md", _spy)
+
+    db = _CommitSpySession()
+    assert cb._extract_achievements_for_role(db, uuid4(), uuid4(), "   ") == 0
+    assert called is False
+    assert db.added == []
