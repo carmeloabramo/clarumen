@@ -199,8 +199,16 @@ def test_manual_create_extracts_and_links_achievements(monkeypatch):
                 "company": "Acme",  # role-level fields are ignored by the helper
                 "title": "Engineer",
                 "achievements": [
-                    {"text": "1 of 30 ideas reached the final", "metric": "1/30", "skills": ["innovation"]},
-                    {"text": "Migrated 450 SharePoint sites on schedule", "metric": "450 sites", "skills": []},
+                    {
+                        "text": "1 of 30 ideas reached the final",
+                        "metric": "1/30",
+                        "skills": ["innovation"],
+                    },
+                    {
+                        "text": "Migrated 450 SharePoint sites on schedule",
+                        "metric": "450 sites",
+                        "skills": [],
+                    },
                 ],
             }
         ],
