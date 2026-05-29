@@ -5246,3 +5246,34 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 **Consequences.** Captured numbers now reach `Achievement.metric` on the main intake path; metric-less achievements are visible and actionable, closing the capture feedback loop the rubric depends on. The eval gate stays **manual/cron** (`-m eval`) per cost — the free unit tests run in normal CI. **Honestly flagged:** the backend test suite, `app` import, and `alembic upgrade head` were NOT run in this session (no backend deps / venv present); validation was AST-parse + ruff (test scope) + a clean frontend `npm run build` + frontend `tsc --noEmit`. `test_cv_honesty.py` ships behind a `_VALIDATED = False` skip flag because its real-API call shape was authored without a key to run it once — flip the flag in the same commit that first runs it green, to avoid the "untested test file pushed to CI" failure (the 2026-05-21 postmortem scar). Deferred still: `positioning` prompt review; a PRODUCTION CONTEXT header for `career_base_extract`.
 
 **Refs.** Migration `0114`; `career_base.py` (`_persist_extracted_achievements`, `ExtractedAchievementIn`); `strategy.py` (`dismiss_achievement_metric`, `AchievementOut.needs_metric`); `app/models/achievement.py`; `frontend/src/pages/StrategyLibrary.tsx`; `tests/evals/test_cv_honesty.py`; `docs/16-cv-golden-rules.md`; `docs/09-roadmap.md` Phase 1.6.r.
+
+---
+
+## 2026-05-29 — Career-base import: persist content_md, roles-only extract gate, one-step auto-extract
+
+**Status.** Accepted.
+
+**Context.** A user hit "delete all roles → reimport CV → Reformat → no roles created." Two bugs: (1) `import_from_file`/`import_from_text` returned the cleaned markdown but never persisted it, while `extract-from-markdown` reads the *server-side* `CareerBaseDoc.content_md` — which `sync_career_base_doc` empties to `""` when the last role is deleted, so Reformat extracted from nothing. (2) The 1.6.r import idempotency gate 409'd extraction whenever *any* `Achievement` existed, but role deletion is `SET NULL` on `achievements.role_id` (achievements survive, orphaned) and coach/manual paths also create them — so the gate blocked the legitimate re-import flow for anyone who had ever captured an achievement.
+
+**Decision.**
+- **Persist on import.** Both import endpoints now persist `content_md` (shared `_persist_imported_content`, mirroring `update_career_base`'s persist + injection scan).
+- **Gate extraction on roles-only.** Removed the achievements check from `extract-from-markdown`; the roles-empty gate alone is the correct idempotency guard (after the first extract, roles exist → 409). This supersedes the 1.6.r "no roles AND no achievements" gate — that decision was wrong because achievements legitimately persist independent of roles. Trade-off accepted: a re-import may create achievements alongside orphaned ones (minor, user-recoverable) — strictly better than permanently blocking re-import.
+- **Auto-extract on import (one-step).** Import now does `clean → persist → extract` in a single request so the user lands on populated roles (the import→then→Reformat two-step was confusing — the user saw an empty list). Extraction body refactored into shared `_extract_roles_into_db`; import returns `ImportResult`. Auto-extract runs only when roles are empty and is **best-effort**: `content_md` is committed before extraction, so an LLM failure leaves content saved (rollback + warn) and the manual reformat banner as fallback.
+
+**Consequences.** "Import a CV" now produces roles directly; the manual Reformat path remains as a fallback (empty roles + content present). Import is two sequential LLM calls (clean + extract) in one request — comparable to a tailor call; within proxy timeouts but worth watching live. The 1.6.r achievements gate is retired. No schema change; migration head unchanged at `0114`.
+
+**Refs.** PRs #6 (persist + gate) and #7 (auto-extract). `career_base.py` (`_persist_imported_content`, `_extract_roles_into_db`, `ImportResult`); `frontend/src/pages/CareerBase.tsx`; `docs/09-roadmap.md` Phase 1.6.s.
+
+---
+
+## 2026-05-29 — Postmortem: auto-extract roles on import
+
+**Context.** Code review of `HEAD~1..HEAD` (PR #7, commit `ecdb76d`): career-base import now does clean → persist → auto-extract in one request, via the refactored shared `_extract_roles_into_db` and best-effort wrapping in `_persist_imported_content`.
+
+**What shipped.** `_extract_roles_into_db` (shared by the `extract-from-markdown` endpoint and the import path); `import_from_file`/`text` return `ImportResult`; auto-extract gated on roles-empty and best-effort (content committed first, rollback + warn on failure); frontend refreshes the roles panel + toasts the created count.
+
+**What surprised us.** Reviewer verdict 🟡 ship-with-notes. Praised: correct best-effort sequencing (content commits before extract; LLM failure degrades to saved content + manual reformat), the clean helper extraction with a documented caller contract (caller owns rate-limit + roles-empty gate), and `from e` chaining on the re-raised 502. The reviewer raised one would-be blocker — that `sync_career_base_doc` regenerates `content_md` from roles and so "overwrites the just-imported content." **Verified false-alarm:** `content_md` is by design a *derived* rendering of the canonical roles (`render_career_base_md`), and the extraction reads the imported text via the `source_md` argument **before** the sync runs — so no input is lost; this matches the pre-existing reformat path. Non-blocking notes: a 502 LLM failure surfaces as HTTP 200 `roles_created:0` (intended fallback, documented in `ImportResult`); a theoretical concurrent-import race past the roles-empty check (single-user-per-account makes it unlikely; no unique constraint).
+
+**Lesson.** When a helper does its own `db.commit()` + `sync_*` side-effects, every call site wrapping it in best-effort `try/except` must document whether those side-effects are safe in that context — here, that `sync_career_base_doc` deliberately overwrites the derived `content_md` and that extraction already consumed the imported `source_md` first, so the overwrite is correct, not data loss.
+
+**Refs.** Commit `ecdb76d` (PR #7); reviewed `HEAD~1..HEAD`. Related: companion ADR above; `docs/09-roadmap.md` Phase 1.6.s.

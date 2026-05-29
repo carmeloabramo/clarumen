@@ -1284,6 +1284,20 @@ Closes the three execution gaps left by 1.6.q (which was prompt-only). Without t
 - **Surface the gap (`needs_metric`).** Migration `0114` adds `achievements.metric_dismissed_at`. `AchievementOut.needs_metric` is derived (metric empty AND not dismissed). New `POST /strategy/achievements/items/{id}/dismiss-metric`. Frontend: "Add a number" nudge + "No number applies" dismiss per card, "N missing a number" count on the Achievements tab. i18n 6 keys × 4 locales.
 - **Honesty eval + unit tests.** `tests/evals/test_cv_honesty.py` (real Anthropic, `-m eval`, DB-free via `latest_db_body` + pure `_format_user_prompt`): capture, non-numeric fallback, anti-fabrication. Free unit tests: import mapping (`test_career_base_extract.py`), derived flag (`test_achievement_needs_metric.py`), composer honesty guards (`test_cv_composer.py`). Eval gate stays manual/cron.
 
-**Verification.** Frontend `npm run build` + `tsc --noEmit` clean; ruff clean on all new test files; AST-parse clean on all changed Python. **⚠️ NOT run in session** (no backend deps/venv): pytest suite, `app` import, `alembic upgrade head`/`downgrade`. `test_cv_honesty.py` ships behind a `_VALIDATED=False` skip until first run green in a configured env.
+**Verification.** Frontend `npm run build` + `tsc --noEmit` clean; ruff clean on all new test files; AST-parse clean on all changed Python. **⚠️ NOT run in session** (no backend deps/venv): pytest suite, `app` import, `alembic upgrade head`/`downgrade`. `test_cv_honesty.py` ships behind a `_VALIDATED=False` skip until first run green in a configured env. (`_VALIDATED` later flipped to `True` — PR #4 — to validate live on the NAS.)
 
 Migration head: `0114_achievement_metric_dismissed`.
+
+## Phase 1.6.s — Career-base import: persist + one-step auto-extract (May 29, 2026)
+
+Bug report: delete all roles → reimport CV → "imported" → click "Reformat" → no roles. Two bugs + a UX follow-up, all shipped.
+
+**Shipped:**
+
+- **Import now persists `content_md`** (PR #6). `import_from_file`/`import_from_text` cleaned the CV and *returned* the markdown but never saved it; "Reformat" (`extract-from-markdown`) reads the server-side doc, which is emptied when the last role is deleted (`sync_career_base_doc` renders `""` for 0 roles) — so reformat saw empty content → 0 roles. Shared `_persist_imported_content` now persists + injection-scans (mirrors `update_career_base`).
+- **Dropped the over-broad achievements gate** (PR #6). The 1.6.r import gate 409'd `extract-from-markdown` whenever *any* `Achievement` existed — but role delete is `SET NULL`, so achievements survive (orphaned), and coach/manual paths also create them. It blocked the legitimate delete→re-import→reformat flow. Now gated on **roles-empty only** (that alone prevents double-extract). Supersedes the 1.6.r "no roles AND no achievements" gate.
+- **Auto-extract on import** (PR #7). Import now does `clean → persist → extract` in one request, so the user lands on populated roles (no separate Reformat click). Extraction body refactored into shared `_extract_roles_into_db`; import endpoints return `ImportResult {content_md, roles_created, roles_skipped, achievements_created}`. Auto-extract runs only when roles are empty and is **best-effort** (content committed first; LLM failure → content saved + manual reformat fallback). Frontend refreshes the roles panel + toasts the created count.
+
+**Verification.** Backend full suite **266 passed, 1 skipped** (run in a throwaway venv); `ruff check tests` clean; module imports clean; frontend `tsc --noEmit` + `npm run build` clean; CI green on PRs #6/#7. Endpoint-level persist/extract behaviour has no DB+client fixture in the suite — covered by manual repro on the NAS (delete roles → import `CV_Carmelo_Abramo.pdf` → roles appear directly).
+
+Migration head unchanged: `0114_achievement_metric_dismissed`.
