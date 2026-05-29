@@ -10,6 +10,12 @@ permissions:
   contents: read
   packages: write
 
+# Opt JS-based actions (checkout, docker/*) into Node.js 24 ahead of GitHub's
+# 2026-06-02 forced migration — silences the Node 20 deprecation annotation.
+# Removable once Node 24 is the runner default.
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
 jobs:
   build:
     runs-on: ubuntu-latest
