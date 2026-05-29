@@ -591,6 +591,7 @@
       "pastePlaceholder": "Incolla il tuo CV o la storia di carriera qui…",
       "cleanReview": "Pulisci e rivedi",
       "processingFailed": "Elaborazione fallita",
+      "noRolesDetected": "Importato, ma nessun ruolo è stato rilevato. Usa \"Riformatta la mia career base\" per riprovare, o aggiungi un ruolo manualmente.",
       "disclaimer": "L'IA solo ristruttura e riformatta — non aggiunge mai fatti né abbellisce. Le sezioni ambigue sono contrassegnate con [?] da completare."
     },
     "timeline": {

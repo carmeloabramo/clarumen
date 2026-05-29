@@ -34,14 +34,17 @@ import { PageHeader } from '@/components/app/PageHeader'
 type Tab = 'edit' | 'import'
 
 // Import endpoints now persist content_md AND auto-extract roles in the same
-// request (see backend _persist_imported_content). roles_created is 0 when
-// roles already existed or the extract failed — the reformat banner remains as
-// the fallback in that case.
+// request (see backend _persist_imported_content). `extract_attempted` is true
+// when auto-extract ran (career base was empty); with roles_created === 0 that
+// means import found no roles / failed — surface it rather than leave a silent
+// empty list. `extract_attempted` false ⇒ skipped because roles already exist.
 type ImportResponse = {
   content_md: string
   roles_created: number
   roles_skipped: number
   achievements_created: number
+  extract_attempted: boolean
+  extract_failed: boolean
 }
 
 const NUDGE_KEY = 'clarumen_career_enrich_nudge_dismissed_at'
@@ -101,8 +104,10 @@ export default function CareerBase() {
     setDoc({ content_md: md })
     setTab('edit')
     window.scrollTo(0, 0)
-    // Import now auto-extracts roles server-side; bump the refresh key so the
-    // roles panel re-fetches and shows them without a manual "Reformat" click.
+    // Import auto-extracts roles server-side; bump the refresh key so the roles
+    // panel re-fetches. On success it shows the new roles (no manual "Reformat"
+    // click); if extraction found nothing or failed, the panel falls back to
+    // its empty state + reformat banner and ImportPanel toasts the guidance.
     setRolesRefreshKey(k => k + 1)
     if (!isFlagSet(NUDGE_KEY)) {
       setShowImportNudge(true)
@@ -660,6 +665,18 @@ function ImportPanel({
   const [introDismissed, setIntroDismissed] = useState(() => isFlagSet(OPTIMIZER_INTRO_DISMISS_KEY))
   const showIntro = showOnboardingIntro && !introDismissed
 
+  // Tell the user what the import produced. roles_created > 0 → success.
+  // Auto-extract ran but yielded nothing (LLM error or no parseable roles) →
+  // guide them to Reformat / manual entry instead of a silent empty list.
+  // extract_attempted false ⇒ roles already existed; say nothing.
+  const announceImport = (data: ImportResponse) => {
+    if (data.roles_created > 0) {
+      toast.success(t('careerBase.timeline.reformatSuccess', { count: data.roles_created }))
+    } else if (data.extract_attempted) {
+      toast.warning(t('careerBase.importPanel.noRolesDetected'))
+    }
+  }
+
   const processFile = async (file: File) => {
     setProcessing(true)
     setError(null)
@@ -668,9 +685,7 @@ function ImportPanel({
       form.append('file', file)
       const data = await api.upload<ImportResponse>('/career-base/import/file', form)
       onLoad(data.content_md)
-      if (data.roles_created > 0) {
-        toast.success(t('careerBase.timeline.reformatSuccess', { count: data.roles_created }))
-      }
+      announceImport(data)
     } catch (e) {
       setError(e instanceof Error ? e.message : t('careerBase.importPanel.processingFailed'))
     } finally {
@@ -685,9 +700,7 @@ function ImportPanel({
     try {
       const data = await api.post<ImportResponse>('/career-base/import/text', { raw_text: pasteText })
       onLoad(data.content_md)
-      if (data.roles_created > 0) {
-        toast.success(t('careerBase.timeline.reformatSuccess', { count: data.roles_created }))
-      }
+      announceImport(data)
     } catch (e) {
       setError(e instanceof Error ? e.message : t('careerBase.importPanel.processingFailed'))
     } finally {

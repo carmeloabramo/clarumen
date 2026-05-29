@@ -591,6 +591,7 @@
       "pastePlaceholder": "Collez votre CV ou historique de carrière ici…",
       "cleanReview": "Nettoyer et relire",
       "processingFailed": "Échec du traitement",
+      "noRolesDetected": "Importé, mais aucun rôle détecté. Utilisez « Reformater ma career base » pour réessayer, ou ajoutez un rôle manuellement.",
       "disclaimer": "L'IA restructure et reformate uniquement — elle n'ajoute jamais de faits ni n'embellit. Les sections ambiguës sont marquées [?] pour que vous les complétiez."
     },
     "timeline": {
