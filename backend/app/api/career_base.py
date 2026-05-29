@@ -184,7 +184,7 @@ async def import_from_file(
         # ops + return a fixed user-facing string.
         log.warning("LLM call failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
-    return CareerBaseOut(content_md=content_md)
+    return _persist_imported_content(db, aid, content_md, "POST /career-base/import/file")
 
 
 @router.post("/import/text", response_model=CareerBaseOut)
@@ -202,6 +202,25 @@ def import_from_text(
         # ops + return a fixed user-facing string.
         log.warning("LLM call failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
+    return _persist_imported_content(db, aid, content_md, "POST /career-base/import/text")
+
+
+def _persist_imported_content(
+    db: Session, aid: UUID, content_md: str, endpoint: str
+) -> CareerBaseOut:
+    """Persist freshly-imported/cleaned career-base markdown to
+    `CareerBaseDoc.content_md` so the downstream "Reformat" step
+    (`extract-from-markdown`, which reads the server-side doc) operates on what
+    the user just imported. Before this, import returned the markdown to the
+    client only — so after deleting all roles (which empties content_md via
+    sync), reformat read an empty doc and created nothing. Mirrors the
+    persist + injection-scan in `update_career_base`."""
+    row = _get_or_create(db, aid)
+    row.content_md = content_md
+    db.commit()
+    matched = injection_filter.scan(content_md)
+    if matched:
+        injection_filter.flag(db, aid, endpoint, "content_md", content_md, matched)
     return CareerBaseOut(content_md=content_md)
 
 
@@ -392,25 +411,23 @@ def extract_roles_from_markdown(
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> ExtractResult:
-    """One-time migration: convert the user's existing free-text content_md
-    into structured CareerRole rows *and* the achievements nested under each
-    role (the `career_base_extract` prompt captures source numbers into those
-    achievements' `metric` field). Safe to call multiple times — only inserts
-    when the career base is empty for this account, so a re-run after a partial
-    failure starts from a clean slate and we never duplicate achievements.
+    """Convert the user's free-text content_md into structured CareerRole rows
+    *and* the achievements nested under each role (the `career_base_extract`
+    prompt captures source numbers into those achievements' `metric` field).
+
+    Gated on roles being empty only — that alone prevents an accidental
+    double-extract (after the first run, roles exist → 409). We deliberately do
+    NOT gate on achievements: deleting a role is `SET NULL` on
+    `achievements.role_id`, so achievements survive role deletion (orphaned),
+    and can also come from the coach / manual entry. Gating on them would block
+    the legitimate "delete roles → re-import CV → reformat" flow for any user
+    who has ever captured an achievement. A re-import may create new
+    achievements alongside orphaned ones — minor and user-recoverable.
     """
     rate_limit.check(aid)
     existing = _list_roles(db, aid)
     if existing:
         raise HTTPException(status_code=409, detail="career_roles is not empty; refusing to extract")
-    # Gate on the whole career base, not just roles: achievements can exist
-    # without roles (the legacy markdown-extract path creates role-less rows),
-    # and re-running would otherwise duplicate them.
-    existing_ach = db.execute(
-        select(Achievement.id).where(Achievement.account_id == aid).limit(1)
-    ).scalar_one_or_none()
-    if existing_ach:
-        raise HTTPException(status_code=409, detail="achievements is not empty; refusing to extract")
 
     doc = db.execute(
         select(CareerBaseDoc).where(CareerBaseDoc.account_id == aid)

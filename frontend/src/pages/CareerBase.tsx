@@ -80,11 +80,12 @@ export default function CareerBase() {
     })
   }, [])
 
-  // Import produces a refreshed content_md on the server. Push the new value
-  // into local state so RolesPanel's `hasLegacyContent` prop flips truthy
-  // and the "Reformat my career base" migration banner appears — the user
-  // one-click extracts that markdown into structured roles. Also surfaces
-  // the first-import coach nudge unless the user has dismissed it before.
+  // Import persists the cleaned content_md server-side (see
+  // _persist_imported_content) and returns it. Push the value into local state
+  // so RolesPanel's `hasLegacyContent` prop flips truthy and the "Reformat my
+  // career base" banner appears — the user one-click extracts that markdown
+  // (read back from the server) into structured roles. Also surfaces the
+  // first-import coach nudge unless the user has dismissed it before.
   const handleNewContent = (md: string) => {
     setDoc({ content_md: md })
     setTab('edit')
