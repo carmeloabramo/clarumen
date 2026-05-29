@@ -5277,3 +5277,45 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 **Lesson.** When a helper does its own `db.commit()` + `sync_*` side-effects, every call site wrapping it in best-effort `try/except` must document whether those side-effects are safe in that context — here, that `sync_career_base_doc` deliberately overwrites the derived `content_md` and that extraction already consumed the imported `source_md` first, so the overwrite is correct, not data loss.
 
 **Refs.** Commit `ecdb76d` (PR #7); reviewed `HEAD~1..HEAD`. Related: companion ADR above; `docs/09-roadmap.md` Phase 1.6.s.
+
+---
+
+## 2026-05-29 — Daily LLM budget caps are DB-authoritative; env vars demoted to bootstrap-only
+
+**Status.** Accepted
+
+**Context.** A user hit the "[amount] daily budget reached" circuit breaker while testing coach job-enrichment but could not find that value anywhere in `/admin/settings`. Investigation found two faults. (1) The cap lived only in env vars (`LLM_PROFILE_DAILY_BUDGET_CENTS=200`, `LLM_DAILY_BUDGET_CENTS=1000` in `docker-compose.nas.yml`), which `budget._load_config` read as a runtime fallback via `db_value or env_value`. Because Python treats `0` as falsy, a DB value of `0` (the seeded default, and the UI's "unlimited" sentinel) silently fell through to the env cap — so the admin panel could neither display nor override the live limit. This was the deliberate P0 #7 launch shortcut (roadmap), but the side effect was an invisible, un-editable cap. (2) The admin Settings page was independently broken for budgets: migration `0033` renamed the column `profile_daily_budget_cents` → `account_daily_budget_cents` and the API followed, but `AdminSettings.tsx` still used the old name — so the per-account field read `undefined` on GET and a save omitted the now-required field (422). The cap was effectively unreachable from the UI even if an admin tried.
+
+**Decision.** The `platform_config` DB row is now the single source of truth for both the per-account and global daily LLM caps. `_load_config` reads the columns directly with no env fallback — `0` genuinely means "no limit." The legacy `LLM_*_BUDGET_CENTS` env vars are demoted to **bootstrap-only**: new migration `0115` reads them once on upgrade and seeds the DB row where the column is still `0` (never clobbering an admin-set value), after which they are ignored at runtime. Fixed the frontend field-name drift (`profile_` → `account_`, relabelled "Per-account daily limit"). This supersedes the P0 #7 "cap is an ops/env step, not code" decision — that approach was wrong because it made a production safety control invisible and unmanageable from the admin surface it belonged on.
+
+**Consequences.** Admins can now see and edit both caps in `/admin/settings`, effective within the 60s config cache (busted immediately on save). Existing deployments keep their current effective cap via the `0115` backfill. Trade-off: per-environment override via env vars is gone — the cap is now per-deployment DB state (acceptable; single deployment, and the admin UI is the intended control plane). Operators editing `docker-compose.nas.yml` env vars after `0115` has run will find them ignored; the vars should be removed in a later ops pass to avoid confusion (left in place for now — harmless). No schema change; migration head moves to `0115`. New tests in `backend/tests/services/test_budget.py` lock the DB-authoritative behaviour (DB wins over env; `0` = unlimited; cap trips at/over spend).
+
+**Refs.** `backend/app/services/budget.py`, `backend/alembic/versions/0115_seed_budget_from_env.py`, `frontend/src/pages/admin/AdminSettings.tsx`, `backend/tests/services/test_budget.py`. Supersedes roadmap P0 #7 env-only decision (`docs/09-roadmap.md`).
+
+---
+
+## 2026-05-29 — Manual role creation auto-extracts achievements
+
+**Status.** Accepted
+
+**Context.** A user added a role by hand (pasting a job description with a clear Achievements section full of numbers) and got a role with zero achievements. Root cause: the manual-create path (`POST /career-base/roles` → `create_role`) only saved the structured fields + `summary` and ran `restructure_role_summary`; it never extracted achievements. Achievement mining lived solely in the import / "Reformat" path (`_extract_roles_into_db`). After the first CV import, though, adding roles by hand is the normal flow — so achievements were being silently dropped for every manual addition.
+
+**Decision.** `create_role` now mines achievements from the pasted `summary` via a new best-effort helper `_extract_achievements_for_role`, which reuses the existing `career_base_extract` extractor (`enrich_agent.extract_roles_from_md`, migration 0110 — it separates duties from achievements and captures source numbers) and the existing `_persist_extracted_achievements` (its `{text, metric, skills}` output matches). The role-level fields the extractor returns are discarded (the user supplied company/title/dates structurally). Scope is **create only** — `update_role` is unchanged to avoid creating duplicate achievements on every edit, and there is no retroactive re-extract button (an already-added role can be deleted + re-added). The other extractor (`achievements_extract`) was rejected: it emits a different `{title, context, …}` shape and assumes an already-curated achievement library.
+
+**Consequences.** Hand-added roles now get the same achievement library imported roles get; the frontend toasts the count and re-pulls the achievements so they appear under the role. Best-effort by design: the role is committed before extraction, so an `LLMError` logs + returns 0 and never fails the create (user keeps the saved role, fills achievements manually). Manual creates now make a second LLM call (after `restructure_role_summary`) and count against the (admin-editable) daily budget via `call()` → `budget.check` — consistent with import. The role the reporting user already created won't gain achievements retroactively (create-only scope). No schema change; migration head unchanged at `0115`.
+
+**Refs.** `backend/app/api/career_base.py` (`_extract_achievements_for_role`, `create_role`, `RoleOut.achievements_created`), `frontend/src/components/RoleEditModal.tsx`, `frontend/src/pages/CareerBase.tsx`, `backend/tests/api/test_career_base_extract.py`, i18n `careerBase.timeline.roleSavedWithAchievements`.
+
+---
+
+## 2026-05-29 — Postmortem: admin-editable budget + manual-create achievement extraction
+
+**Context.** Code review (`code-reviewer` subagent) of the uncommitted `feat/admin-editable-llm-budget` branch — two bundled changes: the DB-authoritative LLM budget (+ migration 0115 + admin field-name fix) and manual `create_role` achievement auto-extraction. Verdict: 🟡 ship-with-notes.
+
+**What shipped.** `budget._load_config` reads `platform_config` directly (no env `or` fallback; 0 = unlimited); migration 0115 backfills the legacy env caps once; `AdminSettings.tsx` field-name drift fixed (was 422'ing saves + showing NaN). Best-effort `_extract_achievements_for_role` wired into `create_role` (reuses `career_base_extract` extractor + `_persist_extracted_achievements`); `RoleOut.achievements_created`; frontend toasts the count + re-pulls achievements; new pluralised i18n key. Backend `279 passed, 50 deselected`; frontend build clean.
+
+**What surprised us.** Reviewer praised the `or`→direct-read fix (0-is-falsy was the real bug, now pinned by `test_db_wins_over_legacy_env_vars`), the FK-safe ordering in `_extract_achievements_for_role` (role committed by `create_role` before the helper runs, so no flush dance), and the `_CommitSpySession` tests. One **blocker**: migration 0115 interpolates env-derived ints into raw f-string SQL — not exploitable (`_env_int` returns `int`), but a bad template for future migrations; should use parameterised `text(... :v ...)`. Minor: the `fetchAchievements` `eslint-disable` is load-bearing (prefer `useCallback`); add a no-op `flush()` to the spy session for robustness; assert the positive `db.execute` case in the no-caps budget test.
+
+**Lesson.** A Python `or` fallback (`db_value or env_fallback`) silently routes any falsy value — `0`, `""`, `[]` — to the fallback. It's correct only when the falsy value isn't a valid sentinel. For an integer cap where `0` means "unlimited," document the sentinel semantics next to the field definition, not just in the consuming logic. (Related: prefer parameterised SQL even in migrations where inputs are int-cast — the pattern gets copied.)
+
+**Refs.** Uncommitted on branch `feat/admin-editable-llm-budget` (no commit hashes yet). Companion ADRs: the two 2026-05-29 entries above.

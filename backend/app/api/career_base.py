@@ -79,6 +79,10 @@ class RoleOut(BaseModel):
     employment_type: str | None
     summary: str | None
     summary_bullets: list[str] = []
+    # Populated only by create_role when manual-create auto-extraction runs;
+    # 0 everywhere else (update_role, list, etc.). The frontend uses it to toast
+    # "N achievements extracted" after adding a role by hand.
+    achievements_created: int = 0
 
     model_config = {"from_attributes": True}
 
@@ -335,6 +339,11 @@ def create_role(
     # after the sync call would trigger a lazy reload SELECT per write.
     out = _to_out(role)
     sync_career_base_doc(db, aid)
+    # Mine achievements from the pasted summary so a hand-added role gets the
+    # same treatment as an imported one (best-effort — never fails the create).
+    out.achievements_created = _extract_achievements_for_role(
+        db, aid, role.id, body.summary
+    )
     return out
 
 
@@ -453,6 +462,46 @@ def _persist_extracted_achievements(
                 db, aid, "POST /career-base/roles/extract-from-markdown", field, raw, matched
             )
     return count
+
+
+def _extract_achievements_for_role(
+    db: Session, aid: UUID, role_id: UUID, prose: str
+) -> int:
+    """Best-effort: mine achievements from one role's free-text summary and
+    persist them linked to `role_id`. Lets the manual `create_role` path give a
+    hand-added role the same achievement extraction the import path gives,
+    reusing the `career_base_extract` prompt (which separates duties from
+    achievements and captures source numbers) and `_persist_extracted_achievements`.
+
+    The role is already committed before this runs, so the parent FK row exists
+    (no flush-ordering dance needed) and an LLM failure must never fail the
+    create: on LLMError we log and return 0 — the user keeps the saved role and
+    can add achievements by hand. We harvest the `achievements[]` from every
+    role dict the extractor returns and ignore its role-level fields (company /
+    title / dates) — those were supplied structurally by the user already."""
+    text = (prose or "").strip()
+    if not text:
+        return 0
+    try:
+        raw_roles = enrich_agent.extract_roles_from_md(db, aid, text)
+    except LLMError as e:
+        log.warning(
+            "manual-create achievement extraction failed for role %s: %s",
+            role_id, e, exc_info=True,
+        )
+        return 0
+
+    created = 0
+    for entry in raw_roles:
+        if not isinstance(entry, dict):
+            continue
+        created += _persist_extracted_achievements(
+            db, aid, role_id, entry.get("achievements")
+        )
+    if created:
+        db.commit()
+        sync_achievement_doc(db, aid)
+    return created
 
 
 def _extract_roles_into_db(db: Session, aid: UUID, source_md: str) -> ExtractResult:

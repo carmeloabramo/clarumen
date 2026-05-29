@@ -48,6 +48,9 @@ export type Role = Omit<RolePayload, 'summary'> & {
   id: string
   summary: string | null
   summary_bullets: string[]
+  // Only set on the create response — how many achievements the backend mined
+  // from the pasted summary. Absent/0 on edits and list fetches.
+  achievements_created?: number
 }
 
 type Props = {

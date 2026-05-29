@@ -93,7 +93,7 @@ Audit trail of status changes and LLM calls on a job.
 The structured `career_roles` and `achievements` tables (account-scoped, Phase C) carry the canonical role + achievement library. `achievements` columns: `account_id`, `role_id` (FK → career_roles, `SET NULL` on delete), `title`, `context`, `metric` (nullable — null = no quantified impact yet), `skills[]`, `user_edited_at`, and `metric_dismissed_at` (nullable, migration `0114` — set when the user marks a number-less achievement "not applicable"; drives the derived `needs_metric` UI nudge = `metric` empty AND `metric_dismissed_at IS NULL`).
 
 ### `platform_config`
-Key-value admin settings (e.g. per-profile spending limits, feature flags). Managed via the admin UI.
+Single-row (id=1) admin settings, managed via `/admin/settings`. Columns: `global_daily_budget_cents`, `account_daily_budget_cents` (per-account daily LLM cap), `coach_max_chars_per_message`, `coach_max_turns_per_session`. The budget columns are the **single source of truth** for the spend circuit breaker (`app/services/budget.py`) as of the 2026-05-29 ADR — `0` means no limit. Migration `0115` backfilled the legacy `LLM_*_BUDGET_CENTS` env vars into this row once; those env vars are now bootstrap-only and ignored at runtime.
 
 ### `llm_usage`
 Per-LLM-call log: agent name, model, input tokens, output tokens, cost cents (computed via `pricing.py`), latency ms, ok flag, request_id, profile_id. Used for admin usage dashboard and per-profile budget enforcement.

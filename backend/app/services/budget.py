@@ -1,6 +1,5 @@
 """LLM spend circuit breaker — checked before every agent call."""
 import logging
-import os
 import time
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
@@ -10,22 +9,18 @@ from sqlalchemy.orm import Session
 
 log = logging.getLogger(__name__)
 
-# Env-var fallbacks (used when DB row is 0 / table not yet seeded).
-_ENV_ACCOUNT_CENTS = int(
-    os.environ.get(
-        "LLM_ACCOUNT_DAILY_BUDGET_CENTS",
-        os.environ.get("LLM_PROFILE_DAILY_BUDGET_CENTS", "0"),
-    )
-)
-_ENV_GLOBAL_CENTS = int(os.environ.get("LLM_DAILY_BUDGET_CENTS", "0"))
-
 # Cache DB config for 60s so we don't hit the DB on every single LLM call.
 _cfg_cache: tuple[int, int, float] | None = None  # (global, account, fetched_at)
 _CFG_TTL = 60.0
 
 
 def _load_config(db: Session) -> tuple[int, int]:
-    """Return (global_daily_cents, account_daily_cents), preferring DB over env vars."""
+    """Return (global_daily_cents, account_daily_cents) from platform_config.
+
+    The DB row is authoritative — admins manage these in /admin/settings. A value
+    of 0 means "no limit". The old LLM_*_BUDGET_CENTS env vars are bootstrap-only:
+    migration 0115 seeds them into the DB once and they are ignored at runtime.
+    """
     global _cfg_cache
     now = time.monotonic()
     if _cfg_cache and now - _cfg_cache[2] < _CFG_TTL:
@@ -33,8 +28,8 @@ def _load_config(db: Session) -> tuple[int, int]:
 
     from app.models.platform import PlatformConfig
     row = db.get(PlatformConfig, 1)
-    g = (row.global_daily_budget_cents if row else 0) or _ENV_GLOBAL_CENTS
-    a = (row.account_daily_budget_cents if row else 0) or _ENV_ACCOUNT_CENTS
+    g = row.global_daily_budget_cents if row else 0
+    a = row.account_daily_budget_cents if row else 0
     _cfg_cache = (g, a, now)
     return g, a
 

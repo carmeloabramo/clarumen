@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 type Config = {
   global_daily_budget_cents: number
-  profile_daily_budget_cents: number
+  account_daily_budget_cents: number
   coach_max_chars_per_message: number
   coach_max_turns_per_session: number
   updated_at: string
@@ -32,7 +32,7 @@ function parseInt0(val: string, fallback: number): number {
 export default function AdminSettings() {
   const [config, setConfig] = useState<Config | null>(null)
   const [globalVal, setGlobalVal] = useState('')
-  const [profileVal, setProfileVal] = useState('')
+  const [accountVal, setAccountVal] = useState('')
   const [maxChars, setMaxChars] = useState('4000')
   const [maxTurns, setMaxTurns] = useState('50')
   const [saving, setSaving] = useState(false)
@@ -41,7 +41,7 @@ export default function AdminSettings() {
     api.get<Config>('/admin/settings').then((c) => {
       setConfig(c)
       setGlobalVal(centsToDisplay(c.global_daily_budget_cents))
-      setProfileVal(centsToDisplay(c.profile_daily_budget_cents))
+      setAccountVal(centsToDisplay(c.account_daily_budget_cents))
       setMaxChars(String(c.coach_max_chars_per_message))
       setMaxTurns(String(c.coach_max_turns_per_session))
     }).catch(() => toast.error('Failed to load settings'))
@@ -52,7 +52,7 @@ export default function AdminSettings() {
     try {
       const updated = await api.put<Config>('/admin/settings', {
         global_daily_budget_cents: displayToCents(globalVal),
-        profile_daily_budget_cents: displayToCents(profileVal),
+        account_daily_budget_cents: displayToCents(accountVal),
         coach_max_chars_per_message: parseInt0(maxChars, 4000),
         coach_max_turns_per_session: parseInt0(maxTurns, 50),
       })
@@ -101,19 +101,19 @@ export default function AdminSettings() {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="profile-budget" className="text-xs text-muted-foreground">
-              Per-profile daily limit
+            <Label htmlFor="account-budget" className="text-xs text-muted-foreground">
+              Per-account daily limit
             </Label>
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">$</span>
               <Input
-                id="profile-budget"
+                id="account-budget"
                 type="number"
                 min="0"
                 step="0.50"
                 placeholder="0 = unlimited"
-                value={profileVal}
-                onChange={(e) => setProfileVal(e.target.value)}
+                value={accountVal}
+                onChange={(e) => setAccountVal(e.target.value)}
                 className="w-36"
               />
               <span className="text-xs text-muted-foreground">per day</span>

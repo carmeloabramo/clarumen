@@ -280,11 +280,11 @@ function RolesPanel({
   const [editing, setEditing] = useState<Role | null | undefined>(undefined)
   const [pendingDelete, setPendingDelete] = useState<Role | null>(null)
 
-  useEffect(() => {
-    api.get<Role[]>('/career-base/roles').then(setRoles).catch(() => setRoles([]))
-    // Phase E slice 5: fetch the achievements library once at the parent
-    // level so opening RoleEditModal N times doesn't trigger N fetches
-    // (Phase C postmortem lesson — parent owns related-row fetches).
+  // Phase E slice 5: fetch the achievements library at the parent level so
+  // opening RoleEditModal N times doesn't trigger N fetches (Phase C
+  // postmortem lesson — parent owns related-row fetches). Factored out so
+  // handleSaved can re-pull after a manual create auto-extracts achievements.
+  const fetchAchievements = useCallback(() => {
     api
       .get<Array<LinkedAchievement & { role_id: string | null }>>('/strategy/achievements/items')
       .then(rows => {
@@ -297,7 +297,12 @@ function RolesPanel({
         setAchievementsByRole(byRole)
       })
       .catch(() => setAchievementsByRole({}))
-  }, [refreshKey])
+  }, [])
+
+  useEffect(() => {
+    api.get<Role[]>('/career-base/roles').then(setRoles).catch(() => setRoles([]))
+    fetchAchievements()
+  }, [refreshKey, fetchAchievements])
 
   const runExtraction = async () => {
     setExtracting(true)
@@ -333,7 +338,16 @@ function RolesPanel({
       return next.sort(byStartDateDesc)
     })
     setEditing(undefined)
-    toast.success(t('careerBase.timeline.roleSaved'))
+    // A manual create auto-extracts achievements from the pasted summary; when
+    // any landed, re-pull the library so they show under the role and tell the
+    // user how many were found. Edits/updates report 0 and keep the plain toast.
+    const extracted = saved.achievements_created ?? 0
+    if (extracted > 0) {
+      fetchAchievements()
+      toast.success(t('careerBase.timeline.roleSavedWithAchievements', { count: extracted }))
+    } else {
+      toast.success(t('careerBase.timeline.roleSaved'))
+    }
   }
 
   const confirmDelete = async () => {
