@@ -514,6 +514,13 @@ def _extract_roles_into_db(db: Session, aid: UUID, source_md: str) -> ExtractRes
                 summary_bullets=[] if summary_synthesised else restructure_role_summary(parsed.summary, db=db),
             )
         )
+        # Flush the role INSERT before adding its achievements. The
+        # Achievement → CareerRole FK has no ORM relationship(), so the
+        # unit-of-work's batched insertmanyvalues can otherwise emit an
+        # `achievements` INSERT before its parent `career_roles` row exists →
+        # ForeignKeyViolation (achievements_role_id_fkey). Flushing here makes
+        # the parent row exist in-transaction before any child references it.
+        db.flush()
         created += 1
         achievements_created += _persist_extracted_achievements(
             db, aid, role_id, raw_achievements
@@ -559,4 +566,16 @@ def extract_roles_from_markdown(
     if not source_md:
         return ExtractResult(created=0, skipped=0)
 
-    return _extract_roles_into_db(db, aid, source_md)
+    try:
+        return _extract_roles_into_db(db, aid, source_md)
+    except HTTPException:
+        raise  # already a clean 502 from the LLMError path
+    except Exception as exc:  # noqa: BLE001
+        # P0 #13: never surface a raw 500 / leaked stack to the client. Any
+        # unexpected error (DB integrity, etc.) degrades to the fixed
+        # user-facing message; the full traceback is logged for ops.
+        db.rollback()
+        log.warning(
+            "extract-from-markdown failed (%s)", type(exc).__name__, exc_info=True
+        )
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from exc

@@ -105,3 +105,57 @@ def test_extracted_achievement_schema_caps_skills_at_twelve():
 def test_extract_result_defaults_achievements_created_to_zero():
     assert ExtractResult(created=3, skipped=1).achievements_created == 0
     assert ExtractResult(created=3, skipped=1, achievements_created=7).achievements_created == 7
+
+
+class _OrderSpySession:
+    """Records add/flush/commit call order so we can assert the parent role is
+    flushed before its child achievements (the FK-ordering regression)."""
+
+    def __init__(self) -> None:
+        self.events: list[tuple[str, str | None]] = []
+
+    def add(self, obj: object) -> None:
+        self.events.append(("add", type(obj).__name__))
+
+    def flush(self) -> None:
+        self.events.append(("flush", None))
+
+    def commit(self) -> None:
+        self.events.append(("commit", None))
+
+
+def test_extract_flushes_role_before_its_achievements(monkeypatch):
+    """Regression for the ForeignKeyViolation (achievements_role_id_fkey): the
+    CareerRole INSERT must be flushed before any child Achievement is added, or
+    SQLAlchemy's batched insertmanyvalues can emit the child INSERT before its
+    parent row exists. No real DB — a spy session records call order."""
+    import app.api.career_base as cb
+
+    monkeypatch.setattr(
+        cb.enrich_agent,
+        "extract_roles_from_md",
+        lambda db, aid, md: [
+            {
+                "company": "Acme",
+                "title": "Engineer",
+                "start_date": "2020-01-01",
+                "summary": "Did meaningful things.",
+                "achievements": [{"text": "Shipped X", "metric": "5", "skills": []}],
+            }
+        ],
+    )
+    # Avoid real LLM / DB side-effects from the loop's collaborators.
+    monkeypatch.setattr(cb, "restructure_role_summary", lambda prose, db=None: [])
+    monkeypatch.setattr(cb, "sync_career_base_doc", lambda db, aid: None)
+    monkeypatch.setattr(cb, "sync_achievement_doc", lambda db, aid: None)
+
+    db = _OrderSpySession()
+    res = cb._extract_roles_into_db(db, uuid4(), "some career markdown")
+    assert res.created == 1
+    assert res.achievements_created == 1
+
+    seq = db.events
+    i_role = next(i for i, e in enumerate(seq) if e == ("add", "CareerRole"))
+    i_ach = next(i for i, e in enumerate(seq) if e == ("add", "Achievement"))
+    i_flush = next(i for i in range(i_role + 1, len(seq)) if seq[i] == ("flush", None))
+    assert i_role < i_flush < i_ach, f"role must be flushed before its achievement: {seq}"
