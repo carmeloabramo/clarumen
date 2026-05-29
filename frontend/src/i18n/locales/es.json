@@ -591,6 +591,7 @@
       "pastePlaceholder": "Pega tu CV o historia profesional aquí…",
       "cleanReview": "Limpiar y revisar",
       "processingFailed": "Procesamiento fallido",
+      "noRolesDetected": "Importado, pero no se detectaron puestos. Usa \"Reformatear mi career base\" para intentarlo de nuevo, o añade un puesto manualmente.",
       "disclaimer": "La IA solo reestructura y reformatea — nunca añade hechos ni embellece. Las secciones ambiguas se marcan con [?] para que tú las completes."
     },
     "timeline": {

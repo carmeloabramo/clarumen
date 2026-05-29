@@ -97,14 +97,22 @@ class ImportResult(BaseModel):
     """Response for the import endpoints. Import now persists content_md AND
     auto-extracts roles in the same request (when the career base is empty), so
     the user lands on populated roles instead of a separate "Reformat" step.
-    `roles_created` is 0 when roles already existed (extract skipped) or the
-    extract LLM failed (content_md is still saved; the frontend falls back to
-    the manual reformat banner)."""
+
+    `extract_attempted` is True when auto-extract ran (career base was empty +
+    content non-empty); False means it was skipped because roles already
+    existed. `extract_failed` is True when the attempt raised. The frontend
+    uses these to tell "no roles produced — guide the user" apart from "roles
+    already present — say nothing": a 0 `roles_created` with
+    `extract_attempted=True` means the import found nothing / failed, so the
+    user is nudged toward Reformat or manual entry instead of being left with a
+    silent empty list. content_md is always saved regardless."""
 
     content_md: str
     roles_created: int = 0
     roles_skipped: int = 0
     achievements_created: int = 0
+    extract_attempted: bool = False
+    extract_failed: bool = False
 
 
 class ExtractedAchievementIn(BaseModel):
@@ -247,13 +255,21 @@ def _persist_imported_content(
                 roles_created=res.created,
                 roles_skipped=res.skipped,
                 achievements_created=res.achievements_created,
+                extract_attempted=True,
             )
-        except Exception:  # noqa: BLE001 — auto-extract is best-effort
+        except Exception as exc:  # noqa: BLE001 — auto-extract is best-effort
             db.rollback()
+            # Log the exception class so ops can tell an LLM failure (LLMError →
+            # HTTPException 502) apart from a DB/session failure without parsing
+            # the traceback.
             log.warning(
-                "auto-extract on import failed; content_md persisted, "
+                "auto-extract on import failed (%s); content_md persisted, "
                 "manual reformat available",
+                type(exc).__name__,
                 exc_info=True,
+            )
+            return ImportResult(
+                content_md=content_md, extract_attempted=True, extract_failed=True
             )
     return ImportResult(content_md=content_md)
 

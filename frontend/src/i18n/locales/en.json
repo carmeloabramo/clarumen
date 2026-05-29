@@ -591,6 +591,7 @@
       "pastePlaceholder": "Paste your CV or career history here…",
       "cleanReview": "Clean and review",
       "processingFailed": "Processing failed",
+      "noRolesDetected": "Imported, but no roles were detected. Use \"Reformat my career base\" to try again, or add a role manually.",
       "disclaimer": "The AI restructures and reformats only — it never adds facts or embellishes. Ambiguous sections are flagged with [?] for you to fill in."
     },
     "timeline": {
