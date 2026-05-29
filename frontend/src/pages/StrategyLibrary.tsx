@@ -704,6 +704,18 @@ function AchievementsTab() {
     }
   }
 
+  const dismissMetric = async (item: Achievement) => {
+    try {
+      const saved = await api.post<Achievement>(
+        `/strategy/achievements/items/${item.id}/dismiss-metric`,
+      )
+      setItems(prev => (prev ? prev.map(i => (i.id === saved.id ? saved : i)) : prev))
+      toast.success(t('strategyLibrary.achievements.metricDismissed'))
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : t('strategyLibrary.achievements.dismissFailed'))
+    }
+  }
+
   if (items === null) {
     return (
       <div className="space-y-3">
@@ -716,6 +728,7 @@ function AchievementsTab() {
   const showMigration = items.length === 0 && hasLegacyContent && !hasBeenExtracted
 
   const display = filteredItems ?? []
+  const missingNumberCount = display.filter(i => i.needs_metric).length
 
   return (
     <div className="space-y-4">
@@ -747,11 +760,18 @@ function AchievementsTab() {
       )}
 
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          {display.length === 0
-            ? t('strategyLibrary.achievements.noneYet')
-            : t('strategyLibrary.achievements.count', { count: display.length })}
-        </p>
+        <div className="flex items-center gap-2">
+          <p className="text-sm text-muted-foreground">
+            {display.length === 0
+              ? t('strategyLibrary.achievements.noneYet')
+              : t('strategyLibrary.achievements.count', { count: display.length })}
+          </p>
+          {missingNumberCount > 0 && (
+            <Badge variant="secondary" className="text-[11px] font-normal">
+              {t('strategyLibrary.achievements.missingNumberCount', { count: missingNumberCount })}
+            </Badge>
+          )}
+        </div>
         <Button size="sm" onClick={() => setEditing(null)}>
           <Plus className="h-4 w-4" /> {t('strategyLibrary.achievements.addAchievement')}
         </Button>
@@ -774,6 +794,7 @@ function AchievementsTab() {
             item={item}
             onEdit={() => setEditing(item)}
             onDelete={() => setPendingDelete(item)}
+            onDismissMetric={() => dismissMetric(item)}
           />
         ))}
       </div>
@@ -811,10 +832,12 @@ function AchievementCard({
   item,
   onEdit,
   onDelete,
+  onDismissMetric,
 }: {
   item: Achievement
   onEdit: () => void
   onDelete: () => void
+  onDismissMetric: () => void
 }) {
   const { t } = useTranslation()
   return (
@@ -838,6 +861,25 @@ function AchievementCard({
       </div>
       {item.metric && (
         <p className="text-xs text-foreground mt-1 italic">{item.metric}</p>
+      )}
+      {item.needs_metric && (
+        <div className="flex items-center gap-2 mt-1.5">
+          <button
+            type="button"
+            onClick={onEdit}
+            className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
+          >
+            <Plus className="h-3 w-3" />
+            {t('strategyLibrary.achievements.needsMetricBadge')}
+          </button>
+          <button
+            type="button"
+            onClick={onDismissMetric}
+            className="text-[11px] text-muted-foreground hover:underline"
+          >
+            {t('strategyLibrary.achievements.dismissMetric')}
+          </button>
+        </div>
       )}
       {item.context && (
         <p className="text-xs text-muted-foreground mt-2 line-clamp-3">{item.context}</p>

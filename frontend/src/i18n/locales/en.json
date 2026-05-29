@@ -1115,7 +1115,13 @@
       "reformatFailed": "Reformatting failed.",
       "reformatting": "Reformatting…",
       "reformatBtn": "Reformat my achievements",
-      "migrationBanner": "We've improved Achievements. Reformat your existing notes into structured items you can edit, link to roles, and reuse across CVs."
+      "migrationBanner": "We've improved Achievements. Reformat your existing notes into structured items you can edit, link to roles, and reuse across CVs.",
+      "needsMetricBadge": "Add a number",
+      "dismissMetric": "No number applies",
+      "metricDismissed": "Marked as not applicable.",
+      "dismissFailed": "Couldn't update. Please try again.",
+      "missingNumberCount_one": "{{count}} achievement missing a number",
+      "missingNumberCount_other": "{{count}} achievements missing a number"
     },
     "positioning": {
       "emptyPrefix": "Your positioning statement is empty. Run the ",

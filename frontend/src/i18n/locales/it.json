@@ -1115,7 +1115,13 @@
       "reformatFailed": "Riformattazione non riuscita.",
       "reformatting": "Riformattazione in corso…",
       "reformatBtn": "Riformatta i miei risultati",
-      "migrationBanner": "Abbiamo migliorato i Risultati. Riformatta le tue note esistenti in elementi strutturati che puoi modificare, collegare ai ruoli e riutilizzare nei CV."
+      "migrationBanner": "Abbiamo migliorato i Risultati. Riformatta le tue note esistenti in elementi strutturati che puoi modificare, collegare ai ruoli e riutilizzare nei CV.",
+      "needsMetricBadge": "Aggiungi un numero",
+      "dismissMetric": "Nessun numero applicabile",
+      "metricDismissed": "Contrassegnato come non applicabile.",
+      "dismissFailed": "Impossibile aggiornare. Riprova.",
+      "missingNumberCount_one": "{{count}} risultato senza numero",
+      "missingNumberCount_other": "{{count}} risultati senza numero"
     },
     "positioning": {
       "emptyPrefix": "Il tuo statement di posizionamento è vuoto. Avvia il ",

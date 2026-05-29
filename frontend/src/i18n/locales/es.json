@@ -1115,7 +1115,13 @@
       "reformatFailed": "El reformateo falló.",
       "reformatting": "Reformateando…",
       "reformatBtn": "Reformatear mis logros",
-      "migrationBanner": "Hemos mejorado Logros. Reformatea tus notas existentes en elementos estructurados que puedes editar, vincular a puestos y reutilizar en los CVs."
+      "migrationBanner": "Hemos mejorado Logros. Reformatea tus notas existentes en elementos estructurados que puedes editar, vincular a puestos y reutilizar en los CVs.",
+      "needsMetricBadge": "Añade un número",
+      "dismissMetric": "Ningún número aplicable",
+      "metricDismissed": "Marcado como no aplicable.",
+      "dismissFailed": "No se pudo actualizar. Inténtalo de nuevo.",
+      "missingNumberCount_one": "{{count}} logro sin número",
+      "missingNumberCount_other": "{{count}} logros sin número"
     },
     "positioning": {
       "emptyPrefix": "Tu declaración de posicionamiento está vacía. Ejecuta el ",
