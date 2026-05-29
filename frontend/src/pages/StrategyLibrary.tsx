@@ -12,7 +12,9 @@ import AchievementEditModal, { type Achievement, type RoleOption } from '../comp
 import CoachProposalsReview, { type Proposal } from '../components/CoachProposalsReview'
 import TipTapField from '../components/TipTapField'
 import MarkdownView from '../components/MarkdownView'
+import CvPreview from '../components/CvPreview'
 import PositioningSectionedEditor from '../components/PositioningSectionedEditor'
+import { hasMarkdownHeadings } from '@/lib/cv'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   AlertDialog,
@@ -576,8 +578,20 @@ function MasterCVs() {
                   {t('strategyLibrary.masterCvs.editAdvanced')}
                 </Button>
               </div>
-              <div className="border border-hairline rounded-md p-4 bg-background shadow-xs">
-                <MarkdownView value={cv.content_md} />
+              {!hasMarkdownHeadings(cv.content_md) && (
+                <Alert className="bg-accent/60 border-primary/40">
+                  <Sparkles className="h-4 w-4" />
+                  <AlertDescription className="flex items-center justify-between gap-3">
+                    <span className="text-sm">{t('strategyLibrary.masterCvs.olderFormatNudge')}</span>
+                    <Button size="sm" variant="outline" onClick={compose} disabled={composing}>
+                      {composing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {t('strategyLibrary.masterCvs.recompose')}
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              )}
+              <div className="rounded-md bg-muted/30 p-4 sm:p-6">
+                <CvPreview value={cv.content_md} />
               </div>
             </div>
           )
