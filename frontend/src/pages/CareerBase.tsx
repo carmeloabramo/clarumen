@@ -33,6 +33,17 @@ import { PageHeader } from '@/components/app/PageHeader'
 
 type Tab = 'edit' | 'import'
 
+// Import endpoints now persist content_md AND auto-extract roles in the same
+// request (see backend _persist_imported_content). roles_created is 0 when
+// roles already existed or the extract failed — the reformat banner remains as
+// the fallback in that case.
+type ImportResponse = {
+  content_md: string
+  roles_created: number
+  roles_skipped: number
+  achievements_created: number
+}
+
 const NUDGE_KEY = 'clarumen_career_enrich_nudge_dismissed_at'
 const OPTIMIZER_INTRO_DISMISS_KEY = 'clarumen_optimizer_intro_dismissed_at'
 
@@ -90,6 +101,9 @@ export default function CareerBase() {
     setDoc({ content_md: md })
     setTab('edit')
     window.scrollTo(0, 0)
+    // Import now auto-extracts roles server-side; bump the refresh key so the
+    // roles panel re-fetches and shows them without a manual "Reformat" click.
+    setRolesRefreshKey(k => k + 1)
     if (!isFlagSet(NUDGE_KEY)) {
       setShowImportNudge(true)
     }
@@ -652,8 +666,11 @@ function ImportPanel({
     try {
       const form = new FormData()
       form.append('file', file)
-      const data = await api.upload<{ content_md: string }>('/career-base/import/file', form)
+      const data = await api.upload<ImportResponse>('/career-base/import/file', form)
       onLoad(data.content_md)
+      if (data.roles_created > 0) {
+        toast.success(t('careerBase.timeline.reformatSuccess', { count: data.roles_created }))
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : t('careerBase.importPanel.processingFailed'))
     } finally {
@@ -666,8 +683,11 @@ function ImportPanel({
     setProcessing(true)
     setError(null)
     try {
-      const data = await api.post<{ content_md: string }>('/career-base/import/text', { raw_text: pasteText })
+      const data = await api.post<ImportResponse>('/career-base/import/text', { raw_text: pasteText })
       onLoad(data.content_md)
+      if (data.roles_created > 0) {
+        toast.success(t('careerBase.timeline.reformatSuccess', { count: data.roles_created }))
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : t('careerBase.importPanel.processingFailed'))
     } finally {
