@@ -1078,6 +1078,7 @@
       "generatedCvLabel": "CV generato — affina manualmente qui sotto se serve",
       "staleBanner": "La libreria di strategia è cambiata da quando hai composto questo CV.",
       "recompose": "Ricomponi",
+      "olderFormatNudge": "Questo CV è stato creato con un formato precedente. Ricomponilo per ottenere il nuovo layout.",
       "editAdvanced": "Modifica grezzo (avanzato)",
       "doneEditing": "Modifica completata",
       "revert": "Ripristina all'ultima generazione",

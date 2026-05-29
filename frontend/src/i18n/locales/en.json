@@ -1078,6 +1078,7 @@
       "generatedCvLabel": "Generated CV — hand-tune below if needed",
       "staleBanner": "Your strategy library has changed since this CV was composed.",
       "recompose": "Recompose",
+      "olderFormatNudge": "This CV was built with an older format. Recompose to get the new layout.",
       "editAdvanced": "Edit raw (advanced)",
       "doneEditing": "Done editing",
       "revert": "Revert to last generated",
