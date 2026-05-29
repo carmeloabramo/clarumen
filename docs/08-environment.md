@@ -36,6 +36,10 @@ All variables are set in `.env` (local dev) or in the docker-compose env block (
 | `BACKUP_RCLONE_REMOTE` | _(unset)_ | Optional. rclone remote name for off-NAS backup uploads (e.g. `b2-eu:clarumen-backups`). See `docs/07-deployment.md` Backups → Off-NAS copy. |
 | `BACKUP_RCLONE_PATH` | _(unset)_ | Optional. Path prefix inside the remote bucket (e.g. `clarumen-prod`). |
 
+### Deprecated — daily LLM budget caps (bootstrap-only)
+
+`LLM_ACCOUNT_DAILY_BUDGET_CENTS` (legacy alias `LLM_PROFILE_DAILY_BUDGET_CENTS`) and `LLM_DAILY_BUDGET_CENTS` previously set the per-account and global daily LLM spend caps. As of the 2026-05-29 ADR the caps live in the `platform_config` DB row and are managed in **`/admin/settings`**. Migration `0115` reads these env vars **once** to seed the DB on upgrade; after that they are **ignored at runtime**. Set the caps in the admin UI, not here. The vars can stay in `docker-compose.nas.yml` harmlessly, but removing them avoids confusion.
+
 ## Frontend build-time variables (GitHub Actions secrets)
 
 These are passed as Docker build args during CI and baked into the compiled JS bundle. They are **not** runtime env vars — setting them in docker-compose has no effect.
