@@ -23,13 +23,11 @@ Gated by `@pytest.mark.eval` + a real ANTHROPIC_API_KEY (see conftest).
 
     pytest -m eval tests/evals/test_cv_honesty.py
 
-IMPORTANT — not yet validated end-to-end. This file was authored in an
-environment without backend deps or a real API key, so the Anthropic call shape
-and model id below have not been executed once. `_VALIDATED` skips the real-call
-tests until someone runs them in a configured env and confirms they pass; flip
-it to True in that same commit. This deliberate gate exists because the project
-has been bitten before by test files pushed without a local run
-(docs/13-decisions.md::2026-05-21 postmortem).
+VALIDATION STATUS — enabled (`_VALIDATED = True`), but first real run happens
+on the NAS (which has a real ANTHROPIC_API_KEY); the author had no key to run it
+once. The Anthropic call shape / model id below are therefore unconfirmed until
+that run. If they fail on the NAS, fix the call/assertions — do not silently
+re-gate. CI is unaffected either way (the default invocation deselects `-m eval`).
 """
 
 from __future__ import annotations
@@ -47,11 +45,13 @@ from tests.evals.conftest import latest_db_body
 
 pytestmark = pytest.mark.eval
 
-# Flip to True once these have been run against a real key and confirmed green.
-_VALIDATED = False
+# Enabled (2026-05-29): not yet run by the author in a keyed env — validated
+# live on the NAS, which has a real ANTHROPIC_API_KEY. If a real-call shape /
+# assertion turns out wrong there, fix it; do not silently re-gate.
+_VALIDATED = True
 _validate_gate = pytest.mark.skipif(
     not _VALIDATED,
-    reason="cv-honesty eval not yet validated end-to-end; see module docstring",
+    reason="cv-honesty eval disabled (see _VALIDATED in module)",
 )
 
 # Haiku keeps the eval at ~cents/run. Anti-fabrication is a prompt-driven
