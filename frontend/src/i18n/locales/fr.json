@@ -635,6 +635,7 @@
       "summaryPlaceholder": "Qu'avez-vous vraiment fait dans ce poste ? Un court paragraphe suffit.",
       "summaryRequired": "Le résumé est obligatoire : il nous sert à le structurer en puces.",
       "summaryHelper": "Nous le restructurerons en puces à l'enregistrement.",
+      "currentBulletsLabel": "Comment cela apparaît sur votre parcours",
       "restructuring": "Restructuration…",
       "regenerateBullets": "Régénérer les puces",
       "bulletsPreviewTitle": "Voici comment nous avons restructuré votre résumé",

@@ -635,6 +635,7 @@
       "summaryPlaceholder": "What did you actually do in this role? A short paragraph is fine.",
       "summaryRequired": "A summary is required so we can structure it into bullets.",
       "summaryHelper": "We'll restructure this into bullets when you save.",
+      "currentBulletsLabel": "How this shows on your timeline",
       "restructuring": "Restructuring…",
       "regenerateBullets": "Regenerate bullets",
       "bulletsPreviewTitle": "Here's how we restructured your summary",

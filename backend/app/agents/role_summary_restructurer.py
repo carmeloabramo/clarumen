@@ -67,6 +67,25 @@ Respond ONLY with JSON in this exact shape:
 """
 
 
+# Display ceiling for a single bullet on the timeline card. The prompt asks the
+# LLM for "at most 120 characters", but the model overshoots (~125-140); this
+# ceiling gives that overshoot headroom so normal bullets render in full, and
+# only genuinely runaway bullets get trimmed — always on a word boundary with an
+# ellipsis, never mid-word (the bug that produced "...with mark" / "...to unlock p").
+_MAX_BULLET_CHARS = 160
+
+
+def _truncate_bullet(s: str) -> str:
+    """Cap a bullet at _MAX_BULLET_CHARS without ever cutting mid-word."""
+    if len(s) <= _MAX_BULLET_CHARS:
+        return s
+    cut = s[: _MAX_BULLET_CHARS - 1]
+    sp = cut.rfind(" ")
+    if sp > 0:
+        cut = cut[:sp]
+    return cut.rstrip() + "…"
+
+
 def _resolve_system(db: Session | None) -> str:
     if db is None:
         return _BOOTSTRAP_SYSTEM
@@ -132,7 +151,7 @@ def restructure_role_summary(prose: str, db: Session | None = None) -> list[str]
                 continue
             s = b.strip().lstrip("-•*").strip()
             if s:
-                cleaned.append(s[:120])
+                cleaned.append(_truncate_bullet(s))
         return cleaned[:6]
     except Exception:
         log.warning("role_summary_restructurer failed (non-critical)", exc_info=True)

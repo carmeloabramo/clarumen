@@ -635,6 +635,7 @@
       "summaryPlaceholder": "¿Qué hiciste realmente en este puesto? Un párrafo corto basta.",
       "summaryRequired": "El resumen es obligatorio: lo necesitamos para estructurarlo en viñetas.",
       "summaryHelper": "Lo reestructuraremos en viñetas al guardar.",
+      "currentBulletsLabel": "Cómo se muestra en tu cronología",
       "restructuring": "Reestructurando…",
       "regenerateBullets": "Regenerar viñetas",
       "bulletsPreviewTitle": "Así hemos reestructurado tu resumen",
