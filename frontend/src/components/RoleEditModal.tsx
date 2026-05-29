@@ -363,6 +363,17 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
             </p>
           </div>
 
+          {initial && initial.summary_bullets.length > 0 && (
+            <div className="space-y-1.5">
+              <Label>{t('careerBase.roleModal.currentBulletsLabel')}</Label>
+              <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
+                {initial.summary_bullets.map((b, i) => (
+                  <li key={i}>{b}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {initial && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">

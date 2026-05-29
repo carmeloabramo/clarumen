@@ -635,6 +635,7 @@
       "summaryPlaceholder": "Cosa hai fatto davvero in questo ruolo? Un breve paragrafo va bene.",
       "summaryRequired": "Il riepilogo è obbligatorio: ci serve per strutturarlo in punti.",
       "summaryHelper": "Lo trasformeremo in elenco puntato al salvataggio.",
+      "currentBulletsLabel": "Come appare nella tua timeline",
       "restructuring": "Strutturazione in corso…",
       "regenerateBullets": "Rigenera i punti",
       "bulletsPreviewTitle": "Ecco come abbiamo strutturato il riepilogo",
