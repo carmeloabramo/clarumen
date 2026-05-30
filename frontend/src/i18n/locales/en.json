@@ -585,7 +585,10 @@
       "linkedin": "LinkedIn",
       "website": "Website",
       "hint": "These appear on your generated CVs and supersede whatever an imported CV contained.",
-      "saved": "Details saved"
+      "saved": "Details saved",
+      "fillFromCv": "Fill from my CV",
+      "pulled": "Filled your details from your imported CV.",
+      "pulledNone": "Nothing to fill — no contact details found in your Career Base."
     },
     "background": {
       "educationTitle": "Education",

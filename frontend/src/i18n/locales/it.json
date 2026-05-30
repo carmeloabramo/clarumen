@@ -585,7 +585,10 @@
       "linkedin": "LinkedIn",
       "website": "Sito web",
       "hint": "Compaiono sui CV generati e prevalgono su quanto contenuto in un CV importato.",
-      "saved": "Dati salvati"
+      "saved": "Dati salvati",
+      "fillFromCv": "Compila dal mio CV",
+      "pulled": "Dati compilati dal tuo CV importato.",
+      "pulledNone": "Niente da compilare — nessun recapito trovato nella tua Career Base."
     },
     "background": {
       "educationTitle": "Istruzione",

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Pencil, User } from 'lucide-react'
+import { Pencil, Sparkles, User } from 'lucide-react'
 import { api } from '../api'
 import { invalidateAccount } from '../hooks/useAccount'
 import type { Account } from '../types'
@@ -20,6 +20,7 @@ export default function ProfileCard() {
   const [account, setAccount] = useState<Account | null>(null)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [pulling, setPulling] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -68,7 +69,35 @@ export default function ProfileCard() {
     }
   }
 
+  const pullFromCv = async () => {
+    setPulling(true)
+    try {
+      const res = await api.post<{ contact_updated: number }>(
+        '/background/extract-from-career-base',
+        {},
+      )
+      if (res.contact_updated > 0) {
+        const fresh = await api.get<Account>('/accounts/me')
+        hydrate(fresh)
+        toast.success(t('careerBase.profile.pulled'))
+      } else {
+        toast.info(t('careerBase.profile.pulledNone'))
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('common.error'))
+    } finally {
+      setPulling(false)
+    }
+  }
+
   if (!account) return <Skeleton className="h-28 w-full" />
+
+  const contactEmpty =
+    !account.name?.trim() &&
+    !account.phone?.trim() &&
+    !account.location?.trim() &&
+    !account.linkedin_url?.trim() &&
+    !account.website?.trim()
 
   const row = (label: string, value: string | null) => (
     <div className="min-w-0">
@@ -87,10 +116,18 @@ export default function ProfileCard() {
           {t('careerBase.profile.title')}
         </h3>
         {!editing && (
-          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-            <Pencil className="h-3.5 w-3.5" />
-            {t('common.edit')}
-          </Button>
+          <div className="flex gap-2">
+            {contactEmpty && (
+              <Button variant="outline" size="sm" onClick={pullFromCv} disabled={pulling}>
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                {t('careerBase.profile.fillFromCv')}
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+              <Pencil className="h-3.5 w-3.5" />
+              {t('common.edit')}
+            </Button>
+          </div>
         )}
       </div>
 
