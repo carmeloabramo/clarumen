@@ -63,3 +63,23 @@ def test_apply_does_not_eat_a_real_first_paragraph() -> None:
     out = apply_profile_header(md, _acct(name="Jane Doe", location="NYC"))
     assert "Experienced leader who builds teams." in out
     assert out.startswith("# Jane Doe\n\nNYC\n")
+
+
+def test_apply_does_not_eat_digit_or_plus_summary_line() -> None:
+    # Regression: a summary opening with a number / "+" must NOT be mistaken for a
+    # contact line. (Bare digits and "+" were over-broad markers.)
+    for first in ("10+ years leading enterprise SaaS teams.", "Led 3 launches in 2023."):
+        md = f"# Jane Doe\n\n{first}\n\n## Experience\n"
+        out = apply_profile_header(md, _acct(name="Jane Doe", location="NYC"))
+        assert first in out, f"summary line was wrongly stripped: {first!r}"
+        assert out.startswith("# Jane Doe\n\nNYC\n")
+
+
+def test_apply_strips_email_only_contact_line() -> None:
+    # Canonical header always carries the login email, so an email-only contact
+    # line under the old name is still recognised and replaced.
+    md = "# Jane Doe\n\njane.old@example.com\n\n## Summary\n"
+    out = apply_profile_header(md, _acct(name="Jane Doe", email="jane.new@example.com"))
+    assert "jane.old@example.com" not in out
+    assert "jane.new@example.com" in out
+    assert "## Summary" in out
