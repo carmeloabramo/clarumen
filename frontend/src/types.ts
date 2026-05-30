@@ -4,6 +4,8 @@ export type Account = {
   id: string
   email: string
   name: string
+  first_name: string | null
+  last_name: string | null
   phone: string | null
   location: string | null
   linkedin_url: string | null

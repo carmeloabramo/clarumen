@@ -81,6 +81,8 @@ def test_contact_seeds_all_empty_fields() -> None:
     )
     assert n == 5
     assert acct.name == "Jane Doe"
+    assert acct.first_name == "Jane"
+    assert acct.last_name == "Doe"
     assert acct.phone == "+1 555"
     assert acct.linkedin_url == "linkedin.com/in/jane"
 
