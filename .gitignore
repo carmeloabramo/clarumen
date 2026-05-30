@@ -17,6 +17,7 @@ dist/
 # Env / secrets
 .env
 .env.local
+.env.verify
 *.pem
 *.key
 
@@ -27,6 +28,7 @@ backups/
 # Editor / tooling
 .vscode/
 .idea/
+.playwright-mcp/
 .claude/*
 # Share Claude Code project setup with the team / future sessions
 !.claude/agents/
