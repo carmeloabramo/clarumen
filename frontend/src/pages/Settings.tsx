@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
-import { api } from '../api'
+import { api, ApiError } from '../api'
 import { invalidateAccount } from '../hooks/useAccount'
 import ActiveSessionsPanel from '../components/ActiveSessionsPanel'
 import DeleteAccountModal from '../components/DeleteAccountModal'
@@ -65,7 +65,13 @@ export default function Settings() {
       await api.post('/auth/email-change/request', { new_email: newEmail.trim() })
       setEmailSent(true)
     } catch (e) {
-      setEmailError(e instanceof Error ? e.message : t('common.error'))
+      if (e instanceof ApiError && e.status === 403 && e.message === 'reauth_required') {
+        // Keep the modal open and show the message inline — do NOT close it
+        // here, or the user loses the new address they typed.
+        setEmailError(t('settings.reauthRequired'))
+      } else {
+        setEmailError(e instanceof Error ? e.message : t('common.error'))
+      }
     } finally {
       setEmailSubmitting(false)
     }

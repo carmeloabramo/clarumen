@@ -5361,3 +5361,31 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 **Consequences.** Auditor P1s fixed before merge: (P1-A) confirm catches `IntegrityError` on the `accounts.email` unique constraint → 409 instead of a 500, since the soft "still free?" check isn't atomic with the commit; (P1-B) `auth_events.meta` stores email **hashes**, not raw addresses, because that table only SET-NULLs `account_id` at erasure and a raw email would survive GDPR Art. 17; (P1-C) `email_change_notice_sent/_failed` events make a silent old-address-notice failure (the hijacked-session tripwire) answerable in forensics, and the confirm-time 409 now emits `email_change_failure`. Deferred P2s (noted): step-up reauth on request (no password exists under magic-link auth, so the old-address notice is the current tripwire), and a keyed rate-limit on confirm. Token round-trips + session revocation validated against Postgres in CI (no local DB).
 
 **Refs.** `backend/app/api/auth.py` (`request_email_change`, `confirm_email_change`), `backend/app/models/account.py` (`EmailChangeToken`), `backend/app/services/mailer.py` (`send_email_change_verify`, `send_email_change_notice`), migration `0119_email_change_tokens.py`, `frontend/src/pages/VerifyEmailChange.tsx`, `frontend/src/pages/Settings.tsx`. PR #20.
+
+---
+
+## 2026-05-30 — Change-email hardening: step-up reauth + confirm rate-limit (closes deferred P2s)
+
+**Status.** Accepted (supersedes the "Deferred P2s" note in the 2026-05-30 change-email ADR above)
+
+**Context.** The change-email ADR shipped with two security-auditor P2s left open: no step-up on the request endpoint (a long-lived/hijacked session alone could initiate an identity change — the old-address notice was the only tripwire), and no rate-limit on the unauthenticated confirm endpoint. The auditor's red-team flagged the hijacked-session takeover path as the place to spend hardening effort. Both are now closed.
+
+**Decision.** `request_email_change` depends on `current_session` (not just `current_account_id`) and rejects with `403 reauth_required` unless the session authenticated within `_EMAIL_CHANGE_REAUTH_WINDOW` (1 hour) — a stale cookie can no longer trigger an identity change without a fresh sign-in. The frontend maps `403 reauth_required` to a "please sign in again, then retry" message in the change-email modal. `confirm_email_change` gains a keyed per-IP rate-limit (`email_change_confirm_ip`, 20/hour) as defence-in-depth and to blunt `email_change_failure` log-spam (the 256-bit token already makes brute-force infeasible).
+
+**Consequences.** Changing your email now requires having signed in within the last hour; otherwise the UI prompts a re-login first. This is the standard "sudo mode" friction for a sensitive operation and meaningfully raises the bar on the hijacked-session path (combined with the old-address notice events from the prior ADR). The 1-hour window is a balance — tighter is more secure but more friction; revisit if users report churn. Note: under magic-link auth, re-auth is a full re-login (no password prompt exists). Per-worker rate-limiter caveat still applies (tracked for the Redis move).
+
+**Refs.** `backend/app/api/auth.py` (`_EMAIL_CHANGE_REAUTH_WINDOW`, `request_email_change`, `confirm_email_change`), `backend/tests/api/test_email_change.py` (step-up test), `frontend/src/pages/Settings.tsx` + `settings.reauthRequired` (en/it/es/fr).
+
+---
+
+## 2026-05-30 — Postmortem: change-email P2 hardening (step-up reauth + confirm rate-limit)
+
+**Context.** Code review (`code-reviewer` subagent) of commit `c281aee`, which closed the two deferred security-auditor P2s on the change-email flow. Verdict: 🟡 ship-with-notes.
+
+**What shipped.** `request_email_change` swapped its dependency from `current_account_id` to `current_session` and rejects with `403 reauth_required` when `now - session.created_at > _EMAIL_CHANGE_REAUTH_WINDOW` (1h). `confirm_email_change` gained a keyed per-IP rate-limit (20/h). Frontend maps the 403 to `settings.reauthRequired` (4 locales); ADR appended.
+
+**What surprised us.** Reviewer praised that the dependency swap is transparent (`current_session` shares `current_account_id`'s `_resolve_session` path, so revocation/idle invariants are unchanged) and confirmed the `e.message === 'reauth_required'` string contract is stable (FastAPI serialises a string `detail` straight into `ApiError.message`, not a fragile substring match). One flagged "blocker" — a naive-datetime `TypeError` risk on `created_at` — was **investigated and dismissed**: `AuthSession.created_at` is `DateTime(timezone=True)` (`auth_session.py:49`) and the identical `now - last_seen_at` pattern already runs in `deps.py:51-52`. Two valid items addressed pre-merge: the stale-session test now uses an `_ExplodingDB` stub that fails if `.get` is touched (enforces the early-exit ordering instead of implicitly relying on it), and a boundary test at the exact 1h window was added.
+
+**Lesson.** When a unit test stubs the DB as `None`/absent to prove an early-exit guard fires before any DB access, enforce that ordering with a stub that raises on access — otherwise a future guard reordering silently breaks the test's intent rather than failing loudly. (Corollary: a reviewer without model visibility will flag tz-aware/naive datetime math; keep `DateTime(timezone=True)` consistent so the answer is always "tz-aware".)
+
+**Refs.** Commit `c281aee`.

@@ -32,6 +32,11 @@ from app.services.session import (
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 _TOKEN_TTL_MINUTES = 15
+# Step-up window for changing the login email (security-auditor P2). The change
+# requires a session that authenticated within this window — a long-lived
+# (possibly hijacked) cookie alone is not enough. The frontend maps the 403 to
+# a "sign in again" prompt.
+_EMAIL_CHANGE_REAUTH_WINDOW = timedelta(hours=1)
 # Signup-vs-login analytics derives from the token TTL: a still-valid
 # token implies the account can be at most _TOKEN_TTL_MINUTES old at
 # successful verify. A young account + a successful verify == this is
@@ -462,13 +467,19 @@ class EmailChangeRequestBody(BaseModel):
 def request_email_change(
     body: EmailChangeRequestBody,
     request: Request,
-    aid: UUID = Depends(current_account_id),
+    current: AuthSession = Depends(current_session),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Start a login-email change (auth required). Emails a verify link to the
-    NEW address (ownership proof) and a heads-up to the OLD address. Returns
-    409 if the target email already belongs to an account.
+    """Start a login-email change. Requires a recently authenticated session
+    (step-up). Emails a verify link to the NEW address (ownership proof) and a
+    heads-up to the OLD address. Returns 409 if the target email already belongs
+    to an account.
     """
+    aid = current.account_id
+    # Step-up reauth: an identity change needs a session that signed in within
+    # the re-auth window, so a stale/hijacked cookie alone can't trigger it.
+    if datetime.now(timezone.utc) - current.created_at > _EMAIL_CHANGE_REAUTH_WINDOW:
+        raise HTTPException(status_code=403, detail="reauth_required")
     new_email = body.new_email.lower().strip()
     account = db.get(Account, aid)
     if not account:
@@ -559,6 +570,13 @@ def confirm_email_change(
     is the proof. Swaps the account email and revokes ALL sessions — an identity
     change must force a fresh login on the new address.
     """
+    # Unauthenticated endpoint — cap per IP to blunt brute-force / failure-row
+    # log-spam (the token itself is 256-bit, so this is defence-in-depth).
+    rate_limit.check_keyed(
+        "email_change_confirm_ip", rate_limit.client_ip(request),
+        max_calls=20, window_seconds=3600,
+        detail="Too many attempts — please try again in an hour.",
+    )
     h = hash_token(body.token)
     now = datetime.now(timezone.utc)
     row = (

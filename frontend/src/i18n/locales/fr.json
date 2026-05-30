@@ -175,6 +175,7 @@
     "sendVerification": "Envoyer le lien de confirmation",
     "changeEmailSentTitle": "Vérifiez votre nouvelle boîte",
     "changeEmailSentBody": "Nous avons envoyé un lien de confirmation à {{email}}. Cliquez dessus pour finaliser le changement — vous serez déconnecté partout et pourrez vous connecter avec la nouvelle adresse.",
+    "reauthRequired": "Par sécurité, reconnectez-vous avant de changer votre e-mail, puis réessayez.",
     "languageSection": "Préférences linguistiques",
     "languageSaved": "Préférences linguistiques enregistrées",
     "interfaceLanguageLabel": "Langue de l'application et du coach",
