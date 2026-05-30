@@ -209,6 +209,19 @@ Phase 1.5 introduced 4-language UI support (EN / IT / ES / FR) via `react-i18nex
 
 All backend calls go through `src/api.ts`. Add new calls there — don't use `fetch` directly in components.
 
+## Forms
+
+**Month-precision dates.** CV-style dates (employment, education, credentials, volunteering,
+patents) are month+year, not exact days. Use `<input type="month">` — **not** `type="date"`.
+`type="date"` only yields a value once day-month-year are all filled, so a month+year entry
+produces `null` and silently fails to save (the bug presents as "doesn't save" and survives a
+backend round-trip review that only tests full dates). The pattern, established in
+`BackgroundSections.tsx`:
+
+- State holds `"YYYY-MM"`; init from the stored ISO via `isoToMonth(iso)` (guarded slice to 7 chars).
+- On save, normalize to the 1st of the month with `monthToIso(m)` → `"YYYY-MM-01"` (the backend `Date` column stores it full; the day is never surfaced).
+- Display via `fmtMonth(iso)` — builds the `Date` from **numeric parts** (`new Date(y, m-1, 1)`), never `new Date("YYYY-MM-01")`, which parses as UTC and shifts back a day in negative-offset timezones.
+
 ## Toast notifications
 
 Use `toast` from `sonner` for all feedback:

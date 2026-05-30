@@ -5499,3 +5499,15 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 **Consequences.** Eval-gated (cv_composer + tailoring changed); `tests/evals/*` must pass with an LLM key before deploy (not runnable in the local no-key env).
 
 **Refs.** Migrations `0129_cv_composer_v8_render_gaps.py`, `0130_tailoring_v7_cert_compression.py`.
+
+## 2026-05-30 — Career Base dates: month+year precision (`type="month"`)
+
+**Context.** Education / credentials / volunteering / patents date fields used native `<input type="date">`, which only yields a value for a complete day-month-year. Users entering CV-style month+year produced no value, so the payload sent `null` and dates silently failed to save — looked correct in earlier review because a *full* date saves fine; a *partial* one can't be entered at all.
+
+**What shipped.** Frontend-only fix in `BackgroundSections.tsx`. The 8 date inputs switch to `type="month"` (emits `YYYY-MM`), normalized to the existing `Date` columns as the 1st of the month on save. Helpers: `isoToMonth` (stored ISO → `YYYY-MM` input value), `monthToIso` (input → `YYYY-MM-01`, empty → null), `fmtMonth` (localized "Sep 2020"). `fmtRange` + credential/patent read-rows route through `fmtMonth`. No DB/backend/migration/eval change. Matches the `career_base_extract` prompt's month-precision convention. Data-model doc gained a "Date precision" note.
+
+**What surprised us.** Reviewer (🟡 ship with notes) flagged no blockers. What's good: the UTC off-by-one is correctly avoided by building the `Date` from numeric parts (`new Date(Number(y), Number(m)-1, 1)`) rather than parsing the ISO string; all 8 inputs + payloads + display sites converted consistently (no partial migration); backend `_check_date_order` still works because both dates in any ordered pair land on `-01`. Four suggestions, all non-blocking: (1) `isoToMonth` slices without a length/format guard — fragile if a non-10-char ISO ever reaches it (Pydantic always emits 10-char ISO, so not a current bug); (2) `fmtMonth` fallthrough returns raw `iso` rather than `''` — `''` would match the `isoToMonth` empty contract; (3) patent read-row collapses grant/filing into one slot with no "filed" label for pending patents (pre-existing); (4) credential read-row never shows `expiry_date` though the formatting is now cheap to add (pre-existing).
+
+**Lesson.** When a date input must store only month+year precision against a full `Date` column, reach for `type="month"` + `-01` normalization from the start. `type="date"` silently yields null on a partial entry — the user can't even complete the field — so the bug presents as "doesn't save" and survives a backend round-trip review that only ever tests full dates. Worth codifying the pattern in `docs/04-frontend.md` so future Background-style forms start from the right primitive.
+
+**Refs.** Commit `4ac49e0` (PR #38). `frontend/src/components/BackgroundSections.tsx`, `docs/02-data-model.md` (Date precision note).

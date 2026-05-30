@@ -661,7 +661,10 @@
       "statusGranted": "Concedida",
       "inventors": "Inventores",
       "filingDate": "Fecha de solicitud",
-      "grantDate": "Fecha de concesión"
+      "grantDate": "Fecha de concesión",
+      "expiresOn": "Vence {{date}}",
+      "grantedOn": "Concedido {{date}}",
+      "filedOn": "Presentado {{date}}"
     },
     "emptyAlertPrefix": "Career Base está vacía. Usa ",
     "emptyAlertLink": "Importar",
