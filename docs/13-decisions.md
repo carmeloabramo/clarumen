@@ -5319,3 +5319,17 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 **Lesson.** A Python `or` fallback (`db_value or env_fallback`) silently routes any falsy value — `0`, `""`, `[]` — to the fallback. It's correct only when the falsy value isn't a valid sentinel. For an integer cap where `0` means "unlimited," document the sentinel semantics next to the field definition, not just in the consuming logic. (Related: prefer parameterised SQL even in migrations where inputs are int-cast — the pattern gets copied.)
 
 **Refs.** Uncommitted on branch `feat/admin-editable-llm-budget` (no commit hashes yet). Companion ADRs: the two 2026-05-29 entries above.
+
+---
+
+## 2026-05-30 — Postmortem: stop truncating role bullets mid-word; show bullets in editor
+
+**Context.** Code review (`code-reviewer` subagent) of `1908a51` (merged via PR #14, `ce5d29e`). Two bundled changes: a word-boundary-safe bullet truncation helper in the role-summary restructurer, and a read-only bullets preview in the role editor so users see how prose maps to timeline bullets. Verdict: 🟡 ship-with-notes.
+
+**What shipped.** `_truncate_bullet(s)` caps a bullet at `_MAX_BULLET_CHARS = 160` and, when over, backs up to the last space (`rfind(" ")`) before appending `…` — no mid-word cuts. The 160 ceiling is intentionally higher than the prompt's "≤120 chars" so it absorbs known model overshoot (~125–140) and only catches genuine runaways. Five unit tests cover short/exact-boundary/overshoot/overlong-with-word-boundary/no-space-hard-cut. `RoleEditModal.tsx` gained a read-only "How this shows on your timeline" bullets preview; `currentBulletsLabel` i18n key added to all four locales (en/it/es/fr).
+
+**What surprised us.** Reviewer praised the helper's shape (small, pure, unit-tested, importable by name — more coverage than most of the backend) and that the display-vs-prompt ceiling gap is documented in the constant comment with rationale. One **blocker** flagged on `_truncate_bullet` line 84: the guard `if sp > 0` semantically means "a space was found," which should be `sp != -1` — with `sp > 0` the only divergent input is a bullet whose first character is a space (index 0), which the upstream `b.strip()` in `restructure_role_summary` already rules out. Verified: not a live bug (unreachable given current inputs, and the no-space test passes because `rfind` returns `-1`, not `0`), but the condition's intent is subtly mis-stated. Second item, possibly pre-existing: hardcoded English strings ("Linked achievements", "Manage in Achievements tab →") adjacent to the new preview block in `RoleEditModal.tsx` — flag for i18n cleanup, demote to suggestion if older than this PR.
+
+**Lesson.** When a display ceiling is set higher than a prompt ceiling to absorb known model overshoot, document both values and their relationship in the same constant comment, and add a test that asserts the overshoot band passes through intact (this commit does). Secondary: when guarding on a `find`/`rfind` result, test against the sentinel the API actually returns (`!= -1`), not a proxy like `> 0` — they diverge only on a pathological input today, but the proxy hides the real intent.
+
+**Refs.** Commit `1908a51` (merge `ce5d29e`, PR #14). `backend/app/agents/role_summary_restructurer.py` (`_truncate_bullet`, `_MAX_BULLET_CHARS`), `backend/tests/agents/test_role_summary_restructurer.py`, `frontend/src/components/RoleEditModal.tsx`, i18n `currentBulletsLabel` (en/it/es/fr).
