@@ -5434,3 +5434,17 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 **Lesson.** When a heuristic decides "safe to delete" vs "real content," test the false-positive boundary explicitly — a marker that's necessary for one case (digits/`+` in a phone) can be far too broad for another (digits/`+` in summary prose). The original test only proved the easy negative; it should have included the adversarial digit-containing line.
 
 **Refs.** Commit `0570b2d` (PR #24); fix on `fix/cv-header-strip-heuristic`. `backend/app/services/cv_header.py`, `backend/tests/services/test_cv_header.py`.
+
+---
+
+## 2026-05-30 — Postmortem: data-model + agents docs sync (PR #27)
+
+**Context.** Docs-only sync after the profile-source-of-truth series (#23–#26): brought `docs/02-data-model.md` (migration head `0121`, `accounts` contact columns, `education`/`credentials`/`email_change_tokens` tables, source-of-truth principle) and `docs/05-agents.md` (the v3→v4 extractor + deterministic-header entry) up to date.
+
+**What shipped.** Two documentation files; no code, no schema, no behaviour change.
+
+**What surprised us.** Nothing — trivial doc diff. No code review run (the postmortem skill carves out trivial doc tweaks). Accuracy was checked against the merged code (head `0121`, the new tables/columns) at authoring time.
+
+**Lesson.** —
+
+**Refs.** PR #27 (`docs/02-data-model.md`, `docs/05-agents.md`).
