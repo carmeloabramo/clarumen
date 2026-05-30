@@ -402,12 +402,23 @@ def _strategy_context(
     from app.models.account import Account
 
     acct = db.get(Account, account_id)
-    parts.append("## Contact details (for the CV header)")
+    parts.append("## Contact details (for the CV header) — AUTHORITATIVE")
+    parts.append(
+        "This structured profile is the single source of truth for the candidate's "
+        "name and contact details. Use ONLY these for any contact header. Ignore any "
+        "name/phone/email/links that appear inside the Career Base or Master CV "
+        "markdown below — those are historical and may be out of date."
+    )
     parts.append(
         _wrap_user_data("contact", "\n".join(_contact_lines(acct))) or "(none provided)"
     )
 
-    parts.append("\n## Career Base (full career history)")
+    parts.append(
+        "\n## Career Base (full career history) — HISTORICAL REFERENCE\n"
+        "Background only. NOT the source for the contact header, the candidate's "
+        "identity, or the Education / Certifications sections — use the structured "
+        "blocks above for those. Use this for role substance and wording."
+    )
     parts.append(
         _wrap_user_data(
             "career_base",
@@ -445,7 +456,12 @@ def _strategy_context(
         _wrap_user_data("credentials", _format_credentials(credential_rows)) or "(none provided)"
     )
 
-    parts.append("\n## Master CVs")
+    parts.append(
+        "\n## Master CVs — HISTORICAL DRAFTS\n"
+        "Prior composed drafts for framing/wording reference. NOT authoritative for "
+        "the contact header, identity, or Education — those come from the structured "
+        "blocks above (the platform prepends the authoritative contact header itself)."
+    )
     for cv in cvs:
         cv_body = _wrap_user_data(f"master_cv_{cv.variant}", cv.content_md or "")
         parts.append(f"\n### Variant: {cv.variant} — {cv.title}\n{cv_body or '(empty)'}")

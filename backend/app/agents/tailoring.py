@@ -13,7 +13,9 @@ from app.agents import (
     call,
     get_prompt,
 )
+from app.models.account import Account
 from app.models.strategy import MasterCV
+from app.services.cv_header import apply_profile_header
 
 
 def tailor_cv(
@@ -48,13 +50,16 @@ def tailor_cv(
         f"# Selected baseline CV (variant: {variant})\n\n{cv_block}\n\n"
         f"# Job ad\n\n{jd_block}"
     )
-    return call(
+    md = call(
         "tailoring", db, account_id,
         system_blocks=system,
         user_text=user,
         max_tokens=6000,
         prompt_kind="tailoring",
     )
+    # Authoritative contact header from the structured profile — supersedes
+    # whatever the baseline CV / imported document carried.
+    return apply_profile_header(md, db.get(Account, account_id))
 
 
 # Operational directive layered on top of the canonical `tailoring` prompt
@@ -114,10 +119,11 @@ def condense_cv(
         f"# Current tailored CV (renders to {current_pages} pages — too long)\n\n"
         f"{cv_block}\n\n# Job ad\n\n{jd_block}"
     )
-    return call(
+    md = call(
         "tailoring", db, account_id,
         system_blocks=system,
         user_text=user,
         max_tokens=6000,
         prompt_kind="tailoring",
     )
+    return apply_profile_header(md, db.get(Account, account_id))
