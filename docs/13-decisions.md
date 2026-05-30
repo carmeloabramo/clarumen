@@ -5448,3 +5448,26 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 **Lesson.** —
 
 **Refs.** PR #27 (`docs/02-data-model.md`, `docs/05-agents.md`).
+
+---
+
+## 2026-05-30 — CV rendering map: how every Career Base element reaches the tailored CV
+
+**Status.** Accepted (reference)
+
+**Context.** After adding contact, education (+GPA), certifications/courses, volunteering, and interests, we needed an authoritative answer to "how does each piece actually render on a generated CV?" A CV/HR expert agent audited the golden rules (`docs/16-cv-golden-rules.md`), the live `cv_composer` v7 / `tailoring` v6 prompts, `_strategy_context`, and `cv_header.py`. This ADR records the map + the recommended section order, and is the reference for future additions.
+
+**The map (profile element → CV treatment → governing rule).**
+- **Name + contact** (email/phone/location/LinkedIn/website) → deterministic header (`cv_header.build_contact_header`), always applied post-LLM. Authoritative; never invented.
+- **Roles + achievements** → Experience section + quantified bullets (achievement-library mining in tailoring v6).
+- **Education** → Education section; **GPA/grade inline** on the entry (cv_composer v7), **never trimmed** (tailoring v6).
+- **Certifications & courses** → Certifications section (compressible under space pressure).
+- **Volunteering** → dedicated section after Experience, Experience-formatted (cv_composer v7); optional — tailoring compresses before dropping.
+- **Interests** → optional one-line section at the bottom; included only when it adds genuine signal / JD culture-fit; default omit.
+- **Positioning / personality / mood / reflections** → coaching context only; inform tone/emphasis, never rendered or quoted on the CV.
+
+**Recommended section order.** Header → Summary → Experience → Skills → Education (+GPA) → Certifications → [Publications → Patents, STEM-only, when built] → Volunteering → Interests. Never-compress: name/contact/Summary/Experience/Skills/Education/GPA/role-dates. Compress-first: certifications, volunteering, interests (and pubs/patents for non-STEM).
+
+**Known prompt gaps (deferred refinement — next eval-gated prompt PR).** (1) Interests render-format is unspecified (should be a single comma-separated line, not one-per-line) and the "genuine signal" threshold is fuzzy. (2) cv_composer v7 says Volunteering is "formatted like Experience (bullets)" but the model has a single `description` field — clarify to a description-line format (or add a bullets array). (3) Certifications have no explicit "compress-before-drop / keep JD-matching ones" directive. (4) When publications/patents render on the CV, add a cv_composer/tailoring rule placing them after Education for STEM/research-relevant roles.
+
+**Refs.** `cv_composer` v7 (`0126`), `tailoring` v6 (`0127`), `backend/app/agents/__init__.py` (`_strategy_context`, formatters), `backend/app/services/cv_header.py`, `docs/16-cv-golden-rules.md`.

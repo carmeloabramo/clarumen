@@ -2,7 +2,7 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0121`.**
+**Current migration head: `0127`.**
 
 **Source of truth (2026-05-30):** the structured profile — `accounts` contact
 fields + `career_roles` + `achievements` + `education` + `credentials` — is
@@ -42,8 +42,11 @@ One row per email address. Created on first magic-link request.
 |--------|------|-------|
 | `id` | UUID PK | |
 | `email` | VARCHAR(255) UNIQUE | Login identity. Changed only via the verified change-email flow (`email_change_tokens`). Used as the CV contact email. |
-| `name` | VARCHAR(120) NOT NULL DEFAULT `''` | Candidate display name on generated CVs. Editable on Career Base ("Your details"); seeded seed-only from CV import. |
+| `name` | VARCHAR(120) NOT NULL DEFAULT `''` | **Derived** full name, synced from `first_name`+`last_name` via `compose_full_name()` (0122) — the only writer. Used by the CV header, download filename, greeting, nav. |
+| `first_name` | VARCHAR(60) NULL | Source of truth for the name (0122). Editable on Career Base ("Your details"); seed-split from CV import. |
+| `last_name` | VARCHAR(60) NULL | Source of truth for the surname (0122). |
 | `phone` | VARCHAR(40) NULL | Contact detail (0117). Seed-only from import; editable on Career Base. |
+| `interests` | TEXT[] NOT NULL DEFAULT `'{}'` | Interests/hobbies tags (0125). Optional; coach context + an optional tailoring-dependent CV section. |
 | `location` | VARCHAR(200) NULL | Contact detail (0117). City/country for the CV header. |
 | `linkedin_url` | VARCHAR(300) NULL | Contact detail (0117). |
 | `website` | VARCHAR(300) NULL | Contact detail (0117). |
@@ -76,8 +79,9 @@ authenticated within the step-up window.
 ### `education`
 Structured education (0118). One row per degree/programme. Account-scoped (FK CASCADE),
 `ix_education_account_id`. Columns: `institution` (required), `degree`, `field_of_study`,
-`start_date`, `end_date`, `location`, `notes` (all nullable but institution), timestamps.
-Seeded seed-only from CV import; editable on Career Base.
+`start_date`, `end_date`, `location`, `grade` (GPA / final score, 0123, rendered inline on
+the CV), `notes` (all nullable but institution), timestamps. Seeded seed-only from CV
+import; editable on Career Base.
 
 ### `credentials`
 Unified certifications + courses (0118). `kind` CHECK in (`certification`, `course`);
@@ -85,6 +89,12 @@ Unified certifications + courses (0118). `kind` CHECK in (`certification`, `cour
 `name` (required), `issuer`, `issue_date`, `expiry_date`, `credential_id`, `url`, timestamps.
 Account-scoped (FK CASCADE), `ix_credentials_account_id`. Seed-only from import; editable
 on Career Base.
+
+### `volunteering`
+Volunteer / community roles (0124). Manual entry; rendered as a dedicated CV section after
+Experience (cv_composer v7). Columns: `organization` (required), `role`, `start_date`,
+`end_date`, `location`, `description`, timestamps. Account-scoped (FK CASCADE),
+`ix_volunteering_account_id`.
 
 ### `profiles`
 A named workspace within an account. An account can have multiple profiles (e.g. different career focuses).
