@@ -604,7 +604,11 @@
       "saved": "Enregistré",
       "deleted": "Supprimé",
       "deleteTitle": "Supprimer cette entrée ?",
-      "deleteBody": "Supprime définitivement l'entrée. Cette action est irréversible."
+      "deleteBody": "Supprime définitivement l'entrée. Cette action est irréversible.",
+      "extractHint": "Vous avez importé un CV ? Récupérez-en votre formation et vos certifications.",
+      "extractFromCv": "Extraire du CV",
+      "extractDone": "Ajouté {{education}} formations et {{credentials}} certifications/formations.",
+      "extractNone": "Rien de nouveau à extraire de votre Career Base."
     },
     "emptyAlertPrefix": "Career Base est vide. Utilisez ",
     "emptyAlertLink": "Importer",

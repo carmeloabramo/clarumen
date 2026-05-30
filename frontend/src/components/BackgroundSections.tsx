@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Award, GraduationCap, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Award, GraduationCap, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { api } from '../api'
 import type { Credential, CredentialKind, Education } from '../types'
 import { Button } from '@/components/ui/button'
@@ -289,6 +289,7 @@ export default function BackgroundSections() {
   const [pendingDelete, setPendingDelete] = useState<
     { type: 'education' | 'credentials'; id: string } | null
   >(null)
+  const [extracting, setExtracting] = useState(false)
 
   const loadEducation = () =>
     api.get<Education[]>('/background/education').then(setEducation).catch(() => setEducation([]))
@@ -302,6 +303,32 @@ export default function BackgroundSections() {
     loadEducation()
     loadCredentials()
   }, [])
+
+  const extractFromCareerBase = async () => {
+    setExtracting(true)
+    try {
+      const res = await api.post<{ education_created: number; credentials_created: number }>(
+        '/background/extract-from-career-base',
+        {},
+      )
+      if (res.education_created + res.credentials_created > 0) {
+        toast.success(
+          t('careerBase.background.extractDone', {
+            education: res.education_created,
+            credentials: res.credentials_created,
+          }),
+        )
+        loadEducation()
+        loadCredentials()
+      } else {
+        toast.info(t('careerBase.background.extractNone'))
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('common.error'))
+    } finally {
+      setExtracting(false)
+    }
+  }
 
   const confirmDelete = async () => {
     if (!pendingDelete) return
@@ -319,6 +346,24 @@ export default function BackgroundSections() {
 
   return (
     <div className="mt-10 space-y-10">
+      {education?.length === 0 && credentials?.length === 0 && (
+        <div className="flex items-center justify-between gap-3 rounded-md border border-dashed border-hairline px-3 py-2.5">
+          <p className="text-xs text-muted-foreground">
+            {t('careerBase.background.extractHint')}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={extractFromCareerBase}
+            disabled={extracting}
+          >
+            <Sparkles className="h-4 w-4 text-primary" />
+            {t('careerBase.background.extractFromCv')}
+          </Button>
+        </div>
+      )}
+
       {/* Education */}
       <section>
         <div className="flex items-center justify-between mb-3">

@@ -84,11 +84,16 @@ def extract_achievements_from_md(db: Session, account_id: UUID, achievements_md:
     return data
 
 
-def extract_roles_from_md(db: Session, account_id: UUID, career_base_md: str) -> list[dict]:
-    """One-time LLM extraction of structured roles from the existing free-text
-    career_base. Returns a list of role dicts matching the JSON schema in the
-    career_base_extract prompt template. Caller is responsible for validating
-    against the Pydantic model before persisting.
+def extract_career_base_from_md(db: Session, account_id: UUID, career_base_md: str) -> dict:
+    """One-time LLM extraction of structured roles, education, and credentials
+    from the free-text career_base. Returns
+    ``{"roles": [...], "education": [...], "credentials": [...]}`` matching the
+    career_base_extract prompt schema (v3+). Caller validates each entry against
+    the relevant Pydantic model before persisting.
+
+    Back-compat: the v2 prompt returned a bare JSON array of roles; a list
+    response (or a cached one mid-rollout) is wrapped as roles-only so the shape
+    change never 500s.
     """
     system = [{"type": "text", "text": get_prompt(db, "career_base_extract")}]
     reply = call(
@@ -112,6 +117,19 @@ def extract_roles_from_md(db: Session, account_id: UUID, career_base_md: str) ->
         data = json.loads(text)
     except json.JSONDecodeError as e:
         raise LLMError(f"Extraction returned non-JSON output: {e}") from e
-    if not isinstance(data, list):
-        raise LLMError("Extraction did not return a JSON array")
-    return data
+    if isinstance(data, list):  # v2 back-compat: bare array of roles
+        return {"roles": data, "education": [], "credentials": []}
+    if not isinstance(data, dict):
+        raise LLMError("Extraction did not return a JSON object or array")
+    return {
+        "roles": data.get("roles") or [],
+        "education": data.get("education") or [],
+        "credentials": data.get("credentials") or [],
+    }
+
+
+def extract_roles_from_md(db: Session, account_id: UUID, career_base_md: str) -> list[dict]:
+    """Roles-only view of ``extract_career_base_from_md`` — kept for the
+    manual-create achievement-mining path (`_extract_achievements_for_role`),
+    which only needs the roles' nested achievements."""
+    return extract_career_base_from_md(db, account_id, career_base_md)["roles"]

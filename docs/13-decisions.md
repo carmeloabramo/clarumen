@@ -5389,3 +5389,17 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 **Lesson.** When a unit test stubs the DB as `None`/absent to prove an early-exit guard fires before any DB access, enforce that ordering with a stub that raises on access — otherwise a future guard reordering silently breaks the test's intent rather than failing loudly. (Corollary: a reviewer without model visibility will flag tz-aware/naive datetime math; keep `DateTime(timezone=True)` consistent so the answer is always "tz-aware".)
 
 **Refs.** Commit `c281aee`.
+
+---
+
+## 2026-05-30 — Education + credentials are extracted from the imported CV (seed-only)
+
+**Status.** Accepted
+
+**Context.** PR #19 shipped structured education + credentials as manual-only, decoupled from the import extractor — which only mined roles + achievements. So an imported CV's education stayed as free text in `CareerBaseDoc.content_md` (visible to the CV pipeline via `_strategy_context`) but never reached the structured tables; the new Career Base sections started empty. A user asked why, and what supersedes what.
+
+**Decision.** Extend `career_base_extract` (v2→v3, migration `0120`) so one import LLM call returns an object `{"roles", "education", "credentials"}` instead of a bare roles array. `enrich.extract_career_base_from_md` parses the object (with a bare-array back-compat branch so a stale/cached response can't 500); `extract_roles_from_md` becomes a thin roles-only wrapper for the manual-create path. Persistence is **seed-only per table**: `_persist_extracted_education` / `_persist_extracted_credentials` (in `api/background.py`) skip entirely if the account already has any rows in that table. A retroactive `POST /background/extract-from-career-base` (frontend "Extract from CV" button, shown when both tables are empty) lets users who imported before this feature pull education/credentials from their stored text without touching roles.
+
+**Who supersedes what.** Same model as roles: the CV **seeds** each structured table only when it's empty; **manual entries always win** (extraction never overwrites or duplicates); re-import is a no-op once a table has rows. The structured tables are authoritative downstream; `content_md` is just the raw paste. Consequence: a user who hand-enters one education row won't get the rest auto-extracted — accepted, consistent with roles. The dominant anti-fabrication rule was extended to the new sections (never infer a degree/dates not in the source); the eval suite (`tests/evals/test_cv_honesty.py`, `test_pair_eval.py`) is the regression guard for the prompt change and must run with LLM credentials (deselected by default — not runnable in the local no-key environment).
+
+**Refs.** Migration `0120_career_base_extract_education_credentials.py` (prior body from `0110`), `backend/app/agents/enrich.py` (`extract_career_base_from_md`), `backend/app/api/career_base.py` (`_extract_roles_into_db`, `ExtractResult`/`ImportResult`), `backend/app/api/background.py` (`_persist_extracted_education`/`_credentials`, `extract_background_from_career_base`), `frontend/src/components/BackgroundSections.tsx`, i18n `careerBase.background.extract*` (en/it/es/fr).

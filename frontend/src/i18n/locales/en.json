@@ -604,7 +604,11 @@
       "saved": "Saved",
       "deleted": "Deleted",
       "deleteTitle": "Delete this entry?",
-      "deleteBody": "This permanently removes the entry. This cannot be undone."
+      "deleteBody": "This permanently removes the entry. This cannot be undone.",
+      "extractHint": "Imported a CV? Pull your education and certifications from it.",
+      "extractFromCv": "Extract from CV",
+      "extractDone": "Added {{education}} education and {{credentials}} certifications/courses.",
+      "extractNone": "Nothing new found to extract from your Career Base."
     },
     "emptyAlertPrefix": "Career Base is empty. Use ",
     "emptyAlertLink": "Import",

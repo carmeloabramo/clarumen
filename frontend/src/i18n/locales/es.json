@@ -604,7 +604,11 @@
       "saved": "Guardado",
       "deleted": "Eliminado",
       "deleteTitle": "¿Eliminar esta entrada?",
-      "deleteBody": "Elimina la entrada de forma permanente. No se puede deshacer."
+      "deleteBody": "Elimina la entrada de forma permanente. No se puede deshacer.",
+      "extractHint": "¿Importaste un CV? Extrae tu formación y certificaciones de él.",
+      "extractFromCv": "Extraer del CV",
+      "extractDone": "Añadidos {{education}} estudios y {{credentials}} certificaciones/cursos.",
+      "extractNone": "No se encontró nada nuevo que extraer de tu Career Base."
     },
     "emptyAlertPrefix": "Career Base está vacía. Usa ",
     "emptyAlertLink": "Importar",

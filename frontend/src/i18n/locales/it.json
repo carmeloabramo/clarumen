@@ -604,7 +604,11 @@
       "saved": "Salvato",
       "deleted": "Eliminato",
       "deleteTitle": "Eliminare questa voce?",
-      "deleteBody": "Rimuove definitivamente la voce. L'operazione non può essere annullata."
+      "deleteBody": "Rimuove definitivamente la voce. L'operazione non può essere annullata.",
+      "extractHint": "Hai importato un CV? Estrai istruzione e certificazioni da lì.",
+      "extractFromCv": "Estrai dal CV",
+      "extractDone": "Aggiunti {{education}} titoli di studio e {{credentials}} certificazioni/corsi.",
+      "extractNone": "Nessun nuovo elemento da estrarre dalla tua Career Base."
     },
     "emptyAlertPrefix": "La Career Base è vuota. Usa ",
     "emptyAlertLink": "Importa",
