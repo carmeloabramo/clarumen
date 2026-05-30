@@ -21,7 +21,7 @@ from app.agents import enrich as enrich_agent
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.account import Account, compose_full_name, split_full_name
-from app.models.background import Credential, Education
+from app.models.background import Credential, Education, Volunteering
 from app.models.strategy import CareerBaseDoc
 from app.services import rate_limit
 
@@ -216,6 +216,87 @@ def delete_credential(
     row = db.get(Credential, credential_id)
     if not row or row.account_id != aid:
         raise HTTPException(status_code=404, detail="Credential not found")
+    db.delete(row)
+    db.commit()
+
+
+# ── Volunteering (manual-only) ───────────────────────────────────────────────
+class VolunteeringIn(BaseModel):
+    organization: str = Field(min_length=1, max_length=200)
+    role: str | None = Field(default=None, max_length=200)
+    start_date: date | None = None
+    end_date: date | None = None
+    location: str | None = Field(default=None, max_length=200)
+    description: str | None = Field(default=None, max_length=4000)
+
+
+class VolunteeringOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    organization: str
+    role: str | None
+    start_date: date | None
+    end_date: date | None
+    location: str | None
+    description: str | None
+
+
+@router.get("/volunteering", response_model=list[VolunteeringOut])
+def list_volunteering(
+    aid: UUID = Depends(current_account_id), db: Session = Depends(get_db)
+) -> list[Volunteering]:
+    return list(
+        db.execute(
+            select(Volunteering)
+            .where(Volunteering.account_id == aid)
+            .order_by(Volunteering.end_date.is_(None).desc(), Volunteering.end_date.desc())
+        )
+        .scalars()
+        .all()
+    )
+
+
+@router.post("/volunteering", response_model=VolunteeringOut, status_code=201)
+def create_volunteering(
+    body: VolunteeringIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> Volunteering:
+    _check_date_order(body.start_date, body.end_date)
+    row = Volunteering(id=uuid4(), account_id=aid, **body.model_dump())
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.put("/volunteering/{volunteering_id}", response_model=VolunteeringOut)
+def update_volunteering(
+    volunteering_id: UUID,
+    body: VolunteeringIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> Volunteering:
+    _check_date_order(body.start_date, body.end_date)
+    row = db.get(Volunteering, volunteering_id)
+    if not row or row.account_id != aid:
+        raise HTTPException(status_code=404, detail="Volunteering entry not found")
+    for field, value in body.model_dump().items():
+        setattr(row, field, value)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.delete("/volunteering/{volunteering_id}", status_code=204)
+def delete_volunteering(
+    volunteering_id: UUID,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> None:
+    row = db.get(Volunteering, volunteering_id)
+    if not row or row.account_id != aid:
+        raise HTTPException(status_code=404, detail="Volunteering entry not found")
     db.delete(row)
     db.commit()
 

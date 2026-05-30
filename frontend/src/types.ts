@@ -10,6 +10,7 @@ export type Account = {
   location: string | null
   linkedin_url: string | null
   website: string | null
+  interests: string[]
   is_admin: boolean
   subscription_status: 'active' | 'inactive'
   plan_tier?: 'free' | 'pro_monthly' | 'pro_annual'
@@ -36,6 +37,16 @@ export type Education = {
   location: string | null
   grade: string | null
   notes: string | null
+}
+
+export type Volunteering = {
+  id: string
+  organization: string
+  role: string | null
+  start_date: string | null
+  end_date: string | null
+  location: string | null
+  description: string | null
 }
 
 export type CredentialKind = 'certification' | 'course'
