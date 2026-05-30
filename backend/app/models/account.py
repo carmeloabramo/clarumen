@@ -15,7 +15,13 @@ class Account(Base):
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    # `name` is a DERIVED, synced full name — set ONLY via compose_full_name() in
+    # the two writers (PATCH /accounts/me + the import contact seed). first_name +
+    # last_name (0122) are the source of truth; `name` is kept so every reader
+    # (CV header, download filename, greeting, nav, admin, export) stays unchanged.
     name: Mapped[str] = mapped_column(String(120), nullable=False, default="", server_default="")
+    first_name: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    last_name: Mapped[str | None] = mapped_column(String(60), nullable=True)
     # Contact details for the CV header (migration 0117). All nullable —
     # populated via Settings, not required to use the app. NULL = not provided.
     phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
@@ -109,6 +115,24 @@ class EmailChangeToken(Base):
     expires_at: Mapped[datetime] = mapped_column(nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(nullable=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+
+
+def compose_full_name(first: str | None, last: str | None) -> str:
+    """Derive the synced full `name` from the parts. The ONLY way `accounts.name`
+    should be written — keeps the derived field from drifting from first/last."""
+    return " ".join(p for p in ((first or "").strip(), (last or "").strip()) if p)
+
+
+def split_full_name(full: str | None) -> tuple[str | None, str | None]:
+    """Best-effort split of a full name into (first, last): first token is the
+    given name, the remainder is the surname. One token → first only. Used to
+    seed first/last from an imported CV's full name (seed-only, user-editable)."""
+    tokens = (full or "").strip().split()
+    if not tokens:
+        return None, None
+    if len(tokens) == 1:
+        return tokens[0], None
+    return tokens[0], " ".join(tokens[1:])
 
 
 def generate_token() -> str:

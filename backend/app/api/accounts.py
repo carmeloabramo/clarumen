@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import current_account_id
 from app.db import get_db
-from app.models.account import Account
+from app.models.account import Account, compose_full_name
 from app.models.achievement import Achievement
 from app.models.background import Credential, Education
 from app.models.coach_session import CoachSession
@@ -84,6 +84,8 @@ class AccountMeOut(BaseModel):
     id: UUID
     email: str
     name: str
+    first_name: str | None
+    last_name: str | None
     phone: str | None
     location: str | None
     linkedin_url: str | None
@@ -101,6 +103,8 @@ class AccountMeOut(BaseModel):
             id=a.id,
             email=a.email,
             name=a.name or "",
+            first_name=a.first_name,
+            last_name=a.last_name,
             phone=a.phone,
             location=a.location,
             linkedin_url=a.linkedin_url,
@@ -115,7 +119,9 @@ class AccountMeOut(BaseModel):
 
 
 class AccountUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=120)
+    # Name parts are the source of truth; `name` is derived from them on write.
+    first_name: str | None = Field(default=None, max_length=60)
+    last_name: str | None = Field(default=None, max_length=60)
     # Contact details (migration 0117). Empty string clears the field; None
     # leaves it unchanged. URL fields are shape-checked at the API layer.
     phone: str | None = Field(default=None, max_length=40)
@@ -157,8 +163,17 @@ def update_me(
     a = db.get(Account, aid)
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
-    if body.name is not None:
-        a.name = body.name
+    # Name parts: a provided empty/whitespace string clears the part; None leaves
+    # it unchanged. `name` is re-derived from the parts whenever either is touched.
+    name_touched = False
+    for attr in ("first_name", "last_name"):
+        val = getattr(body, attr)
+        if val is not None:
+            cleaned = val.strip()
+            setattr(a, attr, cleaned or None)
+            name_touched = True
+    if name_touched:
+        a.name = compose_full_name(a.first_name, a.last_name)
     # Contact fields: a provided empty/whitespace string clears the field
     # (stored NULL); None means "leave unchanged".
     for attr in ("phone", "location", "linkedin_url", "website"):
@@ -678,6 +693,7 @@ def export_account(
         ),
         "account": {
             "id": a.id, "email": a.email, "name": a.name,
+            "first_name": a.first_name, "last_name": a.last_name,
             "phone": a.phone, "location": a.location,
             "linkedin_url": a.linkedin_url, "website": a.website,
             "intent_answer": a.intent_answer, "intent_path": a.intent_path,

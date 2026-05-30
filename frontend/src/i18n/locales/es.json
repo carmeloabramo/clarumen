@@ -578,6 +578,8 @@
     "profile": {
       "title": "Tus datos",
       "name": "Nombre",
+      "firstName": "Nombre",
+      "surname": "Apellidos",
       "email": "Correo",
       "changeEmail": "(cambiar en Ajustes)",
       "phone": "Teléfono",

@@ -22,7 +22,8 @@ export default function ProfileCard() {
   const [saving, setSaving] = useState(false)
   const [pulling, setPulling] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [name, setName] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
   const [location, setLocation] = useState('')
   const [linkedinUrl, setLinkedinUrl] = useState('')
@@ -30,7 +31,8 @@ export default function ProfileCard() {
 
   const hydrate = (a: Account) => {
     setAccount(a)
-    setName(a.name ?? '')
+    setFirstName(a.first_name ?? '')
+    setLastName(a.last_name ?? '')
     setPhone(a.phone ?? '')
     setLocation(a.location ?? '')
     setLinkedinUrl(a.linkedin_url ?? '')
@@ -46,7 +48,8 @@ export default function ProfileCard() {
     setError(null)
     try {
       const updated = await api.patch<Account>('/accounts/me', {
-        name,
+        first_name: firstName,
+        last_name: lastName,
         phone,
         location,
         linkedin_url: linkedinUrl,
@@ -93,7 +96,8 @@ export default function ProfileCard() {
   if (!account) return <Skeleton className="h-28 w-full" />
 
   const contactEmpty =
-    !account.name?.trim() &&
+    !account.first_name?.trim() &&
+    !account.last_name?.trim() &&
     !account.phone?.trim() &&
     !account.location?.trim() &&
     !account.linkedin_url?.trim() &&
@@ -133,7 +137,8 @@ export default function ProfileCard() {
 
       {!editing ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {row(t('careerBase.profile.name'), account.name)}
+          {row(t('careerBase.profile.firstName'), account.first_name)}
+          {row(t('careerBase.profile.surname'), account.last_name)}
           <div className="min-w-0">
             <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
               {t('careerBase.profile.email')}
@@ -154,9 +159,14 @@ export default function ProfileCard() {
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="pf-name">{t('careerBase.profile.name')}</Label>
-              <Input id="pf-name" value={name} maxLength={120}
-                onChange={(e) => setName(e.target.value)} />
+              <Label htmlFor="pf-first">{t('careerBase.profile.firstName')}</Label>
+              <Input id="pf-first" value={firstName} maxLength={60}
+                onChange={(e) => setFirstName(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pf-last">{t('careerBase.profile.surname')}</Label>
+              <Input id="pf-last" value={lastName} maxLength={60}
+                onChange={(e) => setLastName(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="pf-phone">{t('careerBase.profile.phone')}</Label>

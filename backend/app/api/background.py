@@ -20,7 +20,7 @@ from app.agents import LLM_USER_FACING_ERROR, LLMError
 from app.agents import enrich as enrich_agent
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
-from app.models.account import Account
+from app.models.account import Account, compose_full_name, split_full_name
 from app.models.background import Credential, Education
 from app.models.strategy import CareerBaseDoc
 from app.services import rate_limit
@@ -232,7 +232,12 @@ def _persist_extracted_contact(db: Session, aid: UUID, contact: object) -> int:
     updated = 0
     name = (contact.get("name") or "").strip() if isinstance(contact.get("name"), str) else ""
     if name and not (acct.name or "").strip():
-        acct.name = name[:120]
+        # Seed-only: split the extracted full name into first/last (the source of
+        # truth) and derive `name`. User can correct the parts on Career Base.
+        first, last = split_full_name(name)
+        acct.first_name = (first or "")[:60] or None
+        acct.last_name = (last or "")[:60] or None
+        acct.name = compose_full_name(acct.first_name, acct.last_name)
         updated += 1
     for attr, cap in (("phone", 40), ("location", 200), ("linkedin_url", 300), ("website", 300)):
         val = contact.get(attr)
