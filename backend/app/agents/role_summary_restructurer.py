@@ -81,7 +81,7 @@ def _truncate_bullet(s: str) -> str:
         return s
     cut = s[: _MAX_BULLET_CHARS - 1]
     sp = cut.rfind(" ")
-    if sp > 0:
+    if sp != -1:  # a space was found — back up to the word boundary
         cut = cut[:sp]
     return cut.rstrip() + "…"
 

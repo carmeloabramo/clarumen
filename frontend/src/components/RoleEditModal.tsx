@@ -377,19 +377,18 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
           {initial && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>Linked achievements</Label>
+                <Label>{t('careerBase.roleModal.linkedAchievementsLabel')}</Label>
                 <Link
                   to="/strategy"
                   className="text-xs underline text-primary"
                   onClick={onClose}
                 >
-                  Manage in Achievements tab →
+                  {t('careerBase.roleModal.manageInAchievementsTab')}
                 </Link>
               </div>
               {linkedAchievements.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  No achievements linked to this role yet. Open the Achievements tab to add one
-                  and link it to this role.
+                  {t('careerBase.roleModal.noLinkedAchievements')}
                 </p>
               ) : (
                 <ul className="space-y-1.5">
