@@ -66,6 +66,8 @@ export default function Settings() {
       setEmailSent(true)
     } catch (e) {
       if (e instanceof ApiError && e.status === 403 && e.message === 'reauth_required') {
+        // Keep the modal open and show the message inline — do NOT close it
+        // here, or the user loses the new address they typed.
         setEmailError(t('settings.reauthRequired'))
       } else {
         setEmailError(e instanceof Error ? e.message : t('common.error'))
