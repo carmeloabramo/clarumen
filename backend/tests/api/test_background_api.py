@@ -16,8 +16,10 @@ from pydantic import ValidationError
 from app.api.background import (
     CredentialIn,
     EducationIn,
+    VolunteeringIn,
     delete_credential,
     delete_education,
+    delete_volunteering,
     update_education,
 )
 
@@ -38,6 +40,20 @@ def test_credential_url_shape_validated() -> None:
 def test_education_requires_institution() -> None:
     with pytest.raises(ValidationError):
         EducationIn(institution="")
+
+
+def test_volunteering_requires_organization() -> None:
+    with pytest.raises(ValidationError):
+        VolunteeringIn(organization="")
+    ok = VolunteeringIn(organization="Red Cross", role="Coordinator")
+    assert ok.organization == "Red Cross"
+
+
+def test_delete_volunteering_rejects_other_account() -> None:
+    db = _FakeDB(_Row(uuid4()))
+    with pytest.raises(HTTPException) as ei:
+        delete_volunteering(uuid4(), aid=uuid4(), db=db)
+    assert ei.value.status_code == 404
 
 
 # ── account-scoping guards ───────────────────────────────────────────────────

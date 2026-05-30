@@ -344,6 +344,26 @@ def _format_credentials(rows: list) -> str:
     return "\n".join(lines)
 
 
+def _format_volunteering(rows: list) -> str:
+    """Render volunteering rows as a markdown list (org · role · dates + a line of
+    description). Pure — duck-typed, unit-testable without a DB."""
+    lines: list[str] = []
+    for v in rows:
+        head = v.organization
+        if getattr(v, "role", None):
+            head = f"{v.role}, {head}"
+        span = _date_span(getattr(v, "start_date", None), getattr(v, "end_date", None))
+        if span:
+            head += f" ({span})"
+        if getattr(v, "location", None):
+            head += f" — {v.location}"
+        lines.append(f"- {head}")
+        desc = getattr(v, "description", None)
+        if desc and desc.strip():
+            lines.append(f"  {desc.strip()}")
+    return "\n".join(lines)
+
+
 def _strategy_context(
     db: Session,
     account_id: UUID,
@@ -430,7 +450,7 @@ def _strategy_context(
         or "(empty — candidate has not filled in their career history yet)"
     )
 
-    from app.models.background import Credential, Education
+    from app.models.background import Credential, Education, Volunteering
 
     education_rows = (
         db.execute(
@@ -457,6 +477,32 @@ def _strategy_context(
     parts.append("\n## Certifications & Courses")
     parts.append(
         _wrap_user_data("credentials", _format_credentials(credential_rows)) or "(none provided)"
+    )
+    volunteering_rows = (
+        db.execute(
+            select(Volunteering)
+            .where(Volunteering.account_id == account_id)
+            .order_by(Volunteering.end_date.is_(None).desc(), Volunteering.end_date.desc())
+        )
+        .scalars()
+        .all()
+    )
+    parts.append(
+        "\n## Volunteering\n"
+        "Render as a dedicated CV section after Experience, formatted like roles "
+        "(organisation, role, dates, impact). Tailoring may compress or omit it."
+    )
+    parts.append(
+        _wrap_user_data("volunteering", _format_volunteering(volunteering_rows)) or "(none provided)"
+    )
+    interests = [i for i in (acct.interests or []) if i and i.strip()] if acct else []
+    parts.append(
+        "\n## Interests & activities\n"
+        "Optional — for coaching context. Include on a CV only if the target job "
+        "signals culture/personality fit; otherwise omit."
+    )
+    parts.append(
+        _wrap_user_data("interests", ", ".join(interests)) or "(none provided)"
     )
 
     parts.append(

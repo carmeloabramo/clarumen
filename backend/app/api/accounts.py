@@ -19,7 +19,7 @@ from app.api.deps import current_account_id
 from app.db import get_db
 from app.models.account import Account, compose_full_name
 from app.models.achievement import Achievement
-from app.models.background import Credential, Education
+from app.models.background import Credential, Education, Volunteering
 from app.models.coach_session import CoachSession
 from app.models.job import Job, JobEvent
 from app.models.mood import MoodLog
@@ -90,6 +90,7 @@ class AccountMeOut(BaseModel):
     location: str | None
     linkedin_url: str | None
     website: str | None
+    interests: list[str]
     is_admin: bool
     subscription_status: str
     plan_tier: str
@@ -109,6 +110,7 @@ class AccountMeOut(BaseModel):
             location=a.location,
             linkedin_url=a.linkedin_url,
             website=a.website,
+            interests=a.interests or [],
             is_admin=a.is_admin,
             subscription_status=a.subscription_status,
             plan_tier=a.plan_tier,
@@ -128,6 +130,8 @@ class AccountUpdate(BaseModel):
     location: str | None = Field(default=None, max_length=200)
     linkedin_url: str | None = Field(default=None, max_length=300)
     website: str | None = Field(default=None, max_length=300)
+    # Interests tags. None leaves unchanged; a list replaces (cleaned + capped).
+    interests: list[str] | None = Field(default=None, max_length=30)
 
     @field_validator("linkedin_url", "website")
     @classmethod
@@ -181,6 +185,16 @@ def update_me(
         if val is not None:
             cleaned = val.strip()
             setattr(a, attr, cleaned or None)
+    if body.interests is not None:
+        # Clean + dedupe (case-insensitive, order-preserving), cap each tag at 60.
+        seen: set[str] = set()
+        tags: list[str] = []
+        for raw in body.interests:
+            t = (raw or "").strip()[:60]
+            if t and t.lower() not in seen:
+                seen.add(t.lower())
+                tags.append(t)
+        a.interests = tags
     db.commit()
     db.refresh(a)
     return AccountMeOut.from_model(a)
@@ -678,6 +692,13 @@ def export_account(
         .scalars()
         .all()
     )
+    volunteering = (
+        db.execute(
+            select(Volunteering).where(Volunteering.account_id == aid).order_by(Volunteering.end_date)
+        )
+        .scalars()
+        .all()
+    )
     jobs = (
         db.execute(select(Job).where(Job.account_id == aid).order_by(Job.created_at))
         .scalars()
@@ -694,6 +715,7 @@ def export_account(
         "account": {
             "id": a.id, "email": a.email, "name": a.name,
             "first_name": a.first_name, "last_name": a.last_name,
+            "interests": list(a.interests or []),
             "phone": a.phone, "location": a.location,
             "linkedin_url": a.linkedin_url, "website": a.website,
             "intent_answer": a.intent_answer, "intent_path": a.intent_path,
@@ -719,6 +741,14 @@ def export_account(
                 "grade": e.grade, "notes": e.notes,
             }
             for e in education
+        ],
+        "volunteering": [
+            {
+                "organization": v.organization, "role": v.role,
+                "start_date": v.start_date, "end_date": v.end_date,
+                "location": v.location, "description": v.description,
+            }
+            for v in volunteering
         ],
         "credentials": [
             {

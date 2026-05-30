@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Award, GraduationCap, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Award, GraduationCap, HeartHandshake, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { api } from '../api'
-import type { Credential, CredentialKind, Education } from '../types'
+import type { Account, Credential, CredentialKind, Education, Volunteering } from '../types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -290,16 +290,126 @@ function CredentialModal({
 }
 
 // ── Main sections ────────────────────────────────────────────────────────────
+function VolunteeringModal({
+  initial,
+  onClose,
+  onSaved,
+}: {
+  initial: Volunteering | null
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const { t } = useTranslation()
+  const [organization, setOrganization] = useState(initial?.organization ?? '')
+  const [role, setRole] = useState(initial?.role ?? '')
+  const [startDate, setStartDate] = useState(initial?.start_date ?? '')
+  const [endDate, setEndDate] = useState(initial?.end_date ?? '')
+  const [location, setLocation] = useState(initial?.location ?? '')
+  const [description, setDescription] = useState(initial?.description ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const save = async () => {
+    if (!organization.trim()) {
+      setError(t('careerBase.background.organizationRequired'))
+      return
+    }
+    setBusy(true)
+    setError(null)
+    const payload = {
+      organization: organization.trim(),
+      role: nn(role),
+      start_date: nn(startDate),
+      end_date: nn(endDate),
+      location: nn(location),
+      description: nn(description),
+    }
+    try {
+      if (initial) await api.put(`/background/volunteering/${initial.id}`, payload)
+      else await api.post('/background/volunteering', payload)
+      toast.success(t('careerBase.background.saved'))
+      onSaved()
+      onClose()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('common.error'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()}>
+      <ResponsiveDialogContent className="sm:max-w-lg">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>
+            {initial
+              ? t('careerBase.background.editVolunteering')
+              : t('careerBase.background.addVolunteering')}
+          </ResponsiveDialogTitle>
+        </ResponsiveDialogHeader>
+        <div className="space-y-4 px-1">
+          <div className="space-y-1.5">
+            <Label htmlFor="vol-org">{t('careerBase.background.organization')}</Label>
+            <Input id="vol-org" value={organization} maxLength={200}
+              onChange={(e) => setOrganization(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="vol-role">{t('careerBase.background.volRole')}</Label>
+            <Input id="vol-role" value={role} maxLength={200}
+              onChange={(e) => setRole(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="vol-start">{t('careerBase.background.startDate')}</Label>
+              <Input id="vol-start" type="date" value={startDate}
+                onChange={(e) => setStartDate(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="vol-end">{t('careerBase.background.endDate')}</Label>
+              <Input id="vol-end" type="date" value={endDate}
+                onChange={(e) => setEndDate(e.target.value)} />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="vol-location">{t('careerBase.background.location')}</Label>
+            <Input id="vol-location" value={location} maxLength={200}
+              onChange={(e) => setLocation(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="vol-desc">{t('careerBase.background.description')}</Label>
+            <Textarea id="vol-desc" value={description} rows={3} maxLength={4000}
+              onChange={(e) => setDescription(e.target.value)} />
+          </div>
+          {error && <p className="text-sm text-destructive">{error}</p>}
+        </div>
+        <ResponsiveDialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={busy}>
+            {t('common.cancel')}
+          </Button>
+          <Button onClick={save} disabled={busy}>{t('common.save')}</Button>
+        </ResponsiveDialogFooter>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  )
+}
+
+
 export default function BackgroundSections() {
   const { t } = useTranslation()
   const [education, setEducation] = useState<Education[] | null>(null)
   const [credentials, setCredentials] = useState<Credential[] | null>(null)
+  const [volunteering, setVolunteering] = useState<Volunteering[] | null>(null)
   const [eduModal, setEduModal] = useState<Education | 'new' | null>(null)
   const [credModal, setCredModal] = useState<Credential | 'new' | null>(null)
+  const [volModal, setVolModal] = useState<Volunteering | 'new' | null>(null)
   const [pendingDelete, setPendingDelete] = useState<
-    { type: 'education' | 'credentials'; id: string } | null
+    { type: 'education' | 'credentials' | 'volunteering'; id: string } | null
   >(null)
   const [extracting, setExtracting] = useState(false)
+  // Interests live on the account (array); edited here as a comma-separated line.
+  const [interests, setInterests] = useState('')
+  const [interestsSaved, setInterestsSaved] = useState('')
+  const [savingInterests, setSavingInterests] = useState(false)
 
   const loadEducation = () =>
     api.get<Education[]>('/background/education').then(setEducation).catch(() => setEducation([]))
@@ -308,11 +418,41 @@ export default function BackgroundSections() {
       .get<Credential[]>('/background/credentials')
       .then(setCredentials)
       .catch(() => setCredentials([]))
+  const loadVolunteering = () =>
+    api
+      .get<Volunteering[]>('/background/volunteering')
+      .then(setVolunteering)
+      .catch(() => setVolunteering([]))
 
   useEffect(() => {
     loadEducation()
     loadCredentials()
+    loadVolunteering()
+    api
+      .get<Account>('/accounts/me')
+      .then((a) => {
+        const joined = (a.interests ?? []).join(', ')
+        setInterests(joined)
+        setInterestsSaved(joined)
+      })
+      .catch(() => null)
   }, [])
+
+  const saveInterests = async () => {
+    setSavingInterests(true)
+    try {
+      const tags = interests.split(',').map((s) => s.trim()).filter(Boolean)
+      const updated = await api.patch<Account>('/accounts/me', { interests: tags })
+      const joined = (updated.interests ?? []).join(', ')
+      setInterests(joined)
+      setInterestsSaved(joined)
+      toast.success(t('careerBase.background.interestsSaved'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('common.error'))
+    } finally {
+      setSavingInterests(false)
+    }
+  }
 
   const extractFromCareerBase = async () => {
     setExtracting(true)
@@ -347,6 +487,7 @@ export default function BackgroundSections() {
       await api.delete(`/background/${pendingDelete.type}/${pendingDelete.id}`)
       toast.success(t('careerBase.background.deleted'))
       if (pendingDelete.type === 'education') loadEducation()
+      else if (pendingDelete.type === 'volunteering') loadVolunteering()
       else loadCredentials()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('common.error'))
@@ -481,11 +622,92 @@ export default function BackgroundSections() {
         )}
       </section>
 
+      {/* Volunteering */}
+      <section>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+            <HeartHandshake className="h-4 w-4 text-muted-foreground" />
+            {t('careerBase.background.volunteeringTitle')}
+          </h3>
+          <Button variant="outline" size="sm" onClick={() => setVolModal('new')}>
+            <Plus className="h-4 w-4" />
+            {t('careerBase.background.addVolunteering')}
+          </Button>
+        </div>
+        {volunteering === null ? (
+          <Skeleton className="h-16 w-full" />
+        ) : volunteering.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {t('careerBase.background.volunteeringEmpty')}
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {volunteering.map((v) => (
+              <li
+                key={v.id}
+                className="flex items-start justify-between gap-3 rounded-md border border-hairline px-3 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground">
+                    {[v.role, v.organization].filter(Boolean).join(', ') || v.organization}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {v.role ? `${v.organization} · ` : ''}
+                    {fmtRange(v.start_date, v.end_date)}
+                    {v.location ? ` · ${v.location}` : ''}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <Button variant="ghost" size="icon" className="h-7 w-7"
+                    onClick={() => setVolModal(v)} aria-label={t('common.edit')}>
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                    onClick={() => setPendingDelete({ type: 'volunteering', id: v.id })}
+                    aria-label={t('common.delete')}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Interests & activities (stored on the account) */}
+      <section>
+        <h3 className="mb-2 text-sm font-medium text-foreground">
+          {t('careerBase.background.interestsTitle')}
+        </h3>
+        <p className="mb-2 text-xs text-muted-foreground">
+          {t('careerBase.background.interestsHint')}
+        </p>
+        <div className="flex items-center gap-2">
+          <Input
+            value={interests}
+            maxLength={600}
+            placeholder={t('careerBase.background.interestsPlaceholder')}
+            onChange={(e) => setInterests(e.target.value)}
+          />
+          <Button size="sm" onClick={saveInterests}
+            disabled={savingInterests || interests === interestsSaved}>
+            {t('common.save')}
+          </Button>
+        </div>
+      </section>
+
       {eduModal && (
         <EducationModal
           initial={eduModal === 'new' ? null : eduModal}
           onClose={() => setEduModal(null)}
           onSaved={loadEducation}
+        />
+      )}
+      {volModal && (
+        <VolunteeringModal
+          initial={volModal === 'new' ? null : volModal}
+          onClose={() => setVolModal(null)}
+          onSaved={loadVolunteering}
         />
       )}
       {credModal && (

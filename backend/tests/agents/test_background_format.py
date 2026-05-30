@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from datetime import date
 
-from app.agents import _date_span, _format_credentials, _format_education
+from app.agents import (
+    _date_span,
+    _format_credentials,
+    _format_education,
+    _format_volunteering,
+)
 
 
 class _Row:
@@ -58,6 +63,24 @@ def test_format_education_appends_grade_inline_when_present() -> None:
     # The grade-less row carries no trailing dangling separator.
     assert "MSc, ETH" in out
     assert out.count("3.9/4.0") == 1
+
+
+def test_format_volunteering_role_org_dates_and_description() -> None:
+    rows = [
+        _Row(
+            organization="Red Cross", role="Coordinator",
+            start_date=date(2021, 1, 1), end_date=None,
+            location="Berlin", description="Ran the weekend shelter rota.",
+        ),
+        _Row(
+            organization="Local Library", role=None,
+            start_date=None, end_date=None, location=None, description=None,
+        ),
+    ]
+    out = _format_volunteering(rows)
+    assert "- Coordinator, Red Cross (2021-01-01 – present) — Berlin" in out
+    assert "  Ran the weekend shelter rota." in out
+    assert "- Local Library" in out
 
 
 def test_format_credentials_groups_name_issuer_date_and_extras() -> None:
