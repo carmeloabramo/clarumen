@@ -1,10 +1,15 @@
 """Unit tests for the bullet truncation helper in role_summary_restructurer.
 
-Regression for the mid-word truncation bug: bullets were hard-sliced `s[:120]`,
-so a bullet the LLM returned slightly over the limit got cut mid-word with no
-ellipsis ("...across North America with mark"). `_truncate_bullet` now caps at
-_MAX_BULLET_CHARS on a word boundary with an ellipsis, and leaves normal-length
-bullets (incl. the model's ~130-char overshoot) untouched.
+Regression for two bugs:
+1. Mid-word truncation — bullets were hard-sliced `s[:120]`, cutting a slightly
+   over-limit bullet mid-word ("...across North America with mark").
+2. CV-length over-strictness — the 160-char display guard chopped a complete
+   ~175-char Career Base bullet to "...and executive...". The ceiling is now 280
+   (a runaway guard only); normal one-to-two-line bullets pass through whole.
+
+`_truncate_bullet` caps at _MAX_BULLET_CHARS on a word boundary with an ellipsis,
+and drops a dangling connector ("and"/"with"/…) so a rare genuine cut never reads
+like a bug.
 
 Pure function — no LLM, no network, no DB.
 """
@@ -38,6 +43,19 @@ def test_overlong_bullet_is_cut_on_word_boundary_with_ellipsis():
     # intact word "alpha".
     body = out[:-1].strip()
     assert all(tok == "alpha" for tok in body.split())
+
+
+def test_truncated_cut_drops_dangling_connector():
+    # Construct a runaway bullet whose word-boundary cut lands right after a
+    # connector ("... and <longword>"); the strip must remove the dangling "and".
+    s = ("alpha " * 45) + "and " + ("z" * 30)
+    assert len(s) > _MAX_BULLET_CHARS
+    out = _truncate_bullet(s)
+    assert out.endswith("…")
+    assert len(out) <= _MAX_BULLET_CHARS
+    body = out[:-1].rstrip()
+    assert not body.endswith("and")
+    assert body.split()[-1] == "alpha"
 
 
 def test_no_internal_space_falls_back_to_hard_cut():

@@ -5333,3 +5333,17 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 **Lesson.** When a display ceiling is set higher than a prompt ceiling to absorb known model overshoot, document both values and their relationship in the same constant comment, and add a test that asserts the overshoot band passes through intact (this commit does). Secondary: when guarding on a `find`/`rfind` result, test against the sentinel the API actually returns (`!= -1`), not a proxy like `> 0` — they diverge only on a pathological input today, but the proxy hides the real intent.
 
 **Refs.** Commit `1908a51` (merge `ce5d29e`, PR #14). `backend/app/agents/role_summary_restructurer.py` (`_truncate_bullet`, `_MAX_BULLET_CHARS`), `backend/tests/agents/test_role_summary_restructurer.py`, `frontend/src/components/RoleEditModal.tsx`, i18n `currentBulletsLabel` (en/it/es/fr).
+
+---
+
+## 2026-05-30 — Career Base bullets are master-record display, not CV output
+
+**Status.** Accepted
+
+**Context.** Two days after PR #14 made bullet truncation word-boundary-safe, a real role surfaced the deeper problem: the Ericsson "Director, Strategic Partnerships and Investments" timeline card showed a bullet ending `…and executive…`. Root cause was not layout — the timeline renders bullets as free-wrapping `<li>` (no CSS clamp, `CareerBase.tsx:587`), so a long bullet just flows to a second line. The `…` came from `_truncate_bullet` hard-cutting at 160. Upstream, the v2 prompt enforced "at most 120 characters (hard ceiling)" — a rule borrowed from CV-output discipline — and for this stakeholder-heavy role the model produced a complete ~175-char bullet that the 160 guard then amputated. The user challenged the premise: the Career Base is the canonical master record, so CV-grade length strictness is the wrong constraint here.
+
+**Decision.** Treat Career Base bullets as master-record display, not CV output. Relax the per-bullet budget from a 120-char hard ceiling to "one or two lines (~200 chars), verb-first, keep numbers/proper nouns/enumerated stakeholders, prefer a complete bullet over an amputated one" (prompt `role_summary_restructurer` v2→v3 via content-guard migration `0116`). Demote truncation to a runaway-only guard: `_MAX_BULLET_CHARS` 160→280, and `_truncate_bullet` now drops a trailing dangling connector (`and`/`with`/`for`/comma/…) so the rare genuine cut never reads like a bug. CV-length discipline stays downstream in the tailoring pipeline, where it belongs.
+
+**Consequences.** The Ericsson bullet (and any normal one-to-two-line bullet) now renders in full, wrapping as needed. The prompt's AUTHORITY-DIRECTION cleaner-cascade was updated to mirror the new code behaviour (the convention requires prompt and code stay in lockstep). `_BOOTSTRAP_SYSTEM` stays at v1 (bootstrap-frozen) per the 2026-05-20 ADR; the change ships in the DB row only. **No backfill** — existing roles keep their stored bullets until re-saved or "Regenerate bullets" is hit, accepted to avoid a per-role Haiku call and a heavier migration. Migration round-trip was verified for hash-guard + single-head only (no local DB); CI validates the live upgrade/downgrade against Postgres.
+
+**Refs.** Migration `0116_role_summary_restructurer_v3_audit.py` (v2 prior body sourced verbatim from `0079`). `backend/app/agents/role_summary_restructurer.py` (`_MAX_BULLET_CHARS`, `_TRAILING_CONNECTORS`, `_truncate_bullet`), `backend/tests/agents/test_role_summary_restructurer.py`. Frontend unchanged (bullets already wrap).
