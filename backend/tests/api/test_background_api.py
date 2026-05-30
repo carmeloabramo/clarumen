@@ -16,9 +16,13 @@ from pydantic import ValidationError
 from app.api.background import (
     CredentialIn,
     EducationIn,
+    PatentIn,
+    PublicationIn,
     VolunteeringIn,
     delete_credential,
     delete_education,
+    delete_patent,
+    delete_publication,
     delete_volunteering,
     update_education,
 )
@@ -53,6 +57,32 @@ def test_delete_volunteering_rejects_other_account() -> None:
     db = _FakeDB(_Row(uuid4()))
     with pytest.raises(HTTPException) as ei:
         delete_volunteering(uuid4(), aid=uuid4(), db=db)
+    assert ei.value.status_code == 404
+
+
+def test_publication_requires_title() -> None:
+    with pytest.raises(ValidationError):
+        PublicationIn(title="")
+    assert PublicationIn(title="A paper", year=2023).year == 2023
+
+
+def test_patent_status_must_be_valid() -> None:
+    with pytest.raises(ValidationError):
+        PatentIn(title="X", status="rejected")
+    assert PatentIn(title="X").status == "pending"
+
+
+def test_delete_publication_rejects_other_account() -> None:
+    db = _FakeDB(_Row(uuid4()))
+    with pytest.raises(HTTPException) as ei:
+        delete_publication(uuid4(), aid=uuid4(), db=db)
+    assert ei.value.status_code == 404
+
+
+def test_delete_patent_rejects_other_account() -> None:
+    db = _FakeDB(_Row(uuid4()))
+    with pytest.raises(HTTPException) as ei:
+        delete_patent(uuid4(), aid=uuid4(), db=db)
     assert ei.value.status_code == 404
 
 

@@ -364,6 +364,40 @@ def _format_volunteering(rows: list) -> str:
     return "\n".join(lines)
 
 
+def _format_publications(rows: list) -> str:
+    """Render publication rows as a markdown list. Pure."""
+    lines: list[str] = []
+    for p in rows:
+        parts = [p.title]
+        if getattr(p, "authors", None):
+            parts.append(f"— {p.authors}")
+        meta = [m for m in (getattr(p, "venue", None), getattr(p, "year", None)) if m]
+        if meta:
+            parts.append("(" + ", ".join(str(m) for m in meta) + ")")
+        line = " ".join(parts)
+        if getattr(p, "url", None):
+            line += f" [{p.url}]"
+        lines.append(f"- {line}")
+    return "\n".join(lines)
+
+
+def _format_patents(rows: list) -> str:
+    """Render patent rows as a markdown list. Pure."""
+    lines: list[str] = []
+    for p in rows:
+        parts = [p.title]
+        if getattr(p, "patent_number", None):
+            parts.append(f"({p.patent_number})")
+        status = getattr(p, "status", None)
+        if status:
+            parts.append(f"— {status}")
+        date_val = getattr(p, "grant_date", None) or getattr(p, "filing_date", None)
+        if date_val:
+            parts.append(f"({date_val})")
+        lines.append(f"- {' '.join(parts)}")
+    return "\n".join(lines)
+
+
 def _strategy_context(
     db: Session,
     account_id: UUID,
@@ -450,7 +484,13 @@ def _strategy_context(
         or "(empty — candidate has not filled in their career history yet)"
     )
 
-    from app.models.background import Credential, Education, Volunteering
+    from app.models.background import (
+        Credential,
+        Education,
+        Patent,
+        Publication,
+        Volunteering,
+    )
 
     education_rows = (
         db.execute(
@@ -503,6 +543,40 @@ def _strategy_context(
     )
     parts.append(
         _wrap_user_data("interests", ", ".join(interests)) or "(none provided)"
+    )
+    publication_rows = (
+        db.execute(
+            select(Publication)
+            .where(Publication.account_id == account_id)
+            .order_by(Publication.year.is_(None).desc(), Publication.year.desc())
+        )
+        .scalars()
+        .all()
+    )
+    patent_rows = (
+        db.execute(
+            select(Patent)
+            .where(Patent.account_id == account_id)
+            .order_by(Patent.filing_date.is_(None).desc(), Patent.filing_date.desc())
+        )
+        .scalars()
+        .all()
+    )
+    parts.append(
+        "\n## Publications\n"
+        "For coaching context. On a CV, render a dedicated section (after Education) "
+        "only for STEM / research-relevant roles; otherwise omit."
+    )
+    parts.append(
+        _wrap_user_data("publications", _format_publications(publication_rows)) or "(none provided)"
+    )
+    parts.append(
+        "\n## Patents\n"
+        "For coaching context. On a CV, render a dedicated section (after Education) "
+        "only when relevant to the target role; otherwise omit."
+    )
+    parts.append(
+        _wrap_user_data("patents", _format_patents(patent_rows)) or "(none provided)"
     )
 
     parts.append(

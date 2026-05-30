@@ -8,6 +8,8 @@ from app.agents import (
     _date_span,
     _format_credentials,
     _format_education,
+    _format_patents,
+    _format_publications,
     _format_volunteering,
 )
 
@@ -81,6 +83,29 @@ def test_format_volunteering_role_org_dates_and_description() -> None:
     assert "- Coordinator, Red Cross (2021-01-01 – present) — Berlin" in out
     assert "  Ran the weekend shelter rota." in out
     assert "- Local Library" in out
+
+
+def test_format_publications_title_authors_venue_year() -> None:
+    rows = [
+        _Row(title="Privacy-Preserving ML", authors="Doe, J.; Smith, A.",
+             venue="NeurIPS", year=2023, url="arxiv.org/abs/1"),
+        _Row(title="Untitled Draft", authors=None, venue=None, year=None, url=None),
+    ]
+    out = _format_publications(rows)
+    assert "- Privacy-Preserving ML — Doe, J.; Smith, A. (NeurIPS, 2023) [arxiv.org/abs/1]" in out
+    assert "- Untitled Draft" in out
+
+
+def test_format_patents_number_status_date() -> None:
+    rows = [
+        _Row(title="Distributed Cache", patent_number="US123456", status="granted",
+             grant_date=date(2022, 5, 1), filing_date=date(2020, 1, 1)),
+        _Row(title="Pending Idea", patent_number=None, status="pending",
+             grant_date=None, filing_date=None),
+    ]
+    out = _format_patents(rows)
+    assert "- Distributed Cache (US123456) — granted (2022-05-01)" in out
+    assert "- Pending Idea — pending" in out
 
 
 def test_format_credentials_groups_name_issuer_date_and_extras() -> None:

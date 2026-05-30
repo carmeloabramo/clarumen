@@ -19,7 +19,7 @@ from app.api.deps import current_account_id
 from app.db import get_db
 from app.models.account import Account, compose_full_name
 from app.models.achievement import Achievement
-from app.models.background import Credential, Education, Volunteering
+from app.models.background import Credential, Education, Patent, Publication, Volunteering
 from app.models.coach_session import CoachSession
 from app.models.job import Job, JobEvent
 from app.models.mood import MoodLog
@@ -130,8 +130,9 @@ class AccountUpdate(BaseModel):
     location: str | None = Field(default=None, max_length=200)
     linkedin_url: str | None = Field(default=None, max_length=300)
     website: str | None = Field(default=None, max_length=300)
-    # Interests tags. None leaves unchanged; a list replaces (cleaned + capped).
-    interests: list[str] | None = Field(default=None, max_length=30)
+    # Interests tags. None leaves unchanged; a list replaces (cleaned + capped in
+    # the handler — a bare Field(max_length=...) on a list is a Pydantic-v2 no-op).
+    interests: list[str] | None = Field(default=None)
 
     @field_validator("linkedin_url", "website")
     @classmethod
@@ -194,7 +195,7 @@ def update_me(
             if t and t.lower() not in seen:
                 seen.add(t.lower())
                 tags.append(t)
-        a.interests = tags
+        a.interests = tags[:30]  # hard cap (30 tags) — the schema can't enforce list length
     db.commit()
     db.refresh(a)
     return AccountMeOut.from_model(a)
@@ -699,6 +700,16 @@ def export_account(
         .scalars()
         .all()
     )
+    publications = (
+        db.execute(select(Publication).where(Publication.account_id == aid).order_by(Publication.year))
+        .scalars()
+        .all()
+    )
+    patents = (
+        db.execute(select(Patent).where(Patent.account_id == aid).order_by(Patent.filing_date))
+        .scalars()
+        .all()
+    )
     jobs = (
         db.execute(select(Job).where(Job.account_id == aid).order_by(Job.created_at))
         .scalars()
@@ -749,6 +760,22 @@ def export_account(
                 "location": v.location, "description": v.description,
             }
             for v in volunteering
+        ],
+        "publications": [
+            {
+                "title": p.title, "authors": p.authors, "venue": p.venue,
+                "year": p.year, "url": p.url, "notes": p.notes,
+            }
+            for p in publications
+        ],
+        "patents": [
+            {
+                "title": p.title, "inventors": p.inventors,
+                "patent_number": p.patent_number, "status": p.status,
+                "filing_date": p.filing_date, "grant_date": p.grant_date,
+                "url": p.url, "notes": p.notes,
+            }
+            for p in patents
         ],
         "credentials": [
             {

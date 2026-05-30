@@ -49,6 +49,30 @@ export type Volunteering = {
   description: string | null
 }
 
+export type Publication = {
+  id: string
+  title: string
+  authors: string | null
+  venue: string | null
+  year: number | null
+  url: string | null
+  notes: string | null
+}
+
+export type PatentStatus = 'pending' | 'granted'
+
+export type Patent = {
+  id: string
+  title: string
+  inventors: string | null
+  patent_number: string | null
+  status: PatentStatus
+  filing_date: string | null
+  grant_date: string | null
+  url: string | null
+  notes: string | null
+}
+
 export type CredentialKind = 'certification' | 'course'
 
 export type Credential = {

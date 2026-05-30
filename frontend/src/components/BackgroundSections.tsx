@@ -1,9 +1,28 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Award, GraduationCap, HeartHandshake, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import {
+  Award,
+  BookText,
+  GraduationCap,
+  HeartHandshake,
+  Lightbulb,
+  Pencil,
+  Plus,
+  Sparkles,
+  Trash2,
+} from 'lucide-react'
 import { api } from '../api'
-import type { Account, Credential, CredentialKind, Education, Volunteering } from '../types'
+import type {
+  Account,
+  Credential,
+  CredentialKind,
+  Education,
+  Patent,
+  PatentStatus,
+  Publication,
+  Volunteering,
+} from '../types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -394,16 +413,241 @@ function VolunteeringModal({
 }
 
 
+function PublicationModal({
+  initial,
+  onClose,
+  onSaved,
+}: {
+  initial: Publication | null
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const { t } = useTranslation()
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [authors, setAuthors] = useState(initial?.authors ?? '')
+  const [venue, setVenue] = useState(initial?.venue ?? '')
+  const [year, setYear] = useState(initial?.year ? String(initial.year) : '')
+  const [url, setUrl] = useState(initial?.url ?? '')
+  const [notes, setNotes] = useState(initial?.notes ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const save = async () => {
+    if (!title.trim()) {
+      setError(t('careerBase.background.titleRequired'))
+      return
+    }
+    setBusy(true)
+    setError(null)
+    const payload = {
+      title: title.trim(),
+      authors: nn(authors),
+      venue: nn(venue),
+      year: year.trim() ? Number(year.trim()) : null,
+      url: nn(url),
+      notes: nn(notes),
+    }
+    try {
+      if (initial) await api.put(`/background/publications/${initial.id}`, payload)
+      else await api.post('/background/publications', payload)
+      toast.success(t('careerBase.background.saved'))
+      onSaved()
+      onClose()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('common.error'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()}>
+      <ResponsiveDialogContent className="sm:max-w-lg">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>
+            {initial
+              ? t('careerBase.background.editPublication')
+              : t('careerBase.background.addPublication')}
+          </ResponsiveDialogTitle>
+        </ResponsiveDialogHeader>
+        <div className="space-y-4 px-1">
+          <div className="space-y-1.5">
+            <Label htmlFor="pub-title">{t('careerBase.background.pubTitle')}</Label>
+            <Input id="pub-title" value={title} maxLength={300}
+              onChange={(e) => setTitle(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pub-authors">{t('careerBase.background.authors')}</Label>
+            <Input id="pub-authors" value={authors} maxLength={500}
+              onChange={(e) => setAuthors(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="pub-venue">{t('careerBase.background.venue')}</Label>
+              <Input id="pub-venue" value={venue} maxLength={300}
+                onChange={(e) => setVenue(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pub-year">{t('careerBase.background.year')}</Label>
+              <Input id="pub-year" type="number" value={year}
+                onChange={(e) => setYear(e.target.value)} />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pub-url">{t('careerBase.background.url')}</Label>
+            <Input id="pub-url" value={url} maxLength={300}
+              onChange={(e) => setUrl(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pub-notes">{t('careerBase.background.notes')}</Label>
+            <Textarea id="pub-notes" value={notes} rows={2} maxLength={4000}
+              onChange={(e) => setNotes(e.target.value)} />
+          </div>
+          {error && <p className="text-sm text-destructive">{error}</p>}
+        </div>
+        <ResponsiveDialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
+          <Button onClick={save} disabled={busy}>{t('common.save')}</Button>
+        </ResponsiveDialogFooter>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  )
+}
+
+
+function PatentModal({
+  initial,
+  onClose,
+  onSaved,
+}: {
+  initial: Patent | null
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const { t } = useTranslation()
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [inventors, setInventors] = useState(initial?.inventors ?? '')
+  const [patentNumber, setPatentNumber] = useState(initial?.patent_number ?? '')
+  const [status, setStatus] = useState<PatentStatus>(initial?.status ?? 'pending')
+  const [filingDate, setFilingDate] = useState(initial?.filing_date ?? '')
+  const [grantDate, setGrantDate] = useState(initial?.grant_date ?? '')
+  const [url, setUrl] = useState(initial?.url ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const save = async () => {
+    if (!title.trim()) {
+      setError(t('careerBase.background.titleRequired'))
+      return
+    }
+    setBusy(true)
+    setError(null)
+    const payload = {
+      title: title.trim(),
+      inventors: nn(inventors),
+      patent_number: nn(patentNumber),
+      status,
+      filing_date: nn(filingDate),
+      grant_date: nn(grantDate),
+      url: nn(url),
+    }
+    try {
+      if (initial) await api.put(`/background/patents/${initial.id}`, payload)
+      else await api.post('/background/patents', payload)
+      toast.success(t('careerBase.background.saved'))
+      onSaved()
+      onClose()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('common.error'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()}>
+      <ResponsiveDialogContent className="sm:max-w-lg">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>
+            {initial
+              ? t('careerBase.background.editPatent')
+              : t('careerBase.background.addPatent')}
+          </ResponsiveDialogTitle>
+        </ResponsiveDialogHeader>
+        <div className="space-y-4 px-1">
+          <div className="space-y-1.5">
+            <Label htmlFor="pat-title">{t('careerBase.background.patTitle')}</Label>
+            <Input id="pat-title" value={title} maxLength={300}
+              onChange={(e) => setTitle(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="pat-number">{t('careerBase.background.patentNumber')}</Label>
+              <Input id="pat-number" value={patentNumber} maxLength={100}
+                onChange={(e) => setPatentNumber(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pat-status">{t('careerBase.background.status')}</Label>
+              <Select value={status} onValueChange={(v) => setStatus(v as PatentStatus)}>
+                <SelectTrigger id="pat-status"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pending">{t('careerBase.background.statusPending')}</SelectItem>
+                  <SelectItem value="granted">{t('careerBase.background.statusGranted')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pat-inventors">{t('careerBase.background.inventors')}</Label>
+            <Input id="pat-inventors" value={inventors} maxLength={500}
+              onChange={(e) => setInventors(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="pat-filing">{t('careerBase.background.filingDate')}</Label>
+              <Input id="pat-filing" type="date" value={filingDate}
+                onChange={(e) => setFilingDate(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pat-grant">{t('careerBase.background.grantDate')}</Label>
+              <Input id="pat-grant" type="date" value={grantDate}
+                onChange={(e) => setGrantDate(e.target.value)} />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pat-url">{t('careerBase.background.url')}</Label>
+            <Input id="pat-url" value={url} maxLength={300}
+              onChange={(e) => setUrl(e.target.value)} />
+          </div>
+          {error && <p className="text-sm text-destructive">{error}</p>}
+        </div>
+        <ResponsiveDialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
+          <Button onClick={save} disabled={busy}>{t('common.save')}</Button>
+        </ResponsiveDialogFooter>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  )
+}
+
+
 export default function BackgroundSections() {
   const { t } = useTranslation()
   const [education, setEducation] = useState<Education[] | null>(null)
   const [credentials, setCredentials] = useState<Credential[] | null>(null)
   const [volunteering, setVolunteering] = useState<Volunteering[] | null>(null)
+  const [publications, setPublications] = useState<Publication[] | null>(null)
+  const [patents, setPatents] = useState<Patent[] | null>(null)
   const [eduModal, setEduModal] = useState<Education | 'new' | null>(null)
   const [credModal, setCredModal] = useState<Credential | 'new' | null>(null)
   const [volModal, setVolModal] = useState<Volunteering | 'new' | null>(null)
+  const [pubModal, setPubModal] = useState<Publication | 'new' | null>(null)
+  const [patModal, setPatModal] = useState<Patent | 'new' | null>(null)
   const [pendingDelete, setPendingDelete] = useState<
-    { type: 'education' | 'credentials' | 'volunteering'; id: string } | null
+    {
+      type: 'education' | 'credentials' | 'volunteering' | 'publications' | 'patents'
+      id: string
+    } | null
   >(null)
   const [extracting, setExtracting] = useState(false)
   // Interests live on the account (array); edited here as a comma-separated line.
@@ -423,11 +667,20 @@ export default function BackgroundSections() {
       .get<Volunteering[]>('/background/volunteering')
       .then(setVolunteering)
       .catch(() => setVolunteering([]))
+  const loadPublications = () =>
+    api
+      .get<Publication[]>('/background/publications')
+      .then(setPublications)
+      .catch(() => setPublications([]))
+  const loadPatents = () =>
+    api.get<Patent[]>('/background/patents').then(setPatents).catch(() => setPatents([]))
 
   useEffect(() => {
     loadEducation()
     loadCredentials()
     loadVolunteering()
+    loadPublications()
+    loadPatents()
     api
       .get<Account>('/accounts/me')
       .then((a) => {
@@ -488,6 +741,8 @@ export default function BackgroundSections() {
       toast.success(t('careerBase.background.deleted'))
       if (pendingDelete.type === 'education') loadEducation()
       else if (pendingDelete.type === 'volunteering') loadVolunteering()
+      else if (pendingDelete.type === 'publications') loadPublications()
+      else if (pendingDelete.type === 'patents') loadPatents()
       else loadCredentials()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('common.error'))
@@ -674,6 +929,105 @@ export default function BackgroundSections() {
         )}
       </section>
 
+      {/* Publications */}
+      <section>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+            <BookText className="h-4 w-4 text-muted-foreground" />
+            {t('careerBase.background.publicationsTitle')}
+          </h3>
+          <Button variant="outline" size="sm" onClick={() => setPubModal('new')}>
+            <Plus className="h-4 w-4" />
+            {t('careerBase.background.addPublication')}
+          </Button>
+        </div>
+        {publications === null ? (
+          <Skeleton className="h-16 w-full" />
+        ) : publications.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {t('careerBase.background.publicationsEmpty')}
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {publications.map((p) => (
+              <li key={p.id}
+                className="flex items-start justify-between gap-3 rounded-md border border-hairline px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground">{p.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {[p.venue, p.year].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <Button variant="ghost" size="icon" className="h-7 w-7"
+                    onClick={() => setPubModal(p)} aria-label={t('common.edit')}>
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                    onClick={() => setPendingDelete({ type: 'publications', id: p.id })}
+                    aria-label={t('common.delete')}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Patents */}
+      <section>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+            <Lightbulb className="h-4 w-4 text-muted-foreground" />
+            {t('careerBase.background.patentsTitle')}
+          </h3>
+          <Button variant="outline" size="sm" onClick={() => setPatModal('new')}>
+            <Plus className="h-4 w-4" />
+            {t('careerBase.background.addPatent')}
+          </Button>
+        </div>
+        {patents === null ? (
+          <Skeleton className="h-16 w-full" />
+        ) : patents.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {t('careerBase.background.patentsEmpty')}
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {patents.map((p) => (
+              <li key={p.id}
+                className="flex items-start justify-between gap-3 rounded-md border border-hairline px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground">
+                    {p.title}
+                    <span className="ml-2 text-[10px] uppercase tracking-wide text-muted-foreground">
+                      {p.status === 'granted'
+                        ? t('careerBase.background.statusGranted')
+                        : t('careerBase.background.statusPending')}
+                    </span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {[p.patent_number, p.grant_date ?? p.filing_date].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <Button variant="ghost" size="icon" className="h-7 w-7"
+                    onClick={() => setPatModal(p)} aria-label={t('common.edit')}>
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                    onClick={() => setPendingDelete({ type: 'patents', id: p.id })}
+                    aria-label={t('common.delete')}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       {/* Interests & activities (stored on the account) */}
       <section>
         <h3 className="mb-2 text-sm font-medium text-foreground">
@@ -708,6 +1062,20 @@ export default function BackgroundSections() {
           initial={volModal === 'new' ? null : volModal}
           onClose={() => setVolModal(null)}
           onSaved={loadVolunteering}
+        />
+      )}
+      {pubModal && (
+        <PublicationModal
+          initial={pubModal === 'new' ? null : pubModal}
+          onClose={() => setPubModal(null)}
+          onSaved={loadPublications}
+        />
+      )}
+      {patModal && (
+        <PatentModal
+          initial={patModal === 'new' ? null : patModal}
+          onClose={() => setPatModal(null)}
+          onSaved={loadPatents}
         />
       )}
       {credModal && (
