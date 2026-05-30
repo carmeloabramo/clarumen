@@ -11,6 +11,7 @@ import RoleEditModal, {
   type Role,
 } from '../components/RoleEditModal'
 import BackgroundSections from '../components/BackgroundSections'
+import ProfileCard from '../components/ProfileCard'
 import type { CareerBase as CareerBaseType } from '../types'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
@@ -161,6 +162,7 @@ export default function CareerBase() {
           <p className="text-sm text-muted-foreground">
             {t('careerBase.discovery.editOrAskCoach')}
           </p>
+          <ProfileCard />
           {showImportNudge && (
             <Alert className="bg-accent/60 border-primary/40 pr-2 flex items-start gap-3">
               <MessageCircle className="h-4 w-4 mt-0.5" />

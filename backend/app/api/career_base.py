@@ -15,6 +15,7 @@ log = logging.getLogger(__name__)
 from app.agents import enrich as enrich_agent
 from app.agents.role_summary_restructurer import restructure_role_summary
 from app.api.background import (
+    _persist_extracted_contact,
     _persist_extracted_credentials,
     _persist_extracted_education,
 )
@@ -103,6 +104,9 @@ class ExtractResult(BaseModel):
     # v3). Seed-only: 0 when the respective table already had rows.
     education_created: int = 0
     credentials_created: int = 0
+    # Account contact fields seeded from the CV (v4). Seed-only per field: count
+    # of fields filled (0 when all were already set manually).
+    contact_updated: int = 0
 
 
 class ImportResult(BaseModel):
@@ -125,6 +129,7 @@ class ImportResult(BaseModel):
     achievements_created: int = 0
     education_created: int = 0
     credentials_created: int = 0
+    contact_updated: int = 0
     extract_attempted: bool = False
     extract_failed: bool = False
 
@@ -271,6 +276,7 @@ def _persist_imported_content(
                 achievements_created=res.achievements_created,
                 education_created=res.education_created,
                 credentials_created=res.credentials_created,
+                contact_updated=res.contact_updated,
                 extract_attempted=True,
             )
         except Exception as exc:  # noqa: BLE001 — auto-extract is best-effort
@@ -593,6 +599,7 @@ def _extract_roles_into_db(db: Session, aid: UUID, source_md: str) -> ExtractRes
     # entries are never overwritten and a re-import never duplicates.
     education_created = _persist_extracted_education(db, aid, payload.get("education"))
     credentials_created = _persist_extracted_credentials(db, aid, payload.get("credentials"))
+    contact_updated = _persist_extracted_contact(db, aid, payload.get("contact"))
 
     db.commit()
     sync_career_base_doc(db, aid)
@@ -604,6 +611,7 @@ def _extract_roles_into_db(db: Session, aid: UUID, source_md: str) -> ExtractRes
         achievements_created=achievements_created,
         education_created=education_created,
         credentials_created=credentials_created,
+        contact_updated=contact_updated,
     )
 
 

@@ -85,15 +85,15 @@ def extract_achievements_from_md(db: Session, account_id: UUID, achievements_md:
 
 
 def extract_career_base_from_md(db: Session, account_id: UUID, career_base_md: str) -> dict:
-    """One-time LLM extraction of structured roles, education, and credentials
-    from the free-text career_base. Returns
-    ``{"roles": [...], "education": [...], "credentials": [...]}`` matching the
-    career_base_extract prompt schema (v3+). Caller validates each entry against
-    the relevant Pydantic model before persisting.
+    """One-time LLM extraction of structured contact, roles, education, and
+    credentials from the free-text career_base. Returns
+    ``{"contact": {...}, "roles": [...], "education": [...], "credentials": [...]}``
+    matching the career_base_extract prompt schema (v4+). Caller validates each
+    entry against the relevant Pydantic model before persisting.
 
-    Back-compat: the v2 prompt returned a bare JSON array of roles; a list
-    response (or a cached one mid-rollout) is wrapped as roles-only so the shape
-    change never 500s.
+    Back-compat: the v2 prompt returned a bare JSON array of roles and v3 omitted
+    `contact`; a list response (or a cached object without `contact`) degrades to
+    empty contact / roles-only so the shape change never 500s.
     """
     system = [{"type": "text", "text": get_prompt(db, "career_base_extract")}]
     reply = call(
@@ -118,10 +118,12 @@ def extract_career_base_from_md(db: Session, account_id: UUID, career_base_md: s
     except json.JSONDecodeError as e:
         raise LLMError(f"Extraction returned non-JSON output: {e}") from e
     if isinstance(data, list):  # v2 back-compat: bare array of roles
-        return {"roles": data, "education": [], "credentials": []}
+        return {"contact": {}, "roles": data, "education": [], "credentials": []}
     if not isinstance(data, dict):
         raise LLMError("Extraction did not return a JSON object or array")
+    contact = data.get("contact")
     return {
+        "contact": contact if isinstance(contact, dict) else {},
         "roles": data.get("roles") or [],
         "education": data.get("education") or [],
         "credentials": data.get("credentials") or [],
