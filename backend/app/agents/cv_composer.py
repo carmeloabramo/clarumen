@@ -30,9 +30,11 @@ from app.agents import (
     call,
     get_prompt,
 )
+from app.models.account import Account
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.strategy import PositioningDoc
+from app.services.cv_header import apply_profile_header
 
 def _format_user_prompt(
     *,
@@ -197,4 +199,6 @@ def compose_master_cv(
     )
     if not md.strip():
         raise LLMError("cv_composer returned empty markdown")
-    return md.strip()
+    # Authoritative contact header from the structured profile (supersedes any
+    # header the model echoed from the raw career-base / prior draft).
+    return apply_profile_header(md.strip(), db.get(Account, account_id))
