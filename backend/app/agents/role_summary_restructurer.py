@@ -67,23 +67,41 @@ Respond ONLY with JSON in this exact shape:
 """
 
 
-# Display ceiling for a single bullet on the timeline card. The prompt asks the
-# LLM for "at most 120 characters", but the model overshoots (~125-140); this
-# ceiling gives that overshoot headroom so normal bullets render in full, and
-# only genuinely runaway bullets get trimmed — always on a word boundary with an
-# ellipsis, never mid-word (the bug that produced "...with mark" / "...to unlock p").
-_MAX_BULLET_CHARS = 160
+# Runaway guard for a single timeline bullet. The Career Base is the canonical
+# master record, not CV output — the timeline renders bullets as free-wrapping
+# list items (CareerBase.tsx), so a one-to-two-line bullet displays in full.
+# CV-grade length discipline is enforced downstream in tailoring, not here. The
+# prompt aims for "one or two lines (~200 chars)"; this ceiling sits well above
+# that so normal bullets are never trimmed and only a genuinely runaway bullet
+# gets cut — always on a word boundary, never mid-word.
+_MAX_BULLET_CHARS = 280
+
+# Connector tokens a trimmed bullet must never end on: a word-boundary cut can
+# still leave a dangling "… and" / "… with" / "… Finance, and", which reads like
+# a bug. Dropped (with any trailing comma) before the ellipsis.
+_TRAILING_CONNECTORS = frozenset(
+    {"and", "or", "with", "for", "to", "of", "the", "a", "an", "&"}
+)
 
 
 def _truncate_bullet(s: str) -> str:
-    """Cap a bullet at _MAX_BULLET_CHARS without ever cutting mid-word."""
+    """Cap a bullet at _MAX_BULLET_CHARS without ever cutting mid-word.
+
+    Runaway guard only — normal one-to-two-line bullets are well under the
+    ceiling and pass through untouched. When a genuinely overlong bullet is
+    trimmed, back up to the last word boundary and drop a trailing connector
+    so the cut never reads like an error.
+    """
     if len(s) <= _MAX_BULLET_CHARS:
         return s
     cut = s[: _MAX_BULLET_CHARS - 1]
     sp = cut.rfind(" ")
     if sp != -1:  # a space was found — back up to the word boundary
         cut = cut[:sp]
-    return cut.rstrip() + "…"
+    words = cut.rstrip().split(" ")
+    while words and words[-1].rstrip(",").lower() in _TRAILING_CONNECTORS:
+        words.pop()
+    return " ".join(words).rstrip().rstrip(",") + "…"
 
 
 def _resolve_system(db: Session | None) -> str:
