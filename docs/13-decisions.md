@@ -5485,3 +5485,17 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 **Lesson.** A `Field(max_length=N)` on a Pydantic v2 `list[str]` only enforces item-count when written as `Annotated[list[str], Field(max_length=N)]`; the bare keyword is silently ignored. Add a one-line test asserting the limit actually rejects an over-long list whenever a collection cap is intended.
 
 **Refs.** Commit `28f38fb` (PR #32). Cap fix to land with the next background PR.
+
+---
+
+## 2026-05-30 — CV-render prompt gaps closed (cv_composer v8 / tailoring v7)
+
+**Status.** Accepted (resolves the "Known prompt gaps" deferred in the CV-rendering-map ADR above)
+
+**Context.** The CV-rendering-map ADR flagged three prompt gaps for a follow-up bump. Closed here.
+
+**Decision.** `cv_composer` v7→v8 (`0129`): Volunteering renders as a single one-line description (the model stores one `description` field; explicit "do NOT invent a multi-bullet list" — was mis-told "impact bullets"); Interests renders as ONE comma-separated line (never one-per-line) with a concrete include/omit threshold (positioning flags it career-relevant OR the JD signals culture/personality fit; else omit). `tailoring` v6→v7 (`0130`): keep certifications matching the JD's named requirements / domain authority, compress (drop low-relevance) before removing the Certifications section. Single surgical splice each, content-guard, anti-fabrication unchanged. The fourth gap (publications/patents CV rendering) remains intentionally deferred — coach-only.
+
+**Consequences.** Eval-gated (cv_composer + tailoring changed); `tests/evals/*` must pass with an LLM key before deploy (not runnable in the local no-key env).
+
+**Refs.** Migrations `0129_cv_composer_v8_render_gaps.py`, `0130_tailoring_v7_cert_compression.py`.
