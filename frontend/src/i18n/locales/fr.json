@@ -604,6 +604,8 @@
       "startDate": "Date de début",
       "endDate": "Date de fin",
       "location": "Lieu",
+      "grade": "Note / Moyenne",
+      "gradePlaceholder": "ex. 3.9/4.0, mention très bien, First Class",
       "notes": "Notes",
       "credentialsTitle": "Certifications et formations",
       "credentialsEmpty": "Aucune certification ou formation ajoutée.",

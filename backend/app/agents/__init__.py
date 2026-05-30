@@ -313,6 +313,9 @@ def _format_education(rows: list) -> str:
             head += f" ({span})"
         if getattr(e, "location", None):
             head += f" — {e.location}"
+        grade = getattr(e, "grade", None)
+        if grade and grade.strip():
+            head += f" — {grade.strip()}"
         lines.append(f"- {head}")
         notes = getattr(e, "notes", None)
         if notes and notes.strip():

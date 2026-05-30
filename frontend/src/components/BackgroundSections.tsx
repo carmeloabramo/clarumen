@@ -59,6 +59,7 @@ function EducationModal({
   const [startDate, setStartDate] = useState(initial?.start_date ?? '')
   const [endDate, setEndDate] = useState(initial?.end_date ?? '')
   const [location, setLocation] = useState(initial?.location ?? '')
+  const [grade, setGrade] = useState(initial?.grade ?? '')
   const [notes, setNotes] = useState(initial?.notes ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -77,6 +78,7 @@ function EducationModal({
       start_date: nn(startDate),
       end_date: nn(endDate),
       location: nn(location),
+      grade: nn(grade),
       notes: nn(notes),
     }
     try {
@@ -132,10 +134,18 @@ function EducationModal({
                 onChange={(e) => setEndDate(e.target.value)} />
             </div>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="edu-location">{t('careerBase.background.location')}</Label>
-            <Input id="edu-location" value={location} maxLength={200}
-              onChange={(e) => setLocation(e.target.value)} />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="edu-location">{t('careerBase.background.location')}</Label>
+              <Input id="edu-location" value={location} maxLength={200}
+                onChange={(e) => setLocation(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edu-grade">{t('careerBase.background.grade')}</Label>
+              <Input id="edu-grade" value={grade} maxLength={60}
+                placeholder={t('careerBase.background.gradePlaceholder')}
+                onChange={(e) => setGrade(e.target.value)} />
+            </div>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="edu-notes">{t('careerBase.background.notes')}</Label>
@@ -396,6 +406,7 @@ export default function BackgroundSections() {
                     {e.degree || e.field_of_study ? `${e.institution} · ` : ''}
                     {fmtRange(e.start_date, e.end_date)}
                     {e.location ? ` · ${e.location}` : ''}
+                    {e.grade ? ` · ${e.grade}` : ''}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1">

@@ -715,7 +715,8 @@ def export_account(
             {
                 "institution": e.institution, "degree": e.degree,
                 "field_of_study": e.field_of_study, "start_date": e.start_date,
-                "end_date": e.end_date, "location": e.location, "notes": e.notes,
+                "end_date": e.end_date, "location": e.location,
+                "grade": e.grade, "notes": e.notes,
             }
             for e in education
         ],

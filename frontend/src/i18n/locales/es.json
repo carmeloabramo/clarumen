@@ -604,6 +604,8 @@
       "startDate": "Fecha de inicio",
       "endDate": "Fecha de fin",
       "location": "Ubicación",
+      "grade": "Nota / Media",
+      "gradePlaceholder": "p. ej. 3.9/4.0, sobresaliente, First Class",
       "notes": "Notas",
       "credentialsTitle": "Certificaciones y cursos",
       "credentialsEmpty": "Aún no has añadido certificaciones ni cursos.",

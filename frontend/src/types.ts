@@ -34,6 +34,7 @@ export type Education = {
   start_date: string | null
   end_date: string | null
   location: string | null
+  grade: string | null
   notes: string | null
 }
 
