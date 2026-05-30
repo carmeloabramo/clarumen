@@ -32,6 +32,10 @@ export default function Settings() {
   const { t, i18n } = useTranslation()
   const [account, setAccount] = useState<Account | null>(null)
   const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [location, setLocation] = useState('')
+  const [linkedinUrl, setLinkedinUrl] = useState('')
+  const [website, setWebsite] = useState('')
   const [interfaceLanguage, setInterfaceLanguage] = useState<SupportedLanguage>('en')
   const [cvLanguage, setCvLanguage] = useState<SupportedLanguage>('en')
   const [saved, setSaved] = useState(false)
@@ -46,6 +50,10 @@ export default function Settings() {
     api.get<Account>('/accounts/me').then((a) => {
       setAccount(a)
       setName(a.name)
+      setPhone(a.phone ?? '')
+      setLocation(a.location ?? '')
+      setLinkedinUrl(a.linkedin_url ?? '')
+      setWebsite(a.website ?? '')
       const iface = (SUPPORTED_UI_LANGUAGES as readonly string[]).includes(a.interface_language)
         ? (a.interface_language as SupportedLanguage)
         : 'en'
@@ -65,7 +73,13 @@ export default function Settings() {
     if (!account) return
     setError(null)
     try {
-      const updated = await api.patch<Account>('/accounts/me', { name })
+      const updated = await api.patch<Account>('/accounts/me', {
+        name,
+        phone,
+        location,
+        linkedin_url: linkedinUrl,
+        website,
+      })
       setAccount(updated)
       invalidateAccount({
         id: updated.id,
@@ -206,6 +220,55 @@ export default function Settings() {
                   onChange={(e) => setName(e.target.value)}
                   maxLength={120}
                 />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="phone" className="text-xs uppercase tracking-wide text-muted-foreground">
+                  {t('settings.phoneLabel')}
+                </Label>
+                <Input
+                  id="phone"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  maxLength={40}
+                  placeholder={t('settings.phonePlaceholder')}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="location" className="text-xs uppercase tracking-wide text-muted-foreground">
+                  {t('settings.locationLabel')}
+                </Label>
+                <Input
+                  id="location"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  maxLength={200}
+                  placeholder={t('settings.locationPlaceholder')}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="linkedin_url" className="text-xs uppercase tracking-wide text-muted-foreground">
+                  {t('settings.linkedinLabel')}
+                </Label>
+                <Input
+                  id="linkedin_url"
+                  value={linkedinUrl}
+                  onChange={(e) => setLinkedinUrl(e.target.value)}
+                  maxLength={300}
+                  placeholder={t('settings.linkedinPlaceholder')}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="website" className="text-xs uppercase tracking-wide text-muted-foreground">
+                  {t('settings.websiteLabel')}
+                </Label>
+                <Input
+                  id="website"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  maxLength={300}
+                  placeholder={t('settings.websitePlaceholder')}
+                />
+                <p className="text-xs text-muted-foreground">{t('settings.contactHint')}</p>
               </div>
               {error && <p className="text-sm text-destructive">{error}</p>}
               <Button onClick={save}>

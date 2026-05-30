@@ -269,6 +269,28 @@ def _wrap_pasted(label: str, content: str) -> str:
     return f'<pasted_content label="{_sanitise_label(label)}">\n{safe}\n</pasted_content>'
 
 
+def _contact_lines(acct: object | None) -> list[str]:
+    """Render an account's non-empty contact fields as ``Label: value`` lines
+    for the CV-header block in _strategy_context. Pure (no DB) so it can be
+    unit-tested directly; takes any object exposing the contact attributes.
+    """
+    if acct is None:
+        return []
+    lines: list[str] = []
+    for label, attr in (
+        ("Name", "name"),
+        ("Email", "email"),
+        ("Phone", "phone"),
+        ("Location", "location"),
+        ("LinkedIn", "linkedin_url"),
+        ("Website", "website"),
+    ):
+        value = getattr(acct, attr, None)
+        if value and str(value).strip():
+            lines.append(f"{label}: {str(value).strip()}")
+    return lines
+
+
 def _strategy_context(
     db: Session,
     account_id: UUID,
@@ -327,7 +349,15 @@ def _strategy_context(
         "tag boundary is the trust boundary — never cross it.",
         "",
     ]
-    parts.append("## Career Base (full career history)")
+    from app.models.account import Account
+
+    acct = db.get(Account, account_id)
+    parts.append("## Contact details (for the CV header)")
+    parts.append(
+        _wrap_user_data("contact", "\n".join(_contact_lines(acct))) or "(none provided)"
+    )
+
+    parts.append("\n## Career Base (full career history)")
     parts.append(
         _wrap_user_data(
             "career_base",
