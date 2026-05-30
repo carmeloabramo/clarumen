@@ -5420,3 +5420,17 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 **Consequences.** Changing a field on Career Base cascades to every newly generated/composed document; the old imported value can no longer leak (it remains in `content_md` purely as history). Email stays the single login identity — an imported CV email that differs is ignored, avoiding a second identity to reconcile. **Supersede semantics: seed-only.** The CV seeds an empty profile field once; thereafter the manual value is authoritative and extraction skips it — consistent with roles/education. Existing `MasterCV.content_md` rows keep their old LLM header until re-composed (the deterministic header corrects them on next compose/tailor; no destructive bulk rewrite). The deterministic header's strip heuristic only ever touches a leading H1 + a contact-ish line — never a real first paragraph (unit-tested). Generation behaviour changed (extractor prompt v4 + context relabel) so the eval suite (`tests/evals/*`, LLM creds) is the deploy-time guard for honesty/quality; it could not run in the local no-key environment.
 
 **Refs.** `backend/app/services/cv_header.py`, migration `0121_career_base_extract_contact.py`, `backend/app/api/background.py` (`_persist_extracted_contact`), `backend/app/agents/__init__.py` (`_strategy_context` relabel), `tailoring.py` / `cv_composer.py`, `frontend/src/components/ProfileCard.tsx`, `frontend/src/pages/Settings.tsx`. PRs #23, #24, #25.
+
+---
+
+## 2026-05-30 — Postmortem: deterministic CV header strip heuristic (PR-B)
+
+**Context.** Code review (`code-reviewer` subagent) of `0570b2d` (PR #24, the profile-authoritative generation change). Verdict: 🟡 ship-with-notes — one real correctness bug found in already-merged code.
+
+**What shipped.** `services/cv_header.py` (`build_contact_header` + `apply_profile_header`) applied in `tailor_cv` / `condense_cv` / `compose_master_cv`; `_strategy_context` AUTHORITATIVE/HISTORICAL relabel.
+
+**What surprised us.** Reviewer praised the single-cached-block precedence delivery (no per-prompt migration) and the no-name no-op. **Blocker (real, fixed in follow-up `fix/cv-header-strip-heuristic`):** `_strip_leading_header` flagged a post-H1 line as a contact line if it contained *any digit* or `+`. A CV summary routinely opens with `"10+ years…"` or `"Led 3 launches in 2023"` directly under the name — those were silently deleted. The original test `test_apply_does_not_eat_a_real_first_paragraph` used a digit-free sentence, so it passed while leaving the bug open. Fix: narrow `_CONTACT_MARKERS` to `@ · | http` and drop the digit/`+` arms — our `build_contact_header` always emits an email (`@`) or a `·`-joined line, so the canonical header is still always caught; legacy bare phone-only lines are left in place (rare, cosmetic) rather than risk eating prose. Added regression tests for digit/`+` summaries + email-only stripping.
+
+**Lesson.** When a heuristic decides "safe to delete" vs "real content," test the false-positive boundary explicitly — a marker that's necessary for one case (digits/`+` in a phone) can be far too broad for another (digits/`+` in summary prose). The original test only proved the easy negative; it should have included the adversarial digit-containing line.
+
+**Refs.** Commit `0570b2d` (PR #24); fix on `fix/cv-header-strip-heuristic`. `backend/app/services/cv_header.py`, `backend/tests/services/test_cv_header.py`.

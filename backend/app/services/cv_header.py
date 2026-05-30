@@ -13,7 +13,13 @@ from __future__ import annotations
 
 # Substring markers that make a non-heading line look like a contact line we
 # may safely strip (so we never delete a real first paragraph of content).
-_CONTACT_MARKERS = ("@", "·", "|", "linkedin", "http", "+")
+# Deliberately NARROW: these never occur in normal summary prose. We do NOT
+# match on bare digits or "+" — a profile summary routinely opens with
+# "10+ years…" / "Led 3 launches in 2023", and eating that line is far worse
+# than leaving a rare legacy phone-only header line in place. Our own
+# build_contact_header always emits an email ("@") or a "·"-joined line, so the
+# canonical header is always caught by these markers.
+_CONTACT_MARKERS = ("@", "·", "|", "http")
 
 
 def build_contact_header(account: object) -> str | None:
@@ -47,9 +53,8 @@ def _strip_leading_header(markdown: str) -> str:
         i += 1
     if i < len(lines):
         line = lines[i].lstrip()
-        looks_contact = not line.startswith("#") and (
-            any(m in line.lower() for m in _CONTACT_MARKERS)
-            or any(ch.isdigit() for ch in line)
+        looks_contact = not line.startswith("#") and any(
+            m in line.lower() for m in _CONTACT_MARKERS
         )
         if looks_contact:
             i += 1
