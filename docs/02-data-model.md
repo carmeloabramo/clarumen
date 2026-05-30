@@ -2,6 +2,17 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
+**Current migration head: `0121`.**
+
+**Source of truth (2026-05-30):** the structured profile — `accounts` contact
+fields + `career_roles` + `achievements` + `education` + `credentials` — is
+authoritative. The raw imported CV in `career_base_docs.content_md` is historical
+reference only. CV import seeds the structured profile (seed-only per field/table);
+edits on Career Base supersede the imported document and cascade to every generated
+artefact (master CV, tailored CV, cover letter) via the deterministic contact header
+(`services/cv_header.py`) and the AUTHORITATIVE/HISTORICAL labelling in
+`_strategy_context`. See the `2026-05-30` ADRs in `docs/13-decisions.md`.
+
 ## Entity overview
 
 ```
@@ -30,10 +41,17 @@ One row per email address. Created on first magic-link request.
 | Column | Type | Notes |
 |--------|------|-------|
 | `id` | UUID PK | |
-| `email` | VARCHAR(255) UNIQUE | |
+| `email` | VARCHAR(255) UNIQUE | Login identity. Changed only via the verified change-email flow (`email_change_tokens`). Used as the CV contact email. |
+| `name` | VARCHAR(120) NOT NULL DEFAULT `''` | Candidate display name on generated CVs. Editable on Career Base ("Your details"); seeded seed-only from CV import. |
+| `phone` | VARCHAR(40) NULL | Contact detail (0117). Seed-only from import; editable on Career Base. |
+| `location` | VARCHAR(200) NULL | Contact detail (0117). City/country for the CV header. |
+| `linkedin_url` | VARCHAR(300) NULL | Contact detail (0117). |
+| `website` | VARCHAR(300) NULL | Contact detail (0117). |
 | `interface_language` | VARCHAR(5) NOT NULL DEFAULT `'en'` | ISO 639-1 code. UI + magic-link emails + coach/assessor/interview/cv-splitter responses. Whitelist `{en, it, es, fr}`. Added in 0026 as `preferred_language`, renamed in 0028. |
 | `cv_language` | VARCHAR(5) NOT NULL DEFAULT `'en'` | Default language for generated CVs + cover letters. Whitelist `{en, it, es, fr}`. Per-job override via the `target_language` field on the tailor / cover-letter request body. Added in 0028. |
 | `created_at` | TIMESTAMPTZ | |
+
+(Plus pricing/quota columns from earlier phases — `plan_tier`, `monthly_*`, `cv_uploads_*`, `intent_*`, `last_home_at` — see `app/models/account.py`.)
 
 ### `magic_tokens`
 Single-use tokens for magic-link auth. Expire after 15 minutes.
@@ -46,6 +64,27 @@ Single-use tokens for magic-link auth. Expire after 15 minutes.
 | `expires_at` | TIMESTAMPTZ | |
 | `used_at` | TIMESTAMPTZ NULL | Set when token is consumed |
 | `created_at` | TIMESTAMPTZ | |
+
+### `email_change_tokens`
+Tokens for changing the login email (0119). Kept separate from `magic_tokens` so a
+login token can never swap an identity. The verify link is emailed to the **new**
+address (ownership proof); confirm swaps `accounts.email` and revokes all sessions.
+Columns: `id`, `account_id` (FK CASCADE), `new_email`, `token_hash` (unique), `expires_at`,
+`used_at`, `created_at`. 15-min TTL, single-use; request requires a session
+authenticated within the step-up window.
+
+### `education`
+Structured education (0118). One row per degree/programme. Account-scoped (FK CASCADE),
+`ix_education_account_id`. Columns: `institution` (required), `degree`, `field_of_study`,
+`start_date`, `end_date`, `location`, `notes` (all nullable but institution), timestamps.
+Seeded seed-only from CV import; editable on Career Base.
+
+### `credentials`
+Unified certifications + courses (0118). `kind` CHECK in (`certification`, `course`);
+`issuer` doubles as course provider, `issue_date` as completion date. Columns: `kind`,
+`name` (required), `issuer`, `issue_date`, `expiry_date`, `credential_id`, `url`, timestamps.
+Account-scoped (FK CASCADE), `ix_credentials_account_id`. Seed-only from import; editable
+on Career Base.
 
 ### `profiles`
 A named workspace within an account. An account can have multiple profiles (e.g. different career focuses).
