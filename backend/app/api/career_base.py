@@ -14,6 +14,10 @@ from app.agents import LLM_USER_FACING_ERROR, LLMError
 log = logging.getLogger(__name__)
 from app.agents import enrich as enrich_agent
 from app.agents.role_summary_restructurer import restructure_role_summary
+from app.api.background import (
+    _persist_extracted_credentials,
+    _persist_extracted_education,
+)
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.achievement import Achievement
@@ -95,6 +99,10 @@ class ExtractResult(BaseModel):
     # this field the extractor's captured metrics were silently dropped (only
     # CareerRole rows were saved) — see the 2026-05-29 ADR.
     achievements_created: int = 0
+    # Education + credentials mined from the same source (career_base_extract
+    # v3). Seed-only: 0 when the respective table already had rows.
+    education_created: int = 0
+    credentials_created: int = 0
 
 
 class ImportResult(BaseModel):
@@ -115,6 +123,8 @@ class ImportResult(BaseModel):
     roles_created: int = 0
     roles_skipped: int = 0
     achievements_created: int = 0
+    education_created: int = 0
+    credentials_created: int = 0
     extract_attempted: bool = False
     extract_failed: bool = False
 
@@ -259,6 +269,8 @@ def _persist_imported_content(
                 roles_created=res.created,
                 roles_skipped=res.skipped,
                 achievements_created=res.achievements_created,
+                education_created=res.education_created,
+                credentials_created=res.credentials_created,
                 extract_attempted=True,
             )
         except Exception as exc:  # noqa: BLE001 — auto-extract is best-effort
@@ -511,13 +523,14 @@ def _extract_roles_into_db(db: Session, aid: UUID, source_md: str) -> ExtractRes
     on LLM failure (caller decides whether that's fatal). Shared by the
     extract-from-markdown endpoint and the auto-extract-on-import path."""
     try:
-        raw_roles = enrich_agent.extract_roles_from_md(db, aid, source_md)
+        payload = enrich_agent.extract_career_base_from_md(db, aid, source_md)
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
         log.warning("LLM call failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
 
+    raw_roles = payload.get("roles") or []
     created = 0
     skipped = 0
     achievements_created = 0
@@ -575,12 +588,22 @@ def _extract_roles_into_db(db: Session, aid: UUID, source_md: str) -> ExtractRes
             db, aid, role_id, raw_achievements
         )
 
+    # Seed education + credentials from the same extraction (career_base_extract
+    # v3). Seed-only: each helper no-ops if its table already has rows, so manual
+    # entries are never overwritten and a re-import never duplicates.
+    education_created = _persist_extracted_education(db, aid, payload.get("education"))
+    credentials_created = _persist_extracted_credentials(db, aid, payload.get("credentials"))
+
     db.commit()
     sync_career_base_doc(db, aid)
     if achievements_created:
         sync_achievement_doc(db, aid)
     return ExtractResult(
-        created=created, skipped=skipped, achievements_created=achievements_created
+        created=created,
+        skipped=skipped,
+        achievements_created=achievements_created,
+        education_created=education_created,
+        credentials_created=credentials_created,
     )
 
 

@@ -133,16 +133,20 @@ def test_extract_flushes_role_before_its_achievements(monkeypatch):
 
     monkeypatch.setattr(
         cb.enrich_agent,
-        "extract_roles_from_md",
-        lambda db, aid, md: [
-            {
-                "company": "Acme",
-                "title": "Engineer",
-                "start_date": "2020-01-01",
-                "summary": "Did meaningful things.",
-                "achievements": [{"text": "Shipped X", "metric": "5", "skills": []}],
-            }
-        ],
+        "extract_career_base_from_md",
+        lambda db, aid, md: {
+            "roles": [
+                {
+                    "company": "Acme",
+                    "title": "Engineer",
+                    "start_date": "2020-01-01",
+                    "summary": "Did meaningful things.",
+                    "achievements": [{"text": "Shipped X", "metric": "5", "skills": []}],
+                }
+            ],
+            "education": [],
+            "credentials": [],
+        },
     )
     # Avoid real LLM / DB side-effects from the loop's collaborators.
     monkeypatch.setattr(cb, "restructure_role_summary", lambda prose, db=None: [])

@@ -6,18 +6,25 @@ courses via `kind`. These feed the CV pipeline through _strategy_context.
 """
 from __future__ import annotations
 
+import logging
 from datetime import date
 from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import current_account_id
+from app.agents import LLM_USER_FACING_ERROR, LLMError
+from app.agents import enrich as enrich_agent
+from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.background import Credential, Education
+from app.models.strategy import CareerBaseDoc
+from app.services import rate_limit
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/background", tags=["background"])
 
@@ -208,3 +215,87 @@ def delete_credential(
         raise HTTPException(status_code=404, detail="Credential not found")
     db.delete(row)
     db.commit()
+
+
+# ── Extraction from the imported Career Base ─────────────────────────────────
+def _has_rows(db: Session, model: type, aid: UUID) -> bool:
+    return (
+        db.execute(select(model.id).where(model.account_id == aid).limit(1)).first()
+        is not None
+    )
+
+
+def _persist_extracted_education(db: Session, aid: UUID, rows: object) -> int:
+    """Seed Education from extracted rows — SEED-ONLY: skips entirely if the
+    account already has any education (manual entries are authoritative; never
+    overwrite or duplicate). Adds to the session; caller commits. Invalid rows
+    are skipped individually."""
+    if not isinstance(rows, list) or not rows or _has_rows(db, Education, aid):
+        return 0
+    count = 0
+    for item in rows:
+        if not isinstance(item, dict):
+            continue
+        try:
+            parsed = EducationIn(**item)
+        except ValidationError:
+            continue
+        if parsed.start_date and parsed.end_date and parsed.end_date < parsed.start_date:
+            continue
+        db.add(Education(id=uuid4(), account_id=aid, **parsed.model_dump()))
+        count += 1
+    return count
+
+
+def _persist_extracted_credentials(db: Session, aid: UUID, rows: object) -> int:
+    """Seed Credentials (certifications/courses) — SEED-ONLY, same gate as
+    education. Adds to the session; caller commits."""
+    if not isinstance(rows, list) or not rows or _has_rows(db, Credential, aid):
+        return 0
+    count = 0
+    for item in rows:
+        if not isinstance(item, dict):
+            continue
+        try:
+            parsed = CredentialIn(**item)
+        except ValidationError:
+            continue
+        if parsed.issue_date and parsed.expiry_date and parsed.expiry_date < parsed.issue_date:
+            continue
+        db.add(Credential(id=uuid4(), account_id=aid, **parsed.model_dump()))
+        count += 1
+    return count
+
+
+class BackgroundExtractResult(BaseModel):
+    education_created: int = 0
+    credentials_created: int = 0
+
+
+@router.post("/extract-from-career-base", response_model=BackgroundExtractResult)
+def extract_background_from_career_base(
+    aid: UUID = Depends(current_account_id),
+    _sub: UUID = Depends(require_active_subscription),
+    db: Session = Depends(get_db),
+) -> BackgroundExtractResult:
+    """Pull education + credentials from the stored Career Base text into the
+    structured tables. For users who imported before extraction covered these
+    (roles already present). Seed-only: no-op per table if it already has rows.
+    Roles are untouched — this is the background-only counterpart to the role
+    reformat endpoint."""
+    rate_limit.check(aid)
+    doc = db.execute(
+        select(CareerBaseDoc).where(CareerBaseDoc.account_id == aid)
+    ).scalar_one_or_none()
+    source_md = (doc.content_md if doc else "").strip()
+    if not source_md:
+        return BackgroundExtractResult()
+    try:
+        payload = enrich_agent.extract_career_base_from_md(db, aid, source_md)
+    except LLMError as e:
+        log.warning("background extract LLM failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
+    edu = _persist_extracted_education(db, aid, payload.get("education"))
+    cred = _persist_extracted_credentials(db, aid, payload.get("credentials"))
+    db.commit()
+    return BackgroundExtractResult(education_created=edu, credentials_created=cred)
