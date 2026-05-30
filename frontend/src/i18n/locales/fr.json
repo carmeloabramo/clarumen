@@ -585,7 +585,10 @@
       "linkedin": "LinkedIn",
       "website": "Site web",
       "hint": "Elles figurent sur vos CV générés et prévalent sur le contenu d'un CV importé.",
-      "saved": "Coordonnées enregistrées"
+      "saved": "Coordonnées enregistrées",
+      "fillFromCv": "Remplir depuis mon CV",
+      "pulled": "Coordonnées remplies depuis votre CV importé.",
+      "pulledNone": "Rien à remplir — aucune coordonnée trouvée dans votre Career Base."
     },
     "background": {
       "educationTitle": "Formation",

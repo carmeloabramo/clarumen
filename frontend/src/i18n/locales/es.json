@@ -585,7 +585,10 @@
       "linkedin": "LinkedIn",
       "website": "Sitio web",
       "hint": "Aparecen en tus CV generados y prevalecen sobre lo que contuviera un CV importado.",
-      "saved": "Datos guardados"
+      "saved": "Datos guardados",
+      "fillFromCv": "Rellenar desde mi CV",
+      "pulled": "Datos rellenados desde tu CV importado.",
+      "pulledNone": "Nada que rellenar — no se encontraron datos de contacto en tu Career Base."
     },
     "background": {
       "educationTitle": "Formación",
