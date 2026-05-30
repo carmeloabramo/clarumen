@@ -176,6 +176,7 @@
     "changeEmailSentTitle": "Controlla la nuova casella",
     "changeEmailSentBody": "Abbiamo inviato un link di conferma a {{email}}. Cliccalo per completare il cambio — verrai disconnesso ovunque e potrai accedere con il nuovo indirizzo.",
     "reauthRequired": "Per sicurezza, accedi di nuovo prima di cambiare l'email, poi riprova.",
+    "contactMovedHint": "Nome e contatti ora si trovano in Career Base, sotto \"I tuoi dati\".",
     "languageSection": "Preferenze linguistiche",
     "languageSaved": "Preferenze linguistiche salvate",
     "interfaceLanguageLabel": "Lingua dell'app e del coach",
@@ -574,6 +575,18 @@
   "careerBase": {
     "title": "Career Base",
     "subtitle": "La tua storia di carriera completa — la fonte di verità per coaching, CV e strategia.",
+    "profile": {
+      "title": "I tuoi dati",
+      "name": "Nome",
+      "email": "Email",
+      "changeEmail": "(modifica in Impostazioni)",
+      "phone": "Telefono",
+      "location": "Località",
+      "linkedin": "LinkedIn",
+      "website": "Sito web",
+      "hint": "Compaiono sui CV generati e prevalgono su quanto contenuto in un CV importato.",
+      "saved": "Dati salvati"
+    },
     "background": {
       "educationTitle": "Istruzione",
       "educationEmpty": "Nessun titolo di studio aggiunto.",

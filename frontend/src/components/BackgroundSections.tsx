@@ -307,11 +307,12 @@ export default function BackgroundSections() {
   const extractFromCareerBase = async () => {
     setExtracting(true)
     try {
-      const res = await api.post<{ education_created: number; credentials_created: number }>(
-        '/background/extract-from-career-base',
-        {},
-      )
-      if (res.education_created + res.credentials_created > 0) {
+      const res = await api.post<{
+        education_created: number
+        credentials_created: number
+        contact_updated: number
+      }>('/background/extract-from-career-base', {})
+      if (res.education_created + res.credentials_created + res.contact_updated > 0) {
         toast.success(
           t('careerBase.background.extractDone', {
             education: res.education_created,

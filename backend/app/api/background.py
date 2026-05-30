@@ -20,6 +20,7 @@ from app.agents import LLM_USER_FACING_ERROR, LLMError
 from app.agents import enrich as enrich_agent
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
+from app.models.account import Account
 from app.models.background import Credential, Education
 from app.models.strategy import CareerBaseDoc
 from app.services import rate_limit
@@ -218,6 +219,35 @@ def delete_credential(
 
 
 # ── Extraction from the imported Career Base ─────────────────────────────────
+def _persist_extracted_contact(db: Session, aid: UUID, contact: object) -> int:
+    """Seed Account contact fields from extracted contact — SEED-ONLY per field:
+    set a field only when it is currently empty/null (never overwrite a manual
+    value). Email is never touched (it's the login identity). Returns the number
+    of fields set. Adds to the session via the tracked Account row; caller commits."""
+    if not isinstance(contact, dict) or not contact:
+        return 0
+    acct = db.get(Account, aid)
+    if acct is None:
+        return 0
+    updated = 0
+    name = (contact.get("name") or "").strip() if isinstance(contact.get("name"), str) else ""
+    if name and not (acct.name or "").strip():
+        acct.name = name[:120]
+        updated += 1
+    for attr, cap in (("phone", 40), ("location", 200), ("linkedin_url", 300), ("website", 300)):
+        val = contact.get(attr)
+        if not isinstance(val, str):
+            continue
+        val = val.strip()
+        if not val or getattr(acct, attr):  # absent, or already set manually → skip
+            continue
+        if attr in ("linkedin_url", "website") and (" " in val or "." not in val):
+            continue  # not URL-shaped — skip rather than store junk
+        setattr(acct, attr, val[:cap])
+        updated += 1
+    return updated
+
+
 def _has_rows(db: Session, model: type, aid: UUID) -> bool:
     return (
         db.execute(select(model.id).where(model.account_id == aid).limit(1)).first()
@@ -270,6 +300,7 @@ def _persist_extracted_credentials(db: Session, aid: UUID, rows: object) -> int:
 class BackgroundExtractResult(BaseModel):
     education_created: int = 0
     credentials_created: int = 0
+    contact_updated: int = 0
 
 
 @router.post("/extract-from-career-base", response_model=BackgroundExtractResult)
@@ -297,5 +328,8 @@ def extract_background_from_career_base(
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
     edu = _persist_extracted_education(db, aid, payload.get("education"))
     cred = _persist_extracted_credentials(db, aid, payload.get("credentials"))
+    contact = _persist_extracted_contact(db, aid, payload.get("contact"))
     db.commit()
-    return BackgroundExtractResult(education_created=edu, credentials_created=cred)
+    return BackgroundExtractResult(
+        education_created=edu, credentials_created=cred, contact_updated=contact
+    )

@@ -176,6 +176,7 @@
     "changeEmailSentTitle": "Check your new inbox",
     "changeEmailSentBody": "We sent a confirmation link to {{email}}. Click it to finish the change — you'll be signed out everywhere and can sign in with the new address.",
     "reauthRequired": "For your security, please sign in again before changing your email, then retry.",
+    "contactMovedHint": "Your name and contact details now live on Career Base, under \"Your details\".",
     "languageSection": "Language preferences",
     "languageSaved": "Language preferences saved",
     "interfaceLanguageLabel": "App and coach language",
@@ -574,6 +575,18 @@
   "careerBase": {
     "title": "Career Base",
     "subtitle": "Your complete career history — the source of truth for all coaching, CVs, and strategy.",
+    "profile": {
+      "title": "Your details",
+      "name": "Name",
+      "email": "Email",
+      "changeEmail": "(change in Settings)",
+      "phone": "Phone",
+      "location": "Location",
+      "linkedin": "LinkedIn",
+      "website": "Website",
+      "hint": "These appear on your generated CVs and supersede whatever an imported CV contained.",
+      "saved": "Details saved"
+    },
     "background": {
       "educationTitle": "Education",
       "educationEmpty": "No education added yet.",

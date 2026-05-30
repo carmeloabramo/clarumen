@@ -176,6 +176,7 @@
     "changeEmailSentTitle": "Vérifiez votre nouvelle boîte",
     "changeEmailSentBody": "Nous avons envoyé un lien de confirmation à {{email}}. Cliquez dessus pour finaliser le changement — vous serez déconnecté partout et pourrez vous connecter avec la nouvelle adresse.",
     "reauthRequired": "Par sécurité, reconnectez-vous avant de changer votre e-mail, puis réessayez.",
+    "contactMovedHint": "Votre nom et vos coordonnées se trouvent désormais dans Career Base, sous « Vos coordonnées ».",
     "languageSection": "Préférences linguistiques",
     "languageSaved": "Préférences linguistiques enregistrées",
     "interfaceLanguageLabel": "Langue de l'application et du coach",
@@ -574,6 +575,18 @@
   "careerBase": {
     "title": "Career Base",
     "subtitle": "Votre historique de carrière complet — la source de vérité pour le coaching, les CV et la stratégie.",
+    "profile": {
+      "title": "Vos coordonnées",
+      "name": "Nom",
+      "email": "E-mail",
+      "changeEmail": "(modifier dans Paramètres)",
+      "phone": "Téléphone",
+      "location": "Localisation",
+      "linkedin": "LinkedIn",
+      "website": "Site web",
+      "hint": "Elles figurent sur vos CV générés et prévalent sur le contenu d'un CV importé.",
+      "saved": "Coordonnées enregistrées"
+    },
     "background": {
       "educationTitle": "Formation",
       "educationEmpty": "Aucune formation ajoutée.",
