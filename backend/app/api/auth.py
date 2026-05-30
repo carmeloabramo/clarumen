@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_account_id, current_session
@@ -506,27 +507,40 @@ def request_email_change(
         )
     )
     old_email = account.email
+    # Store a hash, never the raw address: auth_events is the 90-day forensics
+    # log and only SET-NULLs account_id at erasure — a raw email in meta would
+    # survive GDPR Art. 17 deletion. A hash keeps correlation without the PII.
     _emit_auth_event(
         db,
         account_id=aid,
         event_type="email_change_requested",
         request=request,
-        meta={"new_email": new_email},
+        meta={"new_email_hash": hash_token(new_email)},
     )
     db.commit()
+
+    import logging
 
     try:
         mailer.send_email_change_verify(
             new_email, raw, settings.base_url, language=account.interface_language
         )
     except Exception:
-        import logging
         logging.getLogger(__name__).exception("Failed to send email-change verify to %s", new_email)
+    # The old-address notice is the tripwire for a hijacked-session takeover, so
+    # record whether it actually went out — a silent delivery failure must be
+    # answerable in forensics.
     try:
         mailer.send_email_change_notice(old_email, new_email, language=account.interface_language)
+        _emit_auth_event(
+            db, account_id=aid, event_type="email_change_notice_sent", request=request, meta=None
+        )
     except Exception:
-        import logging
         logging.getLogger(__name__).exception("Failed to send email-change notice to %s", old_email)
+        _emit_auth_event(
+            db, account_id=aid, event_type="email_change_notice_failed", request=request, meta=None
+        )
+    db.commit()
 
     return {"ok": True}
 
@@ -579,6 +593,10 @@ def confirm_email_change(
     )
     if taken:
         row.used_at = now
+        _emit_auth_event(
+            db, account_id=account.id, event_type="email_change_failure",
+            request=request, meta={"reason": "target_taken"},
+        )
         db.commit()
         raise HTTPException(status_code=409, detail="That email is now in use")
 
@@ -593,9 +611,18 @@ def confirm_email_change(
     )
     _emit_auth_event(
         db, account_id=account.id, event_type="email_change_confirmed",
-        request=request, meta={"old_email": old_email, "new_email": account.email},
+        request=request,
+        # Hashes only — see the request handler's note on auth_events + erasure.
+        meta={"old_email_hash": hash_token(old_email), "new_email_hash": hash_token(row.new_email)},
     )
-    db.commit()
+    # The soft "still free?" check above is not atomic with this commit; the
+    # accounts.email UNIQUE constraint is the real guard. Translate a race
+    # (concurrent claim of the same address) into the same 409, not a 500.
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="That email is now in use") from None
     return {"ok": True, "email": account.email}
 
 
