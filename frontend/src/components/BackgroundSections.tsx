@@ -56,9 +56,28 @@ import {
 // Empty string → null so optional fields clear cleanly on the API.
 const nn = (s: string): string | null => (s.trim() ? s.trim() : null)
 
+// CVs use month+year precision. The native <input type="month"> emits "YYYY-MM";
+// our Date columns store a full day, so we normalize to the 1st of the month on
+// save and slice back to "YYYY-MM" on load.
+const isoToMonth = (iso: string | null): string => (iso ? iso.slice(0, 7) : '')
+const monthToIso = (m: string): string | null => (m.trim() ? `${m.trim()}-01` : null)
+
+// Localized "Sep 2020" label. Build the Date from numeric parts — NOT
+// new Date("2020-09-01"), which parses as UTC midnight and can shift back a day
+// in negative-offset timezones.
+function fmtMonth(iso: string | null): string {
+  if (!iso) return ''
+  const [y, m] = iso.split('-')
+  if (!y || !m) return iso
+  return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+  })
+}
+
 function fmtRange(start: string | null, end: string | null): string {
   if (!start && !end) return ''
-  return `${start ?? '—'} – ${end ?? '…'}`
+  return `${fmtMonth(start) || '—'} – ${fmtMonth(end) || '…'}`
 }
 
 // ── Education modal ──────────────────────────────────────────────────────────
@@ -75,8 +94,8 @@ function EducationModal({
   const [institution, setInstitution] = useState(initial?.institution ?? '')
   const [degree, setDegree] = useState(initial?.degree ?? '')
   const [field, setField] = useState(initial?.field_of_study ?? '')
-  const [startDate, setStartDate] = useState(initial?.start_date ?? '')
-  const [endDate, setEndDate] = useState(initial?.end_date ?? '')
+  const [startDate, setStartDate] = useState(isoToMonth(initial?.start_date ?? null))
+  const [endDate, setEndDate] = useState(isoToMonth(initial?.end_date ?? null))
   const [location, setLocation] = useState(initial?.location ?? '')
   const [grade, setGrade] = useState(initial?.grade ?? '')
   const [notes, setNotes] = useState(initial?.notes ?? '')
@@ -94,8 +113,8 @@ function EducationModal({
       institution: institution.trim(),
       degree: nn(degree),
       field_of_study: nn(field),
-      start_date: nn(startDate),
-      end_date: nn(endDate),
+      start_date: monthToIso(startDate),
+      end_date: monthToIso(endDate),
       location: nn(location),
       grade: nn(grade),
       notes: nn(notes),
@@ -144,12 +163,12 @@ function EducationModal({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="edu-start">{t('careerBase.background.startDate')}</Label>
-              <Input id="edu-start" type="date" value={startDate}
+              <Input id="edu-start" type="month" value={startDate}
                 onChange={(e) => setStartDate(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edu-end">{t('careerBase.background.endDate')}</Label>
-              <Input id="edu-end" type="date" value={endDate}
+              <Input id="edu-end" type="month" value={endDate}
                 onChange={(e) => setEndDate(e.target.value)} />
             </div>
           </div>
@@ -200,8 +219,8 @@ function CredentialModal({
   const [kind, setKind] = useState<CredentialKind>(initial?.kind ?? defaultKind)
   const [name, setName] = useState(initial?.name ?? '')
   const [issuer, setIssuer] = useState(initial?.issuer ?? '')
-  const [issueDate, setIssueDate] = useState(initial?.issue_date ?? '')
-  const [expiryDate, setExpiryDate] = useState(initial?.expiry_date ?? '')
+  const [issueDate, setIssueDate] = useState(isoToMonth(initial?.issue_date ?? null))
+  const [expiryDate, setExpiryDate] = useState(isoToMonth(initial?.expiry_date ?? null))
   const [credentialId, setCredentialId] = useState(initial?.credential_id ?? '')
   const [url, setUrl] = useState(initial?.url ?? '')
   const [busy, setBusy] = useState(false)
@@ -218,8 +237,8 @@ function CredentialModal({
       kind,
       name: name.trim(),
       issuer: nn(issuer),
-      issue_date: nn(issueDate),
-      expiry_date: nn(expiryDate),
+      issue_date: monthToIso(issueDate),
+      expiry_date: monthToIso(expiryDate),
       credential_id: nn(credentialId),
       url: nn(url),
     }
@@ -274,12 +293,12 @@ function CredentialModal({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="cred-issued">{t('careerBase.background.issueDate')}</Label>
-              <Input id="cred-issued" type="date" value={issueDate}
+              <Input id="cred-issued" type="month" value={issueDate}
                 onChange={(e) => setIssueDate(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="cred-expiry">{t('careerBase.background.expiryDate')}</Label>
-              <Input id="cred-expiry" type="date" value={expiryDate}
+              <Input id="cred-expiry" type="month" value={expiryDate}
                 onChange={(e) => setExpiryDate(e.target.value)} />
             </div>
           </div>
@@ -321,8 +340,8 @@ function VolunteeringModal({
   const { t } = useTranslation()
   const [organization, setOrganization] = useState(initial?.organization ?? '')
   const [role, setRole] = useState(initial?.role ?? '')
-  const [startDate, setStartDate] = useState(initial?.start_date ?? '')
-  const [endDate, setEndDate] = useState(initial?.end_date ?? '')
+  const [startDate, setStartDate] = useState(isoToMonth(initial?.start_date ?? null))
+  const [endDate, setEndDate] = useState(isoToMonth(initial?.end_date ?? null))
   const [location, setLocation] = useState(initial?.location ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
   const [busy, setBusy] = useState(false)
@@ -338,8 +357,8 @@ function VolunteeringModal({
     const payload = {
       organization: organization.trim(),
       role: nn(role),
-      start_date: nn(startDate),
-      end_date: nn(endDate),
+      start_date: monthToIso(startDate),
+      end_date: monthToIso(endDate),
       location: nn(location),
       description: nn(description),
     }
@@ -380,12 +399,12 @@ function VolunteeringModal({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="vol-start">{t('careerBase.background.startDate')}</Label>
-              <Input id="vol-start" type="date" value={startDate}
+              <Input id="vol-start" type="month" value={startDate}
                 onChange={(e) => setStartDate(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="vol-end">{t('careerBase.background.endDate')}</Label>
-              <Input id="vol-end" type="date" value={endDate}
+              <Input id="vol-end" type="month" value={endDate}
                 onChange={(e) => setEndDate(e.target.value)} />
             </div>
           </div>
@@ -529,8 +548,8 @@ function PatentModal({
   const [inventors, setInventors] = useState(initial?.inventors ?? '')
   const [patentNumber, setPatentNumber] = useState(initial?.patent_number ?? '')
   const [status, setStatus] = useState<PatentStatus>(initial?.status ?? 'pending')
-  const [filingDate, setFilingDate] = useState(initial?.filing_date ?? '')
-  const [grantDate, setGrantDate] = useState(initial?.grant_date ?? '')
+  const [filingDate, setFilingDate] = useState(isoToMonth(initial?.filing_date ?? null))
+  const [grantDate, setGrantDate] = useState(isoToMonth(initial?.grant_date ?? null))
   const [url, setUrl] = useState(initial?.url ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -547,8 +566,8 @@ function PatentModal({
       inventors: nn(inventors),
       patent_number: nn(patentNumber),
       status,
-      filing_date: nn(filingDate),
-      grant_date: nn(grantDate),
+      filing_date: monthToIso(filingDate),
+      grant_date: monthToIso(grantDate),
       url: nn(url),
     }
     try {
@@ -605,12 +624,12 @@ function PatentModal({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="pat-filing">{t('careerBase.background.filingDate')}</Label>
-              <Input id="pat-filing" type="date" value={filingDate}
+              <Input id="pat-filing" type="month" value={filingDate}
                 onChange={(e) => setFilingDate(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="pat-grant">{t('careerBase.background.grantDate')}</Label>
-              <Input id="pat-grant" type="date" value={grantDate}
+              <Input id="pat-grant" type="month" value={grantDate}
                 onChange={(e) => setGrantDate(e.target.value)} />
             </div>
           </div>
@@ -857,7 +876,7 @@ export default function BackgroundSections() {
                     </span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {[c.issuer, c.issue_date].filter(Boolean).join(' · ')}
+                    {[c.issuer, fmtMonth(c.issue_date)].filter(Boolean).join(' · ')}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1">
@@ -1008,7 +1027,7 @@ export default function BackgroundSections() {
                     </span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {[p.patent_number, p.grant_date ?? p.filing_date].filter(Boolean).join(' · ')}
+                    {[p.patent_number, fmtMonth(p.grant_date ?? p.filing_date)].filter(Boolean).join(' · ')}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1">
