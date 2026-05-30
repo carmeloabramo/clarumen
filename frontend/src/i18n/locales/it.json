@@ -175,6 +175,7 @@
     "sendVerification": "Invia link di conferma",
     "changeEmailSentTitle": "Controlla la nuova casella",
     "changeEmailSentBody": "Abbiamo inviato un link di conferma a {{email}}. Cliccalo per completare il cambio — verrai disconnesso ovunque e potrai accedere con il nuovo indirizzo.",
+    "reauthRequired": "Per sicurezza, accedi di nuovo prima di cambiare l'email, poi riprova.",
     "languageSection": "Preferenze linguistiche",
     "languageSaved": "Preferenze linguistiche salvate",
     "interfaceLanguageLabel": "Lingua dell'app e del coach",

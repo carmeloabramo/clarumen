@@ -175,6 +175,7 @@
     "sendVerification": "Send confirmation link",
     "changeEmailSentTitle": "Check your new inbox",
     "changeEmailSentBody": "We sent a confirmation link to {{email}}. Click it to finish the change — you'll be signed out everywhere and can sign in with the new address.",
+    "reauthRequired": "For your security, please sign in again before changing your email, then retry.",
     "languageSection": "Language preferences",
     "languageSaved": "Language preferences saved",
     "interfaceLanguageLabel": "App and coach language",

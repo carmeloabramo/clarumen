@@ -175,6 +175,7 @@
     "sendVerification": "Enviar enlace de confirmación",
     "changeEmailSentTitle": "Revisa tu nueva bandeja",
     "changeEmailSentBody": "Enviamos un enlace de confirmación a {{email}}. Púlsalo para completar el cambio — se cerrará tu sesión en todas partes y podrás iniciar sesión con la nueva dirección.",
+    "reauthRequired": "Por seguridad, vuelve a iniciar sesión antes de cambiar tu correo y reinténtalo.",
     "languageSection": "Preferencias de idioma",
     "languageSaved": "Preferencias de idioma guardadas",
     "interfaceLanguageLabel": "Idioma de la app y del coach",
