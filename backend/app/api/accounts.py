@@ -11,7 +11,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -83,6 +83,10 @@ class AccountMeOut(BaseModel):
     id: UUID
     email: str
     name: str
+    phone: str | None
+    location: str | None
+    linkedin_url: str | None
+    website: str | None
     is_admin: bool
     subscription_status: str
     plan_tier: str
@@ -96,6 +100,10 @@ class AccountMeOut(BaseModel):
             id=a.id,
             email=a.email,
             name=a.name or "",
+            phone=a.phone,
+            location=a.location,
+            linkedin_url=a.linkedin_url,
+            website=a.website,
             is_admin=a.is_admin,
             subscription_status=a.subscription_status,
             plan_tier=a.plan_tier,
@@ -107,6 +115,26 @@ class AccountMeOut(BaseModel):
 
 class AccountUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
+    # Contact details (migration 0117). Empty string clears the field; None
+    # leaves it unchanged. URL fields are shape-checked at the API layer.
+    phone: str | None = Field(default=None, max_length=40)
+    location: str | None = Field(default=None, max_length=200)
+    linkedin_url: str | None = Field(default=None, max_length=300)
+    website: str | None = Field(default=None, max_length=300)
+
+    @field_validator("linkedin_url", "website")
+    @classmethod
+    def _validate_url(cls, v: str | None) -> str | None:
+        # None / empty are allowed (empty clears the field). A non-empty value
+        # must look like a URL or bare domain: no whitespace, contains a dot.
+        if v is None:
+            return v
+        s = v.strip()
+        if not s:
+            return s
+        if " " in s or "." not in s:
+            raise ValueError("must be a valid URL or domain")
+        return s
 
 
 @router.get("/me", response_model=AccountMeOut)
@@ -130,6 +158,13 @@ def update_me(
         raise HTTPException(status_code=404, detail="Account not found")
     if body.name is not None:
         a.name = body.name
+    # Contact fields: a provided empty/whitespace string clears the field
+    # (stored NULL); None means "leave unchanged".
+    for attr in ("phone", "location", "linkedin_url", "website"):
+        val = getattr(body, attr)
+        if val is not None:
+            cleaned = val.strip()
+            setattr(a, attr, cleaned or None)
     db.commit()
     db.refresh(a)
     return AccountMeOut.from_model(a)
@@ -630,6 +665,8 @@ def export_account(
         ),
         "account": {
             "id": a.id, "email": a.email, "name": a.name,
+            "phone": a.phone, "location": a.location,
+            "linkedin_url": a.linkedin_url, "website": a.website,
             "intent_answer": a.intent_answer, "intent_path": a.intent_path,
             "interface_language": a.interface_language, "cv_language": a.cv_language,
             "created_at": a.created_at,

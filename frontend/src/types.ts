@@ -4,6 +4,10 @@ export type Account = {
   id: string
   email: string
   name: string
+  phone: string | null
+  location: string | null
+  linkedin_url: string | null
+  website: string | null
   is_admin: boolean
   subscription_status: 'active' | 'inactive'
   plan_tier?: 'free' | 'pro_monthly' | 'pro_annual'
