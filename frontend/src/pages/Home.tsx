@@ -302,7 +302,15 @@ export default function Home() {
             {intentLabel}
           </p>
           <h1 className="text-2xl md:text-[28px] font-medium tracking-tight text-foreground">
-            {t('home.greetingWith', { greeting: t(greetingKey()), name: account.name })}
+            {(() => {
+              // First name only ("Good morning, Jane"); fall back to the first
+              // token of the full name, then a name-less greeting.
+              const greetName =
+                account.first_name?.trim() || account.name?.trim().split(' ')[0] || ''
+              return greetName
+                ? t('home.greetingWith', { greeting: t(greetingKey()), name: greetName })
+                : `${t(greetingKey())}.`
+            })()}
           </h1>
         </div>
         {summary.mood.history_14d.length >= 2 && (
