@@ -2,7 +2,7 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0127`.**
+**Current migration head: `0128`.**
 
 **Source of truth (2026-05-30):** the structured profile — `accounts` contact
 fields + `career_roles` + `achievements` + `education` + `credentials` — is
@@ -95,6 +95,13 @@ Volunteer / community roles (0124). Manual entry; rendered as a dedicated CV sec
 Experience (cv_composer v7). Columns: `organization` (required), `role`, `start_date`,
 `end_date`, `location`, `description`, timestamps. Account-scoped (FK CASCADE),
 `ix_volunteering_account_id`.
+
+### `publications` / `patents`
+STEM research output (0128, manual entry, coach-first — CV rendering deferred to a later
+prompt bump). `publications`: `title` (required), `authors`, `venue`, `year`, `url`, `notes`.
+`patents`: `title` (required), `inventors`, `patent_number`, `status` CHECK in
+(`pending`,`granted`), `filing_date`, `grant_date`, `url`, `notes`. Both account-scoped
+(FK CASCADE), indexed on `account_id`.
 
 ### `profiles`
 A named workspace within an account. An account can have multiple profiles (e.g. different career focuses).

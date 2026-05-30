@@ -5471,3 +5471,17 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 **Known prompt gaps (deferred refinement — next eval-gated prompt PR).** (1) Interests render-format is unspecified (should be a single comma-separated line, not one-per-line) and the "genuine signal" threshold is fuzzy. (2) cv_composer v7 says Volunteering is "formatted like Experience (bullets)" but the model has a single `description` field — clarify to a description-line format (or add a bullets array). (3) Certifications have no explicit "compress-before-drop / keep JD-matching ones" directive. (4) When publications/patents render on the CV, add a cv_composer/tailoring rule placing them after Education for STEM/research-relevant roles.
 
 **Refs.** `cv_composer` v7 (`0126`), `tailoring` v6 (`0127`), `backend/app/agents/__init__.py` (`_strategy_context`, formatters), `backend/app/services/cv_header.py`, `docs/16-cv-golden-rules.md`.
+
+---
+
+## 2026-05-30 — Postmortem: volunteering + interests sections (PR #32)
+
+**Context.** Code review (`code-reviewer` subagent) of `28f38fb` (volunteering table + `accounts.interests` + CRUD + context + UI). Verdict: 🟡 ship-with-notes.
+
+**What shipped.** `Volunteering` model + migration `0124`; `accounts.interests` ARRAY + `0125`; `/background/volunteering` CRUD; `_format_volunteering` + Volunteering/Interests strategy-context sections; GDPR export; BackgroundSections volunteering modal/section + interests editor.
+
+**What surprised us.** Reviewer praised the account-scoping (404-not-403, consistent guards), the well-formed migration pair (CASCADE FK, downgrades, index), and the duck-typed testable formatter. **Blocker (real, to fix next):** `interests: list[str] | None = Field(default=None, max_length=30)` — in Pydantic v2 `max_length` as a bare kwarg on a `list[str]` field is a **no-op**; it must be `Annotated[list[str], Field(max_length=30)]`. The handler also never slices, so the 30-tag cap is currently unenforced. Fix: cap in the handler (`tags[:30]`) and/or use the `Annotated` form. **Date bug:** the reviewer independently confirmed the volunteering/education date path is correct on paper (FastAPI serialises `date`→ISO; `<Input type=date>` binds the ISO value) and could not statically reproduce the reported non-persistence — corroborating that it's a runtime issue needing the failing request payload, not a code defect visible in review. Minor suggestions: align export ordering with the list/context ordering; gate empty section headers in `_strategy_context` for cache savings; de-dupe the volunteering row subtitle.
+
+**Lesson.** A `Field(max_length=N)` on a Pydantic v2 `list[str]` only enforces item-count when written as `Annotated[list[str], Field(max_length=N)]`; the bare keyword is silently ignored. Add a one-line test asserting the limit actually rejects an over-long list whenever a collection cap is intended.
+
+**Refs.** Commit `28f38fb` (PR #32). Cap fix to land with the next background PR.

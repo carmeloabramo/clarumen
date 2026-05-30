@@ -21,7 +21,7 @@ from app.agents import enrich as enrich_agent
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.account import Account, compose_full_name, split_full_name
-from app.models.background import Credential, Education, Volunteering
+from app.models.background import Credential, Education, Patent, Publication, Volunteering
 from app.models.strategy import CareerBaseDoc
 from app.services import rate_limit
 
@@ -297,6 +297,173 @@ def delete_volunteering(
     row = db.get(Volunteering, volunteering_id)
     if not row or row.account_id != aid:
         raise HTTPException(status_code=404, detail="Volunteering entry not found")
+    db.delete(row)
+    db.commit()
+
+
+# ── Publications (manual-only) ───────────────────────────────────────────────
+class PublicationIn(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    authors: str | None = Field(default=None, max_length=500)
+    venue: str | None = Field(default=None, max_length=300)
+    year: int | None = Field(default=None, ge=1900, le=2100)
+    url: str | None = Field(default=None, max_length=300)
+    notes: str | None = Field(default=None, max_length=4000)
+
+
+class PublicationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    title: str
+    authors: str | None
+    venue: str | None
+    year: int | None
+    url: str | None
+    notes: str | None
+
+
+@router.get("/publications", response_model=list[PublicationOut])
+def list_publications(
+    aid: UUID = Depends(current_account_id), db: Session = Depends(get_db)
+) -> list[Publication]:
+    return list(
+        db.execute(
+            select(Publication)
+            .where(Publication.account_id == aid)
+            .order_by(Publication.year.is_(None).desc(), Publication.year.desc())
+        )
+        .scalars()
+        .all()
+    )
+
+
+@router.post("/publications", response_model=PublicationOut, status_code=201)
+def create_publication(
+    body: PublicationIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> Publication:
+    row = Publication(id=uuid4(), account_id=aid, **body.model_dump())
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.put("/publications/{publication_id}", response_model=PublicationOut)
+def update_publication(
+    publication_id: UUID,
+    body: PublicationIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> Publication:
+    row = db.get(Publication, publication_id)
+    if not row or row.account_id != aid:
+        raise HTTPException(status_code=404, detail="Publication not found")
+    for field, value in body.model_dump().items():
+        setattr(row, field, value)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.delete("/publications/{publication_id}", status_code=204)
+def delete_publication(
+    publication_id: UUID,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> None:
+    row = db.get(Publication, publication_id)
+    if not row or row.account_id != aid:
+        raise HTTPException(status_code=404, detail="Publication not found")
+    db.delete(row)
+    db.commit()
+
+
+# ── Patents (manual-only) ────────────────────────────────────────────────────
+PatentStatus = Literal["pending", "granted"]
+
+
+class PatentIn(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    inventors: str | None = Field(default=None, max_length=500)
+    patent_number: str | None = Field(default=None, max_length=100)
+    status: PatentStatus = "pending"
+    filing_date: date | None = None
+    grant_date: date | None = None
+    url: str | None = Field(default=None, max_length=300)
+    notes: str | None = Field(default=None, max_length=4000)
+
+
+class PatentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    title: str
+    inventors: str | None
+    patent_number: str | None
+    status: str
+    filing_date: date | None
+    grant_date: date | None
+    url: str | None
+    notes: str | None
+
+
+@router.get("/patents", response_model=list[PatentOut])
+def list_patents(
+    aid: UUID = Depends(current_account_id), db: Session = Depends(get_db)
+) -> list[Patent]:
+    return list(
+        db.execute(
+            select(Patent)
+            .where(Patent.account_id == aid)
+            .order_by(Patent.filing_date.is_(None).desc(), Patent.filing_date.desc())
+        )
+        .scalars()
+        .all()
+    )
+
+
+@router.post("/patents", response_model=PatentOut, status_code=201)
+def create_patent(
+    body: PatentIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> Patent:
+    _check_date_order(body.filing_date, body.grant_date)
+    row = Patent(id=uuid4(), account_id=aid, **body.model_dump())
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.put("/patents/{patent_id}", response_model=PatentOut)
+def update_patent(
+    patent_id: UUID,
+    body: PatentIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> Patent:
+    _check_date_order(body.filing_date, body.grant_date)
+    row = db.get(Patent, patent_id)
+    if not row or row.account_id != aid:
+        raise HTTPException(status_code=404, detail="Patent not found")
+    for field, value in body.model_dump().items():
+        setattr(row, field, value)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.delete("/patents/{patent_id}", status_code=204)
+def delete_patent(
+    patent_id: UUID,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> None:
+    row = db.get(Patent, patent_id)
+    if not row or row.account_id != aid:
+        raise HTTPException(status_code=404, detail="Patent not found")
     db.delete(row)
     db.commit()
 
