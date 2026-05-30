@@ -661,7 +661,10 @@
       "statusGranted": "Délivré",
       "inventors": "Inventeurs",
       "filingDate": "Date de dépôt",
-      "grantDate": "Date de délivrance"
+      "grantDate": "Date de délivrance",
+      "expiresOn": "Expire {{date}}",
+      "grantedOn": "Délivré {{date}}",
+      "filedOn": "Déposé {{date}}"
     },
     "emptyAlertPrefix": "Career Base est vide. Utilisez ",
     "emptyAlertLink": "Importer",

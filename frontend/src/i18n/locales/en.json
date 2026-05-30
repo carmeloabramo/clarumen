@@ -661,7 +661,10 @@
       "statusGranted": "Granted",
       "inventors": "Inventors",
       "filingDate": "Filing date",
-      "grantDate": "Grant date"
+      "grantDate": "Grant date",
+      "expiresOn": "Expires {{date}}",
+      "grantedOn": "Granted {{date}}",
+      "filedOn": "Filed {{date}}"
     },
     "emptyAlertPrefix": "Career Base is empty. Use ",
     "emptyAlertLink": "Import",

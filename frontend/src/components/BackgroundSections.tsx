@@ -59,7 +59,9 @@ const nn = (s: string): string | null => (s.trim() ? s.trim() : null)
 // CVs use month+year precision. The native <input type="month"> emits "YYYY-MM";
 // our Date columns store a full day, so we normalize to the 1st of the month on
 // save and slice back to "YYYY-MM" on load.
-const isoToMonth = (iso: string | null): string => (iso ? iso.slice(0, 7) : '')
+// Guard the slice: only a well-formed "YYYY-MM…" string yields a month value;
+// anything shorter/malformed renders the input blank rather than garbage.
+const isoToMonth = (iso: string | null): string => (iso && iso.length >= 7 ? iso.slice(0, 7) : '')
 const monthToIso = (m: string): string | null => (m.trim() ? `${m.trim()}-01` : null)
 
 // Localized "Sep 2020" label. Build the Date from numeric parts — NOT
@@ -68,7 +70,7 @@ const monthToIso = (m: string): string | null => (m.trim() ? `${m.trim()}-01` : 
 function fmtMonth(iso: string | null): string {
   if (!iso) return ''
   const [y, m] = iso.split('-')
-  if (!y || !m) return iso
+  if (!y || !m) return ''
   return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(undefined, {
     year: 'numeric',
     month: 'short',
@@ -876,7 +878,14 @@ export default function BackgroundSections() {
                     </span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {[c.issuer, fmtMonth(c.issue_date)].filter(Boolean).join(' · ')}
+                    {[
+                      c.issuer,
+                      fmtMonth(c.issue_date),
+                      c.expiry_date &&
+                        t('careerBase.background.expiresOn', { date: fmtMonth(c.expiry_date) }),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1">
@@ -1027,7 +1036,16 @@ export default function BackgroundSections() {
                     </span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {[p.patent_number, fmtMonth(p.grant_date ?? p.filing_date)].filter(Boolean).join(' · ')}
+                    {[
+                      p.patent_number,
+                      p.grant_date
+                        ? t('careerBase.background.grantedOn', { date: fmtMonth(p.grant_date) })
+                        : p.filing_date
+                          ? t('careerBase.background.filedOn', { date: fmtMonth(p.filing_date) })
+                          : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1">

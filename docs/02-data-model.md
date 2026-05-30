@@ -103,6 +103,13 @@ prompt bump). `publications`: `title` (required), `authors`, `venue`, `year`, `u
 (`pending`,`granted`), `filing_date`, `grant_date`, `url`, `notes`. Both account-scoped
 (FK CASCADE), indexed on `account_id`.
 
+**Date precision.** All `Date` columns on these tables (`education`, `credentials`,
+`volunteering`, `patents`) are stored full but carry **month precision** — the Career Base
+UI uses `<input type="month">` and normalizes to the 1st of the month (`YYYY-MM-01`) on save
+(`BackgroundSections.tsx` `monthToIso`). This matches the `career_base_extract` prompt
+convention (year-only → `YYYY-01-01`) so imported and manually-entered dates stay
+consistent. CVs render month+year, so the day component is never surfaced.
+
 ### `profiles`
 A named workspace within an account. An account can have multiple profiles (e.g. different career focuses).
 
