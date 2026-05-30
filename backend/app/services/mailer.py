@@ -77,3 +77,80 @@ def send_magic_link(email: str, token: str, base_url: str, language: str = "en")
         timeout=10,
     )
     resp.raise_for_status()
+
+
+def _send(to: str, subject: str, html: str, text: str, *, what: str) -> None:
+    """Thin Resend POST shared by the transactional senders below."""
+    if not settings.resend_api_key:
+        log.warning("RESEND_API_KEY not set — %s email to %s suppressed", what, to)
+        return
+    resp = httpx.post(
+        _RESEND_URL,
+        headers={"Authorization": f"Bearer {settings.resend_api_key}"},
+        json={"from": _FROM, "to": [to], "subject": subject, "html": html, "text": text},
+        timeout=10,
+    )
+    resp.raise_for_status()
+
+
+# (subject, intro, ignore) for the change-email verify mail sent to the NEW address.
+_EMAIL_CHANGE_VERIFY: dict[str, tuple[str, str, str]] = {
+    "en": (
+        "Confirm your new email",
+        "Click the link below to confirm this as the new sign-in email for your Clarumen account. It expires in 15 minutes and can only be used once.",
+        "If you did not request this change, ignore this email — your account is unchanged.",
+    ),
+    "it": (
+        "Conferma la tua nuova email",
+        "Clicca sul link qui sotto per confermare questa come nuova email di accesso al tuo account Clarumen. Scade tra 15 minuti e può essere usato una sola volta.",
+        "Se non hai richiesto questa modifica, ignora questa email — il tuo account resta invariato.",
+    ),
+    "es": (
+        "Confirma tu nuevo correo",
+        "Haz clic en el enlace de abajo para confirmar este como el nuevo correo de acceso de tu cuenta de Clarumen. Expira en 15 minutos y solo puede usarse una vez.",
+        "Si no solicitaste este cambio, ignora este correo — tu cuenta no se modifica.",
+    ),
+    "fr": (
+        "Confirmez votre nouvel e-mail",
+        "Cliquez sur le lien ci-dessous pour confirmer cette adresse comme nouvel e-mail de connexion de votre compte Clarumen. Il expire dans 15 minutes et ne peut être utilisé qu'une seule fois.",
+        "Si vous n'avez pas demandé ce changement, ignorez cet e-mail — votre compte reste inchangé.",
+    ),
+}
+
+# (subject, body) for the heads-up sent to the OLD address.
+_EMAIL_CHANGE_NOTICE: dict[str, tuple[str, str]] = {
+    "en": (
+        "A change of email was requested",
+        "Someone requested changing the sign-in email on your Clarumen account to {new}. If this was you, confirm via the link sent to the new address. If not, your account is still safe — but reply to this email so we can help.",
+    ),
+    "it": (
+        "Richiesta di cambio email",
+        "È stato richiesto di cambiare l'email di accesso del tuo account Clarumen in {new}. Se sei stato tu, conferma tramite il link inviato al nuovo indirizzo. In caso contrario il tuo account è ancora al sicuro — ma rispondi a questa email così possiamo aiutarti.",
+    ),
+    "es": (
+        "Se solicitó un cambio de correo",
+        "Se solicitó cambiar el correo de acceso de tu cuenta de Clarumen a {new}. Si fuiste tú, confírmalo con el enlace enviado a la nueva dirección. Si no, tu cuenta sigue segura — pero responde a este correo para que podamos ayudarte.",
+    ),
+    "fr": (
+        "Une demande de changement d'e-mail a été faite",
+        "Une demande de changement de l'e-mail de connexion de votre compte Clarumen vers {new} a été faite. Si c'était vous, confirmez via le lien envoyé à la nouvelle adresse. Sinon, votre compte reste protégé — mais répondez à cet e-mail pour que nous puissions vous aider.",
+    ),
+}
+
+
+def send_email_change_verify(new_email: str, token: str, base_url: str, language: str = "en") -> None:
+    """Verify link to the NEW address — clicking it proves ownership."""
+    link = f"{base_url}/verify-email-change?token={token}"
+    lang = language if language in _EMAIL_CHANGE_VERIFY else "en"
+    subject, intro, ignore = _EMAIL_CHANGE_VERIFY[lang]
+    html = f"<p>{intro}</p><p><a href=\"{link}\">{link}</a></p><p>{ignore}</p>"
+    text = f"{intro}\n{link}\n\n{ignore}"
+    _send(new_email, subject, html, text, what="email-change-verify")
+
+
+def send_email_change_notice(old_email: str, new_email: str, language: str = "en") -> None:
+    """Heads-up to the OLD address that a change was requested."""
+    lang = language if language in _EMAIL_CHANGE_NOTICE else "en"
+    subject, body = _EMAIL_CHANGE_NOTICE[lang]
+    body = body.format(new=new_email)
+    _send(old_email, subject, f"<p>{body}</p>", body, what="email-change-notice")

@@ -5,6 +5,7 @@
     "delete": "Delete",
     "edit": "Edit",
     "back": "Back",
+    "done": "Done",
     "error": "Something went wrong",
     "tryAgain": "Try again",
     "confirm": "Confirm",
@@ -144,6 +145,15 @@
       "failedTitle": "Sign-in failed",
       "failedFallback": "Verification failed. The link may have expired.",
       "backToLogin": "Back to sign in"
+    },
+    "verifyEmailChange": {
+      "verifying": "Confirming your new email…",
+      "noToken": "No token found in URL.",
+      "failedTitle": "Couldn't change your email",
+      "failedFallback": "This link has expired or has already been used.",
+      "doneTitle": "Email changed",
+      "doneBody": "Your sign-in email is now {{email}}. For security, all sessions were signed out — please sign in again.",
+      "signInAgain": "Sign in"
     }
   },
   "settings": {
@@ -158,6 +168,13 @@
     "websiteLabel": "Website",
     "websitePlaceholder": "yourdomain.com",
     "contactHint": "Used for the contact header on your generated CVs. All optional.",
+    "emailLabel": "Sign-in email",
+    "changeEmail": "Change email",
+    "changeEmailHint": "We'll send a confirmation link to the new address. Your email only changes once you click it.",
+    "newEmailLabel": "New email",
+    "sendVerification": "Send confirmation link",
+    "changeEmailSentTitle": "Check your new inbox",
+    "changeEmailSentBody": "We sent a confirmation link to {{email}}. Click it to finish the change — you'll be signed out everywhere and can sign in with the new address.",
     "languageSection": "Language preferences",
     "languageSaved": "Language preferences saved",
     "interfaceLanguageLabel": "App and coach language",

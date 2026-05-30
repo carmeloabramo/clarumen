@@ -6,6 +6,7 @@ import Login from './pages/Login'
 import Privacy from './pages/Privacy'
 import Terms from './pages/Terms'
 import VerifyMagicLink from './pages/VerifyMagicLink'
+import VerifyEmailChange from './pages/VerifyEmailChange'
 import Home from './pages/Home'
 import KanbanBoard from './pages/KanbanBoard'
 import JobDetail from './pages/JobDetail'
@@ -68,6 +69,7 @@ export default function App() {
         <Route path="/login" element={<Login mode="login" />} />
         <Route path="/signup" element={<Login mode="signup" />} />
         <Route path="/verify" element={<VerifyMagicLink />} />
+        <Route path="/verify-email-change" element={<VerifyEmailChange />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
 
