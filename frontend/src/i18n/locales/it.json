@@ -5,6 +5,7 @@
     "delete": "Elimina",
     "edit": "Modifica",
     "back": "Indietro",
+    "done": "Fatto",
     "error": "Si è verificato un errore",
     "tryAgain": "Riprova",
     "confirm": "Conferma",
@@ -144,6 +145,15 @@
       "failedTitle": "Accesso non riuscito",
       "failedFallback": "Verifica non riuscita. Il link potrebbe essere scaduto.",
       "backToLogin": "Torna all'accesso"
+    },
+    "verifyEmailChange": {
+      "verifying": "Conferma della nuova email…",
+      "noToken": "Nessun token trovato nell'URL.",
+      "failedTitle": "Impossibile cambiare l'email",
+      "failedFallback": "Questo link è scaduto o è già stato usato.",
+      "doneTitle": "Email aggiornata",
+      "doneBody": "La tua email di accesso ora è {{email}}. Per sicurezza tutte le sessioni sono state disconnesse — accedi di nuovo.",
+      "signInAgain": "Accedi"
     }
   },
   "settings": {
@@ -158,6 +168,13 @@
     "websiteLabel": "Sito web",
     "websitePlaceholder": "tuodominio.com",
     "contactHint": "Usati per l'intestazione di contatto nei CV generati. Tutti facoltativi.",
+    "emailLabel": "Email di accesso",
+    "changeEmail": "Cambia email",
+    "changeEmailHint": "Invieremo un link di conferma al nuovo indirizzo. L'email cambia solo dopo che lo clicchi.",
+    "newEmailLabel": "Nuova email",
+    "sendVerification": "Invia link di conferma",
+    "changeEmailSentTitle": "Controlla la nuova casella",
+    "changeEmailSentBody": "Abbiamo inviato un link di conferma a {{email}}. Cliccalo per completare il cambio — verrai disconnesso ovunque e potrai accedere con il nuovo indirizzo.",
     "languageSection": "Preferenze linguistiche",
     "languageSaved": "Preferenze linguistiche salvate",
     "interfaceLanguageLabel": "Lingua dell'app e del coach",

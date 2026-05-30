@@ -10,6 +10,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from '@/components/ui/responsive-dialog'
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -45,6 +52,31 @@ export default function Settings() {
   const [savingLanguage, setSavingLanguage] = useState(false)
   const [deleteModal, setDeleteModal] = useState(false)
   const [activeSection, setActiveSection] = useState<SectionId>('profile')
+  const [emailModalOpen, setEmailModalOpen] = useState(false)
+  const [newEmail, setNewEmail] = useState('')
+  const [emailSubmitting, setEmailSubmitting] = useState(false)
+  const [emailSent, setEmailSent] = useState(false)
+  const [emailError, setEmailError] = useState<string | null>(null)
+
+  const requestEmailChange = async () => {
+    setEmailSubmitting(true)
+    setEmailError(null)
+    try {
+      await api.post('/auth/email-change/request', { new_email: newEmail.trim() })
+      setEmailSent(true)
+    } catch (e) {
+      setEmailError(e instanceof Error ? e.message : t('common.error'))
+    } finally {
+      setEmailSubmitting(false)
+    }
+  }
+
+  const closeEmailModal = () => {
+    setEmailModalOpen(false)
+    setNewEmail('')
+    setEmailSent(false)
+    setEmailError(null)
+  }
 
   useEffect(() => {
     api.get<Account>('/accounts/me').then((a) => {
@@ -210,6 +242,18 @@ export default function Settings() {
               {t('settings.profileSection')}
             </h2>
             <div className="space-y-5">
+              <div className="space-y-1.5">
+                <Label className="text-xs uppercase tracking-wide text-muted-foreground">
+                  {t('settings.emailLabel')}
+                </Label>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm text-foreground truncate">{account?.email}</span>
+                  <Button variant="outline" size="sm" className="shrink-0"
+                    onClick={() => setEmailModalOpen(true)}>
+                    {t('settings.changeEmail')}
+                  </Button>
+                </div>
+              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="name" className="text-xs uppercase tracking-wide text-muted-foreground">
                   {t('common.name')}
@@ -385,6 +429,55 @@ export default function Settings() {
           onExport={exportData}
         />
       )}
+
+      <ResponsiveDialog open={emailModalOpen} onOpenChange={(o) => !o && closeEmailModal()}>
+        <ResponsiveDialogContent className="sm:max-w-md">
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{t('settings.changeEmail')}</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
+          {emailSent ? (
+            <div className="space-y-2 px-1 py-2">
+              <p className="text-sm text-foreground">{t('settings.changeEmailSentTitle')}</p>
+              <p className="text-sm text-muted-foreground">
+                {t('settings.changeEmailSentBody', { email: newEmail.trim() })}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3 px-1">
+              <p className="text-sm text-muted-foreground">{t('settings.changeEmailHint')}</p>
+              <div className="space-y-1.5">
+                <Label htmlFor="new-email">{t('settings.newEmailLabel')}</Label>
+                <Input
+                  id="new-email"
+                  type="email"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  maxLength={255}
+                  placeholder="you@newdomain.com"
+                />
+              </div>
+              {emailError && <p className="text-sm text-destructive">{emailError}</p>}
+            </div>
+          )}
+          <ResponsiveDialogFooter>
+            {emailSent ? (
+              <Button onClick={closeEmailModal}>{t('common.done')}</Button>
+            ) : (
+              <>
+                <Button variant="outline" onClick={closeEmailModal} disabled={emailSubmitting}>
+                  {t('common.cancel')}
+                </Button>
+                <Button
+                  onClick={requestEmailChange}
+                  disabled={emailSubmitting || newEmail.trim().length < 3}
+                >
+                  {t('settings.sendVerification')}
+                </Button>
+              </>
+            )}
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </PageContainer>
   )
 }

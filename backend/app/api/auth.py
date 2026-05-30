@@ -11,7 +11,13 @@ from sqlalchemy.orm import Session
 from app.api.deps import current_account_id, current_session
 from app.config import settings
 from app.db import get_db
-from app.models.account import Account, MagicToken, generate_token, hash_token
+from app.models.account import (
+    Account,
+    EmailChangeToken,
+    MagicToken,
+    generate_token,
+    hash_token,
+)
 from app.models.auth_session import AuthSession
 from app.services import mailer, rate_limit
 from app.services.mailer import SUPPORTED_LANGUAGES
@@ -445,6 +451,152 @@ def revoke_all_other_sessions(
         )
     db.commit()
     return {"ok": True, "revoked": revoked_count}
+
+
+class EmailChangeRequestBody(BaseModel):
+    new_email: EmailStr
+
+
+@router.post("/email-change/request", status_code=200)
+def request_email_change(
+    body: EmailChangeRequestBody,
+    request: Request,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Start a login-email change (auth required). Emails a verify link to the
+    NEW address (ownership proof) and a heads-up to the OLD address. Returns
+    409 if the target email already belongs to an account.
+    """
+    new_email = body.new_email.lower().strip()
+    account = db.get(Account, aid)
+    if not account:
+        raise HTTPException(status_code=404, detail="Account not found")
+    if new_email == (account.email or "").lower():
+        raise HTTPException(status_code=400, detail="That is already your email")
+
+    rate_limit.check_keyed(
+        "email_change_ip", rate_limit.client_ip(request), max_calls=10, window_seconds=3600,
+        detail="Too many email-change requests from your network — try again in an hour.",
+    )
+    rate_limit.check_keyed(
+        "email_change_acct", str(aid), max_calls=5, window_seconds=3600,
+        detail="Too many email-change requests — try again in an hour.",
+    )
+
+    # Enumeration trade-off (flagged for security review): a logged-in user
+    # changing their own email gets a clear 409 if the target is taken. The
+    # risk is bounded by auth + the rate limits above.
+    if db.query(Account).filter(Account.email == new_email).first():
+        raise HTTPException(status_code=409, detail="That email is already in use")
+
+    # Invalidate any prior unused change tokens for this account.
+    db.execute(
+        update(EmailChangeToken)
+        .where(EmailChangeToken.account_id == aid, EmailChangeToken.used_at.is_(None))
+        .values(used_at=datetime.now(timezone.utc))
+    )
+    raw = generate_token()
+    db.add(
+        EmailChangeToken(
+            account_id=aid,
+            new_email=new_email,
+            token_hash=hash_token(raw),
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=_TOKEN_TTL_MINUTES),
+        )
+    )
+    old_email = account.email
+    _emit_auth_event(
+        db,
+        account_id=aid,
+        event_type="email_change_requested",
+        request=request,
+        meta={"new_email": new_email},
+    )
+    db.commit()
+
+    try:
+        mailer.send_email_change_verify(
+            new_email, raw, settings.base_url, language=account.interface_language
+        )
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception("Failed to send email-change verify to %s", new_email)
+    try:
+        mailer.send_email_change_notice(old_email, new_email, language=account.interface_language)
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception("Failed to send email-change notice to %s", old_email)
+
+    return {"ok": True}
+
+
+class EmailChangeConfirmBody(BaseModel):
+    token: str = Field(min_length=1, max_length=512)
+
+
+@router.post("/email-change/confirm", status_code=200)
+def confirm_email_change(
+    body: EmailChangeConfirmBody,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> dict:
+    """Confirm a change via the token from the new address. No auth: the token
+    is the proof. Swaps the account email and revokes ALL sessions — an identity
+    change must force a fresh login on the new address.
+    """
+    h = hash_token(body.token)
+    now = datetime.now(timezone.utc)
+    row = (
+        db.query(EmailChangeToken)
+        .filter(
+            EmailChangeToken.token_hash == h,
+            EmailChangeToken.used_at.is_(None),
+            EmailChangeToken.expires_at > now,
+        )
+        .first()
+    )
+    if not row:
+        _emit_auth_event(
+            db, account_id=None, event_type="email_change_failure",
+            request=request, meta={"reason": "invalid_or_expired_token"},
+        )
+        db.commit()
+        raise HTTPException(status_code=400, detail="Invalid or expired token")
+
+    account = db.get(Account, row.account_id)
+    if not account:
+        row.used_at = now
+        db.commit()
+        raise HTTPException(status_code=400, detail="Invalid or expired token")
+
+    # Re-check the target is still free at confirm time (it could have been
+    # claimed between request and confirm). Burn the token either way.
+    taken = (
+        db.query(Account)
+        .filter(Account.email == row.new_email, Account.id != account.id)
+        .first()
+    )
+    if taken:
+        row.used_at = now
+        db.commit()
+        raise HTTPException(status_code=409, detail="That email is now in use")
+
+    old_email = account.email
+    account.email = row.new_email
+    row.used_at = now
+    # Force a clean slate: revoke every session for this account.
+    db.execute(
+        update(AuthSession)
+        .where(AuthSession.account_id == account.id, AuthSession.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    _emit_auth_event(
+        db, account_id=account.id, event_type="email_change_confirmed",
+        request=request, meta={"old_email": old_email, "new_email": account.email},
+    )
+    db.commit()
+    return {"ok": True, "email": account.email}
 
 
 @router.get("/me")

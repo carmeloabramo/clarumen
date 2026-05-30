@@ -5,6 +5,7 @@
     "delete": "Supprimer",
     "edit": "Modifier",
     "back": "Retour",
+    "done": "Terminé",
     "error": "Une erreur est survenue",
     "tryAgain": "Réessayer",
     "confirm": "Confirmer",
@@ -144,6 +145,15 @@
       "failedTitle": "Connexion échouée",
       "failedFallback": "Échec de la vérification. Le lien a peut-être expiré.",
       "backToLogin": "Retour à la connexion"
+    },
+    "verifyEmailChange": {
+      "verifying": "Confirmation de votre nouvel e-mail…",
+      "noToken": "Aucun jeton trouvé dans l'URL.",
+      "failedTitle": "Impossible de changer votre e-mail",
+      "failedFallback": "Ce lien a expiré ou a déjà été utilisé.",
+      "doneTitle": "E-mail modifié",
+      "doneBody": "Votre e-mail de connexion est désormais {{email}}. Par sécurité, toutes les sessions ont été déconnectées — reconnectez-vous.",
+      "signInAgain": "Se connecter"
     }
   },
   "settings": {
@@ -158,6 +168,13 @@
     "websiteLabel": "Site web",
     "websitePlaceholder": "votredomaine.com",
     "contactHint": "Utilisés pour l'en-tête de contact sur vos CV générés. Tous facultatifs.",
+    "emailLabel": "E-mail de connexion",
+    "changeEmail": "Changer d'e-mail",
+    "changeEmailHint": "Nous enverrons un lien de confirmation à la nouvelle adresse. Votre e-mail ne change qu'après l'avoir cliqué.",
+    "newEmailLabel": "Nouvel e-mail",
+    "sendVerification": "Envoyer le lien de confirmation",
+    "changeEmailSentTitle": "Vérifiez votre nouvelle boîte",
+    "changeEmailSentBody": "Nous avons envoyé un lien de confirmation à {{email}}. Cliquez dessus pour finaliser le changement — vous serez déconnecté partout et pourrez vous connecter avec la nouvelle adresse.",
     "languageSection": "Préférences linguistiques",
     "languageSaved": "Préférences linguistiques enregistrées",
     "interfaceLanguageLabel": "Langue de l'application et du coach",

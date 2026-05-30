@@ -5,6 +5,7 @@
     "delete": "Eliminar",
     "edit": "Editar",
     "back": "Atrás",
+    "done": "Hecho",
     "error": "Algo ha salido mal",
     "tryAgain": "Reintentar",
     "confirm": "Confirmar",
@@ -144,6 +145,15 @@
       "failedTitle": "Acceso fallido",
       "failedFallback": "Verificación fallida. Es posible que el enlace haya caducado.",
       "backToLogin": "Volver al inicio de sesión"
+    },
+    "verifyEmailChange": {
+      "verifying": "Confirmando tu nuevo correo…",
+      "noToken": "No se encontró ningún token en la URL.",
+      "failedTitle": "No se pudo cambiar tu correo",
+      "failedFallback": "Este enlace ha expirado o ya se ha usado.",
+      "doneTitle": "Correo actualizado",
+      "doneBody": "Tu correo de acceso ahora es {{email}}. Por seguridad se cerraron todas las sesiones — vuelve a iniciar sesión.",
+      "signInAgain": "Iniciar sesión"
     }
   },
   "settings": {
@@ -158,6 +168,13 @@
     "websiteLabel": "Sitio web",
     "websitePlaceholder": "tudominio.com",
     "contactHint": "Se usan para el encabezado de contacto en tus CV generados. Todos opcionales.",
+    "emailLabel": "Correo de acceso",
+    "changeEmail": "Cambiar correo",
+    "changeEmailHint": "Enviaremos un enlace de confirmación a la nueva dirección. Tu correo solo cambia cuando lo pulsas.",
+    "newEmailLabel": "Nuevo correo",
+    "sendVerification": "Enviar enlace de confirmación",
+    "changeEmailSentTitle": "Revisa tu nueva bandeja",
+    "changeEmailSentBody": "Enviamos un enlace de confirmación a {{email}}. Púlsalo para completar el cambio — se cerrará tu sesión en todas partes y podrás iniciar sesión con la nueva dirección.",
     "languageSection": "Preferencias de idioma",
     "languageSaved": "Preferencias de idioma guardadas",
     "interfaceLanguageLabel": "Idioma de la app y del coach",
