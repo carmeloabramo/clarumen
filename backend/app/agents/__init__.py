@@ -291,6 +291,56 @@ def _contact_lines(acct: object | None) -> list[str]:
     return lines
 
 
+def _date_span(start: object, end: object) -> str:
+    """Render a start–end span for an education/credential row. Missing end on
+    a present-day study shows 'present'; both missing yields ''."""
+    if not start and not end:
+        return ""
+    return f"{start if start else '?'} – {end if end else 'present'}"
+
+
+def _format_education(rows: list) -> str:
+    """Render education rows as a markdown list for the CV context. Pure (duck-
+    typed on the row attributes) so it can be unit-tested without a DB."""
+    lines: list[str] = []
+    for e in rows:
+        head = getattr(e, "degree", None) or "Studies"
+        if getattr(e, "field_of_study", None):
+            head = f"{head} in {e.field_of_study}"
+        head = f"{head}, {e.institution}"
+        span = _date_span(getattr(e, "start_date", None), getattr(e, "end_date", None))
+        if span:
+            head += f" ({span})"
+        if getattr(e, "location", None):
+            head += f" — {e.location}"
+        lines.append(f"- {head}")
+        notes = getattr(e, "notes", None)
+        if notes and notes.strip():
+            lines.append(f"  {notes.strip()}")
+    return "\n".join(lines)
+
+
+def _format_credentials(rows: list) -> str:
+    """Render credential (certification/course) rows as a markdown list. Pure."""
+    lines: list[str] = []
+    for c in rows:
+        parts = [c.name]
+        if getattr(c, "issuer", None):
+            parts.append(f"— {c.issuer}")
+        if getattr(c, "issue_date", None):
+            parts.append(f"({c.issue_date})")
+        line = " ".join(parts)
+        extras: list[str] = []
+        if getattr(c, "credential_id", None):
+            extras.append(f"ID: {c.credential_id}")
+        if getattr(c, "url", None):
+            extras.append(str(c.url))
+        if extras:
+            line += " [" + ", ".join(extras) + "]"
+        lines.append(f"- {line}")
+    return "\n".join(lines)
+
+
 def _strategy_context(
     db: Session,
     account_id: UUID,
@@ -365,6 +415,36 @@ def _strategy_context(
         )
         or "(empty — candidate has not filled in their career history yet)"
     )
+
+    from app.models.background import Credential, Education
+
+    education_rows = (
+        db.execute(
+            select(Education)
+            .where(Education.account_id == account_id)
+            .order_by(Education.end_date.is_(None).desc(), Education.end_date.desc())
+        )
+        .scalars()
+        .all()
+    )
+    credential_rows = (
+        db.execute(
+            select(Credential)
+            .where(Credential.account_id == account_id)
+            .order_by(Credential.issue_date.is_(None).desc(), Credential.issue_date.desc())
+        )
+        .scalars()
+        .all()
+    )
+    parts.append("\n## Education")
+    parts.append(
+        _wrap_user_data("education", _format_education(education_rows)) or "(none provided)"
+    )
+    parts.append("\n## Certifications & Courses")
+    parts.append(
+        _wrap_user_data("credentials", _format_credentials(credential_rows)) or "(none provided)"
+    )
+
     parts.append("\n## Master CVs")
     for cv in cvs:
         cv_body = _wrap_user_data(f"master_cv_{cv.variant}", cv.content_md or "")

@@ -24,6 +24,30 @@ export type AccountSummary = Pick<
   'id' | 'email' | 'name' | 'interface_language' | 'cv_language'
 >
 
+export type Education = {
+  id: string
+  institution: string
+  degree: string | null
+  field_of_study: string | null
+  start_date: string | null
+  end_date: string | null
+  location: string | null
+  notes: string | null
+}
+
+export type CredentialKind = 'certification' | 'course'
+
+export type Credential = {
+  id: string
+  kind: CredentialKind
+  name: string
+  issuer: string | null
+  issue_date: string | null
+  expiry_date: string | null
+  credential_id: string | null
+  url: string | null
+}
+
 export type CVSlot = 'slot_1' | 'slot_2' | 'slot_3'
 
 export const CV_SLOTS: readonly CVSlot[] = ['slot_1', 'slot_2', 'slot_3'] as const

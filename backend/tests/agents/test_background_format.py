@@ -1,0 +1,58 @@
+"""Unit tests for the education/credential CV-context formatters. Pure."""
+
+from __future__ import annotations
+
+from datetime import date
+
+from app.agents import _date_span, _format_credentials, _format_education
+
+
+class _Row:
+    def __init__(self, **kw: object) -> None:
+        self.__dict__.update(kw)
+
+
+def test_date_span() -> None:
+    assert _date_span(None, None) == ""
+    assert _date_span(date(2018, 9, 1), None) == "2018-09-01 – present"
+    assert _date_span(date(2018, 9, 1), date(2021, 6, 1)) == "2018-09-01 – 2021-06-01"
+
+
+def test_format_education_includes_degree_field_institution_and_skips_empty() -> None:
+    rows = [
+        _Row(
+            degree="BSc",
+            field_of_study="Computer Science",
+            institution="MIT",
+            start_date=date(2015, 9, 1),
+            end_date=date(2019, 6, 1),
+            location="Cambridge, US",
+            notes="Thesis on distributed systems",
+        ),
+        _Row(
+            degree=None, field_of_study=None, institution="Open University",
+            start_date=None, end_date=None, location=None, notes=None,
+        ),
+    ]
+    out = _format_education(rows)
+    assert "- BSc in Computer Science, MIT (2015-09-01 – 2019-06-01) — Cambridge, US" in out
+    assert "  Thesis on distributed systems" in out
+    # Sparse row falls back to "Studies" and carries no trailing noise.
+    assert "- Studies, Open University" in out
+
+
+def test_format_credentials_groups_name_issuer_date_and_extras() -> None:
+    rows = [
+        _Row(
+            name="AWS Solutions Architect", issuer="Amazon", issue_date=date(2022, 3, 1),
+            credential_id="ABC-123", url="aws.amazon.com/verify",
+        ),
+        _Row(name="Intro to ML", issuer=None, issue_date=None, credential_id=None, url=None),
+    ]
+    out = _format_credentials(rows)
+    expected = (
+        "- AWS Solutions Architect — Amazon (2022-03-01) "
+        "[ID: ABC-123, aws.amazon.com/verify]"
+    )
+    assert expected in out
+    assert "- Intro to ML" in out
