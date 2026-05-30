@@ -38,6 +38,7 @@ class EducationIn(BaseModel):
     start_date: date | None = None
     end_date: date | None = None
     location: str | None = Field(default=None, max_length=200)
+    grade: str | None = Field(default=None, max_length=60)
     notes: str | None = Field(default=None, max_length=4000)
 
 
@@ -50,6 +51,7 @@ class EducationOut(BaseModel):
     start_date: date | None
     end_date: date | None
     location: str | None
+    grade: str | None
     notes: str | None
 
 

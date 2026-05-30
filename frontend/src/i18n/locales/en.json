@@ -604,6 +604,8 @@
       "startDate": "Start date",
       "endDate": "End date",
       "location": "Location",
+      "grade": "Grade / GPA",
+      "gradePlaceholder": "e.g. 3.9/4.0, 110/110 cum laude, First Class",
       "notes": "Notes",
       "credentialsTitle": "Certifications & Courses",
       "credentialsEmpty": "No certifications or courses added yet.",

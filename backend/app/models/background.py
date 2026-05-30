@@ -33,6 +33,9 @@ class Education(Base):
     start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     location: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # GPA / final score, e.g. "3.9/4.0", "110/110 cum laude", "First Class" (0123).
+    # Optional; rendered inline on the CV education line when present.
+    grade: Mapped[str | None] = mapped_column(String(60), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

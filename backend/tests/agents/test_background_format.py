@@ -41,6 +41,25 @@ def test_format_education_includes_degree_field_institution_and_skips_empty() ->
     assert "- Studies, Open University" in out
 
 
+def test_format_education_appends_grade_inline_when_present() -> None:
+    rows = [
+        _Row(
+            degree="BSc", field_of_study="CS", institution="MIT",
+            start_date=date(2015, 9, 1), end_date=date(2019, 6, 1),
+            location="Cambridge, US", grade="3.9/4.0", notes=None,
+        ),
+        _Row(
+            degree="MSc", field_of_study=None, institution="ETH",
+            start_date=None, end_date=None, location=None, grade=None, notes=None,
+        ),
+    ]
+    out = _format_education(rows)
+    assert "— 3.9/4.0" in out  # grade appended to the entry head
+    # The grade-less row carries no trailing dangling separator.
+    assert "MSc, ETH" in out
+    assert out.count("3.9/4.0") == 1
+
+
 def test_format_credentials_groups_name_issuer_date_and_extras() -> None:
     rows = [
         _Row(

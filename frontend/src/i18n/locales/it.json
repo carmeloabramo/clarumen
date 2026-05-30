@@ -604,6 +604,8 @@
       "startDate": "Data di inizio",
       "endDate": "Data di fine",
       "location": "Località",
+      "grade": "Voto / Media",
+      "gradePlaceholder": "es. 110/110 e lode, 3.9/4.0, First Class",
       "notes": "Note",
       "credentialsTitle": "Certificazioni e corsi",
       "credentialsEmpty": "Nessuna certificazione o corso aggiunto.",
