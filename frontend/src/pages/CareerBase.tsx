@@ -10,6 +10,7 @@ import RoleEditModal, {
   type LinkedAchievement,
   type Role,
 } from '../components/RoleEditModal'
+import BackgroundSections from '../components/BackgroundSections'
 import type { CareerBase as CareerBaseType } from '../types'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
@@ -211,6 +212,7 @@ export default function CareerBase() {
             onAskCoach={handleAskCoach}
             refreshKey={rolesRefreshKey}
           />
+          <BackgroundSections />
         </TabsContent>
 
         <TabsContent value="import" className="mt-5">

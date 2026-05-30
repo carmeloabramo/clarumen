@@ -19,6 +19,7 @@ from app.api.deps import current_account_id
 from app.db import get_db
 from app.models.account import Account
 from app.models.achievement import Achievement
+from app.models.background import Credential, Education
 from app.models.coach_session import CoachSession
 from app.models.job import Job, JobEvent
 from app.models.mood import MoodLog
@@ -650,6 +651,18 @@ def export_account(
         .scalars()
         .all()
     )
+    education = (
+        db.execute(select(Education).where(Education.account_id == aid).order_by(Education.end_date))
+        .scalars()
+        .all()
+    )
+    credentials = (
+        db.execute(
+            select(Credential).where(Credential.account_id == aid).order_by(Credential.issue_date)
+        )
+        .scalars()
+        .all()
+    )
     jobs = (
         db.execute(select(Job).where(Job.account_id == aid).order_by(Job.created_at))
         .scalars()
@@ -681,6 +694,22 @@ def export_account(
         "personality_results": [
             {"test_kind": r.test_kind, "scores": r.scores, "taken_at": r.taken_at}
             for r in personality
+        ],
+        "education": [
+            {
+                "institution": e.institution, "degree": e.degree,
+                "field_of_study": e.field_of_study, "start_date": e.start_date,
+                "end_date": e.end_date, "location": e.location, "notes": e.notes,
+            }
+            for e in education
+        ],
+        "credentials": [
+            {
+                "kind": c.kind, "name": c.name, "issuer": c.issuer,
+                "issue_date": c.issue_date, "expiry_date": c.expiry_date,
+                "credential_id": c.credential_id, "url": c.url,
+            }
+            for c in credentials
         ],
         "jobs": [
             {
