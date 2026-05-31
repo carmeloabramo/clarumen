@@ -31,7 +31,6 @@ from uuid import uuid4
 
 from app.api.strategy import _master_cv_is_stale
 
-
 COMPOSED_AT = datetime(2026, 5, 1, 12, 0, 0, tzinfo=UTC)
 BEFORE = COMPOSED_AT - timedelta(days=1)
 AFTER = COMPOSED_AT + timedelta(days=1)
