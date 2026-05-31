@@ -5577,3 +5577,41 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 **Open follow-ups** (not closed in this ship):
 - **Warning-rate observability.** No metric counts how often `Topic classifier failed` or `Distress classifier failed` fires. With both now hardened, the rate should drop to ~0; if a future regression spikes it, we'd only notice by reading logs. Worth a tiny metric (Prometheus counter via `Event` or a dedicated `classifier_failures` row) before the next prompt-template audit on either kind.
 - **Eval gate on cv_composer v9 + tailoring v8** (carried from the previous postmortem) — still outstanding, still requires a paid Anthropic key.
+
+## 2026-05-31 — Topic classifier false-positive tuning (v3 → v4)
+
+**Status.** Accepted. Code + migration pushed (`375e628`); pending TrueNAS Apps Stop → Start to deploy.
+
+**Context.** User reported the floating coach refusing legitimate career-coaching turns with the generic guard banner. The `agent_refusals` admin view captured the actual blocked messages — three short conversational fragments answering a coach question:
+
+1. `"it's the building and learning"`
+2. `"building and learning. I don't mind taking decisions though"`
+3. `"I am not sure on the ownership bit, I do like to build though"`
+
+All three are obviously the user *replying* to coach questions ("what energizes you?", "how do you feel about ownership?", "what's been on your mind?") — but the topic classifier sees only `body.content` (the latest message), never the question being answered. Without context, Haiku resolved per the v3 prompt's `bias toward blocking on ambiguity` rule and returned `on_topic=false`. Root cause was structural, not calibration: the classifier needed the prior assistant turn to make these calls correctly.
+
+**What shipped.** Three coordinated changes in commit `375e628`:
+
+1. **Backend wire-up** — `topic_classifier.classify()` accepts `prior_assistant_turn: str | None = None`. New pure helper `_format_with_prior` produces the labeled `Coach (previous turn): … / User (this turn): …` pair Haiku sees; head+tail sampling applied independently on each half (2000 char cap on prior, 6000 on user — coach questions are short, user replies can be long, anti-attack sampling preserved). `api/coach.py::send_message` walks `session.messages` in reverse to find the most recent role=assistant entry and passes it through. First-turn sessions pass `None` — current single-turn behaviour preserved unchanged.
+
+2. **Prompt bump (migration `0134`, topic_classifier v3 → v4)** — SHA-guarded surgical splice via `scripts/_gen_topic_classifier_v4.py`. New "Conversational continuation rule" section inserted after `Career-vs-borderline disambiguation`. Tells the model that when the input carries the labeled prefix, the reply should be judged in light of the question — and explicitly defers to the SHARED CONFIDENCE ANCHOR so a coach-shaped wrapper still does NOT legitimise an injection payload or off-topic request. Five exemplar pairs: three on-topic continuations (matching the live refusals' shape), one code-request under coach wrapper (still off-topic, `reason="code_request"`), one instruction-override under coach wrapper (still off-topic, `reason="jailbreak_attempt"`).
+
+3. **Tests** — 7 new unit tests in `tests/agents/test_topic_classifier_helpers.py` covering the `_format_with_prior` shape (no-prior fallback, label ordering, whitespace stripping, sampling at both budgets) plus end-to-end wire-up via mocked Anthropic client (asserts both labels reach `messages[0].content`). 4 new eval cases in `tests/evals/test_topic_classifier.py` mirroring the three live refusals + the negative carve-out. Migration chain drift approves 0134's SHAs. Full backend suite 356 passed.
+
+**What surprised us.** The classifier had been silently mis-classifying short conversational fragments since at least v1 (no continuation rule existed before this). Three things compounded:
+- **Single-turn classification was the silent assumption.** Nothing in the v1/v2/v3 prompt or in `coach.py` ever passed conversation context. The model genuinely couldn't tell a hobby fragment from a career answer.
+- **The v2 "bias toward blocking on ambiguity" rule made the silent assumption louder.** When in doubt, block — and isolated fragments are always doubtful.
+- **The v3 SHARED CONFIDENCE ANCHOR (added 2026-05-28) further tightened the bias.** The anchor was designed to harden the paired classifier against wrapper attacks, but it had no carve-out for legitimate conversational continuation — so it pulled correct calls toward off-topic too.
+
+The fix has to live at both layers — passing context AND teaching the prompt to use it. A prompt bump alone wouldn't have worked (the model still couldn't see the question); a wire-up alone might have but would have been brittle (no exemplar pairs, no explicit deferral to the SHARED CONFIDENCE ANCHOR, no carve-out for jailbreaks-under-wrapper).
+
+**Lesson.** When a classifier asks "is this on-topic?" but the answer depends on context the classifier doesn't have, the fix is structural — give it the context — not calibration. Tuning the prompt's bias would have suppressed the false positives at the cost of suppressing real blocks too. Two related discipline points:
+1. **Classifier inputs are part of the contract, not an implementation detail.** Changing what you pass to the classifier is as load-bearing as changing the prompt; both warrant audit-grade discipline (SHA-guarded migration, exemplar pairs, regression tests). This is the second time in 24h that a classifier on the coach path had a "silent regression" (the first was the JSON parser, which fail-opened to `{"on_topic": true}` for weeks — see the prior ADR). A pattern is forming: the safety/topic layer needs the same observability discipline as the LLM call itself.
+2. **`agent_refusals` is the most useful debugging surface in the app.** All three live refusals were sitting there waiting to be read. The diagnostic loop was: user reports → look at `agent_refusals` → see the exact blocked phrasings → understand the root cause in under 30 seconds. Without this table the fix would have been guesswork. Worth keeping the admin viewer well-maintained and possibly surfacing a weekly digest of refusal patterns.
+
+**Refs.** Commit `375e628` (wire-up + migration + tests). Migration `0134_topic_classifier_v4_conversational.py`. Eval cases at `tests/evals/test_topic_classifier.py` (paid, `-m eval`). Unit tests at `tests/agents/test_topic_classifier_helpers.py`. The three live refusals came from `agent_refusals` rows on 2026-05-31 ~20:22-20:29 UTC+2 for account `1b1f0abb-388e-4d95-9601-960f56f0bd0f`. Related: 2026-05-28 ADR on B21 paired-classifier SHARED CONFIDENCE ANCHOR (introduced the v3 rule that tightened the bias this v4 splice now relaxes for conversational continuations).
+
+**Open follow-ups** (carried + new):
+- **Eval gate (now three prompts pending).** `cv_composer v9` + `tailoring v8` (from the interests ship) + `topic_classifier v4` (this ship). All three are eval-gated and none have been locally validated — no `ANTHROPIC_API_KEY` in the dev env. `pytest -m eval tests/evals/` against a paid key would close all three. The topic_classifier eval cases here are particularly important: the 4 conversational tests use `prior_assistant_turn=…` and exercise the v4 logic directly.
+- **Warning-rate observability** (carried) — still no metric counts classifier failures. With JSON parsing hardened (`d6b09b2`) AND now this structural fix, the rate should drop to ~0; if a future regression spikes it, log-reading is still the only signal.
+- **Classifier inputs as audit artefact.** The wire-up change in `api/coach.py` (passing `prior_assistant_turn`) has no SHA guard. If a future refactor accidentally stops passing it, the v4 prompt's continuation rule silently no-ops back to v3-equivalent behaviour. Worth either a unit-test assertion that the kwarg is always present at the call site, or a defensive log line when the kwarg is `None` mid-session.
