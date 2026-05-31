@@ -951,6 +951,21 @@ def _record_usage(
                 pass
 
 
+# Anthropic's `messages.create` rejects unknown keys on message objects
+# with `400: messages.N.<key>: Extra inputs are not permitted`. The coach
+# persists each assistant turn with a custom `stage` key (GROW stage, per
+# migration 0063) inside the message dict, and the full transcript is
+# replayed on every subsequent turn — so without this normaliser the
+# floating coach 400s on turn 2 onward. Whitelist the two API-accepted
+# fields and drop everything else. `content` may be either a string or a
+# list of content blocks (cache_control, image, tool_use, etc. nest inside
+# blocks, not on the message itself), so we pass it through unchanged.
+def _sanitize_messages_for_api(
+    messages: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    return [{"role": m["role"], "content": m["content"]} for m in messages]
+
+
 def call(
     agent_name: str,
     db: Session,
@@ -1031,7 +1046,11 @@ def call(
         api_key=_api_key(),
         timeout=httpx.Timeout(connect=10.0, read=120.0, write=30.0, pool=5.0),
     )
-    msgs = messages if messages is not None else [{"role": "user", "content": user_text}]
+    msgs = (
+        _sanitize_messages_for_api(messages)
+        if messages is not None
+        else [{"role": "user", "content": user_text}]
+    )
     kwargs: dict[str, Any] = {
         "model": model,
         "max_tokens": max_tokens,
@@ -1154,7 +1173,7 @@ async def call_stream(
         "model": model,
         "max_tokens": max_tokens,
         "system": system_blocks,
-        "messages": messages,
+        "messages": _sanitize_messages_for_api(messages),
     }
     if effort:
         kwargs["thinking"] = {"type": "adaptive"}

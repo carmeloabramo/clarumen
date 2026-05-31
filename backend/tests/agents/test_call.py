@@ -128,6 +128,39 @@ class TestSuccessPath:
         kwargs = patches["client"].messages.create.call_args.kwargs
         assert kwargs["messages"] == msgs
 
+    def test_extra_message_keys_stripped_before_api_call(self, patches, fake_db) -> None:
+        """Regression: persisted coach turns carry a custom `stage` key (GROW
+        stage, migration 0063) alongside `role`/`content`. Anthropic rejects
+        any unknown key with `400: messages.N.<key>: Extra inputs are not
+        permitted`, so the helper must whitelist role/content before send.
+        Without this, every coach turn after the first 400s and the user
+        sees the generic 'AI service is temporarily unavailable' banner."""
+        patches["client"].messages.create.return_value = _fake_anthropic_message("ok")
+        # Mirrors what coach.py persists into CoachSession.messages and replays.
+        persisted = [
+            {"role": "user", "content": "first user turn"},
+            {"role": "assistant", "content": "first reply", "stage": "goal"},
+            {"role": "user", "content": "second user turn"},
+        ]
+
+        call(
+            "test-agent",
+            fake_db,
+            uuid4(),
+            system_blocks=[{"type": "text", "text": "system"}],
+            messages=persisted,
+        )
+
+        sent = patches["client"].messages.create.call_args.kwargs["messages"]
+        assert sent == [
+            {"role": "user", "content": "first user turn"},
+            {"role": "assistant", "content": "first reply"},
+            {"role": "user", "content": "second user turn"},
+        ]
+        # Explicit: the `stage` key must not survive into the outbound payload.
+        for m in sent:
+            assert set(m.keys()) == {"role", "content"}
+
 
 class TestEmptyResponse:
     def test_empty_content_raises_llmerror(self, patches, fake_db) -> None:
