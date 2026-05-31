@@ -17,7 +17,10 @@ Upgrade:
 
 Downgrade:
   1. Re-add `accounts.interests TEXT[] NOT NULL DEFAULT '{}'`.
-  2. Re-populate from the table via `array_agg(text ORDER BY created_at)`.
+  2. Re-populate from the table via `array_agg(text ORDER BY created_at)` —
+     the upgrade seeds `created_at` with a per-ordinality microsecond offset
+     so rows from the same array never share a timestamp, making the
+     round-trip order-deterministic rather than best-effort.
   3. Drop the table + index.
 
 `gen_random_uuid()` is provided by Postgres 13+; no `pgcrypto` extension
@@ -54,13 +57,22 @@ def upgrade() -> None:
     op.create_index("ix_interests_account_id", "interests", ["account_id"])
 
     # Copy existing interests arrays into per-item rows. WITH ORDINALITY
-    # preserves the original array order so the user sees their tags in
-    # the same sequence after the migration. Empty / whitespace-only
-    # entries are filtered to avoid creating useless rows.
+    # exposes the array index as `ord`; we add (ord * 1 microsecond) to
+    # `created_at` so two rows from the same array never share a timestamp.
+    # Without this offset, a single-statement bulk INSERT would land every
+    # row at the same `now()` and the downgrade's `array_agg ORDER BY
+    # created_at` would be non-deterministic among ties. With it, the
+    # column → table → column round-trip is order-preserving. Empty /
+    # whitespace-only entries are filtered to avoid creating useless rows.
     op.execute(
         """
         INSERT INTO interests (id, account_id, text, created_at, updated_at)
-        SELECT gen_random_uuid(), a.id, btrim(t.tag), now(), now()
+        SELECT
+            gen_random_uuid(),
+            a.id,
+            btrim(t.tag),
+            now() + (t.ord * INTERVAL '1 microsecond'),
+            now() + (t.ord * INTERVAL '1 microsecond')
         FROM accounts a
         CROSS JOIN LATERAL unnest(a.interests) WITH ORDINALITY AS t(tag, ord)
         WHERE a.interests IS NOT NULL

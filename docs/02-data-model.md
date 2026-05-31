@@ -2,7 +2,7 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0130`.**
+**Current migration head: `0133`.**
 
 **Source of truth (2026-05-30):** the structured profile — `accounts` contact
 fields + `career_roles` + `achievements` + `education` + `credentials` — is
@@ -46,7 +46,6 @@ One row per email address. Created on first magic-link request.
 | `first_name` | VARCHAR(60) NULL | Source of truth for the name (0122). Editable on Career Base ("Your details"); seed-split from CV import. |
 | `last_name` | VARCHAR(60) NULL | Source of truth for the surname (0122). |
 | `phone` | VARCHAR(40) NULL | Contact detail (0117). Seed-only from import; editable on Career Base. |
-| `interests` | TEXT[] NOT NULL DEFAULT `'{}'` | Interests/hobbies tags (0125). Optional; coach context + an optional tailoring-dependent CV section. |
 | `location` | VARCHAR(200) NULL | Contact detail (0117). City/country for the CV header. |
 | `linkedin_url` | VARCHAR(300) NULL | Contact detail (0117). |
 | `website` | VARCHAR(300) NULL | Contact detail (0117). |
@@ -103,6 +102,16 @@ prompt bump). `publications`: `title` (required), `authors`, `venue`, `year`, `u
 (`pending`,`granted`), `filing_date`, `grant_date`, `url`, `notes`. Both account-scoped
 (FK CASCADE), indexed on `account_id`.
 
+### `interests`
+Interests / hobbies / activities (0131). One row per entry, `text` VARCHAR(500) required.
+Supersedes the `accounts.interests TEXT[]` array (added in 0125, dropped in 0131 with a
+data-copy step via `unnest WITH ORDINALITY` to preserve insertion order). Per-item rows
+let users write full sentences (e.g. *"Tech geek; manage home hardware — NAS, RPi,
+Unifi"*) without commas colliding with the row separator. CV rendering chooses the
+on-page layout by length — one comma-separated line when every entry is short,
+small bullet list when any entry is long (`cv_composer` v9 / `tailoring` v8, migrations
+0132/0133). Account-scoped (FK CASCADE), `ix_interests_account_id`.
+
 **Date precision.** All `Date` columns on these tables (`education`, `credentials`,
 `volunteering`, `patents`) are stored full but carry **month precision** — the Career Base
 UI uses `<input type="month">` and normalizes to the 1st of the month (`YYYY-MM-01`) on save
@@ -142,7 +151,7 @@ Audit trail of status changes and LLM calls on a job.
 | Table | Purpose |
 |-------|---------|
 | `career_base_docs` | Full canonical career history (markdown). The source-of-truth document the LLM reads on every agent call. |
-| `master_cvs` | Up to 3 user-named slots per profile (slot_1 / slot_2 / slot_3). Each is a master CV variant the user maintains. `composed_at` (migration 0050) drives the is_stale banner via `api/strategy.py::_master_cv_is_stale`; deps tracked: the slot's selected `career_roles` + `achievements`, plus the account's `positioning_docs`, `career_base_docs`, `education`, `credentials`, `volunteering`, `publications`, `patents`. `Account.interests` is intentionally not tracked (no `updated_at` column on `accounts`). |
+| `master_cvs` | Up to 3 user-named slots per profile (slot_1 / slot_2 / slot_3). Each is a master CV variant the user maintains. `composed_at` (migration 0050) drives the is_stale banner via `api/strategy.py::_master_cv_is_stale`; deps tracked: the slot's selected `career_roles` + `achievements`, plus the account's `positioning_docs`, `career_base_docs`, `education`, `credentials`, `volunteering`, `publications`, `patents`, `interests`. The interests dep moved into the loop once 0131 promoted interests from `accounts.interests TEXT[]` (no `updated_at`) to a dedicated per-row table that carries one. |
 | `achievement_docs` | Structured achievement library (Situation / Action / Impact / reusable bullets) as markdown. |
 | `positioning_docs` | One per profile — free-text positioning statement. |
 | `linkedin_docs` | One per profile — generated/edited LinkedIn headline + about + experience blurbs. |

@@ -13,7 +13,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.agents import LLM_USER_FACING_ERROR, LLMError
@@ -476,6 +476,13 @@ def delete_patent(
 
 
 # ── Interests (one row per hobby / activity / sentence) ──────────────────────
+# Soft cap inherited from the pre-0131 `accounts.interests TEXT[]` 30-tag limit
+# (was enforced inline in the PATCH /accounts/me handler). The shape changed
+# from array to table but the user-facing budget didn't — a CV's Interests
+# section past ~30 entries stops being signal.
+_MAX_INTERESTS_PER_ACCOUNT = 30
+
+
 class InterestIn(BaseModel):
     text: str = Field(min_length=1, max_length=500)
 
@@ -507,6 +514,14 @@ def create_interest(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> Interest:
+    current = db.execute(
+        select(func.count()).select_from(Interest).where(Interest.account_id == aid)
+    ).scalar_one()
+    if current >= _MAX_INTERESTS_PER_ACCOUNT:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Interests cap reached ({_MAX_INTERESTS_PER_ACCOUNT}); delete one to add another.",
+        )
     row = Interest(id=uuid4(), account_id=aid, text=body.text.strip())
     db.add(row)
     db.commit()

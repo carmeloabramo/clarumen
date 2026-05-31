@@ -1,7 +1,15 @@
 """One-shot generator: emits Alembic migrations 0132 (cv_composer v8→v9) and
 0133 (tailoring v7→v8) that splice in the new Interests-rendering rule
 (LLM picks one-line vs bullet list by entry length). Mirrors the helper
-that produced 0129/0130. Run once, then delete or keep for reference.
+that produced 0129/0130.
+
+Kept in-repo as a reference artifact per the builder-extraction convention
+(see `docs/13-decisions.md` 2026-05-20 — ephemeral `%TEMP%` builders are
+the rejected old pattern; the builder must live alongside the prompts it
+produced so the splice is reproducible). Do NOT delete: re-running this
+script against a future audit chain reconstructs identical migration
+bodies byte-for-byte (the prior body is pulled from the previous
+migration's `_NEW_CONTENT`, so SHAs can't drift).
 
 Usage:
     cd backend && uv run python scripts/_gen_interests_render.py
@@ -11,7 +19,6 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import pathlib
-import textwrap
 
 HERE = pathlib.Path(__file__).resolve().parent
 VERSIONS = HERE.parent / "alembic" / "versions"
