@@ -16,11 +16,13 @@ from pydantic import ValidationError
 from app.api.background import (
     CredentialIn,
     EducationIn,
+    InterestIn,
     PatentIn,
     PublicationIn,
     VolunteeringIn,
     delete_credential,
     delete_education,
+    delete_interest,
     delete_patent,
     delete_publication,
     delete_volunteering,
@@ -83,6 +85,20 @@ def test_delete_patent_rejects_other_account() -> None:
     db = _FakeDB(_Row(uuid4()))
     with pytest.raises(HTTPException) as ei:
         delete_patent(uuid4(), aid=uuid4(), db=db)
+    assert ei.value.status_code == 404
+
+
+def test_interest_requires_text() -> None:
+    with pytest.raises(ValidationError):
+        InterestIn(text="")
+    ok = InterestIn(text="Trail running")
+    assert ok.text == "Trail running"
+
+
+def test_delete_interest_rejects_other_account() -> None:
+    db = _FakeDB(_Row(uuid4()))
+    with pytest.raises(HTTPException) as ei:
+        delete_interest(uuid4(), aid=uuid4(), db=db)
     assert ei.value.status_code == 404
 
 

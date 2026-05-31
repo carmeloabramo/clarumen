@@ -14,10 +14,10 @@ import {
 } from 'lucide-react'
 import { api } from '../api'
 import type {
-  Account,
   Credential,
   CredentialKind,
   Education,
+  Interest,
   Patent,
   PatentStatus,
   Publication,
@@ -652,6 +652,78 @@ function PatentModal({
 }
 
 
+// ── Interest modal ───────────────────────────────────────────────────────────
+// One free-text row per interest. Sentence-length entries are fine — the LLM
+// picks a comma-line vs bullet-list layout per migration 0132/0133.
+function InterestModal({
+  initial,
+  onClose,
+  onSaved,
+}: {
+  initial: Interest | null
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const { t } = useTranslation()
+  const [text, setText] = useState(initial?.text ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const save = async () => {
+    if (!text.trim()) {
+      setError(t('careerBase.background.interestTextRequired'))
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      if (initial) await api.put(`/background/interests/${initial.id}`, { text: text.trim() })
+      else await api.post('/background/interests', { text: text.trim() })
+      toast.success(t('careerBase.background.saved'))
+      onSaved()
+      onClose()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('common.error'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()}>
+      <ResponsiveDialogContent className="sm:max-w-lg">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>
+            {initial
+              ? t('careerBase.background.editInterest')
+              : t('careerBase.background.addInterest')}
+          </ResponsiveDialogTitle>
+        </ResponsiveDialogHeader>
+        <div className="space-y-4 px-1">
+          <div className="space-y-1.5">
+            <Label htmlFor="int-text">{t('careerBase.background.interestText')}</Label>
+            <Textarea
+              id="int-text"
+              value={text}
+              maxLength={500}
+              rows={3}
+              placeholder={t('careerBase.background.interestTextPlaceholder')}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">{text.length} / 500</p>
+          </div>
+          {error && <p className="text-sm text-destructive">{error}</p>}
+        </div>
+        <ResponsiveDialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
+          <Button onClick={save} disabled={busy}>{t('common.save')}</Button>
+        </ResponsiveDialogFooter>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  )
+}
+
+
 export default function BackgroundSections() {
   const { t } = useTranslation()
   const [education, setEducation] = useState<Education[] | null>(null)
@@ -659,22 +731,20 @@ export default function BackgroundSections() {
   const [volunteering, setVolunteering] = useState<Volunteering[] | null>(null)
   const [publications, setPublications] = useState<Publication[] | null>(null)
   const [patents, setPatents] = useState<Patent[] | null>(null)
+  const [interests, setInterests] = useState<Interest[] | null>(null)
   const [eduModal, setEduModal] = useState<Education | 'new' | null>(null)
   const [credModal, setCredModal] = useState<Credential | 'new' | null>(null)
   const [volModal, setVolModal] = useState<Volunteering | 'new' | null>(null)
   const [pubModal, setPubModal] = useState<Publication | 'new' | null>(null)
   const [patModal, setPatModal] = useState<Patent | 'new' | null>(null)
+  const [intModal, setIntModal] = useState<Interest | 'new' | null>(null)
   const [pendingDelete, setPendingDelete] = useState<
     {
-      type: 'education' | 'credentials' | 'volunteering' | 'publications' | 'patents'
+      type: 'education' | 'credentials' | 'volunteering' | 'publications' | 'patents' | 'interests'
       id: string
     } | null
   >(null)
   const [extracting, setExtracting] = useState(false)
-  // Interests live on the account (array); edited here as a comma-separated line.
-  const [interests, setInterests] = useState('')
-  const [interestsSaved, setInterestsSaved] = useState('')
-  const [savingInterests, setSavingInterests] = useState(false)
 
   const loadEducation = () =>
     api.get<Education[]>('/background/education').then(setEducation).catch(() => setEducation([]))
@@ -695,6 +765,8 @@ export default function BackgroundSections() {
       .catch(() => setPublications([]))
   const loadPatents = () =>
     api.get<Patent[]>('/background/patents').then(setPatents).catch(() => setPatents([]))
+  const loadInterests = () =>
+    api.get<Interest[]>('/background/interests').then(setInterests).catch(() => setInterests([]))
 
   useEffect(() => {
     loadEducation()
@@ -702,31 +774,8 @@ export default function BackgroundSections() {
     loadVolunteering()
     loadPublications()
     loadPatents()
-    api
-      .get<Account>('/accounts/me')
-      .then((a) => {
-        const joined = (a.interests ?? []).join(', ')
-        setInterests(joined)
-        setInterestsSaved(joined)
-      })
-      .catch(() => null)
+    loadInterests()
   }, [])
-
-  const saveInterests = async () => {
-    setSavingInterests(true)
-    try {
-      const tags = interests.split(',').map((s) => s.trim()).filter(Boolean)
-      const updated = await api.patch<Account>('/accounts/me', { interests: tags })
-      const joined = (updated.interests ?? []).join(', ')
-      setInterests(joined)
-      setInterestsSaved(joined)
-      toast.success(t('careerBase.background.interestsSaved'))
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('common.error'))
-    } finally {
-      setSavingInterests(false)
-    }
-  }
 
   const extractFromCareerBase = async () => {
     setExtracting(true)
@@ -764,6 +813,7 @@ export default function BackgroundSections() {
       else if (pendingDelete.type === 'volunteering') loadVolunteering()
       else if (pendingDelete.type === 'publications') loadPublications()
       else if (pendingDelete.type === 'patents') loadPatents()
+      else if (pendingDelete.type === 'interests') loadInterests()
       else loadCredentials()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('common.error'))
@@ -1065,26 +1115,48 @@ export default function BackgroundSections() {
         )}
       </section>
 
-      {/* Interests & activities (stored on the account) */}
+      {/* Interests & activities (one row per item, sentences welcome) */}
       <section>
-        <h3 className="mb-2 text-sm font-medium text-foreground">
-          {t('careerBase.background.interestsTitle')}
-        </h3>
-        <p className="mb-2 text-xs text-muted-foreground">
-          {t('careerBase.background.interestsHint')}
-        </p>
-        <div className="flex items-center gap-2">
-          <Input
-            value={interests}
-            maxLength={600}
-            placeholder={t('careerBase.background.interestsPlaceholder')}
-            onChange={(e) => setInterests(e.target.value)}
-          />
-          <Button size="sm" onClick={saveInterests}
-            disabled={savingInterests || interests === interestsSaved}>
-            {t('common.save')}
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+            <Sparkles className="h-4 w-4 text-muted-foreground" />
+            {t('careerBase.background.interestsTitle')}
+          </h3>
+          <Button variant="outline" size="sm" onClick={() => setIntModal('new')}>
+            <Plus className="h-4 w-4" />
+            {t('careerBase.background.addInterest')}
           </Button>
         </div>
+        <p className="mb-3 text-xs text-muted-foreground">
+          {t('careerBase.background.interestsHint')}
+        </p>
+        {interests === null ? (
+          <Skeleton className="h-16 w-full" />
+        ) : interests.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('careerBase.background.interestsEmpty')}</p>
+        ) : (
+          <ul className="space-y-2">
+            {interests.map((i) => (
+              <li
+                key={i.id}
+                className="flex items-start justify-between gap-3 rounded-md border border-hairline px-3 py-2.5"
+              >
+                <p className="text-sm text-foreground min-w-0 break-words">{i.text}</p>
+                <div className="flex shrink-0 gap-1">
+                  <Button variant="ghost" size="icon" className="h-7 w-7"
+                    onClick={() => setIntModal(i)} aria-label={t('common.edit')}>
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                    onClick={() => setPendingDelete({ type: 'interests', id: i.id })}
+                    aria-label={t('common.delete')}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {eduModal && (
@@ -1121,6 +1193,13 @@ export default function BackgroundSections() {
           defaultKind="certification"
           onClose={() => setCredModal(null)}
           onSaved={loadCredentials}
+        />
+      )}
+      {intModal && (
+        <InterestModal
+          initial={intModal === 'new' ? null : intModal}
+          onClose={() => setIntModal(null)}
+          onSaved={loadInterests}
         />
       )}
 

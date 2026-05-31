@@ -10,7 +10,6 @@ export type Account = {
   location: string | null
   linkedin_url: string | null
   website: string | null
-  interests: string[]
   is_admin: boolean
   subscription_status: 'active' | 'inactive'
   plan_tier?: 'free' | 'pro_monthly' | 'pro_annual'
@@ -84,6 +83,11 @@ export type Credential = {
   expiry_date: string | null
   credential_id: string | null
   url: string | null
+}
+
+export type Interest = {
+  id: string
+  text: string
 }
 
 export type CVSlot = 'slot_1' | 'slot_2' | 'slot_3'

@@ -19,7 +19,14 @@ from app.api.deps import current_account_id
 from app.db import get_db
 from app.models.account import Account, compose_full_name
 from app.models.achievement import Achievement
-from app.models.background import Credential, Education, Patent, Publication, Volunteering
+from app.models.background import (
+    Credential,
+    Education,
+    Interest,
+    Patent,
+    Publication,
+    Volunteering,
+)
 from app.models.coach_session import CoachSession
 from app.models.job import Job, JobEvent
 from app.models.mood import MoodLog
@@ -90,7 +97,6 @@ class AccountMeOut(BaseModel):
     location: str | None
     linkedin_url: str | None
     website: str | None
-    interests: list[str]
     is_admin: bool
     subscription_status: str
     plan_tier: str
@@ -110,7 +116,6 @@ class AccountMeOut(BaseModel):
             location=a.location,
             linkedin_url=a.linkedin_url,
             website=a.website,
-            interests=a.interests or [],
             is_admin=a.is_admin,
             subscription_status=a.subscription_status,
             plan_tier=a.plan_tier,
@@ -130,9 +135,6 @@ class AccountUpdate(BaseModel):
     location: str | None = Field(default=None, max_length=200)
     linkedin_url: str | None = Field(default=None, max_length=300)
     website: str | None = Field(default=None, max_length=300)
-    # Interests tags. None leaves unchanged; a list replaces (cleaned + capped in
-    # the handler — a bare Field(max_length=...) on a list is a Pydantic-v2 no-op).
-    interests: list[str] | None = Field(default=None)
 
     @field_validator("linkedin_url", "website")
     @classmethod
@@ -186,16 +188,6 @@ def update_me(
         if val is not None:
             cleaned = val.strip()
             setattr(a, attr, cleaned or None)
-    if body.interests is not None:
-        # Clean + dedupe (case-insensitive, order-preserving), cap each tag at 60.
-        seen: set[str] = set()
-        tags: list[str] = []
-        for raw in body.interests:
-            t = (raw or "").strip()[:60]
-            if t and t.lower() not in seen:
-                seen.add(t.lower())
-                tags.append(t)
-        a.interests = tags[:30]  # hard cap (30 tags) — the schema can't enforce list length
     db.commit()
     db.refresh(a)
     return AccountMeOut.from_model(a)
@@ -710,6 +702,13 @@ def export_account(
         .scalars()
         .all()
     )
+    interests = (
+        db.execute(
+            select(Interest).where(Interest.account_id == aid).order_by(Interest.created_at)
+        )
+        .scalars()
+        .all()
+    )
     jobs = (
         db.execute(select(Job).where(Job.account_id == aid).order_by(Job.created_at))
         .scalars()
@@ -726,7 +725,6 @@ def export_account(
         "account": {
             "id": a.id, "email": a.email, "name": a.name,
             "first_name": a.first_name, "last_name": a.last_name,
-            "interests": list(a.interests or []),
             "phone": a.phone, "location": a.location,
             "linkedin_url": a.linkedin_url, "website": a.website,
             "intent_answer": a.intent_answer, "intent_path": a.intent_path,
@@ -785,6 +783,7 @@ def export_account(
             }
             for c in credentials
         ],
+        "interests": [{"text": i.text} for i in interests],
         "jobs": [
             {
                 "id": j.id, "title": j.title, "company": j.company, "location": j.location,

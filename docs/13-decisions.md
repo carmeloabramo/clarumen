@@ -5511,3 +5511,22 @@ The diff explicitly chose to deviate from project convention on one axis worth r
 **Lesson.** When a date input must store only month+year precision against a full `Date` column, reach for `type="month"` + `-01` normalization from the start. `type="date"` silently yields null on a partial entry — the user can't even complete the field — so the bug presents as "doesn't save" and survives a backend round-trip review that only ever tests full dates. Worth codifying the pattern in `docs/04-frontend.md` so future Background-style forms start from the right primitive.
 
 **Refs.** Commit `4ac49e0` (PR #38). `frontend/src/components/BackgroundSections.tsx`, `docs/02-data-model.md` (Date precision note).
+
+## 2026-05-31 — Master CV staleness widened + Compose 0-role guard
+
+**Status.** Accepted. Working tree (uncommitted at postmortem time — review run against `git diff HEAD`).
+
+**Context.** Assessment of the profile → master-CV trigger flow surfaced two related gaps. F1: `_master_cv_is_stale()` only watched `career_roles`, `achievements`, and `positioning_docs`, so additions/edits to education, credentials, volunteering, publications, patents, or the free-text `career_base_docs` silently desynchronized the CV — `_strategy_context()` feeds all of them to `cv_composer`, but the banner never raised. F2: `StrategyLibrary.tsx` Compose CV button fired regardless of `roleIds.length === 0`, so a fresh user could click and get a thin output.
+
+**What shipped.**
+- `backend/app/api/strategy.py::_master_cv_is_stale` extended to query `CareerBaseDoc` (scalar) plus a loop over `Education`, `Credential`, `Volunteering`, `Publication`, `Patent` (MAX(updated_at) per table). Docstring lists the full dep set + an inline note on why `Account.interests` is parked (no `updated_at` column on `accounts`; signal-add would require a migration).
+- `backend/tests/api/test_master_cv_staleness.py` (new, 10 cases). deque-of-canned-scalars `SimpleNamespace` Session stub mirroring `test_spend_anomaly.py` / `test_quotas.py`. Covers never-composed short-circuit, all-past, all-None, and one targeted "trip at position N" per new dependency. Call-order header comment makes the positional queue self-documenting.
+- `frontend/src/pages/StrategyLibrary.tsx` Compose button disabled predicate now includes `roleIds.length === 0`; `title` attribute exposes the reason. Matches the existing `title=` pattern at lines 344 / 509 on the same component.
+- New i18n key `strategyLibrary.masterCvs.composeNeedsRoles` in en/it/es/fr (EN authored; IT/ES/FR machine-translated, queued for native review).
+- `docs/02-data-model.md` `master_cvs` row expanded to enumerate the new dep list (mirrors the existing `career_briefs` row's pattern).
+
+**What surprised us.** Reviewer (🟡 ship with notes) raised two blockers and three suggestions. Blockers: (1) the function's docstring still says "one query per kind … cost is negligible" — written for the 3-query era; with 9 queries per slot and 5 slots, the GET /strategy/master-cvs worst case is now ~45 queries per page load. Correctness unaffected, but the documented cost claim is silently stale. (2) `test_all_dependencies_in_past_returns_false` doesn't assert the queue was fully consumed — a refactor that accidentally short-circuits early would still pass. Suggestions: collapse the five-model loop into one `UNION ALL` later (cosmetic at current scale); a `_stale_at(pos)` helper would reduce per-test repetition; the staleness `Alert`'s Recompose button at line 544 is NOT gated by the same 0-role predicate (server returns 422, harmless but inconsistent).
+
+**Lesson.** When a staleness check function grows from 3 to 9 queries per call and the call site loops over all user slots, update the worst-case query-count comment at both the function AND the call site simultaneously — otherwise the documented "negligible cost" claim becomes silently stale faster than the CVs it tracks. A second small lesson: tests that consume a queued result list should assert the queue is empty post-call, or a future early-return refactor silently bypasses later assertions.
+
+**Refs.** Working tree (uncommitted). `backend/app/api/strategy.py`, `backend/tests/api/test_master_cv_staleness.py`, `frontend/src/pages/StrategyLibrary.tsx`, `frontend/src/i18n/locales/{en,it,es,fr}.json`, `docs/02-data-model.md`. Related: 2026-05-16 — Four-lens audit ship closed (T2a-be, original 3-dep staleness function).

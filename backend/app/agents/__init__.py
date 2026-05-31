@@ -364,6 +364,15 @@ def _format_volunteering(rows: list) -> str:
     return "\n".join(lines)
 
 
+def _format_interests(rows: list) -> str:
+    """One bullet per interest. Pure — duck-typed, unit-testable without a DB.
+    Each row's `text` may be a short tag or a full sentence; cv_composer /
+    tailoring choose the on-CV layout (one-line vs bullet list) based on
+    length per migration 0132/0133."""
+    items = [(getattr(r, "text", "") or "").strip() for r in rows]
+    return "\n".join(f"- {t}" for t in items if t)
+
+
 def _format_publications(rows: list) -> str:
     """Render publication rows as a markdown list. Pure."""
     lines: list[str] = []
@@ -487,6 +496,7 @@ def _strategy_context(
     from app.models.background import (
         Credential,
         Education,
+        Interest,
         Patent,
         Publication,
         Volunteering,
@@ -535,14 +545,22 @@ def _strategy_context(
     parts.append(
         _wrap_user_data("volunteering", _format_volunteering(volunteering_rows)) or "(none provided)"
     )
-    interests = [i for i in (acct.interests or []) if i and i.strip()] if acct else []
+    interest_rows = (
+        db.execute(
+            select(Interest)
+            .where(Interest.account_id == account_id)
+            .order_by(Interest.created_at)
+        )
+        .scalars()
+        .all()
+    )
     parts.append(
         "\n## Interests & activities\n"
         "Optional — for coaching context. Include on a CV only if the target job "
         "signals culture/personality fit; otherwise omit."
     )
     parts.append(
-        _wrap_user_data("interests", ", ".join(interests)) or "(none provided)"
+        _wrap_user_data("interests", _format_interests(interest_rows)) or "(none provided)"
     )
     publication_rows = (
         db.execute(

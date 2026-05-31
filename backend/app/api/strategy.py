@@ -25,8 +25,17 @@ from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.linkedin_profile import LinkedInProfile
 from app.models.coach_session import CoachSession
+from app.models.background import (
+    Credential,
+    Education,
+    Interest,
+    Patent,
+    Publication,
+    Volunteering,
+)
 from app.models.strategy import (
     AchievementDoc,
+    CareerBaseDoc,
     CareerBrief,
     LinkedInDoc,
     MasterCV,
@@ -296,10 +305,23 @@ def _master_cv_is_stale(db: Session, account_id: UUID, row: MasterCV) -> bool:
     - career_roles in `role_ids` (their updated_at)
     - achievements in `achievement_ids_by_role` (their updated_at)
     - the account's positioning_doc (its updated_at)
+    - the account's career_base_doc (its updated_at)
+    - any row of: education, credentials, volunteering, publications,
+      patents, interests (MAX(updated_at) per table). All six feed
+      `_strategy_context` and therefore the composed CV; a new row or
+      edit should mark the slot stale even though the user never picked
+      them per-slot. Interests moved here from the parked list when
+      migration 0131 promoted them from `accounts.interests TEXT[]` to a
+      dedicated per-item table with an `updated_at` column.
 
-    The check uses MAX(updated_at) across the union; one query per kind
-    keeps the SQL readable. At master-CV scale (≤5 slots, ≤dozens of rows
-    each), the cost is negligible.
+    Query budget: up to 10 queries per slot (roles + achievements +
+    positioning + career_base_doc + 6 background tables). `list_master_cvs`
+    iterates over `CV_SLOTS` (currently 5), so the worst case is ~50
+    queries per `GET /strategy/master-cvs`. Each query is a single-row
+    MAX/scalar on an indexed account_id — milliseconds at the current
+    user scale, but worth knowing before extending the dependency set
+    further. If this becomes load-bearing, the six-model loop below
+    collapses cleanly into one `UNION ALL` over the background tables.
     """
     composed_at = row.composed_at
     if composed_at is None:
@@ -334,6 +356,19 @@ def _master_cv_is_stale(db: Session, account_id: UUID, row: MasterCV) -> bool:
     ).scalar_one_or_none()
     if pos_updated_at is not None and pos_updated_at > composed_at:
         return True
+
+    cb_updated_at = db.execute(
+        select(CareerBaseDoc.updated_at).where(CareerBaseDoc.account_id == account_id)
+    ).scalar_one_or_none()
+    if cb_updated_at is not None and cb_updated_at > composed_at:
+        return True
+
+    for model in (Education, Credential, Volunteering, Publication, Patent, Interest):
+        max_updated = db.execute(
+            select(func.max(model.updated_at)).where(model.account_id == account_id)
+        ).scalar_one_or_none()
+        if max_updated is not None and max_updated > composed_at:
+            return True
 
     return False
 

@@ -142,7 +142,7 @@ Audit trail of status changes and LLM calls on a job.
 | Table | Purpose |
 |-------|---------|
 | `career_base_docs` | Full canonical career history (markdown). The source-of-truth document the LLM reads on every agent call. |
-| `master_cvs` | Up to 3 user-named slots per profile (slot_1 / slot_2 / slot_3). Each is a master CV variant the user maintains. |
+| `master_cvs` | Up to 3 user-named slots per profile (slot_1 / slot_2 / slot_3). Each is a master CV variant the user maintains. `composed_at` (migration 0050) drives the is_stale banner via `api/strategy.py::_master_cv_is_stale`; deps tracked: the slot's selected `career_roles` + `achievements`, plus the account's `positioning_docs`, `career_base_docs`, `education`, `credentials`, `volunteering`, `publications`, `patents`. `Account.interests` is intentionally not tracked (no `updated_at` column on `accounts`). |
 | `achievement_docs` | Structured achievement library (Situation / Action / Impact / reusable bullets) as markdown. |
 | `positioning_docs` | One per profile — free-text positioning statement. |
 | `linkedin_docs` | One per profile — generated/edited LinkedIn headline + about + experience blurbs. |

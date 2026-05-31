@@ -21,7 +21,14 @@ from app.agents import enrich as enrich_agent
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.account import Account, compose_full_name, split_full_name
-from app.models.background import Credential, Education, Patent, Publication, Volunteering
+from app.models.background import (
+    Credential,
+    Education,
+    Interest,
+    Patent,
+    Publication,
+    Volunteering,
+)
 from app.models.strategy import CareerBaseDoc
 from app.services import rate_limit
 
@@ -464,6 +471,74 @@ def delete_patent(
     row = db.get(Patent, patent_id)
     if not row or row.account_id != aid:
         raise HTTPException(status_code=404, detail="Patent not found")
+    db.delete(row)
+    db.commit()
+
+
+# ── Interests (one row per hobby / activity / sentence) ──────────────────────
+class InterestIn(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+
+
+class InterestOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    text: str
+
+
+@router.get("/interests", response_model=list[InterestOut])
+def list_interests(
+    aid: UUID = Depends(current_account_id), db: Session = Depends(get_db)
+) -> list[Interest]:
+    return list(
+        db.execute(
+            select(Interest)
+            .where(Interest.account_id == aid)
+            .order_by(Interest.created_at)
+        )
+        .scalars()
+        .all()
+    )
+
+
+@router.post("/interests", response_model=InterestOut, status_code=201)
+def create_interest(
+    body: InterestIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> Interest:
+    row = Interest(id=uuid4(), account_id=aid, text=body.text.strip())
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.put("/interests/{interest_id}", response_model=InterestOut)
+def update_interest(
+    interest_id: UUID,
+    body: InterestIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> Interest:
+    row = db.get(Interest, interest_id)
+    if not row or row.account_id != aid:
+        raise HTTPException(status_code=404, detail="Interest not found")
+    row.text = body.text.strip()
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.delete("/interests/{interest_id}", status_code=204)
+def delete_interest(
+    interest_id: UUID,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> None:
+    row = db.get(Interest, interest_id)
+    if not row or row.account_id != aid:
+        raise HTTPException(status_code=404, detail="Interest not found")
     db.delete(row)
     db.commit()
 

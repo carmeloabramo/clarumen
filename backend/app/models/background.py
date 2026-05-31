@@ -164,3 +164,28 @@ class Patent(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+
+class Interest(Base):
+    """Interests / hobbies / activities (migration 0131). One row per entry —
+    each item can be a single tag (`trail running`) or a full sentence
+    (`Tech geek; manage home hardware (NAS, RPi, Unifi)`). Supersedes the
+    `accounts.interests TEXT[]` array (dropped in 0131) where commas inside
+    a sentence collided with the row separator. CV rendering: cv_composer /
+    tailoring choose a one-line comma-separated layout for short entries
+    and a small bullet list when any entry is long."""
+
+    __tablename__ = "interests"
+    __table_args__ = (Index("ix_interests_account_id", "account_id"),)
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    account_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False
+    )
+    text: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )

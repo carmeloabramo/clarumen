@@ -5,6 +5,7 @@ from app.models.auth_session import AuthSession  # noqa: F401
 from app.models.background import (  # noqa: F401
     Credential,
     Education,
+    Interest,
     Patent,
     Publication,
     Volunteering,

@@ -523,7 +523,11 @@ function MasterCVs() {
           {savingConfig && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           {t('strategyLibrary.masterCvs.saveConfig')}
         </Button>
-        <Button onClick={compose} disabled={composing || savingConfig}>
+        <Button
+          onClick={compose}
+          disabled={composing || savingConfig || roleIds.length === 0}
+          title={roleIds.length === 0 ? t('strategyLibrary.masterCvs.composeNeedsRoles') : undefined}
+        >
           {composing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           {cv.content_md ? t('strategyLibrary.masterCvs.recomposeCv') : t('strategyLibrary.masterCvs.composeCv')}
         </Button>
@@ -542,7 +546,13 @@ function MasterCVs() {
             <AlertCircle className="h-4 w-4" />
             <AlertDescription className="flex items-center justify-between gap-3">
               <span>{t('strategyLibrary.masterCvs.staleBanner')}</span>
-              <Button size="sm" variant="outline" onClick={compose} disabled={composing}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={compose}
+                disabled={composing || savingConfig || roleIds.length === 0}
+                title={roleIds.length === 0 ? t('strategyLibrary.masterCvs.composeNeedsRoles') : undefined}
+              >
                 {composing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {t('strategyLibrary.masterCvs.recompose')}
               </Button>
