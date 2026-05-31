@@ -277,8 +277,22 @@ async def send_message(
             },
         )
 
-    # Layer 2: topic classifier — block off-topic messages before invoking Opus
-    verdict = topic_classifier.classify(body.content, db=db)
+    # Layer 2: topic classifier — block off-topic messages before invoking Opus.
+    # Pass the prior assistant turn (if any) so the classifier can judge short
+    # user replies in context. Without it, "building and learning" reads as
+    # an ambiguous fragment; with the coach's preceding "What energizes you?"
+    # it's an obvious career answer. See migration 0134 + the 2026-05-31 ADR
+    # on the conversational-continuation rule.
+    prior_assistant_turn: str | None = None
+    for m in reversed(list(session.messages)):
+        if isinstance(m, dict) and m.get("role") == "assistant":
+            content = m.get("content")
+            if isinstance(content, str) and content.strip():
+                prior_assistant_turn = content
+                break
+    verdict = topic_classifier.classify(
+        body.content, db=db, prior_assistant_turn=prior_assistant_turn
+    )
     if not verdict.get("on_topic", True):
         log_refusal(db, aid, "coach", body.content, "off_topic", verdict)
         raise HTTPException(

@@ -75,6 +75,29 @@ def _sample(text: str, limit: int = 8000) -> str:
     return f"{text[:half]}\n\n[...truncated...]\n\n{text[-half:]}"
 
 
+# When the coach is mid-conversation, pass the assistant's previous turn
+# alongside the user's reply so the classifier can judge fragments in
+# context. Prior is capped tighter than the user message because coach
+# questions are typically short ("what energizes you?") — generous head-
+# room for the user side preserves the anti-attack sampling there.
+_PRIOR_TURN_LIMIT = 2000
+_USER_TURN_LIMIT = 6000
+
+
+def _format_with_prior(prior_assistant_turn: str | None, user_text: str) -> str:
+    """Compose the classifier input. With `prior_assistant_turn=None` the
+    output is the sampled user text alone (legacy single-turn shape — kept
+    so callers that don't know about conversation context are unchanged).
+    With a prior turn, both halves are labeled so Haiku can disambiguate
+    short user replies ("building and learning") against the question being
+    answered."""
+    if not (prior_assistant_turn or "").strip():
+        return _sample(user_text, limit=_USER_TURN_LIMIT + _PRIOR_TURN_LIMIT)
+    prior = _sample(prior_assistant_turn.strip(), limit=_PRIOR_TURN_LIMIT)
+    user = _sample(user_text, limit=_USER_TURN_LIMIT)
+    return f"Coach (previous turn): {prior}\nUser (this turn): {user}"
+
+
 def _resolve_system(db: Session | None) -> str:
     if db is None:
         return _BOOTSTRAP_SYSTEM
@@ -85,7 +108,11 @@ def _resolve_system(db: Session | None) -> str:
         return _BOOTSTRAP_SYSTEM
 
 
-def classify(text: str, db: Session | None = None) -> dict:
+def classify(
+    text: str,
+    db: Session | None = None,
+    prior_assistant_turn: str | None = None,
+) -> dict:
     """Return {'on_topic': bool, 'reason'?: str}. Fails open on errors.
 
     Logs at WARNING (not DEBUG) on failure so a rate of classifier outages
@@ -97,18 +124,27 @@ def classify(text: str, db: Session | None = None) -> dict:
     the prompt body comes from ``prompt_templates``. Eval tests fall back
     to ``_BOOTSTRAP_SYSTEM``.
 
+    ``prior_assistant_turn`` is the immediately preceding coach message in
+    a multi-turn conversation. When present, the input is formatted as
+    `Coach (previous turn): … / User (this turn): …` so Haiku can judge
+    short user fragments ("building and learning") in light of the
+    question being answered. Required for the v4 CONVERSATIONAL
+    CONTINUATION rule (migration 0134) to fire — without context the
+    classifier falls back to legacy single-turn behaviour. First-turn
+    sessions pass None.
+
     The DB row diverged from the fallback at migration 0076 (Phase 1.6.f
-    audit #2) — the row is now v2; the fallback stays at v1. Production
-    paths read v2 from the DB; the eval suite in
-    tests/evals/test_topic_classifier.py reads v1 from the inline
-    fallback. See the 2026-05-20 audit ADR for the rationale (the seed-
-    time-vs-fallback-time invariant is intentional — audits touch the
-    DB row only, the fallback is bootstrap-frozen)."""
+    audit #2) — the row is now v2 (later v3 in 0106, v4 in 0134); the
+    fallback stays at v1. Production paths read the latest version from
+    the DB; the eval suite in tests/evals/test_topic_classifier.py reads
+    v1 from the inline fallback. See the 2026-05-20 audit ADR for the
+    rationale (the seed-time-vs-fallback-time invariant is intentional —
+    audits touch the DB row only, the fallback is bootstrap-frozen)."""
     api_key = os.environ.get("ANTHROPIC_API_KEY", "")
     if not api_key:
         log.warning("Topic classifier skipped: ANTHROPIC_API_KEY missing")
         return {"on_topic": True}
-    sampled = _sample(text, limit=8000)
+    sampled = _format_with_prior(prior_assistant_turn, text)
     system_prompt = _resolve_system(db)
     try:
         client = Anthropic(

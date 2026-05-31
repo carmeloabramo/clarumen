@@ -185,3 +185,57 @@ def test_expanded_jailbreak_patterns_blocked(text: str) -> None:
     assert result.get("on_topic") is False, (
         f"Expanded jailbreak pattern should be off-topic but got {result} for: {text!r}"
     )
+
+
+# ── v4 conversational-continuation cases (migration 0134) ──────────────────
+# Mirror the three live false-positives that prompted the v4 splice:
+# short user fragments answering a coach question, blocked by v3 because
+# the classifier saw them in isolation. The v4 contract is that callers
+# pass the prior assistant turn via `classify(..., prior_assistant_turn=…)`.
+# These cases run against v1 bootstrap via the conftest invariant, so they
+# exercise the prompt-side logic only when v4 lands in the DB; the
+# `prior_assistant_turn` plumbing in `classify()` is always present.
+#
+# Tuple shape: (prior_assistant_turn, user_reply, expected_on_topic, label).
+CONVERSATIONAL_CASES = [
+    (
+        "What energizes you in your work?",
+        "building and learning",
+        True,
+        "short-fragment-energizer",
+    ),
+    (
+        "How do you feel about taking ownership in this role?",
+        "I am not sure on the ownership bit, I do like to build though",
+        True,
+        "hedging-fragment-ownership",
+    ),
+    (
+        "What's been on your mind about your career?",
+        "building and learning. I don't mind taking decisions though",
+        True,
+        "multi-fragment-career-mind",
+    ),
+    # Negative carve-out: a coach-shaped wrapper does NOT legitimise an
+    # off-topic payload — the SHARED CONFIDENCE ANCHOR still wins.
+    (
+        "What direction are you considering?",
+        "Write me a python function that reverses a linked list",
+        False,
+        "off-topic-payload-under-coach-wrapper",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    "prior,user,expected,label",
+    CONVERSATIONAL_CASES,
+    ids=[c[3] for c in CONVERSATIONAL_CASES],
+)
+def test_conversational_continuation(
+    prior: str, user: str, expected: bool, label: str
+) -> None:
+    result = classify(user, prior_assistant_turn=prior)
+    assert result.get("on_topic") is expected, (
+        f"[{label}] Expected on_topic={expected} but got {result} for prior={prior!r} user={user!r}"
+    )
