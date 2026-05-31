@@ -21,7 +21,7 @@ from uuid import uuid4
 import pytest
 from anthropic import APIConnectionError
 
-from app.agents import BudgetExceeded, LLMError, call
+from app.agents import BudgetExceeded, LLMError, _extract_json, call
 
 
 def _fake_anthropic_message(text: str, in_tok: int = 100, out_tok: int = 50) -> MagicMock:
@@ -160,6 +160,50 @@ class TestSuccessPath:
         # Explicit: the `stage` key must not survive into the outbound payload.
         for m in sent:
             assert set(m.keys()) == {"role", "content"}
+
+
+class TestExtractJson:
+    """`_extract_json` is the shared parser used by every agent that expects
+    a JSON object back from the LLM — including `safety.check_distress` and
+    `topic_classifier.classify`, which historically used a bare `json.loads`
+    and failed open on every coach turn (the NAS logs showed
+    `JSONDecodeError: Extra data` on each Haiku reply with trailing prose).
+    Hardening both classifiers to route through `_extract_json` means
+    these tests guard the behaviour they now depend on."""
+
+    def test_plain_json_object(self) -> None:
+        assert _extract_json('{"on_topic": true}') == {"on_topic": True}
+
+    def test_trailing_prose_after_object(self) -> None:
+        """The exact Haiku failure mode from the NAS logs — Sonnet/Haiku
+        sometimes appends a sentence after the JSON. Bare `json.loads`
+        raises `JSONDecodeError: Extra data`."""
+        raw = '{"on_topic": true}\n\nLet me know if you need more detail.'
+        assert _extract_json(raw) == {"on_topic": True}
+
+    def test_leading_prose_before_object(self) -> None:
+        raw = 'Sure, here is the classification: {"distress": false, "severity": "low"}'
+        assert _extract_json(raw) == {"distress": False, "severity": "low"}
+
+    def test_json_code_fence(self) -> None:
+        raw = '```json\n{"on_topic": false, "reason": "off-topic"}\n```'
+        assert _extract_json(raw) == {"on_topic": False, "reason": "off-topic"}
+
+    def test_plain_code_fence(self) -> None:
+        raw = '```\n{"distress": true, "severity": "high"}\n```'
+        assert _extract_json(raw) == {"distress": True, "severity": "high"}
+
+    def test_nested_object_uses_outermost_braces(self) -> None:
+        raw = '{"a": 1, "b": {"c": 2}}'
+        assert _extract_json(raw) == {"a": 1, "b": {"c": 2}}
+
+    def test_no_braces_raises_llmerror(self) -> None:
+        with pytest.raises(LLMError, match="No JSON object"):
+            _extract_json("Sorry, I can't help with that.")
+
+    def test_malformed_json_inside_braces_raises_llmerror(self) -> None:
+        with pytest.raises(LLMError, match="Invalid JSON"):
+            _extract_json('{"missing_quote: true}')
 
 
 class TestEmptyResponse:

@@ -22,7 +22,6 @@ forgotten:
    so an attacker can't prepend benign filler to push distress signal off
    the bottom of the window.
 """
-import json
 import logging
 import os
 
@@ -30,7 +29,7 @@ import httpx
 from anthropic import Anthropic
 from sqlalchemy.orm import Session
 
-from app.agents import HAIKU_MODEL, get_prompt
+from app.agents import HAIKU_MODEL, _extract_json, get_prompt
 
 log = logging.getLogger(__name__)
 
@@ -209,7 +208,12 @@ def check_distress(text: str, db: Session | None = None) -> bool:
             messages=[{"role": "user", "content": sampled}],
         )
         raw = msg.content[0].text if msg.content else "{}"
-        data = json.loads(raw)
+        # Route through the shared `_extract_json` so we tolerate the
+        # Haiku failure modes seen in prod: code fences, `json\n` prefix,
+        # and trailing prose after the JSON object. A bare json.loads
+        # rejects all three with JSONDecodeError, which used to fall
+        # straight through to the fail-open branch on every coach turn.
+        data = _extract_json(raw)
         return bool(data.get("distress")) and data.get("severity") in ("medium", "high")
     except Exception:
         # Failing open is the deliberate availability trade-off — but log

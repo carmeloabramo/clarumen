@@ -3,7 +3,6 @@
 Uses Haiku (cheap, fast). Fails open on any error so user-facing failures
 during classifier outages never block legitimate users.
 """
-import json
 import logging
 import os
 
@@ -11,7 +10,7 @@ import httpx
 from anthropic import Anthropic
 from sqlalchemy.orm import Session
 
-from app.agents import HAIKU_MODEL, get_prompt
+from app.agents import HAIKU_MODEL, _extract_json, get_prompt
 
 log = logging.getLogger(__name__)
 
@@ -123,10 +122,12 @@ def classify(text: str, db: Session | None = None) -> dict:
             messages=[{"role": "user", "content": sampled}],
         )
         raw = msg.content[0].text if msg.content else "{}"
-        raw = raw.strip().strip("`")
-        if raw.startswith("json\n"):
-            raw = raw[5:]
-        return json.loads(raw)
+        # Route through the shared `_extract_json` so we tolerate the
+        # Haiku failure modes seen in prod: code fences, `json\n` prefix,
+        # and trailing prose after the JSON object ("Extra data" error
+        # from a bare json.loads). The helper finds the first `{` and
+        # last `}` and parses the slice.
+        return _extract_json(raw)
     except Exception:
         log.warning("Topic classifier failed (failing open)", exc_info=True)
         return {"on_topic": True}
