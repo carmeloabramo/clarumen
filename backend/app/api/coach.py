@@ -462,10 +462,54 @@ def synthesize_session(
         log.warning("LLM call failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
     if isinstance(result, dict) and result.get("error") == "insufficient_depth":
-        # The error message is per-context — direction synthesis needs
-        # energiser/drain/constraint; offer_decision needs criteria + per-offer
-        # fears; promotion needs target role + capability gap + stakeholder.
-        if session.context == "offer_decision":
+        # v3 (migration 0136) emits a structured fallback payload:
+        #   {"error": "insufficient_depth",
+        #    "directions_attempted": [{"frame", "quotes_found", "blocked_by"}, ...],
+        #    "user_hint": "<one-sentence transcript-specific remediation>"}
+        # When `user_hint` is present we use it verbatim — it's transcript-
+        # honest (the model knows which sub-gate it tripped on) and supersedes
+        # the static per-context fallbacks below. Per-context fallbacks remain
+        # for: (1) v2 prompts that still ship flat {"error": ...} payloads —
+        # offer_decision / promotion / negotiation as of 2026-06-01 are still
+        # on v2; (2) backward-compat for coach_synthesis itself during the
+        # rollover window between this commit and TrueNAS Apps Stop→Start.
+        #
+        # The pre-v3 default fallback message ("energiser, drain, and
+        # constraint") was a slow-drift bug: that vocabulary belongs to the
+        # coach_system elicitation prompt, NOT to the coach_synthesis depth
+        # gate. The gate enforces ≥2 ≥4-word verbatim quotes per direction
+        # for ≥2 distinct directions. v3 fixes both axes (rebalances the
+        # gate to bias toward emitting fewer slots rather than refusing, AND
+        # emits user_hint that names the actual missing piece).
+        v3_hint = result.get("user_hint")
+        directions_attempted = result.get("directions_attempted")
+        if isinstance(directions_attempted, list) and directions_attempted:
+            # Observability hook: structured log of which directions the
+            # model tried to build and which sub-gate each one tripped.
+            # This is the per-LLM-call latency/diagnostic surface called
+            # out in the 2026-06-01 synthesis 504 ADR's open follow-ups,
+            # applied to the depth-gate axis. Surface for `agent_refusals`
+            # admin viewer in a later ship.
+            try:
+                summary = [
+                    {
+                        "frame": d.get("frame"),
+                        "quotes": d.get("quotes_found"),
+                        "blocked_by": d.get("blocked_by"),
+                    }
+                    for d in directions_attempted
+                    if isinstance(d, dict)
+                ]
+                log.info(
+                    "synthesis.insufficient_depth session=%s context=%s directions=%s",
+                    session.id, session.context, summary,
+                )
+            except Exception:  # pragma: no cover — defensive only
+                # Malformed payload mustn't break the user-facing 400.
+                pass
+        if isinstance(v3_hint, str) and v3_hint.strip():
+            depth_message = v3_hint.strip()
+        elif session.context == "offer_decision":
             depth_message = (
                 "Not enough of your own words yet for a grounded recommendation. Keep "
                 "chatting — the coach will produce a synthesis once you've named at "
@@ -484,10 +528,18 @@ def synthesize_session(
                 "numbers, your walk-away point, and at least one priority beyond base salary."
             )
         else:
+            # Rollover-window fallback for coach/career_base when v3 prompt
+            # is not yet deployed (model emits flat v2 shape). Reworded vs.
+            # the pre-v3 message: drops the misleading "energiser/drain/
+            # constraint" framing (which belongs to coach_system, not to
+            # this depth gate) and describes the actual gate honestly.
             depth_message = (
-                "Not enough of your own words yet for a grounded synthesis. Keep "
-                "chatting — the coach will pull a synthesis together once you've "
-                "shared a concrete energiser, drain, and constraint."
+                "Not enough of your own words yet to ground a synthesis. The coach needs "
+                "at least two distinct moments where you describe — in your own words, "
+                "in full sentences — what you want, what's working, or what's not. Short "
+                "replies and one-word answers don't give the synthesis enough to quote "
+                "from. Try sharing one specific moment or example in 2-3 sentences and "
+                "ask the coach to try again."
             )
         raise HTTPException(
             status_code=400,
