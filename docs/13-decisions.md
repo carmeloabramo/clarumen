@@ -6024,3 +6024,28 @@ Two layered discipline points:
 - **Phase 3 streaming synthesis.** Still the proper structural fix. Eliminates the proxy/httpx/SDK-retry layering problem entirely. Tracked across multiple prior ADRs.
 - **`docs/07-deployment.md` — bump documented NPM value 180s → 300s** in the next docs sync. The current doc value is now stale on arrival.
 - **Audit other `Anthropic()` / `AsyncAnthropic()` constructors in the codebase** for `max_retries`. The shared `agents/__init__.py` clients cover most agents; if any agent file constructs its own client (cv_splitter? a future agent?), apply the same discipline.
+
+---
+
+## 2026-06-01 — Postmortem: Phase 3 streaming synthesis + conventions sync
+
+**Context.** Closing review of the final two ships of the eight-commit coach-surface day: `c33e687` (Phase 3 SSE synthesis — proxy out of the critical path) and `fefc4f8` (durable docs sync — `docs/05-agents.md` streaming convention #6 + `docs/07-deployment.md` NPM 180s→300s + stale line ref fix). The `code-reviewer` subagent reviewed `HEAD~2..HEAD` against the prior eight 2026-06-01 ADRs.
+
+**What shipped (HEAD~2..HEAD).** Nine files in `c33e687` (~+584/-176 lines): new `coach_synthesize_stream` async generator in `agents/coach.py`; `api/coach.py::synthesize_session` converted from sync → async streaming via the proven `send_message` SSE pattern; new `streamCoachSynthesis<TSession>` generic consumer in `coachStream.ts`; `coachErrorFromStream` gains `insufficient_depth` branch; all four frontend synthesize callsites converted from `api.post` to SSE for-await loops. Two files in `fefc4f8` (~+27/-9 lines): convention #6 added to `docs/05-agents.md`; NPM directive bumped 180s→300s with rewritten "Why" arithmetic and updated function-name references.
+
+**What surprised us.** The reviewer flagged two real blockers and one latent bug that didn't make it into the working-tree:
+
+- **Blocker — dead `nonlocal session` in the SSE generator** (`api/coach.py:536`). Declared but never reassigned; outer scope already extracted everything needed before the closure was defined. Misleading on read (implies a write that doesn't happen). One-line fix.
+- **Blocker — dead `accumulated` accumulation in the API generator** (`api/coach.py:538`/`:550`). The agent-layer `coach_synthesize_stream` already accumulates internally and runs `_extract_json` on its own copy; the API-layer `accumulated += delta` builds a string that's never read. Wastes per-delta concatenation and creates a false impression that the API holds the raw payload (useful for parse-failure logging — but that would be a deliberate addition, not implicit). Two-line removal.
+- **Bug — `CareerCoach.tsx` synthesise controller not stored in `streamAbortRef`** (`CareerCoach.tsx:349-ish`). The coach-turn `streamCoachMessage` callsite correctly stores its controller for `doStartFresh`/unmount cancellation; the new synthesis callsite creates a fresh controller but never stores it. Mid-synthesis "Start fresh" therefore can't cancel the Anthropic call — server-side `is_disconnected()` catches it eventually (next delta) but a long thinking phase could burn budget for 45-120s. Two-line fix in CareerCoach.tsx; the three dedicated-view files don't have a `streamAbortRef` pattern at all so this is CareerCoach-specific.
+
+The reviewer's "what's good" highlights are worth recording because they validate scope decisions that almost went the other way:
+
+- The `_build_depth_message` extraction was the right call and the right placement (module-level, not nested-in-closure). Confirms that "is this prep for a second caller or is it just readability?" — readability wins here.
+- The dead-sync-path removal in the same commit was the right call. Keeping a `_legacy_sync_synthesize_session` as a "safety net" would have been a maintenance trap with no recovery story faster than `git revert c33e687`. The actual safety net is the sync `coach_synthesize` (still used by tests/batch); that's not dead, it's just no longer in the API path.
+- The 16-25kb in-memory accumulation before `_extract_json` is fine — bounded output; a streaming JSON parser would be over-engineering until v4 prompt growth justifies it.
+- Four-callsite duplication instead of a shared `useSynthesize` hook is acceptable at four; the threshold for extracting the hook is a fifth surface or a callsite that genuinely shares post-`done` behaviour.
+
+**Lesson.** When a debugging chain produces multiple ADRs whose "open follow-ups" all name the same deferred architectural fix as "the proper solution," that fix is no longer too big — every iteration that skips it and patches a lower layer instead is incurring debt that compounds; the architectural fix should have shipped at the second failure, not the eighth.
+
+**Refs.** Commits `c33e687` (Phase 3 streaming synthesis), `fefc4f8` (conventions sync). Full prior chain: eight 2026-06-01 ADRs above. Subagent review: 2 blockers, 7 suggestions, verdict 🟡 ship-with-notes.

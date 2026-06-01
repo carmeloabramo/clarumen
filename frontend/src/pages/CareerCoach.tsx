@@ -346,7 +346,17 @@ export default function CareerCoach() {
     // final `done` event has the persisted session payload we display.
     // See the seven 2026-06-01 ADRs in docs/13-decisions.md for the
     // structural history this closes.
+    //
+    // Cancel any prior in-flight stream (e.g. an earlier coach turn the
+    // user didn't wait for) before opening this one, and store the new
+    // controller in `streamAbortRef` so `doStartFresh` / unmount can
+    // abort an in-flight synthesis. Without storing the controller,
+    // mid-synthesis "Start fresh" couldn't cancel the Anthropic call
+    // (server-side `is_disconnected()` would catch it eventually but only
+    // on the next delta — long thinking phases would burn budget).
+    streamAbortRef.current?.abort()
     const controller = new AbortController()
+    streamAbortRef.current = controller
     try {
       for await (const ev of streamCoachSynthesis<CoachSession>(
         sessionId,
@@ -374,6 +384,12 @@ export default function CareerCoach() {
       setError(parseCoachError(e))
     } finally {
       setLoading(false)
+      // Clear the ref iff it's still pointing at OUR controller — a
+      // concurrent `sendMessage` could have replaced it during the
+      // synthesis and we mustn't trample on its abort signal.
+      if (streamAbortRef.current === controller) {
+        streamAbortRef.current = null
+      }
     }
   }
 

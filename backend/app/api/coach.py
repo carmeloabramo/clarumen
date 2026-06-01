@@ -533,9 +533,7 @@ async def synthesize_session(
     final_session_id = session.id
 
     async def event_generator():
-        nonlocal session
         try:
-            accumulated = ""
             result: dict | None = None
             async for delta, parsed in coach_agent.coach_synthesize_stream(
                 db, aid, msgs, context=session_context,
@@ -547,7 +545,11 @@ async def synthesize_session(
                     return
 
                 if delta:
-                    accumulated += delta
+                    # The agent-layer `coach_synthesize_stream` already
+                    # accumulates internally and runs `_extract_json` on
+                    # its own copy before yielding the final `(_, parsed)`
+                    # tuple. We forward each delta to the proxy purely
+                    # for keepalive — no need to keep our own copy.
                     yield _sse_event("delta", {"text": delta})
 
                 if parsed is not None:
