@@ -65,7 +65,20 @@ def _get_async_client() -> AsyncAnthropic:
     if _async_client is None:
         _async_client = AsyncAnthropic(
             api_key=_api_key(),
-            timeout=httpx.Timeout(connect=10.0, read=120.0, write=30.0, pool=5.0),
+            # read=240s: heavy synthesis with max_tokens=16000 +
+            # thinking_effort=medium on long transcripts can legitimately
+            # need 150-200s. 120s was too tight — first attempt timed out,
+            # SDK auto-retried, total wall time blew past every proxy ceiling.
+            timeout=httpx.Timeout(connect=10.0, read=240.0, write=30.0, pool=5.0),
+            # max_retries=0: the Anthropic SDK defaults to max_retries=2.
+            # Combined with httpx ReadTimeout, that meant up to 3 attempts ×
+            # 120s = 360s for a single failed call — multiplicatively past
+            # any sane proxy ceiling. Surface transient failures fast as 502
+            # instead of compounding into 504s. The user's natural retry
+            # (clicking Synthesise again) is a better recovery than the
+            # SDK's transparent retry for synthesis-class calls, because
+            # the proxy can't show progress through SDK retries.
+            max_retries=0,
         )
     return _async_client
 
@@ -1079,7 +1092,12 @@ def call(
 
     client = Anthropic(
         api_key=_api_key(),
-        timeout=httpx.Timeout(connect=10.0, read=120.0, write=30.0, pool=5.0),
+        # See _get_async_client for the rationale on read=240s + max_retries=0.
+        # Sync `call()` path mirrors the async client's discipline so synthesis
+        # (which uses this client) gets the same proxy-friendly behaviour as
+        # coach turns (which use call_stream's async client).
+        timeout=httpx.Timeout(connect=10.0, read=240.0, write=30.0, pool=5.0),
+        max_retries=0,
     )
     msgs = (
         _sanitize_messages_for_api(messages)

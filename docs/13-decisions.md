@@ -5874,3 +5874,92 @@ The `strict=False` fix from `96ff1aa` was correct and necessary — it had elimi
 - **Audit the `_record_usage` schema** to see if `stop_reason` could be added with a small migration. Same shape as the `out_tokens` / `latency_ms` columns already there.
 - **Sweep the codebase for other "calibrated against NPM 60s" code-side knobs.** I'm aware of `max_tokens=2400` on coach turns and various agent prompts' `thinking_effort` settings. Any of them might also have headroom now that NPM is at 180s. Worth ~15 minutes of `git log` + grep.
 - **Anthropic tool_use migration** (long-term). Eliminates the JSON parsing problem entirely. Still deferred.
+
+---
+
+## 2026-06-01 — Postmortem: synthesis truncation fix + 2026-06-01 conventions sync
+
+**Context.** Closing review of the six-commit coach-surface debugging marathon shipped today (`bdd22c8` / `e2406f5` / `65dc47b` / `a5dc377` / `96ff1aa` / `6f90fb3`) plus the durable conventions captured in `084e56d`. The `code-reviewer` subagent reviewed `HEAD~2..HEAD` against the prevailing project conventions in `CLAUDE.md` and the six new ADRs added today.
+
+**What shipped (HEAD~2..HEAD).** Two commits in scope:
+- **`6f90fb3`** — `coach_synthesize` `max_tokens=8000` → `16000` (relaxing the 0135 mitigation now that NPM is at 180s); `call()` gains `stop_reason='max_tokens'` `log.warning` mirroring the `call_stream` hook from `65dc47b`; `_extract_json` parse-failure log dump replaces head+tail with a 200-char window around `JSONDecodeError.pos`, with head+tail as defensive fallback.
+- **`084e56d`** — `docs/05-agents.md` gains five forward-applicable conventions captured from the day's debugging (default `strict=False` for LLM JSON; `meta` kwarg pattern for `call_stream`; sync+async observability gaps close in pairs; over-instrument on the first observability add; name the reversal trigger of any external-constraint calibration). `docs/07-deployment.md` documents the NPM `proxy_read_timeout 180s` UI step that lives only in NPM's container volume. CLAUDE.md migration head bumped 0135 → 0136.
+
+**What surprised us.** Reviewer's "what's good" surfaced two reinforcements:
+- The `stop_reason` log in `call()` uses byte-identical format keys to the `call_stream` hook (`agent=` / `account=` / `request_id=` / `out_tokens=` / `max_tokens=`). One grep matches both paths — the parity is tight.
+- The `_extract_json` window-around-pos implementation correctly re-slices `payload = t[start : end + 1]` before computing the window (because `JSONDecodeError.pos` is relative to what was passed to `json.loads`, not to the original `t`). Easy to get wrong; got right.
+- Convention #5 in `docs/05-agents.md` ("name the reversal trigger, not just the constraint") was singled out as the sharpest forward-applicable lesson of the chain.
+
+Reviewer's actionable suggestions (not addressed in this commit; surfaced for the next housekeeping pass):
+- **`docs/07-deployment.md` line reference drift.** The NPM doc cites `agents/__init__.py:1067` for the `httpx.Timeout(read=120s)` line; after `6f90fb3` the line is now `1082`. Stale on arrival. Trivial fix on the next docs touch.
+- **`docs/05-agents.md` convention #2** ("`meta` kwarg pattern") reads as descriptive ("here's what exists") rather than prescriptive ("new agents must use this"). Convention #1 has the right imperative tone; #2 needs one closing sentence to match.
+- **`_record_usage` schema gap.** The new `stop_reason` log line is rotation-bounded. Persistent surface (adding `stop_reason` as a `String(20)` column on the LLM-usage table + a small migration) is already an open follow-up in the prior ADR; reviewer confirmed it's the right shape.
+- **`max_tokens=16000` calibration is correctly sized**, not arbitrary. Going higher only helps if the new `stop_reason` warning fires; going lower risks the same truncation on heavier transcripts.
+- **`call()` retry loop interaction**: the new `stop_reason` capture sits inside the retry loop but truncation doesn't raise, so no retry fires — which is the intended behaviour. Confirmed clean.
+
+**Lesson.** When a code-side calibration is made against an external constraint (proxy timeout, rate limit tier, infra ceiling), the comment must name the specific state change that would make the calibration wrong — not just the constraint that motivated it — or the reversal will be missed every time that external state changes without a corresponding code PR.
+
+**Refs.** Commits `6f90fb3` (synthesis max_tokens + observability fix) and `084e56d` (conventions sync + NPM bump doc + CLAUDE.md head bump). Full prior chain in this same `docs/13-decisions.md` under the seven 2026-06-01 entries above.
+
+---
+
+## 2026-06-01 — Anthropic SDK auto-retry × httpx 120s = 360s wall time blew past NPM 180s; max_retries=0 + httpx 240s
+
+**Status.** Accepted. Working-tree commit pending. Seventh coach-surface ship today.
+
+**Context.** Synthesis 504 returned on the affected user's session AFTER the `6f90fb3` ship (which bumped `max_tokens=8000` → `16000` and added `stop_reason` observability on `call()`). Image revision confirmed at `084e56d…` (the docs commit, byte-identical code to `6f90fb3`); NPM `proxy_read_timeout` confirmed still at 180s. The api logs revealed a failure mode I'd missed in every previous diagnosis:
+
+```
+10:53:43  llm.call agent=coach_synthesize        start
+10:55:43  Retrying request to /v1/messages       ← exactly 120s later → httpx ReadTimeout on attempt 1
+10:57:44  Retrying request to /v1/messages       ← 120s later → ReadTimeout on attempt 2
+```
+
+**The Anthropic SDK's built-in auto-retry was firing on `httpx.ReadTimeout`.** Default `max_retries=2`. Each failed attempt at the 120s `httpx.Timeout(read=120s)` ceiling triggered another. Total wall time for a single user-facing synthesis request: up to 3 × 120s + retry delays ≈ **360s**. NPM at 180s gave up at 10:56:43 and returned 504 to the browser — but the api kept retrying in the background, burning Anthropic budget on a dead request that no one would ever see the result of.
+
+The layering was structurally wrong:
+
+| Layer | Ceiling |
+|---|---|
+| NPM `proxy_read_timeout` | 180s |
+| Backend `httpx.Timeout(read=...)` | 120s |
+| Anthropic SDK `max_retries` | 2 (default) |
+| Effective worst-case wall time | **360s+** |
+
+For the proxy to ever surface a clean "either-success-or-fast-502" pattern, every layer's effective ceiling must be smaller than the next layer up. With SDK auto-retry baked into the bottom layer, the effective Anthropic-side ceiling becomes `httpx_read × (1 + max_retries)` — easily 3× the literal httpx value. NPM at 180s never had a chance.
+
+This had been latent since the first day `Anthropic()` was instantiated without explicit `max_retries=0`. It only surfaced when synthesis became heavy enough (v3 prompt + 38-msg transcript + `max_tokens=16000` + `thinking_effort=medium`) for the FIRST httpx timeout to fire reliably — at which point the auto-retry took over and pushed the call past NPM's ceiling.
+
+**What shipped.** Two adjacent lines in `backend/app/agents/__init__.py`, applied to both client constructors (sync `call()` and async `call_stream()`):
+
+1. **`max_retries=0`** on both `Anthropic()` and `AsyncAnthropic()` constructors. Disables the SDK's transparent retry behaviour. Trade-off: transient Anthropic 5xx blips that would have been masked by retry now surface as `LLMError` → user sees a single 502 fast. Acceptable because:
+   - Synthesis is a rare, user-initiated operation; the user clicking Synthesise again is a better recovery than the SDK quietly re-trying with no proxy-visible progress.
+   - Coach turns (`call_stream`) are streaming; a mid-stream retry is structurally incoherent anyway (the SDK can't retry a partially-emitted response).
+   - Other agents (assessor, normalizer, classification) complete in <30s; their failure surface stays the same in the common case.
+
+2. **`httpx.Timeout(read=240.0, ...)`** instead of `120.0`. Doubles the per-attempt Anthropic ceiling. Heavy synthesis with the current calibration can legitimately need 150-200s; 240s gives real headroom on a single attempt. Combined with `max_retries=0`, the new worst-case wall time is exactly 240s — fits cleanly under the NPM ceiling we'll bump to 300s.
+
+Operational companion (not in this commit; lives in NPM's container volume):
+
+3. **NPM `proxy_read_timeout` 180s → 300s** via the same Advanced-tab UI process documented in `docs/07-deployment.md`. Restores the layering: NPM (300) > httpx (240) > Anthropic (actual). The 60s buffer at each layer absorbs jitter without masking real hangs.
+
+**What surprised us.** Three things:
+
+- **The SDK auto-retry was invisible until it manifested as a timeout cascade.** I'd been on this codebase for the entire debugging marathon and had never noticed `max_retries=2` was the SDK default. The retry behaviour produces no log line at the application layer — only the SDK's internal `Retrying request to /v1/messages in N seconds` info-level message, which doesn't match the patterns I'd been grepping for ("LLM call failed", "Traceback", "LLMError"). The pattern that surfaced the truth was including `HTTP Request: POST` in the grep — once I saw two retry lines spaced 120s apart, the diagnosis was immediate.
+- **NPM bumps in isolation were always going to be a band-aid.** Each prior bump (60s default → 180s) was sized assuming a single Anthropic attempt. With max_retries=2 baked in, the proxy would need to be 4× the httpx ceiling for the layering to be correct. 300s NPM + 240s httpx + max_retries=0 is the first internally consistent configuration this codebase has ever had.
+- **Budget burn during 504s is a real concern I hadn't flagged.** When NPM disconnects, nginx → uvicorn link drops. FastAPI's `request.is_disconnected()` would tell us the client is gone — but `coach_synthesize` is a synchronous blocking call that doesn't check it. The SDK keeps retrying, Anthropic keeps charging tokens, and the user never sees the result. Worth a real follow-up: wire `is_disconnected()` checks into long synchronous LLM call paths, or move them to streaming where cancellation is automatic.
+
+**Lesson.** **Proxy/httpx/SDK-retry layering is a single composite ceiling, not three independent ones.** Every prior fix in this debugging chain treated the three layers as if they were independent (bump NPM here, bump httpx there, drop max_tokens). They're not. The SDK's `max_retries` is a *multiplier* on the httpx ceiling — and any layer above httpx that's smaller than `httpx_read × (1 + max_retries)` is structurally a 504 generator. The composite rule for any LLM-calling agent: **proxy > httpx × (1 + max_retries)** OR **max_retries=0**. With max_retries=0 the rule simplifies to the layering everyone intuitively expects (proxy > httpx > actual). With max_retries>0 the multiplier needs to be in the budget.
+
+Two layered discipline points:
+
+1. **SDK clients with default retry behaviour need explicit `max_retries=0` for proxy-bound synchronous endpoints.** Or accept that the proxy ceiling must be `(1 + max_retries) × httpx` minimum. Bake this into per-client setup, with a comment naming the proxy ceiling it's calibrated against.
+2. **Long synchronous LLM calls behind a reverse proxy should check `request.is_disconnected()` periodically.** Or move to streaming (Phase 3, deferred). Without it, a NPM-disconnected request burns Anthropic budget for the full SDK retry cycle. Open follow-up; not in this commit.
+
+**Refs.** Working-tree commit pending. Files: `backend/app/agents/__init__.py:66-70` (async client) + `:1065-1068` (sync client) — both gain `max_retries=0` + `read=240.0`. Operational: NPM `proxy_read_timeout` 180s → 300s (UI step, documented in `docs/07-deployment.md`). Affected user session: still `f09b7d4c-…-dec0e` (fourth 504 in the chain; transcript unchanged). Diagnostic api log: `2026-06-01T10:53-10:57Z` showing the SDK retry cascade.
+
+**Open follow-ups.**
+- **`is_disconnected()` hook on long synchronous LLM calls.** Stops the budget burn when NPM disconnects. Synthesis is the immediate consumer; assessor / cv_composer / tailoring would also benefit. Real engineering work — defer until the synthesis use case actually justifies it (need to confirm budget burn is measurable first).
+- **Phase 3 streaming synthesis.** Still the proper structural fix. Eliminates the proxy/httpx/SDK-retry layering problem entirely. Tracked across multiple prior ADRs.
+- **`docs/07-deployment.md` — bump documented NPM value 180s → 300s** in the next docs sync. The current doc value is now stale on arrival.
+- **Audit other `Anthropic()` / `AsyncAnthropic()` constructors in the codebase** for `max_retries`. The shared `agents/__init__.py` clients cover most agents; if any agent file constructs its own client (cv_splitter? a future agent?), apply the same discipline.
