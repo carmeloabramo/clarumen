@@ -115,14 +115,14 @@ Or use the TrueNAS App UI **Update** / **Roll Out** action. That triggers a full
 
 ### 6. Reverse proxy / NPM `proxy_read_timeout`
 
-On the current NAS, Nginx Proxy Manager (`ix-nginx-proxy-manager-npm-1`, jc21/nginx-proxy-manager 2.14.0) sits in front of `ix-clarumen-web-1` and routes `clarumen.<domain>` to it. NPM inherits nginx's default `proxy_read_timeout 60s` — which is the cutter on every long-running LLM call (coach synthesis routinely lands in the 40-150s zone depending on `thinking_effort`, `max_tokens`, and transcript length).
+On the current NAS, Nginx Proxy Manager (`ix-nginx-proxy-manager-npm-1`, jc21/nginx-proxy-manager 2.14.0) sits in front of `ix-clarumen-web-1` and routes `clarumen.<domain>` to it. NPM inherits nginx's default `proxy_read_timeout 60s` — historically the cutter on every long-running LLM call. **Post-2026-06-01 (commit `c33e687`) the synthesis endpoint streams via SSE, so the proxy is no longer in the critical path for synthesis specifically.** The configuration below is still required: regular agent endpoints (assessor, tailoring, normalizer, etc.) remain synchronous and hit the proxy timeout the moment any Anthropic call exceeds 60s.
 
 **Required configuration** on the clarumen proxy host's Advanced tab → Custom Nginx Configuration:
 
 ```
-proxy_read_timeout 180s;
-proxy_send_timeout 180s;
-send_timeout 180s;
+proxy_read_timeout 300s;
+proxy_send_timeout 300s;
+send_timeout 300s;
 ```
 
 How to apply:
@@ -133,17 +133,18 @@ How to apply:
 
 Verify:
 ```bash
-sudo docker exec ix-nginx-proxy-manager-npm-1 nginx -T 2>&1 | grep -B1 -A3 "proxy_read_timeout 180"
+sudo docker exec ix-nginx-proxy-manager-npm-1 nginx -T 2>&1 | grep -B1 -A3 "proxy_read_timeout 300"
 ```
 
 Should show the directive inside the server block for the clarumen virtual host.
 
 **Why this isn't in the repo:** NPM's config lives in its container volume (the SQLite-backed admin DB), not in source. A future NAS rebuild — or a clean NPM container — would lose it unless reapplied here. Reapply as step 5.5 of any TrueNAS clarumen redeploy.
 
-**Why 180s (not 120s, not 300s):**
-- Backend `httpx.Timeout(read=120s)` at `agents/__init__.py:1067` is the next layer down; a proxy ceiling tighter than that means we'd 504 before httpx times out (different error class, worse UX).
-- Synthesis at `max_tokens=16000` + `thinking_effort=medium` can run ~90-150s on long transcripts (38+ messages). 180s gives meaningful headroom over the observed p95 without setting a ceiling so high that genuine LLM hangs go undetected.
-- Going past 180s would mask real hang conditions — if a future synthesis ever exceeds 180s, that's signal to ship streaming synthesis (Phase 3) rather than relax the timeout further.
+**Why 300s (not 60s, not 180s, not 600s):**
+- Backend `httpx.Timeout(read=240s)` configured on the shared Anthropic clients in `agents/__init__.py::_get_async_client` and the synchronous client built inside `agents/__init__.py::call` is the next layer down. A proxy ceiling tighter than that means we'd 504 before httpx times out (different error class, worse UX). 300s gives a 60s buffer above httpx.
+- Synthesis is now streamed (SSE) so the 300s ceiling does not gate synthesis — bytes flow throughout the call regardless of total duration. Synchronous agents (assessor, tailoring, normalizer, classifier, etc.) typically complete in <30s; the 300s ceiling exists as headroom for them rather than for synthesis.
+- Going past 300s would start masking real LLM hangs — if a synchronous agent ever exceeds 300s, that's signal to either bump its `thinking_effort` down or convert the endpoint to SSE (the streaming pattern documented in `docs/05-agents.md`), not to extend the proxy ceiling further.
+- The Anthropic SDK has `max_retries=0` configured globally (commit `243d536`), so the `httpx_read × (1 + max_retries)` multiplier that previously could push wall time to 3× the httpx value no longer applies. The layering is now strictly `NPM 300s > httpx 240s > Anthropic actual`.
 
 Direct port `0.0.0.0:38080->80/tcp` on `ix-clarumen-web-1` exposes the app bypassing NPM. Local-network access via that port hits `clarumen-web`'s own nginx (`proxy_read_timeout 120s` per `frontend/nginx.conf`) without NPM in the path; useful for diagnostic but not the canonical user-facing surface.
 

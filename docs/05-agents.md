@@ -59,6 +59,23 @@ Five conventions that emerged from the 2026-06-01 coach-surface debugging marath
 
 **5. Code-side calibrations against external constraints need explicit reversal notes.** Migration `0135`'s `max_tokens=8000` was sized for NPM's 60s default `proxy_read_timeout`. When NPM moved to 180s (operational change, 2026-06-01), the code-side knob needed to relax in lockstep — but didn't, because the original comment named the constraint correctly (*"so the NPM 60s default proxy_read_timeout stops being the cutter"*) but not the reversal trigger. Future calibrations against external constraints should explicitly name the state change that would warrant reversal: *"reverse when NPM ≥ 120s"* or similar. Per-prompt audit checklists should include this pass.
 
+**6. Long synchronous LLM calls behind a reverse proxy should stream, not block.** Surfaced by the eight-commit 2026-06-01 timeout-extension cycle. Synchronous Opus-with-thinking calls (90-250s typical wall time on synthesis-class work) behind a reverse proxy are structurally fragile: every layer in the proxy/httpx/SDK-retry stack times out at some boundary, and bumping each individual ceiling just shifts the failure to the next layer. The right intervention is architectural — convert the endpoint to Server-Sent Events via `call_stream` so real bytes flow through the proxy throughout the call. Reference implementations: `api/coach.py::send_message` (coach turns since 2026-05-31) and `api/coach.py::synthesize_session` (coach synthesis since 2026-06-01 commit `c33e687`). Pattern shape:
+
+```python
+async def event_generator():
+    async for delta, parsed in coach_agent.coach_<thing>_stream(...):
+        if await request.is_disconnected(): return
+        if delta:
+            yield _sse_event("delta", {"text": delta})
+        if parsed is not None:
+            # commit + emit done frame with the final payload
+            yield _sse_event("done", {"session": session_payload})
+return StreamingResponse(event_generator(), media_type="text/event-stream",
+    headers={"X-Accel-Buffering": "no", ...})
+```
+
+The `delta` frames carry partial content for proxy keepalive — content can be discarded by the frontend if it's not user-facing (e.g. synthesis JSON). The `done` frame carries the final structured payload. The `error` frame replaces sync HTTPException 4xx/5xx for failures that occur after the stream opens. Frontend consumer mirror at `frontend/src/lib/coachStream.ts::stream*` — generic on the payload shape so each page supplies its own session type. **Use this pattern for any new LLM-calling endpoint whose p95 wall time can plausibly exceed 30s.** Sync `POST` returning JSON is appropriate only for short, deterministic calls (classifiers, normalizers, extractors).
+
 ### Thinking budget
 
 Different tasks get different Claude thinking budgets, trading cost for reasoning depth:
