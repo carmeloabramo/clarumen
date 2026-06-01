@@ -887,8 +887,28 @@ def _extract_json(text: str) -> dict:
     if start == -1 or end == -1:
         raise LLMError("No JSON object in response")
     try:
-        return json.loads(t[start : end + 1])
+        # `strict=False` allows literal control characters (\n, \t, etc.)
+        # inside string values. Anthropic models routinely emit raw newlines
+        # inside long string-typed fields like markdown blobs (cv_md,
+        # achievements_md, positioning_md in coach_synthesis) instead of
+        # escaping them as \n — strict JSON rejects those, but the rest of
+        # the structure is well-formed. Relaxing this rule does NOT loosen
+        # structural validation: missing commas, bad brackets, malformed
+        # numbers etc. still raise. Discovered 2026-06-01 when v3
+        # coach_synthesis (migration 0136) started emitting markdown-heavy
+        # outputs that v2 had been refusing — `Invalid JSON: Expecting ','
+        # delimiter` at the start of the cv_md content.
+        return json.loads(t[start : end + 1], strict=False)
     except json.JSONDecodeError as e:
+        # Forward observability hook: head + tail of the offending payload
+        # so the next parse-failure mode is diagnosable on first occurrence
+        # rather than requiring a follow-up logging change after the
+        # incident. Length-bounded so the log isn't flooded by a multi-KB
+        # markdown body; head and tail typically reveal the failure shape.
+        log.warning(
+            "_extract_json parse failure head=%r tail=%r err=%s",
+            t[:200], t[-200:], e,
+        )
         raise LLMError(f"Invalid JSON: {e}") from e
 
 

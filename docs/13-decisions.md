@@ -5782,3 +5782,46 @@ Two structural bugs converged:
 - **Migrate the three sibling synthesis kinds** (`coach_offer_decision_synthesis`, `coach_promotion_synthesis`, `coach_negotiation_synthesis`) to v3-style structured `insufficient_depth` payloads. Not urgent — they don't appear to be over-refusing today — but the API code now expects `user_hint` and treats its absence as a static-message fallback. Bringing them onto the same payload shape would consolidate the audit pattern and let us delete the static per-context messages eventually.
 - **Eval gate for `coach_synthesis` v3.** Skipped for this ship per the synthesis 504 ADR rationale (no `ANTHROPIC_API_KEY` in the dev env). Worth running `pytest -m eval tests/evals/test_coach_synthesis.py` (if such a file exists; otherwise create) against the affected user's transcript fixture and a hand-curated "refuse correctly" thin transcript to confirm v3 doesn't false-positive in the other direction. Carry until paid eval next runs.
 - **Verify post-deploy.** Once the next TrueNAS Stop → Start lands all four pending coach commits (markdown / synthesis 504 / turn truncation / this), have the affected user retry synthesis on session `f09b7d4c-…-dec0e`. The transcript hasn't changed; if v3 still refuses, the rebalance design was insufficient and we need v4 (likely with stricter "what counts as a direction" scaffolding or a code-side schema). If v3 succeeds, this ship is closed.
+
+---
+
+## 2026-06-01 — `_extract_json` parses with `strict=False`; v3 synthesis succeeded but emitted literal newlines inside markdown string values
+
+**Status.** Accepted. Working-tree commit pending. Two-line code change + log dump; no migration, no prompt change.
+
+**Context.** Immediately after the four-commit deploy + NPM `proxy_read_timeout` bump landed, the affected user retried synthesis on session `f09b7d4c-…-dec0e` and saw the generic *"Our AI service is temporarily unavailable"* message — HTTP 502, not 504. The api logs were decisive: synthesis ran for ~91 seconds (well clear of NPM's new 180s ceiling), Anthropic returned `200 OK`, then `_extract_json` raised:
+
+```
+Invalid JSON: Expecting ',' delimiter: line 14 column 6 (char 16417)
+```
+
+Two retries hit the same error with slightly different char positions (16417 then 16884). The model was *consistently* producing structurally similar output that failed parsing in the same way. The web-layer 499 (client gave up after ~90s on the first try, before the NPM bump) and the brief inter-container `connect refused` (transient nginx-upstream cooldown) were downstream artefacts of the api's persistent 502 — they cleared once the parse-failure stopped.
+
+Root cause is a well-known Anthropic-text-output failure mode: when a JSON string value contains long markdown content (the `cv_md` field per direction, plus `achievements_md` and `positioning_md`), the model frequently emits literal `\n` newline *characters* inside the string rather than the two-character escape sequence `\n`. Python's `json.loads()` runs in `strict=True` by default and rejects raw control characters inside string values per RFC 8259. The structure was well-formed; only the embedded newlines failed.
+
+We didn't see this on `coach_synthesis` v2 because v2 was refusing the affected transcript with `insufficient_depth` BEFORE any output was generated. v3 (migration `0136`) fixed the over-refusal, so v3 actually produces output — and immediately ran into a class of bug v2 had been masking.
+
+**What shipped.** Two coordinated changes in `backend/app/agents/__init__.py::_extract_json`:
+
+1. **`json.loads(t[start : end + 1], strict=False)`.** Python's `strict=False` allows ASCII control characters (0x00-0x1F, including `\n`, `\t`, `\r`) inside string values. The rest of the JSON grammar — commas, brackets, key quoting, numbers — is unchanged. Per the Python docs, `strict=False` is the documented relaxation for exactly this class of input. The output goes into our own downstream consumers (synthesis UI card + `coach_extraction_proposals` queue + admin moderation tooling), not into a strict JSON-spec exchange with a third party, so we can absorb the relaxation safely.
+
+2. **`log.warning` dump of head + tail on parse failure.** When `json.JSONDecodeError` does still raise (genuine structural malformations that `strict=False` can't help with — missing commas, unbalanced braces, smart quotes, etc.), the log now captures `t[:200]` and `t[-200:]` alongside the exception. Forward observability: the next parse-failure class is diagnosable from the first occurrence rather than requiring a follow-up logging-change commit AFTER the second incident. Length-bounded so a multi-KB markdown body doesn't flood the log.
+
+**What surprised us.** Three things:
+
+- **The Python `strict=False` kwarg has existed since 3.0 specifically for this case.** It's not a hack; it's the documented escape hatch. We were paying full strict-JSON costs on LLM output for no benefit. The fix took longer to *find* than to *write* — would have been minutes-of-effort earlier in the project to have done it pre-emptively.
+- **The bug was masked by an unrelated bug.** v2's over-refusal hid the parse-failure mode for ~4 days (since the v2 audit on May 21 — the only earlier successful synthesis runs were on transcripts with shorter cv_md content that happened not to trip the newline issue). Two layered failures in the same code path means **fixing the more-visible one surfaces the second one**. Worth noting as a general debugging pattern: when fixing a refusal, expect a parse failure or schema mismatch to be next.
+- **The 0084 v2 audit ADR explicitly anticipated this class.** Its docstring warns: *"No smart quotes anywhere in the JSON - curly quotes break parsing in `_extract_json` on some inputs."* The newline case is the same shape (model emits content the strict parser rejects); the v2 author noticed smart quotes but not newlines. The v3 prompt (`0136`) also doesn't have an explicit anti-newline rule — adding one to v4 is a small belt-and-braces follow-up.
+
+**Lesson.** **LLM JSON outputs are not JSON-spec compliant by default; they are *almost* compliant.** Strict parsing optimised for a wire protocol assumes a non-adversarial cooperative emitter. LLMs are cooperative but inconsistent — they get structure right and string-escaping wrong. The right default for parsing LLM output is `strict=False` (or a JSON5 parser, or a parser-resistant emit format like tool_use). Three layered discipline points:
+
+1. **Default to `strict=False` for any `json.loads()` whose input is an LLM string output.** This is the policy going forward. Any `json.loads()` call in `backend/app/agents/` that consumes Anthropic text should pass `strict=False`. Worth a one-line audit pass to confirm no other callers are quietly waiting to trip.
+2. **Always log payload head + tail on parse failure.** Cost: 2 lines. Benefit: any future parse failure is diagnosable on first occurrence. The `_extract_json` helper is the single chokepoint; the change there covers every caller.
+3. **The proper long-term fix is Anthropic's tool_use schema.** Native structured output enforced by the API; no parsing needed on our side. Larger change (rewrites the prompt + the call site). Deferred — `strict=False` covers the immediate failure class.
+
+**Refs.** Working-tree commit pending. Files touched: `backend/app/agents/__init__.py::_extract_json` (the `strict=False` + log dump). Affected user session: `f09b7d4c-…-dec0e`. Diagnostic logs at `2026-06-01T09:00-09:35Z` showed the parse failure pattern with char positions 16417 / 16884. Related: `0136` coach_synthesis v3 (the prompt audit whose successful output exposed this latent parser strictness); `0084` coach_synthesis v2 (the earlier audit whose author flagged smart-quote parse failures but not control characters).
+
+**Open follow-ups.**
+- **Audit other `json.loads()` callers** in `backend/app/agents/`. Any that consume LLM output should pass `strict=False`. Grep + a quick pass; a few minutes.
+- **v4 prompt amendment with an explicit anti-newline rule.** Belt-and-braces: even with `strict=False`, instructing the model to escape newlines reduces output we have to massage. Carry until next coach_synthesis audit cycle.
+- **Anthropic tool_use schema for synthesis output.** Proper long-term fix. Eliminates the parsing-as-an-LLM-discipline problem entirely. Real design work (rewrites the prompt body, the `coach_synthesize` call site, and downstream consumers). Tracked but not scheduled.
