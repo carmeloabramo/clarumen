@@ -359,14 +359,19 @@ def coach_synthesize(
         "coach_synthesize", db, account_id,
         system_blocks=system,
         messages=synthesis_messages,
-        # 8000 (down from 12000 in 0135 504-mitigation ship): paired with
-        # the migration that drops thinking_effort 'high' → 'medium' on
-        # the four synthesis kinds. Per migration 0058's assessor edit,
-        # output JSON for direction/offer/promotion/negotiation synthesis
-        # is rarely over 4-5k tokens in practice; 12000 was the same kind
-        # of overcaution. Combined effect targets p95 < 60s end-to-end so
-        # the NPM 60s default proxy_read_timeout stops being the cutter.
-        max_tokens=8000,
+        # 16000 (bumped from 8000 in the 2026-06-01 truncation-fix ship):
+        # the 0135 mitigation dropped max_tokens 12000→8000 specifically
+        # to fit under NPM's 60s proxy_read_timeout default. NPM is now
+        # explicitly configured to 180s per-host; httpx is at 120s;
+        # latency is no longer the constraint. With thinking_effort=medium
+        # routinely burning 3-5k tokens internally on long transcripts,
+        # 8000 left only 3-5k for actual output — insufficient for v3's
+        # full success-path payload (3 directions × cv_md + achievements_md
+        # + positioning_md ≈ 4-6k output tokens). The model was hitting
+        # stop_reason='max_tokens' mid-cv_md, producing truncated JSON
+        # that even strict=False couldn't parse. 16000 gives ~10-12k
+        # output tokens after thinking, comfortable headroom.
+        max_tokens=16000,
         prompt_kind=synthesis_kind,
     )
     return _extract_json(out)

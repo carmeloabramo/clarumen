@@ -5825,3 +5825,52 @@ We didn't see this on `coach_synthesis` v2 because v2 was refusing the affected 
 - **Audit other `json.loads()` callers** in `backend/app/agents/`. Any that consume LLM output should pass `strict=False`. Grep + a quick pass; a few minutes.
 - **v4 prompt amendment with an explicit anti-newline rule.** Belt-and-braces: even with `strict=False`, instructing the model to escape newlines reduces output we have to massage. Carry until next coach_synthesis audit cycle.
 - **Anthropic tool_use schema for synthesis output.** Proper long-term fix. Eliminates the parsing-as-an-LLM-discipline problem entirely. Real design work (rewrites the prompt body, the `coach_synthesize` call site, and downstream consumers). Tracked but not scheduled.
+
+---
+
+## 2026-06-01 — Synthesis truncation by max_tokens=8000 (post-NPM-bump); ceiling restored to 16000 + `call()` stop_reason observability
+
+**Status.** Accepted. Working-tree commit pending.
+
+**Context.** After all five prior coach ships deployed (markdown / synthesis 504 / turn truncation / v3 prompt / `strict=False` parser) AND the NPM `proxy_read_timeout` bump landed (verified via `nginx -T` dump), the affected user retried synthesis a third time and still hit `502 "Our AI service is temporarily unavailable"`. The new `strict=False` parse-failure log dump (shipped in `96ff1aa`) was decisive: it showed the model emitting a 200-char head of valid JSON structure (`{"directions": [{"slot": "slot_1", "title": ..., "rationale": "..."`) and a 200-char tail ending mid-content (`### Ericsson - Director, Strategic Partnerships`) — a markdown heading with no following content, no closing `"`, no closing `}` or `]`.
+
+**The model was hitting `stop_reason='max_tokens'` mid-output.** Migration `0135`'s mitigation cut `max_tokens` from 12000→8000 to fit synthesis under NPM's 60s `proxy_read_timeout` default. NPM is now explicitly configured at 180s per-host (verified earlier today). The latency constraint that drove the 8000 cap is gone — but the budget cut survived. With `thinking_effort=medium` routinely burning 3-5k tokens internally on long transcripts (extended thinking shares the `max_tokens` budget on Anthropic's API), 8000 left only 3-5k for actual output. v3's full success-path payload — 3 directions × (rationale + full markdown `cv_md`) + `achievements_md` + `positioning_md` ≈ 4-6k output tokens — overflowed reliably.
+
+Token accounting on the affected call (per the third retry's log line):
+- Input: large transcript (38 messages) + 2-block system (v3 prompt at 16,672 chars + strategy context)
+- Output: ~16,659 chars before truncation
+- Thinking: not directly visible in the api log (synthesis goes through `call()`, not `call_stream()`; `stop_reason` was not being captured on the sync path)
+
+The `strict=False` fix from `96ff1aa` was correct and necessary — it had eliminated one class of failure (literal newlines inside string values would have been the next bug to surface). But it could not save a payload that was truncated mid-structure: half a JSON object is half a JSON object regardless of how lenient the parser is.
+
+**What shipped.** Three coordinated changes in one commit:
+
+1. **`backend/app/agents/coach.py:353` — `max_tokens=8000` → `max_tokens=16000`.** Restores then exceeds the pre-0135 ceiling. NPM is at 180s, httpx is at 120s; the latency constraint that justified the cut is gone. 16000 gives ~10-12k output tokens after thinking — comfortable headroom for the largest v3 synthesis output (which is bounded by the v3 prompt's instruction to emit 2-3 directions, each with a single `cv_md` block). If a future transcript still truncates at 16000, that's signal that either the v3 prompt is encouraging verbosity beyond what's useful OR thinking_effort is consuming more than expected — the new `call()` truncation log (change #2) surfaces it.
+
+2. **`backend/app/agents/__init__.py::call()` — capture `msg.stop_reason`; `log.warning` when `stop_reason == 'max_tokens'`.** Mirrors the observability hook I added to `call_stream` in `65dc47b` (which closed the coach-turn truncation observability gap). Synthesis goes through this sync `call()` path, not `call_stream()`. The absence of this log line is what hid the synthesis truncation bug for **two** retried 502s before the new log dump surfaced the actual payload shape. Net effect: any future LLM call that hits `stop_reason='max_tokens'` — synchronous or streaming — now logs a structured warning with agent name, request id, output token count, and ceiling.
+
+3. **`backend/app/agents/__init__.py::_extract_json` — replace head+tail log dump with a 200-char window around `JSONDecodeError.pos`.** The v1 dump (shipped in `96ff1aa`) showed the start and end of the payload, which is correct for *very* short or *very* long failure points but **useless when the failure is mid-payload** (which is exactly what happened today — char 16,659 of a 16,859-char output sits squarely between head and tail). `JSONDecodeError.pos` is the absolute character offset where parsing failed; logging `payload[pos-200:pos+200]` surfaces the literal byte pattern that broke parsing. Falls back to head+tail if `pos` is absent (defensive).
+
+**What surprised us.** Three things:
+
+- **Migration mitigations can outlive the constraints that justified them.** Migration `0135` was a multi-axis change: thinking_effort `high`→`medium` (DB, persistent) AND `max_tokens` 12000→8000 (code, persistent). Both were sized for NPM 60s. Once NPM moved to 180s, the `max_tokens` axis needed to relax in lockstep — but didn't, because it was code-only and not surfaced anywhere when the operational change (NPM bump) landed. **Coupling lesson: when a code-side knob is calibrated against an external constraint, the docstring/comment should name the constraint explicitly so reversal is obvious when the constraint moves.** The 0135 comment correctly noted *"so the NPM 60s default proxy_read_timeout stops being the cutter"* — which was the right framing — but no follow-up touched it when NPM moved.
+
+- **The observability gap on `call()` was almost identical in shape to the gap on `call_stream` that I closed in `65dc47b` four commits earlier.** I added stop_reason logging to the streaming path AND wrote an ADR about it — but didn't audit the sync `call()` path for the same gap at the same time. Result: two production retries failed silently before the `strict=False` log dump (added in the very next ship) surfaced the actual cause. The lesson the `65dc47b` ADR should have included is *"audit the sibling path for the same observability gap whenever you close one."*
+
+- **Three layered log dumps were needed to diagnose this one bug** — the original lacking-context warning (pre-`96ff1aa`), the head+tail dump (`96ff1aa`), and now the window-around-error-pos dump (this commit). Each upgrade revealed exactly one layer of the truth. The first dump showed an LLMError. The second showed the head looked fine and the tail was incomplete content. The third (had it been available the first time) would have pinpointed the truncation precisely. **Forward principle: when adding observability after an incident, *over-instrument* the first time. The cost of dumping too much is a noisy log; the cost of dumping too little is another round of failed user retries before the next observability-add ship.**
+
+**Lesson.** Three layered, in order of generality:
+
+1. **Observability gaps are pairwise — close them in pairs.** Sync `call()` and async `call_stream()` are sibling paths with the same failure modes. Stop_reason logging on one without the other is a 50% solution. Same shape applies to any code with a sync+async pair (DB writers, queue producers, HTTP clients). When you close one, audit the other.
+
+2. **Code-side calibrations against external constraints need explicit reversal notes.** Migration `0135`'s `max_tokens=8000` comment named the NPM 60s constraint but not the reversal trigger. If it had said *"reverse when NPM ≥ 120s"* explicitly, the operational NPM bump would have been a clear cue to also revert the code. Per-prompt audit checklists should include a pass for "does this commit's static comment mention what external state change would warrant reversal?"
+
+3. **When adding observability after the fact, over-instrument.** Each log-line addition that doesn't close the question forces another ship cycle plus another user-visible incident. The marginal cost of a verbose log dump on parse failure (200 chars window around the error) is negligible; the marginal benefit is avoiding the next round trip.
+
+**Refs.** Working-tree commit pending. Files: `backend/app/agents/coach.py:353` (max_tokens 8000→16000); `backend/app/agents/__init__.py::call()` (stop_reason capture + warning); `backend/app/agents/__init__.py::_extract_json` (window-around-pos log dump). Related: `0135` synthesis 504 mitigation (whose `max_tokens` cut this reverses); `65dc47b` coach turn truncation observability (whose pattern this mirrors for the sync path); `96ff1aa` strict=False + head+tail log (whose log dump this upgrades). Affected user session: still `f09b7d4c-…-dec0e` — third 502 in a row before this fix; transcript unchanged.
+
+**Open follow-ups.**
+- **Per-LLM-call latency + stop_reason persistent table.** Carried from the synthesis 504 ADR and now reinforced. The `log.warning` lines emitted by `call()` and `call_stream()` work for ad-hoc grep, but log rotation means we lose historical trend data. A column on whatever table `_record_usage()` writes to is the natural surface.
+- **Audit the `_record_usage` schema** to see if `stop_reason` could be added with a small migration. Same shape as the `out_tokens` / `latency_ms` columns already there.
+- **Sweep the codebase for other "calibrated against NPM 60s" code-side knobs.** I'm aware of `max_tokens=2400` on coach turns and various agent prompts' `thinking_effort` settings. Any of them might also have headroom now that NPM is at 180s. Worth ~15 minutes of `git log` + grep.
+- **Anthropic tool_use migration** (long-term). Eliminates the JSON parsing problem entirely. Still deferred.

@@ -900,15 +900,30 @@ def _extract_json(text: str) -> dict:
         # delimiter` at the start of the cv_md content.
         return json.loads(t[start : end + 1], strict=False)
     except json.JSONDecodeError as e:
-        # Forward observability hook: head + tail of the offending payload
-        # so the next parse-failure mode is diagnosable on first occurrence
-        # rather than requiring a follow-up logging change after the
-        # incident. Length-bounded so the log isn't flooded by a multi-KB
-        # markdown body; head and tail typically reveal the failure shape.
-        log.warning(
-            "_extract_json parse failure head=%r tail=%r err=%s",
-            t[:200], t[-200:], e,
-        )
+        # Forward observability hook v2: log a 200-char window AROUND the
+        # parser's error position instead of head+tail. JSONDecodeError
+        # exposes `pos` (the absolute character offset where parsing failed
+        # in the substring we passed to json.loads). The 2026-06-01 v1 log
+        # dump (head+tail only) showed the start and end of a 16k-char
+        # payload but missed the actual malformation at char ~16k — useless
+        # for diagnosis when the failure is mid-payload. Window-around-pos
+        # surfaces the literal byte pattern that broke parsing.
+        payload = t[start : end + 1]
+        pos = getattr(e, "pos", None)
+        if isinstance(pos, int) and 0 <= pos <= len(payload):
+            window_start = max(0, pos - 200)
+            window_end = min(len(payload), pos + 200)
+            window = payload[window_start:window_end]
+            log.warning(
+                "_extract_json parse failure pos=%d total=%d window=%r err=%s",
+                pos, len(payload), window, e,
+            )
+        else:
+            # Fallback for the unlikely case `pos` is absent or out of range.
+            log.warning(
+                "_extract_json parse failure (no pos) head=%r tail=%r err=%s",
+                payload[:200], payload[-200:], e,
+            )
         raise LLMError(f"Invalid JSON: {e}") from e
 
 
@@ -1096,6 +1111,23 @@ def call(
             if not out_parts:
                 raise LLMError("Empty response from model")
             text = "".join(out_parts)
+            # Mirror the call_stream stop_reason observability hook
+            # (commit 65dc47b). Synthesis goes through this sync `call`
+            # path, not `call_stream`, so truncation events here were
+            # invisible until this addition — the absence of this log
+            # line is what hid the 2026-06-01 synthesis truncation bug
+            # for two failed user retries. `stop_reason='max_tokens'`
+            # is a soft failure: text is partial but otherwise valid.
+            # Caller's `_extract_json` will raise LLMError on the broken
+            # JSON regardless; this log line gives ops the upstream
+            # cause without needing to inspect the raw payload.
+            stop_reason = getattr(msg, "stop_reason", None)
+            if stop_reason == "max_tokens":
+                log.warning(
+                    "llm.call truncated agent=%s account=%s request_id=%s out_tokens=%d max_tokens=%d",
+                    agent_name, account_id, request_id,
+                    msg.usage.output_tokens, max_tokens,
+                )
             _record_usage(
                 account_id, agent_name, model,
                 msg.usage.input_tokens, msg.usage.output_tokens,
