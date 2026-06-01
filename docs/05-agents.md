@@ -45,6 +45,20 @@ except ValidationError:
     ...
 ```
 
+### LLM JSON parsing and stop_reason observability (2026-06-01 debugging cycle)
+
+Five conventions that emerged from the 2026-06-01 coach-surface debugging marathon (six layered ships: `bdd22c8` / `e2406f5` / `65dc47b` / `a5dc377` / `96ff1aa` / `6f90fb3`). Apply to every agent that calls into Anthropic; coach synthesis was the discovery vehicle but the patterns are general.
+
+**1. `json.loads(strict=False)` is the default for LLM output, not the exception.** The shared `_extract_json` helper at `backend/app/agents/__init__.py:875` runs with `strict=False` — this allows literal control characters (`\n`, `\t`, `\r`) inside JSON string values. Anthropic models routinely emit raw newlines inside long markdown-typed string fields (`cv_md`, `achievements_md`, `positioning_md`) instead of escaping them as the two-char `\n` sequence. Strict JSON rejects those per RFC 8259; `strict=False` accepts them. Structural validation (commas, brackets, key quoting) is unchanged. Any new agent that parses LLM JSON output must pass `strict=False` to `json.loads()` — or, better, route through `_extract_json` which already does. Discovered in commit `96ff1aa`.
+
+**2. `meta` kwarg side-channel for `call_stream` final-message metadata.** `backend/app/agents/__init__.py::call_stream` accepts an optional `meta: dict[str, Any] | None` kwarg. After Anthropic's stream closes, the function populates `meta` with `stop_reason`, `truncated`, `out_tokens`, `max_tokens` — letting callers inspect final-message state without breaking the generator's `AsyncIterator[str]` yield type. Pattern in use by `coach_turn_stream` and `send_message` (SSE endpoint at `api/coach.py`). Same shape extends naturally to future per-LLM-call latency observability (`meta['latency_ms']`, `meta['cache_hit']`). Codified in commit `65dc47b`.
+
+**3. Observability gaps on sync `call()` and async `call_stream()` come in pairs — close them together.** When you add a log line, metric, or `meta` field to one path, audit the sibling for the same gap in the same ship. The 2026-06-01 synthesis truncation bug was invisible for two production retries because `65dc47b` added `stop_reason='max_tokens'` observability to `call_stream` (coach turns) but not to `call()` (synthesis). Same shape applies generally: any code with a sync+async pair (DB writers, queue producers, HTTP clients, LLM callers) carries paired observability gaps. Close them together. Codified in commit `6f90fb3`.
+
+**4. When adding observability after the fact, over-instrument.** Three layered log-dump improvements were needed to diagnose one synthesis truncation bug — the original LLMError-only warning, then head+tail dump (`96ff1aa`), then 200-char window around `JSONDecodeError.pos` (`6f90fb3`). Each upgrade revealed one layer of truth. Cost of dumping too much is a noisy log; cost of dumping too little is another round of failed user retries before the next observability-add ship. Default to verbose first time.
+
+**5. Code-side calibrations against external constraints need explicit reversal notes.** Migration `0135`'s `max_tokens=8000` was sized for NPM's 60s default `proxy_read_timeout`. When NPM moved to 180s (operational change, 2026-06-01), the code-side knob needed to relax in lockstep — but didn't, because the original comment named the constraint correctly (*"so the NPM 60s default proxy_read_timeout stops being the cutter"*) but not the reversal trigger. Future calibrations against external constraints should explicitly name the state change that would warrant reversal: *"reverse when NPM ≥ 120s"* or similar. Per-prompt audit checklists should include this pass.
+
 ### Thinking budget
 
 Different tasks get different Claude thinking budgets, trading cost for reasoning depth:

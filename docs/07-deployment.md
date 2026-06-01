@@ -113,6 +113,40 @@ Or use the TrueNAS App UI **Update** / **Roll Out** action. That triggers a full
 > ```
 > If those differ, the container is on the old image.
 
+### 6. Reverse proxy / NPM `proxy_read_timeout`
+
+On the current NAS, Nginx Proxy Manager (`ix-nginx-proxy-manager-npm-1`, jc21/nginx-proxy-manager 2.14.0) sits in front of `ix-clarumen-web-1` and routes `clarumen.<domain>` to it. NPM inherits nginx's default `proxy_read_timeout 60s` — which is the cutter on every long-running LLM call (coach synthesis routinely lands in the 40-150s zone depending on `thinking_effort`, `max_tokens`, and transcript length).
+
+**Required configuration** on the clarumen proxy host's Advanced tab → Custom Nginx Configuration:
+
+```
+proxy_read_timeout 180s;
+proxy_send_timeout 180s;
+send_timeout 180s;
+```
+
+How to apply:
+1. NPM UI on port 81 → **Hosts** → **Proxy Hosts** → clarumen row → three-dot menu → **Edit**.
+2. Click the **gear icon** (Advanced tab; renamed from "Advanced" in 2.14.0).
+3. Paste the three directives into **Custom Nginx Configuration**.
+4. **Save**. NPM regenerates the per-host config and reloads — no downtime.
+
+Verify:
+```bash
+sudo docker exec ix-nginx-proxy-manager-npm-1 nginx -T 2>&1 | grep -B1 -A3 "proxy_read_timeout 180"
+```
+
+Should show the directive inside the server block for the clarumen virtual host.
+
+**Why this isn't in the repo:** NPM's config lives in its container volume (the SQLite-backed admin DB), not in source. A future NAS rebuild — or a clean NPM container — would lose it unless reapplied here. Reapply as step 5.5 of any TrueNAS clarumen redeploy.
+
+**Why 180s (not 120s, not 300s):**
+- Backend `httpx.Timeout(read=120s)` at `agents/__init__.py:1067` is the next layer down; a proxy ceiling tighter than that means we'd 504 before httpx times out (different error class, worse UX).
+- Synthesis at `max_tokens=16000` + `thinking_effort=medium` can run ~90-150s on long transcripts (38+ messages). 180s gives meaningful headroom over the observed p95 without setting a ceiling so high that genuine LLM hangs go undetected.
+- Going past 180s would mask real hang conditions — if a future synthesis ever exceeds 180s, that's signal to ship streaming synthesis (Phase 3) rather than relax the timeout further.
+
+Direct port `0.0.0.0:38080->80/tcp` on `ix-clarumen-web-1` exposes the app bypassing NPM. Local-network access via that port hits `clarumen-web`'s own nginx (`proxy_read_timeout 120s` per `frontend/nginx.conf`) without NPM in the path; useful for diagnostic but not the canonical user-facing surface.
+
 ## Backups
 
 **Database:**
