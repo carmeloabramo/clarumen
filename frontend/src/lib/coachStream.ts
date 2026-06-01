@@ -6,7 +6,19 @@ import type { CoachStage } from '../types'
  * `event: <name>\ndata: <json>\n\n`. */
 export type CoachStreamEvent =
   | { kind: 'delta'; text: string }
-  | { kind: 'done'; stage: CoachStage; messageIndex: number; title: string | null }
+  | {
+      kind: 'done'
+      stage: CoachStage
+      messageIndex: number
+      title: string | null
+      /** True when Anthropic returned stop_reason='max_tokens' — the
+       * assistant turn was cut off mid-response. Backend persists the
+       * partial text anyway; UI shows a small inline notice on the
+       * affected bubble so the user knows to rephrase or ask for a
+       * shorter answer. Defaults to false when absent (older backend
+       * builds that pre-date the truncation wire). */
+      truncated: boolean
+    }
   | { kind: 'error'; code: string; message: string }
 
 /** Streams a coach turn from the backend. Yields events as Anthropic
@@ -136,12 +148,20 @@ export async function* streamCoachMessage(
         if (eventName === 'delta' && parsed && typeof parsed === 'object' && 'text' in parsed) {
           yield { kind: 'delta', text: String((parsed as { text: unknown }).text ?? '') }
         } else if (eventName === 'done' && parsed && typeof parsed === 'object') {
-          const p = parsed as { stage?: unknown; message_index?: unknown; title?: unknown }
+          const p = parsed as {
+            stage?: unknown
+            message_index?: unknown
+            title?: unknown
+            truncated?: unknown
+          }
           yield {
             kind: 'done',
             stage: (p.stage as CoachStage) ?? 'other',
             messageIndex: typeof p.message_index === 'number' ? p.message_index : -1,
             title: typeof p.title === 'string' ? p.title : null,
+            // Defaults to false so a missing field (older backend) is
+            // treated as "not truncated" rather than crashing the consumer.
+            truncated: p.truncated === true,
           }
         } else if (eventName === 'error' && parsed && typeof parsed === 'object') {
           const p = parsed as { code?: unknown; message?: unknown }

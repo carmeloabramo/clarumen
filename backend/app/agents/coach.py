@@ -222,11 +222,12 @@ def coach_turn(
         return crisis_message(language=_account_interface_language(db, account_id)), "other"
 
     system = _build_system(db, account_id, context=context, tone=tone)
-    # Bucket A A24 — raised from 1000 → 1400 to prevent stage-sentinel
-    # truncation on Summary turns under coach_system v5's expanded body.
-    # The sentinel parser falls back to 'other' on truncation, which breaks
-    # the visible stage-scaffolding strip in the chat UI.
-    reply = call("coach", db, account_id, system_blocks=system, messages=messages, max_tokens=1400, prompt_kind="coach_system")
+    # 2026-06-01 bump 1400 → 2400 (second truncation incident; first was
+    # 1000 → 1400 in the Bucket A A24 ship for stage-sentinel truncation
+    # on Summary turns under coach_system v5). Streaming variant bumped
+    # to match. Sync path is rarely user-facing today but kept in parity
+    # with streaming so future callers get the same ceiling.
+    reply = call("coach", db, account_id, system_blocks=system, messages=messages, max_tokens=2400, prompt_kind="coach_system")
     if not reply:
         raise LLMError("Empty coach response")
     return parse_stage_sentinel(reply)
@@ -246,6 +247,7 @@ async def coach_turn_stream(
     messages: list[dict[str, str]],
     context: str = "coach",
     tone: str | None = None,
+    meta: dict[str, object] | None = None,
 ) -> AsyncIterator[tuple[str, str | None]]:
     """Async streaming variant of `coach_turn`. Yields tuples of
     ``(text_delta, stage_or_none)``:
@@ -295,9 +297,16 @@ async def coach_turn_stream(
         account_id,
         system_blocks=system,
         messages=messages,
-        # Bucket A A24 — matches the non-streaming variant at line ~160.
-        max_tokens=1400,
+        # 2026-06-01 bump 1400 → 2400 after second documented truncation
+        # incident. Structured GROW responses (3-4 paragraphs + 3-item
+        # list + follow-up questions) routinely run 1500-2000 content
+        # tokens; 1400 left no headroom for thinking_effort overhead.
+        # Matches the non-streaming variant. If a future report shows
+        # 2400 also insufficient, look at `log.warning('truncated
+        # agent=coach …')` rate in api logs before raising further.
+        max_tokens=2400,
         prompt_kind="coach_system",
+        meta=meta,
     ):
         if not delta:
             continue

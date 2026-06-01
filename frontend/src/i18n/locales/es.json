@@ -852,6 +852,7 @@
     "send": "Enviar",
     "startFresh": "Empezar de nuevo",
     "genericError": "Algo salió mal",
+    "truncatedNotice": "Respuesta cortada — vuelve a preguntar o reformula la pregunta para una respuesta más corta.",
     "stages": {
       "ariaLabel": "Fase del coaching",
       "goal": "Meta",

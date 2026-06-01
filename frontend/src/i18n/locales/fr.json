@@ -852,6 +852,7 @@
     "send": "Envoyer",
     "startFresh": "Recommencer",
     "genericError": "Une erreur est survenue",
+    "truncatedNotice": "Réponse coupée — repose la question ou reformule-la pour une réponse plus courte.",
     "stages": {
       "ariaLabel": "Phase du coaching",
       "goal": "Objectif",

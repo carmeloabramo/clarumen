@@ -29,6 +29,14 @@ type Message = {
    * `lastAssistantStage(messages)`. Optional — pre-0063 messages
    * lack the key entirely. */
   stage?: CoachStage | null
+  /** True when Anthropic returned stop_reason='max_tokens' on this
+   * turn — the assistant text is cut off mid-response. Set only on
+   * assistant turns and only by the SSE `done` event. Not persisted
+   * server-side today (server keeps the partial content as the
+   * canonical turn); on session resume, prior truncated turns
+   * appear normally without the notice. Acceptable: the notice is
+   * a real-time signal for the in-flight turn, not durable state. */
+  truncated?: boolean
 }
 
 type CoachSession = {
@@ -234,7 +242,11 @@ const CoachChat = forwardRef<CoachChatHandle, Props>(function CoachChat(
             const next = [...prev]
             const last = next[next.length - 1]
             if (last && last.role === 'assistant') {
-              next[next.length - 1] = { ...last, stage: ev.stage }
+              next[next.length - 1] = {
+                ...last,
+                stage: ev.stage,
+                truncated: ev.truncated,
+              }
             }
             return next
           })
@@ -353,6 +365,12 @@ const CoachChat = forwardRef<CoachChatHandle, Props>(function CoachChat(
                 />
               ) : (
                 m.content
+              )}
+              {m.role === 'assistant' && m.truncated && (
+                <p className="mt-2 pt-2 border-t border-border/50 text-[11px] text-muted-foreground/80 flex items-center gap-1">
+                  <Info className="h-3 w-3 shrink-0" />
+                  <span>{t('coachChat.truncatedNotice')}</span>
+                </p>
               )}
             </div>
           </div>

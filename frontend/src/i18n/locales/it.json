@@ -852,6 +852,7 @@
     "send": "Invia",
     "startFresh": "Ricomincia",
     "genericError": "Qualcosa è andato storto",
+    "truncatedNotice": "Risposta interrotta — riprova o riformula la richiesta per una risposta più breve.",
     "stages": {
       "ariaLabel": "Fase di coaching",
       "goal": "Obiettivo",

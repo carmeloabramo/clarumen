@@ -852,6 +852,7 @@
     "send": "Send",
     "startFresh": "Start fresh",
     "genericError": "Something went wrong",
+    "truncatedNotice": "Response was cut off — ask again or rephrase for a shorter answer.",
     "stages": {
       "ariaLabel": "Coaching stage",
       "goal": "Goal",

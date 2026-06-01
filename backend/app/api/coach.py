@@ -324,9 +324,14 @@ async def send_message(
         try:
             assistant_text_chunks: list[str] = []
             final_stage: str | None = None
+            # Side-channel populated by `call_stream` after the stream
+            # closes — carries `stop_reason` + a `truncated` bool so we
+            # can flag max_tokens cutoffs in the SSE `done` event.
+            stream_meta: dict[str, object] = {}
 
             async for delta, stage in coach_agent.coach_turn_stream(
                 db, aid, msgs, context=session_context, tone=session_tone,
+                meta=stream_meta,
             ):
                 # The consumer disconnected — close the upstream
                 # Anthropic stream by returning from the generator.
@@ -390,6 +395,12 @@ async def send_message(
                 "stage": final_stage,
                 "message_index": len(persisted) - 1,
                 "title": fresh.title,
+                # Truncation flag — true when Anthropic returned
+                # stop_reason='max_tokens' (the turn was cut off mid-
+                # response). Frontend shows a small inline notice on
+                # the affected bubble. Defaults to false for backward-
+                # compat with the prior wire format.
+                "truncated": bool(stream_meta.get("truncated", False)),
             })
 
         except BudgetExceeded as e:

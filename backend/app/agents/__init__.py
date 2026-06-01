@@ -1131,6 +1131,7 @@ async def call_stream(
     messages: list[dict[str, str]],
     max_tokens: int = 8000,
     prompt_kind: str | None = None,
+    meta: dict[str, Any] | None = None,
 ) -> AsyncIterator[str]:
     """Async streaming variant of `call()` for chat-paced surfaces (coach
     turns). Yields text-delta strings as Anthropic emits them; closes the
@@ -1200,6 +1201,24 @@ async def call_stream(
             in_tokens = final_msg.usage.input_tokens
             out_tokens = final_msg.usage.output_tokens
             ok = True
+            # Surface stop_reason so callers passing `meta` can detect
+            # truncation. Anthropic returns 'max_tokens' when the model
+            # hit the ceiling mid-response; 'end_turn' is the normal
+            # completion path. We warn (not error) on truncation — the
+            # accumulated text was still useful; the caller decides
+            # whether to surface that to the user.
+            stop_reason = getattr(final_msg, "stop_reason", None)
+            truncated = stop_reason == "max_tokens"
+            if meta is not None:
+                meta["stop_reason"] = stop_reason
+                meta["truncated"] = truncated
+                meta["out_tokens"] = out_tokens
+                meta["max_tokens"] = max_tokens
+            if truncated:
+                log.warning(
+                    "llm.call_stream truncated agent=%s account=%s request_id=%s out_tokens=%d max_tokens=%d",
+                    agent_name, account_id, request_id, out_tokens, max_tokens,
+                )
     except APIStatusError as exc:
         # 4xx from Anthropic — not retryable. Wrap as LLMError so the
         # endpoint can translate to an SSE error event.
