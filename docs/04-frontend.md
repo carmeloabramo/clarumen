@@ -14,6 +14,7 @@ React 18 SPA. Built with Vite, typed with TypeScript, styled with Tailwind CSS +
 - **sonner** for toast notifications
 - **next-themes** for light/dark/system theme management
 - **@uiw/react-md-editor** markdown editor (Strategy library, Coach synthesis, Cover letter, Interview prep, Offer decision recommended-lean, Promotion development plan)
+- **react-markdown** read-only markdown renderer for LLM output (coach chat assistant turns, CV preview, strategy/synthesis displays). Wrapped by `MarkdownView` — see "Rendering LLM markdown" below.
 - **@dnd-kit** drag-and-drop (Kanban board)
 - **@tremor/react** charts (installed, not yet adopted broadly)
 
@@ -221,6 +222,23 @@ backend round-trip review that only tests full dates). The pattern, established 
 - State holds `"YYYY-MM"`; init from the stored ISO via `isoToMonth(iso)` (guarded slice to 7 chars).
 - On save, normalize to the 1st of the month with `monthToIso(m)` → `"YYYY-MM-01"` (the backend `Date` column stores it full; the day is never surfaced).
 - Display via `fmtMonth(iso)` — builds the `Date` from **numeric parts** (`new Date(y, m-1, 1)`), never `new Date("YYYY-MM-01")`, which parses as UTC and shifts back a day in negative-offset timezones.
+
+## Rendering LLM markdown
+
+Anthropic-generated content (coach turns, synthesis output, CV body, strategy artefacts) reaches the frontend as Markdown. **Never** render it as `{value}` inside a plain div — React escapes the string and `**bold**`, lists, and headings show up as literal characters (the bug fixed in the 2026-06-01 coach-markdown ADR in `docs/13-decisions.md`).
+
+Use the shared wrapper `MarkdownView` (`src/components/MarkdownView.tsx`) — a 15-LOC `react-markdown` + Tailwind `prose dark:prose-invert` shell. The `prose` plugin (`@tailwindcss/typography`) does the heavy lifting; the wrapper just centralises the class string so every LLM-output surface stays consistent across light/dark.
+
+Patterns:
+
+- **Default**: `<MarkdownView value={text} />` for full-width surfaces (CV preview, synthesis artefact, strategy block).
+- **Compact (chat bubbles, side panels)**: pass `className="prose-sm [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"`. The arbitrary variants trim the default prose paragraph margins that would otherwise leak past the bubble's `px-3 py-2` padding and double-pad the top/bottom.
+- **Plain-text bubbles (user-typed input)**: keep `whitespace-pre-wrap` + raw `{value}`. Don't run user input through `MarkdownView` — the `prose` colour set is calibrated against `bg-background` and looks wrong on coloured pills like `bg-primary`, and users almost never intend the asterisks they type to render as bold.
+- **Theme**: handled automatically by `dark:prose-invert` inside `MarkdownView`. No `useTheme()` plumbing needed.
+- **Streaming**: `react-markdown` re-parses on every delta. A half-emitted `**` momentarily renders as two asterisks until the closing pair arrives — acceptable, matches Claude.ai / ChatGPT behaviour. Don't memoise prematurely.
+- **XSS**: `react-markdown` v10 escapes raw HTML by default (no `rehype-raw`). Safe to feed it untrusted LLM output without additional sanitisation.
+- **GFM extras**: no `remark-gfm` today (no tables/strikethrough/task-list in any current prompt). Add if a prompt rewrite needs it.
+- **Reference implementations**: `CoachChat.tsx` (compact, chat bubble — uses `MarkdownView`). Note that `CvPreview.tsx` does **not** use `MarkdownView` — it wraps `<ReactMarkdown>` directly inside a `.cv-preview`-scoped paper sheet (CSS in `src/index.css`, mirroring the PDF template) and intentionally stays light-mode-only because a CV is always rendered on white. If you ever need both `MarkdownView`'s prose theming and CV-style fidelity, look at `CvPreview.tsx`'s pattern for the bespoke escape hatch — don't try to bend `MarkdownView` into doing both.
 
 ## Toast notifications
 

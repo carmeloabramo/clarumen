@@ -7,6 +7,7 @@ import { streamCoachMessage } from '../lib/coachStream'
 import { type CoachStage } from '../types'
 import { lastAssistantStage } from '../lib/coachStage'
 import CoachStageStrip from './CoachStageStrip'
+import MarkdownView from './MarkdownView'
 import SaveInsightButton from './SaveInsightButton'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -339,13 +340,20 @@ const CoachChat = forwardRef<CoachChatHandle, Props>(function CoachChat(
             )}
             <div
               className={cn(
-                'max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap',
+                'max-w-[85%] rounded-lg px-3 py-2 text-sm',
                 m.role === 'user'
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'bg-primary text-primary-foreground whitespace-pre-wrap'
                   : 'bg-card border border-border text-card-foreground',
               )}
             >
-              {m.content}
+              {m.role === 'assistant' ? (
+                <MarkdownView
+                  value={m.content}
+                  className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
+                />
+              ) : (
+                m.content
+              )}
             </div>
           </div>
           )
