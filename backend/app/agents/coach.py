@@ -350,7 +350,14 @@ def coach_synthesize(
         "coach_synthesize", db, account_id,
         system_blocks=system,
         messages=synthesis_messages,
-        max_tokens=12000,
+        # 8000 (down from 12000 in 0135 504-mitigation ship): paired with
+        # the migration that drops thinking_effort 'high' → 'medium' on
+        # the four synthesis kinds. Per migration 0058's assessor edit,
+        # output JSON for direction/offer/promotion/negotiation synthesis
+        # is rarely over 4-5k tokens in practice; 12000 was the same kind
+        # of overcaution. Combined effect targets p95 < 60s end-to-end so
+        # the NPM 60s default proxy_read_timeout stops being the cutter.
+        max_tokens=8000,
         prompt_kind=synthesis_kind,
     )
     return _extract_json(out)

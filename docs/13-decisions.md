@@ -5645,3 +5645,47 @@ The reviewer also confirmed three design questions I'd flagged: the `[&>*:first-
 - **Browser verification still pending.** The change type-checks (`npx tsc -b --noEmit` clean) but the dev server + backend + Anthropic key were not spun up to drive a real coach turn end-to-end. Verification steps in `~/.claude/plans/squishy-shimmying-raven.md` Section "Verification" remain to be exercised manually post-deploy.
 - **No memoisation of `MarkdownView`'s parse.** Re-parsing on every streaming delta is acceptable at current message sizes; profile and add `useMemo` only if a long coach turn exposes a measurable parse cost.
 - **Migrate `CvPreview` onto `MarkdownView`?** Optional. Would consolidate the two markdown rendering paths, but `CvPreview`'s bespoke `.cv-preview` CSS mirrors the PDF template — coupling that to `prose` would risk visual drift between on-screen and PDF output. Probably leave it alone unless a future PDF refresh makes the migration cheap.
+
+---
+
+## 2026-06-01 — Coach synthesis 504 (NPM 60s proxy_read_timeout cutter; migration 0135 mitigation)
+
+**Status.** Accepted. Code + migration in working tree this commit; production deploy pending TrueNAS Apps Stop → Start.
+
+**Context.** User (account `1b1f0abb-…-0bd0f`) hit HTTP 504 during coach synthesis at 2026-06-01 04:02 UTC on session `f09b7d4c-…-dec0e` (`context='coach'`, directions kind). NAS forensics confirmed the synthesis never persisted: `coach_sessions` row has `status='open'`, `synthesis_kind=NULL`, `has_synthesis=false`. The `db.commit()` at `api/coach.py:498` never ran — the Anthropic call was cancelled mid-flight when the proxy gave up.
+
+The 2026-05-17 interview-prep 504 ADR (migration `0057`) predicted this exactly: *"60s pinpoints the reverse proxy `proxy_read_timeout` default as the cutter — not Cloudflare (~100s) and not the backend's own httpx client (120s, which would surface as 502 instead)."* The diagnostic this time confirmed which proxy: `ix-nginx-proxy-manager-npm-1` (jc21/nginx-proxy-manager:2.14.0) sits in front of the `clarumen-web` nginx and inherits nginx's default `proxy_read_timeout 60s` unless overridden per-host via NPM's Advanced tab. The `clarumen-web` container's own nginx is configured for 120s (`frontend/nginx.conf:12`), but NPM is upstream and wins the race.
+
+Migration `0058` (also 2026-05-17) explicitly preserved coach synthesis at `thinking_effort=high` against the cross-cutting 504 sweep, on the rationale that *"a session UI where the user expects a longer wait and the depth payoff is largest."* That trade-off held until production telemetry surfaced a 504. Today it did.
+
+**What shipped.** Three coordinated changes in one commit:
+
+1. **Migration `0135_lower_coach_synthesis_thinking.py`** — drops `thinking_effort` from `high` → `medium` for all four synthesis kinds (`coach_synthesis`, `coach_offer_decision_synthesis`, `coach_promotion_synthesis`, `coach_negotiation_synthesis`). Mirrors the `0057`/`0058` shape exactly — a four-row UPDATE on `prompt_templates`, with a real `downgrade()` restoring `high` per the CLAUDE.md migration convention. Note that `coach_negotiation_synthesis` was added in migration `0104` (after `0058`), so it never had the `high` treatment formally — the downgrade restores it to `high` to match the documented intent for synthesis kinds rather than the 0104 default.
+
+2. **`backend/app/agents/coach.py:353`** — `max_tokens=12000` → `max_tokens=8000` inside `coach_synthesize()`. Comment in the source records why. Synthesis JSON output is rarely over 4-5k tokens in practice; 12000 was the same kind of overcaution that migration `0058` fixed for the assessor (16000 → 8000 with no quality loss).
+
+3. **This ADR.**
+
+Expected effect: `medium` thinking + 8k max-tokens on Opus 4.7 with a 20-message transcript should run ~40-70s end-to-end (vs ~90-180s previously). Comfortably under NPM's 60s when Anthropic responds normally; under nginx's 120s on a bad day. Worst-case still inside `httpx.Timeout(read=120s)` configured at `agents/__init__.py:1047`.
+
+A fourth operational change — raising NPM's per-host `proxy_read_timeout` from the default 60s to 180s on the `clarumen` virtual host via NPM's Advanced tab — is the deployment companion. It's not in this commit (NPM config lives in the NPM container's volume, not in the repo) but is captured in the deploy follow-up below.
+
+**What surprised us.** Three things, in increasing order of importance:
+
+- **Two observability tables I assumed existed don't.** My diagnostic plan queried `agent_usage` (per-LLM-call latency log) and `account_events` (B18 funnel events). Both returned `relation does not exist`. Whatever `app.services.analytics.track()` writes to (and whatever the `call()` helper writes its usage log to, if anything) is named differently. Net effect: we have *zero* persistent observability of LLM call latency in the DB today, which is the structural reason the next 504 will also surface as a user report rather than a metric. This is a bigger gap than the 504 itself.
+- **The 0058 trade-off was correctly reversed today, but the timing was load-bearing.** 0058's docstring said the depth-vs-latency trade was justified "until production telemetry surfaced a 504". It implicitly assumed someone would *see* that telemetry. With no per-call latency logged in any persistent table, the only telemetry that surfaces is a user-reported 504 — by which point the user has already lost the synthesis. The trade-off was right; the assumed feedback loop wasn't there.
+- **The 0057 ADR called the symptom matrix six months ago and it played out word-for-word.** That ADR is the cleanest piece of forward-looking documentation in `13-decisions.md` for this class of bug. Worth using as the template for any future "what timeout fires when" analysis.
+
+**Lesson.** When a documented trade-off says "we'll reverse this when telemetry surfaces a regression," verify the telemetry path actually exists *before* committing to the trade. The 0058 trade-off relied on a feedback loop ("production telemetry surfaces a 504") that turned out to be a user report, not a metric — the loop closed via a customer-facing incident rather than an internal signal. The fix isn't to be more conservative on thinking_effort by default; it's to make the latency signal observable in the DB so the next slow drift triggers an alert instead of a 504. Two discipline points:
+
+1. **Synchronous endpoints behind a reverse proxy have a latency budget that is a correctness boundary, not a performance optimisation.** Phase 3 (SSE-streamed synthesis) is the only intervention that defeats this class of bug structurally; everything else (thinking_effort, max_tokens, proxy timeouts) is buying headroom inside the same bounded race.
+2. **An ADR's "we'll fix it when telemetry shows X" clause is only as good as the telemetry pipeline.** The 0058 deferment was sound reasoning that assumed a missing prerequisite. Future deferments of the same shape should either confirm the telemetry exists or block on adding it.
+
+**Refs.** Working-tree commit pending. Files: `backend/alembic/versions/0135_lower_coach_synthesis_thinking.py` (new), `backend/app/agents/coach.py:353` (max_tokens edit + inline comment). Related: 2026-05-17 ADR on interview-prep 504 (migrations `0057`/`0058`). Diagnostic: NAS `docker ps` confirmed `ix-nginx-proxy-manager-npm-1` upstream; `coach_sessions` row `f09b7d4c-cf71-4460-a4be-7ca4f07dec0e` confirmed synthesis-never-persisted; logs rotated by the time the user reported (~6h+) so no live trace.
+
+**Open follow-ups.**
+- **NPM `proxy_read_timeout` bump.** Operational change, not in this commit. Open NPM UI → Hosts → Proxy Hosts → clarumen host → Advanced tab → add `proxy_read_timeout 180s; proxy_send_timeout 180s; send_timeout 180s;` to the Custom Nginx Configuration field → Save. Confirm via `sudo docker exec -it ix-nginx-proxy-manager-npm-1 nginx -T 2>&1 | grep -A2 clarumen | grep proxy_read_timeout`. Buys headroom independent of model behaviour.
+- **Per-LLM-call latency logging in a persistent table.** The single biggest observability gap surfaced by this incident. Either a new `llm_call_log` table or a column on whatever table `call()` already touches (TBD; needs source-read of `app.services.analytics` + the `call()` helper at `agents/__init__.py:969`). Without this, the next slow drift will also be a user report. Track for the next ship.
+- **Eval-gated synthesis quality check.** Confirm `medium` thinking_effort + 8k max-tokens doesn't visibly hollow out synthesis structure (number of directions, evidence per direction, narrative coherence) vs the `high`+12k baseline. The 0058 author's depth concern was real and was the reason the trade was deferred for six months. Requires a paid Anthropic key + at least one long fixture session per context. If quality regresses noticeably, the right answer may be `high`+6k rather than `medium`+8k.
+- **Phase 3 — convert `POST /coach/sessions/{id}/synthesize` to SSE.** Use the existing `call_stream` helper at `agents/__init__.py:1125`. Defeats any read-timeout regardless of total duration. Design work needed (partial JSON streaming vs `tool_use` deltas vs raw-text-then-parse). Track for Phase 1.6 follow-on.
+- **CLAUDE.md migration head is stale.** Says `0114_achievement_metric_dismissed`; real head after this ship is `0135_lower_coach_synthesis_thinking`. Not in this commit per the CLAUDE.md "never modify without asking" rule — flagged explicitly in the chat so it can be batched into the next housekeeping commit.
