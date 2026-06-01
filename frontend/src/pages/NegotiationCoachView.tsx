@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
+import { streamCoachSynthesis } from '../lib/coachStream'
 import { Job } from '../types'
 import CoachChat from '../components/CoachChat'
 import NegotiationSynthesisView, {
@@ -89,16 +90,25 @@ export default function NegotiationCoachView() {
     }
     setSynthesizing(true)
     setError(null)
+    // 2026-06-01: synthesis now streams. See OfferDecisionView for pattern.
+    const controller = new AbortController()
     try {
-      const next = await api.post<CoachSession>(
-        `/coach/sessions/${session.id}/synthesize`,
-        {},
-      )
-      setSession(next)
-      // Fire the extractor for symmetry with the other dedicated coach
-      // pages. No-op for negotiation sessions (the API early-returns []),
-      // but keeps the synthesise → extract pattern uniform.
-      api.post(`/coach/sessions/${session.id}/extract`, {}).catch(() => null)
+      for await (const ev of streamCoachSynthesis<CoachSession>(
+        session.id,
+        controller.signal,
+      )) {
+        if (ev.kind === 'delta') {
+          // Discard — proxy-keepalive only.
+        } else if (ev.kind === 'done') {
+          setSession(ev.session)
+          // Fire the extractor for symmetry. No-op for negotiation sessions
+          // (the API early-returns []), but keeps the pattern uniform.
+          api.post(`/coach/sessions/${session.id}/extract`, {}).catch(() => null)
+        } else if (ev.kind === 'error') {
+          setError(ev.message)
+          break
+        }
+      }
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('common.error'))
     } finally {

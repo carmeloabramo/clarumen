@@ -5903,6 +5903,67 @@ Reviewer's actionable suggestions (not addressed in this commit; surfaced for th
 
 ---
 
+## 2026-06-01 — Phase 3: stream coach synthesis as SSE; the proxy leaves the critical path
+
+**Status.** Accepted. Working-tree commit pending. Eighth and FINAL coach-surface ship today — closes the eight-commit timeout-extension cycle.
+
+**Context.** After today's seventh 504 (after extending NPM 300s + httpx 240s + setting SDK max_retries=0), the user reframed the problem: *"I can't believe we need to keep extending the timeout for such a small amount of text. We need to find the root cause and fix the bug. Spin dedicated agents."* The reframing was correct. Eight commits, five of them timeout/budget knobs, none addressing why a synchronous Opus-with-thinking call behind a reverse proxy is structurally fragile no matter what timeouts we configure.
+
+Two Explore agents ran in parallel:
+- **Agent A** characterized the actual call latency: ~110-230s wall time, of which **45-120s is invisible thinking** (the user only sees the ~15kb of JSON output, but Opus-with-thinking-effort=medium burns 3-8k internal reasoning tokens). The output IS small; the work IS slow.
+- **Agent B** scoped the streaming refactor: 3-4 hours, zero structural risk, reuses the proven `call_stream` + `_sse_event` patterns from `send_message`. No prompt change, no model change, no schema change.
+
+User scope decision: **today = streaming only; model audit = separate ship next session.** Streaming alone solves the 504 problem permanently with zero quality impact. The "is Opus really needed?" question is real but deserves A/B fixtures + human review, not a same-commit downgrade.
+
+**What shipped.** Six files, ~250 lines of new code, no migration:
+
+1. **`backend/app/agents/coach.py::coach_synthesize_stream`** — new async generator mirroring `coach_turn_stream`. Wraps `call_stream("coach_synthesize", ...)`. Yields `(text_delta, None)` for each chunk during the stream; yields a final `("", parsed_dict)` once the stream closes and `_extract_json` runs. The sync `coach_synthesize` is retained for tests + batch jobs but the API path no longer uses it.
+
+2. **`backend/app/api/coach.py::synthesize_session`** — converted from sync `def` returning `CoachSessionOut` to async `def` returning `StreamingResponse`. Mirrors `send_message` SSE generator shape exactly. Three event types: `delta` (proxy-keepalive only, content discarded by frontend), `done` (full CoachSessionOut payload after persist + funnel event), `error` (insufficient_depth / LLMError / budget — all flow through this single channel). The `_build_depth_message` helper extracts the per-context fallback message logic out of the sync path so it can be reused inside the SSE generator. Dead-code legacy sync path removed in the same edit.
+
+3. **`frontend/src/lib/coachStream.ts::streamCoachSynthesis<TSession>`** — new generic async generator alongside `streamCoachMessage`. Generic because `CoachSession` is defined locally per page (no shared type today). Same SSE parsing scaffolding as `streamCoachMessage`. New `CoachSynthesisStreamEvent<TSession>` discriminated union: `delta` / `done` (with full session payload) / `error`.
+
+4. **`frontend/src/pages/{CareerCoach,OfferDecisionView,PromotionCoachView,NegotiationCoachView}.tsx`** — all four synthesize callsites swapped from `await api.post<CoachSession>('/coach/sessions/.../synthesize', {})` to a `for await (const ev of streamCoachSynthesis<CoachSession>(...))` loop. Delta events discarded (proxy keepalive only); done event hydrates the session payload identically to the prior sync handler.
+
+5. **`frontend/src/lib/coachErrors.ts::coachErrorFromStream`** — added `insufficient_depth` branch. The synthesis-stream path now emits `code='insufficient_depth'` over SSE instead of as a sync 400, so the error→banner mapper needed to learn the new code. `parseCoachError` (which handles the sync HTTP path) already had it.
+
+6. **This ADR.**
+
+No prompt change. No migration. No model change. The proxy is no longer in the synthesis critical path — the call can take 90s or 250s or 600s without timing out, because real bytes flow throughout via SSE deltas.
+
+**Architectural supersession.** This commit retroactively closes the seven prior 2026-06-01 ADRs as *architecturally superseded* — not invalidated (each fix was correct at the layer it addressed), but the layer they addressed is no longer in the critical path:
+
+- `e2406f5` synthesis 504 mitigation (thinking_effort medium + max_tokens 8000) → still in effect, but the latency consequence is invisible now
+- `65dc47b` coach turn truncation observability → still in effect (covers `call_stream` callers including this new synthesis stream)
+- `a5dc377` `coach_synthesis` v3 rebalance → still in effect, this is the live prompt
+- `96ff1aa` `_extract_json` strict=False → still in effect, called from the stream's final-parse step
+- `6f90fb3` synthesis max_tokens 16000 + sync `call()` stop_reason → max_tokens still in effect via the streaming path's `call_stream` invocation
+- `243d536` SDK max_retries=0 + httpx 240s → still in effect; the SDK retry concern is gone because streaming doesn't retry, but max_retries=0 stays as a global default
+- `084e56d` docs sync (NPM 180s + conventions) → NPM 180s/300s are now operational headroom, not load-bearing; the conventions docs are still canonical
+
+NPM `proxy_read_timeout` can stay at 300s indefinitely — harmless headroom, no longer load-bearing. The Anthropic call could take all day and SSE would carry it through.
+
+**What surprised us.** Three things:
+
+- **Streaming was always the proper fix.** Every prior ADR today named "Phase 3 streaming" as the proper structural fix and deferred it as "real design work." Agent B's report came back at 3-4 hours, zero structural risk, reusing existing patterns. The deferral was wrong: streaming should have shipped immediately after the second 504 (after the NPM bump), not after the eighth. Lesson: when a deferred fix keeps getting named in successive ADRs as "the proper one," that's signal to drop the current ship and execute it, not signal to keep patching.
+- **The reuse from `send_message` was almost mechanical.** `coach_synthesize_stream` is a structural copy of `coach_turn_stream` with one difference (parse JSON at end vs emit stage). The API endpoint is a structural copy of `send_message` with two differences (different generator function called, different done-event payload shape). The frontend consumer is a structural copy of `streamCoachMessage` with one difference (generic session type instead of stage/messageIndex). When the architecture is right, the new feature falls out almost without invention. We had this architecture sitting in the codebase since `send_message` first shipped streaming for coach turns — it just needed extending.
+- **The user's frustration named the meta-bug correctly.** *"I can't believe we need to keep extending the timeout"* was the right diagnosis. I treated each 504 as a layer-of-the-day timeout problem; the user saw the pattern across seven incidents and called it out. The right answer to that frustration is not "you're right, sorry" — it's to stop and ask "where does the time actually go?" Agent A answered that in one report. Agent B scoped the structural fix in another.
+
+**Lesson.** **Repeated timeout extensions are the wrong fix even when each individual extension is correct.** Eight commits today; five of them touched a timeout/budget knob; each was correctly diagnosed at the layer that fired. But the META-problem was that the proxy was in the synchronous critical path of a long-running LLM call — and no amount of layer-by-layer timeout tuning addresses that. The right intervention was the architectural one (streaming) that removes the proxy from the critical path entirely. When a debugging chain produces multiple ADRs whose "open follow-ups" all reference the same deferred-as-too-big structural fix, that fix is no longer too big — it's mandatory. Ship it instead of the next patch.
+
+A second discipline point: **Explore agents pay back their cost when they prevent a wrong-layer fix.** Spinning Agent A + Agent B in parallel cost ~25 minutes of wall time. They prevented at minimum one more wrong-layer 504 cycle (which would have been hours of code change + deploy + verify + new 504). The two agents converged on the same answer (Agent A: thinking is the bottleneck → don't optimise output; Agent B: streaming is mechanically cheap → don't think harder, just stream). When the two parallel paths converge, the answer is high-confidence.
+
+**Refs.** Working-tree commit pending. Files: `backend/app/agents/coach.py` (+~80 lines: `coach_synthesize_stream`), `backend/app/api/coach.py` (~+170/-145 lines: new streaming endpoint + `_build_depth_message` extraction + dead sync code removal), `frontend/src/lib/coachStream.ts` (+~140 lines: `streamCoachSynthesis` + `CoachSynthesisStreamEvent`), `frontend/src/lib/coachErrors.ts` (+9 lines: insufficient_depth branch), four frontend page files (~+20/-10 lines each: synthesize callsite conversion). Related: every 2026-06-01 ADR above; the affected user session `f09b7d4c-…-dec0e` should now synthesise successfully on retry.
+
+**Open follow-ups.**
+- **Model audit (next session).** Honest per-prompt audit: Opus vs Sonnet vs Haiku for each `prompt_templates.kind`. A/B fixtures for coach-core prompts (`coach_system`, four synthesis kinds). Quality bar: ≥80% match with Opus on (coaching tone, reasoning depth, JSON structural integrity) before flipping a default. User explicitly carved out: "the coach is the core element so we can't compromise on quality" — A/B is the discipline that distinguishes "objective evaluation" from "guess-and-ship a downgrade."
+- **Non-Anthropic provider research (deferred, weeks).** Tied to cloud-migration AWS Bedrock work. Out of scope until the Anthropic-internal audit completes; if Sonnet alone solves the cost/latency problem, the provider switch is unnecessary.
+- **`is_disconnected()` hook on synthesis stream.** The generator checks `request.is_disconnected()` only at the top of the loop. If the client disconnects mid-Anthropic-call (between deltas), we'd still hold the connection open until the next delta arrives. Acceptable for now; eventual budget-burn protection on long-tail cancellations would tighten this.
+- **`docs/07-deployment.md` NPM doc bump 180s → 300s.** Stale value in the doc; harmless because the new architecture doesn't depend on either number, but should be reconciled.
+- **CLAUDE.md migration head check.** Real head is still `0136`; CLAUDE.md says `0136` per the prior bump. No-op for this ship.
+
+---
+
 ## 2026-06-01 — Anthropic SDK auto-retry × httpx 120s = 360s wall time blew past NPM 180s; max_retries=0 + httpx 240s
 
 **Status.** Accepted. Working-tree commit pending. Seventh coach-surface ship today.

@@ -69,5 +69,13 @@ export function coachErrorFromStream(ev: { code: string; message: string }): Coa
   if (ev.code === 'off_topic') {
     return { kind: 'off_topic', message: ev.message || i18n.t('careerCoach.errors.offTopicDefault') }
   }
+  if (ev.code === 'insufficient_depth') {
+    // 2026-06-01: synthesis-stream Phase 3 ship now emits insufficient_depth
+    // over SSE instead of as a sync 400. The message is the per-context
+    // depth_message built server-side (v3 user_hint when available, static
+    // fallback otherwise) — pass through verbatim rather than overriding
+    // with a generic i18n string.
+    return { kind: 'insufficient_depth', message: ev.message || i18n.t('careerCoach.errors.insufficientDepthDefault') }
+  }
   return { kind: 'generic', message: ev.message || i18n.t('careerCoach.errors.genericFallback') }
 }

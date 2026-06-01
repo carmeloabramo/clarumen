@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
+import { streamCoachSynthesis } from '../lib/coachStream'
 import { Job } from '../types'
 import CoachChat from '../components/CoachChat'
 import OfferComparisonTable from '../components/OfferComparisonTable'
@@ -69,17 +70,30 @@ export default function OfferDecisionView() {
     }
     setSynthesizing(true)
     setError(null)
+    // 2026-06-01: synthesis is now streamed (Phase 3 streaming ship) to
+    // keep the proxy connection alive during the 90-250s Opus call.
+    // `delta` events carry partial JSON which we discard — only the
+    // final `done` event has the persisted session payload we display.
+    const controller = new AbortController()
     try {
-      const next = await api.post<CoachSession>(
-        `/coach/sessions/${session.id}/synthesize`,
-        {},
-      )
-      setSession(next)
-      // Fire the extractor for symmetry with PromotionCoachView. No-op
-      // for offer_decision sessions (the API early-returns []), but
-      // keeps the synthesise → extract pattern uniform across both
-      // dedicated coach pages.
-      api.post(`/coach/sessions/${session.id}/extract`, {}).catch(() => null)
+      for await (const ev of streamCoachSynthesis<CoachSession>(
+        session.id,
+        controller.signal,
+      )) {
+        if (ev.kind === 'delta') {
+          // Discard — synthesis output is JSON, not user-facing prose.
+          // Delta events exist solely to keep the proxy alive.
+        } else if (ev.kind === 'done') {
+          setSession(ev.session)
+          // Fire the extractor for symmetry with PromotionCoachView. No-op
+          // for offer_decision sessions (the API early-returns []), but
+          // keeps the synthesise → extract pattern uniform.
+          api.post(`/coach/sessions/${session.id}/extract`, {}).catch(() => null)
+        } else if (ev.kind === 'error') {
+          setError(ev.message)
+          break
+        }
+      }
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('common.error'))
     } finally {

@@ -439,149 +439,198 @@ async def send_message(
     )
 
 
-@router.post("/sessions/{session_id}/synthesize", response_model=CoachSessionOut)
-def synthesize_session(
+def _build_depth_message(result: dict, session_context: str, session_id: UUID) -> str:
+    """Extract the user-facing message for an `insufficient_depth` result.
+    v3 prompts (post-migration 0136) emit `user_hint`; older prompts emit
+    only `{"error": "insufficient_depth"}` and we fall back to the
+    per-context static message. Shared between the sync `coach_synthesize`
+    callers (tests, batch jobs) and the streaming SSE path below.
+    """
+    v3_hint = result.get("user_hint")
+    directions_attempted = result.get("directions_attempted")
+    if isinstance(directions_attempted, list) and directions_attempted:
+        try:
+            summary = [
+                {
+                    "frame": d.get("frame"),
+                    "quotes": d.get("quotes_found"),
+                    "blocked_by": d.get("blocked_by"),
+                }
+                for d in directions_attempted
+                if isinstance(d, dict)
+            ]
+            log.info(
+                "synthesis.insufficient_depth session=%s context=%s directions=%s",
+                session_id, session_context, summary,
+            )
+        except Exception:  # pragma: no cover — defensive only
+            pass
+    if isinstance(v3_hint, str) and v3_hint.strip():
+        return v3_hint.strip()
+    if session_context == "offer_decision":
+        return (
+            "Not enough of your own words yet for a grounded recommendation. Keep "
+            "chatting — the coach will produce a synthesis once you've named at "
+            "least 3 decision criteria and at least one fear or regret per offer."
+        )
+    if session_context == "promotion":
+        return (
+            "Not enough of your own words yet for a grounded development plan. Keep "
+            "chatting — the coach will produce a plan once you've named your target "
+            "role, at least one capability gap, and at least one key stakeholder."
+        )
+    if session_context == "negotiation":
+        return (
+            "Not enough of your own words yet for a grounded negotiation plan. Keep "
+            "chatting — the coach will produce a plan once you've named the offer "
+            "numbers, your walk-away point, and at least one priority beyond base salary."
+        )
+    return (
+        "Not enough of your own words yet to ground a synthesis. The coach needs "
+        "at least two distinct moments where you describe — in your own words, "
+        "in full sentences — what you want, what's working, or what's not. Short "
+        "replies and one-word answers don't give the synthesis enough to quote "
+        "from. Try sharing one specific moment or example in 2-3 sentences and "
+        "ask the coach to try again."
+    )
+
+
+@router.post("/sessions/{session_id}/synthesize")
+async def synthesize_session(
     session_id: UUID,
+    request: Request,
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
-) -> CoachSession:
+) -> StreamingResponse:
+    """Stream the synthesis as Server-Sent Events.
+
+    Closes the eight-commit 2026-06-01 timeout-extension cycle. Previously
+    a synchronous `POST` that blocked for 90-250s waiting on Opus 4.7 +
+    thinking_effort=medium to emit a full JSON synthesis — every layer of
+    the proxy/httpx/SDK-retry stack timed out at one boundary or another.
+    Now: raw text deltas stream through `call_stream`, keeping the proxy
+    connection alive with real bytes. The frontend discards delta content
+    (synthesis is JSON, not user-facing prose); only the final `done` event
+    matters for display.
+
+    Wire protocol — three event names (mirrors `send_message` shape):
+      - `event: delta` data: {"text": "<chunk>"} — proxy-keepalive only.
+      - `event: done`  data: {"session": <CoachSessionOut shape>} —
+        emitted once after the synthesis is parsed, persisted, and the
+        `coach_synthesis_completed` funnel event has fired.
+      - `event: error` data: {"code": "...", "message": "..."} —
+        pre-stream guards (404, budget) AND mid-stream LLMError /
+        insufficient_depth all flow through this single error path. The
+        frontend's `coachErrors.ts` maps the code to the right banner.
+
+    Pre-stream guards (auth, session existence) raise HTTPException before
+    opening the stream — content-type stays JSON for those.
+    """
     session = _get_open_session(db, session_id, aid)
     msgs = list(session.messages)
-    try:
-        result = coach_agent.coach_synthesize(db, aid, msgs, context=session.context)
-    except BudgetExceeded as e:
-        log_refusal(db, aid, "coach", "<synthesize>", "budget_exceeded")
-        raise HTTPException(
-            status_code=429,
-            detail={"code": "budget_exceeded", "scope": e.scope, "message": str(e)},
-        )
-    except LLMError as e:
-        # P0 #13: don't leak Anthropic error detail to clients; log for
-        # ops + return a fixed user-facing string.
-        log.warning("LLM call failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
-    if isinstance(result, dict) and result.get("error") == "insufficient_depth":
-        # v3 (migration 0136) emits a structured fallback payload:
-        #   {"error": "insufficient_depth",
-        #    "directions_attempted": [{"frame", "quotes_found", "blocked_by"}, ...],
-        #    "user_hint": "<one-sentence transcript-specific remediation>"}
-        # When `user_hint` is present we use it verbatim — it's transcript-
-        # honest (the model knows which sub-gate it tripped on) and supersedes
-        # the static per-context fallbacks below. Per-context fallbacks remain
-        # for: (1) v2 prompts that still ship flat {"error": ...} payloads —
-        # offer_decision / promotion / negotiation as of 2026-06-01 are still
-        # on v2; (2) backward-compat for coach_synthesis itself during the
-        # rollover window between this commit and TrueNAS Apps Stop→Start.
-        #
-        # The pre-v3 default fallback message ("energiser, drain, and
-        # constraint") was a slow-drift bug: that vocabulary belongs to the
-        # coach_system elicitation prompt, NOT to the coach_synthesis depth
-        # gate. The gate enforces ≥2 ≥4-word verbatim quotes per direction
-        # for ≥2 distinct directions. v3 fixes both axes (rebalances the
-        # gate to bias toward emitting fewer slots rather than refusing, AND
-        # emits user_hint that names the actual missing piece).
-        v3_hint = result.get("user_hint")
-        directions_attempted = result.get("directions_attempted")
-        if isinstance(directions_attempted, list) and directions_attempted:
-            # Observability hook: structured log of which directions the
-            # model tried to build and which sub-gate each one tripped.
-            # This is the per-LLM-call latency/diagnostic surface called
-            # out in the 2026-06-01 synthesis 504 ADR's open follow-ups,
-            # applied to the depth-gate axis. Surface for `agent_refusals`
-            # admin viewer in a later ship.
-            try:
-                summary = [
-                    {
-                        "frame": d.get("frame"),
-                        "quotes": d.get("quotes_found"),
-                        "blocked_by": d.get("blocked_by"),
-                    }
-                    for d in directions_attempted
-                    if isinstance(d, dict)
-                ]
-                log.info(
-                    "synthesis.insufficient_depth session=%s context=%s directions=%s",
-                    session.id, session.context, summary,
-                )
-            except Exception:  # pragma: no cover — defensive only
-                # Malformed payload mustn't break the user-facing 400.
-                pass
-        if isinstance(v3_hint, str) and v3_hint.strip():
-            depth_message = v3_hint.strip()
-        elif session.context == "offer_decision":
-            depth_message = (
-                "Not enough of your own words yet for a grounded recommendation. Keep "
-                "chatting — the coach will produce a synthesis once you've named at "
-                "least 3 decision criteria and at least one fear or regret per offer."
-            )
-        elif session.context == "promotion":
-            depth_message = (
-                "Not enough of your own words yet for a grounded development plan. Keep "
-                "chatting — the coach will produce a plan once you've named your target "
-                "role, at least one capability gap, and at least one key stakeholder."
-            )
-        elif session.context == "negotiation":
-            depth_message = (
-                "Not enough of your own words yet for a grounded negotiation plan. Keep "
-                "chatting — the coach will produce a plan once you've named the offer "
-                "numbers, your walk-away point, and at least one priority beyond base salary."
-            )
-        else:
-            # Rollover-window fallback for coach/career_base when v3 prompt
-            # is not yet deployed (model emits flat v2 shape). Reworded vs.
-            # the pre-v3 message: drops the misleading "energiser/drain/
-            # constraint" framing (which belongs to coach_system, not to
-            # this depth gate) and describes the actual gate honestly.
-            depth_message = (
-                "Not enough of your own words yet to ground a synthesis. The coach needs "
-                "at least two distinct moments where you describe — in your own words, "
-                "in full sentences — what you want, what's working, or what's not. Short "
-                "replies and one-word answers don't give the synthesis enough to quote "
-                "from. Try sharing one specific moment or example in 2-3 sentences and "
-                "ask the coach to try again."
-            )
-        raise HTTPException(
-            status_code=400,
-            detail={"code": "insufficient_depth", "message": depth_message},
-        )
-    session.synthesis = result
-    # Discriminator on the JSONB so the frontend can dispatch cleanly.
-    # Prefer the LLM-emitted "kind" when present (the offer_decision
-    # synthesis prompt is instructed to include it); otherwise fall back
-    # to the per-context table so a future context (Phase 2 promotion)
-    # added to the dispatch tables can't silently get mislabelled as
-    # 'directions'.
-    emitted_kind = result.get("kind") if isinstance(result, dict) else None
-    session.synthesis_kind = emitted_kind or _SYNTHESIS_KIND_FALLBACK.get(
-        session.context, "directions"
-    )
-    session.phase = "synthesis"
-    session.updated_at = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(session)
+    session_context = session.context
+    final_session_id = session.id
 
-    # B18 funnel event. Fires only on synthesis success. The three early-return
-    # paths above all raise before reaching this post-commit emit:
-    #   - BudgetExceeded → 429 (line ~424)
-    #   - LLMError       → 502 (line ~432)
-    #   - insufficient_depth → 400 (line ~455)
-    # So we never log a "completed" event for an empty or failed synthesis.
-    from app.services.analytics import track
-    directions = (
-        result.get("directions", []) if isinstance(result, dict) else []
-    )
-    track(
-        "coach_synthesis_completed",
-        account_id=aid,
-        properties={
-            "context": session.context,
-            "kind": session.synthesis_kind,
-            "directions_count": len(directions) if isinstance(directions, list) else 0,
+    async def event_generator():
+        nonlocal session
+        try:
+            accumulated = ""
+            result: dict | None = None
+            async for delta, parsed in coach_agent.coach_synthesize_stream(
+                db, aid, msgs, context=session_context,
+            ):
+                # Consumer disconnected — close upstream Anthropic stream
+                # by exiting the generator. `call_stream`'s `finally`
+                # records usage with whatever tokens accumulated.
+                if await request.is_disconnected():
+                    return
+
+                if delta:
+                    accumulated += delta
+                    yield _sse_event("delta", {"text": delta})
+
+                if parsed is not None:
+                    result = parsed
+
+            if result is None:
+                raise LLMError("coach_synthesize_stream exited without final result")
+
+            # Translate insufficient_depth into a structured SSE error
+            # frame. The frontend's coachErrors.ts handles the code.
+            if isinstance(result, dict) and result.get("error") == "insufficient_depth":
+                yield _sse_event("error", {
+                    "code": "insufficient_depth",
+                    "message": _build_depth_message(result, session_context, final_session_id),
+                })
+                return
+
+            # Success path — re-fetch the session to pick up any concurrent
+            # title rename, persist synthesis + kind + phase, fire the
+            # B18 funnel event, then emit the done frame with the full
+            # CoachSessionOut shape.
+            fresh = db.get(CoachSession, final_session_id)
+            if fresh is None:
+                raise LLMError("Session disappeared mid-stream")
+            fresh.synthesis = result
+            emitted_kind = result.get("kind") if isinstance(result, dict) else None
+            fresh.synthesis_kind = emitted_kind or _SYNTHESIS_KIND_FALLBACK.get(
+                fresh.context, "directions"
+            )
+            fresh.phase = "synthesis"
+            fresh.updated_at = datetime.now(timezone.utc)
+            db.commit()
+            db.refresh(fresh)
+
+            from app.services.analytics import track
+            directions = result.get("directions", []) if isinstance(result, dict) else []
+            track(
+                "coach_synthesis_completed",
+                account_id=aid,
+                properties={
+                    "context": fresh.context,
+                    "kind": fresh.synthesis_kind,
+                    "directions_count": len(directions) if isinstance(directions, list) else 0,
+                },
+            )
+
+            # Serialise via CoachSessionOut so the wire shape matches the
+            # prior sync endpoint's response exactly. Frontend consumers
+            # need the full session — synthesis JSONB, synthesis_kind,
+            # phase, status, messages, title, stage — to hydrate without
+            # a follow-up GET.
+            session_payload = CoachSessionOut.model_validate(fresh).model_dump(mode="json")
+            yield _sse_event("done", {"session": session_payload})
+
+        except BudgetExceeded as e:
+            log_refusal(db, aid, "coach", "<synthesize>", "budget_exceeded")
+            yield _sse_event("error", {
+                "code": "budget_exceeded",
+                "scope": e.scope,
+                "message": str(e),
+            })
+        except LLMError as e:
+            log.warning("LLM call failed: %s", e, exc_info=True)
+            yield _sse_event("error", {
+                "code": "llm_error",
+                "message": LLM_USER_FACING_ERROR,
+            })
+        except Exception:
+            log.exception("Unexpected error in synthesis stream")
+            yield _sse_event("error", {
+                "code": "internal",
+                "message": LLM_USER_FACING_ERROR,
+            })
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
         },
     )
-
-    return session
 
 
 @router.post("/sessions/{session_id}/close")

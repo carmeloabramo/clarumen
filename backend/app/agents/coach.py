@@ -359,6 +359,17 @@ def coach_synthesize(
         "coach_synthesize", db, account_id,
         system_blocks=system,
         messages=synthesis_messages,
+        # SYNC PATH retained for tests + any non-API caller. The user-facing
+        # API path is now `coach_synthesize_stream` (below) — synchronous
+        # synthesis behind a reverse proxy was structurally fragile against
+        # NPM/httpx/SDK-retry timeout cascades (see seven 2026-06-01 ADRs).
+        # Streaming keeps the proxy connection alive with real bytes
+        # throughout the LLM call; this sync function exists for the small
+        # set of callers that genuinely want a blocking synthesise op
+        # (eval fixtures, future batch jobs). Keep behavior byte-identical
+        # with the streaming path: same prompt_kind, same max_tokens, same
+        # output contract.
+        #
         # 16000 (bumped from 8000 in the 2026-06-01 truncation-fix ship):
         # the 0135 mitigation dropped max_tokens 12000→8000 specifically
         # to fit under NPM's 60s proxy_read_timeout default. NPM is now
@@ -375,3 +386,69 @@ def coach_synthesize(
         prompt_kind=synthesis_kind,
     )
     return _extract_json(out)
+
+
+async def coach_synthesize_stream(
+    db: Session,
+    account_id: UUID,
+    messages: list[dict[str, str]],
+    context: str = "coach",
+) -> AsyncIterator[tuple[str, dict | None]]:
+    """Streaming variant of `coach_synthesize`. Yields tuples of
+    ``(text_delta, result_or_none)``:
+
+    - During the stream: ``result_or_none`` is None; ``text_delta`` is a
+      raw chunk of the LLM's accumulating JSON output. The consumer
+      forwards these to the SSE proxy purely to keep the connection
+      alive — synthesis output is JSON, not free-form text, and the
+      frontend doesn't display partial JSON, so chunks are discarded
+      on the client side. Their value is keeping nginx / NPM / httpx
+      from timing out a 90-250s call.
+
+    - The final yield: ``result_or_none`` is the parsed synthesis dict
+      (success-path JSON or `{"error": "insufficient_depth", ...}`);
+      ``text_delta`` is empty. The consumer commits this to the DB
+      and emits a `done` SSE frame with the full session payload.
+
+    The consumer is expected to translate each yield into one SSE
+    event and to commit the synthesis on the final tuple. If the
+    consumer exits the iterator early (cancellation), the underlying
+    ``call_stream`` context closes and the Anthropic request is
+    cancelled — usage logging fires in `call_stream`'s `finally`
+    block with whatever tokens accumulated before cutoff.
+
+    LLMError on parse failure propagates up; caller should translate
+    to an SSE `error` frame. Closes the eight-commit 2026-06-01
+    timeout-extension cycle: the proxy is no longer in the synthesis
+    critical path.
+    """
+    synthesis_kind = _SYNTHESIS_KIND_BY_CONTEXT.get(context, "coach_synthesis")
+    synthesis_messages = messages + [
+        {"role": "user", "content": get_prompt(db, synthesis_kind)}
+    ]
+    system = _build_system(db, account_id, context=context)
+
+    accumulated = ""
+    async for delta in call_stream(
+        "coach_synthesize", db, account_id,
+        system_blocks=system,
+        messages=synthesis_messages,
+        # See sync `coach_synthesize` for the 16000 rationale. Streaming
+        # makes the wall-time concern moot (proxy never times out), but
+        # the model-side budget concern (need ~10k output tokens after
+        # thinking_effort=medium burns 3-5k) still applies. Keep parity.
+        max_tokens=16000,
+        prompt_kind=synthesis_kind,
+    ):
+        if not delta:
+            continue
+        accumulated += delta
+        yield delta, None
+
+    # Stream closed. Parse the accumulated text — same `_extract_json`
+    # used by the sync path so we inherit `strict=False` + the
+    # window-around-pos failure dump (`96ff1aa` / `6f90fb3`). On parse
+    # failure this raises `LLMError`, which the API generator catches
+    # and translates into an SSE `error` frame.
+    result = _extract_json(accumulated)
+    yield "", result

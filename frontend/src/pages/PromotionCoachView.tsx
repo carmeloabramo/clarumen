@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
+import { streamCoachSynthesis } from '../lib/coachStream'
 import CoachChat from '../components/CoachChat'
 import CurrentRoleSummary from '../components/CurrentRoleSummary'
 import DevelopmentPlanView, { type DevelopmentPlan } from '../components/DevelopmentPlanView'
@@ -72,23 +73,33 @@ export default function PromotionCoachView() {
     }
     setSynthesizing(true)
     setError(null)
+    // 2026-06-01: synthesis now streams to keep the proxy alive during the
+    // long Opus call. See OfferDecisionView for the pattern + rationale.
+    const controller = new AbortController()
     try {
-      const next = await api.post<CoachSession>(
-        `/coach/sessions/${session.id}/synthesize`,
-        {},
-      )
-      setSession(next)
-      // Fire the extractor so any achievement / role-bullet / positioning
-      // proposals from the conversation surface in CoachProposalsReview
-      // on /career-base + /strategy. No-op if the conversation didn't
-      // produce extractable proposals (the extractor returns []).
-      // Surface a soft toast on failure — the development plan itself
-      // succeeded, so don't alarm the user, but flag that the
-      // proposal-surfacing path didn't run so they know to look at
-      // /career-base manually if they want extracted insights.
-      api
-        .post(`/coach/sessions/${session.id}/extract`, {})
-        .catch(() => toast.info(t('promotion.extractFailedNote')))
+      for await (const ev of streamCoachSynthesis<CoachSession>(
+        session.id,
+        controller.signal,
+      )) {
+        if (ev.kind === 'delta') {
+          // Discard — proxy-keepalive only.
+        } else if (ev.kind === 'done') {
+          setSession(ev.session)
+          // Fire the extractor so any achievement / role-bullet / positioning
+          // proposals from the conversation surface in CoachProposalsReview
+          // on /career-base + /strategy. No-op if the conversation didn't
+          // produce extractable proposals (the extractor returns []).
+          // Surface a soft toast on failure — the development plan itself
+          // succeeded, so don't alarm the user, but flag that the
+          // proposal-surfacing path didn't run.
+          api
+            .post(`/coach/sessions/${session.id}/extract`, {})
+            .catch(() => toast.info(t('promotion.extractFailedNote')))
+        } else if (ev.kind === 'error') {
+          setError(ev.message)
+          break
+        }
+      }
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('common.error'))
     } finally {

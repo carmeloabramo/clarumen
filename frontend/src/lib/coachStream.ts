@@ -177,3 +177,161 @@ export async function* streamCoachMessage(
     await reader.cancel().catch(() => null)
   }
 }
+
+/** Events emitted by the coach synthesis streaming endpoint
+ * (`POST /coach/sessions/{id}/synthesize`). Wire format is SSE,
+ * same shape as `streamCoachMessage` events.
+ *
+ * Synthesis is JSON, not user-facing prose, so `delta` events exist
+ * purely to keep the proxy connection alive during the 90-250s LLM
+ * call. Consumers should **discard** delta content (it would just be
+ * partial JSON). Only the `done` event matters for display — it
+ * carries the full updated session payload with the parsed synthesis
+ * embedded.
+ *
+ * Generic on `TSession` so each caller (CareerCoach / OfferDecisionView /
+ * PromotionCoachView / NegotiationCoachView) can supply its own session
+ * type — there is no shared `CoachSession` type in the frontend today;
+ * each page defines its own. */
+export type CoachSynthesisStreamEvent<TSession> =
+  | { kind: 'delta'; text: string }
+  | { kind: 'done'; session: TSession }
+  | { kind: 'error'; code: string; message: string }
+
+/** Streams a coach synthesis from the backend. Replaces the prior
+ * `api.post('/coach/sessions/{id}/synthesize', {})` sync call —
+ * synchronous synthesis behind a reverse proxy was structurally
+ * fragile against timeout cascades (see seven 2026-06-01 ADRs in
+ * `docs/13-decisions.md`). Streaming keeps the proxy alive with real
+ * bytes throughout the LLM call.
+ *
+ * Yields events until either `done` (success, with the persisted
+ * session payload) or `error` (mid-stream LLMError, insufficient
+ * depth, budget exceeded, or pre-stream failure).
+ *
+ * Cancellation: pass an AbortSignal. When `signal.aborted` flips
+ * true, the underlying fetch body reader is cancelled; the server
+ * detects the disconnect via `request.is_disconnected()` and exits
+ * the async generator without committing. `call_stream`'s `finally`
+ * still records usage with whatever tokens accumulated.
+ *
+ * Bypasses `api.ts` for the same reason `streamCoachMessage` does —
+ * we need raw `res.body.getReader()` access for SSE parsing. Cookie
+ * auth still works because `credentials: 'same-origin'` matches the
+ * shared client. */
+export async function* streamCoachSynthesis<TSession>(
+  sessionId: string,
+  signal: AbortSignal,
+): AsyncGenerator<CoachSynthesisStreamEvent<TSession>> {
+  let response: Response
+  try {
+    response = await fetch(`${BASE}/coach/sessions/${sessionId}/synthesize`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify({}),
+      signal,
+    })
+  } catch (err) {
+    if (signal.aborted) return
+    yield {
+      kind: 'error',
+      code: 'network',
+      message: err instanceof Error ? err.message : 'Network error',
+    }
+    return
+  }
+
+  // Pre-stream guards (404, auth) return JSON status responses, not SSE.
+  if (!response.ok) {
+    let detail: unknown = null
+    try {
+      detail = await response.json()
+    } catch {
+      // Body wasn't JSON — fall through.
+    }
+    const detailObj =
+      detail && typeof detail === 'object' && 'detail' in detail
+        ? (detail as { detail: unknown }).detail
+        : detail
+    const code =
+      detailObj && typeof detailObj === 'object' && 'code' in detailObj
+        ? String((detailObj as { code: unknown }).code)
+        : `http_${response.status}`
+    const message =
+      detailObj && typeof detailObj === 'object' && 'message' in detailObj
+        ? String((detailObj as { message: unknown }).message)
+        : `Request failed (${response.status})`
+    yield { kind: 'error', code, message }
+    return
+  }
+
+  if (!response.body) {
+    yield { kind: 'error', code: 'no_body', message: 'Empty response body' }
+    return
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder('utf-8')
+  let buffer = ''
+
+  try {
+    while (true) {
+      if (signal.aborted) {
+        await reader.cancel().catch(() => null)
+        return
+      }
+      const { done, value } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+
+      let separator = buffer.indexOf('\n\n')
+      while (separator !== -1) {
+        const frame = buffer.slice(0, separator)
+        buffer = buffer.slice(separator + 2)
+        separator = buffer.indexOf('\n\n')
+
+        let eventName: string | null = null
+        let dataPayload = ''
+        for (const line of frame.split('\n')) {
+          if (line.startsWith('event:')) {
+            eventName = line.slice('event:'.length).trim()
+          } else if (line.startsWith('data:')) {
+            const piece = line.slice('data:'.length).trim()
+            dataPayload += dataPayload ? '\n' + piece : piece
+          }
+        }
+        if (!eventName) continue
+        let parsed: unknown
+        try {
+          parsed = dataPayload ? JSON.parse(dataPayload) : {}
+        } catch {
+          continue
+        }
+        if (eventName === 'delta' && parsed && typeof parsed === 'object' && 'text' in parsed) {
+          yield {
+            kind: 'delta',
+            text: String((parsed as { text: unknown }).text ?? ''),
+          }
+        } else if (eventName === 'done' && parsed && typeof parsed === 'object' && 'session' in parsed) {
+          yield {
+            kind: 'done',
+            session: (parsed as { session: TSession }).session,
+          }
+        } else if (eventName === 'error' && parsed && typeof parsed === 'object') {
+          const p = parsed as { code?: unknown; message?: unknown }
+          yield {
+            kind: 'error',
+            code: typeof p.code === 'string' ? p.code : 'unknown',
+            message: typeof p.message === 'string' ? p.message : 'Unknown error',
+          }
+        }
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => null)
+  }
+}

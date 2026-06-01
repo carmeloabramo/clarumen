@@ -10,7 +10,7 @@ import CoachMemoryCard from '../components/CoachMemoryCard'
 import CoachStageStrip from '../components/CoachStageStrip'
 import SaveInsightButton from '../components/SaveInsightButton'
 import { coachErrorFromStream, parseCoachError, type CoachError } from '../lib/coachErrors'
-import { streamCoachMessage } from '../lib/coachStream'
+import { streamCoachMessage, streamCoachSynthesis } from '../lib/coachStream'
 import type { CareerBase, CoachStage } from '../types'
 import { lastAssistantStage } from '../lib/coachStage'
 import { Input } from '@/components/ui/input'
@@ -340,15 +340,35 @@ export default function CareerCoach() {
     if (!sessionId) return
     setError(null)
     setLoading(true)
+    // 2026-06-01: synthesis is now streamed via SSE (Phase 3). The proxy
+    // never times out because real bytes flow throughout the 90-250s Opus
+    // call. `delta` events carry partial JSON which we discard — only the
+    // final `done` event has the persisted session payload we display.
+    // See the seven 2026-06-01 ADRs in docs/13-decisions.md for the
+    // structural history this closes.
+    const controller = new AbortController()
     try {
-      const session = await api.post<CoachSession>(`/coach/sessions/${sessionId}/synthesize`, {})
-      // synthesize transitions the session to status='closed' server-side;
-      // keep local state in sync so the open-only controls (tone selector)
-      // hide immediately even before navigation away from the chat phase.
-      setSessionStatus(session.status)
-      if (session.synthesis) {
-        hydrateSynthesis(session.synthesis)
-        setPhase('synthesis')
+      for await (const ev of streamCoachSynthesis<CoachSession>(
+        sessionId,
+        controller.signal,
+      )) {
+        if (ev.kind === 'delta') {
+          // Discard — synthesis output is JSON, not user-facing prose.
+          // Deltas keep the proxy connection alive; nothing to display.
+        } else if (ev.kind === 'done') {
+          // synthesize transitions the session to status='closed'
+          // server-side; keep local state in sync so the open-only
+          // controls (tone selector) hide immediately even before
+          // navigation away from the chat phase.
+          setSessionStatus(ev.session.status)
+          if (ev.session.synthesis) {
+            hydrateSynthesis(ev.session.synthesis)
+            setPhase('synthesis')
+          }
+        } else if (ev.kind === 'error') {
+          setError(coachErrorFromStream(ev))
+          break
+        }
       }
     } catch (e: unknown) {
       setError(parseCoachError(e))
