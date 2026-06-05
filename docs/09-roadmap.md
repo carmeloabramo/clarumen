@@ -1303,3 +1303,16 @@ Bug report: delete all roles → reimport CV → "imported" → click "Reformat"
 Migration head unchanged: `0114_achievement_metric_dismissed`.
 
 **Follow-up — manual role creation also auto-extracts achievements (May 29).** A user added a role by hand (pasting a job description with an Achievements section) and got zero achievements: only the import/Reformat path mined them, but post-first-import the normal flow is adding roles manually. `create_role` now mines achievements from the pasted `summary` via the best-effort `_extract_achievements_for_role` (reuses the `career_base_extract` extractor + `_persist_extracted_achievements`); the frontend toasts the count and re-pulls the achievements. Scope is create-only (edit would duplicate; no retroactive button). See the 2026-05-29 ADR "Manual role creation auto-extracts achievements". Verified: backend `279 passed, 50 deselected`; frontend `npm run build` clean. Migration head unchanged at `0115`.
+
+## Coach save-to-library: atomic save + post-save config clarity (June 5, 2026)
+
+Production bug report (user screenshots): saving a coach synthesis to the strategy library left three inconsistencies — slot role config never written ("no roles selected" under a coach-written CV), instant false-positive stale banner, and the coach page stuck on the synthesis review view on revisit. Same-day UX follow-up after the product owner hit the post-save Strategy Library cold, with preselected roles and no explanation.
+
+**Shipped:**
+
+- **Atomic save** (`96352d7`, migration `0137`). `POST /coach/sessions/{id}/save-to-library` replaces the frontend's five parallel PUTs: one transaction writes the 3 slots + achievements/positioning docs, sets `composed_at` (same Python `now` everywhere — clock-skew-safe vs the strict-`>` staleness compare), and closes the session. coach_synthesis bumped to v4: each direction emits `role_ids` (copied verbatim from a new `## Role manifest` block in the trigger message) + `target_audience`. Emitted ids treated as untrusted; empty survivor set falls back to ALL account roles. 14 new tests (pure-logic + AST wiring).
+- **Post-save config clarity** (`555d7fa`/`9b3a6da`, migration `0138`). UX review (frontend-dev subagent) validated five gaps in the post-save journey. New `master_cvs.config_source` (`'coach'`/`'coach_fallback'`/NULL) records whether the slot's role config came from the synthesis or the all-roles fallback; cleared when the user PUTs their own role/achievement config. `MasterCVOut` now also serializes `composed_at` (existed since 0050, never exposed). Frontend: save toast bridging the coach → /strategy redirect; helper text clarifying the role checkboxes configure the *next* Recompose (not the current CV text); warning Alert when 0 achievements are selected and a Recompose would drop the achievement evidence; coach-built provenance banner (gated on `config_source` + `composed_at`); "all roles by default" badge on the fallback value. Copy in en/it/es/fr.
+
+**Verification.** Backend `387 passed, 54 deselected`; alembic chain `0137 -> 0138 (head)`; frontend build + lint clean (0 errors). `alembic upgrade head` NOT run locally (no local DB env) — applied by the NAS migrate service on deploy.
+
+Migration head: `0138_master_cv_config_source`.
