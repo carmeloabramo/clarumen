@@ -547,7 +547,8 @@
       "achievementLibrary": "Bibliothèque de réalisations",
       "positioning": "Positionnement",
       "savesToCareerBase": "S'enregistre dans Career base",
-      "savesToStrategy": "S'enregistre dans Strategy library"
+      "savesToStrategy": "S'enregistre dans Strategy library",
+      "savedToast": "Enregistré dans votre bibliothèque de stratégie. Vérifiez la configuration des rôles de chaque CV."
     },
     "untitledSession": "Session sans titre",
     "renameSession": "Renommer la session",
@@ -1199,6 +1200,11 @@
       "positioningOverrideHelp": "(optionnel — sinon utilise l'onglet Positionnement)",
       "positioningOverridePlaceholder": "Positionnement spécifique à ce CV. Laissez vide pour utiliser celui par défaut.",
       "rolesToInclude": "Rôles à inclure",
+      "rolesToIncludeHelp": "(détermine ce que la prochaine recomposition inclura — ne modifie pas le texte du CV ci-dessous)",
+      "noAchievementsWarning": "Aucune réalisation sélectionnée — une recomposition exclurait vos réalisations du CV régénéré. Cochez les réalisations voulues sous chaque rôle.",
+      "coachBuiltBanner": "Ce CV a été créé par votre session de coaching le {{date}}. La sélection de rôles ci-dessous est la recommandation du coach — vérifiez-la avant de recomposer.",
+      "fallbackBadge": "Tous les rôles par défaut",
+      "fallbackBadgeTooltip": "Le coach n'a pas précisé de sélection de rôles, donc tous vos rôles ont été inclus. Affinez-la avant de recomposer si nécessaire.",
       "noRolesYet": "Aucun rôle dans votre Career Base pour l'instant.",
       "addRoleLink": "Ajouter un rôle →",
       "emptySlotTooltip": "Slot vide",

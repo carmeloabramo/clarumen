@@ -402,6 +402,21 @@ function MasterCVs() {
         />
       </div>
 
+      {/* 0138 UX: coach-built provenance banner. Non-null config_source
+          means the role/audience config below came from a coach
+          save-to-library, not from the user. Cleared server-side when the
+          user saves a manual config, so the banner retires itself. */}
+      {cv.config_source && cv.composed_at && (
+        <Alert className="bg-accent/60 border-primary/40">
+          <Sparkles className="h-4 w-4" />
+          <AlertDescription>
+            {t('strategyLibrary.masterCvs.coachBuiltBanner', {
+              date: new Date(cv.composed_at).toLocaleDateString(),
+            })}
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* T3-CoachCV: empty-slot nudge. When the slot has no role_ids yet
           and the user has roles available to configure with, surface the
           coach as the natural way to pick which ones belong here. The
@@ -419,7 +434,24 @@ function MasterCVs() {
       )}
 
       <div className="space-y-2">
-        <Label>{t('strategyLibrary.masterCvs.rolesToInclude')}</Label>
+        <Label>
+          {t('strategyLibrary.masterCvs.rolesToInclude')}{' '}
+          {/* 0138 UX: the selection configures the NEXT Recompose; it does
+              not edit the already-composed CV text below. Without this
+              line users read the checkboxes as the current CV's content. */}
+          <span className="text-xs text-muted-foreground font-normal">
+            {t('strategyLibrary.masterCvs.rolesToIncludeHelp')}
+          </span>
+          {cv.config_source === 'coach_fallback' && (
+            <Badge
+              variant="secondary"
+              className="ml-2 align-middle"
+              title={t('strategyLibrary.masterCvs.fallbackBadgeTooltip')}
+            >
+              {t('strategyLibrary.masterCvs.fallbackBadge')}
+            </Badge>
+          )}
+        </Label>
         {roles.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             {t('strategyLibrary.masterCvs.noRolesYet')}{' '}
@@ -489,6 +521,25 @@ function MasterCVs() {
           </div>
         )}
       </div>
+
+      {/* 0138 UX: zero-achievements guard. After a coach save the
+          achievement selection is intentionally cleared — a Recompose from
+          that state silently drops every metric-backed achievement from
+          the regenerated CV. Warn (never block): recomposing without
+          achievements is a legitimate deliberate choice. Hidden when no
+          selected role has linked achievements (nothing to tick) or the
+          slot was never composed (nothing to lose). */}
+      {roleIds.length > 0 &&
+        cv.content_md?.trim() &&
+        Object.values(achievementIdsByRole).every(ids => ids.length === 0) &&
+        roleIds.some(id => (achievementsByRole[id] ?? []).length > 0) && (
+          <Alert className="bg-accent/60 border-primary/40">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              {t('strategyLibrary.masterCvs.noAchievementsWarning')}
+            </AlertDescription>
+          </Alert>
+        )}
 
       <div className="flex items-center justify-end gap-2 pt-2 flex-wrap">
         {/* Audit Tier 3 #2: LinkedIn primary toggle. Promote demotes any

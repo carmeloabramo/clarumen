@@ -532,6 +532,11 @@ export default function CareerCoach() {
         achievements_md: drafts.achievements_md ?? '',
         positioning_md: drafts.positioning_md ?? '',
       })
+      // 0138 UX: the redirect lands the user cold on the Strategy Library
+      // with the coach-written role config preselected. The toast bridges
+      // the handoff (sonner is mounted once in Layout.tsx and survives
+      // navigation).
+      toast.success(t('careerCoach.synthesis.savedToast'))
       navigate('/strategy')
     } catch (e: unknown) {
       setError(parseCoachError(e))

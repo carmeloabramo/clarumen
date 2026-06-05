@@ -105,6 +105,12 @@ export type MasterCV = {
   positioning_override: string | null
   is_stale: boolean
   is_linkedin_primary: boolean
+  // When the slot's content was last composed (LLM compose or coach
+  // save-to-library). null = never composed.
+  composed_at: string | null
+  // Provenance of the recompose config (migration 0138): set by the coach
+  // save-to-library endpoint, cleared when the user saves a manual config.
+  config_source: 'coach' | 'coach_fallback' | null
 }
 
 export type CareerBase = { content_md: string }

@@ -547,7 +547,8 @@
       "achievementLibrary": "Libreria dei risultati",
       "positioning": "Posizionamento",
       "savesToCareerBase": "Salva nella Career Base",
-      "savesToStrategy": "Salva nella Strategy Library"
+      "savesToStrategy": "Salva nella Strategy Library",
+      "savedToast": "Salvato nella tua libreria di strategia. Controlla la configurazione dei ruoli di ogni CV."
     },
     "untitledSession": "Sessione senza titolo",
     "renameSession": "Rinomina la sessione",
@@ -1199,6 +1200,11 @@
       "positioningOverrideHelp": "(opzionale — altrimenti usa la scheda Posizionamento)",
       "positioningOverridePlaceholder": "Posizionamento specifico per questo CV. Lascia vuoto per usare quello predefinito.",
       "rolesToInclude": "Ruoli da includere",
+      "rolesToIncludeHelp": "(definisce cosa includerà la prossima ricomposizione — non modifica il testo del CV qui sotto)",
+      "noAchievementsWarning": "Nessun risultato selezionato — una ricomposizione escluderebbe i tuoi risultati dal CV rigenerato. Spunta i risultati che vuoi sotto ogni ruolo.",
+      "coachBuiltBanner": "Questo CV è stato creato dalla sessione con il coach il {{date}}. La selezione dei ruoli qui sotto è la raccomandazione del coach — verificala prima di ricomporre.",
+      "fallbackBadge": "Tutti i ruoli di default",
+      "fallbackBadgeTooltip": "Il coach non ha specificato una selezione di ruoli, quindi sono stati inclusi tutti. Restringila prima di ricomporre se serve.",
       "noRolesYet": "Nessun ruolo ancora nella tua Career Base.",
       "addRoleLink": "Aggiungi un ruolo →",
       "emptySlotTooltip": "Slot vuoto",
