@@ -16,6 +16,7 @@ from app.agents import (
     get_prompt,
 )
 from app.agents.safety import check_distress, crisis_message
+from app.models.career_role import CareerRole
 from app.models.coach_memory import CoachMemory
 
 _CONTEXT_ADDENDUM_KIND = {
@@ -335,6 +336,56 @@ async def coach_turn_stream(
         yield "", stage
 
 
+def _role_manifest_block(db: Session, account_id: UUID) -> str:
+    """Structured career_roles manifest appended to the directions-synthesis
+    trigger message (prompt v4, migration 0137). The synthesis prompt asks
+    the model to emit per-direction `role_ids` chosen verbatim from this
+    block — `_strategy_context` carries the career history as Career Base
+    prose, which contains nothing the save-to-library consumer could
+    validate against `career_roles`.
+
+    Returns "" when the account has no structured roles; the v4 prompt's
+    omit-`role_ids`-when-no-manifest rule covers that (and pre-manifest
+    callers like eval fixtures).
+
+    Lives in the per-call user message, NOT in `_strategy_context`: the
+    manifest is volatile (any role edit changes it) and the strategy block
+    is shared and ephemeral-cached across every agent — appending here
+    keeps the cached block byte-stable.
+    """
+    rows = (
+        db.execute(
+            select(CareerRole)
+            .where(CareerRole.account_id == account_id)
+            .order_by(CareerRole.start_date.desc())
+        )
+        .scalars()
+        .all()
+    )
+    if not rows:
+        return ""
+    lines = ["## Role manifest (structured career_roles - authoritative for role_ids)"]
+    for r in rows:
+        end = r.end_date.isoformat() if r.end_date else "present"
+        lines.append(
+            f"- id: {r.id} - {r.title} at {r.company} ({r.start_date.isoformat()}-{end})"
+        )
+    return "\n".join(lines)
+
+
+def _synthesis_trigger_message(db: Session, account_id: UUID, synthesis_kind: str) -> str:
+    """The user message that triggers synthesis: the prompt-template body,
+    plus (for the directions synthesis only) the role manifest the v4
+    prompt's `role_ids` contract resolves against. Shared by the sync and
+    streaming synthesize paths so they stay byte-identical."""
+    prompt = get_prompt(db, synthesis_kind)
+    if synthesis_kind == "coach_synthesis":
+        manifest = _role_manifest_block(db, account_id)
+        if manifest:
+            prompt = f"{prompt}\n\n{manifest}"
+    return prompt
+
+
 def coach_synthesize(
     db: Session,
     account_id: UUID,
@@ -350,7 +401,9 @@ def coach_synthesize(
     (coach_sessions.synthesis_kind, set by the API caller).
     """
     synthesis_kind = _SYNTHESIS_KIND_BY_CONTEXT.get(context, "coach_synthesis")
-    synthesis_messages = messages + [{"role": "user", "content": get_prompt(db, synthesis_kind)}]
+    synthesis_messages = messages + [
+        {"role": "user", "content": _synthesis_trigger_message(db, account_id, synthesis_kind)}
+    ]
     # The system block carries the per-context addendum so the synthesis
     # prompt operates against the right framing (e.g. offer_decision
     # synthesis must NOT receive the direction-discovery base addendum).
@@ -424,7 +477,7 @@ async def coach_synthesize_stream(
     """
     synthesis_kind = _SYNTHESIS_KIND_BY_CONTEXT.get(context, "coach_synthesis")
     synthesis_messages = messages + [
-        {"role": "user", "content": get_prompt(db, synthesis_kind)}
+        {"role": "user", "content": _synthesis_trigger_message(db, account_id, synthesis_kind)}
     ]
     system = _build_system(db, account_id, context=context)
 

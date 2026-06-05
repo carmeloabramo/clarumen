@@ -25,11 +25,12 @@ from app.models.career_role import CareerRole
 from app.models.coach_extraction import CoachExtractionProposal
 from app.models.coach_memory import CoachMemory
 from app.models.coach_session import CoachSession
-from app.models.strategy import MasterCV, PositioningDoc
-from app.services import rate_limit
+from app.models.strategy import AchievementDoc, MasterCV, PositioningDoc
+from app.services import injection_filter, rate_limit
 from app.services.agent_refusals import log_refusal
 from app.services.coach_config import get_coach_config
 from app.services.career_render import sync_achievement_doc, sync_career_base_doc
+from app.services.seed import CV_SLOTS
 
 _PARAGRAPH_SEP_REGEX = r"\n\s*\n"
 _PLACEHOLDER_UUID = UUID("00000000-0000-0000-0000-000000000000")
@@ -670,6 +671,226 @@ def close_session(
     except Exception:
         log.exception("coach memory compaction failed for session %s", session_id)
     return {"ok": True}
+
+
+class SaveToLibraryIn(BaseModel):
+    """Drafts as reviewed/edited on the synthesis screen. `cv_md_by_slot`
+    is keyed by direction slot (slot_1..slot_3); missing keys fall back to
+    the stored synthesis `cv_md` for that direction."""
+
+    cv_md_by_slot: dict[str, str] = Field(default_factory=dict)
+    achievements_md: str = ""
+    positioning_md: str = ""
+
+
+def _resolve_direction_role_ids(
+    direction: dict,
+    owned_role_ids: set[UUID],
+    all_role_ids: list[UUID],
+) -> tuple[list[UUID], int]:
+    """Resolve a synthesis direction's emitted `role_ids` (prompt v4,
+    migration 0137) against the account's actual career_roles.
+
+    LLM-echoed ids are untrusted input: non-UUID strings and ids that do
+    not belong to the account are dropped. When nothing survives — pre-v4
+    synthesis with no `role_ids` key, a garbled emission, or an all-foreign
+    list — fall back to ALL account roles so the slot's recompose
+    configuration is never empty under a coach-written CV (an empty config
+    would re-create the "no roles selected" state this endpoint exists to
+    fix, and a Recompose from it would destroy the CV).
+
+    Returns ``(resolved_ids, dropped_count)`` so the caller can log drops.
+    """
+    raw = direction.get("role_ids")
+    resolved: list[UUID] = []
+    seen: set[UUID] = set()
+    dropped = 0
+    if isinstance(raw, list):
+        for item in raw:
+            try:
+                candidate = UUID(str(item))
+            except (TypeError, ValueError):
+                dropped += 1
+                continue
+            if candidate not in owned_role_ids:
+                dropped += 1
+                continue
+            if candidate in seen:
+                continue
+            resolved.append(candidate)
+            seen.add(candidate)
+    if not resolved:
+        return list(all_role_ids), dropped
+    return resolved, dropped
+
+
+@router.post("/sessions/{session_id}/save-to-library")
+def save_session_to_library(
+    session_id: UUID,
+    body: SaveToLibraryIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Atomic save of a directions synthesis into the strategy library.
+
+    Replaces the frontend's previous five parallel PUTs (3x master-cv +
+    achievements + positioning), which left three inconsistencies behind
+    (2026-06-05 bug): slot role config never written, `composed_at` never
+    set (instant stale banner — the save itself bumps the positioning/
+    achievements timestamps that staleness compares against), and the
+    session left open in phase='synthesis' (coach stuck on the review
+    view; memory compaction skipped).
+
+    One transaction writes the slots + both docs and closes the session.
+    Every timestamp gets the SAME Python `now`, assigned explicitly — the
+    docs' `updated_at` is `onupdate=func.now()` (DB clock), and clock skew
+    vs a Python-set `composed_at` would re-trigger the stale banner.
+    `_master_cv_is_stale` compares with strict `>`, so equal timestamps
+    read as fresh.
+
+    No LLM call → no subscription gate / rate limit, matching the PUT
+    endpoints this replaces.
+    """
+    session = _get_open_session(db, session_id, aid)
+    if session.status != "open":
+        raise HTTPException(status_code=409, detail="Session is already closed")
+    if session.phase != "synthesis" or not isinstance(session.synthesis, dict):
+        raise HTTPException(status_code=422, detail="Session has no synthesis to save")
+    kind = session.synthesis_kind or _SYNTHESIS_KIND_FALLBACK.get(session.context, "directions")
+    if kind != "directions":
+        raise HTTPException(
+            status_code=422,
+            detail="Only direction syntheses can be saved to the strategy library",
+        )
+    directions = session.synthesis.get("directions")
+    if not isinstance(directions, list) or not directions:
+        raise HTTPException(status_code=422, detail="Synthesis contains no directions")
+
+    now = datetime.now(timezone.utc)
+    all_role_ids = list(
+        db.execute(select(CareerRole.id).where(CareerRole.account_id == aid)).scalars().all()
+    )
+    owned_role_ids = set(all_role_ids)
+
+    slots_saved: list[str] = []
+    scan_targets: list[tuple[str, str | None, str | None]] = []
+    for direction in directions:
+        if not isinstance(direction, dict):
+            continue
+        slot = direction.get("slot")
+        if slot not in CV_SLOTS:
+            log.warning("save-to-library: synthesis emitted unknown slot %r — skipped", slot)
+            continue
+        row = db.execute(
+            select(MasterCV).where(MasterCV.account_id == aid, MasterCV.variant == slot)
+        ).scalar_one_or_none()
+        if row is None:
+            # Slots are seeded at signup; absence means a broken account.
+            raise HTTPException(status_code=404, detail=f"Master CV slot {slot} not found")
+
+        role_ids, dropped = _resolve_direction_role_ids(direction, owned_role_ids, all_role_ids)
+        if dropped:
+            log.warning(
+                "save-to-library: dropped %d unresolvable role_id(s) for %s "
+                "(session %s); %d kept",
+                dropped, slot, session_id, len(role_ids),
+            )
+
+        title = direction.get("title")
+        content_md = body.cv_md_by_slot.get(slot) or direction.get("cv_md") or ""
+        target_audience = direction.get("target_audience")
+
+        if title:
+            row.title = str(title)[:200]
+        row.content_md = content_md
+        row.role_ids = role_ids
+        # Clear manual-config leftovers: the coach CV supersedes whatever
+        # per-slot configuration existed before this session. The account
+        # positioning doc is rewritten by this same save, so a stale
+        # per-slot override would silently skew the next Recompose.
+        row.achievement_ids_by_role = {}
+        row.positioning_override = None
+        row.target_audience = str(target_audience)[:500] if target_audience else None
+        # The coach CV counts as a composition: content was just generated
+        # from the current strategy data, so the slot is fresh by
+        # definition. Without this, the doc writes below instantly trip
+        # `_master_cv_is_stale` against a composed_at from a past manual
+        # compose (or leave NULL semantics for never-composed slots).
+        row.composed_at = now
+        slots_saved.append(slot)
+        scan_targets.append((slot, content_md, row.title))
+
+    if not slots_saved:
+        raise HTTPException(status_code=422, detail="Synthesis contains no saveable slots")
+
+    ach_doc = db.execute(
+        select(AchievementDoc).where(AchievementDoc.account_id == aid)
+    ).scalar_one_or_none()
+    if ach_doc is None:
+        ach_doc = AchievementDoc(account_id=aid, content_md=body.achievements_md, updated_at=now)
+        db.add(ach_doc)
+    else:
+        ach_doc.content_md = body.achievements_md
+        ach_doc.updated_at = now
+
+    pos_doc = db.execute(
+        select(PositioningDoc).where(PositioningDoc.account_id == aid)
+    ).scalar_one_or_none()
+    if pos_doc is None:
+        pos_doc = PositioningDoc(
+            account_id=aid, content_md=body.positioning_md,
+            updated_at=now, user_edited_at=now,
+        )
+        db.add(pos_doc)
+    else:
+        pos_doc.content_md = body.positioning_md
+        pos_doc.updated_at = now
+        # Same semantics as PUT /strategy/positioning: the user reviewed
+        # (and possibly hand-edited) this draft before saving, so the
+        # extractor's recent-manual-edit cooldown should apply.
+        pos_doc.user_edited_at = now
+
+    session.status = "closed"
+    session.updated_at = now
+    db.commit()
+
+    # Injection-filter audit after commit, mirroring the PUT endpoints
+    # this replaces (strategy.py update_master_cv / update_positioning).
+    for slot, content_md, title in scan_targets:
+        matched = injection_filter.scan_many(content_md, title)
+        if matched:
+            raw = content_md if content_md else (title or "")
+            field = f"{slot}.content_md" if content_md else f"{slot}.title"
+            injection_filter.flag(
+                db, aid, "POST /coach/sessions/save-to-library", field, raw, matched
+            )
+    for field_name, text in (
+        ("achievements_md", body.achievements_md),
+        ("positioning_md", body.positioning_md),
+    ):
+        matched = injection_filter.scan(text)
+        if matched:
+            injection_filter.flag(
+                db, aid, "POST /coach/sessions/save-to-library", field_name, text, matched
+            )
+
+    from app.services.analytics import track
+    track(
+        "coach_synthesis_saved",
+        account_id=aid,
+        properties={"context": session.context, "slots": slots_saved},
+    )
+
+    # Fold the closed session into the rolling per-context memory digest —
+    # same best-effort contract as `close_session`: a compaction failure
+    # MUST NOT fail a save that already committed.
+    db.refresh(session)
+    try:
+        compact_coach_memory(db, aid, session.context, session)
+    except Exception:
+        log.exception("coach memory compaction failed for session %s", session_id)
+
+    return {"ok": True, "slots_saved": slots_saved}
 
 
 class TitleIn(BaseModel):

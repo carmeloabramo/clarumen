@@ -47,6 +47,11 @@ type Direction = {
   title: string
   rationale: string
   cv_md: string
+  // Prompt v4 (migration 0137): emitted role config the save-to-library
+  // endpoint resolves server-side. Optional — pre-v4 syntheses omit both;
+  // not rendered on the review screen.
+  role_ids?: string[]
+  target_audience?: string
 }
 
 type Synthesis = {
@@ -510,20 +515,23 @@ export default function CareerCoach() {
   }
 
   const saveToLibrary = async () => {
-    if (!synthesis) return
+    if (!synthesis || !sessionId) return
     setSaving(true)
     setError(null)
     try {
-      await Promise.all([
-        ...synthesis.directions.map((d) =>
-          api.put(`/strategy/master-cvs/${d.slot}`, {
-            title: d.title,
-            content_md: drafts[d.slot] ?? d.cv_md,
-          })
-        ),
-        api.put('/strategy/achievements', { content_md: drafts.achievements_md }),
-        api.put('/strategy/positioning', { content_md: drafts.positioning_md }),
-      ])
+      // One atomic backend call replaces the previous five parallel PUTs.
+      // Server-side it also writes the per-slot role config + composed_at
+      // (no instant stale banner) and closes the session (no stuck
+      // review view on revisit) — see POST /coach/sessions/{id}/save-to-library.
+      const cv_md_by_slot: Record<string, string> = {}
+      for (const d of synthesis.directions) {
+        cv_md_by_slot[d.slot] = drafts[d.slot] ?? d.cv_md
+      }
+      await api.post(`/coach/sessions/${sessionId}/save-to-library`, {
+        cv_md_by_slot,
+        achievements_md: drafts.achievements_md ?? '',
+        positioning_md: drafts.positioning_md ?? '',
+      })
       navigate('/strategy')
     } catch (e: unknown) {
       setError(parseCoachError(e))
