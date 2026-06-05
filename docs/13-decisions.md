@@ -6065,3 +6065,21 @@ The reviewer's "what's good" highlights are worth recording because they validat
 **Lesson.** A "save" flow that fans out to N content endpoints will drift from every adjacent contract those endpoints don't own — config, freshness markers, lifecycle state. When a multi-write user action has invariants spanning tables (here: composed_at must be >= the doc timestamps the same action bumps), the invariant belongs in one server-side transaction, not in frontend orchestration order.
 
 **Refs.** Bug report 2026-06-05 (user screenshots). Prior chain: 2026-06-01 streaming-synthesis ADRs (the v3 prompt this builds on), 2026-06-03 deep review (max_tokens doc drift, finding re coach memory as under-built asset). Migration `0137`; prompt sha `8623608d…`; head moves `0136` → `0137` (CLAUDE.md head line needs a bump — flagged, not self-applied).
+
+## 2026-06-05 — Postmortem: fix(coach) atomic save-to-library + docs sync
+
+**Context.** Closing review of the 2026-06-05 save-to-library ship: `96352d7` (fix(coach): atomic save-to-library — role config, composed_at, close-on-save) + `0454489` (docs sync). The `code-reviewer` subagent reviewed `HEAD~2..HEAD` against CLAUDE.md and the ship's own ADR above. Verdict: 🟢 ship it, no blockers.
+
+**What shipped.** Migration `0137` (coach_synthesis v4: per-direction `role_ids` + `target_audience`; max_tokens doc-drift fix); `agents/coach.py` role manifest via `_synthesis_trigger_message` on both synthesize paths; `api/coach.py` `save_session_to_library` + `_resolve_direction_role_ids`; `CareerCoach.tsx` single-POST save; 14 new tests (8 pure-logic + 6 AST wiring); docs (02 / 05 / 13).
+
+**What surprised us.** The reviewer's highlights validated the three deliberate calls: the single-clock invariant (one Python `now`, explicit assignment suppressing `onupdate`, documented at the point of decision), the untrusted-id chain with the safe fallback direction (all-roles over-includes visibly; a wrong subset corrupts silently — the alias-safety unit test got a specific call-out), and keeping the manifest out of `_strategy_context` for cache stability. Five suggestions, none blocking:
+
+- **Injection-filter field attribution off-parity** (`api/coach.py` audit loop): when `scan_many(content_md, title)` matches in `title` but `content_md` is truthy, the flag row attributes `raw`/`field` to `content_md` — admin moderation would show a `raw_value` that doesn't contain the pattern. Align with the `strategy.py:508` pattern on next touch.
+- **`target_audience` truncation floor (500) vs prompt ceiling (120)** diverge; harmless today (column accepts it, recompose reads it back verbatim) but should agree or carry a one-line "deliberate" comment.
+- Deferred `from app.services.analytics import track` import is the file-wide pattern but undocumented — candidate for `docs/10-conventions.md`.
+- AST tests parse source at module load; a syntax error in the source files fails with a confusing import-time error pointing at the test module (consistent with `test_coach_tone_wiring.py`; accepted).
+- `CLAUDE.md` head line still reads `0136` — the path-guard hook blocks agent edits; one-line human bump to `0137_coach_synthesis_v4_role_config` pending.
+
+**Lesson.** When a user-facing "save" action has cross-table timestamp invariants (here: `composed_at` must be >= the `updated_at` values the same write bumps on adjacent docs), those invariants belong in a single server-side transaction with one explicit clock assignment — frontend orchestration order cannot enforce them and parallel writes make them impossible.
+
+**Refs.** Commits `96352d7`, `0454489`. Subagent review: 0 blockers, 5 suggestions, verdict 🟢 ship it.
