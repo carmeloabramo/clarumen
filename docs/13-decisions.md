@@ -6083,3 +6083,20 @@ The reviewer's "what's good" highlights are worth recording because they validat
 **Lesson.** When a user-facing "save" action has cross-table timestamp invariants (here: `composed_at` must be >= the `updated_at` values the same write bumps on adjacent docs), those invariants belong in a single server-side transaction with one explicit clock assignment — frontend orchestration order cannot enforce them and parallel writes make them impossible.
 
 **Refs.** Commits `96352d7`, `0454489`. Subagent review: 0 blockers, 5 suggestions, verdict 🟢 ship it.
+
+## 2026-06-05 — Postmortem: post-save CV config clarity (P0+P1 UX fixes, migration 0138)
+
+**Context.** Same-day UX follow-up to the save-to-library ship above: the product owner hit the post-save Strategy Library cold ("should I select the others and what is the impact?"). A frontend-dev UX review validated five gaps; the user approved the P0+P1 scope. The `code-reviewer` subagent reviewed `HEAD~5..HEAD` against CLAUDE.md and this log. Verdict: 🟡 ship with notes — two blockers found post-push, fixed in the follow-up commit referenced below.
+
+**What shipped.** Migration `0138` (`master_cvs.config_source`, nullable, `'coach'`/`'coach_fallback'`/NULL); `_resolve_direction_role_ids` now returns `used_fallback`; save-to-library persists the provenance per slot; manual config PUT clears it; `MasterCVOut` serializes `composed_at` (existed since 0050, never exposed) + `config_source`. Frontend: save toast, "Roles to include" helper text, zero-achievements Recompose warning, coach-built provenance banner, all-roles-fallback badge; copy in en/it/es/fr. Two new AST guards + 8 unit tests extended to the 3-tuple.
+
+**What surprised us.** The reviewer validated the precision of the zero-achievements guard (four-way condition prevents false positives on fresh slots and role-less accounts) and the clean non-breaking tuple extension. Two blockers it caught that the implementation missed:
+
+- **Manual Recompose did not clear `config_source`** — `compose_master_cv` writes `content_md` + `composed_at` but bypassed the provenance clear that the PUT path has. The banner ("built by your coach session on {{date}}") would survive a user-initiated Recompose AND show the Recompose date, not the coach session date. The UI signal outlived the truth it reflected.
+- **No `Literal` constraint on `MasterCVOut.config_source`** — backend typed `str | None` while the frontend narrowed to `'coach' | 'coach_fallback' | null`; an unexpected DB value would silently pass the API and falsify the TS type at the `=== 'coach_fallback'` call site.
+
+Non-blocking: the AST guard for the PUT-clears path only asserts assignment exists, not its conditionality (a title-only PUT must NOT clear provenance) — follow-up test noted.
+
+**Lesson.** When a save endpoint sets provenance state, every other write path that overwrites the artifact (here: Recompose, not just the config PUT) must clear that provenance — or the UI signal outlives the truth it was meant to reflect. Enumerate ALL writers of the column before shipping the reader.
+
+**Refs.** Commits `555d7fa`, `9b3a6da`, `5c02cba`, `45f3aac`, `2178195`; blocker fix follows in the next commit. Subagent review: 2 blockers, 3 suggestions, verdict 🟡.

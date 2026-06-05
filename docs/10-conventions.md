@@ -8,6 +8,7 @@
 - Async only where genuinely needed — most route handlers are sync. LLM calls use the async Anthropic client.
 - Pydantic v2 for schemas. Use `model_validate` not `parse_obj`.
 - SQLAlchemy 2.0 style: `select(Model).where(...)` not the legacy query API.
+- Deferred imports for `app.services.analytics.track`: `from app.services.analytics import track` inside the function body, at the point of use. Deliberate file-wide pattern in the API routers — analytics must never contribute to route-module import cost or import-cycle risk, and a broken analytics module must not take routes down with it. Don't "fix" these by hoisting them to the top of the file. (Captured 2026-06-05 after a review flagged the pattern as undocumented.)
 
 ## TypeScript (frontend)
 
