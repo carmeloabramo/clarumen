@@ -815,6 +815,11 @@ def save_session_to_library(
         # per-slot override would silently skew the next Recompose.
         row.achievement_ids_by_role = {}
         row.positioning_override = None
+        # 500 is the column cap (matches MasterCVUpdate's max_length), NOT
+        # the prompt's <=120-char guidance — deliberate: an over-long LLM
+        # emission is stored verbatim rather than mid-sentence-truncated,
+        # and recompose reads it back unchanged either way (2026-06-05
+        # review follow-up: divergence is intentional, not drift).
         row.target_audience = str(target_audience)[:500] if target_audience else None
         # Provenance for the Strategy Library UI (migration 0138): banner
         # ("built by your coach") when non-NULL, plus an "all roles by
@@ -867,14 +872,21 @@ def save_session_to_library(
 
     # Injection-filter audit after commit, mirroring the PUT endpoints
     # this replaces (strategy.py update_master_cv / update_positioning).
+    # Per-field scan (2026-06-05 review follow-up): the previous
+    # scan_many + attribute-to-content_md-when-truthy heuristic could flag
+    # a title-only match with a raw_value (the CV body) that doesn't
+    # contain the pattern, sending admin moderation hunting in the wrong
+    # field. Scanning each field separately keeps raw == the matched text.
     for slot, content_md, title in scan_targets:
-        matched = injection_filter.scan_many(content_md, title)
-        if matched:
-            raw = content_md if content_md else (title or "")
-            field = f"{slot}.content_md" if content_md else f"{slot}.title"
-            injection_filter.flag(
-                db, aid, "POST /coach/sessions/save-to-library", field, raw, matched
-            )
+        for field_suffix, text in (("content_md", content_md), ("title", title)):
+            if not text:
+                continue
+            matched = injection_filter.scan(text)
+            if matched:
+                injection_filter.flag(
+                    db, aid, "POST /coach/sessions/save-to-library",
+                    f"{slot}.{field_suffix}", text, matched,
+                )
     for field_name, text in (
         ("achievements_md", body.achievements_md),
         ("positioning_md", body.positioning_md),

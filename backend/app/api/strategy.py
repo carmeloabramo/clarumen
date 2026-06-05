@@ -522,13 +522,16 @@ def update_master_cv(
         row.positioning_override = body.positioning_override or None
     db.commit()
     db.refresh(row)
-    matched = injection_filter.scan_many(body.content_md, body.title)
-    if matched:
-        # Snapshot the field with content for the audit row. content_md
-        # is the higher-volume surface so we prefer it when present.
-        raw = body.content_md if body.content_md else (body.title or "")
-        field = "content_md" if body.content_md else "title"
-        injection_filter.flag(db, aid, "PUT /strategy/master-cvs", field, raw, matched)
+    # Per-field scan (2026-06-05 review follow-up, same fix as the coach
+    # save-to-library audit loop): the old scan_many + prefer-content_md
+    # heuristic could attribute a title-only match to content_md, giving
+    # admin moderation a raw_value that doesn't contain the pattern.
+    for field, text in (("content_md", body.content_md), ("title", body.title)):
+        if not text:
+            continue
+        matched = injection_filter.scan(text)
+        if matched:
+            injection_filter.flag(db, aid, "PUT /strategy/master-cvs", field, text, matched)
     return MasterCVOut.model_validate(row)
 
 
