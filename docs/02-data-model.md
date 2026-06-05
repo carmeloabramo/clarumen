@@ -2,7 +2,7 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0134`.**
+**Current migration head: `0138`.**
 
 **Source of truth (2026-05-30):** the structured profile — `accounts` contact
 fields + `career_roles` + `achievements` + `education` + `credentials` — is
@@ -151,7 +151,7 @@ Audit trail of status changes and LLM calls on a job.
 | Table | Purpose |
 |-------|---------|
 | `career_base_docs` | Full canonical career history (markdown). The source-of-truth document the LLM reads on every agent call. |
-| `master_cvs` | Up to 3 user-named slots per profile (slot_1 / slot_2 / slot_3). Each is a master CV variant the user maintains. `composed_at` (migration 0050) drives the is_stale banner via `api/strategy.py::_master_cv_is_stale`; deps tracked: the slot's selected `career_roles` + `achievements`, plus the account's `positioning_docs`, `career_base_docs`, `education`, `credentials`, `volunteering`, `publications`, `patents`, `interests`. The interests dep moved into the loop once 0131 promoted interests from `accounts.interests TEXT[]` (no `updated_at`) to a dedicated per-row table that carries one. Two writers set `composed_at`: `POST /strategy/master-cvs/{slot}/compose` (manual Recompose) and `POST /coach/sessions/{id}/save-to-library` (2026-06-05 — the coach save counts as a composition; it also writes `role_ids` + `target_audience` from the synthesis payload and clears `achievement_ids_by_role` / `positioning_override` leftovers). |
+| `master_cvs` | Up to 3 user-named slots per profile (slot_1 / slot_2 / slot_3). Each is a master CV variant the user maintains. `composed_at` (migration 0050) drives the is_stale banner via `api/strategy.py::_master_cv_is_stale`; deps tracked: the slot's selected `career_roles` + `achievements`, plus the account's `positioning_docs`, `career_base_docs`, `education`, `credentials`, `volunteering`, `publications`, `patents`, `interests`. The interests dep moved into the loop once 0131 promoted interests from `accounts.interests TEXT[]` (no `updated_at`) to a dedicated per-row table that carries one. Two writers set `composed_at`: `POST /strategy/master-cvs/{slot}/compose` (manual Recompose) and `POST /coach/sessions/{id}/save-to-library` (2026-06-05 — the coach save counts as a composition; it also writes `role_ids` + `target_audience` from the synthesis payload and clears `achievement_ids_by_role` / `positioning_override` leftovers). `config_source` (migration 0138, nullable VARCHAR(20)) records the provenance of the recompose config: `'coach'` (save-to-library resolved the synthesis role_ids) / `'coach_fallback'` (save-to-library fell back to all account roles) / NULL (manual). Set only by save-to-library; cleared by `PUT /strategy/master-cvs/{slot}` whenever the body carries `role_ids` or `achievement_ids_by_role`. Drives the coach-built banner + all-roles-fallback badge on the Strategy Library. `composed_at` and `config_source` are serialized in `MasterCVOut` since 0138 (composed_at existed since 0050 but was never exposed). |
 | `achievement_docs` | Structured achievement library (Situation / Action / Impact / reusable bullets) as markdown. |
 | `positioning_docs` | One per profile — free-text positioning statement. |
 | `linkedin_docs` | One per profile — generated/edited LinkedIn headline + about + experience blurbs. |
