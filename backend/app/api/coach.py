@@ -687,7 +687,7 @@ def _resolve_direction_role_ids(
     direction: dict,
     owned_role_ids: set[UUID],
     all_role_ids: list[UUID],
-) -> tuple[list[UUID], int]:
+) -> tuple[list[UUID], int, bool]:
     """Resolve a synthesis direction's emitted `role_ids` (prompt v4,
     migration 0137) against the account's actual career_roles.
 
@@ -699,7 +699,10 @@ def _resolve_direction_role_ids(
     would re-create the "no roles selected" state this endpoint exists to
     fix, and a Recompose from it would destroy the CV).
 
-    Returns ``(resolved_ids, dropped_count)`` so the caller can log drops.
+    Returns ``(resolved_ids, dropped_count, used_fallback)``.
+    ``used_fallback`` is True on the all-roles path — the caller persists it
+    as ``config_source='coach_fallback'`` (migration 0138) so the UI can
+    tell the user the selection was a default, not a coach choice.
     """
     raw = direction.get("role_ids")
     resolved: list[UUID] = []
@@ -720,8 +723,8 @@ def _resolve_direction_role_ids(
             resolved.append(candidate)
             seen.add(candidate)
     if not resolved:
-        return list(all_role_ids), dropped
-    return resolved, dropped
+        return list(all_role_ids), dropped, True
+    return resolved, dropped, False
 
 
 @router.post("/sessions/{session_id}/save-to-library")
@@ -788,7 +791,9 @@ def save_session_to_library(
             # Slots are seeded at signup; absence means a broken account.
             raise HTTPException(status_code=404, detail=f"Master CV slot {slot} not found")
 
-        role_ids, dropped = _resolve_direction_role_ids(direction, owned_role_ids, all_role_ids)
+        role_ids, dropped, used_fallback = _resolve_direction_role_ids(
+            direction, owned_role_ids, all_role_ids
+        )
         if dropped:
             log.warning(
                 "save-to-library: dropped %d unresolvable role_id(s) for %s "
@@ -811,6 +816,12 @@ def save_session_to_library(
         row.achievement_ids_by_role = {}
         row.positioning_override = None
         row.target_audience = str(target_audience)[:500] if target_audience else None
+        # Provenance for the Strategy Library UI (migration 0138): banner
+        # ("built by your coach") when non-NULL, plus an "all roles by
+        # default" badge on the fallback value. Cleared back to NULL by the
+        # strategy PUT when the user submits their own role/achievement
+        # config.
+        row.config_source = "coach_fallback" if used_fallback else "coach"
         # The coach CV counts as a composition: content was just generated
         # from the current strategy data, so the slot is fresh by
         # definition. Without this, the doc writes below instantly trip

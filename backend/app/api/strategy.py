@@ -77,6 +77,15 @@ class MasterCVOut(BaseModel):
     # not via PUT — keeps the demote-siblings side effect out of the
     # generic update path.
     is_linkedin_primary: bool = False
+    # When the slot's content was last composed (LLM compose or coach
+    # save-to-library). NULL = never composed. Surfaced so the UI can show
+    # provenance ("built by your coach on <date>") — the column existed
+    # since Phase E but was never serialized (deep-review finding).
+    composed_at: datetime | None = None
+    # Provenance of the recompose configuration (migration 0138):
+    # 'coach' | 'coach_fallback' | None (manual). Drives the coach-built
+    # banner and the all-roles-fallback badge on the Strategy Library.
+    config_source: str | None = None
 
     model_config = {"from_attributes": True}
 
@@ -499,6 +508,11 @@ def update_master_cv(
         row.role_ids = body.role_ids
     if body.achievement_ids_by_role is not None:
         row.achievement_ids_by_role = body.achievement_ids_by_role
+    if body.role_ids is not None or body.achievement_ids_by_role is not None:
+        # The user submitted their own role/achievement selection — the
+        # config is no longer coach-provenance. Clears the coach-built
+        # banner + fallback badge (migration 0138).
+        row.config_source = None
     if body.target_audience is not None:
         row.target_audience = body.target_audience or None
     if body.positioning_override is not None:

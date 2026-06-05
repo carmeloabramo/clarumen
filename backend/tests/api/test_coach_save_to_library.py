@@ -36,6 +36,9 @@ _COACH_API_TREE = ast.parse(
 _COACH_AGENT_TREE = ast.parse(
     (_BACKEND / "app" / "agents" / "coach.py").read_text(encoding="utf-8")
 )
+_STRATEGY_API_TREE = ast.parse(
+    (_BACKEND / "app" / "api" / "strategy.py").read_text(encoding="utf-8")
+)
 
 
 # ── _resolve_direction_role_ids ──────────────────────────────────────────────
@@ -46,59 +49,66 @@ OWNED_SET = set(OWNED)
 
 def test_valid_emitted_ids_resolve_in_order() -> None:
     direction = {"role_ids": [str(OWNED[1]), str(OWNED[0])]}
-    resolved, dropped = _resolve_direction_role_ids(direction, OWNED_SET, OWNED)
+    resolved, dropped, used_fallback = _resolve_direction_role_ids(direction, OWNED_SET, OWNED)
     assert resolved == [OWNED[1], OWNED[0]]
     assert dropped == 0
+    assert used_fallback is False
 
 
 def test_foreign_ids_dropped_partial_survives() -> None:
     foreign = uuid4()
     direction = {"role_ids": [str(OWNED[2]), str(foreign)]}
-    resolved, dropped = _resolve_direction_role_ids(direction, OWNED_SET, OWNED)
+    resolved, dropped, used_fallback = _resolve_direction_role_ids(direction, OWNED_SET, OWNED)
     assert resolved == [OWNED[2]]
     assert dropped == 1
+    assert used_fallback is False
 
 
 def test_garbled_ids_dropped_partial_survives() -> None:
     direction = {"role_ids": ["not-a-uuid", str(OWNED[0]), 42]}
-    resolved, dropped = _resolve_direction_role_ids(direction, OWNED_SET, OWNED)
+    resolved, dropped, used_fallback = _resolve_direction_role_ids(direction, OWNED_SET, OWNED)
     assert resolved == [OWNED[0]]
     assert dropped == 2
+    assert used_fallback is False
 
 
 def test_duplicates_deduplicated_not_counted_as_dropped() -> None:
     direction = {"role_ids": [str(OWNED[0]), str(OWNED[0])]}
-    resolved, dropped = _resolve_direction_role_ids(direction, OWNED_SET, OWNED)
+    resolved, dropped, used_fallback = _resolve_direction_role_ids(direction, OWNED_SET, OWNED)
     assert resolved == [OWNED[0]]
     assert dropped == 0
+    assert used_fallback is False
 
 
 def test_missing_key_falls_back_to_all_roles() -> None:
     """Pre-v4 synthesis (no role_ids key) must yield the all-roles config
     so the slot is never Recompose-unsafe under a coach-written CV."""
-    resolved, dropped = _resolve_direction_role_ids({}, OWNED_SET, OWNED)
+    resolved, dropped, used_fallback = _resolve_direction_role_ids({}, OWNED_SET, OWNED)
     assert resolved == OWNED
     assert dropped == 0
+    assert used_fallback is True
 
 
 def test_all_unresolvable_falls_back_to_all_roles() -> None:
     direction = {"role_ids": [str(uuid4()), "garbage"]}
-    resolved, dropped = _resolve_direction_role_ids(direction, OWNED_SET, OWNED)
+    resolved, dropped, used_fallback = _resolve_direction_role_ids(direction, OWNED_SET, OWNED)
     assert resolved == OWNED
     assert dropped == 2
+    assert used_fallback is True
 
 
 def test_non_list_role_ids_falls_back_to_all_roles() -> None:
     direction = {"role_ids": "slot_1"}  # LLM shape error
-    resolved, dropped = _resolve_direction_role_ids(direction, OWNED_SET, OWNED)
+    resolved, dropped, used_fallback = _resolve_direction_role_ids(direction, OWNED_SET, OWNED)
     assert resolved == OWNED
     assert dropped == 0
+    assert used_fallback is True
 
 
 def test_fallback_returns_copy_not_alias() -> None:
     """The fallback list must not alias the caller's all_role_ids — the
     endpoint assigns it onto an ORM ARRAY column per slot."""
-    resolved, _ = _resolve_direction_role_ids({}, OWNED_SET, OWNED)
+    resolved, _, _ = _resolve_direction_role_ids({}, OWNED_SET, OWNED)
     assert resolved == OWNED and resolved is not OWNED
 
 
@@ -174,6 +184,27 @@ def test_save_to_library_writes_role_ids() -> None:
         "save_session_to_library no longer writes row.role_ids — slots "
         "show 'no roles selected yet' under a coach-written CV and a "
         "Recompose would run from an empty config (2026-06-05 bug)."
+    )
+
+
+def test_save_to_library_writes_config_source() -> None:
+    fn = _find_function(_COACH_API_TREE, "save_session_to_library")
+    assert _assigns_attribute(fn, "row", "config_source"), (
+        "save_session_to_library no longer writes row.config_source — the "
+        "Strategy Library loses the coach-built banner and the "
+        "all-roles-fallback badge (migration 0138 UX follow-up)."
+    )
+
+
+def test_manual_config_put_clears_config_source() -> None:
+    """PUT /strategy/master-cvs/{slot} must reset config_source when the
+    user submits role_ids / achievement_ids_by_role — otherwise the
+    coach-built banner survives a manual reconfiguration and lies."""
+    fn = _find_function(_STRATEGY_API_TREE, "update_master_cv")
+    assert _assigns_attribute(fn, "row", "config_source"), (
+        "update_master_cv no longer clears row.config_source on manual "
+        "role/achievement config — the coach-built banner would persist "
+        "after the user takes ownership of the selection."
     )
 
 

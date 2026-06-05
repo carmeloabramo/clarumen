@@ -41,6 +41,13 @@ class MasterCV(Base):
     # NULL means never composed. Drives the staleness banner — see
     # api/strategy.py::_master_cv_is_stale.
     composed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Provenance of the slot's recompose configuration (migration 0138).
+    # 'coach' = save-to-library resolved the synthesis role_ids;
+    # 'coach_fallback' = save-to-library fell back to all account roles;
+    # NULL = manual config. Cleared by the PUT handler whenever the user
+    # submits role_ids / achievement_ids_by_role. Drives the coach-built
+    # banner + fallback badge on the Strategy Library.
+    config_source: Mapped[str | None] = mapped_column(String(20), nullable=True)
     # At most one row per account_id can have is_linkedin_primary = TRUE
     # (enforced via partial unique index `uq_master_cv_linkedin_primary_per_account`
     # in migration 0051). The LinkedIn generator reads this row's content_md
