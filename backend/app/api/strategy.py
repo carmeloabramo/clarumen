@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime, timezone
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from pathlib import Path
@@ -85,7 +85,10 @@ class MasterCVOut(BaseModel):
     # Provenance of the recompose configuration (migration 0138):
     # 'coach' | 'coach_fallback' | None (manual). Drives the coach-built
     # banner and the all-roles-fallback badge on the Strategy Library.
-    config_source: str | None = None
+    # Literal-constrained (0138 review blocker): the frontend narrows to
+    # this union in types.ts — an unexpected DB value must fail loudly at
+    # serialization, not silently falsify the TS type.
+    config_source: Literal["coach", "coach_fallback"] | None = None
 
     model_config = {"from_attributes": True}
 
@@ -568,6 +571,12 @@ def compose_master_cv(
 
     row.content_md = md
     row.composed_at = datetime.now(timezone.utc)
+    # Postmortem 2026-06-05 (0138 review blocker): a user-initiated
+    # Recompose overwrites the coach-written content, so the coach
+    # provenance no longer describes what's in the slot. Without this
+    # clear, the "built by your coach on <date>" banner survives the
+    # Recompose AND shows the Recompose date instead of the session date.
+    row.config_source = None
     db.commit()
     db.refresh(row)
     out = MasterCVOut.model_validate(row)

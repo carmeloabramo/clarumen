@@ -208,6 +208,43 @@ def test_manual_config_put_clears_config_source() -> None:
     )
 
 
+def test_put_config_source_clear_is_conditional_on_role_config() -> None:
+    """0138 review S2: the PUT clear must be GUARDED on the body carrying
+    role_ids / achievement_ids_by_role. A title-only or content-only PUT
+    (e.g. the hand-tune editor's saveContent) must NOT strip coach
+    provenance — only taking ownership of the selection does."""
+    fn = _find_function(_STRATEGY_API_TREE, "update_master_cv")
+    for node in ast.walk(fn):
+        if not isinstance(node, ast.If):
+            continue
+        if not _assigns_attribute(node, "row", "config_source"):
+            continue
+        test_src = ast.dump(node.test)
+        assert "role_ids" in test_src and "achievement_ids_by_role" in test_src, (
+            "update_master_cv clears row.config_source under a condition "
+            "that no longer references role_ids/achievement_ids_by_role — "
+            "a title-only PUT would strip coach provenance."
+        )
+        return
+    raise AssertionError(
+        "update_master_cv's row.config_source clear is no longer inside an "
+        "If — an unconditional clear strips coach provenance on every PUT, "
+        "including the hand-tune editor's content-only saves."
+    )
+
+
+def test_manual_recompose_clears_config_source() -> None:
+    """0138 review blocker: POST /strategy/master-cvs/{slot}/compose
+    overwrites the coach-written content with a user-initiated
+    composition. It must clear config_source or the 'built by your coach
+    on <date>' banner survives the Recompose and shows the wrong date."""
+    fn = _find_function(_STRATEGY_API_TREE, "compose_master_cv")
+    assert _assigns_attribute(fn, "row", "config_source"), (
+        "compose_master_cv no longer clears row.config_source — the "
+        "coach-built banner outlives a user-initiated Recompose."
+    )
+
+
 def test_both_synthesize_paths_use_trigger_message_helper() -> None:
     """Sync and streaming synthesis must build their trigger message via
     `_synthesis_trigger_message` so the role manifest reaches the v4
