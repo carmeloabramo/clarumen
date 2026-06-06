@@ -1000,6 +1000,8 @@
     "submitting": "Saving…",
     "saveFailed": "Failed to save results",
     "completed": "Completed",
+    "legacyBadge": "Legacy test",
+    "legacyExplainer": "This assessment has been retired. Your saved results stay on your profile and keep informing your coaching until you take the updated test that replaces it.",
     "retake": "Retake",
     "takeTest": "Take test",
     "reset": "Reset",

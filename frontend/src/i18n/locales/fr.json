@@ -1000,6 +1000,8 @@
     "submitting": "Sauvegarde…",
     "saveFailed": "Échec de la sauvegarde des résultats",
     "completed": "Terminé",
+    "legacyBadge": "Test retiré",
+    "legacyExplainer": "Cette évaluation a été retirée. Vos résultats enregistrés restent dans votre profil et continuent d'alimenter votre coaching jusqu'à ce que vous passiez le test actualisé qui la remplace.",
     "retake": "Refaire",
     "takeTest": "Faire le test",
     "reset": "Réinitialiser",
