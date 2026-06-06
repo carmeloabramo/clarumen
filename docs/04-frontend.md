@@ -33,7 +33,13 @@ frontend/
 │   ├── content/
 │   │   └── marketing.ts   # FEATURES + FAQ used by Landing + Billing
 │   ├── lib/
-│   │   └── utils.ts       # cn() helper (clsx + tailwind-merge)
+│   │   ├── utils.ts       # cn() helper (clsx + tailwind-merge)
+│   │   ├── localFlags.ts  # localStorage helpers (B17 convention — never bare window.localStorage)
+│   │   ├── coachErrors.ts # CoachError parsing for chat + synthesis surfaces
+│   │   ├── coachStage.ts  # GROW stage helpers (lastAssistantStage)
+│   │   ├── coachStream.ts # SSE consumers for coach message + synthesis streams
+│   │   ├── cv.ts          # hasMarkdownHeadings + CV markdown helpers
+│   │   └── sortJobs.ts    # kanban sort options + comparator (pure, null-sink, stable tiebreak)
 │   ├── pages/
 │   │   ├── Landing.tsx          # Public marketing page (/)
 │   │   ├── Login.tsx            # Dual-mode (login | signup), magic-link request

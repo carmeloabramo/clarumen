@@ -1341,4 +1341,12 @@ Reassessment (3 agent passes: codebase inventory, licensing research with primar
 
 **Verification.** Backend `394 passed`; chain-drift suite green; all sha pairs verified at build + runtime; `ruff check app tests alembic` clean; frontend build + lint clean; CI green on all four pushes. Migrations not run locally (no DB env) — NAS migrate service applies `0140`→`0144` on rollout. **Open item:** O*NET Developer's Agreement registration before launch.
 
-Migration head: `0144_coach_offer_decision_addendum_v4_work_values`.
+**Same-day follow-ons (June 6 afternoon):**
+
+- **Single-user simplification** (`79b7e4b`, migration `0145`): legacy schwartz/wlcs handling removed entirely — stored rows deleted (destructive; downgrade raises `NotImplementedError`), legacy cards/badges/410 branch/render fallbacks gone, `TestKind` narrowed. Sets no precedent for multi-user data handling (ADR note).
+- **IPIP-NEO-120 deep profile** (`1544a4d`): optional 120-item / 30-facet sitting on the same `big5` kind (Johnson 2014, items verbatim from the official OSF item key, structure machine-validated 120/30×4). Flat facet keys `O1..N6` alongside OCEAN — no schema change. `_strategy_context` gains a working-style facet line + divergence reading guide. Closes the working-styles gap at facet resolution.
+- **Postmortem dedup fix** (`069cfbc`): `work_agency` IS the IPIP analog of the NEO C1 facet (4 shared verbatim items) — the standalone context line is suppressed when deep facets exist; C1 leads the facet line. WIP Achievement 2-item reliability limitation documented; `0145` downgrade hardened.
+- **Signal-path verification** (`6afb6cb`): `tests/agents/test_strategy_context_personality.py` calls the REAL `_strategy_context` against an entity-dispatched fake session — proves wip top-3, work_agency line + guide, deep facet line, the C1 suppression, and the no-rows cache-stability case. The coach's input layer is now regression-pinned.
+- **Job board sorting** (`f22c2b5`): Sort dropdown on the kanban toolbar (Newest first / Best fit / Title A–Z — trimmed from an agent-proposed six; match/tier sorts rejected as redundant with fit). Pure client-side `lib/sortJobs.ts` (null-sink, stable newest-first tiebreak), persists via localFlags, one apply point for desktop + mobile. Known gap: no frontend test runner — comparator is build-gated only (vitest follow-up recorded).
+
+Migration head: `0145_drop_legacy_personality_results`.
