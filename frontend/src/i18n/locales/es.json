@@ -358,6 +358,16 @@
       "title": "Tablero",
       "addJob": "Añadir oferta",
       "searchPlaceholder": "Buscar por título o empresa…",
+      "sort": {
+        "label": "Ordenar",
+        "trigger": "Ordenar: {{label}}",
+        "menuLabel": "Ordena las tarjetas de todas las columnas",
+        "options": {
+          "date_desc": "Más recientes",
+          "fit_desc": "Mejor encaje",
+          "title_asc": "Título (A–Z)"
+        }
+      },
       "changeStatus": "Cambiar estado",
       "emptyState": "Aún no hay ofertas. Añade la primera para empezar.",
       "untitled": "(sin título)",

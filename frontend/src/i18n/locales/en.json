@@ -358,6 +358,16 @@
       "title": "Board",
       "addJob": "Add job",
       "searchPlaceholder": "Search by title or company…",
+      "sort": {
+        "label": "Sort",
+        "trigger": "Sort: {{label}}",
+        "menuLabel": "Sorts cards in every column",
+        "options": {
+          "date_desc": "Newest first",
+          "fit_desc": "Best fit",
+          "title_asc": "Title (A–Z)"
+        }
+      },
       "changeStatus": "Change status",
       "emptyState": "No jobs yet. Add your first one to get started.",
       "untitled": "(untitled)",

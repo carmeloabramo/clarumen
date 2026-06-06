@@ -9,10 +9,12 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { Link, useNavigate } from 'react-router-dom'
-import { Loader2, MoreVertical, Plus, Sparkle, X } from 'lucide-react'
+import { ArrowUpDown, Loader2, MoreVertical, Plus, Sparkle, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Job, JobStatus } from '../types'
+import { DEFAULT_SORT, SORT_OPTIONS, SortOption, isSortOption, sortJobs } from '../lib/sortJobs'
+import { getLocalFlag, setLocalFlag } from '../lib/localFlags'
 import AddJobModal from '../components/AddJobModal'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -22,6 +24,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -35,6 +39,19 @@ import { cn } from '@/lib/utils'
 const OFFER_NUDGE_KEY = 'clarumen_offer_decision_dismissed_count'
 
 const COLUMN_IDS: JobStatus[] = ['to_assess', 'applied', 'interview', 'offer', 'rejected']
+
+// Sort choice persists per device via the localFlags helper (B17
+// convention). Stores the SortOption id; unknown stored values (e.g. an
+// option removed in a future release) fall back to the default.
+const KANBAN_SORT_KEY = 'clarumen_kanban_sort'
+
+// Literal-key map — same CustomTypeOptions-safety pattern as STATUS_KEYS
+// below: a SortOption added without a locale key trips a TS error here.
+const SORT_OPTION_KEYS = {
+  date_desc: 'jobs.board.sort.options.date_desc',
+  fit_desc: 'jobs.board.sort.options.fit_desc',
+  title_asc: 'jobs.board.sort.options.title_asc',
+} as const satisfies Record<SortOption, string>
 
 // Explicit literal-key map so a future JobStatus value added without a matching
 // locale key trips a TypeScript error at the point of definition. A
@@ -73,6 +90,15 @@ export default function KanbanBoard() {
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [hiddenCols, setHiddenCols] = useState<Set<JobStatus>>(new Set())
+  const [sortKey, setSortKey] = useState<SortOption>(() => {
+    const stored = getLocalFlag(KANBAN_SORT_KEY)
+    return isSortOption(stored) ? stored : DEFAULT_SORT
+  })
+
+  const setSortAndPersist = (opt: SortOption) => {
+    setLocalFlag(KANBAN_SORT_KEY, opt)
+    setSortKey(opt)
+  }
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
   const columns: { id: JobStatus; label: string }[] = COLUMN_IDS.map((id) => ({
@@ -131,8 +157,11 @@ export default function KanbanBoard() {
   }
 
   const q = search.toLowerCase()
-  const filteredJobs = jobs.filter((j) =>
-    !q || `${j.title} ${j.company}`.toLowerCase().includes(q)
+  // Single apply point: the pre-sorted array feeds both the desktop
+  // columns and the mobile list (each just filters by status).
+  const filteredJobs = sortJobs(
+    jobs.filter((j) => !q || `${j.title} ${j.company}`.toLowerCase().includes(q)),
+    sortKey
   )
 
   const visibleCols = columns.filter((c) => !hiddenCols.has(c.id))
@@ -154,6 +183,37 @@ export default function KanbanBoard() {
           placeholder={t('jobs.board.searchPlaceholder')}
           className="w-full sm:w-56"
         />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 sm:h-9"
+              aria-label={t('jobs.board.sort.label')}
+            >
+              <ArrowUpDown className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">
+                {t('jobs.board.sort.trigger', { label: t(SORT_OPTION_KEYS[sortKey]) })}
+              </span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+              {t('jobs.board.sort.menuLabel')}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuRadioGroup
+              value={sortKey}
+              onValueChange={(v) => { if (isSortOption(v)) setSortAndPersist(v) }}
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <DropdownMenuRadioItem key={opt} value={opt}>
+                  {t(SORT_OPTION_KEYS[opt])}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <div className="flex gap-1 flex-wrap">
           {columns.map((col) => (
             <Button

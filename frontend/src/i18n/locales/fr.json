@@ -358,6 +358,16 @@
       "title": "Tableau",
       "addJob": "Ajouter une offre",
       "searchPlaceholder": "Rechercher par titre ou entreprise…",
+      "sort": {
+        "label": "Trier",
+        "trigger": "Trier : {{label}}",
+        "menuLabel": "Trie les cartes de toutes les colonnes",
+        "options": {
+          "date_desc": "Plus récents",
+          "fit_desc": "Meilleur fit",
+          "title_asc": "Titre (A–Z)"
+        }
+      },
       "changeStatus": "Changer le statut",
       "emptyState": "Pas encore d'offre. Ajoutez la première pour commencer.",
       "untitled": "(sans titre)",
