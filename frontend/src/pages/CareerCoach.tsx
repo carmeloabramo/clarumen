@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import i18n from '../i18n'
 import { api } from '../api'
 import TipTapField from '../components/TipTapField'
+import MarkdownView from '../components/MarkdownView'
 import CoachMemoryCard from '../components/CoachMemoryCard'
 import CoachStageStrip from '../components/CoachStageStrip'
 import SaveInsightButton from '../components/SaveInsightButton'
@@ -749,13 +750,25 @@ export default function CareerCoach() {
               )}
               <div
                 className={cn(
-                  'max-w-[75%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed',
+                  'max-w-[75%] rounded-lg px-4 py-3 text-sm leading-relaxed',
                   m.role === 'user'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    ? 'bg-primary text-primary-foreground shadow-xs whitespace-pre-wrap'
                     : 'bg-card border border-hairline text-card-foreground shadow-xs'
                 )}
               >
-                {m.content}
+                {/* Parity with CoachChat.tsx (Jun 1 fix that missed this
+                    duplicate render path): assistant turns are markdown;
+                    user turns stay raw text. pre-wrap moves to the user
+                    branch only — combined with prose it double-spaces
+                    paragraphs. */}
+                {m.role === 'assistant' ? (
+                  <MarkdownView
+                    value={m.content}
+                    className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
+                  />
+                ) : (
+                  m.content
+                )}
               </div>
             </div>
             )
