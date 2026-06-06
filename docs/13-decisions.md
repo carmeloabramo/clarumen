@@ -6100,3 +6100,19 @@ Non-blocking: the AST guard for the PUT-clears path only asserts assignment exis
 **Lesson.** When a save endpoint sets provenance state, every other write path that overwrites the artifact (here: Recompose, not just the config PUT) must clear that provenance — or the UI signal outlives the truth it was meant to reflect. Enumerate ALL writers of the column before shipping the reader.
 
 **Refs.** Commits `555d7fa`, `9b3a6da`, `5c02cba`, `45f3aac`, `2178195`; blocker fix follows in the next commit. Subagent review: 2 blockers, 3 suggestions, verdict 🟡.
+
+## 2026-06-06 — Postmortem: lint-debt clearance, linkedin v4, coach chat consolidation
+
+**Context.** Closing review of the ten commits `16bde8d..b4cd64f` (June 5 evening → June 6): injection-scan attribution follow-up, the 622→0 `ruff check app` clearance + CI gate, linkedin prompt v4 (migration `0139`, production incident: tenure over-claim + uplifted metric on the public profile), the /coach markdown rendering fix, and the chat-bubble consolidation that removes the duplication which caused it. Verdict: 🟡 ship with notes — one blocker, three suggestions.
+
+**What shipped.** See the June 6 roadmap entry for the full inventory. Headlines: `pyproject.toml` ruff config (FastAPI `extend-immutable-calls`, two byte-frozen-prompt E501 exemptions); ~72 E501 wraps with AST-verified byte-identical string splits; `ci.yml` gates `ruff check app tests`; migration `0139` (sha-guarded, version-archived, restore-from-history downgrade); shared `CoachMessageList` + `CoachErrorBanner` replacing duplicated bubble UI in `CareerCoach.tsx`/`CoachChat.tsx`.
+
+**What surprised us.** The reviewer re-ran the byte-identity verification independently (mailer/safety splits, 0139 sha pair) — all claims held. Consolidation preserved every behavioral invariant and was caught *adding* value (truncated notice now reaches /coach). The blocker it found:
+
+- **Migration 0139 itself has ruff violations (I001 import order, E501 docstring line) that CI cannot see** — the new gate covers `app tests` but not `alembic/versions/`. Non-functional today; becomes a surprise backlog the day the gate expands. Fix queued.
+- S2: the per-field injection-scan fix covered the two endpoints named in the review but the Achievement POST/PUT (`strategy.py:797,841`) still use the `scan_many` prefer-first heuristic — acknowledged-not-fixed; queue for the next security pass.
+- S3: new components use relative imports (`../lib/coachErrors`) where CLAUDE.md documents the `@/` alias — cosmetic, next frontend pass.
+
+**Lesson.** When expanding a CI lint gate to a new directory, extend it to adjacent executable-Python directories (`alembic/versions/`) in the same commit — otherwise the excluded directory accumulates debt that the next gate expansion surfaces as a surprise backlog.
+
+**Refs.** Commits `a1692da`, `df493db`, `2927888`, `670442b`, `c95c599`, `69b2f70`, `dd75eab`, `ddcd353`, `3bf3ab8`, `628550d`, `b4cd64f`. Subagent review: 1 blocker, 3 suggestions, verdict 🟡.
