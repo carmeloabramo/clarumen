@@ -68,6 +68,8 @@ frontend/
 │       ├── RoleEditModal.tsx       # CareerBase role add/edit (Phase 1.7 Phase A)
 │       ├── FloatingCoach.tsx       # collapsible coach sheet on CareerBase
 │       ├── CoachChat.tsx           # slim chat component used by FloatingCoach
+│       ├── CoachMessageList.tsx    # shared chat bubbles (CareerCoach + CoachChat), compact prop
+│       ├── CoachErrorBanner.tsx    # shared coach error banner (was duplicated in both)
 │       ├── FeedbackDialog.tsx
 │       ├── MarkdownField.tsx       # @uiw/react-md-editor (theme-aware via next-themes)
 │       ├── AssessmentView.tsx
@@ -238,7 +240,7 @@ Patterns:
 - **Streaming**: `react-markdown` re-parses on every delta. A half-emitted `**` momentarily renders as two asterisks until the closing pair arrives — acceptable, matches Claude.ai / ChatGPT behaviour. Don't memoise prematurely.
 - **XSS**: `react-markdown` v10 escapes raw HTML by default (no `rehype-raw`). Safe to feed it untrusted LLM output without additional sanitisation.
 - **GFM extras**: no `remark-gfm` today (no tables/strikethrough/task-list in any current prompt). Add if a prompt rewrite needs it.
-- **Reference implementations**: `CoachChat.tsx` (compact, chat bubble — uses `MarkdownView`). Note that `CvPreview.tsx` does **not** use `MarkdownView` — it wraps `<ReactMarkdown>` directly inside a `.cv-preview`-scoped paper sheet (CSS in `src/index.css`, mirroring the PDF template) and intentionally stays light-mode-only because a CV is always rendered on white. If you ever need both `MarkdownView`'s prose theming and CV-style fidelity, look at `CvPreview.tsx`'s pattern for the bespoke escape hatch — don't try to bend `MarkdownView` into doing both.
+- **Reference implementations**: `CoachMessageList.tsx` (chat bubbles for BOTH coach surfaces since the 2026-06-06 consolidation — assistant turns through `MarkdownView`, user turns raw with `whitespace-pre-wrap`; the /coach page and the embedded `CoachChat` no longer have their own bubble code). Note that `CvPreview.tsx` does **not** use `MarkdownView` — it wraps `<ReactMarkdown>` directly inside a `.cv-preview`-scoped paper sheet (CSS in `src/index.css`, mirroring the PDF template) and intentionally stays light-mode-only because a CV is always rendered on white. If you ever need both `MarkdownView`'s prose theming and CV-style fidelity, look at `CvPreview.tsx`'s pattern for the bespoke escape hatch — don't try to bend `MarkdownView` into doing both.
 
 ## Toast notifications
 

@@ -1316,3 +1316,16 @@ Production bug report (user screenshots): saving a coach synthesis to the strate
 **Verification.** Backend `387 passed, 54 deselected`; alembic chain `0137 -> 0138 (head)`; frontend build + lint clean (0 errors). `alembic upgrade head` NOT run locally (no local DB env) — applied by the NAS migrate service on deploy.
 
 Migration head: `0138_master_cv_config_source`.
+
+## June 6, 2026 — lint debt cleared, linkedin v4, coach chat consolidation
+
+Four ships in one day, three of them user-triggered:
+
+- **`ruff check app` debt cleared + CI gate** (`2927888`…`69b2f70`). 622 errors → 0. Most was config (B008 ×314 = FastAPI `Depends()`/`File()` false positives → `extend-immutable-calls`; 124 E501 exempted in two byte-frozen prompt files with rationale in `pyproject.toml`). Real fixes: UP017/I001 autofix (+11 follow-on unused `timezone` imports), E402 import reorder in 3 API routers, `from e` at 6 bare 502 raises, 72 long lines wrapped — every split string literal verified **byte-identical to HEAD** via AST literal comparison (mailer email copy, safety crisis templates, strategy-context prompt fragments). `ci.yml` now runs `ruff check app tests` (user-approved workflows edit).
+- **linkedin prompt v4** (`dd75eab`, migration `0139_linkedin_v4_truthfulness`). Production incident: user caught a headline tenure over-claim ("15 years across [4 companies]", omitting two real employers) and an uplifted metric (stored "25% YoY growth to [amount]" published as "30%"), plus `--` em-dash stand-ins that paste into LinkedIn as typos. Four additive rules + two exemplar pairs; see `docs/05-agents.md`. Builder-extracted from 0083 via AST walk; chain-drift tests green.
+- **/coach markdown rendering fix** (`3bf3ab8`). The 2026-06-01 coach-markdown fix landed only in `CoachChat.tsx`; the /coach page's duplicate bubble code still rendered raw text — `**bold**` showed literally. Assistant turns now route through `MarkdownView`.
+- **Coach chat-bubble consolidation** (`628550d`). The root cause of the bug above: `CareerCoach.tsx` and `CoachChat.tsx` duplicated the whole bubble UI plus two divergent `CoachErrorBanner` copies. Extracted shared `CoachMessageList` (compact prop preserves drawer sizing) + `CoachErrorBanner` (sage tokens). Parity wins: /coach now records `ev.truncated` so the max_tokens notice finally shows there; CoachChat bubbles move `border-border` → `border-hairline` (Round 4 sage drift). Send/stream loops, inputs, and stage strips intentionally NOT unified — they genuinely differ (synthesis flow, tone selector, imperative cancel handle).
+
+**Verification.** Backend `389 passed`; `ruff check app tests` clean locally and on CI's fresh ruff; frontend build + lint clean; all six pushes green on ci + build-images. Migration `0139` not run locally (no DB env) — NAS migrate service applies on rollout.
+
+Migration head: `0139_linkedin_v4_truthfulness`.
