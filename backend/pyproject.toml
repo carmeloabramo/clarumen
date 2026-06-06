@@ -59,3 +59,18 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency-injection idiom puts Depends()/File() in argument
+# defaults by design — B008 would otherwise flag every route handler.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File"]
+
+[tool.ruff.lint.per-file-ignores]
+# seed.py holds the frozen first-seed *_PROMPT_V* constants — content is
+# byte-frozen per the 2026-05-20 ADR (docs/13-decisions.md), so long prompt
+# lines cannot be wrapped.
+"app/services/seed.py" = ["E501"]
+# Same freeze: _BOOTSTRAP_SYSTEM is a triple-quoted prompt literal kept as a
+# stable reference for the migration-0040 backfill; wrapping its long lines
+# would change prompt bytes.
+"app/agents/role_summary_restructurer.py" = ["E501"]
