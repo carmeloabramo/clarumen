@@ -448,6 +448,7 @@
       "rerun": "Réévaluer",
       "rerunning": "Relance en cours…",
       "pendingQueued": "Évaluation en file",
+      "queuePosition": "Position dans la file : {{position}}",
       "runningAuto": "Évaluation de ce poste par rapport à votre bibliothèque de stratégie…",
       "runningHint": "Cela prend généralement environ une minute. Vous pouvez fermer cet onglet et revenir plus tard.",
       "requeue": "Bloqué ? Remettre en file",

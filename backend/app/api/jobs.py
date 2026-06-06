@@ -95,12 +95,18 @@ class JobDetailOut(JobOut):
     cover_letter_pdf_path: str | None
     cover_letter_docx_path: str | None
     detected_language: str | None
+    # 1-based position among pending queue rows (Stage 0.5 expected-wait
+    # affordance). None unless assessment_status == "pending".
+    queue_position: int | None = None
 
     @classmethod
-    def from_model(cls, j: Job) -> "JobDetailOut":  # type: ignore[override]
+    def from_model(  # type: ignore[override]
+        cls, j: Job, queue_position: int | None = None
+    ) -> "JobDetailOut":
         base = JobOut.from_model(j).model_dump()
         return cls(
             **base,
+            queue_position=queue_position,
             raw_text=j.raw_text,
             normalized_json=j.normalized_json,
             assessment_json=j.assessment_json,
@@ -218,7 +224,15 @@ def get_job(
     j = db.get(Job, job_id)
     if not j or j.account_id != aid:
         raise HTTPException(status_code=404, detail="Not found")
-    return JobDetailOut.from_model(j)
+    # Queue position only while parked at pending — a running job has no
+    # pending queue row and terminal states don't poll. One cheap
+    # correlated count per poll tick (4s cadence).
+    position = (
+        assessment_queue.pending_position(db, j.id)
+        if j.assessment_status == "pending"
+        else None
+    )
+    return JobDetailOut.from_model(j, queue_position=position)
 
 
 @router.patch("/{job_id}/status", response_model=JobOut)

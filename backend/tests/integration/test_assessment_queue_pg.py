@@ -174,3 +174,34 @@ def test_enqueue_revives_terminal_row_with_fresh_attempts(db, account) -> None:
     assert row.attempts == 0, "a user-requested re-run is fresh, not a retry"
     assert row.priority == aq.PRIORITY_INTERACTIVE
     assert row.last_error is None
+
+
+def test_pending_position_ranks_and_clears(db, account) -> None:
+    """pending_position() — the Stage 0.5 expected-wait affordance.
+
+    1-based rank among pending rows, claim-order semantics (priority
+    desc, then FIFO); None once the row leaves pending.
+    """
+    jobs = [_job(db, account) for _ in range(3)]
+    for j in jobs:
+        aq.enqueue(db, job_id=j.id, account_id=account.id)
+    db.commit()
+
+    assert aq.pending_position(db, jobs[0].id) == 1
+    assert aq.pending_position(db, jobs[1].id) == 2
+    assert aq.pending_position(db, jobs[2].id) == 3
+
+    # Claiming the head promotes everyone behind it…
+    item = aq.claim(db, "it-worker")
+    assert item is not None and item.job_id == jobs[0].id
+    assert aq.pending_position(db, jobs[1].id) == 1
+    # …and the claimed (running) job has no position at all.
+    assert aq.pending_position(db, jobs[0].id) is None
+
+    # An interactive enqueue jumps the batch queue — positions track
+    # claim order, not arrival order.
+    vip = _job(db, account)
+    aq.enqueue(db, job_id=vip.id, account_id=account.id, priority=aq.PRIORITY_INTERACTIVE)
+    db.commit()
+    assert aq.pending_position(db, vip.id) == 1
+    assert aq.pending_position(db, jobs[1].id) == 2

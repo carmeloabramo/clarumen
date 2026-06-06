@@ -196,6 +196,9 @@ export type JobDetail = Job & {
   cover_letter_pdf_path: string | null
   cover_letter_docx_path: string | null
   detected_language: string | null
+  // 1-based position among pending queue rows; null unless
+  // assessment_status === 'pending' (Stage 0.5 expected-wait affordance)
+  queue_position: number | null
 }
 
 export type AssessmentEvidence = {

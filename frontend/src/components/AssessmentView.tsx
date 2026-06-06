@@ -109,6 +109,15 @@ export default function AssessmentView({ job, onChange }: Props) {
           <p className="text-xs text-muted-foreground mt-1">
             {t('jobs.assessment.runningHint')}
           </p>
+          {/* Queue position — only meaningful while parked at pending;
+              a running job has no pending queue row (backend sends null). */}
+          {status === 'pending' && job.queue_position != null && (
+            <p className="text-xs text-muted-foreground mt-1">
+              {t('jobs.assessment.queuePosition', {
+                position: job.queue_position,
+              })}
+            </p>
+          )}
           {/* Escape hatch for parked `pending` rows (2026-06-06 stuck-
               assessment incident: the concurrency cap parks rows at
               pending; before the chain-drain fix nothing re-fired them,

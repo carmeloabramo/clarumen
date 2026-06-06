@@ -107,3 +107,17 @@ def test_pending_state_has_an_escape_hatch() -> None:
     assert "jobs.assessment.requeue" in _VIEW_SRC, (
         "AssessmentView's pending branch lost the re-queue escape hatch."
     )
+
+
+def test_job_detail_surfaces_queue_position() -> None:
+    """Stage 0.5: the poll endpoint must wire pending_position() into
+    the response, and the pending UI must render it. Either side
+    silently dropping the field degrades pending back to an opaque
+    spinner (no expected-wait signal)."""
+    src = ast.unparse(_fn(_JOBS_SRC, "get_job"))
+    assert "pending_position" in src, (
+        "get_job no longer computes the queue position for pending jobs."
+    )
+    assert "jobs.assessment.queuePosition" in _VIEW_SRC, (
+        "AssessmentView's pending branch lost the queue-position line."
+    )

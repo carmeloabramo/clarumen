@@ -448,6 +448,7 @@
       "rerun": "Reevaluar",
       "rerunning": "Reejecutando…",
       "pendingQueued": "Evaluación en cola",
+      "queuePosition": "Posición en la cola: {{position}}",
       "runningAuto": "Evaluando este puesto frente a tu biblioteca de estrategia…",
       "runningHint": "Suele tardar alrededor de un minuto. Puedes cerrar esta pestaña y volver más tarde.",
       "requeue": "¿Atascado? Volver a encolar",
