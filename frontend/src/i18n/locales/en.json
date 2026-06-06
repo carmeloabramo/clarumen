@@ -1000,6 +1000,7 @@
     "submitting": "Saving…",
     "saveFailed": "Failed to save results",
     "completed": "Completed",
+    "takeReplacement": "Take the updated test",
     "legacyBadge": "Legacy test",
     "legacyExplainer": "This assessment has been retired. Your saved results stay on your profile and keep informing your coaching until you take the updated test that replaces it.",
     "retake": "Retake",
@@ -1010,6 +1011,64 @@
     "testMeta": "{{count}} questions · ~{{minutes}} min",
     "lastTaken": "Last taken {{date}}",
     "tests": {
+      "wip": {
+        "name": "What makes work worth it",
+        "description": "Six work values that show what you need from a job to find it satisfying. About 3 minutes — rate how important each statement is for your ideal job.",
+        "dims": {
+          "ach": "Achievement",
+          "ind": "Independence",
+          "rec": "Recognition",
+          "rel": "Relationships",
+          "sup": "Support",
+          "wc": "Working conditions"
+        },
+        "narratives": {
+          "ach": {
+            "high": "Using your abilities fully and seeing results matters deeply to you. Look for roles where the output is visible and attributable — vague, diffuse work will wear you down.",
+            "mid": "Accomplishment matters, but it isn't the only thing you weigh — you can do stretches of routine work when other needs are met.",
+            "low": "A sense of personal achievement isn't your main driver right now — other aspects of work carry more weight for you."
+          },
+          "ind": {
+            "high": "Autonomy is close to non-negotiable for you: deciding how you work, trying your own ideas, planning without close supervision. Micromanagement will drain you faster than workload ever could.",
+            "mid": "You value room to manoeuvre but don't need full autonomy — clear direction with freedom in execution suits you well.",
+            "low": "Close guidance and shared decision-making feel more comfortable than full autonomy right now."
+          },
+          "rec": {
+            "high": "Advancement, visible credit, and the chance to lead are core needs for you — a role with a low ceiling or invisible work will frustrate you.",
+            "mid": "Recognition is welcome but not the engine — you weigh it alongside the substance of the work itself.",
+            "low": "External recognition isn't what you're optimising for — substance matters more to you than visibility."
+          },
+          "rel": {
+            "high": "Friendly colleagues, being of service, and work that never crosses your ethics — the human fabric of a job matters as much to you as its content.",
+            "mid": "Good working relationships matter to you, though you can also work well in more transactional settings.",
+            "low": "You don't need the job to be a social home — you weigh other aspects of work higher."
+          },
+          "sup": {
+            "high": "A company that backs its people, with competent and fair management, is a precondition for you — make culture diligence a core part of how you evaluate offers.",
+            "mid": "Decent management matters to you, but you can compensate for imperfect support when the work itself is right.",
+            "low": "You rely on yourself more than on organisational support — management quality weighs less in your choices."
+          },
+          "wc": {
+            "high": "Pay, security, variety, and comfortable conditions are the foundation you build on — if these are wrong, little else about a job compensates.",
+            "mid": "Conditions matter, but you'll trade some comfort or security for the right work.",
+            "low": "You're relatively flexible on conditions — purpose or people drive you more than the package."
+          }
+        }
+      },
+      "work_agency": {
+        "name": "How much you feel you can move things",
+        "description": "A short check on work self-efficacy — your confidence in getting things done and influencing outcomes at work. About 2 minutes.",
+        "dims": {
+          "se": "Work self-efficacy"
+        },
+        "narratives": {
+          "se": {
+            "high": "You trust your ability to execute and influence outcomes. The coach will lean into that: ambitious commitments, bigger asks, faster cycles.",
+            "mid": "Your confidence is solid in familiar territory and thinner at the edges. The coach will help you pick stretches that come with an early, winnable first step.",
+            "low": "Right now, your confidence in moving things is lower than your track record suggests — common during long searches or after setbacks. The coach will start with one small, fully controllable win and build from there."
+          }
+        }
+      },
       "big5": {
         "name": "How you naturally show up",
         "description": "Five core traits that shape your work style. About 8 minutes — rate each statement honestly, there are no right answers.",

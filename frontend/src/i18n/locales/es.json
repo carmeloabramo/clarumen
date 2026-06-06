@@ -1000,6 +1000,7 @@
     "submitting": "Guardando…",
     "saveFailed": "No se pudieron guardar los resultados",
     "completed": "Completado",
+    "takeReplacement": "Haz el test actualizado",
     "legacyBadge": "Test retirado",
     "legacyExplainer": "Esta evaluación ha sido retirada. Tus resultados guardados permanecen en tu perfil y siguen informando tu coaching hasta que hagas el test actualizado que la sustituye.",
     "retake": "Repetir",
@@ -1010,6 +1011,64 @@
     "testMeta": "{{count}} preguntas · ~{{minutes}} min",
     "lastTaken": "Última realización {{date}}",
     "tests": {
+      "wip": {
+        "name": "Qué hace que el trabajo valga la pena",
+        "description": "Seis valores laborales que muestran qué necesitas de un trabajo para encontrarlo satisfactorio. Unos 3 minutos — valora la importancia de cada afirmación para tu trabajo ideal.",
+        "dims": {
+          "ach": "Logro",
+          "ind": "Independencia",
+          "rec": "Reconocimiento",
+          "rel": "Relaciones",
+          "sup": "Apoyo",
+          "wc": "Condiciones de trabajo"
+        },
+        "narratives": {
+          "ach": {
+            "high": "Usar a fondo tus capacidades y ver resultados te importa profundamente. Busca puestos donde el resultado sea visible y atribuible — el trabajo difuso te desgasta.",
+            "mid": "El logro importa, pero no es lo único que pesas — puedes sostener fases de rutina cuando otras necesidades están cubiertas.",
+            "low": "La sensación de logro personal no es tu motor principal ahora mismo — otros aspectos del trabajo pesan más."
+          },
+          "ind": {
+            "high": "La autonomía es casi innegociable para ti: decidir cómo trabajas, probar tus ideas, planificar sin supervisión cercana. El micromanagement te agota más que la carga de trabajo.",
+            "mid": "Valoras el margen de maniobra pero no necesitas autonomía total — dirección clara con libertad de ejecución te va bien.",
+            "low": "Una guía cercana y decisiones compartidas te resultan más cómodas que la autonomía total ahora mismo."
+          },
+          "rec": {
+            "high": "El ascenso, el crédito visible y la posibilidad de liderar son necesidades centrales para ti — un puesto con techo bajo o trabajo invisible te frustrará.",
+            "mid": "El reconocimiento es bienvenido pero no es el motor — lo pesas junto a la sustancia del trabajo.",
+            "low": "El reconocimiento externo no es lo que optimizas — la sustancia te importa más que la visibilidad."
+          },
+          "rel": {
+            "high": "Compañeros agradables, ser útil a otros y un trabajo que nunca cruce tu ética — el tejido humano del trabajo te importa tanto como su contenido.",
+            "mid": "Las buenas relaciones laborales te importan, aunque también trabajas bien en entornos más transaccionales.",
+            "low": "No necesitas que el trabajo sea un hogar social — pesas más otros aspectos."
+          },
+          "sup": {
+            "high": "Una empresa que respalda a su gente, con dirección competente y justa, es una precondición para ti — haz de la diligencia cultural una parte central de cómo evalúas ofertas.",
+            "mid": "Una buena dirección importa, pero puedes compensar un apoyo imperfecto cuando el trabajo es el adecuado.",
+            "low": "Confías más en ti que en el apoyo organizativo — la calidad de la dirección pesa menos en tus decisiones."
+          },
+          "wc": {
+            "high": "Salario, seguridad, variedad y condiciones cómodas son los cimientos sobre los que construyes — si fallan, poco lo compensa.",
+            "mid": "Las condiciones importan, pero cambiarías algo de comodidad o seguridad por el trabajo adecuado.",
+            "low": "Eres relativamente flexible con las condiciones — te mueven más el propósito o las personas que el paquete."
+          }
+        }
+      },
+      "work_agency": {
+        "name": "Cuánto sientes que puedes influir",
+        "description": "Una comprobación breve de la autoeficacia laboral — tu confianza en sacar las cosas adelante e influir en los resultados. Unos 2 minutos.",
+        "dims": {
+          "se": "Autoeficacia laboral"
+        },
+        "narratives": {
+          "se": {
+            "high": "Confías en tu capacidad de ejecutar e influir en los resultados. El coach se apoyará en eso: compromisos ambiciosos, peticiones mayores, ciclos más rápidos.",
+            "mid": "Tu confianza es sólida en terreno conocido y más fina en los bordes. El coach te ayudará a elegir retos con un primer paso ganable.",
+            "low": "Ahora mismo tu confianza para mover las cosas está por debajo de lo que sugiere tu trayectoria — habitual en búsquedas largas o tras un revés. El coach empezará con una pequeña victoria totalmente controlable y construirá desde ahí."
+          }
+        }
+      },
       "big5": {
         "name": "Cómo te desenvuelves de forma natural",
         "description": "Cinco rasgos básicos que dan forma a tu estilo de trabajo. Unos 8 minutos — responde con honestidad, no hay respuestas correctas.",

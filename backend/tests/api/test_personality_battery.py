@@ -46,6 +46,29 @@ def test_save_result_rejects_legacy_kinds() -> None:
     )
 
 
+def test_replacements_are_active() -> None:
+    """Battery v2 Phase 2: the replacement kinds must be administrable."""
+    assert {"wip", "work_agency"} <= ACTIVE_TESTS
+
+
+def test_strategy_context_new_kind_wins() -> None:
+    """The legacy schwartz/wlcs render branches must be `elif` fallbacks
+    behind their replacements (wip / work_agency) — rendering both would
+    double-count the values/agency signal for migrated accounts."""
+    src = (_BACKEND / "app" / "agents" / "__init__.py").read_text(encoding="utf-8")
+    for new_kind, legacy_kind in (("wip", "schwartz"), ("work_agency", "wlcs")):
+        new_pos = src.find(f'if "{new_kind}" in by_kind')
+        legacy_pos = src.find(f'elif "{legacy_kind}" in by_kind')
+        assert new_pos != -1, f"_strategy_context lost the {new_kind} render block"
+        assert legacy_pos != -1, (
+            f"_strategy_context's {legacy_kind} branch is no longer an elif "
+            f"fallback behind {new_kind} — new-kind-wins precedence broken."
+        )
+        assert new_pos < legacy_pos, (
+            f"{legacy_kind} renders before {new_kind} — precedence inverted."
+        )
+
+
 def test_licensed_item_banks_left_the_repo() -> None:
     """The compliance fix is the ITEMS leaving the codebase, not just the
     UI hiding them. Sentinel phrases from the removed verbatim banks must

@@ -101,55 +101,117 @@ const BIG5_QUESTIONS: [string, string, boolean][] = [
 // but the tests can no longer be taken. Replacements (O*NET Work
 // Importance Profiler, IPIP work-agency scale) ship in Phase 2.
 
-// Holland Codes (RIASEC) — public domain framework
+// O*NET Mini Interest Profiler (Mini-IP) — 30 items, CC BY 4.0.
+// Items verbatim from Rounds, Wee, Cao, Song & Lewis (2016), "Development
+// of an O*NET Mini Interest Profiler (Mini-IP) for Mobile Devices:
+// Psychometric Characteristics", Tables 7a-7f (bolded = Mini-IP selection),
+// https://www.onetcenter.org/dl_files/Mini-IP.pdf — validation alphas
+// .74-.81 per scale. Replaces the previous 36 self-written items (battery
+// v2 Phase 2): same six Holland dimensions, published validity.
+// O*NET™ is a trademark of the U.S. Department of Labor, Employment and
+// Training Administration. This product includes information from the
+// O*NET Career Exploration Tools.
 // [text, dimension (R/I/A/S/E/C)]
 const RIASEC_QUESTIONS: [string, string][] = [
   // Realistic
-  ["Build or repair mechanical or electrical equipment.", "R"],
-  ["Operate heavy machinery, vehicles, or technical equipment.", "R"],
-  ["Work outdoors in a physical or hands-on environment.", "R"],
-  ["Use tools or your hands to build or fix things.", "R"],
-  ["Work with plants, animals, or natural resources.", "R"],
-  ["Follow technical manuals and step-by-step procedures.", "R"],
+  ["Build kitchen cabinets", "R"],
+  ["Repair household appliances", "R"],
+  ["Assemble electronic parts", "R"],
+  ["Drive a truck to deliver packages to offices and homes", "R"],
+  ["Test the quality of parts before shipment", "R"],
   // Investigative
-  ["Conduct scientific experiments or research studies.", "I"],
-  ["Analyze data to find patterns and draw conclusions.", "I"],
-  ["Study how natural, biological, or technical systems work.", "I"],
-  ["Solve complex mathematical or logical problems.", "I"],
-  ["Read and evaluate academic or technical literature.", "I"],
-  ["Develop and test theories or conceptual models.", "I"],
+  ["Develop a new medicine", "I"],
+  ["Study ways to reduce water pollution", "I"],
+  ["Conduct chemical experiments", "I"],
+  ["Examine blood samples using a microscope", "I"],
+  ["Develop a way to better predict the weather", "I"],
   // Artistic
-  ["Create original art, music, or written content.", "A"],
-  ["Design visual content such as graphics, layouts, or spaces.", "A"],
-  ["Perform in front of an audience (acting, music, speaking).", "A"],
-  ["Work in a creative environment without rigid rules.", "A"],
-  ["Express ideas through an artistic or creative medium.", "A"],
-  ["Collaborate on creative, media, or storytelling projects.", "A"],
+  ["Write books or plays", "A"],
+  ["Compose or arrange music", "A"],
+  ["Create special effects for movies", "A"],
+  ["Paint sets for plays", "A"],
+  ["Write scripts for movies or television shows", "A"],
   // Social
-  ["Teach or coach others to develop new skills.", "S"],
-  ["Counsel or guide people through personal challenges.", "S"],
-  ["Organise and lead community or volunteer activities.", "S"],
-  ["Provide care in medical, social, or educational settings.", "S"],
-  ["Mediate conflicts or help people resolve disagreements.", "S"],
-  ["Listen to and support others through difficult situations.", "S"],
+  ["Help people with personal or emotional problems", "S"],
+  ["Give career guidance to people", "S"],
+  ["Perform rehabilitation therapy", "S"],
+  ["Do volunteer work at a non-profit organization", "S"],
+  ["Teach a high-school class", "S"],
   // Enterprising
-  ["Lead a team or organisation toward a goal.", "E"],
-  ["Pitch ideas or sell products and services to others.", "E"],
-  ["Start and run your own business or project.", "E"],
-  ["Negotiate deals or influence key decision-makers.", "E"],
-  ["Present ideas confidently to large groups.", "E"],
-  ["Take on roles that involve visible leadership and influence.", "E"],
+  ["Manage a department within a large company", "E"],
+  ["Start your own business", "E"],
+  ["Negotiate business contracts", "E"],
+  ["Market a new line of clothing", "E"],
+  ["Sell merchandise at a department store", "E"],
   // Conventional
-  ["Maintain records, databases, or spreadsheets.", "C"],
-  ["Follow established procedures and compliance standards.", "C"],
-  ["Manage budgets, invoices, or financial documents.", "C"],
-  ["Verify accuracy and check for errors in data or reports.", "C"],
-  ["Implement and enforce policies or regulatory requirements.", "C"],
-  ["Organise inventories, schedules, or filing systems.", "C"],
+  ["Load computer software into a large computer network", "C"],
+  ["Operate a calculator", "C"],
+  ["Keep shipping and receiving records", "C"],
+  ["Inventory supplies using a hand-held computer", "C"],
+  ["Stamp, sort and distribute mail for an organization", "C"],
+]
+
+// O*NET Work Importance Locator/Profiler work-need statements — 20 items,
+// CC BY 4.0, verbatim from the archived WIL value cards (cards A-T),
+// https://www.onetcenter.org/dl_files/WIL_zips/WIL-Cards-deskv.pdf
+// Letter→value key verified against the WIL Score Report structure
+// (https://www.onetcenter.org/dl_files/WIL_zips/WIL-SR-deskp.pdf:
+// per-value scores range 6-30; Achievement = 2 cards ×3, four values =
+// 3 cards ×2, Working Conditions = 6 cards ×1 — sums to exactly these 20)
+// and the six value definitions on its page 2. The original is a card
+// sort; we administer the same statements on an importance rating scale
+// (format adaptation; flagged for the O*NET developer agreement in the
+// battery-v2 ADR). MIQ / Theory of Work Adjustment lineage.
+// [statement completion, value key]
+const WIP_STEM = "On my ideal job it is important that…"
+const WIP_QUESTIONS: [string, string][] = [
+  ["…I make use of my abilities.", "ach"],
+  ["…I would be treated fairly by the company.", "sup"],
+  ["…I could be busy all the time.", "wc"],
+  ["…the job would provide an opportunity for advancement.", "rec"],
+  ["…I could give directions and instructions to others.", "rec"],
+  ["…the work could give me a feeling of accomplishment.", "ach"],
+  ["…my pay would compare well with that of other workers.", "wc"],
+  ["…my co-workers would be easy to get along with.", "rel"],
+  ["…I could try out my own ideas.", "ind"],
+  ["…I could work alone.", "wc"],
+  ["…I would never be pressured to do things that go against my sense of right and wrong.", "rel"],
+  ["…I could receive recognition for the work I do.", "rec"],
+  ["…I could make decisions on my own.", "ind"],
+  ["…the job would provide for steady employment.", "wc"],
+  ["…I could do things for other people.", "rel"],
+  ["…I have supervisors who would back up their workers with management.", "sup"],
+  ["…I have supervisors who train their workers well.", "sup"],
+  ["…I could do something different every day.", "wc"],
+  ["…the job would have good working conditions.", "wc"],
+  ["…I could plan my work with little supervision.", "ind"],
+]
+
+// IPIP Self-Efficacy scale (NEO facet C1 analog) — 10 items, public
+// domain, verbatim with keying from https://ipip.ori.org/newNEOFacetsKey.htm
+// (alpha = .78). Battery v2's work-agency slot: self-efficacy-forward
+// successor to the retired WLCS — measures "I can execute and influence
+// outcomes" rather than the deficit-framed external-locus construct the
+// 2026-05-16 audit already had to soften at render time.
+// [text, reverse-keyed]
+const AGENCY_QUESTIONS: [string, string, boolean][] = [
+  ["Complete tasks successfully.", "se", false],
+  ["Excel in what I do.", "se", false],
+  ["Handle tasks smoothly.", "se", false],
+  ["Am sure of my ground.", "se", false],
+  ["Come up with good solutions.", "se", false],
+  ["Know how to get things done.", "se", false],
+  ["Misjudge situations.", "se", true],
+  ["Don't understand things.", "se", true],
+  ["Have little to contribute.", "se", true],
+  ["Don't see the consequences of things.", "se", true],
 ]
 
 const BIG5_SCALE = ["Very Inaccurate", "Moderately Inaccurate", "Neutral", "Moderately Accurate", "Very Accurate"]
-const RIASEC_SCALE = ["Not at all", "Slightly", "Moderately", "Quite a bit", "Very much"]
+// Official Interest Profiler response scale (like/dislike), per the
+// O*NET IP family — replaces the previous frequency-style scale.
+const RIASEC_SCALE = ["Strongly dislike", "Dislike", "Unsure", "Like", "Strongly like"]
+const WIP_SCALE = ["Not important", "Slightly important", "Moderately important", "Very important", "Extremely important"]
 
 // Dimension labels + result narratives now live in the i18n locale files
 // under personalityTests.tests.<kind>.dims.<dim> and .narratives.<dim>.
@@ -178,10 +240,33 @@ function scoreRiasec(answers: Record<number, number>): Record<string, number> {
   for (const dim of dims) {
     const items = RIASEC_QUESTIONS.map((q, i) => ({ q, i })).filter(({ q }) => q[1] === dim)
     const sum = items.reduce((acc, { i }) => acc + (answers[i] ?? 3), 0)
-    // 6 items × 1–5, range 6–30 → normalize to 0–100
-    scores[dim] = Math.round(((sum - 6) / 24) * 100)
+    // Mini-IP: 5 items × 1–5, range 5–25 → normalize to 0–100
+    scores[dim] = Math.round(((sum - 5) / 20) * 100)
   }
   return scores
+}
+
+function scoreWip(answers: Record<number, number>): Record<string, number> {
+  const dims = ["ach", "ind", "rec", "rel", "sup", "wc"]
+  const scores: Record<string, number> = {}
+  for (const dim of dims) {
+    const items = WIP_QUESTIONS.map((q, i) => ({ q, i })).filter(({ q }) => q[1] === dim)
+    const avg = items.reduce((acc, { i }) => acc + (answers[i] ?? 3), 0) / items.length
+    // Per-value item counts differ (2-6) — average, then 1–5 → 0–100
+    scores[dim] = Math.round(((avg - 1) / 4) * 100)
+  }
+  return scores
+}
+
+function scoreAgency(answers: Record<number, number>): Record<string, number> {
+  let sum = 0
+  for (let i = 0; i < AGENCY_QUESTIONS.length; i++) {
+    const raw = answers[i] ?? 3
+    sum += AGENCY_QUESTIONS[i][2] ? 6 - raw : raw
+  }
+  // 10 items × 1–5, range 10–50 → 0–100; higher = stronger work
+  // self-efficacy (positive framing by construction).
+  return { se: Math.round(((sum - 10) / 40) * 100) }
 }
 
 type TestDef = {
@@ -191,6 +276,8 @@ type TestDef = {
   dims: string[]
   score: (answers: Record<number, number>) => Record<string, number>
   minutesEach: number
+  /** Instruction stem shown above the items (WIP statements complete it). */
+  stem?: string
 }
 
 const TESTS: TestDef[] = [
@@ -208,9 +295,32 @@ const TESTS: TestDef[] = [
     scale: RIASEC_SCALE,
     dims: ["R", "I", "A", "S", "E", "C"],
     score: scoreRiasec,
-    minutesEach: 5,
+    minutesEach: 4,
+  },
+  {
+    kind: "wip",
+    questions: WIP_QUESTIONS,
+    scale: WIP_SCALE,
+    dims: ["ach", "ind", "rec", "rel", "sup", "wc"],
+    score: scoreWip,
+    minutesEach: 3,
+    stem: WIP_STEM,
+  },
+  {
+    kind: "work_agency",
+    questions: AGENCY_QUESTIONS,
+    scale: BIG5_SCALE,
+    dims: ["se"],
+    score: scoreAgency,
+    minutesEach: 2,
   },
 ]
+
+// schwartz/wlcs → the active test that replaces each (legacy-card CTA).
+const LEGACY_REPLACEMENT: Record<string, TestKind> = {
+  schwartz: "wip",
+  wlcs: "work_agency",
+}
 
 // Retired kinds (battery v2 Phase 1): no longer takeable — the items left
 // the codebase for licensing reasons — but stored results keep rendering
@@ -316,6 +426,9 @@ function Quiz({
         </p>
       </div>
 
+      {test.stem && (
+        <p className="text-sm font-medium text-foreground mb-2">{test.stem}</p>
+      )}
       <p className="text-xs text-muted-foreground mb-3">
         {t('personalityTests.keyboardTip', { max: test.scale.length })}
       </p>
@@ -581,6 +694,15 @@ export default function PersonalityTests() {
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-2 shrink-0">
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        const replacement = TESTS.find((td) => td.kind === LEGACY_REPLACEMENT[kind])
+                        if (replacement) { setActiveTest(replacement); window.scrollTo(0, 0) }
+                      }}
+                    >
+                      {t('personalityTests.takeReplacement')}
+                    </Button>
                     <Button
                       variant="ghost"
                       size="sm"

@@ -142,7 +142,9 @@ export type LatestSynthesisResponse = {
   closed_at: string | null
 }
 
-export type TestKind = 'big5' | 'riasec' | 'schwartz' | 'wlcs'
+// big5/riasec/wip/work_agency are active (battery v2, 2026-06-06);
+// schwartz/wlcs are retired-but-stored legacy kinds (POST rejected 410).
+export type TestKind = 'big5' | 'riasec' | 'wip' | 'work_agency' | 'schwartz' | 'wlcs'
 
 export type PersonalityResult = {
   test_kind: TestKind

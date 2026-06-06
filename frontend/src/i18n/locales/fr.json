@@ -1000,6 +1000,7 @@
     "submitting": "Sauvegarde…",
     "saveFailed": "Échec de la sauvegarde des résultats",
     "completed": "Terminé",
+    "takeReplacement": "Passer le test actualisé",
     "legacyBadge": "Test retiré",
     "legacyExplainer": "Cette évaluation a été retirée. Vos résultats enregistrés restent dans votre profil et continuent d'alimenter votre coaching jusqu'à ce que vous passiez le test actualisé qui la remplace.",
     "retake": "Refaire",
@@ -1010,6 +1011,64 @@
     "testMeta": "{{count}} questions · ~{{minutes}} min",
     "lastTaken": "Dernière passation {{date}}",
     "tests": {
+      "wip": {
+        "name": "Ce qui rend le travail satisfaisant",
+        "description": "Six valeurs de travail qui montrent ce dont vous avez besoin pour trouver un emploi satisfaisant. Environ 3 minutes — évaluez l'importance de chaque affirmation pour votre emploi idéal.",
+        "dims": {
+          "ach": "Accomplissement",
+          "ind": "Indépendance",
+          "rec": "Reconnaissance",
+          "rel": "Relations",
+          "sup": "Soutien",
+          "wc": "Conditions de travail"
+        },
+        "narratives": {
+          "ach": {
+            "high": "Utiliser pleinement vos capacités et voir des résultats compte profondément pour vous. Cherchez des postes où le résultat est visible et attribuable — le travail diffus vous use.",
+            "mid": "L'accomplissement compte, mais ce n'est pas le seul critère — vous tenez des phases de routine quand d'autres besoins sont couverts.",
+            "low": "Le sentiment d'accomplissement personnel n'est pas votre moteur principal en ce moment — d'autres aspects du travail pèsent davantage."
+          },
+          "ind": {
+            "high": "L'autonomie est presque non négociable pour vous : décider comment travailler, tester vos idées, planifier sans supervision rapprochée. Le micromanagement vous épuise plus que la charge de travail.",
+            "mid": "Vous appréciez la marge de manœuvre sans avoir besoin d'une autonomie totale — une direction claire avec liberté d'exécution vous convient.",
+            "low": "Un encadrement proche et des décisions partagées vous conviennent mieux qu'une autonomie totale en ce moment."
+          },
+          "rec": {
+            "high": "L'avancement, le crédit visible et la possibilité de diriger sont des besoins centraux pour vous — un poste plafonné ou un travail invisible vous frustrera.",
+            "mid": "La reconnaissance est bienvenue mais n'est pas le moteur — vous la pesez avec la substance du travail.",
+            "low": "La reconnaissance externe n'est pas ce que vous optimisez — la substance compte plus que la visibilité."
+          },
+          "rel": {
+            "high": "Des collègues agréables, être utile aux autres et un travail qui ne franchit jamais votre éthique — le tissu humain du travail compte autant que son contenu.",
+            "mid": "Les bonnes relations de travail comptent, mais vous savez aussi travailler dans des cadres plus transactionnels.",
+            "low": "Vous n'avez pas besoin que le travail soit un foyer social — d'autres aspects pèsent davantage."
+          },
+          "sup": {
+            "high": "Une entreprise qui soutient ses équipes, avec un management compétent et juste, est une précondition pour vous — faites de la diligence culturelle un volet central de votre évaluation des offres.",
+            "mid": "Un bon management compte, mais vous pouvez compenser un soutien imparfait quand le travail est le bon.",
+            "low": "Vous comptez plus sur vous-même que sur le soutien de l'organisation — la qualité du management pèse moins dans vos choix."
+          },
+          "wc": {
+            "high": "Salaire, sécurité, variété et conditions confortables sont vos fondations — si elles manquent, peu de choses compensent.",
+            "mid": "Les conditions comptent, mais vous échangeriez un peu de confort ou de sécurité contre le bon travail.",
+            "low": "Vous êtes relativement flexible sur les conditions — le sens ou les personnes vous portent plus que le package."
+          }
+        }
+      },
+      "work_agency": {
+        "name": "À quel point vous sentez pouvoir agir",
+        "description": "Une vérification courte de l'auto-efficacité au travail — votre confiance à faire aboutir les choses et à influencer les résultats. Environ 2 minutes.",
+        "dims": {
+          "se": "Auto-efficacité au travail"
+        },
+        "narratives": {
+          "se": {
+            "high": "Vous faites confiance à votre capacité d'exécuter et d'influencer les résultats. Le coach s'appuiera dessus : engagements ambitieux, demandes plus grandes, cycles plus rapides.",
+            "mid": "Votre confiance est solide en terrain connu, plus mince aux marges. Le coach vous aidera à choisir des défis avec un premier pas gagnable.",
+            "low": "En ce moment, votre confiance à faire bouger les choses est plus basse que ce que suggère votre parcours — fréquent lors de longues recherches ou après un revers. Le coach commencera par une petite victoire pleinement contrôlable et construira à partir de là."
+          }
+        }
+      },
       "big5": {
         "name": "Comment vous fonctionnez naturellement",
         "description": "Cinq traits centraux qui façonnent votre style de travail. Environ 8 minutes — répondez honnêtement, il n'y a pas de bonnes réponses.",

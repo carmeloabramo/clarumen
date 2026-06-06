@@ -19,7 +19,7 @@ router = APIRouter(prefix="/personality", tags=["personality"])
 # licensing exposure is in administering the items, not in reading a
 # user's own saved scores. Phase 2 adds the replacements (wip,
 # work_agency) to ACTIVE_TESTS.
-ACTIVE_TESTS = {"big5", "riasec"}
+ACTIVE_TESTS = {"big5", "riasec", "wip", "work_agency"}
 LEGACY_TESTS = {"schwartz", "wlcs"}
 
 

@@ -639,10 +639,10 @@ def _strategy_context(
             "High Openness → exploration-friendly framings land better. "
             "High Conscientiousness → structured, step-by-step advice is preferred. "
             "High Extraversion → comfortable with people-facing or public roles. "
-            "Top Schwartz values signal what makes work feel meaningful — "
+            "Top work values signal what makes work feel meaningful — "
             "surface them when weighing trade-offs. "
-            "High external WLCS → this person may underweight their own agency; "
-            "anchor advice to actions they directly control."
+            "High work self-efficacy → push for commitment; "
+            "lower → scaffold the first concrete controllable step."
         )
         by_kind = {r.test_kind: r.scores for r in personality}
         if "big5" in by_kind:
@@ -660,7 +660,27 @@ def _strategy_context(
             code = "".join(k for k, _ in top3)
             detail = ", ".join(f"{k}: {v:.0f}%" for k, v in top3)
             parts.append(f"Career interests (RIASEC): {code} — {detail}")
-        if "schwartz" in by_kind:
+        # Battery v2 (2026-06-06): wip replaces schwartz, work_agency
+        # replaces wlcs. New kind wins — a legacy row renders only while
+        # the account has no replacement result, so existing users keep
+        # their signal until they retake; the legacy branches retire
+        # naturally as accounts migrate.
+        if "wip" in by_kind:
+            s = by_kind["wip"]
+            value_names = {
+                "ach": "Achievement", "ind": "Independence", "rec": "Recognition",
+                "rel": "Relationships", "sup": "Support", "wc": "Working Conditions",
+            }
+            ranked = sorted(s.items(), key=lambda x: x[1], reverse=True)
+            top3 = [(value_names.get(k, k), v) for k, v in ranked[:3]]
+            # No bottom-of-list rendering: unlike the Schwartz circumplex,
+            # the six work values carry no opposition structure, so "lowest
+            # values" is a weak signal.
+            parts.append(
+                "Work values (O*NET Work Importance Profiler): "
+                f"top — {', '.join(f'{n} ({v:.0f}%)' for n, v in top3)}"
+            )
+        elif "schwartz" in by_kind:
             s = by_kind["schwartz"]
             value_names = {
                 "ach": "Achievement", "ben": "Benevolence", "con": "Conformity",
@@ -672,11 +692,21 @@ def _strategy_context(
             top3 = [(value_names.get(k, k), v) for k, v in ranked[:3]]
             low2 = [(value_names.get(k, k), v) for k, v in ranked[-2:]]
             parts.append(
-                "Personal values (Schwartz PVQ-21): "
+                "Personal values (legacy Schwartz result): "
                 f"highest — {', '.join(f'{n} ({v:.0f}%)' for n, v in top3)}; "
                 f"lowest — {', '.join(f'{n} ({v:.0f}%)' for n, v in low2)}"
             )
-        if "wlcs" in by_kind:
+        if "work_agency" in by_kind:
+            s = by_kind["work_agency"]
+            se = s.get("se", 50)
+            if se >= 66:
+                label = "high — push for commitment, they can run with it"
+            elif se >= 34:
+                label = "moderate — name the next concrete step together"
+            else:
+                label = "developing — scaffold one small controllable win first"
+            parts.append(f"Work self-efficacy (IPIP): {se:.0f}/100 — {label}")
+        elif "wlcs" in by_kind:
             s = by_kind["wlcs"]
             ext = s.get("external", 50)
             if ext < 33:
@@ -687,7 +717,9 @@ def _strategy_context(
                 label = "moderately external"
             else:
                 label = "strongly external"
-            parts.append(f"Work Locus of Control (Spector WLCS): {ext:.0f}/100 — {label}")
+            parts.append(
+                f"Work Locus of Control (legacy result): {ext:.0f}/100 — {label}"
+            )
 
     # Current emotional state — appended only when data exists so the
     # prompt-cache key stays stable for users who don't use these surfaces.

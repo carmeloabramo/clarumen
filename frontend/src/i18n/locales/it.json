@@ -1000,6 +1000,7 @@
     "submitting": "Salvataggio…",
     "saveFailed": "Salvataggio dei risultati fallito",
     "completed": "Completato",
+    "takeReplacement": "Fai il test aggiornato",
     "legacyBadge": "Test ritirato",
     "legacyExplainer": "Questa valutazione è stata ritirata. I risultati salvati restano nel tuo profilo e continuano a informare il coaching finché non fai il test aggiornato che la sostituisce.",
     "retake": "Rifai",
@@ -1010,6 +1011,64 @@
     "testMeta": "{{count}} domande · ~{{minutes}} min",
     "lastTaken": "Ultimo svolgimento {{date}}",
     "tests": {
+      "wip": {
+        "name": "Cosa rende il lavoro soddisfacente",
+        "description": "Sei valori lavorativi che mostrano cosa ti serve da un lavoro per trovarlo soddisfacente. Circa 3 minuti — valuta quanto è importante ogni affermazione per il tuo lavoro ideale.",
+        "dims": {
+          "ach": "Realizzazione",
+          "ind": "Indipendenza",
+          "rec": "Riconoscimento",
+          "rel": "Relazioni",
+          "sup": "Supporto",
+          "wc": "Condizioni di lavoro"
+        },
+        "narratives": {
+          "ach": {
+            "high": "Usare a fondo le tue capacità e vedere i risultati conta moltissimo per te. Cerca ruoli dove l'output è visibile e attribuibile — il lavoro vago e diffuso ti logora.",
+            "mid": "La realizzazione conta, ma non è l'unica cosa che pesi — riesci a sostenere fasi di routine quando altri bisogni sono soddisfatti.",
+            "low": "Il senso di realizzazione personale non è il tuo motore principale in questo momento — altri aspetti del lavoro pesano di più."
+          },
+          "ind": {
+            "high": "L'autonomia per te è quasi non negoziabile: decidere come lavorare, provare le tue idee, pianificare senza supervisione stretta. Il micromanagement ti prosciuga più del carico di lavoro.",
+            "mid": "Apprezzi i margini di manovra ma non ti serve piena autonomia — direzione chiara e libertà nell'esecuzione ti si addicono.",
+            "low": "Una guida vicina e decisioni condivise ti sono più comode della piena autonomia, in questo momento."
+          },
+          "rec": {
+            "high": "Avanzamento, credito visibile e possibilità di guidare sono bisogni centrali per te — un ruolo con un soffitto basso o lavoro invisibile ti frustrerà.",
+            "mid": "Il riconoscimento è gradito ma non è il motore — lo pesi insieme alla sostanza del lavoro.",
+            "low": "Il riconoscimento esterno non è ciò che stai ottimizzando — per te conta più la sostanza della visibilità."
+          },
+          "rel": {
+            "high": "Colleghi con cui si sta bene, essere utile agli altri e un lavoro che non attraversa mai la tua etica — il tessuto umano del lavoro conta quanto il contenuto.",
+            "mid": "Le buone relazioni di lavoro contano, ma sai lavorare bene anche in contesti più transazionali.",
+            "low": "Non ti serve che il lavoro sia una casa sociale — pesi di più altri aspetti."
+          },
+          "sup": {
+            "high": "Un'azienda che sostiene le persone, con management competente ed equo, per te è una precondizione — fai della due diligence sulla cultura una parte centrale di come valuti le offerte.",
+            "mid": "Un buon management conta, ma riesci a compensare un supporto imperfetto quando il lavoro è quello giusto.",
+            "low": "Conti più su di te che sul supporto organizzativo — la qualità del management pesa meno nelle tue scelte."
+          },
+          "wc": {
+            "high": "Retribuzione, sicurezza, varietà e condizioni confortevoli sono le fondamenta su cui costruisci — se mancano, poco altro compensa.",
+            "mid": "Le condizioni contano, ma scambieresti un po' di comfort o sicurezza per il lavoro giusto.",
+            "low": "Sei relativamente flessibile sulle condizioni — ti muovono più lo scopo o le persone che il pacchetto."
+          }
+        }
+      },
+      "work_agency": {
+        "name": "Quanto senti di poter incidere",
+        "description": "Una breve verifica dell'autoefficacia lavorativa — la fiducia nel portare a termine le cose e influenzare i risultati. Circa 2 minuti.",
+        "dims": {
+          "se": "Autoefficacia lavorativa"
+        },
+        "narratives": {
+          "se": {
+            "high": "Ti fidi della tua capacità di eseguire e influenzare i risultati. Il coach farà leva su questo: impegni ambiziosi, richieste più grandi, cicli più rapidi.",
+            "mid": "La tua fiducia è solida sul terreno familiare e più sottile ai margini. Il coach ti aiuterà a scegliere sfide con un primo passo vincibile.",
+            "low": "In questo momento la fiducia nel poter incidere è più bassa di quanto suggerisca il tuo percorso — comune nelle ricerche lunghe o dopo una battuta d'arresto. Il coach partirà da una piccola vittoria pienamente controllabile e costruirà da lì."
+          }
+        }
+      },
       "big5": {
         "name": "Come ti muovi naturalmente",
         "description": "Cinque tratti fondamentali che modellano il tuo stile di lavoro. Circa 8 minuti — rispondi onestamente, non ci sono risposte giuste.",
