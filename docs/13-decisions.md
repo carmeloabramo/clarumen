@@ -6182,3 +6182,20 @@ Suggestions noted for next touch: `deepVariant` type recursion (`Omit<TestDef, '
 **Lesson.** When two instruments in the same battery share item text (IPIP-NEO-120's C1 facet vs the standalone IPIP work-agency scale — both drawn from the same pool), document the intended relationship in the ADR at design time: the overlap is invisible from the item banks alone and produces coach-context signals that look independent but are not.
 
 **Refs.** Commits `dcf5757`…`1544a4d` (12). Subagent review: 2 blockers, 5 suggestions, verdict 🟡.
+
+## 2026-06-06 — Postmortem: signal-path verification + job board sorting
+
+**Context.** Closing review of `069cfbc..01e58c1` (3 commits): the `_strategy_context` battery-signal verification test, the kanban sort feature (UX + frontend agent proposals merged, then trimmed by the owner from six options to the three actually asked for), and docs. Verdict: 🟡 ship with notes — two real findings, neither blocking.
+
+**What shipped.** See the June 6 roadmap follow-ons.
+
+**What surprised us.** The reviewer endorsed the entity-dispatched fake-session design (query-order-proof) and the single-apply-point sort architecture. Two real findings to fix:
+
+- **The permissive `_Empty()` Account stub hides contact-block regressions** — the signal tests pass blind through the entire contact section; a future `_contact_lines` change that chokes on None fields would error misleadingly or not at all in this file. Fix queued: stub `db.get()` with plausible non-None contact fields, and document which regression classes the harness cannot catch.
+- **`localeCompare` without a locale/sensitivity argument** — title sort collation varies by browser locale; for an EN+IT+ES+FR product, accent handling should be deterministic. Fix queued: `{ sensitivity: 'base' }` (accent/case-insensitive, locale-agnostic) on the comparator.
+
+Noted, lower priority: prose-coupled reading-guide assertion; redundant-but-harmless radio guard; quadratic Date allocations (irrelevant at personal-tracker scale, recorded); "Meilleur fit" in fr.json deserves a native-speaker pass along with the already-queued machine-translation review.
+
+**Lesson.** When a fake session returns a permissive null-sink for paths the real function takes (`db.get()` → attribute-sink stub), document explicitly which regression classes it cannot catch — otherwise future readers assume full coverage and the blind spot compounds.
+
+**Refs.** Commits `6afb6cb`, `f22c2b5`, `01e58c1`. Subagent review: 2 findings, 4 suggestions, verdict 🟡.

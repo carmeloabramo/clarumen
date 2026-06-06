@@ -37,7 +37,12 @@ export function sortJobs(jobs: Job[], opt: SortOption): Job[] {
       case 'date_desc':
         return byNewest(a, b)
       case 'title_asc': {
-        const cmp = (a.title ?? '').localeCompare(b.title ?? '')
+        // Locale-agnostic, accent/case-insensitive collation: deterministic
+        // across the EN/IT/ES/FR user locales ("Ingénieur" sorts with
+        // "Ingenieur" instead of varying by browser locale).
+        const cmp = (a.title ?? '').localeCompare(b.title ?? '', undefined, {
+          sensitivity: 'base',
+        })
         return cmp !== 0 ? cmp : byNewest(a, b)
       }
       case 'fit_desc': {

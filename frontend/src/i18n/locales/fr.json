@@ -364,7 +364,7 @@
         "menuLabel": "Trie les cartes de toutes les colonnes",
         "options": {
           "date_desc": "Plus récents",
-          "fit_desc": "Meilleur fit",
+          "fit_desc": "Meilleure adéquation",
           "title_asc": "Titre (A–Z)"
         }
       },

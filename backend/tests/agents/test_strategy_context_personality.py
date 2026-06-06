@@ -27,11 +27,18 @@ from app.models.strategy import PersonalityResult
 ACCOUNT_ID = uuid4()
 
 
-class _Empty:
-    """Permissive attribute sink for the Account row (contact block)."""
-
-    def __getattr__(self, name):  # noqa: ANN001, ANN204
-        return None
+# Real-shaped Account stub (2026-06-06 review): the previous permissive
+# attribute-sink passed blind through the whole contact block, hiding any
+# regression there. Plausible values make the contact lines render, and a
+# dedicated assertion below pins them.
+_ACCOUNT_STUB = SimpleNamespace(
+    name="Test User",
+    email="test@example.com",
+    phone="+39 000 000000",
+    location="Milan, IT",
+    linkedin_url="https://linkedin.com/in/test",
+    website="https://example.com",
+)
 
 
 class _FakeResult:
@@ -56,9 +63,18 @@ class _FakeResult:
 
 
 class _FakeSession:
-    """Returns personality rows for PersonalityResult selects, empty for
-    everything else. Dispatch is on the select's entity, so query-order
-    changes in _strategy_context don't break this harness."""
+    """Returns personality rows for PersonalityResult selects, the contact
+    stub for `db.get(Account, ...)`, and empty for everything else.
+    Dispatch is on the select's entity, so query-order changes in
+    _strategy_context don't break this harness.
+
+    KNOWN BLIND SPOTS (documented per the 2026-06-06 postmortem lesson):
+    every non-personality SECTION renders its empty branch here — this
+    harness can NOT catch regressions in the roles / master-CV /
+    achievements / positioning / background / mood / current-role /
+    offers rendering. It verifies the personality block + contact lines
+    only. Do not extend it casually; a real-DB integration layer is the
+    deferred answer (2026-05-29 ADR)."""
 
     def __init__(self, personality_rows):
         self._personality = personality_rows
@@ -73,7 +89,7 @@ class _FakeSession:
         return _FakeResult([])
 
     def get(self, model, pk):  # noqa: ANN001
-        return _Empty()
+        return _ACCOUNT_STUB
 
 
 def _row(kind: str, scores: dict) -> SimpleNamespace:
@@ -107,11 +123,15 @@ def test_wip_and_agency_signals_reach_the_coach() -> None:
         "top — Independence (92%), Achievement (88%), Relationships (70%)" in ctx
     )
     assert "lowest" not in ctx.split("Work values")[1].split("\n")[0]
-    # work_agency line + the scaffold/push reading guide
+    # work_agency line — assert the structural prefix only (the label tail
+    # and reading guide are prose, free to be copy-edited; 2026-06-06
+    # review: don't couple tests to coaching copy)
     assert "Work self-efficacy (IPIP): 78/100 — high" in ctx
-    assert "push for commitment" in ctx
     # the retired constructs never appear
     assert "Schwartz" not in ctx and "Locus of Control" not in ctx
+    # contact stub renders — guards the contact block from regressing
+    # silently behind a permissive stub (review finding)
+    assert "Name: Test User" in ctx and "Email: test@example.com" in ctx
 
 
 def test_deep_facets_render_and_suppress_work_agency() -> None:
