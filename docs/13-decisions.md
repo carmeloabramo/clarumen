@@ -6153,3 +6153,15 @@ What's knowingly lost: the Schwartz circumplex's opposition structure (trade-off
 **Consequences.** When real users exist, re-introducing migration UX for future battery changes is a fresh decision — this removal sets no precedent for multi-user data handling.
 
 **Refs.** Migration `0145`; supersedes the migration-UX section of the battery v2 ADR above.
+
+## 2026-06-06 — IPIP-NEO-120 deep trait profile: facet-level working styles
+
+**Context.** Battery v2 left working styles at low resolution — Big5 domain scores blur exactly the distinctions a coach needs (high Orderliness + low Self-Discipline needs the opposite advice from the reverse, but both read as "C ≈ 70%"). The battery ADR had recorded IPIP-NEO-120 as the sanctioned opt-in path.
+
+**Decision.** Optional "Deep profile" on the existing `big5` kind: IPIP-NEO-120 (Johnson 2014, public domain), 120 items / 30 facets / ~15 min, items + facet keys + reverse-keying taken verbatim from the official `IPIP-NEO-ItemKey.xls` in Johnson's OSF scoring-key repository (osf.io/ycvdk, the Short# subset of the 300) — structure machine-validated (120 / 30×4 / 6-per-domain) at extraction and pinned by a test guard. IPIP-50 stays the default; latest sitting wins (existing retake semantics).
+
+**Shape: flat keys, no migration.** Deep results store `{O,C,E,A,N}` (domain = mean of its 6 facets, same semantics as IPIP-50) plus 30 flat facet keys `O1..N6` — `ScoresIn: dict[str, float]` and every OCEAN consumer keep working untouched; facet-key presence marks a deep result. `_strategy_context` appends a fixed 10-facet working-style line (Orderliness, Self-Discipline, Cautiousness, Achievement-Striving, Assertiveness, Activity Level, Cooperation, Trust, Anxiety, Vulnerability) + a divergence reading guide, gated on facet presence (cache-stable). No prompt migrations: the facets enter via the code-side context block, and coach_synthesis v5's "a personality result" signal category already admits them.
+
+**Display-label softenings** (UI copy only; construct names stay official in the backend context, per the 2026-05-16 narrative-audit precedent): N3 "Depression" → "Tendency to low mood", O6 "Liberalism" → "Openness to change".
+
+**Refs.** Johnson, J. A. (2014), J. Research in Personality 51, 78-89. No migration; head stays `0145`.

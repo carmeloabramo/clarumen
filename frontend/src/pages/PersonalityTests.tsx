@@ -91,6 +91,147 @@ const BIG5_QUESTIONS: [string, string, boolean][] = [
   ["Am full of ideas.", "O", false],
 ]
 
+// IPIP-NEO-120 (Johnson, 2014) — deep trait profile, public domain.
+// Items + facet keys + reverse-keying taken verbatim from the official
+// IPIP-NEO-ItemKey.xls in Johnson's OSF scoring-key repository
+// (https://osf.io/ycvdk/, file osf.io/download/yk3fd/), the 120-item
+// Short# subset of the IPIP-NEO-300. Citation: Johnson, J. A. (2014).
+// Measuring thirty facets of the Five Factor Model with a 120-item
+// public domain inventory. J. of Research in Personality, 51, 78-89.
+// 30 facets x 4 items; facet key O1..N6; domain = mean of its 6 facets.
+// [text, facet key, reverse-keyed]
+const BIG5_DEEP_QUESTIONS: [string, string, boolean][] = [
+  ["Worry about things.", "N1", false],
+  ["Make friends easily.", "E1", false],
+  ["Have a vivid imagination.", "O1", false],
+  ["Trust others.", "A1", false],
+  ["Complete tasks successfully.", "C1", false],
+  ["Get angry easily.", "N2", false],
+  ["Love large parties.", "E2", false],
+  ["Believe in the importance of art.", "O2", false],
+  ["Use others for my own ends.", "A2", true],
+  ["Like to tidy up.", "C2", false],
+  ["Often feel blue.", "N3", false],
+  ["Take charge.", "E3", false],
+  ["Experience my emotions intensely.", "O3", false],
+  ["Love to help others.", "A3", false],
+  ["Keep my promises.", "C3", false],
+  ["Find it difficult to approach others.", "N4", false],
+  ["Am always busy.", "E4", false],
+  ["Prefer variety to routine.", "O4", false],
+  ["Love a good fight.", "A4", true],
+  ["Work hard.", "C4", false],
+  ["Go on binges.", "N5", false],
+  ["Love excitement.", "E5", false],
+  ["Love to read challenging material.", "O5", false],
+  ["Believe that I am better than others.", "A5", true],
+  ["Am always prepared.", "C5", false],
+  ["Panic easily.", "N6", false],
+  ["Radiate joy.", "E6", false],
+  ["Tend to vote for liberal political candidates.", "O6", false],
+  ["Sympathize with the homeless.", "A6", false],
+  ["Jump into things without thinking.", "C6", true],
+  ["Fear for the worst.", "N1", false],
+  ["Feel comfortable around people.", "E1", false],
+  ["Enjoy wild flights of fantasy.", "O1", false],
+  ["Believe that others have good intentions.", "A1", false],
+  ["Excel in what I do.", "C1", false],
+  ["Get irritated easily.", "N2", false],
+  ["Talk to a lot of different people at parties.", "E2", false],
+  ["See beauty in things that others might not notice.", "O2", false],
+  ["Cheat to get ahead.", "A2", true],
+  ["Often forget to put things back in their proper place.", "C2", true],
+  ["Dislike myself.", "N3", false],
+  ["Try to lead others.", "E3", false],
+  ["Feel others' emotions.", "O3", false],
+  ["Am concerned about others.", "A3", false],
+  ["Tell the truth.", "C3", false],
+  ["Am afraid to draw attention to myself.", "N4", false],
+  ["Am always on the go.", "E4", false],
+  ["Prefer to stick with things that I know.", "O4", true],
+  ["Yell at people.", "A4", true],
+  ["Do more than what's expected of me.", "C4", false],
+  ["Rarely overindulge.", "N5", true],
+  ["Seek adventure.", "E5", false],
+  ["Avoid philosophical discussions.", "O5", true],
+  ["Think highly of myself.", "A5", true],
+  ["Carry out my plans.", "C5", false],
+  ["Become overwhelmed by events.", "N6", false],
+  ["Have a lot of fun.", "E6", false],
+  ["Believe that there is no absolute right or wrong.", "O6", false],
+  ["Feel sympathy for those who are worse off than myself.", "A6", false],
+  ["Make rash decisions.", "C6", true],
+  ["Am afraid of many things.", "N1", false],
+  ["Avoid contacts with others.", "E1", true],
+  ["Love to daydream.", "O1", false],
+  ["Trust what people say.", "A1", false],
+  ["Handle tasks smoothly.", "C1", false],
+  ["Lose my temper.", "N2", false],
+  ["Prefer to be alone.", "E2", true],
+  ["Do not like poetry.", "O2", true],
+  ["Take advantage of others.", "A2", true],
+  ["Leave a mess in my room.", "C2", true],
+  ["Am often down in the dumps.", "N3", false],
+  ["Take control of things.", "E3", false],
+  ["Rarely notice my emotional reactions.", "O3", true],
+  ["Am indifferent to the feelings of others.", "A3", true],
+  ["Break rules.", "C3", true],
+  ["Only feel comfortable with friends.", "N4", false],
+  ["Do a lot in my spare time.", "E4", false],
+  ["Dislike changes.", "O4", true],
+  ["Insult people.", "A4", true],
+  ["Do just enough work to get by.", "C4", true],
+  ["Easily resist temptations.", "N5", true],
+  ["Enjoy being reckless.", "E5", false],
+  ["Have difficulty understanding abstract ideas.", "O5", true],
+  ["Have a high opinion of myself.", "A5", true],
+  ["Waste my time.", "C5", true],
+  ["Feel that I'm unable to deal with things.", "N6", false],
+  ["Love life.", "E6", false],
+  ["Tend to vote for conservative political candidates.", "O6", true],
+  ["Am not interested in other people's problems.", "A6", true],
+  ["Rush into things.", "C6", true],
+  ["Get stressed out easily.", "N1", false],
+  ["Keep others at a distance.", "E1", true],
+  ["Like to get lost in thought.", "O1", false],
+  ["Distrust people.", "A1", true],
+  ["Know how to get things done.", "C1", false],
+  ["Am not easily annoyed.", "N2", true],
+  ["Avoid crowds.", "E2", true],
+  ["Do not enjoy going to art museums.", "O2", true],
+  ["Obstruct others' plans.", "A2", true],
+  ["Leave my belongings around.", "C2", true],
+  ["Feel comfortable with myself.", "N3", true],
+  ["Wait for others to lead the way.", "E3", true],
+  ["Don't understand people who get emotional.", "O3", true],
+  ["Take no time for others.", "A3", true],
+  ["Break my promises.", "C3", true],
+  ["Am not bothered by difficult social situations.", "N4", true],
+  ["Like to take it easy.", "E4", true],
+  ["Am attached to conventional ways.", "O4", true],
+  ["Get back at others.", "A4", true],
+  ["Put little time and effort into my work.", "C4", true],
+  ["Am able to control my cravings.", "N5", true],
+  ["Act wild and crazy.", "E5", false],
+  ["Am not interested in theoretical discussions.", "O5", true],
+  ["Boast about my virtues.", "A5", true],
+  ["Have difficulty starting tasks.", "C5", true],
+  ["Remain calm under pressure.", "N6", true],
+  ["Look at the bright side of life.", "E6", false],
+  ["Believe that we should be tough on crime.", "O6", true],
+  ["Try not to think about the needy.", "A6", true],
+  ["Act without thinking.", "C6", true],
+]
+
+// Render/score order for the 30 facets (grouped by domain).
+const BIG5_FACETS = [
+  "O1", "O2", "O3", "O4", "O5", "O6",
+  "C1", "C2", "C3", "C4", "C5", "C6",
+  "E1", "E2", "E3", "E4", "E5", "E6",
+  "A1", "A2", "A3", "A4", "A5", "A6",
+  "N1", "N2", "N3", "N4", "N5", "N6",
+]
+
 // Battery v2, Phase 1 (2026-06-06, supersedes the 2026-05-11 ADR): the
 // Schwartz PVQ-21 and Spector WLCS-16 item banks were REMOVED from this
 // file. The prior comments here claimed both were free for commercial
@@ -234,6 +375,27 @@ function scoreBig5(answers: Record<number, number>): Record<string, number> {
   return scores
 }
 
+function scoreBig5Deep(answers: Record<number, number>): Record<string, number> {
+  // Per-facet: 4 items × 1–5, range 4–20 → 0–100. Domain = mean of its
+  // six facets. Returns 35 flat keys ({O,C,E,A,N} + O1..N6) — flat so
+  // the ScoresIn dict[str, float] contract and every existing OCEAN
+  // consumer keep working; facet-key presence marks a deep result.
+  const scores: Record<string, number> = {}
+  for (const facet of BIG5_FACETS) {
+    const items = BIG5_DEEP_QUESTIONS.map((q, i) => ({ q, i })).filter(({ q }) => q[1] === facet)
+    const sum = items.reduce((acc, { q, i }) => {
+      const raw = answers[i] ?? 3
+      return acc + (q[2] ? 6 - raw : raw)
+    }, 0)
+    scores[facet] = Math.round(((sum - 4) / 16) * 100)
+  }
+  for (const dom of ["O", "C", "E", "A", "N"]) {
+    const facets = BIG5_FACETS.filter((f) => f[0] === dom)
+    scores[dom] = Math.round(facets.reduce((acc, f) => acc + scores[f], 0) / facets.length)
+  }
+  return scores
+}
+
 function scoreRiasec(answers: Record<number, number>): Record<string, number> {
   const dims = ["R", "I", "A", "S", "E", "C"]
   const scores: Record<string, number> = {}
@@ -278,6 +440,19 @@ type TestDef = {
   minutesEach: number
   /** Instruction stem shown above the items (WIP statements complete it). */
   stem?: string
+  /** Optional long-form variant of the same kind (IPIP-NEO-120 deep
+   * profile on big5) — surfaced as a secondary action on the card. */
+  deepVariant?: TestDef
+}
+
+// IPIP-NEO-120 deep profile — same `big5` kind, latest sitting wins.
+const BIG5_DEEP_DEF: TestDef = {
+  kind: "big5",
+  questions: BIG5_DEEP_QUESTIONS,
+  scale: BIG5_SCALE,
+  dims: ["O", "C", "E", "A", "N"],
+  score: scoreBig5Deep,
+  minutesEach: 15,
 }
 
 const TESTS: TestDef[] = [
@@ -288,6 +463,7 @@ const TESTS: TestDef[] = [
     dims: ["O", "C", "E", "A", "N"],
     score: scoreBig5,
     minutesEach: 8,
+    deepVariant: BIG5_DEEP_DEF,
   },
   {
     kind: "riasec",
@@ -315,6 +491,8 @@ const TESTS: TestDef[] = [
     minutesEach: 2,
   },
 ]
+
+
 
 const PAGE_SIZE = 10
 
@@ -626,6 +804,16 @@ export default function PersonalityTests() {
                     >
                       {result ? t('personalityTests.retake') : t('personalityTests.takeTest')}
                     </Button>
+                    {test.deepVariant && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => { setActiveTest(test.deepVariant!); window.scrollTo(0, 0) }}
+                        title={t('personalityTests.deepProfileHint')}
+                      >
+                        {t('personalityTests.deepProfile')}
+                      </Button>
+                    )}
                     {result && (
                       <Button
                         variant="ghost"
@@ -643,6 +831,32 @@ export default function PersonalityTests() {
                 {result && (
                   <div className="mt-5 pt-4 border-t border-hairline">
                     <ResultBars testKind={test.kind} scores={result.scores} dims={test.dims} />
+                    {/* Deep-profile facet grid: present only when the last
+                        sitting was the IPIP-NEO-120 (facet keys in scores).
+                        Labels only, no narratives — the coach reads the
+                        numbers via _strategy_context. */}
+                    {test.kind === 'big5' && result.scores['O1'] !== undefined && (
+                      <div className="mt-4">
+                        <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2">
+                          {t('personalityTests.facetHeading')}
+                        </p>
+                        <div className="grid grid-cols-2 gap-x-6 gap-y-1.5">
+                          {BIG5_FACETS.map((f) => (
+                            <div key={f} className="flex items-center gap-2">
+                              <span className="text-xs text-foreground flex-1 truncate">
+                                {t(`personalityTests.tests.big5.facets.${f}` as 'personalityTests.tests.big5.facets.O1')}
+                              </span>
+                              <div className="h-1.5 w-16 bg-muted rounded overflow-hidden shrink-0">
+                                <div className="h-1.5 bg-primary rounded" style={{ width: `${result.scores[f] ?? 0}%` }} />
+                              </div>
+                              <span className="text-xs text-muted-foreground tabular-nums w-8 text-right">
+                                {result.scores[f] ?? 0}%
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     <p className="text-xs text-muted-foreground mt-3">
                       {t('personalityTests.lastTaken', { date: new Date(result.taken_at).toLocaleDateString(i18n.language, { dateStyle: 'medium' }) })}
                     </p>

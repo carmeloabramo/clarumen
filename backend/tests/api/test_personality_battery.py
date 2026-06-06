@@ -40,6 +40,32 @@ def test_licensed_item_banks_left_the_repo() -> None:
         )
 
 
+def test_deep_profile_bank_matches_official_structure() -> None:
+    """IPIP-NEO-120: exactly 120 items, 4 per facet, 30 facets, 6 facets
+    per domain — the structure of Johnson's official item key. A drifted
+    count means someone edited the bank away from the published
+    instrument (the self-written-items failure battery v2 removed)."""
+    import re
+    from collections import Counter
+
+    block = _FRONTEND_TESTS_PAGE.split("BIG5_DEEP_QUESTIONS")[1].split("]\n\n")[0]
+    keys = re.findall(r'",\s*"([OCEAN][1-6])",\s*(?:true|false)\]', block)
+    assert len(keys) == 120, f"deep bank has {len(keys)} items, expected 120"
+    per_facet = Counter(keys)
+    assert len(per_facet) == 30 and all(v == 4 for v in per_facet.values()), per_facet
+    per_domain = Counter(k[0] for k in per_facet)
+    assert per_domain == {"O": 6, "C": 6, "E": 6, "A": 6, "N": 6}, per_domain
+
+
+def test_strategy_context_renders_working_style_facets() -> None:
+    """The deep profile's coach payoff is the facet line + reading guide
+    in _strategy_context, gated on facet-key presence."""
+    src = (_BACKEND / "app" / "agents" / "__init__.py").read_text(encoding="utf-8")
+    assert "Working-style facets (IPIP-NEO-120)" in src
+    assert '"C2" in s' in src, "facet block lost its presence gate"
+    assert "Facet reading guide" in src
+
+
 def test_strategy_context_has_no_legacy_branches() -> None:
     """Migration 0145 dropped the stored rows; dead render branches for
     schwartz/wlcs in _strategy_context would be unreachable code that

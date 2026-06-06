@@ -654,6 +654,29 @@ def _strategy_context(
                 f"Agreeableness {s.get('A', 0):.0f}%, "
                 f"Neuroticism {s.get('N', 0):.0f}%"
             )
+            # IPIP-NEO-120 deep profile: facet keys present only when the
+            # last sitting was the 120-item form. Fixed coach-relevant
+            # subset in deterministic order (prompt-cache stable). Facet
+            # names are Johnson's official labels.
+            if "C2" in s:
+                facet_line = ", ".join(
+                    f"{name} {s.get(key, 0):.0f}%"
+                    for key, name in (
+                        ("C2", "Orderliness"), ("C5", "Self-Discipline"),
+                        ("C6", "Cautiousness"), ("C4", "Achievement-Striving"),
+                        ("E3", "Assertiveness"), ("E4", "Activity Level"),
+                        ("A4", "Cooperation"), ("A1", "Trust"),
+                        ("N1", "Anxiety"), ("N6", "Vulnerability"),
+                    )
+                )
+                parts.append(f"Working-style facets (IPIP-NEO-120): {facet_line}")
+                parts.append(
+                    "Facet reading guide: divergences matter more than domain "
+                    "scores — e.g. high Orderliness with low Self-Discipline → "
+                    "externalize structure (deadlines, accountability partners), "
+                    "don't prescribe more planning; high Assertiveness with low "
+                    "Activity Level → leads well in bursts, protect recovery time."
+                )
         if "riasec" in by_kind:
             s = by_kind["riasec"]
             top3 = sorted(s.items(), key=lambda x: x[1], reverse=True)[:3]
