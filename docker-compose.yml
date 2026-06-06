@@ -44,6 +44,27 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # Assessment worker (Stage 0 throughput design, 2026-06-06). Same
+  # image as the api; owns assessment execution so an api restart
+  # never drops in-flight work. Scale with `--scale worker=N` — the
+  # SKIP LOCKED claim needs no coordination between replicas.
+  worker:
+    build:
+      context: ./backend
+    environment:
+      DB_URL: ${DB_URL}
+      APP_SECRET: ${APP_SECRET}
+      BASE_URL: ${BASE_URL}
+      # The worker makes the Opus calls — it needs the key the api has.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
   web:
     build:
       context: ./frontend
