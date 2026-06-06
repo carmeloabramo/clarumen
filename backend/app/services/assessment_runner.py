@@ -57,6 +57,13 @@ log = logging.getLogger(__name__)
 # paste in ~10×2-minute waves without making the worker single-tenant.
 CONCURRENCY_CAP_PER_ACCOUNT = 2
 
+# Defensive ceiling on how many rows one chain-drain loop may process.
+# In production the loop is naturally bounded by the account's pending
+# count, but every iteration can fire an Opus call — a pathological
+# state must degrade to "stop draining and log loudly", never "spin
+# and burn budget". 50 ≫ any realistic paste burst.
+_MAX_DRAIN_PER_CHAIN = 50
+
 # User-facing error strings. Kept short — they render inline in the
 # JobDetail assessment slot, so length is a UX cost.
 _ERROR_BUDGET = "Daily LLM budget reached. Try again tomorrow or contact support."
@@ -81,8 +88,18 @@ def fire_assessment(account_id: UUID, job_id: UUID) -> None:
     """
     db = SessionLocal()
     try:
+        drained = 0
         next_id: UUID | None = job_id
         while next_id is not None:
+            if drained >= _MAX_DRAIN_PER_CHAIN:
+                log.warning(
+                    "fire_assessment: drain bound (%d) reached for account %s; "
+                    "remaining pending rows wait for the next trigger",
+                    _MAX_DRAIN_PER_CHAIN,
+                    account_id,
+                )
+                return
+            drained += 1
             outcome = _process_one(db, account_id, next_id)
             if outcome == "parked":
                 # Cap reached — our row stays pending and a running

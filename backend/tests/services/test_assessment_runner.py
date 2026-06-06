@@ -8,11 +8,20 @@ Two contracts under test:
 
 2. `fire_assessment` short-circuits when the account already has the
    cap running. The LLM call (`assessor.assess_job`) MUST NOT fire
-   when count >= cap, and the row MUST stay in 'pending' state.
+   when count >= cap, and the row MUST stay in 'pending' state so a
+   running chain's drain loop picks it up on completion (chain-drain,
+   2026-06-06 incident fix).
 
 The DB is mocked the same way `test_analytics.py` mocks SessionLocal:
 patch the module-level binding and inject a MagicMock session whose
 chained query results we control.
+
+MagicMock + chain-drain trap (caused a CI hang, 2026-06-06): the drain
+loop exits when `_next_pending_id` → `db.execute(...).scalar_one_or_none()`
+returns None — but on a bare MagicMock that returns another (truthy)
+MagicMock, so the loop never exits. Every test that lets
+`fire_assessment` reach a non-`parked` outcome MUST stub
+`session.execute.return_value.scalar_one_or_none.return_value = None`.
 """
 
 from __future__ import annotations
@@ -81,6 +90,9 @@ def test_fire_assessment_skips_when_job_not_found() -> None:
 
     session = MagicMock()
     session.get.return_value = None  # job not found
+    # 'skipped' outcome → the chain-drain loop queries for more parked
+    # work; report none or the loop spins on truthy MagicMocks forever.
+    session.execute.return_value.scalar_one_or_none.return_value = None
 
     with patch("app.services.assessment_runner.SessionLocal", return_value=session):
         with patch("app.services.assessment_runner.assessor") as mock_assessor:
@@ -102,6 +114,8 @@ def test_fire_assessment_skips_when_owner_mismatch() -> None:
 
     session = MagicMock()
     session.get.return_value = job
+    # Same chain-drain stub as the not-found test — see module docstring.
+    session.execute.return_value.scalar_one_or_none.return_value = None
 
     with patch("app.services.assessment_runner.SessionLocal", return_value=session):
         with patch("app.services.assessment_runner.assessor") as mock_assessor:
