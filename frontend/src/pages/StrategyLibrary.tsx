@@ -175,6 +175,8 @@ function MasterCVs() {
   const [savingConfig, setSavingConfig] = useState(false)
   const [composing, setComposing] = useState(false)
   const [savingPrimary, setSavingPrimary] = useState(false)
+  const [clearing, setClearing] = useState(false)
+  const [clearConfirm, setClearConfirm] = useState(false)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   // T1c: lock the markdown editor by default. Only one slot can be in
   // edit-raw mode at a time (per-page state, not per-row).
@@ -312,6 +314,29 @@ function MasterCVs() {
       toast.error(e instanceof ApiError ? e.message : t('strategyLibrary.common.saveFailed'))
     } finally {
       setSavingPrimary(false)
+    }
+  }
+
+  const clearSlot = async () => {
+    if (!cv) return
+    setClearing(true)
+    try {
+      const next = await api.post<MasterCVFull>(`/strategy/master-cvs/${cv.variant}/clear`, {})
+      setCvs(prev => prev.map(c => (c.variant === next.variant ? next : c)))
+      // The hydrate effect keys on cv.id, which does NOT change on clear
+      // (slots are fixed rows) — reset the form drafts manually or the
+      // UI keeps showing the pre-clear config over an empty row.
+      setTitleDraft('')
+      setTargetAudience('')
+      setPositioningOverride('')
+      setRoleIds([])
+      setAchievementIdsByRole({})
+      setExpanded(new Set())
+      toast.success(t('strategyLibrary.masterCvs.clearedToast'))
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : t('strategyLibrary.common.saveFailed'))
+    } finally {
+      setClearing(false)
     }
   }
 
@@ -562,13 +587,25 @@ function MasterCVs() {
               ? t('strategyLibrary.masterCvs.linkedinPrimaryNeedsContent')
               : undefined
           }
-          className="mr-auto"
         >
           {savingPrimary && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           <Star className={cn('h-3.5 w-3.5', cv.is_linkedin_primary && 'fill-current')} />
           {cv.is_linkedin_primary
             ? t('strategyLibrary.masterCvs.linkedinPrimaryActive')
             : t('strategyLibrary.masterCvs.makeLinkedInPrimary')}
+        </Button>
+        {/* Clear slot: full row reset via POST /clear (content + config +
+            provenance + primary demote). Destructive — confirm dialog. */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setClearConfirm(true)}
+          disabled={clearing || savingConfig || composing || savingPrimary}
+          className="mr-auto text-destructive hover:text-destructive"
+        >
+          {clearing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          <Trash2 className="h-3.5 w-3.5" />
+          {t('strategyLibrary.masterCvs.clearSlot')}
         </Button>
         <Button variant="outline" onClick={saveConfig} disabled={savingConfig || composing}>
           {savingConfig && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -681,6 +718,29 @@ function MasterCVs() {
               onClick={() => { setRevertConfirm(null); compose() }}
             >
               {t('strategyLibrary.masterCvs.revert')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Clear-slot confirm. Destructive: resets content, title, role/
+          achievement config, audience, override, provenance, and demotes
+          the LinkedIn primary — back to the seeded empty slot. */}
+      <AlertDialog open={clearConfirm} onOpenChange={setClearConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('strategyLibrary.masterCvs.clearConfirmTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('strategyLibrary.masterCvs.clearConfirmBody')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { setClearConfirm(false); void clearSlot() }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {t('strategyLibrary.masterCvs.clearSlot')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
