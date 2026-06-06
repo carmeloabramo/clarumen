@@ -109,6 +109,28 @@ export default function AssessmentView({ job, onChange }: Props) {
           <p className="text-xs text-muted-foreground mt-1">
             {t('jobs.assessment.runningHint')}
           </p>
+          {/* Escape hatch for parked `pending` rows (2026-06-06 stuck-
+              assessment incident: the concurrency cap parks rows at
+              pending; before the chain-drain fix nothing re-fired them,
+              and this state had no button at all). `running` gets no
+              button — the backend 409s a re-queue mid-run. */}
+          {status === 'pending' && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={run}
+              disabled={busy}
+              className="mt-3 text-muted-foreground"
+            >
+              {busy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )}
+              {t('jobs.assessment.requeue')}
+            </Button>
+          )}
+          {error && <p className="text-destructive text-xs mt-2">{error}</p>}
         </CardContent>
       </Card>
     )

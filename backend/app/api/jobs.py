@@ -313,7 +313,17 @@ def assess(
     # POSTs to ~30/hr per account regardless of which heavy endpoint fires.
     rate_limit.check_keyed("heavy_llm", str(aid), max_calls=30, window_seconds=3600)
     j = _job_for_account(db, job_id, aid)
+    if j.assessment_status == "running":
+        # 2026-06-06 stuck-assessment fix: an unconditional reset here
+        # would let a click during a live run double-fire the Opus call
+        # (the in-flight task still finishes and writes over the row).
+        raise HTTPException(
+            status_code=409, detail="An assessment is already running for this job"
+        )
     j.assessment_status = "pending"
+    # Clear the start marker so the startup sweep's "never started"
+    # semantics stay honest for re-queued rows.
+    j.assessment_started_at = None
     j.assessment_error = None
     db.commit()
     db.refresh(j)

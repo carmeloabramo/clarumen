@@ -15,10 +15,14 @@ scale; revisit if/when we scale horizontally.
 Three load-bearing details:
 
 1. **Concurrency cap** of 2 running assessments per account. If a user
-   pastes 20 jobs at once, only 2 fire at a time; the other 18 land at
-   `pending` and the user (or a future trigger sweep) advances them.
-   Today the sweep is implicit — a manual "Refresh" click on a stuck
-   `pending` row re-enqueues it. A scheduled sweeper is deferred.
+   pastes 20 jobs at once, only 2 fire at a time; the rest land at
+   `pending`. **Chain-drain (2026-06-06)**: when a running assessment
+   reaches a terminal state, its worker loop immediately picks up the
+   account's oldest parked `pending` row and processes it — a burst
+   drains unattended in up-to-2 parallel chains. (Production incident
+   2026-06-06: 5 of 15 added jobs parked at `pending` forever because
+   nothing re-fired them — the prior "implicit manual-refresh sweep"
+   did not exist in the UI either.)
 
 2. **Orphan sweep on app startup** (in `main.py`). A process killed
    mid-assessment leaves the row at `running`; the sweep resets any
@@ -62,23 +66,69 @@ _ERROR_UNKNOWN = "Unexpected error during assessment. Click Retry to try again."
 
 
 def fire_assessment(account_id: UUID, job_id: UUID) -> None:
-    """Run an assessment in the background.
+    """Run an assessment in the background, then drain parked work.
 
     Called from FastAPI's BackgroundTasks. Opens its own DB session
     (the request session is already closed by the time this runs).
     Never raises — every failure mode lands cleanly in the row state.
+
+    Chain-drain: after the requested job reaches a terminal state, the
+    loop picks up the account's oldest parked `pending` row and keeps
+    going until none remain or the concurrency cap blocks (in which
+    case the other running chain owns the drain). The race-safe
+    pending→running UPDATE inside `_process_one` prevents two chains
+    from grabbing the same row.
     """
     db = SessionLocal()
+    try:
+        next_id: UUID | None = job_id
+        while next_id is not None:
+            outcome = _process_one(db, account_id, next_id)
+            if outcome == "parked":
+                # Cap reached — our row stays pending and a running
+                # chain will drain it when its current job finishes.
+                return
+            # 'terminal' freed this chain's slot; 'skipped' means the
+            # row was taken by another chain or no longer exists —
+            # either way, look for more parked work.
+            next_id = _next_pending_id(db, account_id)
+    finally:
+        db.close()
+
+
+def _next_pending_id(db, account_id: UUID) -> UUID | None:
+    """Oldest parked `pending` row for the account, if any."""
+    return db.execute(
+        select(Job.id)
+        .where(
+            Job.account_id == account_id,
+            Job.assessment_status == "pending",
+        )
+        .order_by(Job.created_at.asc())
+        .limit(1)
+    ).scalar_one_or_none()
+
+
+def _process_one(db, account_id: UUID, job_id: UUID) -> str:
+    """Run a single assessment to a terminal state.
+
+    Returns one of:
+      'terminal' — the row reached succeeded/failed (slot freed; the
+                   caller's chain should look for more parked work)
+      'parked'   — concurrency cap reached; row left at pending
+      'skipped'  — row missing, foreign, or no longer pending (raced
+                   with another chain); caller may continue draining
+    """
     try:
         job = db.get(Job, job_id)
         if job is None or job.account_id != account_id:
             log.warning(
                 "fire_assessment: job %s not found or owner mismatch", job_id
             )
-            return
+            return "skipped"
 
-        # Concurrency gate. Leave the row at `pending`; manual refresh
-        # or a future scheduled sweeper will re-trigger it.
+        # Concurrency gate. Leave the row at `pending`; one of the
+        # running chains drains it on completion (chain-drain above).
         running_count = db.execute(
             select(func.count())
             .select_from(Job)
@@ -95,7 +145,7 @@ def fire_assessment(account_id: UUID, job_id: UUID) -> None:
                 running_count,
                 job_id,
             )
-            return
+            return "parked"
 
         # Race-safe transition: only flip if still pending. Avoids
         # double-firing when a manual refresh clicks during the window
@@ -124,7 +174,7 @@ def fire_assessment(account_id: UUID, job_id: UUID) -> None:
                 "fire_assessment: job %s not in pending state; skipping",
                 job_id,
             )
-            return
+            return "skipped"
 
         # Re-fetch with the new state so subsequent writes round-trip
         # consistently.
@@ -140,7 +190,7 @@ def fire_assessment(account_id: UUID, job_id: UUID) -> None:
                 account_id=account_id,
                 properties={"reason": "budget_exceeded"},
             )
-            return
+            return "terminal"
 
         track("job_assessment_auto_fired", account_id=account_id)
 
@@ -155,7 +205,7 @@ def fire_assessment(account_id: UUID, job_id: UUID) -> None:
                 account_id=account_id,
                 properties={"reason": "llm_error"},
             )
-            return
+            return "terminal"
         except Exception as e:
             log.exception("Unexpected error during assessment for job %s", job_id)
             _mark_failed(db, job, _ERROR_UNKNOWN)
@@ -164,7 +214,7 @@ def fire_assessment(account_id: UUID, job_id: UUID) -> None:
                 account_id=account_id,
                 properties={"reason": "unknown", "error_type": type(e).__name__},
             )
-            return
+            return "terminal"
 
         # Parse + render. Mirrors the synchronous path in api/jobs.py
         # so the persisted shape is identical.
@@ -178,7 +228,7 @@ def fire_assessment(account_id: UUID, job_id: UUID) -> None:
                 account_id=account_id,
                 properties={"reason": "schema_invalid"},
             )
-            return
+            return "terminal"
 
         job.assessment_json = parsed.model_dump()
         job.assessment_md = render_markdown(parsed)
@@ -212,10 +262,12 @@ def fire_assessment(account_id: UUID, job_id: UUID) -> None:
             account_id=account_id,
             properties={"fit_score": job.fit_score, "tier": job.tier},
         )
+        return "terminal"
     except Exception:
         # Last-resort guard: if anything escapes the per-branch handling,
         # don't crash the worker. Attempt to mark the row failed so the
-        # user sees a Retry button next time.
+        # user sees a Retry button next time. Counts as terminal so the
+        # chain keeps draining — one bad job must not strand the queue.
         log.exception("fire_assessment: unexpected outer exception, job=%s", job_id)
         try:
             db.rollback()
@@ -224,8 +276,7 @@ def fire_assessment(account_id: UUID, job_id: UUID) -> None:
                 _mark_failed(db, job, _ERROR_UNKNOWN)
         except Exception:
             log.exception("fire_assessment: also failed to mark row failed")
-    finally:
-        db.close()
+        return "terminal"
 
 
 def _mark_failed(db, job: Job, error_message: str) -> None:

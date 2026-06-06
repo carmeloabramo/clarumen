@@ -450,6 +450,7 @@
       "pendingQueued": "Évaluation en file",
       "runningAuto": "Évaluation de ce poste par rapport à votre bibliothèque de stratégie…",
       "runningHint": "Cela prend généralement environ une minute. Vous pouvez fermer cet onglet et revenir plus tard.",
+      "requeue": "Bloqué ? Remettre en file",
       "failedTitle": "Échec de l'évaluation",
       "failedFallback": "Erreur inattendue. Cliquez sur Réessayer pour recommencer.",
       "retry": "Réessayer",

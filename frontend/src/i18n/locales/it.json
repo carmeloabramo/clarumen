@@ -450,6 +450,7 @@
       "pendingQueued": "Valutazione in coda",
       "runningAuto": "Valutazione in corso rispetto alla tua libreria di strategia…",
       "runningHint": "Di solito richiede circa un minuto. Puoi chiudere questa scheda e tornare più tardi.",
+      "requeue": "Bloccato? Rimetti in coda",
       "failedTitle": "Valutazione non riuscita",
       "failedFallback": "Errore imprevisto. Clicca Riprova per riprovare.",
       "retry": "Riprova",
