@@ -334,6 +334,12 @@ const WIP_QUESTIONS: [string, string][] = [
 // successor to the retired WLCS — measures "I can execute and influence
 // outcomes" rather than the deficit-framed external-locus construct the
 // 2026-05-16 audit already had to soften at render time.
+// RELATIONSHIP TO THE DEEP PROFILE (2026-06-06 postmortem): this scale
+// and the IPIP-NEO-120's C1 facet draw from the same item pool and share
+// 4 verbatim items — they measure the same construct. The backend
+// suppresses the standalone work_agency context line when deep facets
+// exist (C1 carries the signal); taking both tests is harmless but
+// redundant.
 // [text, reverse-keyed]
 const AGENCY_QUESTIONS: [string, string, boolean][] = [
   ["Complete tasks successfully.", "se", false],
@@ -414,7 +420,11 @@ function scoreWip(answers: Record<number, number>): Record<string, number> {
   for (const dim of dims) {
     const items = WIP_QUESTIONS.map((q, i) => ({ q, i })).filter(({ q }) => q[1] === dim)
     const avg = items.reduce((acc, { i }) => acc + (answers[i] ?? 3), 0) / items.length
-    // Per-value item counts differ (2-6) — average, then 1–5 → 0–100
+    // Per-value item counts differ (2-6) — average, then 1–5 → 0–100.
+    // Known measurement limitation (2026-06-06 postmortem): the WIL card
+    // distribution gives Achievement only 2 items, so `ach` has markedly
+    // lower reliability than the 6-item `wc` under rating administration.
+    // Read ach swings between sittings with that in mind.
     scores[dim] = Math.round(((avg - 1) / 4) * 100)
   }
   return scores
@@ -441,12 +451,14 @@ type TestDef = {
   /** Instruction stem shown above the items (WIP statements complete it). */
   stem?: string
   /** Optional long-form variant of the same kind (IPIP-NEO-120 deep
-   * profile on big5) — surfaced as a secondary action on the card. */
-  deepVariant?: TestDef
+   * profile on big5) — surfaced as a secondary action on the card.
+   * Omit closes the type against variant chains (a deep variant cannot
+   * itself carry a deep variant). */
+  deepVariant?: Omit<TestDef, 'deepVariant'>
 }
 
 // IPIP-NEO-120 deep profile — same `big5` kind, latest sitting wins.
-const BIG5_DEEP_DEF: TestDef = {
+const BIG5_DEEP_DEF: Omit<TestDef, 'deepVariant'> = {
   kind: "big5",
   questions: BIG5_DEEP_QUESTIONS,
   scale: BIG5_SCALE,

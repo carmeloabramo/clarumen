@@ -37,5 +37,10 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     # Deleted scores are unrecoverable; the retired instruments may not be
-    # re-administered for licensing reasons anyway. Deliberate no-op.
-    pass
+    # re-administered for licensing reasons anyway. Fail loudly rather
+    # than silently succeed (2026-06-06 review: the pattern 0033 should
+    # have modelled).
+    raise NotImplementedError(
+        "0145 deleted legacy schwartz/wlcs personality_results rows; "
+        "the data is unrecoverable and downgrade cannot restore it."
+    )

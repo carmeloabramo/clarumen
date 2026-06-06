@@ -6165,3 +6165,20 @@ What's knowingly lost: the Schwartz circumplex's opposition structure (trade-off
 **Display-label softenings** (UI copy only; construct names stay official in the backend context, per the 2026-05-16 narrative-audit precedent): N3 "Depression" → "Tendency to low mood", O6 "Liberalism" → "Openness to change".
 
 **Refs.** Johnson, J. A. (2014), J. Research in Personality 51, 78-89. No migration; head stays `0145`.
+
+## 2026-06-06 — Postmortem: battery v2 day (compliance → replacements → prompts → simplification → deep profile)
+
+**Context.** Closing review of the twelve commits `b4cd64f..1544a4d`: the review-fix closeout, Clear slot, personality battery v2 (Phases 1-4 + docs), the single-user legacy removal (migration 0145), and the IPIP-NEO-120 deep profile. Verdict: 🟡 ship with notes — two blockers, both measurement/process rather than runtime bugs.
+
+**What shipped.** See the battery v2 and deep-profile ADR entries above and the June 6 roadmap section.
+
+**What surprised us.** The reviewer confirmed the licensing remediation paper trail (sentinel guards, ADR licence citations), the 0139→0145 chain integrity (sha pairs verified both ends, lockstep pair noted in both docstrings), and that the same-day legacy reversal was completely absorbed (no dead branches, keys, or i18n orphans — the guards caught it). The blockers:
+
+- **Item overlap between instruments**: the `work_agency` scale IS the IPIP analog of NEO C1 (Self-Efficacy) — so the IPIP-NEO-120 deep profile's C1 facet shares 4 verbatim items with it. A user who takes both answers the same prompts twice, and `_strategy_context` emits two overlapping signals (C1 facet + work_agency line) that look independent but are the same construct from the same pool. Fix queued: when a deep big5 result exists, suppress the separate work_agency context line in favour of C1 (or deduplicate the instrument); document the relationship either way.
+- **WIP Achievement reliability**: the WIL card distribution gives `wc` 6 items but `ach` only 2 — under rating-scale administration, Achievement's reliability sits well below the validated range. Documented measurement limitation, now recorded here. The O*NET Developer's Agreement remains the open pre-launch action already in the battery ADR.
+
+Suggestions noted for next touch: `deepVariant` type recursion (`Omit<TestDef, 'deepVariant'>`), facet-presence sentinel C2→C1, 0145's silent-pass downgrade → loud `NotImplementedError` (the pattern 0033 should have modelled).
+
+**Lesson.** When two instruments in the same battery share item text (IPIP-NEO-120's C1 facet vs the standalone IPIP work-agency scale — both drawn from the same pool), document the intended relationship in the ADR at design time: the overlap is invisible from the item banks alone and produces coach-context signals that look independent but are not.
+
+**Refs.** Commits `dcf5757`…`1544a4d` (12). Subagent review: 2 blockers, 5 suggestions, verdict 🟡.

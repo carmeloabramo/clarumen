@@ -59,11 +59,26 @@ def test_deep_profile_bank_matches_official_structure() -> None:
 
 def test_strategy_context_renders_working_style_facets() -> None:
     """The deep profile's coach payoff is the facet line + reading guide
-    in _strategy_context, gated on facet-key presence."""
+    in _strategy_context, gated on facet-key presence (C1, the canonical
+    first facet, which also carries the self-efficacy signal)."""
     src = (_BACKEND / "app" / "agents" / "__init__.py").read_text(encoding="utf-8")
     assert "Working-style facets (IPIP-NEO-120)" in src
-    assert '"C2" in s' in src, "facet block lost its presence gate"
+    assert '"C1" in s' in src, "facet block lost its presence gate"
+    assert '("C1", "Self-Efficacy")' in src, "C1 left the facet line"
     assert "Facet reading guide" in src
+
+
+def test_work_agency_suppressed_when_deep_facets_exist() -> None:
+    """2026-06-06 postmortem blocker: work_agency IS the IPIP analog of
+    the deep profile's C1 facet (4 shared verbatim items). When deep
+    facets exist, the standalone work_agency line must be suppressed or
+    the coach receives two overlapping signals from the same items."""
+    src = (_BACKEND / "app" / "agents" / "__init__.py").read_text(encoding="utf-8")
+    assert '"work_agency" in by_kind and "C1" not in by_kind.get("big5", {})' in src, (
+        "_strategy_context lost the work_agency/C1 dedup gate — the coach "
+        "would get the same self-efficacy construct twice, looking like "
+        "two independent signals."
+    )
 
 
 def test_strategy_context_has_no_legacy_branches() -> None:

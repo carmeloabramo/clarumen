@@ -657,11 +657,15 @@ def _strategy_context(
             # IPIP-NEO-120 deep profile: facet keys present only when the
             # last sitting was the 120-item form. Fixed coach-relevant
             # subset in deterministic order (prompt-cache stable). Facet
-            # names are Johnson's official labels.
-            if "C2" in s:
+            # names are Johnson's official labels. C1 leads the line AND
+            # serves as the presence sentinel — it is the canonical
+            # first-facet marker and carries the self-efficacy signal
+            # (see the work_agency suppression below).
+            if "C1" in s:
                 facet_line = ", ".join(
                     f"{name} {s.get(key, 0):.0f}%"
                     for key, name in (
+                        ("C1", "Self-Efficacy"),
                         ("C2", "Orderliness"), ("C5", "Self-Discipline"),
                         ("C6", "Cautiousness"), ("C4", "Achievement-Striving"),
                         ("E3", "Assertiveness"), ("E4", "Activity Level"),
@@ -700,7 +704,15 @@ def _strategy_context(
                 "Work values (O*NET Work Importance Profiler): "
                 f"top — {', '.join(f'{n} ({v:.0f}%)' for n, v in top3)}"
             )
-        if "work_agency" in by_kind:
+        # work_agency IS the IPIP analog of the NEO C1 (Self-Efficacy)
+        # facet — the standalone scale and the deep profile's C1 draw
+        # from the same item pool and share 4 verbatim items (2026-06-06
+        # postmortem blocker). When a deep big5 result exists, C1 in the
+        # facet line above already carries the self-efficacy signal, so
+        # the standalone line is suppressed: emitting both would hand the
+        # coach two overlapping signals that look independent but are the
+        # same construct.
+        if "work_agency" in by_kind and "C1" not in by_kind.get("big5", {}):
             s = by_kind["work_agency"]
             se = s.get("se", 50)
             if se >= 66:
