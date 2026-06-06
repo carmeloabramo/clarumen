@@ -6116,3 +6116,30 @@ Non-blocking: the AST guard for the PUT-clears path only asserts assignment exis
 **Lesson.** When expanding a CI lint gate to a new directory, extend it to adjacent executable-Python directories (`alembic/versions/`) in the same commit — otherwise the excluded directory accumulates debt that the next gate expansion surfaces as a surprise backlog.
 
 **Refs.** Commits `a1692da`, `df493db`, `2927888`, `670442b`, `c95c599`, `69b2f70`, `dd75eab`, `ddcd353`, `3bf3ab8`, `628550d`, `b4cd64f`. Subagent review: 1 blocker, 3 suggestions, verdict 🟡.
+
+## 2026-06-06 — Personality battery v2: licensing exposure closed, full replacement shipped (supersedes 2026-05-11)
+
+**Status.** Accepted, shipped same-day (Phases 1-4, commits `388cf3e`…`9d49e68`).
+
+**Context.** The 2026-05-11 battery ADR rested on a false licensing premise. Primary sources verified this session: the Schwartz PVQ-21 is **CC BY-NC-ND** (Schwartz Value Scales repository, scholarworks.gvsu.edu/orpc/vol2/iss2/9/ — non-commercial, no-derivatives) and Spector's WLCS requires a **fee for commercial use** (paulspector.com conditions page: "you are charging someone a fee to provide a service that includes use of one or more of these scales"). Both item banks were verbatim in `PersonalityTests.tsx` of a paid product, with code comments claiming the opposite. The exposure is in *administering* the items; reading a user's stored scores is not the risk surface. A coaching-psychology review (prompt-engineer agent) found the four-lens battery shape (trait/interests/values/agency) right, the Schwartz coupling structurally load-bearing (closed enum in the offer-decision pair), and the WLCS construct already deficit-framed enough to have needed the 2026-05-16 render-time reframe.
+
+**Decision — target battery** (all named, citable, [amount] license-clean):
+
+| Lens | Out | In | Dimensions |
+|---|---|---|---|
+| Trait | — (kept) | Big5 IPIP-50 (public domain) | O/C/E/A/N |
+| Interests | 36 self-written RIASEC items | **O*NET Mini-IP, 30 items** (CC BY 4.0; Rounds et al. 2016, validation α .74-.81) | R/I/A/S/E/C (same kind, retake upgrades) |
+| Values | Schwartz PVQ-21 (21 items, 10 universal values) | **O*NET WIL/WIP work-need statements, 20 items** (CC BY 4.0, MIQ/TWA lineage), kind `wip` | Achievement, Independence, Recognition, Relationships, Support, Working Conditions |
+| Agency | Spector WLCS-16 (external locus) | **IPIP Self-Efficacy scale, 10 items** (NEO C1 analog, α .78), kind `work_agency` | work self-efficacy (strengths-framed) |
+
+What's knowingly lost: the Schwartz circumplex's opposition structure (trade-off language) — recovered conversationally via OARS values elicitation (coaching toward values needs no licence); and universal-values coverage (WIP is work-bounded by design). IPIP-NEO-120 (30 facets) recorded as a usage-gated opt-in "deep profile" upgrade — the coach prompt's old "Big5 facet" signal reference never had data behind it and was fixed to "Big5 dimension" in 0140.
+
+**Item-sourcing discipline.** All item banks fetched verbatim from official sources at build time (Mini-IP technical report PDF Tables 7a-7f; archived WIL value cards + score report; ipip.ori.org NEO facet key), with source URLs in code comments. The WIL letter→value key was verified against the score report's scoring structure (Achievement 2 cards ×3, four values 3 cards ×2, Working Conditions 6 cards ×1 → exactly 20). Rating-scale administration of the WIL card sort is a format adaptation — **open item: O*NET Developer's Agreement registration** (National O*NET Consortium) before launch; the User's Agreement already authorizes career-exploration/counseling use, and CC BY 4.0 + trademark attribution are honoured in code.
+
+**Migration UX.** POST for `schwartz`/`wlcs` returns 410; stored rows render with a "Legacy test" badge + "take the updated test" CTA (schwartz→wip, wlcs→work_agency) + Reset; never auto-deleted. `_strategy_context` uses new-kind-wins precedence (legacy branches labelled "(legacy)", retire naturally per account). Sentinel-phrase guards pin that the licensed item text never re-enters the repo.
+
+**Prompt migrations** (all builder-extracted, sha-paired, restore-from-history downgrades): `0140` coach_synthesis v5 (named-signal re-language), `0141` promotion addendum v4 (work-value naming; locus lean → self-efficacy lean), `0142` career_brief v3 (weave + legacy-results note), `0143`+`0144` offer-decision pair (closed enum 10→6, field rename `schwartz_value`→`work_value`, byte-coordinated per the cross-pair parity invariant; `OfferDecisionSynthesisView` renders `work_value ?? schwartz_value` so old syntheses render forever).
+
+**Consequences.** Battery stays at 4 tests (~17 min total, was ~20). The accepted-risk window between discovery and the Phase 1 ship was ~4 hours. Deferred: O*NET developer-agreement registration (above); coach-side values-elicitation addendum block (the conversational Schwartz-depth recovery) — queue with the next coach prompt audit; offer-decision usage data was not consulted (Phase 4 shipped anyway since the whole chain landed in one day).
+
+**Refs.** Commits `388cf3e` (Phase 1), `6f7d7cc` (Phase 2), `50cb945` (Phase 3), `9d49e68` (Phase 4). Migrations `0140`-`0144`. Research: IPIP ipip.ori.org; O*NET onetcenter.org (Mini-IP.pdf, WIL archive); Schwartz + Spector licensing pages cited above.

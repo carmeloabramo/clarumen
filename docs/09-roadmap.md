@@ -1329,3 +1329,16 @@ Four ships in one day, three of them user-triggered:
 **Verification.** Backend `389 passed`; `ruff check app tests` clean locally and on CI's fresh ruff; frontend build + lint clean; all six pushes green on ci + build-images. Migration `0139` not run locally (no DB env) — NAS migrate service applies on rollout.
 
 Migration head: `0139_linkedin_v4_truthfulness`.
+
+## Personality battery v2 (June 6, 2026) — licensing exposure closed, full replacement
+
+Reassessment (3 agent passes: codebase inventory, licensing research with primary sources, coaching-psychology battery review) found 2 of 4 shipped tests commercially unsafe — Schwartz PVQ-21 (CC BY-NC-ND) and Spector WLCS-16 (commercial fee required), both verbatim item banks in a paid product, both contradicting the 2026-05-11 ADR's licensing premise. Shipped same-day in four phases (see the 2026-06-06 superseding ADR in `docs/13-decisions.md` for the full battery-delta and dimension tables):
+
+1. **Compliance** (`388cf3e`): licensed item banks deleted from the repo; POST schwartz/wlcs → 410; stored rows render as legacy cards (badge + reset). Sentinel-phrase test guards.
+2. **Replacements** (`6f7d7cc`): O*NET Mini-IP 30 (replaces self-written RIASEC items — validity upgrade), O*NET WIL/WIP work values (kind `wip`, 6 values), IPIP Self-Efficacy (kind `work_agency`, strengths-framed WLCS successor). New-kind-wins precedence in `_strategy_context`; "take the updated test" CTA on legacy cards; copy ×4 locales. All items verbatim from official sources, cited in code.
+3. **Prompt re-language** (`50cb945`, migrations `0140`-`0142`): coach_synthesis v5, promotion addendum v4, career_brief v3 — phrase-level, structure preserved.
+4. **Offer-decision pair** (`9d49e68`, migrations `0143`+`0144`): closed enum 10 Schwartz → 6 WIP values, `schwartz_value` → `work_value`, byte-coordinated pair; UI renders `work_value ?? schwartz_value` (old syntheses render forever).
+
+**Verification.** Backend `394 passed`; chain-drift suite green; all sha pairs verified at build + runtime; `ruff check app tests alembic` clean; frontend build + lint clean; CI green on all four pushes. Migrations not run locally (no DB env) — NAS migrate service applies `0140`→`0144` on rollout. **Open item:** O*NET Developer's Agreement registration before launch.
+
+Migration head: `0144_coach_offer_decision_addendum_v4_work_values`.
