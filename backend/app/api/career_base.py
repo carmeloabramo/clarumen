@@ -10,8 +10,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents import LLM_USER_FACING_ERROR, LLMError
-
-log = logging.getLogger(__name__)
 from app.agents import enrich as enrich_agent
 from app.agents.role_summary_restructurer import restructure_role_summary
 from app.api.background import (
@@ -26,6 +24,8 @@ from app.models.career_role import CareerRole
 from app.models.strategy import CareerBaseDoc
 from app.services import injection_filter, rate_limit
 from app.services.career_render import sync_achievement_doc, sync_career_base_doc
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/career-base", tags=["career-base"])
 
@@ -150,7 +150,9 @@ class ExtractedAchievementIn(BaseModel):
 
 
 def _get_or_create(db: Session, aid: UUID) -> CareerBaseDoc:
-    row = db.execute(select(CareerBaseDoc).where(CareerBaseDoc.account_id == aid)).scalar_one_or_none()
+    row = db.execute(
+        select(CareerBaseDoc).where(CareerBaseDoc.account_id == aid)
+    ).scalar_one_or_none()
     if not row:
         row = CareerBaseDoc(account_id=aid, content_md="")
         db.add(row)
@@ -193,7 +195,9 @@ def _extract_text_from_file(filename: str, data: bytes) -> str:
             pages = [page.extract_text() or "" for page in pdf.pages]
         text = "\n".join(pages).strip()
         if not text:
-            raise HTTPException(status_code=422, detail="Could not extract text from PDF — try copy/paste instead")
+            raise HTTPException(
+                status_code=422, detail="Could not extract text from PDF — try copy/paste instead"
+            )
         return text
     if name.endswith(".docx"):
         try:
@@ -203,7 +207,9 @@ def _extract_text_from_file(filename: str, data: bytes) -> str:
         doc = Document(io.BytesIO(data))
         text = "\n".join(p.text for p in doc.paragraphs if p.text.strip()).strip()
         if not text:
-            raise HTTPException(status_code=422, detail="Could not extract text from DOCX — try copy/paste instead")
+            raise HTTPException(
+                status_code=422, detail="Could not extract text from DOCX — try copy/paste instead"
+            )
         return text
     raise HTTPException(status_code=415, detail="Unsupported file type — upload PDF or DOCX")
 
@@ -224,7 +230,7 @@ async def import_from_file(
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
         log.warning("LLM call failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
     return _persist_imported_content(db, aid, content_md, "POST /career-base/import/file")
 
 
@@ -242,7 +248,7 @@ def import_from_text(
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
         log.warning("LLM call failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
     return _persist_imported_content(db, aid, content_md, "POST /career-base/import/text")
 
 
@@ -579,7 +585,9 @@ def _extract_roles_into_db(db: Session, aid: UUID, source_md: str) -> ExtractRes
                 location=parsed.location,
                 employment_type=parsed.employment_type,
                 summary=parsed.summary,
-                summary_bullets=[] if summary_synthesised else restructure_role_summary(parsed.summary, db=db),
+                summary_bullets=(
+                    [] if summary_synthesised else restructure_role_summary(parsed.summary, db=db)
+                ),
             )
         )
         # Flush the role INSERT before adding its achievements. The
@@ -637,7 +645,9 @@ def extract_roles_from_markdown(
     rate_limit.check(aid)
     existing = _list_roles(db, aid)
     if existing:
-        raise HTTPException(status_code=409, detail="career_roles is not empty; refusing to extract")
+        raise HTTPException(
+            status_code=409, detail="career_roles is not empty; refusing to extract"
+        )
 
     doc = db.execute(
         select(CareerBaseDoc).where(CareerBaseDoc.account_id == aid)

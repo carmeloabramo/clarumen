@@ -13,6 +13,7 @@ from app.agents import (
     get_prompt,
 )
 
+
 def assess_job(
     db: Session,
     account_id: UUID,

@@ -228,7 +228,10 @@ def coach_turn(
     # on Summary turns under coach_system v5). Streaming variant bumped
     # to match. Sync path is rarely user-facing today but kept in parity
     # with streaming so future callers get the same ceiling.
-    reply = call("coach", db, account_id, system_blocks=system, messages=messages, max_tokens=2400, prompt_kind="coach_system")
+    reply = call(
+        "coach", db, account_id, system_blocks=system, messages=messages,
+        max_tokens=2400, prompt_kind="coach_system",
+    )
     if not reply:
         raise LLMError("Empty coach response")
     return parse_stage_sentinel(reply)

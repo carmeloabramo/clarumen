@@ -15,6 +15,7 @@ from app.agents import (
 )
 from app.models.strategy import MasterCV
 
+
 def write_cover_letter(
     db: Session,
     account_id: UUID,

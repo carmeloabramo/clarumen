@@ -1,5 +1,5 @@
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -123,12 +123,14 @@ def upsert_prompt(
     if body.model is not None and body.model not in ALLOWED_PROMPT_MODELS:
         raise HTTPException(
             status_code=422,
-            detail=f"Unknown model {body.model!r}; allowed: {sorted(ALLOWED_PROMPT_MODELS)} or null",
+            detail=f"Unknown model {body.model!r}; "
+            f"allowed: {sorted(ALLOWED_PROMPT_MODELS)} or null",
         )
     if body.thinking_effort is not None and body.thinking_effort not in ALLOWED_THINKING_EFFORTS:
         raise HTTPException(
             status_code=422,
-            detail=f"Unknown thinking_effort {body.thinking_effort!r}; allowed: {sorted(ALLOWED_THINKING_EFFORTS)} or null",
+            detail=f"Unknown thinking_effort {body.thinking_effort!r}; "
+            f"allowed: {sorted(ALLOWED_THINKING_EFFORTS)} or null",
         )
 
     row = db.execute(select(PromptTemplate).where(PromptTemplate.kind == kind)).scalar_one_or_none()
@@ -252,7 +254,7 @@ def list_accounts(
 ) -> list[AdminAccountOut]:
     accounts = db.execute(select(Account).order_by(Account.created_at)).scalars().all()
 
-    since = datetime.now(timezone.utc) - timedelta(days=30)
+    since = datetime.now(UTC) - timedelta(days=30)
     usage_30d: dict[UUID, tuple[int, int]] = {
         aid: (calls, cost)
         for aid, calls, cost in db.execute(
@@ -324,7 +326,9 @@ def preview_account_deletion(
     if not account:
         raise HTTPException(status_code=404, detail="Account not found")
 
-    jobs = db.execute(select(func.count()).select_from(Job).where(Job.account_id == account_id)).scalar() or 0
+    jobs = db.execute(
+        select(func.count()).select_from(Job).where(Job.account_id == account_id)
+    ).scalar() or 0
     coach = db.execute(
         select(func.count()).select_from(CoachSession).where(CoachSession.account_id == account_id)
     ).scalar() or 0
@@ -382,7 +386,7 @@ def usage_summary(
     _: UUID = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict:
-    since = datetime.now(timezone.utc) - timedelta(days=days)
+    since = datetime.now(UTC) - timedelta(days=days)
     rows = db.execute(select(LLMUsage).where(LLMUsage.created_at >= since)).scalars().all()
 
     totals = {
@@ -468,7 +472,7 @@ def account_metrics(
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
 
-    since = datetime.now(timezone.utc) - timedelta(days=30)
+    since = datetime.now(UTC) - timedelta(days=30)
 
     # LLM all-time
     usage_rows = db.execute(
@@ -705,7 +709,8 @@ SELECT
   COUNT(DISTINCT c.account_id) AS cohort_size,
   COUNT(DISTINCT CASE WHEN m.event = 'job_created'          THEN m.account_id END) AS job_created,
   COUNT(DISTINCT CASE WHEN m.event = 'job_assessed'         THEN m.account_id END) AS job_assessed,
-  COUNT(DISTINCT CASE WHEN m.event = 'coach_message_sent'   THEN m.account_id END) AS coach_message_sent,
+  COUNT(DISTINCT CASE WHEN m.event = 'coach_message_sent' THEN m.account_id END)
+    AS coach_message_sent,
   COUNT(DISTINCT CASE WHEN m.event = 'login_completed'      THEN m.account_id END) AS return_visit
 FROM cohorts c
 LEFT JOIN milestones m
@@ -737,7 +742,7 @@ def analytics(
         for r in funnel_rows
     ]
 
-    since = datetime.now(timezone.utc) - timedelta(days=30)
+    since = datetime.now(UTC) - timedelta(days=30)
     top_rows = db.execute(
         select(Event.event, func.count().label("c"))
         .where(Event.created_at >= since)
@@ -858,7 +863,7 @@ def update_api_write_flag(
         raise HTTPException(status_code=404, detail="Flag not found")
     flag, email = result
     flag.status = body.status
-    flag.reviewed_at = datetime.now(timezone.utc)
+    flag.reviewed_at = datetime.now(UTC)
     flag.reviewed_by = admin.id
     db.commit()
     db.refresh(flag)

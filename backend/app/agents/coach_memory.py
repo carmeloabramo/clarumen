@@ -130,7 +130,9 @@ def compact_coach_memory(
         # nothing to fold. Don't burn an LLM call.
         return None
 
-    prior_digest = (row.digest_md if row else "") or "(no prior digest — this is the first compaction)"
+    prior_digest = (row.digest_md if row else "") or (
+        "(no prior digest — this is the first compaction)"
+    )
     prompt = get_prompt(db, "coach_memory_compact")
 
     # User message holds the data; the prompt template is the system

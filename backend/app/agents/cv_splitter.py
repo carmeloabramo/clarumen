@@ -12,6 +12,7 @@ from app.agents import (
     get_prompt,
 )
 
+
 def split_cv_into_variants(
     db: Session,
     account_id: UUID,

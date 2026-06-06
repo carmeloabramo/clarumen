@@ -3,18 +3,17 @@ from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from fastapi.responses import FileResponse
-
-from app.agents import LLMError
-from app.agents import cover_letter, interview, normalizer, tailoring
+from app.agents import LLMError, cover_letter, interview, normalizer, tailoring
 from app.api.deps import current_account, current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.account import Account
 from app.models.job import Job, JobEvent
+
 # Assessment schema imports moved to app/services/assessment_runner.py
 # along with the LLM call. This module just enqueues now.
 from app.services import pdf, rate_limit
@@ -346,7 +345,9 @@ def tailor(
     rate_limit.check(aid)
     j = _job_for_account(db, job_id, aid)
     try:
-        md = tailoring.tailor_cv(db, aid, j.raw_text, body.variant, target_language=body.target_language)
+        md = tailoring.tailor_cv(
+            db, aid, j.raw_text, body.variant, target_language=body.target_language
+        )
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Tailor failed: {e}") from e
     j.tailored_cv_md = md.strip()
@@ -436,7 +437,9 @@ def render_cv_unified(
                 payload_json={"kind": "cv"},
             ))
     except pdf.PDFError as e:
-        raise HTTPException(status_code=500, detail=f"{body.format.upper()} render failed: {e}") from e
+        raise HTTPException(
+            status_code=500, detail=f"{body.format.upper()} render failed: {e}"
+        ) from e
     db.commit()
     return {"ok": True, "format": body.format, "path": path, "pages": pages}
 
@@ -502,7 +505,9 @@ def render_cover_letter_doc(
             )
             j.cover_letter_docx_path = path
     except pdf.PDFError as e:
-        raise HTTPException(status_code=500, detail=f"{body.format.upper()} render failed: {e}") from e
+        raise HTTPException(
+            status_code=500, detail=f"{body.format.upper()} render failed: {e}"
+        ) from e
     db.add(JobEvent(
         job_id=j.id,
         event_type=f"cover_letter_{body.format}_rendered",
@@ -615,7 +620,9 @@ def gen_cover_letter(
     rate_limit.check(aid)
     j = _job_for_account(db, job_id, aid)
     try:
-        md = cover_letter.write_cover_letter(db, aid, j.raw_text, body.variant, target_language=body.target_language)
+        md = cover_letter.write_cover_letter(
+            db, aid, j.raw_text, body.variant, target_language=body.target_language
+        )
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Cover letter failed: {e}") from e
     j.cover_letter_md = md.strip()
@@ -623,7 +630,11 @@ def gen_cover_letter(
     # those files were built from the prior content.
     j.cover_letter_pdf_path = None
     j.cover_letter_docx_path = None
-    db.add(JobEvent(job_id=j.id, event_type="cover_letter_generated", payload_json={"variant": body.variant}))
+    db.add(
+        JobEvent(
+            job_id=j.id, event_type="cover_letter_generated", payload_json={"variant": body.variant}
+        )
+    )
     db.commit()
     db.refresh(j)
 

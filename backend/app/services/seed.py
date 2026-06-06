@@ -62,7 +62,6 @@ from app.models.strategy import (
     PositioningDoc,
 )
 
-
 # Bootstrap-frozen. Seeded by migration 0011 via DEFAULT_PROMPTS.
 # Current canonical: migration 0068 (`normalize_ad` v4). Do not edit.
 NORMALIZER_PROMPT_V3 = """You are a JD parser. You extract exactly what the ad says, never what it implies. If a field is not literally in the source text, return null or an empty list — never guess.

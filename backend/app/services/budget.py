@@ -1,7 +1,7 @@
 """LLM spend circuit breaker — checked before every agent call."""
 import logging
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -49,7 +49,7 @@ def check(db: Session, account_id: UUID) -> None:
     from app.agents import BudgetExceeded
     from app.models.usage import LLMUsage
 
-    since = datetime.now(timezone.utc) - timedelta(days=1)
+    since = datetime.now(UTC) - timedelta(days=1)
 
     if account_cents > 0:
         spent: int = db.execute(

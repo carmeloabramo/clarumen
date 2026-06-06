@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import LLMError, call, get_prompt
 
+
 def clean_career_base(db: Session, account_id: UUID, raw_text: str) -> str:
     system = [{"type": "text", "text": get_prompt(db, "enrich_clean")}]
     return call(

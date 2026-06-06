@@ -1,6 +1,6 @@
 """Shared FastAPI dependencies."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import Cookie, Depends, HTTPException, status
@@ -48,7 +48,7 @@ def _resolve_session(token: str, db: Session) -> AuthSession | None:
     if row.revoked_at is not None:
         return None
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if (now - row.last_seen_at) > _IDLE_TIMEOUT:
         return None
 

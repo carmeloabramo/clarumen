@@ -33,7 +33,7 @@ Three load-bearing details:
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import func, select, text, update
@@ -192,7 +192,7 @@ def fire_assessment(account_id: UUID, job_id: UUID) -> None:
         # *before* the long-running LLM call. Using NOW() here recorded
         # a time ~3-8ms after assessment_started_at, not the actual
         # completion time. See decisions log 2026-05-17 "0061 saga".
-        job.assessment_at = datetime.now(timezone.utc)
+        job.assessment_at = datetime.now(UTC)
         job.assessment_error = None
         db.add(
             JobEvent(

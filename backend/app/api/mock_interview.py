@@ -21,7 +21,7 @@ single-worker so a simple read/write is race-free in practice.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -264,7 +264,7 @@ def submit_answer(
     session_row.current_question_idx = next_idx
     if completed:
         session_row.status = "completed"
-        session_row.completed_at = datetime.now(timezone.utc)
+        session_row.completed_at = datetime.now(UTC)
 
     db.commit()
 

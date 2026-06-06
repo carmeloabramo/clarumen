@@ -520,7 +520,8 @@ def create_interest(
     if current >= _MAX_INTERESTS_PER_ACCOUNT:
         raise HTTPException(
             status_code=409,
-            detail=f"Interests cap reached ({_MAX_INTERESTS_PER_ACCOUNT}); delete one to add another.",
+            detail=f"Interests cap reached ({_MAX_INTERESTS_PER_ACCOUNT}); "
+            "delete one to add another.",
         )
     row = Interest(id=uuid4(), account_id=aid, text=body.text.strip())
     db.add(row)

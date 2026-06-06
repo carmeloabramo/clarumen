@@ -26,21 +26,24 @@ _MAGIC_LINK_STRINGS: dict[str, tuple[str, str, str, str, str]] = {
     ),
     "it": (
         "Il tuo link di accesso",
-        "Clicca sul link qui sotto per accedere. Scade tra 15 minuti e può essere usato una sola volta.",
+        "Clicca sul link qui sotto per accedere. "
+        "Scade tra 15 minuti e può essere usato una sola volta.",
         "Se non hai richiesto questa email, ignorala.",
         "Link di accesso (scade in 15 min, monouso):",
         "Se non hai richiesto questa email, ignorala.",
     ),
     "es": (
         "Tu enlace de acceso",
-        "Haz clic en el enlace de abajo para iniciar sesión. Expira en 15 minutos y solo puede usarse una vez.",
+        "Haz clic en el enlace de abajo para iniciar sesión. "
+        "Expira en 15 minutos y solo puede usarse una vez.",
         "Si no solicitaste esto, ignora este correo.",
         "Enlace de acceso (expira en 15 min, un solo uso):",
         "Si no solicitaste esto, ignora este correo.",
     ),
     "fr": (
         "Votre lien de connexion",
-        "Cliquez sur le lien ci-dessous pour vous connecter. Il expire dans 15 minutes et ne peut être utilisé qu'une seule fois.",
+        "Cliquez sur le lien ci-dessous pour vous connecter. "
+        "Il expire dans 15 minutes et ne peut être utilisé qu'une seule fois.",
         "Si vous n'avez pas demandé cela, ignorez cet e-mail.",
         "Lien de connexion (expire dans 15 min, à usage unique) :",
         "Si vous n'avez pas demandé cela, ignorez cet e-mail.",
@@ -97,23 +100,30 @@ def _send(to: str, subject: str, html: str, text: str, *, what: str) -> None:
 _EMAIL_CHANGE_VERIFY: dict[str, tuple[str, str, str]] = {
     "en": (
         "Confirm your new email",
-        "Click the link below to confirm this as the new sign-in email for your Clarumen account. It expires in 15 minutes and can only be used once.",
+        "Click the link below to confirm this as the new sign-in email for your Clarumen "
+        "account. It expires in 15 minutes and can only be used once.",
         "If you did not request this change, ignore this email — your account is unchanged.",
     ),
     "it": (
         "Conferma la tua nuova email",
-        "Clicca sul link qui sotto per confermare questa come nuova email di accesso al tuo account Clarumen. Scade tra 15 minuti e può essere usato una sola volta.",
-        "Se non hai richiesto questa modifica, ignora questa email — il tuo account resta invariato.",
+        "Clicca sul link qui sotto per confermare questa come nuova email di accesso al tuo "
+        "account Clarumen. Scade tra 15 minuti e può essere usato una sola volta.",
+        "Se non hai richiesto questa modifica, ignora questa email — "
+        "il tuo account resta invariato.",
     ),
     "es": (
         "Confirma tu nuevo correo",
-        "Haz clic en el enlace de abajo para confirmar este como el nuevo correo de acceso de tu cuenta de Clarumen. Expira en 15 minutos y solo puede usarse una vez.",
+        "Haz clic en el enlace de abajo para confirmar este como el nuevo correo de acceso de "
+        "tu cuenta de Clarumen. Expira en 15 minutos y solo puede usarse una vez.",
         "Si no solicitaste este cambio, ignora este correo — tu cuenta no se modifica.",
     ),
     "fr": (
         "Confirmez votre nouvel e-mail",
-        "Cliquez sur le lien ci-dessous pour confirmer cette adresse comme nouvel e-mail de connexion de votre compte Clarumen. Il expire dans 15 minutes et ne peut être utilisé qu'une seule fois.",
-        "Si vous n'avez pas demandé ce changement, ignorez cet e-mail — votre compte reste inchangé.",
+        "Cliquez sur le lien ci-dessous pour confirmer cette adresse comme nouvel e-mail de "
+        "connexion de votre compte Clarumen. "
+        "Il expire dans 15 minutes et ne peut être utilisé qu'une seule fois.",
+        "Si vous n'avez pas demandé ce changement, ignorez cet e-mail — "
+        "votre compte reste inchangé.",
     ),
 }
 
@@ -121,24 +131,37 @@ _EMAIL_CHANGE_VERIFY: dict[str, tuple[str, str, str]] = {
 _EMAIL_CHANGE_NOTICE: dict[str, tuple[str, str]] = {
     "en": (
         "A change of email was requested",
-        "Someone requested changing the sign-in email on your Clarumen account to {new}. If this was you, confirm via the link sent to the new address. If not, your account is still safe — but reply to this email so we can help.",
+        "Someone requested changing the sign-in email on your Clarumen account to {new}. "
+        "If this was you, confirm via the link sent to the new address. "
+        "If not, your account is still safe — but reply to this email so we can help.",
     ),
     "it": (
         "Richiesta di cambio email",
-        "È stato richiesto di cambiare l'email di accesso del tuo account Clarumen in {new}. Se sei stato tu, conferma tramite il link inviato al nuovo indirizzo. In caso contrario il tuo account è ancora al sicuro — ma rispondi a questa email così possiamo aiutarti.",
+        "È stato richiesto di cambiare l'email di accesso del tuo account Clarumen in {new}. "
+        "Se sei stato tu, conferma tramite il link inviato al nuovo indirizzo. "
+        "In caso contrario il tuo account è ancora al sicuro — "
+        "ma rispondi a questa email così possiamo aiutarti.",
     ),
     "es": (
         "Se solicitó un cambio de correo",
-        "Se solicitó cambiar el correo de acceso de tu cuenta de Clarumen a {new}. Si fuiste tú, confírmalo con el enlace enviado a la nueva dirección. Si no, tu cuenta sigue segura — pero responde a este correo para que podamos ayudarte.",
+        "Se solicitó cambiar el correo de acceso de tu cuenta de Clarumen a {new}. "
+        "Si fuiste tú, confírmalo con el enlace enviado a la nueva dirección. "
+        "Si no, tu cuenta sigue segura — "
+        "pero responde a este correo para que podamos ayudarte.",
     ),
     "fr": (
         "Une demande de changement d'e-mail a été faite",
-        "Une demande de changement de l'e-mail de connexion de votre compte Clarumen vers {new} a été faite. Si c'était vous, confirmez via le lien envoyé à la nouvelle adresse. Sinon, votre compte reste protégé — mais répondez à cet e-mail pour que nous puissions vous aider.",
+        "Une demande de changement de l'e-mail de connexion de votre compte Clarumen vers "
+        "{new} a été faite. Si c'était vous, confirmez via le lien envoyé à la nouvelle "
+        "adresse. Sinon, votre compte reste protégé — "
+        "mais répondez à cet e-mail pour que nous puissions vous aider.",
     ),
 }
 
 
-def send_email_change_verify(new_email: str, token: str, base_url: str, language: str = "en") -> None:
+def send_email_change_verify(
+    new_email: str, token: str, base_url: str, language: str = "en"
+) -> None:
     """Verify link to the NEW address — clicking it proves ownership."""
     link = f"{base_url}/verify-email-change?token={token}"
     lang = language if language in _EMAIL_CHANGE_VERIFY else "en"

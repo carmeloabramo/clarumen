@@ -103,7 +103,10 @@ def _feedback_with_context(db: Session, limit: int) -> list[FeedbackOut]:
             user_agent=r.user_agent,
             contact_email=r.contact_email,
             account_email=accounts.get(r.account_id).email if accounts.get(r.account_id) else None,
-            account_name=(accounts.get(r.account_id).name if accounts.get(r.account_id) else None) or None,
+            account_name=(
+                accounts.get(r.account_id).name if accounts.get(r.account_id) else None
+            )
+            or None,
             created_at=r.created_at,
         )
         for r in rows

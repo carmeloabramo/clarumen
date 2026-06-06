@@ -1,7 +1,7 @@
 import json
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -11,11 +11,8 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError
-
-log = logging.getLogger(__name__)
+from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError, topic_classifier
 from app.agents import coach as coach_agent
-from app.agents import topic_classifier
 from app.agents.coach_extractor import extract_proposals as run_extractor
 from app.agents.coach_memory import compact_coach_memory
 from app.api.deps import current_account_id, require_active_subscription
@@ -28,9 +25,11 @@ from app.models.coach_session import CoachSession
 from app.models.strategy import AchievementDoc, MasterCV, PositioningDoc
 from app.services import injection_filter, rate_limit
 from app.services.agent_refusals import log_refusal
-from app.services.coach_config import get_coach_config
 from app.services.career_render import sync_achievement_doc, sync_career_base_doc
+from app.services.coach_config import get_coach_config
 from app.services.seed import CV_SLOTS
+
+log = logging.getLogger(__name__)
 
 _PARAGRAPH_SEP_REGEX = r"\n\s*\n"
 _PLACEHOLDER_UUID = UUID("00000000-0000-0000-0000-000000000000")
@@ -382,7 +381,7 @@ async def send_message(
                 "stage": final_stage,
             })
             fresh.messages = persisted
-            fresh.updated_at = datetime.now(timezone.utc)
+            fresh.updated_at = datetime.now(UTC)
             db.commit()
 
             from app.services.analytics import track
@@ -581,7 +580,7 @@ async def synthesize_session(
                 fresh.context, "directions"
             )
             fresh.phase = "synthesis"
-            fresh.updated_at = datetime.now(timezone.utc)
+            fresh.updated_at = datetime.now(UTC)
             db.commit()
             db.refresh(fresh)
 
@@ -644,7 +643,7 @@ def close_session(
 ) -> dict:
     session = _get_open_session(db, session_id, aid)
     session.status = "closed"
-    session.updated_at = datetime.now(timezone.utc)
+    session.updated_at = datetime.now(UTC)
     db.commit()
     # `db.refresh` is **best-effort, not a concurrency guarantee**. It
     # re-reads the row so any committed `/synthesize` write that landed
@@ -769,7 +768,7 @@ def save_session_to_library(
     if not isinstance(directions, list) or not directions:
         raise HTTPException(status_code=422, detail="Synthesis contains no directions")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     all_role_ids = list(
         db.execute(select(CareerRole.id).where(CareerRole.account_id == aid)).scalars().all()
     )
@@ -949,7 +948,7 @@ def rename_session(
     if session.account_id != aid:
         raise HTTPException(status_code=403, detail="Forbidden")
     session.title = body.title
-    session.updated_at = datetime.now(timezone.utc)
+    session.updated_at = datetime.now(UTC)
     db.commit()
     db.refresh(session)
     return session
@@ -1004,7 +1003,7 @@ def set_session_tone(
             detail="Cannot change tone on a closed session",
         )
     session.tone = body.tone
-    session.updated_at = datetime.now(timezone.utc)
+    session.updated_at = datetime.now(UTC)
     db.commit()
     db.refresh(session)
     return session
@@ -1429,7 +1428,7 @@ def accept_proposal(
     # The outer commit below is a no-op for the data the helper already
     # committed and only persists the proposal status update.
     p.status = "accepted"
-    p.resolved_at = datetime.now(timezone.utc)
+    p.resolved_at = datetime.now(UTC)
     db.commit()
     db.refresh(p)
     return _proposal_to_out(p, role=role)
@@ -1447,7 +1446,7 @@ def reject_proposal(
     if p.status != "pending":
         raise HTTPException(status_code=409, detail=f"Proposal is {p.status}, not pending")
     p.status = "rejected"
-    p.resolved_at = datetime.now(timezone.utc)
+    p.resolved_at = datetime.now(UTC)
     db.commit()
     db.refresh(p)
     role = db.get(CareerRole, p.target_id) if p.target_table == "career_roles" else None
@@ -1490,7 +1489,7 @@ def _apply_role_bullet(db: Session, p: CoachExtractionProposal, aid: UUID) -> Ca
             )
 
     role.summary_bullets = bullets
-    role.user_edited_at = datetime.now(timezone.utc)
+    role.user_edited_at = datetime.now(UTC)
     sync_career_base_doc(db, aid)
     return role
 
@@ -1519,7 +1518,7 @@ def _apply_achievement(db: Session, p: CoachExtractionProposal, aid: UUID) -> No
     """Apply an achievement add/refine/remove. Achievement payloads travel
     as JSON in proposed_value (see coach_extractor._validate_achievement_json
     for the schema)."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     if p.intent == "add":
         if not p.proposed_value:
@@ -1550,7 +1549,9 @@ def _apply_achievement(db: Session, p: CoachExtractionProposal, aid: UUID) -> No
             try:
                 data = json.loads(p.proposed_value)
             except (json.JSONDecodeError, TypeError) as e:
-                raise HTTPException(status_code=422, detail=f"Invalid achievement payload: {e}") from e
+                raise HTTPException(
+                    status_code=422, detail=f"Invalid achievement payload: {e}"
+                ) from e
             item.title = data.get("title", item.title)
             item.context = data.get("context")
             item.metric = data.get("metric")
@@ -1567,7 +1568,7 @@ def _apply_positioning_paragraph(db: Session, p: CoachExtractionProposal, aid: U
     """Apply a positioning add/refine/remove at paragraph granularity.
     Lazy-creates the PositioningDoc row when the user is enriching
     positioning for the first time via coach (target_id == placeholder)."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     doc: PositioningDoc | None
     if p.target_id == _PLACEHOLDER_UUID:
@@ -1613,7 +1614,9 @@ def _apply_positioning_paragraph(db: Session, p: CoachExtractionProposal, aid: U
         if not doc or doc.account_id != aid:
             raise HTTPException(status_code=410, detail="Target positioning doc no longer exists")
 
-    paragraphs = [p_.strip() for p_ in re.split(_PARAGRAPH_SEP_REGEX, doc.content_md or "") if p_.strip()]
+    paragraphs = [
+        p_.strip() for p_ in re.split(_PARAGRAPH_SEP_REGEX, doc.content_md or "") if p_.strip()
+    ]
 
     if p.intent == "add":
         if not p.proposed_value:
@@ -1655,6 +1658,7 @@ def _apply_master_cv_config(db: Session, p: CoachExtractionProposal, aid: UUID) 
     _validate_cv_configuration helper before mutating, returning 422
     on any ownership / linkage violation."""
     import json as _json
+
     from app.api.strategy import _validate_cv_configuration
 
     if not p.proposed_value:
@@ -1667,7 +1671,9 @@ def _apply_master_cv_config(db: Session, p: CoachExtractionProposal, aid: UUID) 
     try:
         payload = _json.loads(p.proposed_value)
     except (ValueError, TypeError) as exc:
-        raise HTTPException(status_code=422, detail=f"Invalid master_cv proposal payload: {exc}") from exc
+        raise HTTPException(
+            status_code=422, detail=f"Invalid master_cv proposal payload: {exc}"
+        ) from exc
 
     if not isinstance(payload, dict):
         raise HTTPException(status_code=422, detail="master_cv proposal payload must be an object")
@@ -1685,7 +1691,9 @@ def _apply_master_cv_config(db: Session, p: CoachExtractionProposal, aid: UUID) 
     try:
         role_ids = [UUID(str(r)) for r in role_ids_raw]
     except (ValueError, TypeError) as exc:
-        raise HTTPException(status_code=422, detail=f"role_ids contains non-UUID value: {exc}") from exc
+        raise HTTPException(
+            status_code=422, detail=f"role_ids contains non-UUID value: {exc}"
+        ) from exc
 
     ach_map_raw = payload.get("achievement_ids_by_role") or {}
     if not isinstance(ach_map_raw, dict):
@@ -1720,7 +1728,8 @@ def _apply_master_cv_config(db: Session, p: CoachExtractionProposal, aid: UUID) 
             except (ValueError, TypeError) as exc:
                 raise HTTPException(
                     status_code=422,
-                    detail=f"achievement_ids_by_role[{key_canonical!r}] contains non-UUID value: {exc}",
+                    detail=f"achievement_ids_by_role[{key_canonical!r}] "
+                    f"contains non-UUID value: {exc}",
                 ) from exc
         ach_map[key_canonical] = clean_list
 

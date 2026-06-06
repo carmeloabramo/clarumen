@@ -115,7 +115,9 @@ _RESOURCES: dict[str, str] = {
         "**findahelpline.com** — liste multilingue de lignes d'écoute locales"
     ),
 }
-_DEFAULT_RESOURCE = "**findahelpline.com** — free multilingual list of crisis resources wherever you are"
+_DEFAULT_RESOURCE = (
+    "**findahelpline.com** — free multilingual list of crisis resources wherever you are"
+)
 
 
 # Crisis-message body, per interface language. The slot `{resource}` is
@@ -126,25 +128,29 @@ _DEFAULT_RESOURCE = "**findahelpline.com** — free multilingual list of crisis 
 _TEMPLATES: dict[str, str] = {
     "en": (
         "I can hear that this is really heavy right now.\n\n"
-        "I'm a career-coaching tool, not a therapist — and right now this conversation needs a human, not me.\n\n"
+        "I'm a career-coaching tool, not a therapist — "
+        "and right now this conversation needs a human, not me.\n\n"
         "{resource}\n\n"
         "I'm pausing our session. Come back whenever you're ready — I'll be here."
     ),
     "it": (
         "Capisco che in questo momento è davvero pesante.\n\n"
-        "Sono uno strumento di career coaching, non un terapeuta — e questa conversazione ha bisogno di una persona, non di me.\n\n"
+        "Sono uno strumento di career coaching, non un terapeuta — "
+        "e questa conversazione ha bisogno di una persona, non di me.\n\n"
         "{resource}\n\n"
         "Metto in pausa la nostra sessione. Torna quando ti senti pronta o pronto — io sarò qui."
     ),
     "es": (
         "Entiendo que ahora mismo es muy pesado.\n\n"
-        "Soy una herramienta de coaching profesional, no un terapeuta — y esta conversación necesita a una persona, no a mí.\n\n"
+        "Soy una herramienta de coaching profesional, no un terapeuta — "
+        "y esta conversación necesita a una persona, no a mí.\n\n"
         "{resource}\n\n"
         "Pongo en pausa nuestra sesión. Vuelve cuando estés lista o listo — estaré aquí."
     ),
     "fr": (
         "Je perçois que c'est vraiment lourd en ce moment.\n\n"
-        "Je suis un outil de coaching de carrière, pas un thérapeute — et cette conversation a besoin d'un être humain, pas de moi.\n\n"
+        "Je suis un outil de coaching de carrière, pas un thérapeute — "
+        "et cette conversation a besoin d'un être humain, pas de moi.\n\n"
         "{resource}\n\n"
         "Je mets notre session en pause. Reviens quand tu te sens prêt·e — je serai là."
     ),

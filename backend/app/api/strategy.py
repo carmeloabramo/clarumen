@@ -1,9 +1,8 @@
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
-
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
@@ -12,19 +11,13 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError
-
-log = logging.getLogger(__name__)
 from app.agents import career_brief as career_brief_agent
 from app.agents import cv_composer as cv_composer_agent
 from app.agents import enrich as enrich_agent
 from app.agents import linkedin as linkedin_agent
 from app.api.deps import current_account_id, require_active_subscription
-from app.services.pdf import PDF_DIR, PDFError, render_career_brief_pdf
 from app.db import get_db
 from app.models.achievement import Achievement
-from app.models.career_role import CareerRole
-from app.models.linkedin_profile import LinkedInProfile
-from app.models.coach_session import CoachSession
 from app.models.background import (
     Credential,
     Education,
@@ -33,6 +26,9 @@ from app.models.background import (
     Publication,
     Volunteering,
 )
+from app.models.career_role import CareerRole
+from app.models.coach_session import CoachSession
+from app.models.linkedin_profile import LinkedInProfile
 from app.models.strategy import (
     AchievementDoc,
     CareerBaseDoc,
@@ -44,7 +40,10 @@ from app.models.strategy import (
 )
 from app.services import injection_filter, rate_limit
 from app.services.career_render import sync_achievement_doc, sync_linkedin_doc
+from app.services.pdf import PDF_DIR, PDFError, render_career_brief_pdf
 from app.services.seed import CV_SLOTS
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/strategy", tags=["strategy"])
 
@@ -223,7 +222,7 @@ def generate_linkedin_profile(
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
         log.warning("LLM call failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
     row = _get_or_create_linkedin(db, aid)
     row.headline = generated.get("headline", "")[:220]
     row.about = generated.get("about")
@@ -285,7 +284,7 @@ def extract_linkedin_from_markdown(
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
         log.warning("LLM call failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
     try:
         parsed = LinkedInProfileIn(**raw)
     except ValidationError as e:
@@ -570,10 +569,10 @@ def compose_master_cv(
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
         log.warning("LLM call failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
 
     row.content_md = md
-    row.composed_at = datetime.now(timezone.utc)
+    row.composed_at = datetime.now(UTC)
     # Postmortem 2026-06-05 (0138 review blocker): a user-initiated
     # Recompose overwrites the coach-written content, so the coach
     # provenance no longer describes what's in the slot. Without this
@@ -696,7 +695,7 @@ def update_positioning(
     row = db.execute(
         select(PositioningDoc).where(PositioningDoc.account_id == aid)
     ).scalar_one_or_none()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if not row:
         row = PositioningDoc(
             account_id=aid, content_md=body.content_md, user_edited_at=now,
@@ -708,7 +707,9 @@ def update_positioning(
     db.commit()
     matched = injection_filter.scan(body.content_md)
     if matched:
-        injection_filter.flag(db, aid, "PUT /strategy/positioning", "content_md", body.content_md, matched)
+        injection_filter.flag(
+            db, aid, "PUT /strategy/positioning", "content_md", body.content_md, matched
+        )
     return PositioningOut(content_md=row.content_md)
 
 
@@ -788,7 +789,7 @@ def create_achievement(
         context=body.context,
         metric=body.metric,
         skills=body.skills,
-        user_edited_at=datetime.now(timezone.utc),
+        user_edited_at=datetime.now(UTC),
     )
     db.add(item)
     db.commit()
@@ -834,7 +835,7 @@ def update_achievement(
     item.metric = body.metric
     item.skills = body.skills
     item.role_id = body.role_id
-    item.user_edited_at = datetime.now(timezone.utc)
+    item.user_edited_at = datetime.now(UTC)
     db.commit()
     db.refresh(item)
     matched = injection_filter.scan_many(body.title, body.context, body.metric)
@@ -870,7 +871,7 @@ def dismiss_achievement_metric(
     item = db.get(Achievement, item_id)
     if not item or item.account_id != aid:
         raise HTTPException(status_code=404, detail="Achievement not found")
-    item.metric_dismissed_at = datetime.now(timezone.utc)
+    item.metric_dismissed_at = datetime.now(UTC)
     db.commit()
     db.refresh(item)
     return AchievementOut.model_validate(item)
@@ -926,7 +927,7 @@ def extract_achievements_from_markdown(
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
         log.warning("LLM call failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
 
     created = 0
     skipped = 0
@@ -1081,7 +1082,7 @@ def compose_career_brief(
         log.warning("career_brief LLM call failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     row = db.execute(
         select(CareerBrief).where(CareerBrief.account_id == aid)
     ).scalar_one_or_none()

@@ -36,6 +36,7 @@ from app.models.career_role import CareerRole
 from app.models.strategy import PositioningDoc
 from app.services.cv_header import apply_profile_header
 
+
 def _format_user_prompt(
     *,
     target_audience: str | None,

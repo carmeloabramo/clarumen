@@ -53,7 +53,11 @@ def generate_questions(
     """
     system = [
         {"type": "text", "text": get_prompt(db, "interview_mock_questions")},
-        {"type": "text", "text": _strategy_context(db, account_id), "cache_control": {"type": "ephemeral"}},
+        {
+            "type": "text",
+            "text": _strategy_context(db, account_id),
+            "cache_control": {"type": "ephemeral"},
+        },
     ]
     user_block = (
         "## Job description\n\n"
@@ -102,7 +106,11 @@ def generate_feedback(
     """
     system = [
         {"type": "text", "text": get_prompt(db, "interview_mock_feedback")},
-        {"type": "text", "text": _strategy_context(db, account_id), "cache_control": {"type": "ephemeral"}},
+        {
+            "type": "text",
+            "text": _strategy_context(db, account_id),
+            "cache_control": {"type": "ephemeral"},
+        },
     ]
     user_block = (
         "## Job description\n\n"

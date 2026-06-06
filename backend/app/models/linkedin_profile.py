@@ -20,7 +20,9 @@ class LinkedInProfile(Base):
         nullable=False,
     )
     # Field widths match LinkedIn's documented profile limits as of 2026.
-    headline: Mapped[str] = mapped_column(String(220), nullable=False, default="", server_default="")
+    headline: Mapped[str] = mapped_column(
+        String(220), nullable=False, default="", server_default=""
+    )
     about: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Ordered list; LinkedIn surfaces the top 3 prominently. Store all the
     # user wants to track, the UI controls display ordering.

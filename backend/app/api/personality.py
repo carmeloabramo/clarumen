@@ -36,7 +36,10 @@ def list_results(
         .scalars()
         .all()
     )
-    return [PersonalityResultOut(test_kind=r.test_kind, scores=r.scores, taken_at=r.taken_at) for r in rows]
+    return [
+        PersonalityResultOut(test_kind=r.test_kind, scores=r.scores, taken_at=r.taken_at)
+        for r in rows
+    ]
 
 
 @router.post("/results/{test_kind}", response_model=PersonalityResultOut)

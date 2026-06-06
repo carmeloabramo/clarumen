@@ -1,6 +1,6 @@
 """Magic-link email authentication endpoints."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
@@ -126,7 +126,9 @@ def request_magic_link(
         detail="Too many magic-link requests for this email — please try again in an hour.",
     )
 
-    requested_interface = body.interface_language if body.interface_language in SUPPORTED_LANGUAGES else None
+    requested_interface = (
+        body.interface_language if body.interface_language in SUPPORTED_LANGUAGES else None
+    )
     requested_cv = body.cv_language if body.cv_language in SUPPORTED_LANGUAGES else None
 
     account = db.query(Account).filter(Account.email == email).first()
@@ -161,14 +163,14 @@ def request_magic_link(
     db.execute(
         update(MagicToken)
         .where(MagicToken.account_id == account.id, MagicToken.used_at.is_(None))
-        .values(used_at=datetime.now(timezone.utc))
+        .values(used_at=datetime.now(UTC))
     )
 
     raw = generate_token()
     token = MagicToken(
         account_id=account.id,
         token_hash=hash_token(raw),
-        expires_at=datetime.now(timezone.utc) + timedelta(minutes=_TOKEN_TTL_MINUTES),
+        expires_at=datetime.now(UTC) + timedelta(minutes=_TOKEN_TTL_MINUTES),
     )
     db.add(token)
 
@@ -226,7 +228,7 @@ def verify_magic_link(
     db: Session = Depends(get_db),
 ) -> dict:
     h = hash_token(body.token)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     row = (
         db.query(MagicToken)
@@ -246,7 +248,9 @@ def verify_magic_link(
             meta={"reason": "invalid_or_expired_token"},
         )
         db.commit()
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token"
+        )
 
     row.used_at = now
 
@@ -337,7 +341,7 @@ def logout(
         if sid is not None:
             row = db.get(AuthSession, sid)
             if row is not None and row.revoked_at is None:
-                row.revoked_at = datetime.now(timezone.utc)
+                row.revoked_at = datetime.now(UTC)
                 aid = row.account_id
     _emit_auth_event(
         db,
@@ -410,7 +414,7 @@ def revoke_session(
     if row is None or row.account_id != current.account_id:
         raise HTTPException(status_code=404, detail="Session not found")
     if row.revoked_at is None:
-        row.revoked_at = datetime.now(timezone.utc)
+        row.revoked_at = datetime.now(UTC)
         _emit_auth_event(
             db,
             account_id=current.account_id,
@@ -436,7 +440,7 @@ def revoke_all_other_sessions(
     """
     from sqlalchemy import update as sa_update
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     result = db.execute(
         sa_update(AuthSession)
         .where(
@@ -478,7 +482,7 @@ def request_email_change(
     aid = current.account_id
     # Step-up reauth: an identity change needs a session that signed in within
     # the re-auth window, so a stale/hijacked cookie alone can't trigger it.
-    if datetime.now(timezone.utc) - current.created_at > _EMAIL_CHANGE_REAUTH_WINDOW:
+    if datetime.now(UTC) - current.created_at > _EMAIL_CHANGE_REAUTH_WINDOW:
         raise HTTPException(status_code=403, detail="reauth_required")
     new_email = body.new_email.lower().strip()
     account = db.get(Account, aid)
@@ -506,7 +510,7 @@ def request_email_change(
     db.execute(
         update(EmailChangeToken)
         .where(EmailChangeToken.account_id == aid, EmailChangeToken.used_at.is_(None))
-        .values(used_at=datetime.now(timezone.utc))
+        .values(used_at=datetime.now(UTC))
     )
     raw = generate_token()
     db.add(
@@ -514,7 +518,7 @@ def request_email_change(
             account_id=aid,
             new_email=new_email,
             token_hash=hash_token(raw),
-            expires_at=datetime.now(timezone.utc) + timedelta(minutes=_TOKEN_TTL_MINUTES),
+            expires_at=datetime.now(UTC) + timedelta(minutes=_TOKEN_TTL_MINUTES),
         )
     )
     old_email = account.email
@@ -578,7 +582,7 @@ def confirm_email_change(
         detail="Too many attempts — please try again in an hour.",
     )
     h = hash_token(body.token)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     row = (
         db.query(EmailChangeToken)
         .filter(

@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import httpx
@@ -169,7 +169,7 @@ def _within_cooldown(now: datetime, edited_at: datetime | None) -> bool:
     if edited_at is None:
         return False
     if edited_at.tzinfo is None:
-        edited_at = edited_at.replace(tzinfo=timezone.utc)
+        edited_at = edited_at.replace(tzinfo=UTC)
     return now - edited_at < EDIT_COOLDOWN
 
 
@@ -233,7 +233,12 @@ def extract_proposals(
             max_tokens=4000,
             system=get_prompt(db, "coach_extractor"),
             messages=[
-                {"role": "user", "content": _build_user_prompt(messages, roles, achievements, positioning, master_cvs)}
+                {
+                    "role": "user",
+                    "content": _build_user_prompt(
+                        messages, roles, achievements, positioning, master_cvs
+                    ),
+                }
             ],
         )
         raw = msg.content[0].text if msg.content else "{}"
@@ -248,7 +253,7 @@ def extract_proposals(
         log.warning("coach_extractor failed (non-critical)", exc_info=True)
         return []
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     cleaned: list[dict] = []
     for p in raw_proposals[:8]:
         if not isinstance(p, dict):

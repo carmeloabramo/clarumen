@@ -6,7 +6,7 @@ Every route operates on the current authenticated account.
 import json
 import re
 import shutil
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -62,7 +62,7 @@ def _utc_day_window(d: date) -> tuple[datetime, datetime]:
     Postgres `date(timestamptz)`, which evaluates against the session
     timezone GUC and would break the invariant on any non-UTC server.
     """
-    start = datetime.combine(d, datetime.min.time(), tzinfo=timezone.utc)
+    start = datetime.combine(d, datetime.min.time(), tzinfo=UTC)
     return start, start + timedelta(days=1)
 
 
@@ -201,12 +201,12 @@ def get_home_summary(
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     today = now.date()
     today_start, tomorrow_start = _utc_day_window(today)
     week_start = _iso_monday(today)
     last_week_start = week_start - timedelta(days=7)
-    week_start_dt = datetime.combine(week_start, datetime.min.time(), tzinfo=timezone.utc)
+    week_start_dt = datetime.combine(week_start, datetime.min.time(), tzinfo=UTC)
     history_cutoff = now - timedelta(days=14)
     # Capture the PRIOR last_home_at before we touch it — that's the
     # value the "since last visit" delta should compare against.
@@ -388,7 +388,9 @@ def get_home_summary(
 
     return {
         "career_base_filled": career_base_filled,
-        "career_base_last_edited_at": career_base.updated_at.isoformat() if career_base and career_base.updated_at else None,
+        "career_base_last_edited_at": (
+            career_base.updated_at.isoformat() if career_base and career_base.updated_at else None
+        ),
         "strategy_counts": {
             "cvs": cvs_with_content,
             "achievements": 1 if (achievements_doc and achievements_doc.content_md.strip()) else 0,
@@ -435,7 +437,7 @@ def post_mood(
     a = db.get(Account, aid)
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(UTC).date()
     today_start, tomorrow_start = _utc_day_window(today)
     existing = db.execute(
         select(MoodLog)
@@ -480,7 +482,7 @@ def post_weekly_reflection(
     a = db.get(Account, aid)
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
-    week_start = _iso_monday(datetime.now(timezone.utc).date())
+    week_start = _iso_monday(datetime.now(UTC).date())
     existing = db.execute(
         select(WeeklyReflection).where(
             WeeklyReflection.account_id == aid,
@@ -498,7 +500,9 @@ def post_weekly_reflection(
     db.refresh(row)
     matched = injection_filter.scan(content)
     if matched:
-        injection_filter.flag(db, aid, "POST /accounts/me/weekly-reflection", "content", content, matched)
+        injection_filter.flag(
+            db, aid, "POST /accounts/me/weekly-reflection", "content", content, matched
+        )
     return {
         "week_start": row.week_start.isoformat(),
         "content": row.content,
@@ -674,7 +678,9 @@ def export_account(
         .all()
     )
     education = (
-        db.execute(select(Education).where(Education.account_id == aid).order_by(Education.end_date))
+        db.execute(
+            select(Education).where(Education.account_id == aid).order_by(Education.end_date)
+        )
         .scalars()
         .all()
     )
@@ -687,13 +693,17 @@ def export_account(
     )
     volunteering = (
         db.execute(
-            select(Volunteering).where(Volunteering.account_id == aid).order_by(Volunteering.end_date)
+            select(Volunteering)
+            .where(Volunteering.account_id == aid)
+            .order_by(Volunteering.end_date)
         )
         .scalars()
         .all()
     )
     publications = (
-        db.execute(select(Publication).where(Publication.account_id == aid).order_by(Publication.year))
+        db.execute(
+            select(Publication).where(Publication.account_id == aid).order_by(Publication.year)
+        )
         .scalars()
         .all()
     )
@@ -717,7 +727,7 @@ def export_account(
 
     data = {
         "schema_version": 2,
-        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "exported_at": datetime.now(UTC).isoformat(),
         "note": (
             "Tailored CV PDFs are derived artefacts and not included; the markdown source "
             "is preserved in each job entry."
@@ -802,7 +812,7 @@ def export_account(
 
     content = json.dumps(data, default=_json_serial, indent=2, ensure_ascii=False)
     slug = re.sub(r"[^\w\-]", "_", (a.name or a.email.split("@")[0]).lower())
-    date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    date_str = datetime.now(UTC).strftime("%Y-%m-%d")
     filename = f"clarumen-export-{slug}-{date_str}.json"
     return Response(
         content=content,
@@ -833,4 +843,6 @@ def delete_account(
     db.commit()
 
     shutil.rmtree(PDF_DIR / str(aid), ignore_errors=True)
-    response.delete_cookie(key=COOKIE_NAME, httponly=True, secure=_is_secure(request), samesite="lax")
+    response.delete_cookie(
+        key=COOKIE_NAME, httponly=True, secure=_is_secure(request), samesite="lax"
+    )

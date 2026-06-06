@@ -8,13 +8,12 @@ import os
 import re
 import time
 import uuid as _uuid_mod
-from datetime import datetime, timedelta, timezone
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 import httpx
-from collections.abc import AsyncIterator
-
 from anthropic import (
     Anthropic,
     APIConnectionError,
@@ -556,7 +555,8 @@ def _strategy_context(
         "(organisation, role, dates, impact). Tailoring may compress or omit it."
     )
     parts.append(
-        _wrap_user_data("volunteering", _format_volunteering(volunteering_rows)) or "(none provided)"
+        _wrap_user_data("volunteering", _format_volunteering(volunteering_rows))
+        or "(none provided)"
     )
     interest_rows = (
         db.execute(
@@ -639,8 +639,10 @@ def _strategy_context(
             "High Openness → exploration-friendly framings land better. "
             "High Conscientiousness → structured, step-by-step advice is preferred. "
             "High Extraversion → comfortable with people-facing or public roles. "
-            "Top Schwartz values signal what makes work feel meaningful — surface them when weighing trade-offs. "
-            "High external WLCS → this person may underweight their own agency; anchor advice to actions they directly control."
+            "Top Schwartz values signal what makes work feel meaningful — "
+            "surface them when weighing trade-offs. "
+            "High external WLCS → this person may underweight their own agency; "
+            "anchor advice to actions they directly control."
         )
         by_kind = {r.test_kind: r.scores for r in personality}
         if "big5" in by_kind:
@@ -663,7 +665,8 @@ def _strategy_context(
             value_names = {
                 "ach": "Achievement", "ben": "Benevolence", "con": "Conformity",
                 "hed": "Hedonism", "pow": "Power", "sec": "Security",
-                "sd": "Self-direction", "sti": "Stimulation", "tra": "Tradition", "uni": "Universalism",
+                "sd": "Self-direction", "sti": "Stimulation", "tra": "Tradition",
+                "uni": "Universalism",
             }
             ranked = sorted(s.items(), key=lambda x: x[1], reverse=True)
             top3 = [(value_names.get(k, k), v) for k, v in ranked[:3]]
@@ -688,7 +691,7 @@ def _strategy_context(
 
     # Current emotional state — appended only when data exists so the
     # prompt-cache key stays stable for users who don't use these surfaces.
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     recent_mood = (
         db.execute(
             select(MoodLog)
@@ -708,7 +711,8 @@ def _strategy_context(
         parts.append("\n## Current emotional state")
         parts.append(
             "Reading guide: this is how the candidate is feeling right now. "
-            "Acknowledge it warmly when the conversation invites it; don't open every reply with mood. "
+            "Acknowledge it warmly when the conversation invites it; "
+            "don't open every reply with mood. "
             "If mood is low or trending down, lean into validation before suggestions; "
             "if mood is high, match the energy and push for commitment."
         )
@@ -733,7 +737,8 @@ def _strategy_context(
                 parts.append(_wrap_user_data("mood_note", latest.note))
         if latest_reflection:
             parts.append(
-                f"Most recent weekly reflection (week of {latest_reflection.week_start.isoformat()}):"
+                "Most recent weekly reflection "
+                f"(week of {latest_reflection.week_start.isoformat()}):"
             )
             parts.append(_wrap_user_data("weekly_reflection", latest_reflection.content))
 
@@ -1125,7 +1130,9 @@ def call(
         try:
             msg = client.messages.create(**kwargs)
             latency_ms = int((time.monotonic() - t0) * 1000)
-            out_parts = [block.text for block in msg.content if getattr(block, "type", None) == "text"]
+            out_parts = [
+                block.text for block in msg.content if getattr(block, "type", None) == "text"
+            ]
             if not out_parts:
                 raise LLMError("Empty response from model")
             text = "".join(out_parts)
@@ -1142,7 +1149,8 @@ def call(
             stop_reason = getattr(msg, "stop_reason", None)
             if stop_reason == "max_tokens":
                 log.warning(
-                    "llm.call truncated agent=%s account=%s request_id=%s out_tokens=%d max_tokens=%d",
+                    "llm.call truncated agent=%s account=%s request_id=%s "
+                    "out_tokens=%d max_tokens=%d",
                     agent_name, account_id, request_id,
                     msg.usage.output_tokens, max_tokens,
                 )
@@ -1250,7 +1258,9 @@ async def call_stream(
         kwargs["thinking"] = {"type": "adaptive"}
         kwargs["output_config"] = {"effort": effort}
 
-    log.info("llm.call_stream agent=%s account=%s request_id=%s", agent_name, account_id, request_id)
+    log.info(
+        "llm.call_stream agent=%s account=%s request_id=%s", agent_name, account_id, request_id
+    )
     t0 = time.monotonic()
     in_tokens = 0
     out_tokens = 0
@@ -1286,7 +1296,8 @@ async def call_stream(
                 meta["max_tokens"] = max_tokens
             if truncated:
                 log.warning(
-                    "llm.call_stream truncated agent=%s account=%s request_id=%s out_tokens=%d max_tokens=%d",
+                    "llm.call_stream truncated agent=%s account=%s request_id=%s "
+                    "out_tokens=%d max_tokens=%d",
                     agent_name, account_id, request_id, out_tokens, max_tokens,
                 )
     except APIStatusError as exc:
@@ -1299,7 +1310,9 @@ async def call_stream(
         raise LLMError(f"LLM unavailable: {exc}") from exc
     finally:
         latency_ms = int((time.monotonic() - t0) * 1000)
-        _record_usage(account_id, agent_name, model, in_tokens, out_tokens, latency_ms, ok, request_id)
+        _record_usage(
+            account_id, agent_name, model, in_tokens, out_tokens, latency_ms, ok, request_id
+        )
         # Output post-validation runs in `finally` (after usage logging)
         # so a flag fires even when the stream errored mid-response —
         # partial output can still leak a system-prompt echo.
