@@ -118,6 +118,7 @@ def test_every_account_fk_uses_allowed_ondelete() -> None:
             "account.py",  # MagicToken
             "achievement.py",
             "api_write_flag.py",
+            "assessment_queue.py",  # Stage 0 queue (2026-06-06)
             "auth_event.py",
             "auth_session.py",
             "background.py",  # Education + Credential

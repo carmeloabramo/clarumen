@@ -1,20 +1,24 @@
-"""Guards on the assessment chain-drain (2026-06-06 stuck-assessment
-incident: 5 of 15 burst-added jobs parked at `pending` forever — the
-concurrency cap left them there and nothing re-fired them; the UI's
-pending state had no escape button).
+"""Guards on the assessment queue wiring (Stage 0 throughput design,
+2026-06-06; supersedes the chain-drain pins from the same day's
+stuck-assessment incident — the queue table + worker now own what the
+chain-drain loop did).
 
-House AST/structure pattern: pin the wiring that made the incident
-possible when absent.
+House AST/structure pattern: pin the wiring whose absence made the
+original incident possible (parked pending rows with nothing to
+re-fire them), plus the new load-bearing properties of the queue.
 """
 from __future__ import annotations
 
 import ast
 from pathlib import Path
 
+from app.services.assessment_queue import _CLAIM_SQL, ACCOUNT_CAP
+
 _BACKEND = Path(__file__).resolve().parents[2]
-_RUNNER_SRC = (_BACKEND / "app" / "services" / "assessment_runner.py").read_text(
+_QUEUE_SRC = (_BACKEND / "app" / "services" / "assessment_queue.py").read_text(
     encoding="utf-8"
 )
+_WORKER_SRC = (_BACKEND / "app" / "worker.py").read_text(encoding="utf-8")
 _JOBS_SRC = (_BACKEND / "app" / "api" / "jobs.py").read_text(encoding="utf-8")
 _VIEW_SRC = (
     _BACKEND.parent / "frontend" / "src" / "components" / "AssessmentView.tsx"
@@ -28,23 +32,41 @@ def _fn(src: str, name: str) -> ast.FunctionDef:
     raise AssertionError(f"function `{name}` not found")
 
 
-def test_fire_assessment_drains_parked_pending() -> None:
-    """The worker loop must continue past its first job: after a
-    terminal state it picks up the oldest parked pending row. Without
-    this, a burst beyond the concurrency cap strands rows at pending."""
-    fn = _fn(_RUNNER_SRC, "fire_assessment")
-    src = ast.unparse(fn)
-    assert "_next_pending_id" in src and "while" in src, (
-        "fire_assessment lost its chain-drain loop — burst-added jobs "
-        "beyond the concurrency cap will park at pending forever "
-        "(2026-06-06 incident)."
+def test_account_cap_is_two() -> None:
+    """Pinned: the runbook + plan reference this. Bumping it should
+    require an explicit code review (test failure forces the
+    conversation)."""
+    assert ACCOUNT_CAP == 2
+
+
+def test_claim_is_atomic_and_capped() -> None:
+    """The claim must enforce both caps INSIDE the locking statement.
+    A separate count-then-update re-opens the cap race the old runner
+    had, and losing SKIP LOCKED lets two workers grab the same row."""
+    sql = str(_CLAIM_SQL)
+    assert "SKIP LOCKED" in sql, "claim lost FOR UPDATE SKIP LOCKED"
+    assert ":account_cap" in sql and ":global_cap" in sql, (
+        "claim no longer enforces per-account + global caps atomically"
+    )
+    assert "ORDER BY" in sql and "priority" in sql, (
+        "claim lost its fairness/priority ordering"
     )
 
 
-def test_process_one_outcomes_cover_the_chain_contract() -> None:
-    src = ast.unparse(_fn(_RUNNER_SRC, "_process_one"))
-    for outcome in ("'terminal'", "'parked'", "'skipped'"):
-        assert outcome in src, f"_process_one no longer returns {outcome}"
+def test_api_enqueues_in_the_job_transaction() -> None:
+    """Both producer endpoints must enqueue via assessment_queue —
+    inside the same transaction as the job write. Re-introducing
+    BackgroundTasks here re-creates the 'job exists but never queued'
+    window AND the lost-work-on-restart defect."""
+    for endpoint in ("create_job", "assess"):
+        src = ast.unparse(_fn(_JOBS_SRC, endpoint))
+        assert "assessment_queue.enqueue" in src, (
+            f"{endpoint} no longer enqueues the assessment — rows will "
+            "park at pending forever (2026-06-06 incident)."
+        )
+        assert "background_tasks" not in src, (
+            f"{endpoint} regressed to in-process BackgroundTasks."
+        )
 
 
 def test_assess_endpoint_rejects_running() -> None:
@@ -57,9 +79,31 @@ def test_assess_endpoint_rejects_running() -> None:
     )
 
 
+def test_worker_commits_job_and_queue_terminal_state_together() -> None:
+    """`finalize` must be staged BEFORE the worker's commit so job
+    result + queue terminal state land in one transaction. Splitting
+    them re-opens the duplicate-Opus-call window on worker death."""
+    src = ast.unparse(_fn(_WORKER_SRC, "_execute_claimed"))
+    finalize_pos = src.find("assessment_queue.finalize")
+    commit_pos = src.find("db.commit")
+    assert finalize_pos != -1, "_execute_claimed no longer finalizes the queue row"
+    assert commit_pos != -1 and finalize_pos < commit_pos, (
+        "_execute_claimed must finalize the queue row before committing "
+        "(single-transaction terminal write)"
+    )
+
+
+def test_worker_runs_the_reaper() -> None:
+    """Continuous lease recovery replaced the startup-only orphan
+    sweep. Without the reaper, a killed worker strands rows at
+    `running` until... nothing — forever."""
+    src = ast.unparse(_fn(_WORKER_SRC, "_reaper_loop"))
+    assert "reap_expired" in src, "worker lost its reaper loop"
+
+
 def test_pending_state_has_an_escape_hatch() -> None:
     """The pending spinner must carry the re-queue button — the state
-    was a dead end during the incident."""
+    was a dead end during the original incident."""
     assert "jobs.assessment.requeue" in _VIEW_SRC, (
         "AssessmentView's pending branch lost the re-queue escape hatch."
     )

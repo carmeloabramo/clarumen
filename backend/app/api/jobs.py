@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -16,8 +16,7 @@ from app.models.job import Job, JobEvent
 
 # Assessment schema imports moved to app/services/assessment_runner.py
 # along with the LLM call. This module just enqueues now.
-from app.services import pdf, rate_limit
-from app.services.assessment_runner import fire_assessment
+from app.services import assessment_queue, pdf, rate_limit
 from app.services.match_score import compute_match_score
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -159,7 +158,6 @@ def list_jobs(
 @router.post("", response_model=JobDetailOut)
 def create_job(
     body: JobCreate,
-    background_tasks: BackgroundTasks,
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
@@ -191,6 +189,13 @@ def create_job(
     db.add(job)
     db.flush()
     db.add(JobEvent(job_id=job.id, event_type="created", payload_json={"source": "manual"}))
+    # Auto-queue the assessment. The row is born with
+    # assessment_status='pending' (DB default); a dedicated worker
+    # (app/worker.py) claims the queue row and transitions it through
+    # running → succeeded/failed. Frontend polls. Enqueued in the SAME
+    # transaction as the job INSERT — no "job exists but was never
+    # queued" window (the gap the old BackgroundTasks add_task had).
+    assessment_queue.enqueue(db, job_id=job.id, account_id=aid)
     db.commit()
     db.refresh(job)
 
@@ -200,11 +205,6 @@ def create_job(
         account_id=aid,
         properties={"has_source_url": body.source_url is not None},
     )
-
-    # Auto-fire the assessment in the background. The row is born with
-    # assessment_status='pending' (DB default); the background task
-    # transitions it through running → succeeded/failed. Frontend polls.
-    background_tasks.add_task(fire_assessment, aid, job.id)
 
     return JobDetailOut.from_model(job)
 
@@ -294,18 +294,17 @@ def _job_for_account(db: Session, job_id: UUID, account_id: UUID) -> Job:
 @router.post("/{job_id}/assess", response_model=JobDetailOut)
 def assess(
     job_id: UUID,
-    background_tasks: BackgroundTasks,
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     """Refresh the assessment for a job.
 
-    Migration 0060 moved the assessment to a background-fire pattern:
-    POST /jobs auto-queues an assessment, and this endpoint re-queues
-    one for an already-existing job (the user's "Refresh assessment"
-    button). It does NOT run the LLM call synchronously — that lands
-    in the background, the same code path the auto-fire uses.
+    Re-queues an assessment for an already-existing job (the user's
+    "Refresh assessment" button). It does NOT run the LLM call
+    synchronously — the dedicated worker claims it, same code path
+    the auto-queue on POST /jobs uses. Interactive priority: a
+    deliberate click outranks burst-pasted batches in the claim order.
     """
     rate_limit.check(aid)
     # Bucket B B6 — per-account hour cap on top of the per-minute global cap.
@@ -321,13 +320,15 @@ def assess(
             status_code=409, detail="An assessment is already running for this job"
         )
     j.assessment_status = "pending"
-    # Clear the start marker so the startup sweep's "never started"
-    # semantics stay honest for re-queued rows.
     j.assessment_started_at = None
     j.assessment_error = None
+    # Same transaction as the status mirror — no "pending but never
+    # queued" window.
+    assessment_queue.enqueue(
+        db, job_id=j.id, account_id=aid, priority=assessment_queue.PRIORITY_INTERACTIVE
+    )
     db.commit()
     db.refresh(j)
-    background_tasks.add_task(fire_assessment, aid, j.id)
     return JobDetailOut.from_model(j)
 
 

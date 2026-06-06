@@ -7,6 +7,23 @@ class Settings(BaseSettings):
     base_url: str = "http://localhost:8080"
     resend_api_key: str = ""
 
+    # Assessment queue (Stage 0 throughput design, 2026-06-06).
+    # Global ceiling on in-flight assessments across ALL accounts — the
+    # backstop that keeps aggregate Opus concurrency under the org rate
+    # limit no matter how many accounts burst. Per-account cap lives in
+    # services/assessment_queue.py (ACCOUNT_CAP, pinned at 2).
+    assessment_global_concurrency: int = 4
+    # Threads per worker container, each running an independent
+    # claim→execute loop. Throughput ≈ workers × this, bounded above by
+    # the global ceiling.
+    assessment_worker_concurrency: int = 2
+    # Visibility timeout. p95 assessment ≈ 2 min; 5 min means a dead
+    # worker's job is re-queued by the reaper within one lease window.
+    assessment_lease_seconds: int = 300
+    # Idle claim-poll interval. The claim probe is index-only when the
+    # backlog is empty, so 1.5s costs effectively nothing.
+    assessment_poll_seconds: float = 1.5
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

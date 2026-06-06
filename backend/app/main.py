@@ -150,22 +150,13 @@ async def lifespan(_: FastAPI):
     "shutdown" decorators. Startup work runs before the first request;
     shutdown work runs after the last response.
 
-    Startup: re-queue assessments stuck in 'running' state from a prior
-    process death. Migration 0060 + assessment_runner.fire_assessment
-    uses FastAPI BackgroundTasks for auto-fire; if the worker was
-    killed mid-LLM-call, the row stays at 'running' forever without
-    this sweep.
+    The old startup orphan sweep is gone (Stage 0 throughput design,
+    2026-06-06): assessment recovery is now continuous — the worker's
+    reaper re-queues expired leases (services/assessment_queue.py) —
+    instead of depending on this API process restarting.
     """
-    try:
-        from app.services.assessment_runner import sweep_orphans
-
-        sweep_orphans()
-    except Exception:
-        # Don't crash the app on a startup-hook failure. The sweep is
-        # a self-healing nicety, not a correctness requirement.
-        log.warning("Startup orphan sweep failed (non-critical)", exc_info=True)
     yield
-    # No shutdown work today. Add here if/when needed.
+    # No startup/shutdown work today. Add here if/when needed.
 
 
 app = FastAPI(title="Clarumen API", version="0.1.0", lifespan=lifespan)

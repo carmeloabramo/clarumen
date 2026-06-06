@@ -6199,3 +6199,13 @@ Noted, lower priority: prose-coupled reading-guide assertion; redundant-but-harm
 **Lesson.** When a fake session returns a permissive null-sink for paths the real function takes (`db.get()` → attribute-sink stub), document explicitly which regression classes it cannot catch — otherwise future readers assume full coverage and the blind spot compounds.
 
 **Refs.** Commits `6afb6cb`, `f22c2b5`, `01e58c1`. Subagent review: 2 findings, 4 suggestions, verdict 🟡.
+
+## 2026-06-06 — Stage 0 assessment throughput: durable Postgres queue + dedicated worker
+
+**Status.** Accepted
+
+**Context.** Same-day production incident: 5 jobs parked at `pending` forever when the per-account concurrency cap hit — the BackgroundTasks auto-fire had no drain mechanism. The chain-drain patch (`a1518c5`) closed that hole but immediately caused a CI hang (MagicMock spin, fixed in `a251c14`), and both episodes exposed the structural problem: in-process background execution ties assessment work to the API process lifecycle (deploys drop in-flight runs), enforces caps with read-then-write races, and cannot scale past one process.
+
+**Decision.** Replace BackgroundTasks + chain-drain with a durable work queue: an `assessment_queue` table (migration `0146`), `FOR UPDATE SKIP LOCKED` atomic claim (account cap 2 + global cap checked inside the claim statement, fairness by least-loaded account → priority → FIFO), lease-based visibility timeouts with a reaper for crash recovery, executed by a dedicated worker container (`app/worker.py`, same image, `python -m app.worker`). API endpoints only INSERT queue rows — in the same transaction as the job-row write, so no "exists but never queued" window. Deliberately poll-based (no LISTEN/NOTIFY): the Supabase transaction-mode pooler in the cloud target doesn't support it. `agents.call()` gains capped 429 backoff (honours `retry-after`, full jitter) since multiple workers can now fire Opus calls concurrently.
+
+**Consequences.** Enables: horizontal worker scaling with zero coordination (`--scale worker=N`), API deploys never drop in-flight assessments, continuous lease/reaper recovery (replaces the startup-only orphan sweep, removed from `main.py`), per-account fairness, interactive Refresh outranks burst paste. Costs: a second container to operate; queue mechanics only execute on real Postgres, so a new CI `backend-pg` job (Postgres 16 service, full Alembic chain, `pg_integration` marker) is now the first place they actually run. `pending_position()` ships in the service but is wired to nothing yet — the queue-position UI affordance is the Stage 0.5 follow-up. Head moves `0145` → `0146`.
