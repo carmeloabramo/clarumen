@@ -49,6 +49,55 @@ jobs:
           APP_SECRET: "ci-secret-do-not-use"
           ANTHROPIC_API_KEY: "sk-ci-placeholder"
 
+  # Real-Postgres integration (Stage 0 queue, 2026-06-06): the full
+  # Alembic chain + the FOR UPDATE SKIP LOCKED queue smoke tests.
+  # SQLite (the unit-test DB above) can execute neither — without this
+  # job their first real execution would be the production deploy.
+  backend-pg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: clarumen
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: clarumen_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U clarumen -d clarumen_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_URL: "postgresql+psycopg://clarumen:ci-password@localhost:5432/clarumen_ci"
+      APP_SECRET: "ci-secret-do-not-use"
+      ANTHROPIC_API_KEY: "sk-ci-placeholder"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install backend deps (incl. dev)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Alembic upgrade head (full chain, fresh Postgres)
+        run: alembic upgrade head
+
+      - name: Queue integration tests (SKIP LOCKED claim, reaper, caps)
+        run: pytest -q -m pg_integration
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
