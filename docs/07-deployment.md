@@ -100,7 +100,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Or use the TrueNAS App UI **Update** / **Roll Out** action. That triggers a full container recreate against the freshly-pulled `:latest`.
+Or use the TrueNAS App UI **Update** / **Roll Out** action — but note: **Roll Out recreates containers against the locally cached image; it does not pull.** Run an explicit `docker pull` (or `docker compose pull`) first, then Roll Out. Observed on the 2026-06-06 Stage 0 rollout: Roll Out without a prior pull left all three containers silently on the old image, with migration `0146` unapplied — everything "restarted successfully" on stale code.
 
 > ⚠ **Trap**: `docker pull <image>` followed by `docker restart <container>` does **not** pick up the new image. The running container holds a frozen reference to the image hash it was created with; `restart` re-launches the same container, not a new one. To swap images, the container must be **recreated** — via `docker compose up -d` (compose detects the new image and recreates), or via the TrueNAS Apps UI Update / Roll Out action, or by `docker rm` + recreate manually.
 
@@ -113,7 +113,22 @@ Or use the TrueNAS App UI **Update** / **Roll Out** action. That triggers a full
 > ```
 > If those differ, the container is on the old image.
 
-### 6. Reverse proxy / NPM `proxy_read_timeout`
+### 6. Assessment worker service
+
+Since Stage 0 (2026-06-06, migration `0146`) assessments run in a dedicated `worker` container, not in the API process. Same image as `api`, entrypoint `python -m app.worker`. It claims rows from the `assessment_queue` table via `FOR UPDATE SKIP LOCKED` (per-account cap 2, global cap 4), runs threaded claim→execute loops, drains in-flight work on SIGTERM, and runs the lease reaper continuously (replacing the old startup orphan sweep). Scaling is `--scale worker=N` safe — claims are atomic.
+
+API containers only **enqueue** (in the same transaction as the job write). If the worker service is missing from the stack, assessments enqueue and sit at `pending` forever.
+
+> ⚠ **Trap**: the worker needs a real `ANTHROPIC_API_KEY`. With a placeholder key the queue machinery looks perfectly healthy — enqueue, claim, and lease all work — while every assessment fails with a clean 401 from the Anthropic API. Failure signature: jobs transition `pending → running → failed` within seconds, and `assessment_error` carries the auth error. Verify the key is the production one in the worker's environment, not just the API's.
+
+**Post-rollout verification checklist** (run after every Roll Out):
+
+1. Image hash match — the §5 diagnostic above, for `api`, `web`, **and** `worker`.
+2. Migration applied — `docker exec <db> psql -U clarumen -c "SELECT version_num FROM alembic_version"` shows the expected head.
+3. Worker alive — worker logs show the claim-loop heartbeat and reaper lines, no crash-loop.
+4. End-to-end — enqueue one assessment (add a job) and watch it reach `succeeded`.
+
+### 7. Reverse proxy / NPM `proxy_read_timeout`
 
 On the current NAS, Nginx Proxy Manager (`ix-nginx-proxy-manager-npm-1`, jc21/nginx-proxy-manager 2.14.0) sits in front of `ix-clarumen-web-1` and routes `clarumen.<domain>` to it. NPM inherits nginx's default `proxy_read_timeout 60s` — historically the cutter on every long-running LLM call. **Post-2026-06-01 (commit `c33e687`) the synthesis endpoint streams via SSE, so the proxy is no longer in the critical path for synthesis specifically.** The configuration below is still required: regular agent endpoints (assessor, tailoring, normalizer, etc.) remain synchronous and hit the proxy timeout the moment any Anthropic call exceeds 60s.
 
