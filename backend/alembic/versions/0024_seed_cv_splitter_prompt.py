@@ -20,6 +20,7 @@ no prior DB row exists. Idempotent via existence check.
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0024"

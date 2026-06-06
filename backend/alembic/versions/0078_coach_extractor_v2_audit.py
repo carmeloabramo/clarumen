@@ -133,10 +133,11 @@ missing.
 Phase 1.6.f #4 closes with this ship. Two per-prompt audits remain
 queued (role_summary_restructurer, enrich_clean) on behaviour-drift-
 driven cadence."""
-from collections.abc import Sequence
 import hashlib
+from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0078"

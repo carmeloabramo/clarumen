@@ -22,6 +22,7 @@ distinct_ids have been inserted that exceed that length.
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0030"

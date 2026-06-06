@@ -118,10 +118,11 @@ coach_promotion_synthesis 0086) audited under modern conventions.
 Six unaudited prompts remain (4 coach addenda + coach_memory_compact
 + career_brief_compose + 3 extraction prompts) queued for the next
 ship cycle."""
-from collections.abc import Sequence
 import hashlib
+from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0086"

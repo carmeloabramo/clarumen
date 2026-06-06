@@ -19,8 +19,9 @@ Forward-only in production. Downgrade drops the column.
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects.postgresql import ARRAY
+
+from alembic import op
 
 revision: str = "0040"
 down_revision: str | None = "0039"

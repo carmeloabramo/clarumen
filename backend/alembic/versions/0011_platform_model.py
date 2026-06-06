@@ -9,8 +9,9 @@ import os
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision: str = "0011"
 down_revision: str | None = "0010"

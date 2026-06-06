@@ -22,6 +22,7 @@ version before overwriting the live row, so admins can revert from
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0022"

@@ -25,7 +25,6 @@ Forward-only. Downgrade resets the row to model=NULL.
 """
 from collections.abc import Sequence
 
-import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0066"

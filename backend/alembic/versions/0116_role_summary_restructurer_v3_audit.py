@@ -31,10 +31,11 @@ prompt_template_versions.
   _PRIOR_CONTENT sha256 = 8b58e426f6889b18157595e148d25ac8356d062c5146798e6c965b127d63c827
   _NEW_CONTENT   sha256 = 7c577c7aefd978cbc050a64cfe7d83d0da8f234b1506849d9b3d2099b786ef41
 """
-from collections.abc import Sequence
 import hashlib
+from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0116"

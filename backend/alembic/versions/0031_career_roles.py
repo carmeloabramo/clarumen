@@ -16,6 +16,7 @@ prompt rows — only safe in local dev before any career_roles data is written.
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0031"

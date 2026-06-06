@@ -22,10 +22,11 @@ contact section (never invent contact not in the source).
 seed.py inline constants stay frozen. DB row only. Forward-only; downgrade
 restores the v3 (0120) body.
 """
-from collections.abc import Sequence
 import hashlib
+from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0121"

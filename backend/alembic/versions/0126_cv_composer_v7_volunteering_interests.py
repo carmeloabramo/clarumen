@@ -14,10 +14,11 @@ only govern rendering of data the profile already provides). Content-guard.
 
 Forward-only; downgrade restores the prior body.
 """
-from collections.abc import Sequence
 import hashlib
+from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0126"

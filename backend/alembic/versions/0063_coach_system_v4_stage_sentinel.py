@@ -24,6 +24,7 @@ Forward-only. Downgrade restores the v3 content from 0049.
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0063"

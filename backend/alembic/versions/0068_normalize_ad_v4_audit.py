@@ -42,6 +42,7 @@ Forward-only. Downgrade restores v3 from the audit table."""
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0068"

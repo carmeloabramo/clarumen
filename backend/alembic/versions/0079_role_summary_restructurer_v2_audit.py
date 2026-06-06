@@ -123,10 +123,11 @@ missing.
 Phase 1.6.f #5 closes with this ship. One per-prompt audit remains
 queued (enrich_clean — narrow scope; call()-routed; follows the
 0077/0078 template). Shipping it closes Phase 1.6.f entirely."""
-from collections.abc import Sequence
 import hashlib
+from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0079"

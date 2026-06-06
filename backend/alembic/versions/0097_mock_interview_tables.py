@@ -60,8 +60,9 @@ Downgrade drops all three additions cleanly. No data migration needed
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB, UUID
+
+from alembic import op
 
 revision: str = "0097"
 down_revision: str | None = "0096"

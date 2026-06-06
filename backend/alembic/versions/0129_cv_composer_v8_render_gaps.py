@@ -12,10 +12,11 @@ Single surgical splice on the prior body; anti-fabrication unchanged. Content-gu
 
 Forward-only; downgrade restores the prior body.
 """
-from collections.abc import Sequence
 import hashlib
+from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0129"

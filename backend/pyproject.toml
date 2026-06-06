@@ -74,3 +74,9 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.File"]
 # stable reference for the migration-0040 backfill; wrapping its long lines
 # would change prompt bytes.
 "app/agents/role_summary_restructurer.py" = ["E501"]
+# Prompt-bump migrations carry byte-frozen single-line string constants
+# (_PRIOR_CONTENT / _NEW_CONTENT, sha256-guarded) that can never satisfy a
+# line-length rule; docstring hash lines are similarly unwrappable. All other
+# rules (imports, unused names, bugbear) DO apply to migrations — the CI gate
+# runs `ruff check app tests alembic` since 2026-06-06.
+"alembic/versions/*" = ["E501"]

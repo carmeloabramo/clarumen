@@ -34,6 +34,7 @@ code-level and revert with the application rollback, not with this migration.
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0093"

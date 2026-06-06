@@ -93,10 +93,11 @@ inline constant.
 Phase 1.6.f opens with this ship. Five more per-prompt audits queued
 (topic_classifier, intent_classifier, role_summary_restructurer,
 enrich_clean, coach_extractor) on behaviour-drift-driven cadence."""
-from collections.abc import Sequence
 import hashlib
+from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0075"

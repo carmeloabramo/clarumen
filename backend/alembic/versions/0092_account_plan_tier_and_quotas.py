@@ -39,6 +39,7 @@ Downgrade drops the six columns and the CHECK constraint cleanly.
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0092"

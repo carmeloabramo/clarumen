@@ -28,8 +28,9 @@ Forward-only in production per docs/12-cloud-migration-checklist.md.
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+
+from alembic import op
 
 revision: str = "0056"
 down_revision: str | None = "0055"

@@ -27,6 +27,7 @@ confirmation prompt when it differs from the account's ``cv_language``.
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0028"

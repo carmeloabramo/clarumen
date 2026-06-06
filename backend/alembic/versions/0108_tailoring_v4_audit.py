@@ -23,6 +23,7 @@ Forward-only. Downgrade restores the prior body from the audit table."""
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0108"

@@ -21,6 +21,7 @@ if the rewritten prompt degrades parsing quality on real ads.
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0027"

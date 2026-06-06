@@ -23,10 +23,11 @@ topic_classifier.py::_BOOTSTRAP_SYSTEM stays at v1 (bootstrap-frozen);
 this migration mutates only the DB row. Forward-only; downgrade restores
 v2 from prompt_template_versions.
 """
-from collections.abc import Sequence
 import hashlib
+from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0106"

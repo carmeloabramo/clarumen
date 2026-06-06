@@ -58,10 +58,11 @@ rows have no prior canonical history in the DB; deletion returns the
 system to "agent reads inline constant" state (the agent files retain
 their _BOOTSTRAP_SYSTEM fallbacks for that path).
 """
-from collections.abc import Sequence
 import hashlib
+from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0074"

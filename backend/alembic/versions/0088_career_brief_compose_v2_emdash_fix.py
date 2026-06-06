@@ -81,10 +81,11 @@ what gets seeded by the chain, and 0088 must be re-run after
 0087's upgrade lands. The bind.execute path here handles both
 orderings (the prior-content guard catches a stale baseline; the
 new-content idempotency guard catches a re-run)."""
-from collections.abc import Sequence
 import hashlib
+from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0088"

@@ -16,6 +16,7 @@ if the rewrite degrades quality.
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0020"

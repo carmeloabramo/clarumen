@@ -115,10 +115,11 @@ is missing (same rationale as 0075/0076).
 Phase 1.6.f #3 closes with this ship. Three per-prompt audits
 remain queued (coach_extractor, role_summary_restructurer,
 enrich_clean) on behaviour-drift-driven cadence."""
-from collections.abc import Sequence
 import hashlib
+from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0077"

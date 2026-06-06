@@ -27,8 +27,9 @@ Forward-only. Downgrade drops the table + the prompt rows.
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+
+from alembic import op
 
 revision: str = "0065"
 down_revision: str | None = "0064"

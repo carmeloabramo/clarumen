@@ -41,8 +41,9 @@ Downgrade drops the table and its indexes.
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects.postgresql import INET, JSONB, UUID
+
+from alembic import op
 
 revision: str = "0095"
 down_revision: str | None = "0094"

@@ -23,10 +23,11 @@ are never overwritten.
 seed.py inline constants stay bootstrap-frozen. DB row only. Forward-only;
 downgrade restores the v2 (0110) body.
 """
-from collections.abc import Sequence
 import hashlib
+from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0120"
