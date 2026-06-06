@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, Check, Info, Pencil, X } from 'lucide-react'
+import { AlertTriangle, Check, Pencil, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import i18n from '../i18n'
 import { api } from '../api'
 import TipTapField from '../components/TipTapField'
-import MarkdownView from '../components/MarkdownView'
+import CoachErrorBanner from '../components/CoachErrorBanner'
+import CoachMessageList, { type CoachChatMessage } from '../components/CoachMessageList'
 import CoachMemoryCard from '../components/CoachMemoryCard'
 import CoachStageStrip from '../components/CoachStageStrip'
-import SaveInsightButton from '../components/SaveInsightButton'
 import { coachErrorFromStream, parseCoachError, type CoachError } from '../lib/coachErrors'
 import { streamCoachMessage, streamCoachSynthesis } from '../lib/coachStream'
 import type { CareerBase, CoachStage } from '../types'
@@ -36,12 +36,9 @@ import { PageHeader } from '@/components/app/PageHeader'
 
 type Phase = 'ready' | 'chat' | 'synthesis'
 
-type Message = {
-  role: 'user' | 'assistant'
-  content: string
-  // GROW stage on assistant turns (migration 0063); optional/pre-0063.
-  stage?: CoachStage | null
-}
+// Shared with CoachChat — field docs live on CoachChatMessage in
+// components/CoachMessageList.tsx (2026-06-06 bubble-UI consolidation).
+type Message = CoachChatMessage
 
 type Direction = {
   slot: string
@@ -93,32 +90,9 @@ type Drafts = Record<string, string>
 const MAX_CHARS = 4000
 const NEAR_CAP_TURNS = 45  // soft warning before the 50-turn default
 
-function CoachErrorBanner({ error, onStartFresh }: { error: CoachError; onStartFresh?: () => void }) {
-  const { t } = useTranslation()
-  // Budget-exceeded is informational, not an error. Off-topic and session-cap are advisory.
-  const informational = error.kind === 'budget_exceeded'
-  const Icon = informational ? Info : AlertTriangle
-  return (
-    <Alert
-      variant={informational ? 'default' : 'destructive'}
-      className={cn(
-        'mx-auto max-w-2xl',
-        error.kind === 'off_topic' && 'bg-attention/20 border-attention/40 text-foreground',
-        error.kind === 'budget_exceeded' && 'bg-muted/40 border-hairline text-foreground',
-      )}
-    >
-      <Icon className="h-4 w-4" />
-      <AlertDescription className="flex items-center justify-between gap-3">
-        <span>{error.message}</span>
-        {error.kind === 'session_cap' && onStartFresh && (
-          <button onClick={onStartFresh} className="underline font-medium shrink-0">
-            {t('careerCoach.startFresh')}
-          </button>
-        )}
-      </AlertDescription>
-    </Alert>
-  )
-}
+// CoachErrorBanner moved to components/CoachErrorBanner.tsx (shared with
+// CoachChat); call sites pass className="mx-auto max-w-2xl" for the
+// page-width layout this local copy used to bake in.
 
 // relativeTime lives outside React, so it uses the module-level `i18n`
 // import rather than useTranslation(). Safe because i18n.init() resolves
@@ -289,7 +263,10 @@ export default function CareerCoach() {
             const next = [...prev]
             const last = next[next.length - 1]
             if (last && last.role === 'assistant') {
-              next[next.length - 1] = { ...last, stage: ev.stage }
+              // `truncated` added in the 2026-06-06 consolidation — the
+              // /coach page previously dropped it, so the max_tokens
+              // notice only ever showed in the embedded CoachChat.
+              next[next.length - 1] = { ...last, stage: ev.stage, truncated: ev.truncated }
             }
             return next
           })
@@ -585,7 +562,7 @@ export default function CareerCoach() {
             >
               {loading ? t('careerCoach.starting') : t('careerCoach.startSession')}
             </Button>
-            {error && <CoachErrorBanner error={error} />}
+            {error && <CoachErrorBanner error={error} className="mx-auto max-w-2xl" />}
           </CardContent>
         </Card>
       </PageContainer>
@@ -724,67 +701,14 @@ export default function CareerCoach() {
         </div>
         <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-4 max-w-3xl mx-auto w-full">
           <CoachMemoryCard context="coach" />
-          {messages.map((m, i) => {
-            // Suppress the trailing optimistic empty assistant bubble
-            // during the pre-first-delta wait — the three-dot indicator
-            // below stands in. Once any delta arrives, content becomes
-            // non-empty and the bubble re-appears with the live text.
-            if (
-              m.role === 'assistant' &&
-              !m.content &&
-              i === messages.length - 1 &&
-              loading
-            ) {
-              return null
-            }
-            return (
-            <div
-              key={i}
-              className={cn(
-                'flex items-end gap-1.5',
-                m.role === 'user' ? 'justify-end' : 'justify-start',
-              )}
-            >
-              {m.role === 'user' && sessionId && (
-                <SaveInsightButton sessionId={sessionId} messageIdx={i} />
-              )}
-              <div
-                className={cn(
-                  'max-w-[75%] rounded-lg px-4 py-3 text-sm leading-relaxed',
-                  m.role === 'user'
-                    ? 'bg-primary text-primary-foreground shadow-xs whitespace-pre-wrap'
-                    : 'bg-card border border-hairline text-card-foreground shadow-xs'
-                )}
-              >
-                {/* Parity with CoachChat.tsx (Jun 1 fix that missed this
-                    duplicate render path): assistant turns are markdown;
-                    user turns stay raw text. pre-wrap moves to the user
-                    branch only — combined with prose it double-spaces
-                    paragraphs. */}
-                {m.role === 'assistant' ? (
-                  <MarkdownView
-                    value={m.content}
-                    className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
-                  />
-                ) : (
-                  m.content
-                )}
-              </div>
-            </div>
-            )
-          })}
-          {loading && (
-            <div className="flex justify-start">
-              <div className="bg-card border border-hairline rounded-lg px-4 py-3 shadow-xs">
-                <span className="flex gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:0ms]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:150ms]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:300ms]" />
-                </span>
-              </div>
-            </div>
+          <CoachMessageList messages={messages} loading={loading} sessionId={sessionId} />
+          {error && (
+            <CoachErrorBanner
+              error={error}
+              onStartFresh={startFresh}
+              className="mx-auto max-w-2xl"
+            />
           )}
-          {error && <CoachErrorBanner error={error} onStartFresh={startFresh} />}
           <div ref={bottomRef} />
         </div>
 
@@ -884,7 +808,7 @@ export default function CareerCoach() {
         </div>
       </div>
 
-      {error && <CoachErrorBanner error={error} />}
+      {error && <CoachErrorBanner error={error} className="mx-auto max-w-2xl" />}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {synthesis.directions.map((d) => (

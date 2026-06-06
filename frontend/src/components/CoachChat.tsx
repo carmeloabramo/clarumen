@@ -1,15 +1,12 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { AlertTriangle, Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
 import { coachErrorFromStream, parseCoachError, type CoachError } from '../lib/coachErrors'
 import { streamCoachMessage } from '../lib/coachStream'
-import { type CoachStage } from '../types'
 import { lastAssistantStage } from '../lib/coachStage'
 import CoachStageStrip from './CoachStageStrip'
-import MarkdownView from './MarkdownView'
-import SaveInsightButton from './SaveInsightButton'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import CoachErrorBanner from './CoachErrorBanner'
+import CoachMessageList, { type CoachChatMessage } from './CoachMessageList'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
@@ -21,23 +18,9 @@ export type CoachChatHandle = {
   cancelStream: () => void
 }
 
-type Message = {
-  role: 'user' | 'assistant'
-  content: string
-  /** GROW stage tag the LLM emitted for this turn (assistant turns
-   * only, post-migration 0063). Used by CoachStageStrip via
-   * `lastAssistantStage(messages)`. Optional — pre-0063 messages
-   * lack the key entirely. */
-  stage?: CoachStage | null
-  /** True when Anthropic returned stop_reason='max_tokens' on this
-   * turn — the assistant text is cut off mid-response. Set only on
-   * assistant turns and only by the SSE `done` event. Not persisted
-   * server-side today (server keeps the partial content as the
-   * canonical turn); on session resume, prior truncated turns
-   * appear normally without the notice. Acceptable: the notice is
-   * a real-time signal for the in-flight turn, not durable state. */
-  truncated?: boolean
-}
+// Shared with the /coach page — field docs live on CoachChatMessage in
+// CoachMessageList.tsx (extracted 2026-06-06 bubble-UI consolidation).
+type Message = CoachChatMessage
 
 type CoachSession = {
   id: string
@@ -63,38 +46,6 @@ type Props = {
 }
 
 const MAX_CHARS = 4000
-
-function CoachErrorBanner({
-  error,
-  onStartFresh,
-}: {
-  error: CoachError
-  onStartFresh?: () => void
-}) {
-  const { t } = useTranslation()
-  const informational = error.kind === 'budget_exceeded'
-  const Icon = informational ? Info : AlertTriangle
-  return (
-    <Alert
-      variant={informational ? 'default' : 'destructive'}
-      className={cn(
-        error.kind === 'off_topic' &&
-          'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-900 text-amber-900 dark:text-amber-200',
-        error.kind === 'budget_exceeded' && 'bg-muted/40 border-border text-foreground',
-      )}
-    >
-      <Icon className="h-4 w-4" />
-      <AlertDescription className="flex items-center justify-between gap-3">
-        <span>{error.message}</span>
-        {error.kind === 'session_cap' && onStartFresh && (
-          <button onClick={onStartFresh} className="underline font-medium shrink-0">
-            {t('coachChat.startFresh')}
-          </button>
-        )}
-      </AlertDescription>
-    </Alert>
-  )
-}
 
 const CoachChat = forwardRef<CoachChatHandle, Props>(function CoachChat(
   { context, placeholder, openingHint, className, onSessionChange },
@@ -322,71 +273,12 @@ const CoachChat = forwardRef<CoachChatHandle, Props>(function CoachChat(
             {t('coachChat.privacyNote')}
           </p>
         )}
-        {messages.map((m, i) => {
-          // Suppress the trailing optimistic empty assistant bubble
-          // during the pre-first-delta wait — the three-dot indicator
-          // below stands in. Once any delta arrives, content becomes
-          // non-empty and the bubble re-appears with the live text.
-          if (
-            m.role === 'assistant' &&
-            !m.content &&
-            i === messages.length - 1 &&
-            loading
-          ) {
-            return null
-          }
-          return (
-          <div
-            key={i}
-            className={cn(
-              'flex items-end gap-1',
-              m.role === 'user' ? 'justify-end' : 'justify-start',
-            )}
-          >
-            {/* Bookmark only on user turns AND only after the session
-                is persisted server-side (sessionId set). Pre-persist
-                user turns can't be saved — the index would refer to
-                a row that doesn't exist yet. */}
-            {m.role === 'user' && sessionId && (
-              <SaveInsightButton sessionId={sessionId} messageIdx={i} />
-            )}
-            <div
-              className={cn(
-                'max-w-[85%] rounded-lg px-3 py-2 text-sm',
-                m.role === 'user'
-                  ? 'bg-primary text-primary-foreground whitespace-pre-wrap'
-                  : 'bg-card border border-border text-card-foreground',
-              )}
-            >
-              {m.role === 'assistant' ? (
-                <MarkdownView
-                  value={m.content}
-                  className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
-                />
-              ) : (
-                m.content
-              )}
-              {m.role === 'assistant' && m.truncated && (
-                <p className="mt-2 pt-2 border-t border-border/50 text-[11px] text-muted-foreground/80 flex items-center gap-1">
-                  <Info className="h-3 w-3 shrink-0" />
-                  <span>{t('coachChat.truncatedNotice')}</span>
-                </p>
-              )}
-            </div>
-          </div>
-          )
-        })}
-        {loading && (
-          <div className="flex justify-start">
-            <div className="bg-card border border-border rounded-lg px-3 py-2">
-              <span className="flex gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:0ms]" />
-                <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:150ms]" />
-                <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce [animation-delay:300ms]" />
-              </span>
-            </div>
-          </div>
-        )}
+        <CoachMessageList
+          messages={messages}
+          loading={loading}
+          sessionId={sessionId}
+          compact
+        />
         {error && <CoachErrorBanner error={error} onStartFresh={startFresh} />}
         <div ref={bottomRef} />
       </div>
