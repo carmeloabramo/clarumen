@@ -1000,9 +1000,6 @@
     "submitting": "Saving…",
     "saveFailed": "Failed to save results",
     "completed": "Completed",
-    "takeReplacement": "Take the updated test",
-    "legacyBadge": "Legacy test",
-    "legacyExplainer": "This assessment has been retired. Your saved results stay on your profile and keep informing your coaching until you take the updated test that replaces it.",
     "retake": "Retake",
     "takeTest": "Take test",
     "reset": "Reset",
@@ -1148,88 +1145,6 @@
             "high": "You're drawn to order, accuracy, and well-defined systems. Roles with structure, records, compliance, or detail discipline will suit you.",
             "mid": "You appreciate structure but can work in fluid contexts when needed.",
             "low": "Highly procedural work doesn't appeal. You'll prefer roles with ambiguity and room to set your own approach."
-          }
-        }
-      },
-      "schwartz": {
-        "name": "Your core values",
-        "description": "Ten values that quietly shape your choices. About 4 minutes — there are no better or worse values, knowing yours makes career trade-offs clearer.",
-        "dims": {
-          "sd": "Self-direction",
-          "uni": "Fairness & breadth",
-          "ben": "Care for close ones",
-          "ach": "Achievement",
-          "sti": "Novelty & adventure",
-          "hed": "Pleasure & enjoyment",
-          "pow": "Power & status",
-          "sec": "Security & stability",
-          "con": "Conformity & rules",
-          "tra": "Tradition"
-        },
-        "narratives": {
-          "sd": {
-            "high": "Autonomy matters deeply to you. Roles with high agency will fit; tightly-supervised work will chafe.",
-            "mid": "You value some independence without needing total autonomy.",
-            "low": "You're comfortable working within established direction. Clear guidance will feel supportive, not restrictive."
-          },
-          "uni": {
-            "high": "You care about fairness, broader good, and equity. Mission-aligned roles or work with social impact will feel meaningful.",
-            "mid": "You care about fairness without it being your central driver.",
-            "low": "Broader-good framing doesn't pull at you. You'll evaluate roles more on direct fit than mission language."
-          },
-          "ben": {
-            "high": "Loyalty to close people matters. You'll weigh team and family considerations heavily in career moves.",
-            "mid": "You balance personal loyalty with individual goals.",
-            "low": "Personal-loyalty considerations don't dominate your choices. You can move more freely for career reasons."
-          },
-          "ach": {
-            "high": "Visible accomplishment matters. Roles where success is measurable and externally recognised will satisfy this drive.",
-            "mid": "You care about achievement without it being all-consuming.",
-            "low": "External markers of success aren't your main driver. You'll likely prioritise other factors over status or recognition."
-          },
-          "sti": {
-            "high": "You're drawn to novelty and challenge. Roles with variety, new problems, or change will keep you engaged.",
-            "mid": "You enjoy new things in moderation without needing constant variety.",
-            "low": "Stable, predictable work suits you better than constantly-changing environments."
-          },
-          "hed": {
-            "high": "Enjoyment and quality of life matter. You'll weight work-life balance and day-to-day satisfaction heavily.",
-            "mid": "You balance enjoyment with other priorities without sacrificing either.",
-            "low": "You're willing to defer pleasure for longer-term goals. Demanding or sacrificing roles won't faze you as much."
-          },
-          "pow": {
-            "high": "Status and influence matter. Roles with authority, visibility, or control over resources will satisfy this driver.",
-            "mid": "You care about influence without it being central.",
-            "low": "Hierarchical status doesn't pull at you. You'll evaluate roles on work itself, not on the perch they offer."
-          },
-          "sec": {
-            "high": "Stability matters. You'll weigh tenure, predictable income, and risk reduction heavily in career moves.",
-            "mid": "You value security alongside other factors without being risk-averse.",
-            "low": "You're comfortable with risk and uncertainty. Startup or volatile environments won't unsettle you."
-          },
-          "con": {
-            "high": "You value rules and proper conduct. Structured organisations with clear expectations will suit you.",
-            "mid": "You respect rules without being rigid about them.",
-            "low": "You're comfortable bending norms. Less-conventional roles or organisations will feel natural."
-          },
-          "tra": {
-            "high": "Tradition and continuity matter. Established organisations or fields with long-standing practice will feel right.",
-            "mid": "You appreciate tradition without being bound by it.",
-            "low": "Tradition isn't your anchor. New or unconventional paths won't feel risky for that reason alone."
-          }
-        }
-      },
-      "wlcs": {
-        "name": "What drives your outcomes",
-        "description": "A snapshot of how much work outcomes currently feel within your control. This often shifts with circumstances (a tough market, a great manager, a stretch of momentum) and is not a fixed trait. About 3 minutes.",
-        "dims": {
-          "external": "How much your outcomes feel within your control"
-        },
-        "narratives": {
-          "external": {
-            "high": "Right now, work outcomes feel mostly out of your control — shaped by markets, timing, or luck more than effort. That can be an accurate read of a tough situation (layoffs, hiring freezes, and biased systems are real) or a stress response that fades as momentum returns. The coach will anchor advice to actions you directly control while taking the external context seriously.",
-            "mid": "Right now, you balance personal agency with awareness of external factors — you credit your effort without ignoring context. Like the high and low bands, this can shift with circumstance.",
-            "low": "Right now, you see work outcomes as driven mostly by your own effort. Useful for taking initiative — but watch for taking on blame for things genuinely outside your control (market conditions, hiring freezes, bad role fits)."
           }
         }
       }

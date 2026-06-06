@@ -1000,9 +1000,6 @@
     "submitting": "Guardando…",
     "saveFailed": "No se pudieron guardar los resultados",
     "completed": "Completado",
-    "takeReplacement": "Haz el test actualizado",
-    "legacyBadge": "Test retirado",
-    "legacyExplainer": "Esta evaluación ha sido retirada. Tus resultados guardados permanecen en tu perfil y siguen informando tu coaching hasta que hagas el test actualizado que la sustituye.",
     "retake": "Repetir",
     "takeTest": "Hacer el test",
     "reset": "Restablecer",
@@ -1148,88 +1145,6 @@
             "high": "Te atraen el orden, la precisión y los sistemas bien definidos. Encajan roles con estructura, registros, cumplimiento o disciplina de detalle.",
             "mid": "Aprecias la estructura pero sabes trabajar en contextos fluidos.",
             "low": "El trabajo muy procedimental no te atrae. Preferirás roles con ambigüedad y margen para fijar tu enfoque."
-          }
-        }
-      },
-      "schwartz": {
-        "name": "Tus valores fundamentales",
-        "description": "Diez valores que orientan en silencio tus decisiones. Unos 4 minutos — no hay valores mejores ni peores, conocer los tuyos hace más claros los compromisos de carrera.",
-        "dims": {
-          "sd": "Autodirección",
-          "uni": "Equidad & amplitud",
-          "ben": "Cuidado de los cercanos",
-          "ach": "Logro",
-          "sti": "Novedad & aventura",
-          "hed": "Placer & disfrute",
-          "pow": "Poder & estatus",
-          "sec": "Seguridad & estabilidad",
-          "con": "Conformidad & normas",
-          "tra": "Tradición"
-        },
-        "narratives": {
-          "sd": {
-            "high": "La autonomía te importa profundamente. Encajan roles con alta agencia; el trabajo muy supervisado te pesará.",
-            "mid": "Valoras algo de independencia sin necesitar autonomía total.",
-            "low": "Te sientes cómodo trabajando dentro de una dirección dada. La guía clara la sentirás como apoyo, no como restricción."
-          },
-          "uni": {
-            "high": "Te importan la equidad, el bien común y la justicia. Roles con misión o impacto social te resultarán significativos.",
-            "mid": "Te importa la equidad sin que sea tu motor central.",
-            "low": "El marco del bien común no te tira. Evaluarás roles más por encaje directo que por lenguaje de misión."
-          },
-          "ben": {
-            "high": "La lealtad a personas cercanas cuenta. Pesarás mucho equipo y familia en los movimientos de carrera.",
-            "mid": "Equilibras lealtad personal y objetivos individuales.",
-            "low": "La lealtad personal no domina tus decisiones. Puedes moverte con más libertad por razones de carrera."
-          },
-          "ach": {
-            "high": "El logro visible cuenta. Te satisfarán roles donde el éxito sea medible y reconocido fuera.",
-            "mid": "Te importa el logro sin que te consuma.",
-            "low": "Las señales externas de éxito no son tu motor. Probablemente priorizarás otros factores sobre estatus o reconocimiento."
-          },
-          "sti": {
-            "high": "Te atraen la novedad y el reto. Te mantendrán enganchado roles con variedad, problemas nuevos o cambio.",
-            "mid": "Disfrutas lo nuevo en dosis sin necesitar variedad constante.",
-            "low": "Un trabajo estable y predecible te encaja mejor que entornos en cambio constante."
-          },
-          "hed": {
-            "high": "El disfrute y la calidad de vida te importan. Pesarás mucho el equilibrio vida-trabajo y la satisfacción diaria.",
-            "mid": "Equilibras disfrute y otras prioridades sin sacrificar ninguno.",
-            "low": "Estás dispuesto a aplazar placer por metas de largo plazo. Roles exigentes o sacrificados te pesan menos."
-          },
-          "pow": {
-            "high": "El estatus y la influencia cuentan. Te satisfarán roles con autoridad, visibilidad o control de recursos.",
-            "mid": "Te importa la influencia sin que sea central.",
-            "low": "El estatus jerárquico no te tira. Evaluarás roles por el trabajo, no por la posición que ofrecen."
-          },
-          "sec": {
-            "high": "La estabilidad cuenta. Pesarás mucho duración, ingreso predecible y reducción de riesgo en movimientos de carrera.",
-            "mid": "Valoras la seguridad junto con otros factores sin ser averso al riesgo.",
-            "low": "Te sientes cómodo con el riesgo y la incertidumbre. Entornos startup o volátiles no te inquietan."
-          },
-          "con": {
-            "high": "Valoras las normas y la conducta adecuada. Encajan organizaciones estructuradas con expectativas claras.",
-            "mid": "Respetas las normas sin ser rígido con ellas.",
-            "low": "Te sientes cómodo flexionando normas. Roles u organizaciones menos convencionales te parecerán naturales."
-          },
-          "tra": {
-            "high": "La tradición y la continuidad cuentan. Organizaciones consolidadas o ámbitos con práctica de largo recorrido te encajarán.",
-            "mid": "Aprecias la tradición sin estar atado a ella.",
-            "low": "La tradición no es tu ancla. Caminos nuevos o no convencionales no te parecerán arriesgados por esa razón."
-          }
-        }
-      },
-      "wlcs": {
-        "name": "Qué impulsa tus resultados",
-        "description": "Una foto de cuánto sientes ahora mismo que los resultados laborales están bajo tu control. Suele cambiar con las circunstancias (un mercado difícil, un buen jefe, una racha de impulso) y no es un rasgo fijo. Unos 3 minutos.",
-        "dims": {
-          "external": "Cuánto sientes que tus resultados están bajo tu control"
-        },
-        "narratives": {
-          "external": {
-            "high": "Ahora mismo los resultados laborales se sienten en gran medida fuera de tu control — moldeados más por el mercado, el momento o la suerte que por el esfuerzo. Puede ser una lectura precisa de una situación difícil (despidos, congelaciones de contratación y sesgos sistémicos son reales) o una respuesta al estrés que se atenúa cuando vuelve el impulso. El coach anclará los consejos en acciones que controlas directamente, tomando en serio el contexto externo.",
-            "mid": "Ahora mismo equilibras la agencia personal con la conciencia de factores externos — reconoces tu esfuerzo sin ignorar el contexto. Como en las bandas alta y baja, esto puede cambiar con las circunstancias.",
-            "low": "Ahora mismo ves los resultados laborales como impulsados sobre todo por tu propio esfuerzo. Útil para tomar iniciativa — pero cuida no asumir la culpa de cosas genuinamente fuera de tu control (condiciones de mercado, congelaciones de contratación, roles que no encajan)."
           }
         }
       }

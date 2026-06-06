@@ -12,15 +12,11 @@ from app.models.strategy import PersonalityResult
 
 router = APIRouter(prefix="/personality", tags=["personality"])
 
-# Battery v2 split (2026-06-06, supersedes the 2026-05-11 ADR): schwartz
-# (PVQ-21, CC BY-NC-ND) and wlcs (Spector, commercial use requires a fee)
-# may no longer be ADMINISTERED in a paid product — POST is rejected with
-# 410. Stored rows remain readable (GET) and deletable (DELETE): the
-# licensing exposure is in administering the items, not in reading a
-# user's own saved scores. Phase 2 adds the replacements (wip,
-# work_agency) to ACTIVE_TESTS.
+# Battery v2 (2026-06-06, supersedes the 2026-05-11 ADR): schwartz
+# (PVQ-21, CC BY-NC-ND) and wlcs (Spector, commercial fee) were removed
+# entirely — items, stored rows (migration 0145), and render branches.
+# wip = O*NET work values; work_agency = IPIP self-efficacy.
 ACTIVE_TESTS = {"big5", "riasec", "wip", "work_agency"}
-LEGACY_TESTS = {"schwartz", "wlcs"}
 
 
 class PersonalityResultOut(BaseModel):
@@ -57,12 +53,6 @@ def save_result(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> PersonalityResultOut:
-    if test_kind in LEGACY_TESTS:
-        # 410 Gone, not 400: the kind existed and is deliberately retired.
-        raise HTTPException(
-            status_code=410,
-            detail=f"Test kind '{test_kind}' is retired and can no longer be taken",
-        )
     if test_kind not in ACTIVE_TESTS:
         raise HTTPException(status_code=400, detail=f"Unknown test kind '{test_kind}'")
     row = db.execute(

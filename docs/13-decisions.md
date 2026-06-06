@@ -6143,3 +6143,13 @@ What's knowingly lost: the Schwartz circumplex's opposition structure (trade-off
 **Consequences.** Battery stays at 4 tests (~17 min total, was ~20). The accepted-risk window between discovery and the Phase 1 ship was ~4 hours. Deferred: O*NET developer-agreement registration (above); coach-side values-elicitation addendum block (the conversational Schwartz-depth recovery) — queue with the next coach prompt audit; offer-decision usage data was not consulted (Phase 4 shipped anyway since the whole chain landed in one day).
 
 **Refs.** Commits `388cf3e` (Phase 1), `6f7d7cc` (Phase 2), `50cb945` (Phase 3), `9d49e68` (Phase 4). Migrations `0140`-`0144`. Research: IPIP ipip.ori.org; O*NET onetcenter.org (Mini-IP.pdf, WIL archive); Schwartz + Spector licensing pages cited above.
+
+## 2026-06-06 — Battery v2 follow-up: legacy handling removed entirely (single-user simplification)
+
+**Context.** The battery v2 ship (same day, above) kept stored `schwartz`/`wlcs` rows rendering with legacy badges, re-take CTAs, and new-kind-wins precedence — migration UX designed for a user base. The product currently has one user; the owner chose clean removal over transition scaffolding.
+
+**Decision.** Migration `0145` deletes the stored `schwartz`/`wlcs` rows (destructive, documented no-op downgrade — cf. 0033). Removed in the same commit: the frontend legacy cards + `legacyBadge`/`legacyExplainer`/`takeReplacement` copy (×4 locales) + the `tests.schwartz`/`tests.wlcs` i18n blocks; the 410 POST branch (`LEGACY_TESTS` gone — unknown kinds are plain 400); the `_strategy_context` legacy render fallbacks; `schwartz`/`wlcs` out of the `TestKind` union. Kept: the `work_value ?? schwartz_value` fallback in `OfferDecisionSynthesisView` (stored offer-decision *syntheses* are session artefacts, not test results — one expression keeps them rendering) and the sentinel-phrase guards (the licensing compliance is the items staying out of the repo, which is permanent).
+
+**Consequences.** When real users exist, re-introducing migration UX for future battery changes is a fresh decision — this removal sets no precedent for multi-user data handling.
+
+**Refs.** Migration `0145`; supersedes the migration-UX section of the battery v2 ADR above.

@@ -1000,9 +1000,6 @@
     "submitting": "Sauvegarde…",
     "saveFailed": "Échec de la sauvegarde des résultats",
     "completed": "Terminé",
-    "takeReplacement": "Passer le test actualisé",
-    "legacyBadge": "Test retiré",
-    "legacyExplainer": "Cette évaluation a été retirée. Vos résultats enregistrés restent dans votre profil et continuent d'alimenter votre coaching jusqu'à ce que vous passiez le test actualisé qui la remplace.",
     "retake": "Refaire",
     "takeTest": "Faire le test",
     "reset": "Réinitialiser",
@@ -1148,88 +1145,6 @@
             "high": "Vous êtes attiré par l'ordre, l'exactitude et les systèmes bien définis. Les rôles avec structure, registres, conformité ou discipline de détail vous conviennent.",
             "mid": "Vous appréciez la structure mais savez travailler dans des contextes fluides.",
             "low": "Le travail très procédural ne vous attire pas. Vous préférerez des rôles avec ambiguïté et marge pour fixer votre approche."
-          }
-        }
-      },
-      "schwartz": {
-        "name": "Vos valeurs centrales",
-        "description": "Dix valeurs qui orientent en silence vos choix. Environ 4 minutes — il n'y a pas de valeurs meilleures ou pires, connaître les vôtres rend les arbitrages de carrière plus clairs.",
-        "dims": {
-          "sd": "Autonomie de direction",
-          "uni": "Équité & ouverture",
-          "ben": "Soin des proches",
-          "ach": "Réussite",
-          "sti": "Nouveauté & aventure",
-          "hed": "Plaisir & jouissance",
-          "pow": "Pouvoir & statut",
-          "sec": "Sécurité & stabilité",
-          "con": "Conformité & règles",
-          "tra": "Tradition"
-        },
-        "narratives": {
-          "sd": {
-            "high": "L'autonomie compte profondément. Les rôles à forte agentivité vous conviennent ; le travail très supervisé vous pèsera.",
-            "mid": "Vous appréciez une certaine indépendance sans avoir besoin d'autonomie totale.",
-            "low": "Vous êtes à l'aise dans une direction donnée. Une guidance claire vous semblera un soutien, pas une contrainte."
-          },
-          "uni": {
-            "high": "L'équité, le bien commun et la justice vous tiennent à cœur. Les rôles à mission ou à impact social vous sembleront porteurs de sens.",
-            "mid": "L'équité vous importe sans être votre moteur central.",
-            "low": "Le cadrage du bien commun ne vous tire pas. Vous évaluerez les rôles sur l'ajustement direct plus que sur le langage de mission."
-          },
-          "ben": {
-            "high": "La loyauté envers vos proches compte. Vous pèserez fortement équipe et famille dans vos mouvements de carrière.",
-            "mid": "Vous équilibrez loyauté personnelle et objectifs individuels.",
-            "low": "La loyauté personnelle ne domine pas vos choix. Vous pouvez bouger plus librement pour des raisons de carrière."
-          },
-          "ach": {
-            "high": "La réussite visible compte. Les rôles où le succès est mesurable et reconnu de l'extérieur vous satisferont.",
-            "mid": "La réussite vous importe sans vous consumer.",
-            "low": "Les signaux externes de succès ne sont pas votre moteur. Vous prioriserez probablement d'autres facteurs sur le statut."
-          },
-          "sti": {
-            "high": "La nouveauté et le défi vous attirent. Les rôles à variété, problèmes nouveaux ou changement vous engagent.",
-            "mid": "Vous appréciez le nouveau en doses sans avoir besoin de variété constante.",
-            "low": "Un travail stable et prévisible vous convient mieux qu'un environnement en changement permanent."
-          },
-          "hed": {
-            "high": "Le plaisir et la qualité de vie comptent. Vous pèserez fortement l'équilibre vie-travail et la satisfaction quotidienne.",
-            "mid": "Vous équilibrez plaisir et autres priorités sans sacrifier l'un ou l'autre.",
-            "low": "Vous êtes prêt à différer le plaisir pour des objectifs de long terme. Les rôles exigeants ou sacrificiels vous pèsent moins."
-          },
-          "pow": {
-            "high": "Le statut et l'influence comptent. Les rôles avec autorité, visibilité ou contrôle de ressources vous satisferont.",
-            "mid": "L'influence vous importe sans être centrale.",
-            "low": "Le statut hiérarchique ne vous tire pas. Vous évaluerez les rôles sur le travail, pas sur le perchoir offert."
-          },
-          "sec": {
-            "high": "La stabilité compte. Vous pèserez fortement durée, revenu prévisible et réduction du risque dans vos mouvements de carrière.",
-            "mid": "Vous valorisez la sécurité aux côtés d'autres facteurs sans être averse au risque.",
-            "low": "Vous êtes à l'aise avec le risque et l'incertitude. Les environnements startup ou volatils ne vous troublent pas."
-          },
-          "con": {
-            "high": "Vous valorisez règles et conduite appropriée. Les organisations structurées aux attentes claires vous conviennent.",
-            "mid": "Vous respectez les règles sans en être rigide.",
-            "low": "Vous êtes à l'aise pour assouplir les normes. Les rôles ou organisations moins conventionnels vous sembleront naturels."
-          },
-          "tra": {
-            "high": "Tradition et continuité comptent. Les organisations établies ou domaines à pratique de longue date vous sembleront justes.",
-            "mid": "Vous appréciez la tradition sans en être lié.",
-            "low": "La tradition n'est pas votre ancre. Les voies nouvelles ou non conventionnelles ne vous sembleront pas risquées pour cette raison."
-          }
-        }
-      },
-      "wlcs": {
-        "name": "Ce qui motive vos résultats",
-        "description": "Un instantané de la mesure dans laquelle les résultats au travail vous semblent sous votre contrôle en ce moment. Cela change souvent avec les circonstances (un marché difficile, un bon manager, une période de dynamique) et n'est pas un trait figé. Environ 3 minutes.",
-        "dims": {
-          "external": "À quel point vos résultats vous semblent sous votre contrôle"
-        },
-        "narratives": {
-          "external": {
-            "high": "En ce moment, les résultats au travail vous semblent largement hors de votre contrôle — façonnés davantage par le marché, le timing ou la chance que par l'effort. Cela peut être une lecture juste d'une situation difficile (licenciements, gels d'embauche et biais systémiques sont réels) ou une réponse au stress qui s'atténue quand la dynamique revient. Le coach ancrera les conseils dans des actions que vous contrôlez directement, en prenant le contexte externe au sérieux.",
-            "mid": "En ce moment, vous équilibrez agentivité personnelle et conscience des facteurs externes — vous créditez votre effort sans ignorer le contexte. Comme pour les bandes haute et basse, cela peut évoluer avec les circonstances.",
-            "low": "En ce moment, vous voyez les résultats au travail comme étant surtout portés par votre propre effort. Utile pour prendre l'initiative — mais attention à ne pas vous blâmer pour des choses véritablement hors de votre contrôle (conditions de marché, gels d'embauche, rôles mal adaptés)."
           }
         }
       }

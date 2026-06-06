@@ -97,9 +97,9 @@ const BIG5_QUESTIONS: [string, string, boolean][] = [
 // use; primary sources say otherwise (PVQ: CC BY-NC-ND via the Schwartz
 // Value Scales repository; WLCS: paulspector.com requires a fee for
 // commercial use). Administering them in a paid product was outside the
-// licence — stored results remain visible below via LEGACY_RESULT_DEFS,
-// but the tests can no longer be taken. Replacements (O*NET Work
-// Importance Profiler, IPIP work-agency scale) ship in Phase 2.
+// licence. Stored rows were dropped in migration 0145 (single-user
+// product, no legacy display needed). Replacements: O*NET Work
+// Importance Profiler (wip) + IPIP work-agency scale (work_agency).
 
 // O*NET Mini Interest Profiler (Mini-IP) — 30 items, CC BY 4.0.
 // Items verbatim from Rounds, Wee, Cao, Song & Lewis (2016), "Development
@@ -314,21 +314,6 @@ const TESTS: TestDef[] = [
     score: scoreAgency,
     minutesEach: 2,
   },
-]
-
-// schwartz/wlcs → the active test that replaces each (legacy-card CTA).
-const LEGACY_REPLACEMENT: Record<string, TestKind> = {
-  schwartz: "wip",
-  wlcs: "work_agency",
-}
-
-// Retired kinds (battery v2 Phase 1): no longer takeable — the items left
-// the codebase for licensing reasons — but stored results keep rendering
-// (dims drive ResultBars; the i18n dims/narratives keys are retained).
-// The Reset affordance still works; POST is rejected server-side (410).
-const LEGACY_RESULT_DEFS: { kind: TestKind; dims: string[] }[] = [
-  { kind: "schwartz", dims: ["sd", "uni", "ben", "ach", "sti", "hed", "pow", "sec", "con", "tra"] },
-  { kind: "wlcs", dims: ["external"] },
 ]
 
 const PAGE_SIZE = 10
@@ -663,63 +648,6 @@ export default function PersonalityTests() {
                     </p>
                   </div>
                 )}
-              </CardContent>
-            </Card>
-            </motion.div>
-          )
-        })}
-
-        {/* Legacy results: schwartz/wlcs rows saved before battery v2.
-            Rendered read-only (badge + bars + reset) — the instruments
-            can no longer be administered. Phase 2 adds the "retake with
-            the updated test" CTA mapping legacy kinds to their
-            replacements (schwartz→wip, wlcs→work_agency). */}
-        {LEGACY_RESULT_DEFS.map(({ kind, dims }) => {
-          const result = results.find((r) => r.test_kind === kind)
-          if (!result) return null
-          return (
-            <motion.div key={kind} variants={reduce ? undefined : STAGGER_ITEM}>
-            <Card className="border-hairline shadow-xs">
-              <CardContent className="p-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-medium text-foreground">
-                        {t(`personalityTests.tests.${kind}.name` as 'personalityTests.tests.big5.name')}
-                      </span>
-                      <Badge variant="outline">{t('personalityTests.legacyBadge')}</Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {t('personalityTests.legacyExplainer')}
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-2 shrink-0">
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        const replacement = TESTS.find((td) => td.kind === LEGACY_REPLACEMENT[kind])
-                        if (replacement) { setActiveTest(replacement); window.scrollTo(0, 0) }
-                      }}
-                    >
-                      {t('personalityTests.takeReplacement')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setResetTarget(kind)}
-                      disabled={resetting === kind}
-                      className="text-xs h-auto py-1 text-muted-foreground hover:text-destructive"
-                    >
-                      {resetting === kind ? t('personalityTests.resetting') : t('personalityTests.reset')}
-                    </Button>
-                  </div>
-                </div>
-                <div className="mt-5 pt-4 border-t border-hairline">
-                  <ResultBars testKind={kind} scores={result.scores} dims={dims} />
-                  <p className="text-xs text-muted-foreground mt-3">
-                    {t('personalityTests.lastTaken', { date: new Date(result.taken_at).toLocaleDateString(i18n.language, { dateStyle: 'medium' }) })}
-                  </p>
-                </div>
               </CardContent>
             </Card>
             </motion.div>

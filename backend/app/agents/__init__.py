@@ -660,11 +660,8 @@ def _strategy_context(
             code = "".join(k for k, _ in top3)
             detail = ", ".join(f"{k}: {v:.0f}%" for k, v in top3)
             parts.append(f"Career interests (RIASEC): {code} — {detail}")
-        # Battery v2 (2026-06-06): wip replaces schwartz, work_agency
-        # replaces wlcs. New kind wins — a legacy row renders only while
-        # the account has no replacement result, so existing users keep
-        # their signal until they retake; the legacy branches retire
-        # naturally as accounts migrate.
+        # Battery v2 (2026-06-06): wip replaced schwartz, work_agency
+        # replaced wlcs; legacy rows were dropped in migration 0145.
         if "wip" in by_kind:
             s = by_kind["wip"]
             value_names = {
@@ -680,22 +677,6 @@ def _strategy_context(
                 "Work values (O*NET Work Importance Profiler): "
                 f"top — {', '.join(f'{n} ({v:.0f}%)' for n, v in top3)}"
             )
-        elif "schwartz" in by_kind:
-            s = by_kind["schwartz"]
-            value_names = {
-                "ach": "Achievement", "ben": "Benevolence", "con": "Conformity",
-                "hed": "Hedonism", "pow": "Power", "sec": "Security",
-                "sd": "Self-direction", "sti": "Stimulation", "tra": "Tradition",
-                "uni": "Universalism",
-            }
-            ranked = sorted(s.items(), key=lambda x: x[1], reverse=True)
-            top3 = [(value_names.get(k, k), v) for k, v in ranked[:3]]
-            low2 = [(value_names.get(k, k), v) for k, v in ranked[-2:]]
-            parts.append(
-                "Personal values (legacy Schwartz result): "
-                f"highest — {', '.join(f'{n} ({v:.0f}%)' for n, v in top3)}; "
-                f"lowest — {', '.join(f'{n} ({v:.0f}%)' for n, v in low2)}"
-            )
         if "work_agency" in by_kind:
             s = by_kind["work_agency"]
             se = s.get("se", 50)
@@ -706,20 +687,6 @@ def _strategy_context(
             else:
                 label = "developing — scaffold one small controllable win first"
             parts.append(f"Work self-efficacy (IPIP): {se:.0f}/100 — {label}")
-        elif "wlcs" in by_kind:
-            s = by_kind["wlcs"]
-            ext = s.get("external", 50)
-            if ext < 33:
-                label = "strongly internal"
-            elif ext < 50:
-                label = "moderately internal"
-            elif ext < 67:
-                label = "moderately external"
-            else:
-                label = "strongly external"
-            parts.append(
-                f"Work Locus of Control (legacy result): {ext:.0f}/100 — {label}"
-            )
 
     # Current emotional state — appended only when data exists so the
     # prompt-cache key stays stable for users who don't use these surfaces.

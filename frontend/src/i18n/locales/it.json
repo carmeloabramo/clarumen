@@ -1000,9 +1000,6 @@
     "submitting": "Salvataggio…",
     "saveFailed": "Salvataggio dei risultati fallito",
     "completed": "Completato",
-    "takeReplacement": "Fai il test aggiornato",
-    "legacyBadge": "Test ritirato",
-    "legacyExplainer": "Questa valutazione è stata ritirata. I risultati salvati restano nel tuo profilo e continuano a informare il coaching finché non fai il test aggiornato che la sostituisce.",
     "retake": "Rifai",
     "takeTest": "Fai il test",
     "reset": "Reimposta",
@@ -1148,88 +1145,6 @@
             "high": "Sei attratto da ordine, accuratezza e sistemi ben definiti. Ti si addicono ruoli con struttura, registri, compliance o disciplina di dettaglio.",
             "mid": "Apprezzi la struttura ma sai lavorare anche in contesti fluidi.",
             "low": "Il lavoro molto procedurale non ti attira. Preferirai ruoli con ambiguità e spazio per impostare il tuo approccio."
-          }
-        }
-      },
-      "schwartz": {
-        "name": "I tuoi valori fondamentali",
-        "description": "Dieci valori che orientano in silenzio le tue scelte. Circa 4 minuti — non ci sono valori migliori o peggiori, conoscere i tuoi rende più chiari i compromessi di carriera.",
-        "dims": {
-          "sd": "Autodirezione",
-          "uni": "Equità & apertura",
-          "ben": "Cura dei vicini",
-          "ach": "Realizzazione",
-          "sti": "Novità & avventura",
-          "hed": "Piacere & godimento",
-          "pow": "Potere & status",
-          "sec": "Sicurezza & stabilità",
-          "con": "Conformità & regole",
-          "tra": "Tradizione"
-        },
-        "narratives": {
-          "sd": {
-            "high": "L'autonomia ti è profondamente importante. Ti si addicono ruoli con alta agency; il lavoro sotto stretta supervisione ti pesa.",
-            "mid": "Apprezzi un po' di indipendenza senza aver bisogno di autonomia totale.",
-            "low": "Sei a tuo agio lavorando dentro una direzione data. Linee guida chiare le percepisci come sostegno, non come restrizione."
-          },
-          "uni": {
-            "high": "Ti stanno a cuore equità, bene collettivo, giustizia. Ruoli con missione o impatto sociale ti sembreranno significativi.",
-            "mid": "Ti importa dell'equità senza che sia il tuo driver centrale.",
-            "low": "Il framing del bene collettivo non ti tira. Valuterai i ruoli più sul fit diretto che sul linguaggio di missione."
-          },
-          "ben": {
-            "high": "La lealtà verso le persone vicine conta. Peserai team e famiglia molto nelle mosse di carriera.",
-            "mid": "Bilanci lealtà personale e obiettivi individuali.",
-            "low": "Le considerazioni di lealtà personale non dominano le tue scelte. Puoi muoverti più liberamente per ragioni di carriera."
-          },
-          "ach": {
-            "high": "La realizzazione visibile conta. Ti soddisferanno ruoli dove il successo è misurabile e riconosciuto fuori.",
-            "mid": "Ti importa della realizzazione senza che ti consumi.",
-            "low": "I segnali esterni di successo non sono la tua spinta principale. Probabilmente daresti priorità ad altri fattori."
-          },
-          "sti": {
-            "high": "Sei attratto da novità e sfida. Ti terranno coinvolto ruoli con varietà, nuovi problemi o cambiamento.",
-            "mid": "Apprezzi le novità in dosi senza aver bisogno di varietà costante.",
-            "low": "Un lavoro stabile e prevedibile ti si addice più di ambienti in costante cambiamento."
-          },
-          "hed": {
-            "high": "Godimento e qualità della vita ti importano. Peserai molto l'equilibrio vita-lavoro e la soddisfazione quotidiana.",
-            "mid": "Bilanci godimento e altre priorità senza sacrificare nessuno.",
-            "low": "Sei disposto a rimandare il piacere per obiettivi di lungo termine. Ruoli esigenti o sacrificanti ti pesano meno."
-          },
-          "pow": {
-            "high": "Status e influenza contano. Ti soddisferanno ruoli con autorità, visibilità o controllo di risorse.",
-            "mid": "Ti importa dell'influenza senza che sia centrale.",
-            "low": "Lo status gerarchico non ti tira. Valuterai i ruoli sul lavoro stesso, non sulla posizione che offrono."
-          },
-          "sec": {
-            "high": "La stabilità conta. Peserai molto durata, reddito prevedibile e riduzione del rischio nelle mosse di carriera.",
-            "mid": "Apprezzi la sicurezza accanto ad altri fattori senza essere avverso al rischio.",
-            "low": "Sei a tuo agio col rischio e l'incertezza. Ambienti startup o volatili non ti turbano."
-          },
-          "con": {
-            "high": "Apprezzi regole e condotta appropriata. Ti si addicono organizzazioni strutturate con aspettative chiare.",
-            "mid": "Rispetti le regole senza esserne rigido.",
-            "low": "Sei a tuo agio nel piegare le norme. Ruoli o organizzazioni meno convenzionali ti sembreranno naturali."
-          },
-          "tra": {
-            "high": "Tradizione e continuità contano. Organizzazioni affermate o ambiti con prassi di lunga data ti sembreranno giusti.",
-            "mid": "Apprezzi la tradizione senza esserne vincolato.",
-            "low": "La tradizione non è la tua àncora. Percorsi nuovi o non convenzionali non ti sembreranno rischiosi per quel motivo."
-          }
-        }
-      },
-      "wlcs": {
-        "name": "Cosa guida i tuoi risultati",
-        "description": "Una fotografia di quanto i risultati lavorativi ti sembrino sotto il tuo controllo in questo momento. Spesso cambia con le circostanze (un mercato difficile, un buon manager, un periodo di slancio) e non è un tratto fisso. Circa 3 minuti.",
-        "dims": {
-          "external": "Quanto i risultati ti sembrano sotto il tuo controllo"
-        },
-        "narratives": {
-          "external": {
-            "high": "In questo momento i risultati lavorativi ti sembrano per lo più fuori dal tuo controllo — più legati al mercato, al tempismo o alla fortuna che all'impegno. Può essere una lettura accurata di una situazione difficile (licenziamenti, blocchi delle assunzioni e sistemi pregiudizievoli sono reali) o una risposta allo stress che si attenua quando torna lo slancio. Il coach ancorerà i consigli ad azioni che controlli direttamente, prendendo sul serio il contesto esterno.",
-            "mid": "In questo momento bilanci agency personale e consapevolezza dei fattori esterni — riconosci il tuo impegno senza ignorare il contesto. Come per le bande alta e bassa, può cambiare con le circostanze.",
-            "low": "In questo momento vedi i risultati lavorativi come guidati soprattutto dal tuo impegno. Utile per prendere iniziativa — ma attento a non addossarti la colpa di cose davvero fuori dal tuo controllo (condizioni di mercato, blocchi delle assunzioni, ruoli che non sono il giusto fit)."
           }
         }
       }

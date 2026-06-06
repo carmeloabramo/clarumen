@@ -2,7 +2,7 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0144`.**
+**Current migration head: `0145`.**
 
 **Source of truth (2026-05-30):** the structured profile — `accounts` contact
 fields + `career_roles` + `achievements` + `education` + `credentials` — is
@@ -156,7 +156,7 @@ Audit trail of status changes and LLM calls on a job.
 | `positioning_docs` | One per profile — free-text positioning statement. |
 | `linkedin_docs` | One per profile — generated/edited LinkedIn headline + about + experience blurbs. |
 | `career_briefs` | One per account (DB-enforced unique index, migration 0065). `content_md` = the 2-page Career Direction Brief markdown; `pdf_path` = WeasyPrint render at `PDF_DIR/{account_id}/brief.pdf`; `composed_at` drives the is_stale banner against career_roles / achievements / positioning_docs / personality_results / closed coach_sessions with synthesis. Lazy-created on first compose. |
-| `personality_results` | One row per (account, test_kind). `scores` is JSONB. Active kinds (battery v2, 2026-06-06): `big5`, `riasec`, `wip` (O*NET work values), `work_agency` (IPIP self-efficacy). Legacy kinds `schwartz`/`wlcs` are retired for licensing reasons — POST returns 410, stored rows stay readable/deletable and render in `_strategy_context` only until the account takes the replacement (new-kind-wins). See the 2026-06-06 battery ADR. |
+| `personality_results` | One row per (account, test_kind). `scores` is JSONB. Kinds (battery v2, 2026-06-06): `big5`, `riasec`, `wip` (O*NET work values), `work_agency` (IPIP self-efficacy). The retired `schwartz`/`wlcs` kinds were removed entirely — items left the repo for licensing reasons, stored rows dropped by migration `0145` (single-user simplification, same-day follow-up to the battery ADR). |
 | `coach_sessions` | One row per coaching session. `messages` JSONB array (each assistant entry now also carries a `stage` key per migration 0063), `phase` (chat/synthesis), `focus_notes`, `title` (human-readable handle, nullable, seeded from `focus_notes[:60]` per migration 0062), `synthesis` JSONB, `status` (open/closed), `context` (`coach`/`career_base`/`offer_decision`/`promotion`/`negotiation`), `synthesis_kind` discriminator, timestamps. Since prompt v4 (migration 0137) `directions`-kind synthesis entries also carry per-direction `role_ids` + `target_audience`, consumed by `POST /coach/sessions/{id}/save-to-library` (which closes the session on success). |
 | `prompt_templates` | **Global** (not per-profile) — editable LLM system prompts per task kind, managed via admin UI. Carries `version INT` bumped on every content change. |
 | `prompt_template_versions` | Append-only archive of every prior content for each `prompt_templates` row. Powers diff + one-click revert in `/admin/prompts`. Columns: `template_id` (FK CASCADE), `kind`, `version`, `content`, `created_at`, `created_by_account_id` (nullable). `UNIQUE(template_id, version)`. |
