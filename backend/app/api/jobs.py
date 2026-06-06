@@ -212,6 +212,10 @@ def create_job(
         properties={"has_source_url": body.source_url is not None},
     )
 
+    # queue_position intentionally omitted (None) here: the job is
+    # pending, but the frontend polls GET /jobs/{id} within 4s and
+    # picks the position up there — not worth a second count query in
+    # the creation path.
     return JobDetailOut.from_model(job)
 
 

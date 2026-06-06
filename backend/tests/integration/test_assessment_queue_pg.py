@@ -205,3 +205,4 @@ def test_pending_position_ranks_and_clears(db, account) -> None:
     db.commit()
     assert aq.pending_position(db, vip.id) == 1
     assert aq.pending_position(db, jobs[1].id) == 2
+    assert aq.pending_position(db, jobs[2].id) == 3

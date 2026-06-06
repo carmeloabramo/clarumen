@@ -6225,3 +6225,23 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When a production incident forces replacing an in-process mechanism with a DB-specific one (BackgroundTasks → Postgres queue), the replacement's mechanics must be exercised in CI against the real database on the same commit that ships them — a SQLite-only suite passes without ever executing the claim, cap, or lease logic, and the first real execution would otherwise be the production deploy.
 
 **Refs.** Commits `08f6cd1`, `3b90269`, `3c964df`, `545cb1e`, `305daad`. Subagent review: 1 blocker, 3 suggestions, verdict 🟡.
+
+## 2026-06-06 — Postmortem: Stage 0.5 queue position in the job-detail poll
+
+**Context.** Review of `9fbabd4` — wiring the until-then-orphaned `pending_position()` into `GET /jobs/{id}` and the pending spinner, closing the first Stage 0.5 follow-up the same day Stage 0 shipped. Verdict: 🟢 ship it — no blockers, three suggestions.
+
+**What shipped.**
+
+- `JobDetailOut.queue_position` (computed only while `assessment_status == "pending"`; one correlated count per 4s poll tick), passed through `from_model()`.
+- Pending spinner renders "Position in queue: N" in all four locales (FR with the typographic space before the colon); `running` shows nothing — a running job has no pending row.
+- pg_integration ranking test (FIFO positions, claim promotion, interactive priority jump, `None` once claimed) + a drain-wiring AST guard pinning both the endpoint computation and the frontend i18n key.
+
+**What surprised us.**
+
+- The reviewer confirmed the correlated-subcount anchoring on `mine` is right — a missing row yields `None`, not a spurious 1 (the subtle fix from observation 5375 earlier the same day held up).
+- The double-guard `status === 'pending' && queue_position != null` was endorsed as exactly correct against stale-position flashes across poll-tick state transitions.
+- Suggestions (all non-blocking): (1) `pending_position` ranks by priority+FIFO but `_CLAIM_SQL` adds a third fairness tier (least-loaded account) — the displayed position is an approximation; document it in the docstring rather than "fixing" it with a heavier join. (2) `create_job` returns `queue_position=None` for a just-enqueued job — briefly inconsistent with the first poll; intentional, deserves a comment. (3) The pg test never re-checks `jobs[2]` at position 3 after the priority jump — add the assert to complete the three-pending-rows coverage.
+
+**Lesson.** When a queue's claim ordering uses more tiers than a position query exposes (account-cap fairness vs. priority+FIFO), document the approximation in the position function's docstring at ship time — otherwise the discrepancy reads as a bug to the next person who compares `pending_position` output against actual claim order.
+
+**Refs.** Commit `9fbabd4`. Subagent review: 0 blockers, 3 suggestions, verdict 🟢.

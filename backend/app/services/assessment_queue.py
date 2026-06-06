@@ -261,7 +261,14 @@ def reap_expired(db: Session) -> int:
 def pending_position(db: Session, job_id: UUID) -> int | None:
     """1-based queue position of a pending job among all claimable
     rows (None if the job has no pending queue row). Cheap enough for
-    the UI poll; used by the expected-wait affordance."""
+    the UI poll; used by the expected-wait affordance.
+
+    Known approximation: this ranks by priority desc → FIFO only.
+    _CLAIM_SQL adds a third tier (least-loaded account first), so a
+    position-2 job can be claimed before position 1 when account caps
+    bite. Do NOT "fix" this by mirroring the fairness tier — it would
+    need the running-count join on every poll tick for a number that
+    never promised "you're next"."""
     # Correlated count anchored on `mine`: when the job has no pending
     # queue row the outer SELECT yields no row at all → None. (A plain
     # `count(*) + 1` over a join would return 1 for a missing row.)
