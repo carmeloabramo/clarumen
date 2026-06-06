@@ -648,6 +648,48 @@ def unset_linkedin_primary(
     return out
 
 
+@router.post("/master-cvs/{slot}/clear", response_model=MasterCVOut)
+def clear_master_cv(
+    slot: str,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> MasterCVOut:
+    """Reset the slot to its seeded-at-signup state. Slots are fixed rows
+    (never created/deleted), so "wipe this CV" is a full-field reset, not
+    a DELETE: content, title, recompose config (roles/achievements/
+    audience/override), composed_at (back to never-composed semantics —
+    no stale banner, the empty-slot coach nudge returns), and coach
+    provenance (config_source). Also demotes the LinkedIn primary flag:
+    an empty slot left as primary would feed the LinkedIn generator a
+    misleading "Generated from <slot>" framing — same rationale as the
+    UI disabling the toggle on uncomposed slots.
+
+    No LLM call → no subscription gate / rate limit, matching the PUT
+    this complements.
+    """
+    if slot not in CV_SLOTS:
+        raise HTTPException(status_code=400, detail=f"Invalid slot, must be one of {CV_SLOTS}")
+    row = db.execute(
+        select(MasterCV).where(MasterCV.account_id == aid, MasterCV.variant == slot)
+    ).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="Slot not found")
+    row.title = ""
+    row.content_md = ""
+    row.role_ids = []
+    row.achievement_ids_by_role = {}
+    row.target_audience = None
+    row.positioning_override = None
+    row.composed_at = None
+    row.config_source = None
+    row.is_linkedin_primary = False
+    db.commit()
+    db.refresh(row)
+    # Never-composed rows are never stale (_master_cv_is_stale returns
+    # False on composed_at IS NULL) — skip the recompute, return as-is.
+    return MasterCVOut.model_validate(row)
+
+
 @router.get("/achievements", response_model=AchievementsOut)
 def get_achievements(
     aid: UUID = Depends(current_account_id), db: Session = Depends(get_db)
