@@ -11,7 +11,11 @@ export type OfferDecisionSynthesis = {
   kind: 'offer_decision'
   value_fit_matrix: Array<{
     criterion: string
-    schwartz_value: string | null
+    // Battery v2 (migrations 0143/0144): the synthesis emits `work_value`
+    // (O*NET WIP 6-value enum). Stored pre-v3 syntheses carry
+    // `schwartz_value` — both stay readable forever, render prefers new.
+    work_value?: string | null
+    schwartz_value?: string | null
     offer_scores: Array<{ job_id: string; score: number; rationale: string }>
   }>
   per_offer_risks: Array<{
@@ -175,9 +179,9 @@ function ValueFitMatrix({
             <tr key={i} className="border-t border-hairline">
               <td className="py-2 pr-3 align-top">
                 <p className="text-foreground">{row.criterion}</p>
-                {row.schwartz_value && (
+                {(row.work_value ?? row.schwartz_value) && (
                   <Badge variant="outline" className="mt-1 text-xs">
-                    {row.schwartz_value}
+                    {(row.work_value ?? row.schwartz_value)!.replace(/_/g, ' ')}
                   </Badge>
                 )}
               </td>
