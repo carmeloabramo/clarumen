@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, Handshake, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
-import { JobDetail as JobDetailT } from '../types'
+import { JobDetail as JobDetailT, MasterCV } from '../types'
 import { LANGUAGE_LABELS } from '../i18n/languages'
 import AssessmentView from '../components/AssessmentView'
 import TailoringView from '../components/TailoringView'
@@ -321,7 +321,18 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
   const { account } = useAccount()
   const [notes, setNotes] = useState(job.notes)
   const [energy, setEnergy] = useState<number | ''>(job.energy_rating ?? '')
+  // Master CVs are fetched only to resolve the recommended slot key to
+  // its user-given title (same slot→title pattern as TailoringView /
+  // CoverLetterView). Silent fail: the label falls back to the slot.
+  const [cvs, setCvs] = useState<MasterCV[]>([])
+  useEffect(() => {
+    api.get<MasterCV[]>('/strategy/master-cvs').then(setCvs).catch(() => {})
+  }, [])
   const dash = t('jobs.detail.overview.dash')
+  const cvLabel = job.cv_variant_used
+    ? cvs.find((c) => c.variant === job.cv_variant_used)?.title?.trim() ||
+      job.cv_variant_used.replace('_', ' ')
+    : null
 
   const save = async () => {
     await api.patch(`/jobs/${job.id}`, {
@@ -355,7 +366,7 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.fit')}:</span> {job.fit_score ?? dash} / 10</div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.tier')}:</span> {job.tier ?? dash}</div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.comp')}:</span> {job.comp_min ?? dash} – {job.comp_max ?? dash} {job.currency ?? ''}</div>
-          <div><span className="text-muted-foreground">{t('jobs.detail.overview.recommendedCv')}:</span> {job.cv_variant_used ?? dash}</div>
+          <div><span className="text-muted-foreground">{t('jobs.detail.overview.recommendedCv')}:</span> {cvLabel ?? dash}</div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.created')}:</span> {new Date(job.created_at).toLocaleDateString()}</div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.applied')}:</span> {job.applied_at ? new Date(job.applied_at).toLocaleDateString() : dash}</div>
         </CardContent>
