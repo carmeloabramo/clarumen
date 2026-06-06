@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import random
 import re
 import time
 import uuid as _uuid_mod
@@ -1053,6 +1054,37 @@ def _sanitize_messages_for_api(
     return [{"role": m["role"], "content": m["content"]} for m in messages]
 
 
+# 429 retry discipline (Stage 0 throughput design, 2026-06-06).
+# Up to 3 retries; each sleep capped so the sync HTTP-request callers
+# of `call()` never park behind a multi-minute org throttle (the same
+# proxy-ceiling concern that set max_retries=0 on the SDK client).
+_RL_MAX_RETRIES = 3
+_RL_BACKOFF_BASE_S = 2.0
+_RL_SLEEP_CAP_S = 10.0
+
+
+def _rate_limit_delay(exc: RateLimitError, retry_index: int) -> float:
+    """Sleep before the next attempt after a 429.
+
+    Honors the server's `retry-after` when present and sane (plus
+    0-1s jitter so a fleet of workers released by the same header
+    doesn't stampede back in lockstep); otherwise exponential backoff
+    with FULL jitter — `uniform(0, base * 2^n)` — which de-correlates
+    retry waves better than equal-jitter under contention. Both paths
+    are capped at _RL_SLEEP_CAP_S.
+    """
+    retry_after: float | None = None
+    try:
+        header = exc.response.headers.get("retry-after")
+        if header is not None:
+            retry_after = float(header)
+    except Exception:  # malformed header — fall through to backoff
+        retry_after = None
+    if retry_after is not None and retry_after >= 0:
+        return min(retry_after, _RL_SLEEP_CAP_S) + random.uniform(0.0, 1.0)
+    return random.uniform(0.0, min(_RL_SLEEP_CAP_S, _RL_BACKOFF_BASE_S * (2**retry_index)))
+
+
 def call(
     agent_name: str,
     db: Session,
@@ -1160,7 +1192,9 @@ def call(
     log.info("llm.call agent=%s account=%s request_id=%s", agent_name, account_id, request_id)
     t0 = time.monotonic()
     last_exc: Exception | None = None
-    for attempt in range(2):
+    conn_retries = 0
+    rl_retries = 0
+    while True:
         try:
             msg = client.messages.create(**kwargs)
             latency_ms = int((time.monotonic() - t0) * 1000)
@@ -1213,10 +1247,35 @@ def call(
                     request_id=request_id,
                 )
             return text
-        except (APIConnectionError, RateLimitError) as exc:
+        except RateLimitError as exc:
+            # 429 — org-level throttle. Stage 0 throughput design
+            # (2026-06-06): with multiple workers firing Opus calls, a
+            # flat sleep synchronizes the herd and amplifies the storm.
+            # Honor `retry-after` when present, else exponential
+            # backoff; full jitter either way. Sleeps are CAPPED at
+            # _RL_SLEEP_CAP_S because this sync path also serves HTTP
+            # requests behind proxy ceilings (see max_retries=0 note
+            # above) — a hard multi-minute throttle should fail fast
+            # and let the user (or the queue) retry later.
             last_exc = exc
-            if attempt == 0:
-                time.sleep(2)
+            if rl_retries >= _RL_MAX_RETRIES:
+                break
+            delay = _rate_limit_delay(exc, rl_retries)
+            log.warning(
+                "llm.call rate-limited agent=%s account=%s request_id=%s "
+                "retry=%d sleeping=%.1fs",
+                agent_name, account_id, request_id, rl_retries + 1, delay,
+            )
+            time.sleep(delay)
+            rl_retries += 1
+        except APIConnectionError as exc:
+            # Transient transport failure — one quick retry, then
+            # surface fast (the documented anti-504 discipline).
+            last_exc = exc
+            if conn_retries >= 1:
+                break
+            time.sleep(2)
+            conn_retries += 1
         except APIStatusError as exc:
             # 4xx from the Anthropic API (bad request, auth, etc.) — not
             # retryable. Wrap as LLMError so route handlers degrade to a
