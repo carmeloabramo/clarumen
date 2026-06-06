@@ -8,6 +8,7 @@ FastAPI application. Entry point: `backend/app/main.py`.
 backend/
 ├── app/
 │   ├── main.py          # App factory, middleware, router registration
+│   ├── worker.py        # Assessment worker entrypoint (python -m app.worker) — claim→execute loops + lease reaper
 │   ├── db.py            # SQLAlchemy engine + session factory
 │   ├── api/             # HTTP route handlers (thin layer — call services/agents)
 │   │   ├── auth.py      # /api/auth — magic-link login flow
@@ -48,6 +49,7 @@ backend/
 │   │   ├── crypto.py    # AES-GCM encryption for API keys at rest
 │   │   ├── pdf.py       # WeasyPrint wrapper
 │   │   ├── rate_limit.py
+│   │   ├── assessment_queue.py  # Durable Postgres work queue (enqueue/claim/finalize/reap, SKIP LOCKED)
 │   │   ├── budget.py    # Per-profile LLM cost tracking
 │   │   └── seed.py      # Default prompt templates seeded on profile creation
 │   └── templates/       # Jinja2 email templates + CSS for PDF rendering

@@ -1,6 +1,6 @@
 # Architecture
 
-Clarumen is a self-hosted web application. Three long-running containers plus a one-shot migration runner. No external services at runtime except the Anthropic API and Resend (email).
+Clarumen is a self-hosted web application. Four long-running containers plus a one-shot migration runner. No external services at runtime except the Anthropic API and Resend (email).
 
 ## Containers
 
@@ -29,13 +29,22 @@ Clarumen is a self-hosted web application. Three long-running containers plus a 
 └─────────────┘            └──────────────────────┘
 
 ┌─────────────────────────────────────────────────────────┐
+│  worker  (python -m app.worker, same image as api)      │
+│  · Claims assessment_queue rows (SKIP LOCKED)           │
+│  · Runs the Opus assessment calls                       │
+│  · Lease reaper (continuous); SIGTERM drain             │
+│  · Scales: --scale worker=N                             │
+└────────────────────┬────────────────────────────────────┘
+                     │ (db, internal network)
+
+┌─────────────────────────────────────────────────────────┐
 │  migrate  (one-shot, exits after alembic upgrade head)  │
 └─────────────────────────────────────────────────────────┘
 ```
 
 ## Key design decisions
 
-- **Single-container backend** — FastAPI serves all API routes. No task queue, no separate worker. LLM calls are synchronous (acceptable at personal/small-team scale; a single LLM call takes 10–30s, which is fine for a human waiting at a browser).
+- **API + worker, queue in Postgres** — FastAPI serves all API routes; interactive LLM calls (tailoring, coach, etc.) stay synchronous in the request (a human is waiting at a browser). Assessments are the exception since Stage 0 (2026-06-06): the API enqueues into the `assessment_queue` table (same transaction as the job write) and a dedicated worker container claims rows via `FOR UPDATE SKIP LOCKED` — durable across restarts, per-account fairness caps, no Redis or broker needed. See the 2026-06-06 Stage 0 ADR in `docs/13-decisions.md`.
 - **No Redis** — sessions use signed HTTP-only cookies (itsdangerous). No session store needed.
 - **PDF in-process** — WeasyPrint runs inside the `api` container. No separate render service.
 - **Two-cookie auth** — one long-lived cookie for account session, one short-lived cookie for active profile. See [`06-auth.md`](./06-auth.md).
@@ -67,19 +76,30 @@ Browser          web (nginx)      api              Resend         DB
    ◄──────────────────────────────◄                  │            │
 ```
 
-### Job assessment
+### Job assessment (queue-based since Stage 0, 2026-06-06)
 
 ```
-Browser → POST /api/jobs/{id}/assess
+Browser → POST /api/jobs  (or /api/jobs/{id}/assess to re-run)
   api:
-    1. Load job record
-    2. Load career base (3 master CVs + achievements + positioning + personality)
+    1. Write/refresh the job row (assessment_status='pending')
+    2. Enqueue into assessment_queue — SAME transaction as the job write
+    3. Return immediately; frontend polls GET /api/jobs/{id} (4s)
+       · poll response carries queue_position while pending
+
+  worker (separate container, continuous loop):
+    1. Claim a pending row: FOR UPDATE SKIP LOCKED, in-statement caps
+       (account 2 / global 4), priority desc → FIFO; take a lease
+    2. Load career base (3 master CVs + achievements + positioning
+       + personality)
     3. Build Anthropic request:
          - system block (career base) → cached across calls for same profile
          - user block (job text + assessment prompt template)
-    4. Stream response, validate JSON against Pydantic schema
-    5. Persist assessment_json, fit_score, tier to DB
-    6. Return updated job
+    4. Call Opus, validate JSON against Pydantic schema
+       (429s: retry-after / full-jitter backoff, max 3)
+    5. Persist assessment_json, fit_score, tier + finalize the queue
+       row — one transaction
+  (lease reaper re-queues rows from dead workers; terminal-fails at
+   max attempts)
 ```
 
 ### CV PDF rendering
