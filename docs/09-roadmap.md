@@ -1350,3 +1350,18 @@ Reassessment (3 agent passes: codebase inventory, licensing research with primar
 - **Job board sorting** (`f22c2b5`): Sort dropdown on the kanban toolbar (Newest first / Best fit / Title A–Z — trimmed from an agent-proposed six; match/tier sorts rejected as redundant with fit). Pure client-side `lib/sortJobs.ts` (null-sink, stable newest-first tiebreak), persists via localFlags, one apply point for desktop + mobile. Known gap: no frontend test runner — comparator is build-gated only (vitest follow-up recorded).
 
 Migration head: `0145_drop_legacy_personality_results`.
+
+## June 6, 2026 (evening) — Stage 0 assessment throughput: durable queue + worker
+
+Same-day response to the parked-pending production incident (5 jobs stuck forever when the per-account cap hit) and the chain-drain CI hang it spawned — both symptoms of in-process BackgroundTasks execution. Full design rationale in the 2026-06-06 Stage 0 ADR (`docs/13-decisions.md`).
+
+- **Durable queue + worker** (`08f6cd1`, migration `0146`): `assessment_queue` table, atomic `FOR UPDATE SKIP LOCKED` claim with in-statement caps (account 2 / global 4, fairness by least-loaded account → priority → FIFO), lease/reaper recovery (replaces the startup orphan sweep), dedicated worker container (`python -m app.worker`, threaded claim→execute loops, SIGTERM drain). API endpoints only enqueue — same transaction as the job-row write.
+- **429 retry discipline** (`3b90269`): `agents.call()` honours `retry-after` (jittered) or exponential full-jitter backoff, capped at 10s, max 3 retries — multiple workers can now fire Opus concurrently without herd-synchronizing on a flat sleep.
+- **Compose wiring** (`3c964df`): `worker` service in dev + NAS stacks, same image as api, `--scale worker=N` safe.
+- **CI `backend-pg` job** (`545cb1e`): Postgres 16 service container, full Alembic chain on fresh DB, then the `pg_integration`-marked queue smoke tests (claim roundtrip, caps, reaper). SQLite can execute none of the queue mechanics — this job is where they first actually run.
+
+**Verification.** Backend `405 passed` locally (SQLite suite); `ruff check app tests alembic` clean; CI green on all three jobs including the first `backend-pg` run. Migration `0146` not run locally (no DB env) — NAS migrate service applies on rollout. **NAS rollout note:** the new `worker` service must be added to the production compose before the next deploy, or assessments enqueue and nothing claims them.
+
+**Follow-ups (Stage 0.5):** `pending_position()` is implemented in `services/assessment_queue.py` but wired to nothing — surface queue position in the job-detail poll + frontend pending state. Worker logs use plain stdlib logging, not the API's structlog pipeline — revisit if JSON ingestion is wanted.
+
+Migration head: `0146_assessment_queue`.

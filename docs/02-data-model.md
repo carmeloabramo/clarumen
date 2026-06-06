@@ -2,7 +2,7 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0145`.**
+**Current migration head: `0146`.**
 
 **Source of truth (2026-05-30):** the structured profile — `accounts` contact
 fields + `career_roles` + `achievements` + `education` + `credentials` — is
@@ -169,6 +169,9 @@ Single-row (id=1) admin settings, managed via `/admin/settings`. Columns: `globa
 
 ### `llm_usage`
 Per-LLM-call log: agent name, model, input tokens, output tokens, cost cents (computed via `pricing.py`), latency ms, ok flag, request_id, profile_id. Used for admin usage dashboard and per-profile budget enforcement.
+
+### `assessment_queue`
+Durable work queue for job assessments (migration `0146`, Stage 0 throughput ADR 2026-06-06). One live row per job (`UNIQUE(job_id)`, CASCADE on jobs + accounts); columns: `state` (pending/running/succeeded/failed, CHECK-constrained), `priority` (interactive Refresh = 1 outranks batch = 0), `attempts`/`max_attempts` (default 3), `lease_until` + `locked_by` (visibility timeout — a dead worker's lease expires and the reaper re-queues or terminally fails the row), `last_error`, timestamps. Two partial indexes: `ix_aq_claimable` on `(account_id, enqueued_at) WHERE state='pending'` (the index-only idle claim probe), `ix_aq_running_lease` on `(lease_until) WHERE state='running'` (the reaper scan). Workers claim with `FOR UPDATE SKIP LOCKED` — caps (per-account 2, global from settings) are checked inside the claim statement, so no read-then-write race. `jobs.assessment_status` stays the UI read model, mirrored in the same transaction as every queue-state write. Queue mechanics are Postgres-only — tested by the CI `backend-pg` job, not the SQLite unit suite.
 
 ### `profiles.intent_path`
 Nullable enum (`optimizer` / `searcher`) set during onboarding. Drives adaptive routing on Home (`/home/home-summary`).
