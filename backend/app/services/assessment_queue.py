@@ -219,8 +219,11 @@ def reap_expired(db: Session) -> int:
     if not rows:
         db.rollback()
         return 0
+    requeued = 0
+    failed = 0
     for job_id, new_state in rows:
         if new_state == "pending":
+            requeued += 1
             db.execute(
                 text(
                     """
@@ -232,6 +235,7 @@ def reap_expired(db: Session) -> int:
                 {"job_id": str(job_id)},
             )
         else:
+            failed += 1
             db.execute(
                 text(
                     """
@@ -245,7 +249,12 @@ def reap_expired(db: Session) -> int:
                 {"job_id": str(job_id)},
             )
     db.commit()
-    log.warning("assessment_queue: reaper recovered %d expired lease(s)", len(rows))
+    # Re-queues are expected operational noise (a worker restart); only
+    # a row exhausting max_attempts warrants attention.
+    if requeued:
+        log.info("assessment_queue: reaper re-queued %d expired lease(s)", requeued)
+    if failed:
+        log.warning("assessment_queue: reaper terminally failed %d row(s)", failed)
     return len(rows)
 
 

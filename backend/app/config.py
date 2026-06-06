@@ -15,7 +15,9 @@ class Settings(BaseSettings):
     assessment_global_concurrency: int = 4
     # Threads per worker container, each running an independent
     # claim→execute loop. Throughput ≈ workers × this, bounded above by
-    # the global ceiling.
+    # the global ceiling. NOTE: the default compose stacks run ONE
+    # worker container, so the effective cap is 2 (this value), not the
+    # global 4 — reaching the ceiling takes `--scale worker=2`.
     assessment_worker_concurrency: int = 2
     # Visibility timeout. p95 assessment ≈ 2 min; 5 min means a dead
     # worker's job is re-queued by the reaper within one lease window.
