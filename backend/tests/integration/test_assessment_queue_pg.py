@@ -183,9 +183,15 @@ def test_pending_position_ranks_and_clears(db, account) -> None:
     desc, then FIFO); None once the row leaves pending.
     """
     jobs = [_job(db, account) for _ in range(3)]
+    # One commit PER enqueue: `now()` is transaction-stable in Postgres,
+    # so batching these in one transaction gives all three rows an
+    # identical enqueued_at and the strict `<` rank ties them all at
+    # position 1 (first CI run of this test failed exactly that way).
+    # Production enqueues once per request transaction, so distinct
+    # timestamps are the real-world invariant — mirror it here.
     for j in jobs:
         aq.enqueue(db, job_id=j.id, account_id=account.id)
-    db.commit()
+        db.commit()
 
     assert aq.pending_position(db, jobs[0].id) == 1
     assert aq.pending_position(db, jobs[1].id) == 2
