@@ -472,19 +472,17 @@ def _persist_extracted_achievements(
             )
         )
         count += 1
-        matched = injection_filter.scan_many(parsed.text, parsed.metric)
-        if matched:
-            raw, field = next(
-                (
-                    (v, n)
-                    for v, n in ((parsed.text, "title"), (parsed.metric, "metric"))
-                    if v and injection_filter.scan(v) == matched
-                ),
-                (parsed.text, "title"),
-            )
-            injection_filter.flag(
-                db, aid, "POST /career-base/roles/extract-from-markdown", field, raw, matched
-            )
+        # Per-field scan (2026-06-06 review S2 sweep — last scan_many
+        # call site): flags every matching field; raw always contains
+        # its own match.
+        for field, text in (("title", parsed.text), ("metric", parsed.metric)):
+            if not text:
+                continue
+            matched = injection_filter.scan(text)
+            if matched:
+                injection_filter.flag(
+                    db, aid, "POST /career-base/roles/extract-from-markdown", field, text, matched
+                )
     return count
 
 

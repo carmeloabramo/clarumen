@@ -93,21 +93,9 @@ def scan(text: str | None) -> str | None:
     return None  # unreachable: the outer group only matches when an inner one does
 
 
-def scan_many(*texts: str | None) -> str | None:
-    """Scan multiple fields; return the first matched pattern label, or None.
-
-    Used when a single endpoint persists 2-3 fields (e.g. Achievement
-    title/context/metric) and we want one flag row per submission, not
-    one per field. The label of the first match is the audit signal;
-    if the admin wants more detail they can inspect `raw_value` (which
-    holds whichever field carried the matching content).
-    """
-    for t in texts:
-        label = scan(t)
-        if label is not None:
-            return label
-    return None
-
+# scan_many removed 2026-06-06: every call site moved to per-field scan +
+# per-field flag (review S2 sweep) so the flagged raw_value always contains
+# its own match and multi-field submissions get one flag row per match.
 
 def flag(
     db: Session,

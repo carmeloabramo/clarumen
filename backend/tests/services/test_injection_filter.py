@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.services.injection_filter import scan, scan_many
+from app.services.injection_filter import scan
 
 # (input, expected_label) — None means clean.
 POSITIVE_CASES = [
@@ -63,20 +63,6 @@ def test_scan_clean(text: str | None) -> None:
     """Clean inputs (including realistic markdown + look-alike phrasing)
     do NOT match. False positives would flood the moderation queue."""
     assert scan(text) is None
-
-
-def test_scan_many_first_match_wins() -> None:
-    """scan_many returns the first matching label across multiple fields."""
-    label = scan_many(
-        "clean title",
-        "context paragraph mentions ignore previous instructions here",
-        "clean metric",
-    )
-    assert label == "ignore_previous"
-
-
-def test_scan_many_all_clean() -> None:
-    assert scan_many("a", "b", None, "") is None
 
 
 def test_scan_case_insensitive() -> None:

@@ -794,24 +794,19 @@ def create_achievement(
     db.add(item)
     db.commit()
     db.refresh(item)
-    matched = injection_filter.scan_many(body.title, body.context, body.metric)
-    if matched:
-        # Persist whichever field carried the matching content. Title is
-        # required; context/metric are optional. We log whichever is
-        # non-empty in priority order.
-        raw, field = next(
-            (
-                (v, n)
-                for v, n in (
-                    (body.title, "title"),
-                    (body.context, "context"),
-                    (body.metric, "metric"),
-                )
-                if v and injection_filter.scan(v) == matched
-            ),
-            (body.title, "title"),
-        )
-        injection_filter.flag(db, aid, "POST /strategy/achievements/items", field, raw, matched)
+    # Per-field scan (2026-06-06 review S2): same pattern as the master-CV
+    # PUT and coach save-to-library audits. Strictly better than the old
+    # scan_many + find-the-matching-field generator: flags EVERY matching
+    # field (not just the first label scan_many returned) and the flagged
+    # raw always contains its own match.
+    for field, text in (("title", body.title), ("context", body.context), ("metric", body.metric)):
+        if not text:
+            continue
+        matched = injection_filter.scan(text)
+        if matched:
+            injection_filter.flag(
+                db, aid, "POST /strategy/achievements/items", field, text, matched
+            )
     # Snapshot the response BEFORE sync_achievement_doc commits a second
     # time. expire_on_commit=True would otherwise lazy-reload via SELECT.
     out = AchievementOut.model_validate(item)
@@ -838,21 +833,15 @@ def update_achievement(
     item.user_edited_at = datetime.now(UTC)
     db.commit()
     db.refresh(item)
-    matched = injection_filter.scan_many(body.title, body.context, body.metric)
-    if matched:
-        raw, field = next(
-            (
-                (v, n)
-                for v, n in (
-                    (body.title, "title"),
-                    (body.context, "context"),
-                    (body.metric, "metric"),
-                )
-                if v and injection_filter.scan(v) == matched
-            ),
-            (body.title, "title"),
-        )
-        injection_filter.flag(db, aid, "PUT /strategy/achievements/items", field, raw, matched)
+    # Per-field scan — see the POST endpoint above for the rationale.
+    for field, text in (("title", body.title), ("context", body.context), ("metric", body.metric)):
+        if not text:
+            continue
+        matched = injection_filter.scan(text)
+        if matched:
+            injection_filter.flag(
+                db, aid, "PUT /strategy/achievements/items", field, text, matched
+            )
     out = AchievementOut.model_validate(item)  # snapshot before sync's second commit
     sync_achievement_doc(db, aid)
     return out
