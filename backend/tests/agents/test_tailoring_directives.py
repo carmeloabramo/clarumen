@@ -14,7 +14,6 @@ from app.agents.tailoring import (
     _overage_pct,
 )
 
-
 # ---------------------------------------------------------------- templates
 
 def test_condense_directive_renders_with_numeric_steer() -> None:
