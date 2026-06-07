@@ -663,29 +663,45 @@ def render_cover_letter_doc(
     return {"ok": True, "format": body.format, "path": path}
 
 
-def _file_response(path: str, media_type: str, filename: str) -> FileResponse:
+def _file_response(
+    path: str, media_type: str, filename: str, *, disposition: str = "attachment"
+) -> FileResponse:
     """Wrap FileResponse with a Content-Disposition header that overrides
     the OS filename of the rendered artefact (e.g. {job_id}.pdf) with the
     candidate-friendly download name (e.g. Carmelo_Abramo_CV_Acme.pdf).
-    Matters for both browser downloads and email attachments."""
+    Matters for both browser downloads and email attachments.
+
+    `disposition="inline"` keeps the filename (so "Save as" from a preview
+    still uses the friendly name) but lets the browser render the file
+    in-place — required for the TailoringView iframe preview, where
+    attachment disposition turns every reload into an unsolicited download
+    (3 files per auto-condense flow, user-reported 2026-06-07)."""
     return FileResponse(
         path,
         media_type=media_type,
-        filename=filename,  # FastAPI emits Content-Disposition: attachment; filename="..."
+        filename=filename,
+        content_disposition_type=disposition,
     )
 
 
 @router.get("/{job_id}/cv.pdf")
 def serve_cv_pdf(
     job_id: UUID,
+    download: bool = False,
     account: Account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> FileResponse:
+    """Inline by default (iframe preview); `?download=1` for the explicit
+    Download button. The DOCX and cover-letter routes stay attachment-only —
+    they have no preview surface."""
     j = _job_for_account(db, job_id, account.id)
     if not j.tailored_cv_pdf_path:
         raise HTTPException(status_code=404, detail="No PDF rendered yet")
     name = pdf.candidate_filename(account.name, j.company, "CV", "pdf")
-    return _file_response(j.tailored_cv_pdf_path, "application/pdf", name)
+    return _file_response(
+        j.tailored_cv_pdf_path, "application/pdf", name,
+        disposition="attachment" if download else "inline",
+    )
 
 
 @router.get("/{job_id}/cv.docx")

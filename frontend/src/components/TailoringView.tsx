@@ -123,16 +123,17 @@ export default function TailoringView({ job, onChange }: Props) {
         const res = await runCondensePass()
         currentMd = res.markdown
         currentPages = res.pages
-        // Refresh server-rendered PDF (condense stores it server-side too)
-        if (currentPages !== null) {
-          setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
-        }
       } catch {
         // If a condense pass errors, abort the loop and leave the current state
         break
       }
     }
 
+    // ONE preview refresh per flow, from the final state — intermediate
+    // refreshes reloaded the iframe per pass (3 loads per tailor).
+    setPdfUrl(
+      currentPages !== null ? `/api/jobs/${job.id}/cv.pdf?t=${Date.now()}` : null
+    )
     setMd(currentMd)
     setPages(currentPages)
     setDocxReady(false)
@@ -169,15 +170,16 @@ export default function TailoringView({ job, onChange }: Props) {
         return
       }
 
-      // Tailor stored the PDF server-side — refresh the preview directly.
-      setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
       setPages(res.pages)
 
       if (res.pages > 2) {
-        // Kick off the auto-condense loop (still inside the 'tailor' busy state
-        // so the button stays disabled throughout).
+        // Auto-condense supersedes this render within seconds — defer the
+        // single preview refresh to the end of the loop (still inside the
+        // 'tailor' busy state so the button stays disabled throughout).
         await autoCondense(res.pages, res.markdown)
       } else {
+        // Tailor stored the PDF server-side — refresh the preview directly.
+        setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
         setStillTooLong(false)
       }
     } catch (e) {
@@ -378,7 +380,9 @@ export default function TailoringView({ job, onChange }: Props) {
         <div className="mb-3 flex flex-wrap items-center gap-2 justify-end">
           {pdfUrl && (
             <Button asChild variant="ghost" size="sm">
-              <a href={`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`}>
+              {/* download=1 → attachment disposition; the iframe preview uses
+                  the inline default so reloads never trigger downloads. */}
+              <a href={`/api/jobs/${job.id}/cv.pdf?download=1&t=${Date.now()}`}>
                 <Download className="h-4 w-4" />
                 {t('jobs.downloads.downloadPdf')}
               </a>

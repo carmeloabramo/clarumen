@@ -119,6 +119,18 @@ def test_endpoints_pass_renderer_owned_title() -> None:
     )
 
 
+def test_cv_pdf_preview_is_inline() -> None:
+    """The iframe preview must get inline disposition by default, with
+    `?download=1` opting into attachment. Reverting to attachment-always
+    turns every auto-condense preview refresh into an unsolicited browser
+    download (3 files per tailor, user-reported 2026-06-07)."""
+    src = ast.unparse(_fn(_JOBS_SRC, "serve_cv_pdf"))
+    assert "download" in src, "serve_cv_pdf lost its download query param"
+    assert "'inline'" in src or '"inline"' in src, (
+        "serve_cv_pdf no longer defaults the preview to inline disposition"
+    )
+
+
 def test_frontend_runs_bounded_auto_condense() -> None:
     """The UI loop must exist (auto-condense after an over-budget tailor)
     and must be bounded — an unbounded retry loop burns LLM spend."""
