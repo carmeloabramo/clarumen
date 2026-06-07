@@ -19,6 +19,19 @@ body {
   color: #0f172a;
 }
 
+/* Target-title subtitle: the renderer-owned `**Title**` line directly under
+   the name (see cv_header.build_contact_header). Styled in the template's
+   accent voice, like a quiet h2 without the section semantics. */
+.cv h1 + p strong {
+  display: block;
+  font-size: 11pt;
+  font-weight: 600;
+  letter-spacing: 0.6pt;
+  text-transform: uppercase;
+  color: #2563eb;
+  margin: 0 0 0.5mm 0;
+}
+
 .cv h2 {
   font-size: 11pt;
   font-weight: 600;

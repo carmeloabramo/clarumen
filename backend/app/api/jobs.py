@@ -405,6 +405,7 @@ def tailor(
             older_roles=body.older_roles,
             instructions=body.instructions,
             assessment_json=j.assessment_json,
+            target_title=(j.title or "").strip() or None,
         )
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Tailor failed: {e}") from e
@@ -599,6 +600,7 @@ def condense_tailored_cv(
             role_cutoff_years=body.role_cutoff_years,
             older_roles=body.older_roles,
             instructions=body.instructions,
+            target_title=(j.title or "").strip() or None,
         )
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Condense failed: {e}") from e

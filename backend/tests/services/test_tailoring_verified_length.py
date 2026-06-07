@@ -89,18 +89,33 @@ def test_condense_endpoint_measures_fresh_and_early_exits() -> None:
     assert "last_page_fill" in src, "condense no longer passes the fill to the steer"
 
 
-def test_v10_prompt_example_is_anonymized() -> None:
+def test_latest_prompt_body_is_anonymized() -> None:
     """The v9 worked example carried the real user's employment history into
-    the platform-wide prompt. v10 (migration 0148) anonymized it — this pins
-    that no real employer/identity strings re-enter the canonical body."""
-    mig = (_BACKEND / "alembic" / "versions"
-           / "0148_tailoring_v10_descriptor_calibration.py").read_text(encoding="utf-8")
-    new_content = mig.split("_NEW_CONTENT = ")[1]
+    the platform-wide prompt; v10 anonymized it. This pins that no real
+    employer/identity strings re-enter the canonical body — checked against
+    the LATEST tailoring migration so the guard follows the prompt forward."""
+    latest = sorted((_BACKEND / "alembic" / "versions").glob("0*_tailoring_*.py"))[-1]
+    new_content = latest.read_text(encoding="utf-8").split("_NEW_CONTENT = ")[1]
     for leak in ("Ericsson", "AstraZeneca", "Excellerate", "Carmelo", "Abramo"):
-        assert leak not in new_content, f"real-history leak in v10 body: {leak}"
-    assert "Northwind" in new_content, "anonymized example missing from v10"
+        assert leak not in new_content, f"real-history leak in {latest.name}: {leak}"
+    assert "Northwind" in new_content, "anonymized example missing"
     assert "# Summary descriptor calibration" in new_content, (
-        "v10 lost the descriptor calibration section"
+        "prompt lost the descriptor calibration section"
+    )
+
+
+def test_endpoints_pass_renderer_owned_title() -> None:
+    """Since v11 the target job title is a deterministic subtitle from
+    Job.title — both endpoints must thread it, and the prompt must tell the
+    model not to emit the title itself. Losing either resurrects the
+    full-width `##` title heading (user-reported 2026-06-07)."""
+    for endpoint in ("tailor", "condense_tailored_cv"):
+        src = ast.unparse(_fn(_JOBS_SRC, endpoint))
+        assert "target_title" in src, f"{endpoint} no longer passes target_title"
+    latest = sorted((_BACKEND / "alembic" / "versions").glob("0*_tailoring_*.py"))[-1]
+    body = latest.read_text(encoding="utf-8").split("_NEW_CONTENT = ")[1]
+    assert "do NOT emit the target job title" in body, (
+        "prompt no longer forbids model-emitted title headings"
     )
 
 

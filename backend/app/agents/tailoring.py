@@ -29,6 +29,7 @@ def tailor_cv(
     older_roles: str = "fold",
     instructions: str | None = None,
     assessment_json: dict | None = None,
+    target_title: str | None = None,
 ) -> str:
     prompt = get_prompt(db, "tailoring")
     cv = db.execute(
@@ -73,8 +74,9 @@ def tailor_cv(
         prompt_kind="tailoring",
     )
     # Authoritative contact header from the structured profile — supersedes
-    # whatever the baseline CV / imported document carried.
-    return apply_profile_header(md, db.get(Account, account_id))
+    # whatever the baseline CV / imported document carried. The target title
+    # renders as a subtitle under the name (renderer-owned since v11).
+    return apply_profile_header(md, db.get(Account, account_id), target_title)
 
 
 # Operational directive layered on top of the canonical `tailoring` prompt
@@ -310,6 +312,7 @@ def condense_cv(
     role_cutoff_years: int | None = None,
     older_roles: str = "fold",
     instructions: str | None = None,
+    target_title: str | None = None,
 ) -> str:
     """Compress an already-tailored CV down to ≤2 pages without dropping any
     role (no employment gaps), unless an explicit role-cutoff directive with
@@ -350,4 +353,4 @@ def condense_cv(
         max_tokens=6000,
         prompt_kind="tailoring",
     )
-    return apply_profile_header(md, db.get(Account, account_id))
+    return apply_profile_header(md, db.get(Account, account_id), target_title)

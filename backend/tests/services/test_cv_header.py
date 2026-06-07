@@ -83,3 +83,58 @@ def test_apply_strips_email_only_contact_line() -> None:
     assert "jane.old@example.com" not in out
     assert "jane.new@example.com" in out
     assert "## Summary" in out
+
+
+# ---- target-title subtitle (renderer-owned since tailoring v11) ----
+
+def test_build_header_with_target_title_orders_name_title_contact() -> None:
+    h = build_contact_header(
+        _acct(name="Jane Doe", email="jane@x.com", location="NYC"),
+        target_title="AI & Innovation Lead, Operations",
+    )
+    assert h is not None
+    assert h.index("# Jane Doe") < h.index("**AI & Innovation Lead, Operations**")
+    assert h.index("**AI & Innovation Lead") < h.index("NYC · jane@x.com")
+
+
+def test_build_header_without_title_unchanged() -> None:
+    with_none = build_contact_header(_acct(name="Jane Doe", email="jane@x.com"), target_title=None)
+    legacy = build_contact_header(_acct(name="Jane Doe", email="jane@x.com"))
+    assert with_none == legacy
+    assert "**" not in with_none
+
+
+def test_title_markup_is_sanitized() -> None:
+    # Emphasis markers / newlines in a hostile or odd title must not break
+    # the `**Title**` line the CSS subtitle selector relies on.
+    h = build_contact_header(
+        _acct(name="Jane Doe"), target_title="Senior *Rockstar*\n## Engineer"
+    )
+    assert "**Senior Rockstar Engineer**" in h
+
+
+def test_apply_strips_duplicate_title_heading() -> None:
+    # Pre-v11 drafts carry the title as a `##` heading after the contact
+    # line — re-applying the header with a target_title must not show it twice.
+    md = (
+        "# Jane Doe\n\nOld City · jane@x.com\n\n"
+        "## AI & Innovation Lead, Operations\n\n## Summary\n\nGreat engineer.\n"
+    )
+    out = apply_profile_header(
+        md, _acct(name="Jane Doe", email="jane@x.com"),
+        target_title="AI & Innovation Lead, Operations",
+    )
+    assert out.count("AI & Innovation Lead, Operations") == 1
+    assert "**AI & Innovation Lead, Operations**" in out
+    assert "## Summary" in out
+
+
+def test_apply_keeps_non_matching_heading() -> None:
+    # A heading that is NOT the title (e.g. `## Summary`) must never be eaten
+    # by the duplicate-title strip.
+    md = "# Jane Doe\n\njane@x.com\n\n## Summary\n\nGreat engineer.\n"
+    out = apply_profile_header(
+        md, _acct(name="Jane Doe", email="jane@x.com"), target_title="Platform Lead"
+    )
+    assert "## Summary" in out
+    assert "Great engineer." in out

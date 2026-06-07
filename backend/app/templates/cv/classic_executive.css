@@ -19,13 +19,27 @@ body {
   color: #111;
 }
 
+/* Target-title subtitle: the renderer-owned `**Title**` line directly under
+   the name (see cv_header.build_contact_header). Only the header's title
+   paragraph carries a <strong> child right after the h1 — the contact line
+   and body paragraphs never match this selector. */
+.cv h1 + p strong {
+  display: block;
+  font-family: "Source Serif Pro", "Source Serif 4", Georgia, serif;
+  font-size: 12pt;
+  font-weight: 600;
+  letter-spacing: 0.3pt;
+  color: #333;
+  margin: 0 0 0.5mm 0;
+}
+
 .cv h2 {
   font-family: "Source Serif Pro", "Source Serif 4", Georgia, serif;
   font-size: 13pt;
   font-weight: 700;
-  margin: 6mm 0 2mm 0;
-  border-bottom: 0.5pt solid #333;
-  padding-bottom: 1mm;
+  margin: 5mm 0 1.8mm 0;
+  border-bottom: 0.5pt solid #c9c9c9;
+  padding-bottom: 0.8mm;
   text-transform: uppercase;
   letter-spacing: 0.4pt;
 }
