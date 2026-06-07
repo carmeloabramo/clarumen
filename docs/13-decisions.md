@@ -6297,3 +6297,15 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When a condense directive specifies how much to cut but not where the overflow physically sits, the model consistently makes token cuts inside justified paragraphs that remove words without removing rendered lines. Naming the exact content on the overflow page and demanding whole-entry deletions is a qualitatively different instruction — "where" beats "how much". Generalises: any LLM instruction targeting a rendered artefact should reference the rendered geometry, not the source text.
 
 **Refs.** Commits `f27a9ef`, `1220349`, `236705a`, `08d7c14`, `8ef62ca`. Subagent review: 0 blockers, 4 suggestions, verdict 🟢.
+
+## 2026-06-07 — CV layout ownership: model judgment vs pipeline determinism (v13/v14)
+
+**Context.** Two same-day product decisions from the tailoring UAT arc that the postmortems don't capture as decisions: where the Skills section lives, and who owns each piece of the CV header.
+
+**Decision 1 — Skills strip at the foot, label unchanged.** The keyword strip moves from the top third to after `Education`. Rationale (HR-agent consult, prompt-engineer subagent): ATS parsers are position-blind — a labeled skills section indexes identically anywhere — while the top third is the human recruiter's narrative real estate, and a top keyword strip reads as ATS-bait on a senior profile. The consult overrode the initially-chosen `Core Competencies` label: the literal token `Skills` is the strongest universal parser trigger (Taleo-era engines and LinkedIn-style indexers key on it). Shipped as v13 (`0151`).
+
+**Decision 2 — header ownership split.** v11 had made the target title a renderer-owned subtitle (deterministic from `Job.title`). v14 replaces it with the user's hand-made header shape, which forces a judgment/determinism split: the **model** owns the keyword tagline (≤4 pipe-separated JD-fit phrases — selecting them is tailoring judgment) and the headingless summary; the **pipeline** owns the name (prepended H1) and the contact band (hr-fenced, inserted before the first `##` heading). Rule of thumb this sets: anything requiring JD judgment belongs to the model under anti-fabrication rules; anything deterministic from profile/job data belongs to the pipeline, immune to model drift. `contact_after_summary` is opt-in so the master-CV composer keeps the classic shape. Shipped as v14 (`0152`).
+
+**Consequences.** The `## Summary` heading is gone from tailored CVs (parsers treat leading prose as the profile block); the tagline varies per JD by design. Two traps engineered around and pinned by tests: `---` under a text line parses as a setext H2 (fences are blank-line-guarded), and the tagline's `|` matches a contact-marker (bold-only lines excluded from the header strip check).
+
+**Refs.** Commits `cff803c`, `f54a926`; migrations `0151`, `0152`.
