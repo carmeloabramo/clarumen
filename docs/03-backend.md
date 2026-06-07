@@ -9,54 +9,94 @@ backend/
 ├── app/
 │   ├── main.py          # App factory, middleware, router registration
 │   ├── worker.py        # Assessment worker entrypoint (python -m app.worker) — claim→execute loops + lease reaper
+│   ├── config.py        # Settings (env-driven), incl. queue/worker concurrency + timing
 │   ├── db.py            # SQLAlchemy engine + session factory
 │   ├── api/             # HTTP route handlers (thin layer — call services/agents)
+│   │   ├── accounts.py  # /api/accounts/me — account-level routes (email change, deletion)
+│   │   ├── admin.py     # /api/admin — usage, analytics, platform settings, prompts (+ versions/revert), feedback (restricted)
 │   │   ├── auth.py      # /api/auth — magic-link login flow
-│   │   ├── profiles.py  # /api/profiles — CRUD, profile switching
-│   │   ├── jobs.py      # /api/jobs — capture, assess, tailor, render PDF
-│   │   ├── strategy.py  # /api/strategy — master CVs, achievements, positioning, prompts
+│   │   ├── background.py # CRUD for structured background entities (Education, Credentials, …)
 │   │   ├── career_base.py
-│   │   ├── coach.py     # /api/coach — career coaching sessions
-│   │   ├── personality.py
-│   │   ├── admin.py     # /api/admin — usage, platform settings, prompts (+ versions/revert), feedback (restricted)
+│   │   ├── coach.py     # /api/coach — career coaching sessions (SSE streaming)
+│   │   ├── deps.py      # Shared FastAPI dependencies (auth, DB session)
 │   │   ├── feedback.py  # /api/feedback — in-app feedback submissions
+│   │   ├── funnel.py    # Funnel-event ingress (product analytics)
 │   │   ├── health.py    # /api/health
-│   │   └── deps.py      # Shared FastAPI dependencies (auth, DB session)
+│   │   ├── jobs.py      # /api/jobs — capture, assess (enqueue), tailor, render PDF
+│   │   ├── mock_interview.py # Mock-interview API (text-only MVP)
+│   │   ├── personality.py
+│   │   └── strategy.py  # /api/strategy — master CVs, achievements, positioning, prompts
 │   ├── models/          # SQLAlchemy ORM models (one file per entity group)
-│   │   ├── account.py   # Account, MagicToken
-│   │   ├── profile.py   # Profile
-│   │   ├── job.py       # Job, JobEvent
-│   │   ├── strategy.py  # MasterCV, Achievement, PositioningDoc, PromptTemplate, PromptTemplateVersion
-│   │   ├── platform.py  # PlatformConfig
-│   │   └── usage.py     # UsageLog
+│   │   ├── account.py   # Account, MagicToken, EmailChangeToken
+│   │   ├── achievement.py
+│   │   ├── api_write_flag.py    # APIWriteFlag — injection-filter flags on API writes
+│   │   ├── assessment_queue.py  # AssessmentQueue — durable work-queue rows
+│   │   ├── auth_event.py        # AuthEvent — auth audit trail
+│   │   ├── auth_session.py      # AuthSession — DB-backed sessions
+│   │   ├── background.py        # Education, Credential, Volunteering, Publication, Patent, Interest
+│   │   ├── career_role.py
+│   │   ├── coach_extraction.py  # CoachExtractionProposal
+│   │   ├── coach_memory.py
+│   │   ├── coach_session.py
+│   │   ├── event.py             # Event — product-analytics rows
+│   │   ├── feedback.py
+│   │   ├── job.py               # Job, JobEvent
+│   │   ├── linkedin_profile.py
+│   │   ├── mock_interview.py    # MockInterviewSession, MockInterviewTurn
+│   │   ├── mood.py              # MoodLog
+│   │   ├── platform.py          # PlatformConfig
+│   │   ├── reflection.py        # WeeklyReflection
+│   │   ├── refusal.py           # AgentRefusal — abuse-prevention telemetry
+│   │   ├── strategy.py          # MasterCV, CareerBrief, AchievementDoc, PositioningDoc, LinkedInDoc, CareerBaseDoc, PersonalityResult, PromptTemplate(+Version)
+│   │   └── usage.py             # LLMUsage
 │   ├── schemas/         # Pydantic request/response models
 │   │   └── assessment.py
 │   ├── agents/          # LLM task implementations (see docs/05-agents.md)
+│   │   ├── __init__.py  # Shared infra: call() / call_stream(), budget gate, usage logging, prompt-template cache
 │   │   ├── assessor.py
-│   │   ├── tailoring.py
-│   │   ├── interview.py
-│   │   ├── coach.py
+│   │   ├── career_brief.py      # Career Direction Brief composer
 │   │   ├── classifier.py
-│   │   ├── normalizer.py
-│   │   ├── enrich.py
-│   │   ├── pricing.py
-│   │   ├── linkedin.py
+│   │   ├── coach.py
+│   │   ├── coach_extractor.py   # Structured proposals from coach sessions (roles/achievements/positioning)
+│   │   ├── coach_memory.py      # Rolling coach memory compaction (Haiku)
+│   │   ├── cover_letter.py
+│   │   ├── cv_composer.py       # Master CV composer
 │   │   ├── cv_splitter.py
-│   │   └── safety.py
+│   │   ├── enrich.py
+│   │   ├── interview.py         # Interview prep notes
+│   │   ├── interview_mock.py    # Mock-interview turn agent
+│   │   ├── linkedin.py
+│   │   ├── normalizer.py
+│   │   ├── pricing.py           # Model pricing table (cents per Mtok)
+│   │   ├── role_summary_restructurer.py # Free-flow role summary → bullets (Haiku, pinned)
+│   │   ├── safety.py            # Distress detection pre-pass (Haiku, bypasses call())
+│   │   ├── tailoring.py
+│   │   └── topic_classifier.py  # On-topic guard for coach chat (Haiku, bypasses call())
 │   ├── services/        # Non-LLM business logic and integrations
-│   │   ├── session.py   # Cookie creation/validation (itsdangerous)
-│   │   ├── mailer.py    # Resend integration — sends magic-link emails
-│   │   ├── crypto.py    # AES-GCM encryption for API keys at rest
-│   │   ├── pdf.py       # WeasyPrint wrapper
-│   │   ├── rate_limit.py
+│   │   ├── agent_refusals.py    # Best-effort refusal logger
+│   │   ├── analytics.py         # Product-analytics event recording
 │   │   ├── assessment_queue.py  # Durable Postgres work queue (enqueue/claim/finalize/reap, SKIP LOCKED)
-│   │   ├── budget.py    # Per-profile LLM cost tracking
-│   │   └── seed.py      # Default prompt templates seeded on profile creation
-│   └── templates/       # Jinja2 email templates + CSS for PDF rendering
-│       ├── email/
+│   │   ├── assessment_runner.py # Runs one claimed assessment to a terminal job state (staged writes)
+│   │   ├── budget.py            # LLM spend circuit breaker — checked before every agent call
+│   │   ├── career_render.py
+│   │   ├── coach_config.py      # Typed accessor for coach platform-config values
+│   │   ├── crypto.py            # AES-GCM encryption for data at rest
+│   │   ├── cv_header.py         # Deterministic CV contact header from structured profile
+│   │   ├── funnel.py            # Funnel aggregation helper
+│   │   ├── injection_filter.py  # API-write injection-pattern filter (flag-don't-block)
+│   │   ├── mailer.py            # Resend integration — magic-link + email-change mails (HTML inline, no templates)
+│   │   ├── match_score.py       # Numeric ATS match score derivation
+│   │   ├── output_filter.py     # LLM-output post-validation filter (flag-don't-block)
+│   │   ├── pdf.py               # Markdown CV / cover letter → PDF (WeasyPrint) and DOCX (pypandoc)
+│   │   ├── quotas.py            # Quota model helpers (pricing-tier foundation)
+│   │   ├── rate_limit.py        # In-memory rate limiters
+│   │   ├── seed.py              # Default content seeded on first signup (DEFAULT_PROMPTS is bootstrap-only — see CLAUDE.md)
+│   │   ├── session.py           # Signed-cookie session (account cookie, 30d)
+│   │   └── spend_anomaly.py     # Per-account LLM-spend anomaly detector
+│   └── templates/       # CSS/HTML for PDF rendering (email HTML lives inline in services/mailer.py)
 │       └── cv/
 ├── alembic/
-│   ├── versions/        # Migration files (0001_init … 0014_auth)
+│   ├── versions/        # Migration files (0001_init … 0146_assessment_queue)
 │   └── env.py
 ├── alembic.ini
 ├── pyproject.toml
@@ -75,17 +115,18 @@ The backend has three distinct layers. Keep them separate:
 
 ## Shared dependencies (`deps.py`)
 
-All route handlers get DB sessions and auth context through FastAPI's dependency injection:
+All route handlers get DB sessions and auth context through FastAPI's dependency injection. The `ja_session` cookie resolves to a DB-backed `AuthSession` row (there is no separate profile cookie — profiles were collapsed into accounts in Phase 1.8, migration 0033):
 
 ```python
-# Current account (from account_session cookie)
-def current_account(db, request) -> Account: ...
-
-# Current active profile (from profile_session cookie, validated against account)
-def current_profile(account, db) -> Profile: ...
+def current_account_id(...) -> UUID:        # resolve ja_session cookie → account_id
+def current_account(...) -> Account: ...    # same, but returns the loaded Account
+def current_session(...) -> AuthSession: ...# full session row (for logout / session mgmt)
+def require_admin(...) -> UUID: ...         # admin-gated routes
+def require_active_subscription(...) -> UUID: ...
+def require_plan(*tiers): ...               # dependency factory — membership in one of *tiers
 ```
 
-Any route that needs auth uses `Depends(current_account)` or `Depends(current_profile)`. Never read cookies directly in route handlers.
+Any route that needs auth uses `Depends(current_account_id)` (or one of the stricter variants). Never read cookies directly in route handlers.
 
 ## Adding an endpoint
 
