@@ -85,26 +85,31 @@ def tailor_cv(
 #
 # Format placeholders:
 #   {pages} — the page count the current draft renders to (int).
-#   {pct}   — rough share of body content to cut, derived by the caller from
-#             the overage over 2 pages (e.g. 3 pages -> ~33%). A numeric steer
-#             beats "make it shorter": it tells the model HOW MUCH to remove,
-#             which is what the soft v8 language failed to do (3-page field
-#             failure). Caller computes and passes it; this template only
-#             renders it.
+#   {steer} — the quantified cut instruction from _overage_steer(): line-level
+#             when the last-page fill was measured ("over by ~9 lines … cut AT
+#             LEAST 15"), percentage fallback otherwise. A countable steer
+#             beats "make it shorter" — the 2026-06-07 Adyen test showed the
+#             whole-page pct steer alone still left a 3rd page ~20% full.
 _CONDENSE_DIRECTIVE = (
     "# Condense pass\n"
     "The baseline below is a CV you previously tailored. It renders to {pages} "
     "pages and MUST fit within 2 pages — this is a hard constraint, not a "
-    "target. To hit 2 pages you need to cut roughly {pct}% of the current body "
-    "content. Compress the existing draft — do not re-tailor from scratch.\n"
+    "target. {steer}. Compress the existing draft — do not re-tailor from "
+    "scratch.\n"
     "- Never delete a role, and never create an employment gap. Every position "
     "the candidate held stays represented by at least its title, company, and "
     "year span. Compress, never delete (unless a separate ROLE DETAIL CUTOFF "
     "block in this call explicitly instructs dropping older roles — then follow "
     "it, but never fabricate continuity to hide the omission).\n"
-    "- Cut length by trimming bullets on the LEAST job-relevant roles first, "
-    "then folding the oldest / least-relevant roles into a single "
-    "'Earlier Experience' section.\n"
+    "- When the overflow is small (well under half a page), cut in this order "
+    "BEFORE touching anything else: (1) the Interests section, unless it "
+    "directly serves this job; (2) Certifications that neither match the JD's "
+    "named requirements nor show domain authority; (3) the lowest-relevance "
+    "bullets on mid-tier roles. Never cut: roles, dates, or the most "
+    "job-relevant role's bullets.\n"
+    "- For larger overflows, additionally trim bullets on the LEAST "
+    "job-relevant roles first, then fold the oldest / least-relevant roles "
+    "into a single 'Earlier Experience' section.\n"
     "- Earlier Experience rendering: cluster ALL stints at the SAME company "
     "into ONE line. Shape: 'Company — Most-senior/most-recent Title; earlier "
     "Title(s) | YYYY – YYYY'. Use a year-only span covering all stints at that "
@@ -191,10 +196,46 @@ _INSTRUCTIONS_FRAMING = (
 def _overage_pct(current_pages: int) -> int:
     """Rough share of body content to cut to land on 2 pages: 3 -> 33,
     4 -> 50. Floored at 10 so a defensive call with pages <= 2 still renders
-    a sane condense directive. The numeric steer is the fix for the
-    2026-06-07 field failure — 'make it shorter' under-cut; 'cut ~33%'
-    tells the model how much."""
+    a sane condense directive. Fallback steer only — the line-level steer in
+    _overage_steer is strictly better when the last-page fill is known."""
     return max(10, round((current_pages - 2) / max(current_pages, 1) * 100))
+
+
+# Rough rendered lines per A4 page across both CV templates (10–10.5pt body,
+# 1.4–1.45 line-height, 16–18mm margins). An approximation by design: the
+# steer needs "about 9 lines", not typographic truth. Revisit if a denser
+# template ships.
+_LINES_PER_PAGE = 45
+
+# Lines of safety margin added to the cut target so the condensed draft lands
+# comfortably UNDER the boundary rather than exactly on it — a cut that lands
+# at 2 pages + 1 line still renders as 3.
+_STEER_MARGIN_LINES = 6
+
+
+def _overage_steer(current_pages: int, last_page_fill: float | None) -> str:
+    """Quantified cut instruction for the condense directive's {steer} slot.
+
+    With a measured last-page fill, translate the overflow into rendered
+    lines — countable by the model in a way whole-page percentages are not
+    (the 2026-06-07 Adyen test: a pct-steered condense still left a 3rd page
+    ~20% full). Without a fill measurement, fall back to the pct steer.
+    """
+    if last_page_fill is not None and current_pages > 2:
+        # Full intermediate pages count whole; the last page counts by fill.
+        overflow_pages = (current_pages - 3) + last_page_fill
+        lines_over = max(1, round(overflow_pages * _LINES_PER_PAGE))
+        return (
+            f"The draft is over the 2-page budget by roughly {lines_over} "
+            f"line(s) of rendered content — the last page is only "
+            f"{round(last_page_fill * 100)}% full. Cut AT LEAST "
+            f"{lines_over + _STEER_MARGIN_LINES} lines of body content so the "
+            "result lands clearly under the limit, not exactly on it"
+        )
+    return (
+        f"To hit 2 pages you need to cut roughly {_overage_pct(current_pages)}% "
+        "of the current body content"
+    )
 
 
 def _append_steering(
@@ -265,6 +306,7 @@ def condense_cv(
     current_pages: int,
     target_language: str | None = None,
     *,
+    last_page_fill: float | None = None,
     role_cutoff_years: int | None = None,
     older_roles: str = "fold",
     instructions: str | None = None,
@@ -274,14 +316,16 @@ def condense_cv(
     older_roles='drop' authorises omission. Reuses the canonical `tailoring`
     prompt plus a condense directive; the baseline is the current tailored
     markdown, not the master CV, so the model edits down rather than starting
-    over."""
+    over. `last_page_fill` (from pdf.render_cv) upgrades the cut steer from
+    a percentage to a line count."""
     prompt = get_prompt(db, "tailoring")
     strategy = _strategy_context(db, account_id)
     system: list[dict] = [
         {"type": "text", "text": prompt},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
         {"type": "text", "text": _CONDENSE_DIRECTIVE.format(
-            pages=current_pages, pct=_overage_pct(current_pages)
+            pages=current_pages,
+            steer=_overage_steer(current_pages, last_page_fill),
         )},
     ]
     _append_steering(system, role_cutoff_years, older_roles, instructions)

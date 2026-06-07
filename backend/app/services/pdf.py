@@ -58,15 +58,47 @@ def _out_dir(account_id: UUID) -> Path:
     return out
 
 
+def _last_page_fill(doc) -> float | None:
+    """Fraction of the last page's height occupied by content (0–1].
+
+    Used by the condense steer to translate "3 pages" into "over by ~N
+    lines" — a count the model can act on, where a bare page total cannot
+    distinguish 2 pages + 3 lines from 3 full pages (the 2026-06-07 Adyen
+    test failure: condense left a 3rd page that was only ~20% full).
+
+    Walks WeasyPrint's laid-out box tree, which is private API and
+    version-sensitive — any shape surprise degrades to None and the steer
+    falls back to percentage language. The try/except is load-bearing;
+    never let a fill measurement failure break a render.
+    """
+    try:
+        page = doc.pages[-1]
+        page_height = float(page.height)
+        if page_height <= 0:
+            return None
+        bottom = 0.0
+        for box in page._page_box.descendants():
+            h = getattr(box, "height", None)
+            y = getattr(box, "position_y", None)
+            if isinstance(h, (int, float)) and isinstance(y, (int, float)):
+                bottom = max(bottom, float(y) + float(h))
+        if bottom <= 0:
+            return None
+        return min(1.0, bottom / page_height)
+    except Exception:
+        return None
+
+
 def render_cv(
     *, account_id: UUID, job_id: UUID, markdown: str, template_key: str
-) -> tuple[str, int]:
-    """Render the tailored CV to PDF and return (path, page_count).
+) -> tuple[str, int, float | None]:
+    """Render the tailored CV to PDF and return (path, page_count, last_page_fill).
 
     The page count is measured from the laid-out document with the chosen
     template's CSS — the only template-accurate way to know how many pages
     the recruiter will actually receive. Callers use it to warn / offer a
-    condense action when the targeted CV exceeds 2 pages.
+    condense action when the targeted CV exceeds 2 pages. last_page_fill
+    (0–1, or None when unmeasurable) feeds the condense overage steer.
     """
     if template_key not in VALID_TEMPLATES:
         raise PDFError(f"Unknown template '{template_key}'")
@@ -90,10 +122,11 @@ def render_cv(
         # Render once, count pages, then write from the same laid-out doc.
         doc = HTML(string=html).render()
         pages = len(doc.pages)
+        fill = _last_page_fill(doc)
         doc.write_pdf(str(out_path))
     except Exception as e:  # WeasyPrint raises various
         raise PDFError(str(e)) from e
-    return str(out_path), pages
+    return str(out_path), pages, fill
 
 
 def render_career_brief_pdf(*, account_id: UUID, markdown: str) -> str:

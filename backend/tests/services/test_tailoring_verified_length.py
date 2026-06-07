@@ -30,8 +30,11 @@ def test_condense_endpoint_verifies_its_own_output() -> None:
     AFTER the condense call. An unmeasured condense pass is the 2026-06-07
     failure: 'condensed' to 3 pages and nobody noticed."""
     src = ast.unparse(_fn(_JOBS_SRC, "condense_tailored_cv"))
-    condense_at = src.index("condense_cv")
-    render_at = src.index("pdf.render_cv")
+    condense_at = src.index("tailoring.condense_cv")
+    # rindex: the endpoint also renders BEFORE the LLM call (fresh measure for
+    # the steer) — the verification property is that the LAST render comes
+    # after the condense.
+    render_at = src.rindex("pdf.render_cv")
     assert render_at > condense_at, (
         "condense endpoint no longer renders its own output after the LLM "
         "call — the unverified-condense hole is back."
@@ -62,11 +65,42 @@ def test_instructions_pass_the_injection_filter() -> None:
 
 
 def test_condense_directive_keeps_numeric_steer() -> None:
-    """The {pct} placeholder is the fix for soft 'make it shorter' language;
-    {pages} is the factual anchor. Both must survive prompt edits."""
-    assert "{pct}" in _TAILORING_SRC and "{pages}" in _TAILORING_SRC
-    assert "_overage_pct" in ast.unparse(_fn(_TAILORING_SRC, "condense_cv")), (
-        "condense_cv no longer computes the numeric overage steer"
+    """The {steer} placeholder carries the quantified cut instruction (line
+    count when fill is measured, pct fallback otherwise); {pages} is the
+    factual anchor. Both must survive prompt edits."""
+    assert "{steer}" in _TAILORING_SRC and "{pages}" in _TAILORING_SRC
+    assert "_overage_steer" in ast.unparse(_fn(_TAILORING_SRC, "condense_cv")), (
+        "condense_cv no longer computes the quantified overage steer"
+    )
+
+
+def test_condense_endpoint_measures_fresh_and_early_exits() -> None:
+    """Before spending an LLM call, the endpoint re-renders to get a fresh
+    page count + last-page fill, and returns without condensing when the
+    draft already fits. Losing either re-opens stale-pages condensing or
+    downgrades every steer to the pct fallback."""
+    src = ast.unparse(_fn(_JOBS_SRC, "condense_tailored_cv"))
+    pre_measure_at = src.index("pdf.render_cv")
+    llm_at = src.index("condense_cv(")
+    assert pre_measure_at < llm_at, (
+        "condense endpoint no longer measures before the LLM call"
+    )
+    assert "pages_now <= 2" in src, "condense lost its already-fits early exit"
+    assert "last_page_fill" in src, "condense no longer passes the fill to the steer"
+
+
+def test_v10_prompt_example_is_anonymized() -> None:
+    """The v9 worked example carried the real user's employment history into
+    the platform-wide prompt. v10 (migration 0148) anonymized it — this pins
+    that no real employer/identity strings re-enter the canonical body."""
+    mig = (_BACKEND / "alembic" / "versions"
+           / "0148_tailoring_v10_descriptor_calibration.py").read_text(encoding="utf-8")
+    new_content = mig.split("_NEW_CONTENT = ")[1]
+    for leak in ("Ericsson", "AstraZeneca", "Excellerate", "Carmelo", "Abramo"):
+        assert leak not in new_content, f"real-history leak in v10 body: {leak}"
+    assert "Northwind" in new_content, "anonymized example missing from v10"
+    assert "# Summary descriptor calibration" in new_content, (
+        "v10 lost the descriptor calibration section"
     )
 
 

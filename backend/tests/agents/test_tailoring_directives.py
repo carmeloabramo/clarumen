@@ -9,20 +9,30 @@ from app.agents.tailoring import (
     _ROLE_CUTOFF_DIRECTIVE,
     _ROLE_CUTOFF_DROP,
     _ROLE_CUTOFF_FOLD,
+    _STEER_MARGIN_LINES,
     _append_steering,
     _assessment_digest,
     _overage_pct,
+    _overage_steer,
 )
 
 # ---------------------------------------------------------------- templates
 
-def test_condense_directive_renders_with_numeric_steer() -> None:
-    """{pages} AND {pct} must both render — a template/caller placeholder
+def test_condense_directive_renders_with_steer() -> None:
+    """{pages} AND {steer} must both render — a template/caller placeholder
     mismatch raises KeyError at request time, which is exactly the class of
     breakage this pins."""
-    text = _CONDENSE_DIRECTIVE.format(pages=3, pct=33)
+    text = _CONDENSE_DIRECTIVE.format(pages=3, steer=_overage_steer(3, 0.2))
     assert "3 pages" in text
-    assert "33%" in text
+    assert "Cut AT LEAST" in text
+
+
+def test_condense_directive_has_tail_squeeze_order() -> None:
+    """Small-overflow cut order (Interests -> low-relevance Certifications ->
+    mid-tier bullets) is the fix for the Adyen 3rd-page-20%-full case; its
+    loss reverts condense to bullet-trimming only."""
+    assert "Interests" in _CONDENSE_DIRECTIVE
+    assert "Certifications" in _CONDENSE_DIRECTIVE
 
 
 def test_role_cutoff_directive_renders_both_treatments() -> None:
@@ -48,6 +58,29 @@ def test_overage_pct_values() -> None:
     assert _overage_pct(5) == 60
     assert _overage_pct(2) == 10
     assert _overage_pct(1) == 10
+
+
+def test_overage_steer_line_level_with_fill() -> None:
+    """3 pages with a 20%-full last page is ~9 rendered lines over (0.2 x 45);
+    the steer must say so and demand at least lines+margin."""
+    steer = _overage_steer(3, 0.2)
+    assert "9 line(s)" in steer
+    assert "20% full" in steer
+    assert f"AT LEAST {9 + _STEER_MARGIN_LINES} lines" in steer
+
+
+def test_overage_steer_counts_full_intermediate_pages() -> None:
+    """4 pages at 50% fill = 1.5 pages of overflow ~= 68 lines."""
+    steer = _overage_steer(4, 0.5)
+    assert "68 line(s)" in steer
+
+
+def test_overage_steer_falls_back_to_pct_without_fill() -> None:
+    """No fill measurement (WeasyPrint internals drifted) -> pct language,
+    never a crash."""
+    steer = _overage_steer(3, None)
+    assert "33%" in steer
+    assert "line(s)" not in steer
 
 
 # -------------------------------------------------------- assessment digest

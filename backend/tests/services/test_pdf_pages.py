@@ -30,11 +30,16 @@ def test_render_cv_short_is_single_page(tmp_path, monkeypatch) -> None:
         "## Experience\n\n"
         "- Led a small team and shipped one thing.\n"
     )
-    path, pages = pdf.render_cv(
+    path, pages, fill = pdf.render_cv(
         account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="modern_minimalist"
     )
     assert path.endswith(".pdf")
     assert pages == 1
+    # Short content on a single page: fill is measured and clearly partial.
+    # This pins _last_page_fill against WeasyPrint internals drift — if an
+    # upgrade breaks the box-tree walk, this fails in CI rather than silently
+    # degrading every condense steer to the pct fallback.
+    assert fill is not None and 0 < fill < 0.9
 
 
 def test_render_cv_long_overflows_multiple_pages(tmp_path, monkeypatch) -> None:
@@ -45,7 +50,8 @@ def test_render_cv_long_overflows_multiple_pages(tmp_path, monkeypatch) -> None:
         for i in range(200)
     )
     md = "# Jane Doe\n\n## Experience\n\n" + bullets + "\n"
-    _path, pages = pdf.render_cv(
+    _path, pages, fill = pdf.render_cv(
         account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="classic_executive"
     )
     assert pages >= 3
+    assert fill is not None and 0 < fill <= 1
