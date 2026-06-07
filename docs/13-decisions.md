@@ -6265,3 +6265,19 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** Enumerating is not transcribing: after writing a doc block that lists a module's exports, diff the written list against the enumeration output (count both sides if nothing else). The failure mode here wasn't a missing grep — it was a lossy copy from grep output to prose, which no amount of better enumeration prevents.
 
 **Refs.** Commit `c508654`. Subagent review: 1 factual gap, 2 suggestions, verdict 🟡.
+
+## 2026-06-07 — Postmortem: tailoring v9 + verified-length pipeline
+
+**Context.** Review of `fc6e7c7..43d7623` (3 commits): migration `0147` (prompt v9), the verified-length backend (auto-render after tailor, condense re-measuring its own output, numeric overage steer), role-cutoff + free-text steering, assessment-digest feed, frontend bounded auto-condense, 19 tests. Closes the same-day field failure: a CV rendered 3 pages after an unverified condense pass. Verdict: 🟢 ship it — zero blockers, five suggestions.
+
+**What shipped.** See the two `feat(tailoring)` commits; ruff I001 fix rode along (`43d7623` — lesson absorbed: `ruff check app tests alembic` is part of the local pre-push bar, CI lints all three trees).
+
+**What surprised us.**
+
+- The reviewer endorsed the three load-bearing choices: `_overage_pct`'s concrete "cut ~33%" steer as the actual root-cause fix (soft "make it shorter" under-cuts); the degrade-don't-fail render pattern (LLM output is never lost to a PDF failure, `pages=None` propagates honestly); and `<user_data>`-wrapping both the digest and free-text instructions as consistent injection containment.
+- Notably, the review transcript shows three candidate blockers each withdrawn on closer read (FastAPI optional-body ordering, digest filtering, flag-don't-block semantics) — the design's defensive layers each turned out to already handle the suspected hole. Defense in depth reads as redundancy until a reviewer tries to break it.
+- Suggestions for next touch: (S1) normalise the endpoint instructions guard to `body.instructions.strip()` so whitespace-only input skips the injection scan; (S2) `toast.info()` over bare `toast()` for house consistency; (S3) anchor the AST test's repo-root resolution on a marker file instead of `parents[2]`; (S4) comment `0147`'s seed-first dependency (silent no-op on a row-less fresh DB); (S5) split the now run-on `docs/05-agents.md` tailoring row.
+
+**Lesson.** When a flow is LLM generation followed by a separate measurement step, co-locate the measurement with the generation endpoint and return it in the same response ("verify then return") — any design where the caller must remember to re-measure will eventually serve a stale value as truth. The 3-page condense failure was exactly that: generation succeeded, measurement was someone else's job, nobody's job ran.
+
+**Refs.** Commits `775d41c`, `b1e02ac`, `43d7623`. Subagent review: 0 blockers, 5 suggestions, verdict 🟢.
