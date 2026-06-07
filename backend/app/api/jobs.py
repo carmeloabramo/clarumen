@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
@@ -16,8 +17,10 @@ from app.models.job import Job, JobEvent
 
 # Assessment schema imports moved to app/services/assessment_runner.py
 # along with the LLM call. This module just enqueues now.
-from app.services import assessment_queue, pdf, rate_limit
+from app.services import assessment_queue, injection_filter, pdf, rate_limit
 from app.services.match_score import compute_match_score
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -357,10 +360,25 @@ class TailorBody(BaseModel):
     # language for a specific tailoring / cover-letter call. When omitted,
     # the agent falls back to account.cv_language.
     target_language: str | None = Field(default=None, pattern="^(en|it|es|fr|de|pt|nl)$")
+    # Template used for the post-tailor auto-render (page measurement). The
+    # frontend passes its current template selection so the measured count
+    # matches what the user will actually download.
+    template_key: str = "modern_minimalist"
+    # Role-detail boundary for this run. None = the prompt's ~12-year
+    # default. With "drop", roles older than the cutoff are omitted entirely
+    # (the user's explicit choice — see _ROLE_CUTOFF_DROP in agents/tailoring).
+    role_cutoff_years: int | None = Field(default=None, ge=2, le=40)
+    older_roles: Literal["fold", "drop"] = "fold"
+    # Free-text preferences for this run ("emphasise fintech", "keep to one
+    # page"). Emphasis-steering only — the prompt framing locks fabrication.
+    instructions: str | None = Field(default=None, max_length=500)
 
 
 class TailorResp(BaseModel):
     markdown: str
+    # Measured page count from the post-tailor auto-render; None when the
+    # PDF render failed (markdown is still returned and usable).
+    pages: int | None = None
 
 
 @router.post("/{job_id}/tailor", response_model=TailorResp)
@@ -373,9 +391,20 @@ def tailor(
 ) -> TailorResp:
     rate_limit.check(aid)
     j = _job_for_account(db, job_id, aid)
+    if body.instructions:
+        matched = injection_filter.scan(body.instructions)
+        if matched:
+            injection_filter.flag(
+                db, aid, "POST /jobs/{id}/tailor", "instructions", body.instructions, matched
+            )
     try:
         md = tailoring.tailor_cv(
-            db, aid, j.raw_text, body.variant, target_language=body.target_language
+            db, aid, j.raw_text, body.variant,
+            target_language=body.target_language,
+            role_cutoff_years=body.role_cutoff_years,
+            older_roles=body.older_roles,
+            instructions=body.instructions,
+            assessment_json=j.assessment_json,
         )
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Tailor failed: {e}") from e
@@ -387,7 +416,30 @@ def tailor(
     j.tailored_cv_pdf_path = None
     j.tailored_cv_docx_path = None
     j.tailored_cv_pages = None
-    db.add(JobEvent(job_id=j.id, event_type="tailored", payload_json={"variant": body.variant}))
+    # Verified-length step: render immediately (no LLM call, cheap) so the
+    # response carries a measured page count and the frontend can offer or
+    # auto-trigger condense without a separate render round-trip. A render
+    # failure must not lose the tailored markdown — degrade to pages=None.
+    pages: int | None = None
+    try:
+        path, pages = pdf.render_cv(
+            account_id=aid, job_id=j.id,
+            markdown=j.tailored_cv_md, template_key=body.template_key,
+        )
+        j.tailored_cv_pdf_path = path
+        j.tailored_cv_pages = pages
+    except pdf.PDFError as e:
+        log.warning("post-tailor auto-render failed for job %s: %s", j.id, e)
+    db.add(JobEvent(
+        job_id=j.id, event_type="tailored",
+        payload_json={
+            "variant": body.variant,
+            "role_cutoff_years": body.role_cutoff_years,
+            "older_roles": body.older_roles,
+            "has_instructions": bool(body.instructions),
+            "pages": pages,
+        },
+    ))
     db.commit()
 
     from app.services.analytics import track
@@ -397,7 +449,7 @@ def tailor(
         properties={"variant": body.variant},
     )
 
-    return TailorResp(markdown=j.tailored_cv_md)
+    return TailorResp(markdown=j.tailored_cv_md, pages=pages)
 
 
 class TailoredCVUpdate(BaseModel):
@@ -473,21 +525,38 @@ def render_cv_unified(
     return {"ok": True, "format": body.format, "path": path, "pages": pages}
 
 
+class CondenseBody(BaseModel):
+    # Optional — the pre-Stage-tailoring frontend POSTs an empty body; every
+    # field defaults so `{}` (and a missing body, via the `| None` param
+    # below) keeps working during the rollout window.
+    template_key: str = "modern_minimalist"
+    role_cutoff_years: int | None = Field(default=None, ge=2, le=40)
+    older_roles: Literal["fold", "drop"] = "fold"
+    instructions: str | None = Field(default=None, max_length=500)
+
+
 class CondenseResp(BaseModel):
     markdown: str
+    # Page count of the condensed output, measured by this endpoint's own
+    # verification render. None only if that render failed.
+    pages: int | None = None
 
 
 @router.post("/{job_id}/cv/condense", response_model=CondenseResp)
 def condense_tailored_cv(
     job_id: UUID,
+    body: CondenseBody | None = None,
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> CondenseResp:
     """Compress the current tailored CV to ≤2 pages, preserving every role
-    (no employment gaps). Invalidates the rendered files + page count so the
-    UI re-renders and re-measures."""
+    (no employment gaps) unless an explicit drop cutoff says otherwise.
+    Verified: renders its own output and returns the measured page count —
+    the 2026-06-07 field failure was a condense pass that nobody re-measured
+    (still 3 pages)."""
     rate_limit.check(aid)
+    body = body or CondenseBody()
     j = _job_for_account(db, job_id, aid)
     current = (j.tailored_cv_md or "").strip()
     if not current:
@@ -497,18 +566,45 @@ def condense_tailored_cv(
             status_code=400,
             detail="Render the CV to a PDF first so its page count can be measured",
         )
+    if body.instructions:
+        matched = injection_filter.scan(body.instructions)
+        if matched:
+            injection_filter.flag(
+                db, aid, "POST /jobs/{id}/cv/condense", "instructions",
+                body.instructions, matched,
+            )
     from_pages = j.tailored_cv_pages
     try:
-        md = tailoring.condense_cv(db, aid, j.raw_text, current, from_pages)
+        md = tailoring.condense_cv(
+            db, aid, j.raw_text, current, from_pages,
+            role_cutoff_years=body.role_cutoff_years,
+            older_roles=body.older_roles,
+            instructions=body.instructions,
+        )
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Condense failed: {e}") from e
     j.tailored_cv_md = md.strip()
     j.tailored_cv_pdf_path = None
     j.tailored_cv_docx_path = None
     j.tailored_cv_pages = None
-    db.add(JobEvent(job_id=j.id, event_type="condensed", payload_json={"from_pages": from_pages}))
+    # Verification render: measure what the condense actually produced. Same
+    # degrade-don't-fail posture as the post-tailor render.
+    pages: int | None = None
+    try:
+        path, pages = pdf.render_cv(
+            account_id=aid, job_id=j.id,
+            markdown=j.tailored_cv_md, template_key=body.template_key,
+        )
+        j.tailored_cv_pdf_path = path
+        j.tailored_cv_pages = pages
+    except pdf.PDFError as e:
+        log.warning("post-condense verification render failed for job %s: %s", j.id, e)
+    db.add(JobEvent(
+        job_id=j.id, event_type="condensed",
+        payload_json={"from_pages": from_pages, "to_pages": pages},
+    ))
     db.commit()
-    return CondenseResp(markdown=j.tailored_cv_md)
+    return CondenseResp(markdown=j.tailored_cv_md, pages=pages)
 
 
 @router.post("/{job_id}/cover-letter/render")

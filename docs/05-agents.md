@@ -8,7 +8,7 @@ All LLM tasks live in `backend/app/agents/`. Each agent is a Python module with 
 |------|------|-------|--------|
 | `normalizer.py` | Parse a raw job ad into structured JSON | Raw ad text | `NormalizedJob` schema |
 | `assessor.py` | Score a job against the career base | Job + full career base | `AssessmentResult` schema |
-| `tailoring.py` | Generate a tailored CV for a specific role | Job + assessment + master CV variant | Markdown CV |
+| `tailoring.py` | Generate a tailored CV for a specific role (v9 prompt, migration `0147`); `condense_cv` compresses an over-budget draft with a numeric overage steer. Both endpoints render+measure their own output (verified length, 2026-06-07). | Job + assessment digest + master CV variant + optional steering (role cutoff fold/drop, free-text instructions) | Markdown CV + measured page count |
 | `interview.py` | Generate interview prep for a job | Job + assessment + career base | Markdown notes |
 | `coach.py` | Career coaching conversation turn | Conversation history + career base | Assistant message |
 | `cv_splitter.py` | Split a pasted CV into themed master CV drafts (per-profile, slot-based) | Raw CV text | Three `MasterCV` slot drafts |
