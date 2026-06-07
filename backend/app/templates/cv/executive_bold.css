@@ -1,0 +1,112 @@
+/* Executive Bold — mirrors the user's long-standing hand-made CV style
+   (2026-06-07): Arial throughout, justified body, centered section headers
+   with no rules, gray date/location meta lines, blue underlined links,
+   hairline-banded contact row. Heavy inline bolding is content (the prompt's
+   keyword emphasis), not CSS. */
+
+@page {
+  size: A4;
+  margin: 15mm 15mm;
+}
+
+body {
+  font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 10pt;
+  line-height: 1.35;
+  color: #111;
+  margin: 0;
+}
+
+.cv h1 {
+  font-size: 26pt;
+  font-weight: 700;
+  margin: 0 0 1.5mm 0;
+  color: #000;
+}
+
+/* Target-title subtitle: the renderer-owned `**Title**` line directly under
+   the name (see cv_header.build_contact_header). In this style it takes the
+   visual slot of the CV's bold tagline line. */
+.cv h1 + p strong {
+  display: block;
+  font-size: 11pt;
+  font-weight: 700;
+  color: #111;
+  margin: 0 0 1mm 0;
+}
+
+/* Contact row: hairline band, like the bordered contact strip in the source
+   CV (single ·-joined line rather than spread columns). Targets the
+   paragraph after the subtitle — the deterministic header shape since v11
+   (h1, subtitle p, contact p). Without a subtitle the contact line renders
+   plain, which degrades gracefully. No :has() — WeasyPrint's cssselect2
+   doesn't support it, and an unsupported selector voids its whole rule. */
+.cv h1 + p + p {
+  border-top: 0.4pt solid #999;
+  border-bottom: 0.4pt solid #999;
+  padding: 1.2mm 0;
+  margin: 1.5mm 0 3mm 0;
+}
+
+.cv h2 {
+  font-size: 15pt;
+  font-weight: 700;
+  text-align: center;
+  margin: 5mm 0 2mm 0;
+  color: #000;
+}
+
+.cv h3 {
+  font-size: 11.5pt;
+  font-weight: 700;
+  margin: 3.5mm 0 0.5mm 0;
+  color: #000;
+}
+
+/* Date / location meta line directly under a role heading. */
+.cv h3 + p {
+  color: #9a9a9a;
+  font-size: 9.5pt;
+  margin: 0 0 1mm 0;
+}
+
+.cv h4 {
+  font-size: 10pt;
+  font-weight: 700;
+  margin: 1mm 0;
+}
+
+.cv p {
+  margin: 1mm 0;
+  text-align: justify;
+}
+
+.cv ul {
+  margin: 1mm 0 2mm 0;
+  padding-left: 6mm;
+}
+
+.cv li {
+  margin: 0.5mm 0;
+  text-align: justify;
+}
+
+.cv a {
+  color: #0563c1;
+  text-decoration: underline;
+}
+
+.cv strong {
+  font-weight: 700;
+  color: #000;
+}
+
+.cv em {
+  font-style: italic;
+}
+
+.cv hr {
+  border: none;
+  border-top: 0.4pt solid #999;
+  margin: 3mm 0;
+}

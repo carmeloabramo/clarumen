@@ -493,7 +493,8 @@
     "tailoring": {
       "templates": {
         "classicExecutive": "Classic Executive",
-        "modernMinimalist": "Modern Minimalist"
+        "modernMinimalist": "Modern Minimalist",
+        "executiveBold": "Executive Bold"
       },
       "tailor": "Tailor CV",
       "retailor": "Re-tailor",

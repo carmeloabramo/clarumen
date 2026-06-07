@@ -42,6 +42,30 @@ def test_render_cv_short_is_single_page(tmp_path, monkeypatch) -> None:
     assert fill is not None and 0 < fill < 0.9
 
 
+def test_render_cv_executive_bold_template(tmp_path, monkeypatch) -> None:
+    """The third template (2026-06-07, mirrors the user's hand-made Arial CV)
+    must render — a missing/broken CSS file raises PDFError at request time.
+    Uses the full v11 header shape (name / subtitle / contact) so the
+    contact-band selector path is laid out."""
+    monkeypatch.setattr(pdf, "PDF_DIR", tmp_path)
+    md = (
+        "# Jane Doe\n\n"
+        "**Platform Lead**\n\n"
+        "Amsterdam · jane@example.com · +31 6 000\n\n"
+        "## Summary\n\nSenior engineer with a short, focused CV.\n\n"
+        "## Experience\n\n"
+        "### Acme — Platform Lead\n\n"
+        "Amsterdam | Jan 2020 – Present\n\n"
+        "- Led a small team and shipped one thing.\n"
+    )
+    path, pages, fill = pdf.render_cv(
+        account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="executive_bold"
+    )
+    assert path.endswith(".pdf")
+    assert pages == 1
+    assert fill is not None and 0 < fill < 0.9
+
+
 def test_render_cv_long_overflows_multiple_pages(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(pdf, "PDF_DIR", tmp_path)
     bullets = "\n".join(

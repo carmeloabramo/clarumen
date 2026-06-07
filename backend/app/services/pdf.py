@@ -26,7 +26,7 @@ from markdown_it import MarkdownIt
 PDF_DIR = Path(os.environ.get("PDF_DIR", "/data/pdfs"))
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates" / "cv"
 
-VALID_TEMPLATES = {"classic_executive", "modern_minimalist"}
+VALID_TEMPLATES = {"classic_executive", "modern_minimalist", "executive_bold"}
 
 
 class PDFError(Exception):
