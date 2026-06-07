@@ -107,6 +107,10 @@ def test_latest_prompt_body_is_anonymized() -> None:
     assert "# Summary descriptor calibration" in new_content, (
         "prompt lost the descriptor calibration section"
     )
+    assert "foot of the CV" in new_content, (
+        "prompt lost the bottom-placed Skills strip (v13) — the keyword "
+        "strip would reclaim the top third's narrative real estate"
+    )
 
 
 def test_endpoints_pass_renderer_owned_title() -> None:
