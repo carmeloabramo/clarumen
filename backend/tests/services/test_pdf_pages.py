@@ -30,11 +30,14 @@ def test_render_cv_short_is_single_page(tmp_path, monkeypatch) -> None:
         "## Experience\n\n"
         "- Led a small team and shipped one thing.\n"
     )
-    path, pages, fill = pdf.render_cv(
+    path, pages, fill, last_text = pdf.render_cv(
         account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="modern_minimalist"
     )
     assert path.endswith(".pdf")
     assert pages == 1
+    # Single page: the "last page" is the whole document — its text must
+    # contain a known string (pins the text-extraction walk).
+    assert last_text is not None and "Jane Doe" in last_text
     # Short content on a single page: fill is measured and clearly partial.
     # This pins _last_page_fill against WeasyPrint internals drift — if an
     # upgrade breaks the box-tree walk, this fails in CI rather than silently
@@ -58,7 +61,7 @@ def test_render_cv_executive_bold_template(tmp_path, monkeypatch) -> None:
         "Amsterdam | Jan 2020 – Present\n\n"
         "- Led a small team and shipped one thing.\n"
     )
-    path, pages, fill = pdf.render_cv(
+    path, pages, fill, _last_text = pdf.render_cv(
         account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="executive_bold"
     )
     assert path.endswith(".pdf")
@@ -74,8 +77,11 @@ def test_render_cv_long_overflows_multiple_pages(tmp_path, monkeypatch) -> None:
         for i in range(200)
     )
     md = "# Jane Doe\n\n## Experience\n\n" + bullets + "\n"
-    _path, pages, fill = pdf.render_cv(
+    _path, pages, fill, last_text = pdf.render_cv(
         account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="classic_executive"
     )
     assert pages >= 3
     assert fill is not None and 0 < fill <= 1
+    # The overflow-page excerpt names what spills — the condense steer's
+    # critical input. The last bullets land on the last page.
+    assert last_text is not None and "Bullet number" in last_text

@@ -83,6 +83,29 @@ def test_overage_steer_falls_back_to_pct_without_fill() -> None:
     assert "line(s)" not in steer
 
 
+def test_overage_steer_names_final_page_content() -> None:
+    """The v3 steer quotes what physically sits on the overflow page and
+    demands whole-line deletions — six 3->3 passes (2026-06-07) showed that
+    'how much' without 'where' gets token cuts that remove no rendered
+    lines."""
+    steer = _overage_steer(3, 0.1, "Certifications Lean Six Sigma PRINCE2")
+    assert "Certifications Lean Six Sigma PRINCE2" in steer
+    assert "DELETING whole entries" in steer
+
+
+def test_overage_steer_escalates_on_retry() -> None:
+    steer = _overage_steer(3, 0.1, "Certifications", attempt=2)
+    assert "DOUBLE" in steer
+    assert steer.startswith("A previous condense pass failed")
+    # attempt 1 must NOT carry the escalation
+    assert "DOUBLE" not in _overage_steer(3, 0.1, "Certifications", attempt=1)
+
+
+def test_overage_steer_caps_excerpt() -> None:
+    steer = _overage_steer(3, 0.1, "x" * 1000)
+    assert "x" * 301 not in steer
+
+
 # -------------------------------------------------------- assessment digest
 
 def test_digest_renders_matches_and_gaps() -> None:

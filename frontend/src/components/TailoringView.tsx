@@ -102,8 +102,13 @@ export default function TailoringView({ job, onChange }: Props) {
    * the render failed inside condense. Does NOT update component state —
    * callers do that so the auto-loop stays easy to reason about.
    */
-  const runCondensePass = async (): Promise<{ markdown: string; pages: number | null }> => {
-    const res = await api.post<TailorResponse>(`/jobs/${job.id}/cv/condense`, buildControls())
+  const runCondensePass = async (attempt = 1): Promise<{ markdown: string; pages: number | null }> => {
+    // attempt >= 2 tells the backend a previous pass changed nothing — the
+    // condense steer escalates to a doubled cut.
+    const res = await api.post<TailorResponse>(`/jobs/${job.id}/cv/condense`, {
+      ...buildControls(),
+      attempt,
+    })
     return res
   }
 
@@ -120,7 +125,7 @@ export default function TailoringView({ job, onChange }: Props) {
       if (currentPages === null || currentPages <= 2) break
       toast(t('jobs.tailoring.autoCondensingToast', { count: currentPages }))
       try {
-        const res = await runCondensePass()
+        const res = await runCondensePass(pass)
         currentMd = res.markdown
         currentPages = res.pages
       } catch {

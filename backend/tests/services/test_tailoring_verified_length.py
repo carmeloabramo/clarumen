@@ -87,6 +87,11 @@ def test_condense_endpoint_measures_fresh_and_early_exits() -> None:
     )
     assert "pages_now <= 2" in src, "condense lost its already-fits early exit"
     assert "last_page_fill" in src, "condense no longer passes the fill to the steer"
+    assert "last_page_text" in src, (
+        "condense no longer tells the steer WHERE the overflow sits — the "
+        "six 3->3 passes (2026-06-07) come back"
+    )
+    assert "attempt" in src, "condense lost the retry-escalation attempt"
 
 
 def test_latest_prompt_body_is_anonymized() -> None:

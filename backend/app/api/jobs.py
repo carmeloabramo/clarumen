@@ -423,7 +423,7 @@ def tailor(
     # failure must not lose the tailored markdown — degrade to pages=None.
     pages: int | None = None
     try:
-        path, pages, _fill = pdf.render_cv(
+        path, pages, _fill, _ltext = pdf.render_cv(
             account_id=aid, job_id=j.id,
             markdown=j.tailored_cv_md, template_key=body.template_key,
         )
@@ -497,7 +497,7 @@ def render_cv_unified(
     pages: int | None = None
     try:
         if body.format == "pdf":
-            path, pages, _fill = pdf.render_cv(
+            path, pages, _fill, _ltext = pdf.render_cv(
                 account_id=aid,
                 job_id=j.id,
                 markdown=j.tailored_cv_md,
@@ -534,6 +534,10 @@ class CondenseBody(BaseModel):
     role_cutoff_years: int | None = Field(default=None, ge=2, le=40)
     older_roles: Literal["fold", "drop"] = "fold"
     instructions: str | None = Field(default=None, max_length=500)
+    # Which auto-condense pass this is (frontend loop). attempt >= 2 makes
+    # the steer state that a previous pass changed nothing and demand a
+    # doubled cut — the 2026-06-07 telemetry showed identical 3->3 passes.
+    attempt: int = Field(default=1, ge=1, le=3)
 
 
 class CondenseResp(BaseModel):
@@ -579,8 +583,9 @@ def condense_tailored_cv(
     # upgrades the cut steer from a percentage to a line count.
     pages_now: int = j.tailored_cv_pages
     fill_now: float | None = None
+    ltext_now: str | None = None
     try:
-        path_now, pages_now, fill_now = pdf.render_cv(
+        path_now, pages_now, fill_now, ltext_now = pdf.render_cv(
             account_id=aid, job_id=j.id,
             markdown=current, template_key=body.template_key,
         )
@@ -597,6 +602,8 @@ def condense_tailored_cv(
         md = tailoring.condense_cv(
             db, aid, j.raw_text, current, pages_now,
             last_page_fill=fill_now,
+            last_page_text=ltext_now,
+            attempt=body.attempt,
             role_cutoff_years=body.role_cutoff_years,
             older_roles=body.older_roles,
             instructions=body.instructions,
@@ -612,7 +619,7 @@ def condense_tailored_cv(
     # degrade-don't-fail posture as the post-tailor render.
     pages: int | None = None
     try:
-        path, pages, _fill = pdf.render_cv(
+        path, pages, _fill, _ltext = pdf.render_cv(
             account_id=aid, job_id=j.id,
             markdown=j.tailored_cv_md, template_key=body.template_key,
         )
@@ -622,7 +629,7 @@ def condense_tailored_cv(
         log.warning("post-condense verification render failed for job %s: %s", j.id, e)
     db.add(JobEvent(
         job_id=j.id, event_type="condensed",
-        payload_json={"from_pages": pages_now, "to_pages": pages},
+        payload_json={"from_pages": pages_now, "to_pages": pages, "attempt": body.attempt},
     ))
     db.commit()
     return CondenseResp(markdown=j.tailored_cv_md, pages=pages)

@@ -215,29 +215,54 @@ _LINES_PER_PAGE = 45
 _STEER_MARGIN_LINES = 6
 
 
-def _overage_steer(current_pages: int, last_page_fill: float | None) -> str:
+def _overage_steer(
+    current_pages: int,
+    last_page_fill: float | None,
+    last_page_text: str | None = None,
+    attempt: int = 1,
+) -> str:
     """Quantified cut instruction for the condense directive's {steer} slot.
 
-    With a measured last-page fill, translate the overflow into rendered
-    lines — countable by the model in a way whole-page percentages are not
-    (the 2026-06-07 Adyen test: a pct-steered condense still left a 3rd page
-    ~20% full). Without a fill measurement, fall back to the pct steer.
+    Three escalating layers of specificity:
+    - fill known → overflow in rendered lines (countable, unlike pct);
+    - last-page text known → names EXACTLY what sits on the overflow page
+      and demands whole-line deletions. Added after six 3→3 condense passes
+      on 2026-06-07: the model cut tokens mid-document while ~5 lines of
+      Certifications sat alone on page 3 — token cuts inside justified
+      paragraphs rarely remove rendered lines;
+    - attempt >= 2 → a previous pass changed nothing; demand double.
     """
     if last_page_fill is not None and current_pages > 2:
         # Full intermediate pages count whole; the last page counts by fill.
         overflow_pages = (current_pages - 3) + last_page_fill
         lines_over = max(1, round(overflow_pages * _LINES_PER_PAGE))
-        return (
+        steer = (
             f"The draft is over the 2-page budget by roughly {lines_over} "
             f"line(s) of rendered content — the last page is only "
             f"{round(last_page_fill * 100)}% full. Cut AT LEAST "
             f"{lines_over + _STEER_MARGIN_LINES} lines of body content so the "
             "result lands clearly under the limit, not exactly on it"
         )
-    return (
-        f"To hit 2 pages you need to cut roughly {_overage_pct(current_pages)}% "
-        "of the current body content"
-    )
+    else:
+        steer = (
+            f"To hit 2 pages you need to cut roughly "
+            f"{_overage_pct(current_pages)}% of the current body content"
+        )
+    if last_page_text:
+        steer += (
+            f". The final page currently contains ONLY this content: "
+            f"'{last_page_text[:300]}'. Make exactly this content fit on the "
+            "previous page by DELETING whole entries and lines — shortening "
+            "sentences inside justified paragraphs rarely removes rendered "
+            "lines"
+        )
+    if attempt >= 2:
+        steer = (
+            "A previous condense pass failed to reduce the page count at "
+            "all. Cut at least DOUBLE the amount stated here, favouring "
+            "whole-entry deletions. " + steer
+        )
+    return steer
 
 
 def _append_steering(
@@ -309,6 +334,8 @@ def condense_cv(
     target_language: str | None = None,
     *,
     last_page_fill: float | None = None,
+    last_page_text: str | None = None,
+    attempt: int = 1,
     role_cutoff_years: int | None = None,
     older_roles: str = "fold",
     instructions: str | None = None,
@@ -328,7 +355,9 @@ def condense_cv(
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
         {"type": "text", "text": _CONDENSE_DIRECTIVE.format(
             pages=current_pages,
-            steer=_overage_steer(current_pages, last_page_fill),
+            steer=_overage_steer(
+                current_pages, last_page_fill, last_page_text, attempt
+            ),
         )},
     ]
     _append_steering(system, role_cutoff_years, older_roles, instructions)

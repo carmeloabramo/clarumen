@@ -58,47 +58,60 @@ def _out_dir(account_id: UUID) -> Path:
     return out
 
 
-def _last_page_fill(doc) -> float | None:
-    """Fraction of the last page's height occupied by content (0–1].
+# Cap on the last-page text excerpt fed to the condense steer — enough to
+# name the spilling sections, not enough to bloat the directive.
+_LAST_PAGE_TEXT_CAP = 300
 
-    Used by the condense steer to translate "3 pages" into "over by ~N
-    lines" — a count the model can act on, where a bare page total cannot
-    distinguish 2 pages + 3 lines from 3 full pages (the 2026-06-07 Adyen
-    test failure: condense left a 3rd page that was only ~20% full).
+
+def _last_page_metrics(doc) -> tuple[float | None, str | None]:
+    """(fill, text) of the last page: fraction of its height occupied by
+    content (0–1], and the text content that sits on it (capped excerpt).
+
+    Both feed the condense steer. Fill translates "3 pages" into "over by
+    ~N lines"; the text excerpt tells the model WHERE the overflow
+    physically sits — six condense passes on 2026-06-07 all returned 3→3
+    because the model cut tokens mid-document while ~5 lines of
+    Certifications sat alone on page 3.
 
     Walks WeasyPrint's laid-out box tree, which is private API and
-    version-sensitive — any shape surprise degrades to None and the steer
-    falls back to percentage language. The try/except is load-bearing;
-    never let a fill measurement failure break a render.
+    version-sensitive — any shape surprise degrades to (None, None) and the
+    steer falls back to percentage language. The try/except is load-bearing;
+    never let a metrics failure break a render.
     """
     try:
         page = doc.pages[-1]
         page_height = float(page.height)
         if page_height <= 0:
-            return None
+            return None, None
         bottom = 0.0
+        texts: list[str] = []
         for box in page._page_box.descendants():
             h = getattr(box, "height", None)
             y = getattr(box, "position_y", None)
             if isinstance(h, (int, float)) and isinstance(y, (int, float)):
                 bottom = max(bottom, float(y) + float(h))
-        if bottom <= 0:
-            return None
-        return min(1.0, bottom / page_height)
+            t = getattr(box, "text", None)
+            if isinstance(t, str) and t.strip():
+                texts.append(t.strip())
+        fill = min(1.0, bottom / page_height) if bottom > 0 else None
+        text = " ".join(" ".join(texts).split())[:_LAST_PAGE_TEXT_CAP] or None
+        return fill, text
     except Exception:
-        return None
+        return None, None
 
 
 def render_cv(
     *, account_id: UUID, job_id: UUID, markdown: str, template_key: str
-) -> tuple[str, int, float | None]:
-    """Render the tailored CV to PDF and return (path, page_count, last_page_fill).
+) -> tuple[str, int, float | None, str | None]:
+    """Render the tailored CV to PDF and return
+    (path, page_count, last_page_fill, last_page_text).
 
     The page count is measured from the laid-out document with the chosen
     template's CSS — the only template-accurate way to know how many pages
     the recruiter will actually receive. Callers use it to warn / offer a
-    condense action when the targeted CV exceeds 2 pages. last_page_fill
-    (0–1, or None when unmeasurable) feeds the condense overage steer.
+    condense action when the targeted CV exceeds 2 pages. The last-page
+    fill (0–1) and text excerpt (both None when unmeasurable) feed the
+    condense overage steer.
     """
     if template_key not in VALID_TEMPLATES:
         raise PDFError(f"Unknown template '{template_key}'")
@@ -122,11 +135,11 @@ def render_cv(
         # Render once, count pages, then write from the same laid-out doc.
         doc = HTML(string=html).render()
         pages = len(doc.pages)
-        fill = _last_page_fill(doc)
+        fill, last_text = _last_page_metrics(doc)
         doc.write_pdf(str(out_path))
     except Exception as e:  # WeasyPrint raises various
         raise PDFError(str(e)) from e
-    return str(out_path), pages, fill
+    return str(out_path), pages, fill, last_text
 
 
 def render_career_brief_pdf(*, account_id: UUID, markdown: str) -> str:
