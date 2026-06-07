@@ -519,7 +519,14 @@
       "autoCondensingToast_one": "CV renders to {{count}} page — condensing…",
       "autoCondensingToast_other": "CV renders to {{count}} pages — condensing…",
       "stillTooLong_one": "Still {{count}} page after condensing — edit manually, reduce the role cutoff, or switch older roles to Omit.",
-      "stillTooLong_other": "Still {{count}} pages after condensing — edit manually, reduce the role cutoff, or switch older roles to Omit."
+      "stillTooLong_other": "Still {{count}} pages after condensing — edit manually, reduce the role cutoff, or switch older roles to Omit.",
+      "rolePlacementsLabel": "Role placement overrides",
+      "rolePlacementsOverride_one": "{{count}} override",
+      "rolePlacementsOverride_other": "{{count}} overrides",
+      "rolePlacementAuto": "Auto",
+      "rolePlacementMain": "Main",
+      "rolePlacementOther": "Other experiences",
+      "rolePlacementExclude": "Exclude"
     },
     "tailorEmpty": "Tailored CV markdown will appear here. Edit freely.",
     "pdfEmpty": "PDF preview will appear here after Render PDF.",

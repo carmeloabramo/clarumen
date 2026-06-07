@@ -519,7 +519,14 @@
       "autoCondensingToast_one": "Le CV fait {{count}} page — condensation en cours…",
       "autoCondensingToast_other": "Le CV fait {{count}} pages — condensation en cours…",
       "stillTooLong_one": "Toujours {{count}} page après condensation — éditez manuellement, réduisez la période des postes ou passez à Omettre.",
-      "stillTooLong_other": "Toujours {{count}} pages après condensation — éditez manuellement, réduisez la période des postes ou passez à Omettre."
+      "stillTooLong_other": "Toujours {{count}} pages après condensation — éditez manuellement, réduisez la période des postes ou passez à Omettre.",
+      "rolePlacementsLabel": "Placement des postes",
+      "rolePlacementsOverride_one": "{{count}} ajustement",
+      "rolePlacementsOverride_other": "{{count}} ajustements",
+      "rolePlacementAuto": "Automatique",
+      "rolePlacementMain": "Principal",
+      "rolePlacementOther": "Autres expériences",
+      "rolePlacementExclude": "Exclure"
     },
     "tailorEmpty": "Le CV adapté en Markdown apparaîtra ici. Modifiez-le librement.",
     "pdfEmpty": "L'aperçu PDF apparaîtra ici après le rendu.",

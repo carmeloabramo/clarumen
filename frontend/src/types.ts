@@ -182,6 +182,17 @@ export type Job = {
   assessment_error: string | null
 }
 
+export type RolePlacementValue = 'main' | 'other' | 'exclude'
+
+/** A single career role returned by GET /career-base/roles. */
+export type CareerRole = {
+  id: string
+  company: string
+  title: string
+  start_date: string | null
+  end_date: string | null
+}
+
 export type JobDetail = Job & {
   raw_text: string
   normalized_json: Record<string, unknown> | null
@@ -199,6 +210,9 @@ export type JobDetail = Job & {
   // 1-based position among pending queue rows; null unless
   // assessment_status === 'pending' (Stage 0.5 expected-wait affordance)
   queue_position: number | null
+  // Per-role placement overrides for tailoring. Absent id = Auto.
+  // null means not set; otherwise a map of role_id → placement.
+  role_placements: Record<string, RolePlacementValue> | null
 }
 
 export type AssessmentEvidence = {

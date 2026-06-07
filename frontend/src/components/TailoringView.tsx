@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download } from 'lucide-react'
+import { ChevronDown, ChevronRight, Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api } from '../api'
-import { CV_SLOTS, CVSlot, JobDetail, MasterCV } from '../types'
+import { CareerRole, CV_SLOTS, CVSlot, JobDetail, MasterCV, RolePlacementValue } from '../types'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -24,6 +25,9 @@ type OlderRoles = 'fold' | 'drop'
 // 'all' maps to role_cutoff_years: null (backend default ~12y but user explicitly chose All)
 type RoleCutoffOption = '8' | '10' | '12' | '15' | 'all'
 
+// 'auto' is UI-only; Auto entries are stripped before sending to the backend.
+type PlacementState = RolePlacementValue | 'auto'
+
 type TailorBody = {
   variant: CVSlot
   template_key: Template
@@ -31,6 +35,7 @@ type TailorBody = {
   older_roles: OlderRoles
   instructions: string | null
   target_language?: string
+  role_placements?: Record<string, RolePlacementValue>
 }
 
 type TailorResponse = { markdown: string; pages: number | null }
@@ -45,9 +50,17 @@ function cutoffToNumber(opt: RoleCutoffOption): number | null {
   return parseInt(opt, 10)
 }
 
+/** Extract the year portion from an ISO date string, returning null if absent. */
+function isoToYear(iso: string | null): number | null {
+  if (!iso) return null
+  const y = parseInt(iso.slice(0, 4), 10)
+  return isNaN(y) ? null : y
+}
+
 export default function TailoringView({ job, onChange }: Props) {
   const { t } = useTranslation()
   const [cvs, setCvs] = useState<MasterCV[]>([])
+  const [roles, setRoles] = useState<CareerRole[]>([])
   const [variant, setVariant] = useState<CVSlot>(
     (job.cv_variant_used as CVSlot) ||
       ((job.assessment_json?.overall.recommended_cv_slot as CVSlot) ?? 'slot_1')
@@ -60,8 +73,28 @@ export default function TailoringView({ job, onChange }: Props) {
   const [olderRoles, setOlderRoles] = useState<OlderRoles>('fold')
   const [instructions, setInstructions] = useState('')
 
+  // Role placement overrides panel state.
+  // Initialize from job.role_placements: stored values seed the map, absent
+  // roles stay 'auto'. hadStoredPlacements captures the initial condition so
+  // we always send the map when the job already had placements (clearing
+  // works by sending {} when all are reset to Auto).
+  const hadStoredPlacements = useRef<boolean>(
+    job.role_placements !== null && Object.keys(job.role_placements ?? {}).length > 0
+  )
+  const [placements, setPlacements] = useState<Record<string, PlacementState>>(() => {
+    const stored = job.role_placements ?? {}
+    const map: Record<string, PlacementState> = {}
+    for (const [id, val] of Object.entries(stored)) {
+      map[id] = val
+    }
+    return map
+  })
+  const [placementsDirty, setPlacementsDirty] = useState(false)
+  const [placementsOpen, setPlacementsOpen] = useState(false)
+
   useEffect(() => {
     api.get<MasterCV[]>('/strategy/master-cvs').then(setCvs)
+    api.get<CareerRole[]>('/career-base/roles').then(setRoles)
   }, [])
 
   const availableSlots = CV_SLOTS.filter((s) => cvs.find((c) => c.variant === s)?.content_md?.trim())
@@ -81,19 +114,42 @@ export default function TailoringView({ job, onChange }: Props) {
   // Ref so the auto-condense loop can read current control values without
   // closuring over stale state. The loop is called immediately after tailor
   // resolves so these are always in sync with the controlled inputs.
-  const controlsRef = useRef({ template, roleCutoff, olderRoles, instructions })
+  const controlsRef = useRef({ template, roleCutoff, olderRoles, instructions, placements, placementsDirty })
   useEffect(() => {
-    controlsRef.current = { template, roleCutoff, olderRoles, instructions }
+    controlsRef.current = { template, roleCutoff, olderRoles, instructions, placements, placementsDirty }
   })
+
+  /**
+   * Build the role_placements map to send to the backend. Returns undefined
+   * when neither the user has touched the panel nor the job had stored
+   * placements — in that case the key is omitted entirely from the body, and
+   * the server uses its own stored value (which may also be null/empty).
+   *
+   * When we do send it: Auto entries are removed from the map so only explicit
+   * overrides reach the backend. Sending {} clears all stored placements.
+   */
+  const buildPlacementsPayload = (
+    pm: Record<string, PlacementState>,
+    dirty: boolean,
+  ): Record<string, RolePlacementValue> | undefined => {
+    if (!dirty && !hadStoredPlacements.current) return undefined
+    const result: Record<string, RolePlacementValue> = {}
+    for (const [id, val] of Object.entries(pm)) {
+      if (val !== 'auto') result[id] = val
+    }
+    return result
+  }
 
   /** Build the shared body for both tailor and condense. */
   const buildControls = () => {
     const c = controlsRef.current
+    const rp = buildPlacementsPayload(c.placements, c.placementsDirty)
     return {
       template_key: c.template,
       role_cutoff_years: cutoffToNumber(c.roleCutoff),
       older_roles: c.olderRoles,
       instructions: c.instructions.trim() || null,
+      ...(rp !== undefined ? { role_placements: rp } : {}),
     }
   }
 
@@ -360,6 +416,77 @@ export default function TailoringView({ job, onChange }: Props) {
           </Select>
         </div>
       </div>
+
+      {/* ── Role placement overrides panel ── */}
+      {roles.length > 0 && (() => {
+        const overrideCount = Object.values(placements).filter((v) => v !== 'auto').length
+        return (
+          <div className="rounded-md border border-hairline bg-card mb-3">
+            <button
+              type="button"
+              onClick={() => setPlacementsOpen((o) => !o)}
+              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {placementsOpen ? (
+                <ChevronDown className="h-4 w-4 shrink-0" />
+              ) : (
+                <ChevronRight className="h-4 w-4 shrink-0" />
+              )}
+              <span>{t('jobs.tailoring.rolePlacementsLabel')}</span>
+              {overrideCount > 0 && (
+                <Badge variant="secondary" className="ml-auto text-xs">
+                  {t('jobs.tailoring.rolePlacementsOverride', { count: overrideCount })}
+                </Badge>
+              )}
+            </button>
+
+            {placementsOpen && (
+              <div className="border-t border-hairline divide-y divide-hairline">
+                {roles.map((role) => {
+                  const startYear = isoToYear(role.start_date)
+                  const endYear = isoToYear(role.end_date)
+                  const dateRange = startYear
+                    ? endYear
+                      ? `${startYear}–${endYear}`
+                      : `${startYear}–now`
+                    : null
+                  const current = placements[role.id] ?? 'auto'
+
+                  return (
+                    <div key={role.id} className="flex items-center gap-3 px-3 py-2">
+                      <span className="flex-1 min-w-0 text-sm truncate">
+                        <span className="font-medium text-foreground">{role.company}</span>
+                        <span className="text-muted-foreground"> — {role.title}</span>
+                        {dateRange && (
+                          <span className="text-muted-foreground"> · {dateRange}</span>
+                        )}
+                      </span>
+                      <Select
+                        value={current}
+                        onValueChange={(v) => {
+                          const val = v as PlacementState
+                          setPlacements((prev) => ({ ...prev, [role.id]: val }))
+                          setPlacementsDirty(true)
+                        }}
+                      >
+                        <SelectTrigger className="w-40 shrink-0 text-xs h-8">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="auto">{t('jobs.tailoring.rolePlacementAuto')}</SelectItem>
+                          <SelectItem value="main">{t('jobs.tailoring.rolePlacementMain')}</SelectItem>
+                          <SelectItem value="other">{t('jobs.tailoring.rolePlacementOther')}</SelectItem>
+                          <SelectItem value="exclude">{t('jobs.tailoring.rolePlacementExclude')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )
+      })()}
 
       {/* ── Instructions textarea ── */}
       <div className="mb-3">
