@@ -6281,3 +6281,19 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When a flow is LLM generation followed by a separate measurement step, co-locate the measurement with the generation endpoint and return it in the same response ("verify then return") — any design where the caller must remember to re-measure will eventually serve a stale value as truth. The 3-page condense failure was exactly that: generation succeeded, measurement was someone else's job, nobody's job ran.
 
 **Refs.** Commits `775d41c`, `b1e02ac`, `43d7623`. Subagent review: 0 blockers, 5 suggestions, verdict 🟢.
+
+## 2026-06-07 — Postmortem: tailoring UAT iteration day (v10–v12, subtitle, Executive Bold, download fix)
+
+**Context.** Review of `977c5b3..8ef62ca` (5 commits, all same-day, all driven by live UAT artifacts): v10 (descriptor calibration, anonymized prompt example, parallel-role carve-out, line-level condense steer), v11 (renderer-owned title subtitle, softened section rules), the 3x-download fix (inline preview disposition + single refresh per flow), the Executive Bold template, and v12 + steer v3 (role mini-summaries, one-line Skills strip, last-page-text steer with retry escalation). Verdict: 🟢 ship it — zero blockers, four suggestions.
+
+**What shipped.** Migrations `0148`–`0150`; the condense steer evolved three generations in one day, each driven by telemetry: pct (under-cut) → line count (six 3→3 passes) → named overflow content + whole-line-deletion demand + attempt doubling.
+
+**What surprised us.**
+
+- The reviewer endorsed the escalating steer design and specifically the docstrings recording the telemetry that motivated each layer — failure-history-in-docstrings pays forward.
+- The pre-condense fresh-measure block earned a clean bill: degrade-on-PDFError, early-exit commit, post-LLM verification all present; the LLM-error path correctly relies on session rollback (suggestion: say so in a comment).
+- Suggestions for next touch: (S1) test the `H1 → title → contact` strip ordering in cv_header (the loop handles it; nothing pins it); (S2) comment the intentional no-commit-on-LLMError path in condense; (S3) smoke-test executive_bold's no-subtitle degradation; (S4) `Math.min(pass, 3)` guard if MAX_AUTO_PASSES ever exceeds 3 (currently 2 — moot).
+
+**Lesson.** When a condense directive specifies how much to cut but not where the overflow physically sits, the model consistently makes token cuts inside justified paragraphs that remove words without removing rendered lines. Naming the exact content on the overflow page and demanding whole-entry deletions is a qualitatively different instruction — "where" beats "how much". Generalises: any LLM instruction targeting a rendered artefact should reference the rendered geometry, not the source text.
+
+**Refs.** Commits `f27a9ef`, `1220349`, `236705a`, `08d7c14`, `8ef62ca`. Subagent review: 0 blockers, 4 suggestions, verdict 🟢.
