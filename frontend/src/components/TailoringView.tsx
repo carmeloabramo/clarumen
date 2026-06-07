@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { api } from '../api'
 import { CV_SLOTS, CVSlot, JobDetail, MasterCV } from '../types'
 import { Button } from '@/components/ui/button'
@@ -12,13 +13,37 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { Label } from '@/components/ui/label'
 import TipTapField from './TipTapField'
 import LanguageConfirmDialog from './LanguageConfirmDialog'
 import { useAccount } from '../hooks/useAccount'
 
 type Template = 'classic_executive' | 'modern_minimalist'
+type OlderRoles = 'fold' | 'drop'
+// 'all' maps to role_cutoff_years: null (backend default ~12y but user explicitly chose All)
+type RoleCutoffOption = '8' | '10' | '12' | '15' | 'all'
+
+type TailorBody = {
+  variant: CVSlot
+  template_key: Template
+  role_cutoff_years: number | null
+  older_roles: OlderRoles
+  instructions: string | null
+  target_language?: string
+}
+
+type TailorResponse = { markdown: string; pages: number | null }
 
 type Props = { job: JobDetail; onChange: () => void }
+
+/** Max automatic condense passes after a tailor or manual condense. */
+const MAX_AUTO_PASSES = 2
+
+function cutoffToNumber(opt: RoleCutoffOption): number | null {
+  if (opt === 'all') return null
+  return parseInt(opt, 10)
+}
 
 export default function TailoringView({ job, onChange }: Props) {
   const { t } = useTranslation()
@@ -27,7 +52,13 @@ export default function TailoringView({ job, onChange }: Props) {
     (job.cv_variant_used as CVSlot) ||
       ((job.assessment_json?.overall.recommended_cv_slot as CVSlot) ?? 'slot_1')
   )
+  // 'classic_executive' is the long-standing UI default. The backend body
+  // defaults (modern_minimalist) only apply when no template_key is sent —
+  // this component always sends its selection.
   const [template, setTemplate] = useState<Template>('classic_executive')
+  const [roleCutoff, setRoleCutoff] = useState<RoleCutoffOption>('12')
+  const [olderRoles, setOlderRoles] = useState<OlderRoles>('fold')
+  const [instructions, setInstructions] = useState('')
 
   useEffect(() => {
     api.get<MasterCV[]>('/strategy/master-cvs').then(setCvs)
@@ -42,24 +73,118 @@ export default function TailoringView({ job, onChange }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [langDialogOpen, setLangDialogOpen] = useState(false)
   const [pages, setPages] = useState<number | null>(job.tailored_cv_pages ?? null)
+  const [docxReady, setDocxReady] = useState<boolean>(!!job.tailored_cv_docx_path)
+  // Persistent warning shown after exhausting auto-condense passes and still > 2 pages.
+  const [stillTooLong, setStillTooLong] = useState(false)
   const { account } = useAccount()
 
+  // Ref so the auto-condense loop can read current control values without
+  // closuring over stale state. The loop is called immediately after tailor
+  // resolves so these are always in sync with the controlled inputs.
+  const controlsRef = useRef({ template, roleCutoff, olderRoles, instructions })
+  useEffect(() => {
+    controlsRef.current = { template, roleCutoff, olderRoles, instructions }
+  })
+
+  /** Build the shared body for both tailor and condense. */
+  const buildControls = () => {
+    const c = controlsRef.current
+    return {
+      template_key: c.template,
+      role_cutoff_years: cutoffToNumber(c.roleCutoff),
+      older_roles: c.olderRoles,
+      instructions: c.instructions.trim() || null,
+    }
+  }
+
+  /**
+   * Run a single condense pass. Returns the updated page count, or null if
+   * the render failed inside condense. Does NOT update component state —
+   * callers do that so the auto-loop stays easy to reason about.
+   */
+  const runCondensePass = async (): Promise<{ markdown: string; pages: number | null }> => {
+    const res = await api.post<TailorResponse>(`/jobs/${job.id}/cv/condense`, buildControls())
+    return res
+  }
+
+  /**
+   * Auto-condense loop: called after tailor (or after the first manual condense)
+   * when pages > 2. Runs up to MAX_AUTO_PASSES times, toasting before each pass.
+   * Updates md, pages, pdfUrl, and stillTooLong from the final result.
+   */
+  const autoCondense = async (initialPages: number, initialMd: string) => {
+    let currentMd = initialMd
+    let currentPages: number | null = initialPages
+
+    for (let pass = 1; pass <= MAX_AUTO_PASSES; pass++) {
+      if (currentPages === null || currentPages <= 2) break
+      toast(t('jobs.tailoring.autoCondensingToast', { count: currentPages }))
+      try {
+        const res = await runCondensePass()
+        currentMd = res.markdown
+        currentPages = res.pages
+        // Refresh server-rendered PDF (condense stores it server-side too)
+        if (currentPages !== null) {
+          setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
+        }
+      } catch {
+        // If a condense pass errors, abort the loop and leave the current state
+        break
+      }
+    }
+
+    setMd(currentMd)
+    setPages(currentPages)
+    setDocxReady(false)
+
+    if (currentPages !== null && currentPages > 2) {
+      setStillTooLong(true)
+    } else {
+      setStillTooLong(false)
+    }
+  }
+
   const fireTailor = async (targetLanguage?: string) => {
-    setBusy('tailor'); setError(null)
+    setBusy('tailor')
+    setError(null)
+    setStillTooLong(false)
     try {
-      const body: Record<string, string> = { variant }
+      const body: TailorBody = {
+        variant,
+        ...buildControls(),
+      }
       if (targetLanguage) body.target_language = targetLanguage
-      const res = await api.post<{ markdown: string }>(`/jobs/${job.id}/tailor`, body)
+
+      const res = await api.post<TailorResponse>(`/jobs/${job.id}/tailor`, body)
+
       setMd(res.markdown)
-      // Re-tailoring invalidates any previously rendered PDF/DOCX (they were
-      // built from the prior markdown). Clear the ready-flags so the
-      // Download buttons disappear until the user re-renders.
-      setPdfUrl(null)
       setDocxReady(false)
-      setPages(null)
       onChange()
-    } catch (e) { setError((e as Error).message) }
-    finally { setBusy(null) }
+
+      if (res.pages === null) {
+        // Render failed server-side; markdown is valid but PDF is not ready.
+        // Clear the stale PDF URL so the preview falls back to the empty state.
+        setPdfUrl(null)
+        setPages(null)
+        return
+      }
+
+      // Tailor stored the PDF server-side — refresh the preview directly.
+      setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
+      setPages(res.pages)
+
+      if (res.pages > 2) {
+        // Kick off the auto-condense loop (still inside the 'tailor' busy state
+        // so the button stays disabled throughout).
+        await autoCondense(res.pages, res.markdown)
+      } else {
+        setStillTooLong(false)
+      }
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(null)
+    }
   }
 
   const tailor = async () => {
@@ -73,23 +198,26 @@ export default function TailoringView({ job, onChange }: Props) {
   }
 
   const saveMd = async () => {
-    setBusy('save'); setError(null)
+    setBusy('save')
+    setError(null)
     try {
       await api.put(`/jobs/${job.id}/tailored-cv`, { markdown: md })
-      // Manual edits to the markdown invalidate any previously rendered
-      // PDF/DOCX — same reasoning as fireTailor.
+      // Manual edits invalidate any previously rendered PDF/DOCX.
       setPdfUrl(null)
       setDocxReady(false)
       setPages(null)
+      setStillTooLong(false)
       onChange()
-    } catch (e) { setError((e as Error).message) }
-    finally { setBusy(null) }
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(null)
+    }
   }
 
-  const [docxReady, setDocxReady] = useState<boolean>(!!job.tailored_cv_docx_path)
-
   const renderDoc = async (format: 'pdf' | 'docx') => {
-    setBusy(format); setError(null)
+    setBusy(format)
+    setError(null)
     try {
       await api.put(`/jobs/${job.id}/tailored-cv`, { markdown: md })
       const res = await api.post<{ pages: number | null }>(
@@ -102,43 +230,56 @@ export default function TailoringView({ job, onChange }: Props) {
         setDocxReady(true)
       }
       onChange()
-    } catch (e) { setError((e as Error).message) }
-    finally { setBusy(null) }
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(null)
+    }
   }
 
-  // Compress an over-long CV to <=2 pages without dropping roles, then
-  // re-render so the page count reflects the condensed result. The condense
-  // button is only shown when pages > 2, and any editor edit clears pages
-  // (see onMarkdownChange) — so condense is only reachable when the editor
-  // matches the last-rendered, server-saved body. That invariant is what
-  // makes it safe to skip a PUT here: there are never unsaved edits to lose.
+  /**
+   * Manual condense button handler (visible when pages > 2). Sends current
+   * control values, updates pages directly from the response. Does NOT trigger
+   * the auto-loop — one intentional pass per click.
+   */
   const condense = async () => {
-    setBusy('condense'); setError(null)
+    setBusy('condense')
+    setError(null)
+    setStillTooLong(false)
     try {
-      const res = await api.post<{ markdown: string }>(`/jobs/${job.id}/cv/condense`, {})
+      const res = await api.post<TailorResponse>(`/jobs/${job.id}/cv/condense`, buildControls())
       setMd(res.markdown)
       setDocxReady(false)
-      const r = await api.post<{ pages: number | null }>(
-        `/jobs/${job.id}/cv/render`, { format: 'pdf', template_key: template }
-      )
-      setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
-      setPages(r.pages ?? null)
+      if (res.pages !== null) {
+        setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
+        setPages(res.pages)
+        if (res.pages > 2) {
+          setStillTooLong(true)
+        }
+      } else {
+        // Render failed — markdown is updated but PDF preview stale; let the
+        // user click Render PDF manually.
+        setPages(null)
+      }
       onChange()
-    } catch (e) { setError((e as Error).message) }
-    finally { setBusy(null) }
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(null)
+    }
   }
 
-  // Editing the markdown makes the last-measured page count stale, so clear
-  // it — this hides the condense banner until the user re-renders, which
-  // also guarantees condense never runs against unsaved edits.
+  // Editing the markdown clears the measured page count and any warnings.
   const onMarkdownChange = (v: string) => {
     setMd(v)
     setPages(null)
+    setStillTooLong(false)
   }
 
   return (
     <div>
-      <div className="rounded-md border border-hairline bg-card px-3 py-2 mb-4 flex flex-wrap items-center gap-2">
+      {/* ── Toolbar row 1: slot + template + action buttons ── */}
+      <div className="rounded-md border border-hairline bg-card px-3 py-2 mb-3 flex flex-wrap items-center gap-2">
         <Select value={variant} onValueChange={(v) => setVariant(v as CVSlot)}>
           <SelectTrigger className="w-44">
             <SelectValue />
@@ -175,9 +316,64 @@ export default function TailoringView({ job, onChange }: Props) {
           {busy === 'docx' ? t('common.rendering') : t('jobs.downloads.prepareDocx')}
         </Button>
       </div>
-      {/* Downloads live on a second row so the toolbar above stays clean
-          when content wraps on narrow viewports (ml-auto loses its push
-          effect once wrapping begins). */}
+
+      {/* ── Toolbar row 2: role-depth controls ── */}
+      <div className="rounded-md border border-hairline bg-card px-3 py-2 mb-3 flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2">
+          <Label className="text-sm text-muted-foreground whitespace-nowrap">
+            {t('jobs.tailoring.roleCutoffLabel')}
+          </Label>
+          <Select value={roleCutoff} onValueChange={(v) => setRoleCutoff(v as RoleCutoffOption)}>
+            <SelectTrigger className="w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="8">{t('jobs.tailoring.roleCutoffYears', { count: 8 })}</SelectItem>
+              <SelectItem value="10">{t('jobs.tailoring.roleCutoffYears', { count: 10 })}</SelectItem>
+              <SelectItem value="12">{t('jobs.tailoring.roleCutoffYears', { count: 12 })}</SelectItem>
+              <SelectItem value="15">{t('jobs.tailoring.roleCutoffYears', { count: 15 })}</SelectItem>
+              <SelectItem value="all">{t('jobs.tailoring.roleCutoffAll')}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Label className="text-sm text-muted-foreground whitespace-nowrap">
+            {t('jobs.tailoring.olderRolesLabel')}
+          </Label>
+          <Select value={olderRoles} onValueChange={(v) => setOlderRoles(v as OlderRoles)}>
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="fold">{t('jobs.tailoring.olderRolesFold')}</SelectItem>
+              <SelectItem value="drop">{t('jobs.tailoring.olderRolesDrop')}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      {/* ── Instructions textarea ── */}
+      <div className="mb-3">
+        <Label className="text-sm text-muted-foreground mb-1 block">
+          {t('jobs.tailoring.instructionsLabel')}
+        </Label>
+        <Textarea
+          value={instructions}
+          onChange={(e) => setInstructions(e.target.value)}
+          placeholder={t('jobs.tailoring.instructionsPlaceholder')}
+          maxLength={500}
+          rows={2}
+          className="resize-none text-sm"
+        />
+        {instructions.length > 400 && (
+          <p className="text-xs text-muted-foreground mt-1 text-right">
+            {instructions.length}/500
+          </p>
+        )}
+      </div>
+
+      {/* ── Downloads row ── */}
       {(pdfUrl || docxReady) && (
         <div className="mb-3 flex flex-wrap items-center gap-2 justify-end">
           {pdfUrl && (
@@ -198,8 +394,10 @@ export default function TailoringView({ job, onChange }: Props) {
           )}
         </div>
       )}
+
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
 
+      {/* ── Page count badge / condense banner ── */}
       {pages != null && (pages > 2 ? (
         <div className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 flex flex-wrap items-center gap-2">
           <p className="text-destructive text-sm flex-1 min-w-[12rem]">
@@ -215,6 +413,16 @@ export default function TailoringView({ job, onChange }: Props) {
         </p>
       ))}
 
+      {/* ── Persistent warning: auto-condense exhausted and still > 2 pages ── */}
+      {stillTooLong && (
+        <div className="mb-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2">
+          <p className="text-sm text-amber-800 dark:text-amber-300">
+            {t('jobs.tailoring.stillTooLong', { count: pages ?? 0 })}
+          </p>
+        </div>
+      )}
+
+      {/* ── Editor + PDF preview ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <TipTapField
           value={md}
