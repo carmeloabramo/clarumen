@@ -51,11 +51,15 @@ def test_render_cv_executive_bold_template(tmp_path, monkeypatch) -> None:
     Uses the full v11 header shape (name / subtitle / contact) so the
     contact-band selector path is laid out."""
     monkeypatch.setattr(pdf, "PDF_DIR", tmp_path)
+    # v14 hand-made header shape: name / tagline / headingless summary /
+    # hr-fenced contact band / Experience.
     md = (
         "# Jane Doe\n\n"
-        "**Platform Lead**\n\n"
+        "**Platform Strategy | Transformation | Delivery**\n\n"
+        "Senior engineer with a short, focused CV.\n\n"
+        "---\n\n"
         "Amsterdam · jane@example.com · +31 6 000\n\n"
-        "## Summary\n\nSenior engineer with a short, focused CV.\n\n"
+        "---\n\n"
         "## Experience\n\n"
         "### Acme — Platform Lead\n\n"
         "Amsterdam | Jan 2020 – Present\n\n"

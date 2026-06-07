@@ -35,17 +35,12 @@ body {
   margin: 0 0 1mm 0;
 }
 
-/* Contact row: hairline band, like the bordered contact strip in the source
-   CV (single ·-joined line rather than spread columns). Targets the
-   paragraph after the subtitle — the deterministic header shape since v11
-   (h1, subtitle p, contact p). Without a subtitle the contact line renders
-   plain, which degrades gracefully. No :has() — WeasyPrint's cssselect2
-   doesn't support it, and an unsupported selector voids its whole rule. */
-.cv h1 + p + p {
-  border-top: 0.4pt solid #999;
-  border-bottom: 0.4pt solid #999;
-  padding: 1.2mm 0;
-  margin: 1.5mm 0 3mm 0;
+/* Contact band (v14): the renderer inserts the contact line between two
+   `---` thematic breaks after the summary; the `.cv hr` rule below draws
+   the hairlines. Tighten the paragraph between them so the band reads as
+   one strip rather than three spaced rows. */
+.cv hr + p {
+  margin: 0.6mm 0;
 }
 
 .cv h2 {

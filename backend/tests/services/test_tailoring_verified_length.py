@@ -113,6 +113,22 @@ def test_latest_prompt_body_is_anonymized() -> None:
     )
 
 
+def test_v14_tagline_header_contract() -> None:
+    """v14 hand-made header shape: the prompt demands a tagline-first,
+    headingless-summary output, and tailoring applies the
+    contact-after-summary header mode. Losing either reverts to the
+    `## Summary` + contact-under-name shape."""
+    latest = sorted((_BACKEND / "alembic" / "versions").glob("0*_tailoring_*.py"))[-1]
+    prompt_body = latest.read_text(encoding="utf-8").split("_NEW_CONTENT = ")[1]
+    assert "K1 | K2 | K3 | K4" in prompt_body, "prompt lost the tagline contract"
+    assert "Start the body at `## Summary`" not in prompt_body, (
+        "prompt reverted to the headed-Summary shape"
+    )
+    assert _TAILORING_SRC.count("contact_after_summary=True") == 2, (
+        "tailor_cv/condense_cv no longer apply the v14 header mode"
+    )
+
+
 def test_endpoints_pass_renderer_owned_title() -> None:
     """Since v11 the target job title is a deterministic subtitle from
     Job.title — both endpoints must thread it, and the prompt must tell the
@@ -123,7 +139,9 @@ def test_endpoints_pass_renderer_owned_title() -> None:
         assert "target_title" in src, f"{endpoint} no longer passes target_title"
     latest = sorted((_BACKEND / "alembic" / "versions").glob("0*_tailoring_*.py"))[-1]
     body = latest.read_text(encoding="utf-8").split("_NEW_CONTENT = ")[1]
-    assert "do NOT emit the target job title" in body, (
+    # Invariant, not wording: the prompt must still forbid model-emitted
+    # target titles (the v11 rule, rephrased by v14's header splice).
+    assert "do not emit" in body.lower() and "target job title" in body, (
         "prompt no longer forbids model-emitted title headings"
     )
 

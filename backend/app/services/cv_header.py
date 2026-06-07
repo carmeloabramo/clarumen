@@ -33,27 +33,33 @@ def _clean_title(target_title: str | None) -> str | None:
     return cleaned or None
 
 
-def build_contact_header(account: object, target_title: str | None = None) -> str | None:
-    """Markdown contact header from the profile: ``# Name`` [+ ``**Title**``
-    subtitle] + a contact line of the non-empty fields. The subtitle is the
-    job's target title — renderer-owned since tailoring v11 (the model no
-    longer emits it; CSS styles ``h1 + p strong`` as a subtitle). Returns None
-    when there is no name (we cannot build a header without one — caller
-    leaves the markdown untouched in that case)."""
-    name = (getattr(account, "name", "") or "").strip()
-    if not name:
-        return None
+def _contact_line(account: object) -> str | None:
+    """The ``·``-joined line of non-empty profile contact fields."""
     bits: list[str] = []
     for attr in ("location", "email", "phone", "linkedin_url", "website"):
         val = getattr(account, attr, None)
         if val and str(val).strip():
             bits.append(str(val).strip())
+    return " · ".join(bits) if bits else None
+
+
+def build_contact_header(account: object, target_title: str | None = None) -> str | None:
+    """Markdown contact header from the profile: ``# Name`` [+ ``**Title**``
+    subtitle] + a contact line of the non-empty fields. Used by the master-CV
+    composer path (and pre-v14 shapes); tailored CVs use the
+    ``contact_after_summary`` mode of ``apply_profile_header`` instead.
+    Returns None when there is no name (we cannot build a header without one
+    — caller leaves the markdown untouched in that case)."""
+    name = (getattr(account, "name", "") or "").strip()
+    if not name:
+        return None
     header = f"# {name}\n"
     title = _clean_title(target_title)
     if title:
         header += f"\n**{title}**\n"
-    if bits:
-        header += "\n" + " · ".join(bits) + "\n"
+    contact = _contact_line(account)
+    if contact:
+        header += "\n" + contact + "\n"
     return header
 
 
@@ -94,8 +100,14 @@ def _strip_leading_header(markdown: str, target_title: str | None = None) -> str
         if i >= len(lines):
             break
         line = lines[i].lstrip()
-        looks_contact = not line.startswith("#") and any(
-            m in line.lower() for m in _CONTACT_MARKERS
+        # Bold-only lines are never contact lines — the v14 keyword tagline
+        # ("**Strategy | Transformation | …**") contains "|", which is a
+        # contact marker; without this exclusion a re-applied header would
+        # eat the tagline.
+        looks_contact = (
+            not line.startswith("#")
+            and not line.startswith("**")
+            and any(m in line.lower() for m in _CONTACT_MARKERS)
         )
         if looks_contact or _is_duplicate_title_line(line, target_title):
             i += 1
@@ -105,14 +117,41 @@ def _strip_leading_header(markdown: str, target_title: str | None = None) -> str
 
 
 def apply_profile_header(
-    markdown: str, account: object, target_title: str | None = None
+    markdown: str,
+    account: object,
+    target_title: str | None = None,
+    *,
+    contact_after_summary: bool = False,
 ) -> str:
-    """Replace any leading name/contact header in `markdown` with the canonical
-    one built from the profile (including the renderer-owned target-title
-    subtitle when given). No-op when the profile has no name (graceful
-    degradation — never produce a CV with no name by stripping the LLM's)."""
-    header = build_contact_header(account, target_title)
-    if header is None:
+    """Replace any leading name/contact header in `markdown` with the
+    canonical one built from the profile. No-op when the profile has no name
+    (graceful degradation — never produce a CV with no name by stripping the
+    LLM's).
+
+    ``contact_after_summary=False`` (master-CV composer path): `# Name`
+    [+ title subtitle] + contact line at the top — today's shape, unchanged.
+
+    ``contact_after_summary=True`` (tailored CVs, v14 hand-made header
+    shape): `# Name` is prepended above the model's keyword tagline +
+    headingless summary, and the contact renders as a hairline band
+    (`---` / contact / `---`) inserted just before the first `##` section
+    heading. Every fence is blank-line-guarded — `---` directly under a
+    text line would parse as a setext H2 and turn the summary's last line
+    into a heading."""
+    name = (getattr(account, "name", "") or "").strip()
+    if not name:
         return markdown
     body = _strip_leading_header(markdown, target_title)
-    return f"{header}\n{body}".rstrip() + "\n"
+    if not contact_after_summary:
+        header = build_contact_header(account, target_title)
+        return f"{header}\n{body}".rstrip() + "\n"
+    out = f"# {name}\n\n{body}".rstrip() + "\n"
+    contact = _contact_line(account)
+    if not contact:
+        return out
+    band = f"\n---\n\n{contact}\n\n---\n"
+    idx = out.find("\n## ")
+    if idx == -1:
+        # Degenerate body with no section headings: band goes at the end.
+        return out.rstrip() + "\n" + band
+    return out[:idx].rstrip() + "\n" + band + "\n" + out[idx + 1:]

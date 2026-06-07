@@ -138,3 +138,70 @@ def test_apply_keeps_non_matching_heading() -> None:
     )
     assert "## Summary" in out
     assert "Great engineer." in out
+
+
+# ---- v14 hand-made header shape: contact band after the summary ----
+
+def test_contact_after_summary_places_band_before_first_section() -> None:
+    md = (
+        "**Strategy | Transformation | Strategic Initiatives**\n\n"
+        "Leader with 15 years doing things.\n\n"
+        "## Experience\n\n### Acme — Lead\n\n- Did a thing.\n"
+    )
+    out = apply_profile_header(
+        md, _acct(name="Jane Doe", email="jane@x.com", location="NYC"),
+        contact_after_summary=True,
+    )
+    # Order: name, tagline, summary prose, band, Experience.
+    assert out.index("# Jane Doe") < out.index("**Strategy | Transformation")
+    assert out.index("**Strategy") < out.index("Leader with 15 years")
+    assert out.index("Leader with 15 years") < out.index("NYC · jane@x.com")
+    assert out.index("NYC · jane@x.com") < out.index("## Experience")
+    # The band is fenced by thematic breaks.
+    assert "---\n\nNYC · jane@x.com\n\n---" in out
+
+
+def test_contact_band_fences_are_blank_line_guarded() -> None:
+    """A `---` directly under a text line parses as a setext H2 — the
+    summary's last line must never become a heading. Every fence needs a
+    blank line above it."""
+    md = "**Tag**\n\nSummary prose line.\n\n## Experience\n\n- x\n"
+    out = apply_profile_header(
+        md, _acct(name="Jane Doe", email="jane@x.com"), contact_after_summary=True
+    )
+    for i, line in enumerate(out.split("\n")):
+        if line.strip() == "---":
+            assert out.split("\n")[i - 1].strip() == "", (
+                f"fence at line {i} not preceded by a blank line"
+            )
+
+
+def test_contact_after_summary_without_headings_appends_band() -> None:
+    md = "**Tag**\n\nJust prose, no sections.\n"
+    out = apply_profile_header(
+        md, _acct(name="Jane Doe", email="jane@x.com"), contact_after_summary=True
+    )
+    assert out.index("Just prose") < out.index("jane@x.com")
+
+
+def test_contact_after_summary_strips_disobedient_header_but_keeps_tagline() -> None:
+    """The tagline contains '|' (a contact marker) — re-applying the header
+    to output that echoes a name H1 must eat the H1, not the tagline."""
+    md = (
+        "# Jane Doe\n\n"
+        "**Strategy | Transformation**\n\n"
+        "Prose.\n\n## Experience\n\n- x\n"
+    )
+    out = apply_profile_header(
+        md, _acct(name="Jane Doe", email="jane@x.com"), contact_after_summary=True
+    )
+    assert out.count("# Jane Doe") == 1
+    assert "**Strategy | Transformation**" in out
+
+
+def test_default_path_unchanged_by_v14_mode() -> None:
+    """cv_composer's master-CV path keeps contact under the name."""
+    md = "## Summary\n\nGreat engineer.\n"
+    out = apply_profile_header(md, _acct(name="Jane Doe", phone="+1 555"))
+    assert out.startswith("# Jane Doe\n\n+1 555\n")
+    assert "---" not in out

@@ -73,10 +73,12 @@ def tailor_cv(
         max_tokens=6000,
         prompt_kind="tailoring",
     )
-    # Authoritative contact header from the structured profile — supersedes
-    # whatever the baseline CV / imported document carried. The target title
-    # renders as a subtitle under the name (renderer-owned since v11).
-    return apply_profile_header(md, db.get(Account, account_id), target_title)
+    # Authoritative header from the structured profile — supersedes whatever
+    # the baseline CV / imported document carried. v14 hand-made shape: name
+    # above the model's keyword tagline; contact band after the summary.
+    return apply_profile_header(
+        md, db.get(Account, account_id), target_title, contact_after_summary=True
+    )
 
 
 # Operational directive layered on top of the canonical `tailoring` prompt
@@ -382,4 +384,6 @@ def condense_cv(
         max_tokens=6000,
         prompt_kind="tailoring",
     )
-    return apply_profile_header(md, db.get(Account, account_id), target_title)
+    return apply_profile_header(
+        md, db.get(Account, account_id), target_title, contact_after_summary=True
+    )
