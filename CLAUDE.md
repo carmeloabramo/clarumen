@@ -18,7 +18,7 @@ Single source of truth for working in this repo. Picked up automatically by ever
 | Topic | File |
 |---|---|
 | High-level architecture | `docs/01-architecture.md` |
-| Data model + migrations | `docs/02-data-model.md` (current: migration `0152`) |
+| Data model + migrations | `docs/02-data-model.md` (current: migration `0154`) |
 | Backend conventions | `docs/03-backend.md` |
 | Frontend conventions | `docs/04-frontend.md` |
 | LLM agents | `docs/05-agents.md` |
@@ -63,7 +63,7 @@ Conventional commits: `feat(scope): …`, `fix(scope): …`, `docs(scope): …`,
 
 ### Migrations
 
-Files in `backend/alembic/versions/NNNN_short_name.py`, four-digit zero-padded prefix. Every migration writes a `downgrade()`. Forward-only in production (per `docs/12-cloud-migration-checklist.md`) — but the `downgrade()` is required for local development. Current head: `0152_tailoring_v14_tagline_header`. (Note: 0033 is destructive and has no meaningful downgrade — Phase 1.8 tenancy collapse.)
+Files in `backend/alembic/versions/NNNN_short_name.py`, four-digit zero-padded prefix. Every migration writes a `downgrade()`. Forward-only in production (per `docs/12-cloud-migration-checklist.md`) — but the `downgrade()` is required for local development. Current head: `0154_tailoring_v15_other_experiences`. (Note: 0033 is destructive and has no meaningful downgrade — Phase 1.8 tenancy collapse.)
 
 ### Frontend
 

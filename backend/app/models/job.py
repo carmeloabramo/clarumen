@@ -41,6 +41,10 @@ class Job(Base):
     # measured at render). NULL = not yet rendered / invalidated by an edit.
     # Drives the >2-page warning + condense action.
     tailored_cv_pages: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Per-role tailoring placement overrides (migration 0153):
+    # {"<career_role_id>": "main" | "other" | "exclude"}; absent id = Auto.
+    # Set from the TailoringView panel; tailor + condense re-runs honor it.
+    role_placements: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     assessment_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     assessment_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
     interview_prep_md: Mapped[str] = mapped_column(Text, nullable=False, default="")

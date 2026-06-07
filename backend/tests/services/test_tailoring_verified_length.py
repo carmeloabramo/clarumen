@@ -103,7 +103,9 @@ def test_latest_prompt_body_is_anonymized() -> None:
     new_content = latest.read_text(encoding="utf-8").split("_NEW_CONTENT = ")[1]
     for leak in ("Ericsson", "AstraZeneca", "Excellerate", "Carmelo", "Abramo"):
         assert leak not in new_content, f"real-history leak in {latest.name}: {leak}"
-    assert "Northwind" in new_content, "anonymized example missing"
+    assert any(n in new_content for n in ("Northwind", "Vextra", "Apex")), (
+        "anonymized worked example missing"
+    )
     assert "# Summary descriptor calibration" in new_content, (
         "prompt lost the descriptor calibration section"
     )
@@ -111,6 +113,21 @@ def test_latest_prompt_body_is_anonymized() -> None:
         "prompt lost the bottom-placed Skills strip (v13) — the keyword "
         "strip would reclaim the top third's narrative real estate"
     )
+
+
+def test_role_placements_threaded_and_narrative_tail() -> None:
+    """v15: per-role placement overrides flow through both endpoints (and
+    persist on the job), and the tail is the Other-experiences narrative
+    paragraph — losing either reverts to cutoff-only control or the
+    5-6-line clustered bullets."""
+    for endpoint in ("tailor", "condense_tailored_cv"):
+        src = ast.unparse(_fn(_JOBS_SRC, endpoint))
+        assert "role_placements" in src, f"{endpoint} no longer threads placements"
+    latest = sorted((_BACKEND / "alembic" / "versions").glob("0*_tailoring_*.py"))[-1]
+    body = latest.read_text(encoding="utf-8").split("_NEW_CONTENT = ")[1]
+    assert "# Other experiences" in body, "prompt lost the narrative tail"
+    assert "ROLE PLACEMENT" in body, "prompt lost placement-directive support"
+    assert "Earlier Experience" not in body, "stale clustered-tail reference"
 
 
 def test_v14_tagline_header_contract() -> None:

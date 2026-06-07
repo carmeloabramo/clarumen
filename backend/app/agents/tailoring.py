@@ -14,6 +14,7 @@ from app.agents import (
     get_prompt,
 )
 from app.models.account import Account
+from app.models.career_role import CareerRole
 from app.models.strategy import MasterCV
 from app.services.cv_header import apply_profile_header
 
@@ -30,6 +31,7 @@ def tailor_cv(
     instructions: str | None = None,
     assessment_json: dict | None = None,
     target_title: str | None = None,
+    role_placements: dict | None = None,
 ) -> str:
     prompt = get_prompt(db, "tailoring")
     cv = db.execute(
@@ -45,7 +47,10 @@ def tailor_cv(
     # Per-call steering blocks go AFTER the cached strategy block so the two
     # big stable blocks above stay byte-identical across calls (prompt-cache
     # discipline): volatile content low in the prompt.
-    _append_steering(system, role_cutoff_years, older_roles, instructions)
+    _append_steering(
+        system, role_cutoff_years, older_roles, instructions,
+        placement_block=_role_placement_block(db, account_id, role_placements),
+    )
     # Tailored CVs follow the user's chosen cv_language by default. The API
     # endpoint may pass target_language to override per-call (e.g. when the
     # frontend confirmation modal lets the user pick the JD's language for a
@@ -113,12 +118,12 @@ _CONDENSE_DIRECTIVE = (
     "job-relevant role's bullets.\n"
     "- For larger overflows, additionally trim bullets on the LEAST "
     "job-relevant roles first, then fold the oldest / least-relevant roles "
-    "into a single 'Earlier Experience' section.\n"
-    "- Earlier Experience rendering: cluster ALL stints at the SAME company "
-    "into ONE line. Shape: 'Company — Most-senior/most-recent Title; earlier "
-    "Title(s) | YYYY – YYYY'. Use a year-only span covering all stints at that "
-    "company (NO months, NO locations, no bullets). One line per company, not "
-    "one line per stint — this is where multi-page drafts most often bloat.\n"
+    "into the single 'Other experiences' paragraph.\n"
+    "- 'Other experiences' rendering: ONE flowing first-person paragraph "
+    "(2-3 rendered lines), NO bullets, NO dates — companies/domains in bold, "
+    "grounded strictly in the career base. One paragraph for the whole tail, "
+    "not one line per company — this is where multi-page drafts most often "
+    "bloat.\n"
     "- Keep the most job-relevant roles in full detail. Cut projects, "
     "certifications, and filler — not roles.\n"
     "- Write in the same language as the baseline CV.\n"
@@ -144,10 +149,10 @@ _CONDENSE_DIRECTIVE = (
 #   block = _ROLE_CUTOFF_DIRECTIVE.format(years=12, treatment=_ROLE_CUTOFF_FOLD)
 #   system.append({"type": "text", "text": block})
 _ROLE_CUTOFF_FOLD = (
-    "fold every such role into the single 'Earlier Experience' section, "
-    "clustered one line per company (Company — most-senior/most-recent Title; "
-    "earlier Title(s) | YYYY – YYYY; year-only span, no months, no locations, "
-    "no bullets)"
+    "fold every such role into the single 'Other experiences' paragraph — "
+    "one flowing first-person paragraph (2-3 rendered lines), no bullets, "
+    "no dates, companies/domains in bold, grounded strictly in the career "
+    "base"
 )
 _ROLE_CUTOFF_DROP = (
     "OMIT every such role entirely — do not render it in Experience or in "
@@ -167,6 +172,61 @@ _ROLE_CUTOFF_DIRECTIVE = (
     "anti-fabrication, ATS rules, keyword density, page ceiling — still applies "
     "unchanged."
 )
+
+
+# Per-call system block for explicit per-role placement choices from the
+# TailoringView panel (jobs.role_placements, migration 0153). Explicit
+# placements OVERRIDE the cutoff + relevance tiering for the listed roles;
+# everything else stays Auto. {sections} is built by _role_placement_block.
+_ROLE_PLACEMENT_DIRECTIVE = (
+    "# ROLE PLACEMENT (explicit user choices for this CV — these override "
+    "the role-detail cutoff and relevance tiering for the roles listed)\n"
+    "{sections}\n"
+    "Roles not listed follow the normal tiering rules. Omitting an excluded "
+    "role is the candidate's explicit, informed choice for this application "
+    "and is NOT a fabrication concern — but never fabricate continuity, "
+    "re-date a kept role, or stretch a span to disguise an omission."
+)
+
+_PLACEMENT_LABELS = {
+    "main": "Keep in the main Experience section (full treatment):",
+    "other": "Fold into the 'Other experiences' paragraph:",
+    "exclude": "OMIT entirely from this CV:",
+}
+
+
+def _role_placement_block(
+    db: Session, account_id: UUID, role_placements: dict | None
+) -> str | None:
+    """Resolve {career_role_id: 'main'|'other'|'exclude'} into the directive
+    block, with roles named as 'Company — Title (YYYY–YYYY)'. Unknown ids and
+    unknown states are ignored (a deleted role must not break tailoring);
+    returns None when nothing valid remains."""
+    if not role_placements:
+        return None
+    roles = {
+        str(r.id): r
+        for r in db.execute(
+            select(CareerRole).where(CareerRole.account_id == account_id)
+        ).scalars()
+    }
+    groups: dict[str, list[str]] = {"main": [], "other": [], "exclude": []}
+    for role_id, state in role_placements.items():
+        role = roles.get(str(role_id))
+        if role is None or state not in groups:
+            continue
+        end = role.end_date.year if role.end_date else "now"
+        groups[state].append(
+            f"- {role.company} — {role.title} ({role.start_date.year}–{end})"
+        )
+    sections = "\n".join(
+        f"{_PLACEMENT_LABELS[state]}\n" + "\n".join(entries)
+        for state, entries in groups.items()
+        if entries
+    )
+    if not sections:
+        return None
+    return _ROLE_PLACEMENT_DIRECTIVE.format(sections=sections)
 
 
 # Wrapper for free-text tailoring preferences the user types for a specific
@@ -272,10 +332,13 @@ def _append_steering(
     role_cutoff_years: int | None,
     older_roles: str,
     instructions: str | None,
+    placement_block: str | None = None,
 ) -> None:
-    """Append the per-call steering blocks (role cutoff, free-text
-    preferences) shared by tailor_cv and condense_cv. No-ops when neither is
-    set, so the default call shape is unchanged."""
+    """Append the per-call steering blocks (role cutoff, explicit role
+    placements, free-text preferences) shared by tailor_cv and condense_cv.
+    No-ops when none are set, so the default call shape is unchanged."""
+    if placement_block:
+        system.append({"type": "text", "text": placement_block})
     if role_cutoff_years is not None:
         treatment = _ROLE_CUTOFF_DROP if older_roles == "drop" else _ROLE_CUTOFF_FOLD
         system.append({
@@ -342,6 +405,7 @@ def condense_cv(
     older_roles: str = "fold",
     instructions: str | None = None,
     target_title: str | None = None,
+    role_placements: dict | None = None,
 ) -> str:
     """Compress an already-tailored CV down to ≤2 pages without dropping any
     role (no employment gaps), unless an explicit role-cutoff directive with
@@ -362,7 +426,10 @@ def condense_cv(
             ),
         )},
     ]
-    _append_steering(system, role_cutoff_years, older_roles, instructions)
+    _append_steering(
+        system, role_cutoff_years, older_roles, instructions,
+        placement_block=_role_placement_block(db, account_id, role_placements),
+    )
     # Same authoritative language gate tailor_cv uses — the soft "same language
     # as the baseline" line in _CONDENSE_DIRECTIVE is not enough on its own; a
     # non-English account would otherwise risk a condense pass that reverts to

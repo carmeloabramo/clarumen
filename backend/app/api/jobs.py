@@ -101,6 +101,9 @@ class JobDetailOut(JobOut):
     # 1-based position among pending queue rows (Stage 0.5 expected-wait
     # affordance). None unless assessment_status == "pending".
     queue_position: int | None = None
+    # Per-role tailoring placement overrides ({career_role_id: state});
+    # the TailoringView panel initializes from this stored value.
+    role_placements: dict[str, str] | None = None
 
     @classmethod
     def from_model(  # type: ignore[override]
@@ -123,6 +126,7 @@ class JobDetailOut(JobOut):
             cover_letter_pdf_path=j.cover_letter_pdf_path,
             cover_letter_docx_path=j.cover_letter_docx_path,
             detected_language=j.detected_language,
+            role_placements=j.role_placements,
         )
 
 
@@ -372,6 +376,10 @@ class TailorBody(BaseModel):
     # Free-text preferences for this run ("emphasise fintech", "keep to one
     # page"). Emphasis-steering only — the prompt framing locks fabrication.
     instructions: str | None = Field(default=None, max_length=500)
+    # Per-role placement overrides ({career_role_id: main|other|exclude}).
+    # Provided → persisted to the job and used; omitted → the job's stored
+    # placements apply. Empty dict clears them.
+    role_placements: dict[str, Literal["main", "other", "exclude"]] | None = None
 
 
 class TailorResp(BaseModel):
@@ -397,6 +405,10 @@ def tailor(
             injection_filter.flag(
                 db, aid, "POST /jobs/{id}/tailor", "instructions", body.instructions, matched
             )
+    if body.role_placements is not None:
+        # Persist the panel's choices so condense + re-tailor reuse them
+        # ({} clears). Omitted field = keep whatever the job already has.
+        j.role_placements = body.role_placements or None
     try:
         md = tailoring.tailor_cv(
             db, aid, j.raw_text, body.variant,
@@ -406,6 +418,7 @@ def tailor(
             instructions=body.instructions,
             assessment_json=j.assessment_json,
             target_title=(j.title or "").strip() or None,
+            role_placements=j.role_placements,
         )
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Tailor failed: {e}") from e
@@ -538,6 +551,8 @@ class CondenseBody(BaseModel):
     # the steer state that a previous pass changed nothing and demand a
     # doubled cut — the 2026-06-07 telemetry showed identical 3->3 passes.
     attempt: int = Field(default=1, ge=1, le=3)
+    # Same semantics as TailorBody.role_placements.
+    role_placements: dict[str, Literal["main", "other", "exclude"]] | None = None
 
 
 class CondenseResp(BaseModel):
@@ -598,6 +613,8 @@ def condense_tailored_cv(
         # Already fits — stored count was stale. No LLM call to make.
         db.commit()
         return CondenseResp(markdown=j.tailored_cv_md, pages=pages_now)
+    if body.role_placements is not None:
+        j.role_placements = body.role_placements or None
     try:
         md = tailoring.condense_cv(
             db, aid, j.raw_text, current, pages_now,
@@ -608,6 +625,7 @@ def condense_tailored_cv(
             older_roles=body.older_roles,
             instructions=body.instructions,
             target_title=(j.title or "").strip() or None,
+            role_placements=j.role_placements,
         )
     except LLMError as e:
         raise HTTPException(status_code=502, detail=f"Condense failed: {e}") from e

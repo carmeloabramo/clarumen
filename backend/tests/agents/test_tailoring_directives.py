@@ -14,6 +14,7 @@ from app.agents.tailoring import (
     _assessment_digest,
     _overage_pct,
     _overage_steer,
+    _role_placement_block,
 )
 
 # ---------------------------------------------------------------- templates
@@ -38,7 +39,7 @@ def test_condense_directive_has_tail_squeeze_order() -> None:
 def test_role_cutoff_directive_renders_both_treatments() -> None:
     fold = _ROLE_CUTOFF_DIRECTIVE.format(years=12, treatment=_ROLE_CUTOFF_FOLD)
     drop = _ROLE_CUTOFF_DIRECTIVE.format(years=10, treatment=_ROLE_CUTOFF_DROP)
-    assert "12 years" in fold and "Earlier Experience" in fold
+    assert "12 years" in fold and "Other experiences" in fold
     assert "OMIT" in drop and "never" in drop.lower()
 
 
@@ -149,7 +150,7 @@ def test_append_steering_cutoff_picks_treatment() -> None:
     _append_steering(fold_sys, 12, "fold", None)
     drop_sys: list[dict] = []
     _append_steering(drop_sys, 12, "drop", None)
-    assert len(fold_sys) == 1 and "Earlier Experience" in fold_sys[0]["text"]
+    assert len(fold_sys) == 1 and "Other experiences" in fold_sys[0]["text"]
     assert len(drop_sys) == 1 and "OMIT" in drop_sys[0]["text"]
 
 
@@ -168,3 +169,61 @@ def test_append_steering_skips_blank_instructions() -> None:
     system: list[dict] = []
     _append_steering(system, None, "fold", "   ")
     assert system == []
+
+
+# ------------------------------------------------------- role placements
+
+class _FakeResult:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def scalars(self):
+        return self._rows
+
+
+class _FakeDB:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def execute(self, _q):
+        return _FakeResult(self._rows)
+
+
+def _roles():
+    from datetime import date
+    from types import SimpleNamespace
+    return [
+        SimpleNamespace(id="r1", company="Acme", title="Lead",
+                        start_date=date(2015, 1, 1), end_date=date(2018, 1, 1)),
+        SimpleNamespace(id="r2", company="Beta", title="PM",
+                        start_date=date(2020, 1, 1), end_date=None),
+    ]
+
+
+def test_role_placement_block_groups_and_names() -> None:
+    from uuid import uuid4
+    block = _role_placement_block(
+        _FakeDB(_roles()), uuid4(), {"r1": "other", "r2": "main"}
+    )
+    assert block is not None
+    assert "Acme — Lead (2015–2018)" in block
+    assert "Beta — PM (2020–now)" in block
+    assert "override" in block  # explicit placements beat the tiering
+    assert "never fabricate continuity" in block
+
+
+def test_role_placement_block_ignores_unknown_ids_and_states() -> None:
+    """A deleted career role or a bogus state must never break tailoring —
+    silently dropped; nothing valid left -> no block at all."""
+    from uuid import uuid4
+    assert _role_placement_block(
+        _FakeDB(_roles()), uuid4(), {"gone": "exclude", "r1": "bogus"}
+    ) is None
+    assert _role_placement_block(_FakeDB(_roles()), uuid4(), None) is None
+    assert _role_placement_block(_FakeDB(_roles()), uuid4(), {}) is None
+
+
+def test_append_steering_places_placement_block() -> None:
+    system: list[dict] = []
+    _append_steering(system, None, "fold", None, placement_block="# ROLE PLACEMENT\nx")
+    assert len(system) == 1 and system[0]["text"].startswith("# ROLE PLACEMENT")
