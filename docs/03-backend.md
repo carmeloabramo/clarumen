@@ -13,7 +13,7 @@ backend/
 │   ├── db.py            # SQLAlchemy engine + session factory
 │   ├── api/             # HTTP route handlers (thin layer — call services/agents)
 │   │   ├── accounts.py  # /api/accounts/me — account-level routes (email change, deletion)
-│   │   ├── admin.py     # /api/admin — usage, analytics, platform settings, prompts (+ versions/revert), feedback (restricted)
+│   │   ├── admin.py     # /api/admin — usage, analytics, moderation (api-writes/output-flags/spend-anomalies/refusals), platform settings, prompts (+ versions/revert)
 │   │   ├── auth.py      # /api/auth — magic-link login flow
 │   │   ├── background.py # CRUD for structured background entities (Education, Credentials, …)
 │   │   ├── career_base.py
@@ -91,7 +91,7 @@ backend/
 │   │   ├── quotas.py            # Quota model helpers (pricing-tier foundation)
 │   │   ├── rate_limit.py        # In-memory rate limiters
 │   │   ├── seed.py              # Default content seeded on first signup (DEFAULT_PROMPTS is bootstrap-only — see CLAUDE.md)
-│   │   ├── session.py           # Signed-cookie session (account cookie, 30d)
+│   │   ├── session.py           # Signed cookie carries an opaque session_id → auth_sessions row
 │   │   └── spend_anomaly.py     # Per-account LLM-spend anomaly detector
 │   └── templates/       # CSS/HTML for PDF rendering (email HTML lives inline in services/mailer.py)
 │       └── cv/
@@ -122,6 +122,7 @@ def current_account_id(...) -> UUID:        # resolve ja_session cookie → acco
 def current_account(...) -> Account: ...    # same, but returns the loaded Account
 def current_session(...) -> AuthSession: ...# full session row (for logout / session mgmt)
 def require_admin(...) -> UUID: ...         # admin-gated routes
+def require_admin_account(...) -> Account: ...  # admin-gated, returns the loaded Account
 def require_active_subscription(...) -> UUID: ...
 def require_plan(*tiers): ...               # dependency factory — membership in one of *tiers
 ```

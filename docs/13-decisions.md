@@ -6245,3 +6245,23 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When a queue's claim ordering uses more tiers than a position query exposes (account-cap fairness vs. priority+FIFO), document the approximation in the position function's docstring at ship time — otherwise the discrepancy reads as a bug to the next person who compares `pending_position` output against actual claim order.
 
 **Refs.** Commit `9fbabd4`. Subagent review: 0 blockers, 3 suggestions, verdict 🟢.
+
+## 2026-06-07 — Postmortem: 03-backend.md directory tree + deps section refresh
+
+**Context.** Review of `c508654` — docs-only refresh closing the drift flagged in `ee6a626`: the directory tree (76 modules vs the ~30 documented), `templates/email/` removal, migration range bump to `0146`, and the stale two-cookie `current_profile` deps section rewritten for the post-0033 single-cookie model. Verdict: 🟡 ship with notes — one factual gap, two phrasing suggestions.
+
+**What shipped.**
+
+- Directory-layout tree rebuilt from a real `ls` walk: api 14, models 22, agents 20, services 20; one-line comments sourced from module docstrings, not memory.
+- `templates/` corrected (email HTML is inline in `services/mailer.py`; only `cv/` remains).
+- Shared-deps section now documents `ja_session` → `AuthSession` and the actual dependency functions; `current_profile` / profile cookie removed.
+
+**What surprised us.**
+
+- File counts and the profile-removal narrative verified clean — the reviewer confirmed the refresh was built from a directory walk, not guesswork.
+- The factual gap: the deps code block omits `require_admin_account` (returns the loaded `Account` for admin routes). Notably the enumeration itself was complete — the session's `grep '^def '` output *did* list it — but the hand-transcription into the doc dropped it. Exactly the class of doc error that costs the next developer a redundant `db.get`.
+- Phrasing notes for next touch: `admin.py` comment should mention the four `/moderation/*` route groups and drop "feedback" (that lives in the dedicated `feedback.py` router); `session.py` comment should say the cookie carries an opaque `session_id` resolving to an `auth_sessions` row, not account data.
+
+**Lesson.** Enumerating is not transcribing: after writing a doc block that lists a module's exports, diff the written list against the enumeration output (count both sides if nothing else). The failure mode here wasn't a missing grep — it was a lossy copy from grep output to prose, which no amount of better enumeration prevents.
+
+**Refs.** Commit `c508654`. Subagent review: 1 factual gap, 2 suggestions, verdict 🟡.
