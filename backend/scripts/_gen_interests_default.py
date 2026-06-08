@@ -54,10 +54,11 @@ Surgical splice on the prior body. Content-guard on both upgrade and downgrade.
 
 Forward-only; downgrade restores the prior body.
 """
-from collections.abc import Sequence
 import hashlib
+from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = {revision_lit}
