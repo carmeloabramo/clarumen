@@ -29,11 +29,14 @@ def test_condense_directive_renders_with_steer() -> None:
 
 
 def test_condense_directive_has_tail_squeeze_order() -> None:
-    """Small-overflow cut order (Interests -> low-relevance Certifications ->
-    mid-tier bullets) is the fix for the Adyen 3rd-page-20%-full case; its
-    loss reverts condense to bullet-trimming only."""
+    """Small-overflow cut order (low-relevance Certifications -> mid-tier
+    bullets) is the fix for the Adyen 3rd-page-20%-full case; its loss reverts
+    condense to bullet-trimming only. Interests are now KEPT (a default-on
+    culture-fit touch) and cut only as a last resort — its loss would revert
+    interests to first-cut."""
     assert "Interests" in _CONDENSE_DIRECTIVE
     assert "Certifications" in _CONDENSE_DIRECTIVE
+    assert "LAST" in _CONDENSE_DIRECTIVE  # interests cut only as a last resort
 
 
 def test_role_cutoff_directive_renders_both_treatments() -> None:

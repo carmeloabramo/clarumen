@@ -6329,3 +6329,23 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** `max-w-prose` is a readability aid in narrow/editorial contexts but reads as a layout defect on a card body whose sibling cards span the full container width — codify the rule before reaching for it on a card element (done here). Companion lesson: when a user reports that text "won't expand," disambiguate vertical truncation vs. horizontal width before assuming a clamp — the fix is completely different, and a clarifying question saved a wrong-path investigation.
 
 **Refs.** Commit `0f85762`. Plan at `~/.claude/plans/under-the-assessment-of-eager-cocoa.md`.
+
+---
+
+## 2026-06-08 — Interests is a default-on CV section, cut last
+
+**Status.** Accepted.
+
+**Context.** The `Interests` section was opt-in and first-to-cut on both the master-CV composer and the tailoring/condense path. The composer prompt said to "default to omit" unless positioning or the JD signalled culture fit; the tailoring `_CONDENSE_DIRECTIVE` listed Interests as cut step (1), ahead of low-relevance certifications and mid-tier bullets. Net effect: a candidate who had filled in interests rarely saw them on a generated CV, and any page pressure dropped them immediately.
+
+**Decision.** Flip Interests to **default-on, cut-last** across the whole pipeline:
+- `_strategy_context` (`agents/__init__.py`) now frames the interests block as a default-on CV section, not just coaching context — placement/trim owned by the downstream prompt.
+- `cv_composer` v9 → **v10** (migration `0156`): render whenever the candidate provided any; "last section to cut if space is genuinely tight; do not drop merely because it is optional."
+- `tailoring` v15 → **v16** (migration `0155`): keep Interests; it is the LAST thing to cut, only after every other lever (bullets, certifications, role tiering) is spent.
+- `_CONDENSE_DIRECTIVE` cut order reordered: Certifications (1) → mid-tier bullets (2), with Interests kept and cut only as a last resort.
+
+**Rationale.** A short, genuine interests line is cheap in page space and a memorable culture-fit signal a recruiter remembers; the previous first-to-cut policy threw that away by default. The asymmetry favours showing it — an unwanted line is trivially hand-removed, a never-shown one is invisible to the user.
+
+**Mechanics.** Both prompt migrations are byte-identity splices on the prior body (generator `backend/scripts/_gen_interests_default.py`, mirroring `_gen_interests_render.py` / `0132`–`0133`). `test_chain_drift.py` confirms the per-kind boundary; `test_tailoring_directives.py` gains an `assert "LAST"` guard so a regression to first-cut fails the build; the anonymization guard auto-followed forward to `0155`.
+
+**Refs.** Migrations `0155` (tailoring v16), `0156` (cv_composer v10). Generator `backend/scripts/_gen_interests_default.py`.

@@ -570,8 +570,11 @@ def _strategy_context(
     )
     parts.append(
         "\n## Interests & activities\n"
-        "Optional — for coaching context. Include on a CV only if the target job "
-        "signals culture/personality fit; otherwise omit."
+        "Used for coaching context and as a default-on CV section: when the "
+        "candidate has provided any, include them on a CV by default — a short, "
+        "genuine interests line adds a human, culture-fit touch. The tailoring / "
+        "composer prompt owns final placement and trims them only under genuine "
+        "space pressure."
     )
     parts.append(
         _wrap_user_data("interests", _format_interests(interest_rows)) or "(none provided)"
