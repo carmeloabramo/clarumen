@@ -6309,3 +6309,23 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Consequences.** The `## Summary` heading is gone from tailored CVs (parsers treat leading prose as the profile block); the tagline varies per JD by design. Two traps engineered around and pinned by tests: `---` under a text line parses as a setext H2 (fences are blank-line-guarded), and the tagline's `|` matches a contact-marker (bold-only lines excluded from the header strip check).
 
 **Refs.** Commits `cff803c`, `f54a926`; migrations `0151`, `0152`.
+
+---
+
+## 2026-06-08 — Postmortem: assessment rationale fills card width
+
+**Status.** Captured.
+
+**Range reviewed.** `HEAD~1..HEAD` (commit `0f85762`). Verdict: 🟢 ship it — zero blockers, two non-blocking suggestions.
+
+**Context.** Reported bug: in the job **Assessment** tab, the bottom verdict paragraph "didn't expand" — it was crammed into a narrow (~65ch) left column with a large empty right gutter while its matches/gaps sibling cards spanned the full row, so it read as truncated.
+
+**What shipped.**
+- Removed `max-w-prose` from the rationale `<p>` in `frontend/src/components/AssessmentView.tsx:291` so the verdict fills the full-width card. The short tier line at `:196` deliberately keeps `max-w-prose` (the cap is invisible there).
+- Added a "Text width" convention note to `docs/04-frontend.md::Design system`: don't cap text inside a full-width content card whose sibling cards span edge to edge.
+
+**What surprised us.** The diagnosis flipped the reported symptom. "Text won't expand / is cut off" implied a vertical clamp, but there is no `max-h` / `line-clamp` / `overflow-hidden` anywhere on the render path (`<p>` → `<TabsContent>` → `<main className="flex-1 overflow-auto">`) — the real cause was a horizontal width cap. Reviewer's two non-blocking suggestions: (1) name the surviving `max-w-prose` element in the doc note for greppability; (2) watch the `hidden_signals` paragraph (`:294-298`) if a future design pass revisits the card.
+
+**Lesson.** `max-w-prose` is a readability aid in narrow/editorial contexts but reads as a layout defect on a card body whose sibling cards span the full container width — codify the rule before reaching for it on a card element (done here). Companion lesson: when a user reports that text "won't expand," disambiguate vertical truncation vs. horizontal width before assuming a clamp — the fix is completely different, and a clarifying question saved a wrong-path investigation.
+
+**Refs.** Commit `0f85762`. Plan at `~/.claude/plans/under-the-assessment-of-eager-cocoa.md`.
