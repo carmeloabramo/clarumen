@@ -93,7 +93,7 @@ export default function Settings() {
       }
       setLoading(false)
     })
-  }, [])
+  }, [i18n])
 
   const saveLanguage = async () => {
     if (!account) return

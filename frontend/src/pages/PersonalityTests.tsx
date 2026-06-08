@@ -557,7 +557,7 @@ function Quiz({
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [answerActive, pageQs.length])
+  }, [answerActive, pageQs.length, test.scale.length])
 
   const handleSubmit = async () => {
     const scores = test.score(answers)

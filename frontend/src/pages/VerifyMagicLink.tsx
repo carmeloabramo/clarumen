@@ -37,6 +37,9 @@ export default function VerifyMagicLink() {
       .catch((err) => {
         setError(err instanceof ApiError ? err.message : t('auth.verify.failedFallback'))
       })
+    // Consume the single-use token once on mount; re-running would re-POST a
+    // spent token. nav/params/t are intentionally not deps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   if (error) {

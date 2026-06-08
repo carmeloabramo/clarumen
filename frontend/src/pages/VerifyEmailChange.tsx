@@ -32,6 +32,9 @@ export default function VerifyEmailChange() {
         setError(err instanceof ApiError ? err.message : t('auth.verifyEmailChange.failedFallback'))
         setState('error')
       })
+    // Consume the single-use token once on mount; re-running would re-POST a
+    // spent token. params/t are intentionally not deps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   if (state === 'error') {

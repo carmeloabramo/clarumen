@@ -95,6 +95,9 @@ export default function AdminPrompts() {
         setEffortDraft(first.thinking_effort ?? DEFAULT_SENTINEL)
       }
     })
+    // Load prompts once on mount; the !active guard seeds the first selection.
+    // Adding `active` would refetch the list on every prompt selection.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {

@@ -207,6 +207,10 @@ function MasterCVs() {
     setRoleIds(cv?.role_ids ?? [])
     setAchievementIdsByRole(cv?.achievement_ids_by_role ?? {})
     setExpanded(new Set(cv?.role_ids ?? []))
+    // Re-hydrate the form drafts only on slot switch (cv?.id). Listing the
+    // individual cv fields would clobber the user's in-progress edits each
+    // time the row re-fetches.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cv?.id])
 
   const achievementsByRole: Record<string, Achievement[]> = {}
@@ -789,7 +793,7 @@ function AchievementsTab() {
       .get<RoleOption[]>('/career-base/roles')
       .then(setRoles)
       .catch(() => setRoles([]))
-  }, [])
+  }, [t])
 
   const runExtraction = async () => {
     setExtracting(true)
@@ -1227,7 +1231,7 @@ function LinkedInTab() {
           toast.error(t('strategyLibrary.linkedin.loadPrimaryFailed', { error: e.message }))
         }
       })
-  }, [])
+  }, [t])
 
   const applyResult = (p: LinkedInProfileData) => {
     setProfile(p)
