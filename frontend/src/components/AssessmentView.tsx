@@ -288,7 +288,7 @@ export default function AssessmentView({ job, onChange }: Props) {
           postmortem). */}
       <div className="rounded-lg border border-hairline bg-card p-6">
         <h3 className="sr-only">{t('jobs.assessment.rationaleHeading')}</h3>
-        <p className="text-sm text-foreground leading-relaxed max-w-prose">
+        <p className="text-sm text-foreground leading-relaxed">
           {a.overall.rationale}
         </p>
         {a.hidden_signals.length > 0 && (

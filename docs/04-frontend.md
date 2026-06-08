@@ -187,6 +187,8 @@ For non-shadcn third-party components that need explicit theme attributes (MDEdi
 
 **Layout shell.** `src/components/Layout.tsx` uses a sticky `backdrop-blur` header with a hairline bottom, text-only nav tabs, and a sliding 2px primary underline via Framer Motion `layoutId="nav-underline"` (the underline element is the *same* React component shared across tabs, so Framer animates position+width between previous and new active tab). Subscription alert bar is wrapped in `<AnimatePresence>` (height-collapse on dismiss). Route transitions are intentionally NOT wrapped in `<AnimatePresence>` — would remount streaming routes like `CareerCoach`.
 
+**Text width.** Cap long-form copy at a readable measure with `max-w-prose` (~65ch) only in narrow or secondary contexts. Don't cap text that fills a **full-width content card** whose sibling cards span edge to edge — the empty right gutter reads as a layout bug, not as deliberate typography. (Fixed 2026-06-08: the assessment rationale `<p>` in `AssessmentView.tsx` carried `max-w-prose` while its matches/gaps siblings spanned the full row, so it looked truncated. The short tier line in the same view keeps `max-w-prose` — there the cap is invisible.)
+
 **Bundle behaviour.** Framer Motion (~42 KB gz) is currently in the main chunk. Landing is the only heavy consumer; lazy-loading the Landing route would push FM into its own chunk and shrink the authenticated app bundle. Tracked in Phase 6 polish.
 
 ## Internationalisation (i18n)
