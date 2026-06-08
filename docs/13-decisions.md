@@ -6369,3 +6369,21 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Out of scope.** `cv_composer` (no structured per-role summary rule there; the issue is tailoring-only); UI surfacing of empty-summary roles.
 
 **Refs.** Migration `0157` (tailoring v17). Generator `backend/scripts/_gen_role_summary_protect.py`.
+
+---
+
+## 2026-06-08 — `react-hooks/exhaustive-deps`: suppress-with-justification for intentional effects
+
+**Status.** Accepted.
+
+**Context.** Clearing the 8 standing `react-hooks/exhaustive-deps` warnings (commit `955609d`) surfaced that they are not uniform: some flag a genuinely missing dependency, others flag a value the effect intentionally does NOT react to. Blindly "adding the dep" to the second class changes behaviour for the worse — re-POSTing a single-use verification token, clobbering in-progress form edits when a row re-fetches, or refetching a list on every selection. The repo had no suppression convention, so the warnings had simply accumulated.
+
+**Decision.** Two-way rule for this lint:
+- **Add the dependency** when the flagged value is a primitive or a stable reference (state setters, `i18n` instance, an i18next `t` whose refetch is benign) — listing it is behaviour-neutral, so prefer it.
+- **Suppress** with `// eslint-disable-next-line react-hooks/exhaustive-deps` ONLY when the effect is deliberately mount-only or keyed on a single field and adding the flagged deps would change behaviour. Every suppression MUST carry a one- or two-line comment directly above it stating why (what would break if the deps were added). A bare disable with no rationale is not acceptable.
+
+**Why not just add every dep / why not disable the rule globally.** Adding every dep silently breaks the single-use-token and edit-hydration effects. Disabling the rule project-wide loses the signal on the first class (truly missing deps, the bug the rule exists to catch). The split keeps the rule earning its keep while making intentional effects explicit and greppable.
+
+**Established pattern (representative).** `VerifyEmailChange.tsx` / `VerifyMagicLink.tsx` (single-use token, mount-only), `StrategyLibrary.tsx:210` (hydrate drafts only on `cv?.id` switch), `admin/AdminPrompts.tsx` (load-once-on-mount). Add-the-dep examples: `PersonalityTests.tsx` (`test.scale.length`), `Settings.tsx` (`i18n`).
+
+**Refs.** Commit `955609d`. Earlier `JobDetail.tsx` fix used the alternative tool for a passed-down callback — `useCallback` to stabilise the reference (commit `55cd0ae`) rather than a suppression.
