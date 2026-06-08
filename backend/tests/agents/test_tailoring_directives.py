@@ -39,6 +39,15 @@ def test_condense_directive_has_tail_squeeze_order() -> None:
     assert "LAST" in _CONDENSE_DIRECTIVE  # interests cut only as a last resort
 
 
+def test_condense_directive_protects_role_summaries() -> None:
+    """The condense pass must KEEP per-role context summaries on primary and
+    mid-tier roles — they are not a length lever (tailoring v17 / migration
+    0157). Losing this clause reverts to the silent-on-summaries condense that
+    dropped summaries on relevant roles under page pressure."""
+    assert "not a length lever" in _CONDENSE_DIRECTIVE
+    assert "summary" in _CONDENSE_DIRECTIVE
+
+
 def test_role_cutoff_directive_renders_both_treatments() -> None:
     fold = _ROLE_CUTOFF_DIRECTIVE.format(years=12, treatment=_ROLE_CUTOFF_FOLD)
     drop = _ROLE_CUTOFF_DIRECTIVE.format(years=10, treatment=_ROLE_CUTOFF_DROP)

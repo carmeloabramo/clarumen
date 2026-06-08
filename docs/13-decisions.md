@@ -6349,3 +6349,23 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Mechanics.** Both prompt migrations are byte-identity splices on the prior body (generator `backend/scripts/_gen_interests_default.py`, mirroring `_gen_interests_render.py` / `0132`–`0133`). `test_chain_drift.py` confirms the per-kind boundary; `test_tailoring_directives.py` gains an `assert "LAST"` guard so a regression to first-cut fails the build; the anonymization guard auto-followed forward to `0155`.
 
 **Refs.** Migrations `0155` (tailoring v16), `0156` (cv_composer v10). Generator `backend/scripts/_gen_interests_default.py`.
+
+---
+
+## 2026-06-08 — Per-role context summary: mandatory on primary + mid-tier, protected through condense
+
+**Status.** Accepted.
+
+**Context.** Reported: the 1-2 sentence role-context summary (the prose between a role's `### Company — Title` / date line and its bullets) appeared inconsistently in tailored CVs. Investigation (three Explore passes) ruled out rendering — markdown-it renders the prose fine and the header-strip logic (`cv_header.py`) only touches the leading name/contact block, never role bodies. Three real causes upstream: (1) the `tailoring` prompt only protected the summary on "the roles most relevant to this JD" and let the 1-2-bullet tier omit it — leaving mid-tier summaries ambiguously droppable; (2) `_CONDENSE_DIRECTIVE` (the length-squeeze re-run on page overflow) was **silent on summaries**, so under page pressure the model dropped them even on relevant roles — the main "not every time" driver; (3) `CareerRole.summary` is nullable, so roles with no source material reach the LLM with nothing to write and the anti-fabrication rule correctly stops it inventing one.
+
+**Decision (user).** Target behaviour: summary **mandatory on every primary and mid-tier role** (any role carrying full bullets), enforced through the condense pass; only the marginal 1-2-bullet tier may omit it. Roles with an empty Career Base `summary` are **left as-is** — no fabrication, no UI change, documented here as expected behaviour (this ADR is that explainer).
+
+**What shipped.**
+- `tailoring` v16 → **v17** (migration `0157`): the `# Role block structure` summary clause rewritten — the summary is mandatory on primary + mid-tier roles and "is NOT a length lever"; only the marginal tier may omit under tight space; explicit carve-out that a role with no team/mandate/scope material has none to write (anti-fabrication governs).
+- `_CONDENSE_DIRECTIVE` (`tailoring.py`) "Never cut" clause extended to protect the role-context summary on primary/mid-tier roles — trim a bullet before a summary; only a marginal 1-2-bullet role may lose its summary. Both surfaces now say the same thing.
+
+**Mechanics.** Byte-identity splice on the prior body (generator `backend/scripts/_gen_role_summary_protect.py`, mirroring `_gen_interests_default.py`); the ruff-clean import template carried forward so CI `I001` does not recur. `test_chain_drift.py` confirms the `0157._PRIOR == 0155._NEW` boundary; `test_tailoring_directives.py` gains `test_condense_directive_protects_role_summaries` (asserts "not a length lever") so a regression to the silent-condense fails the build; the anonymization guard auto-followed to `0157`.
+
+**Out of scope.** `cv_composer` (no structured per-role summary rule there; the issue is tailoring-only); UI surfacing of empty-summary roles.
+
+**Refs.** Migration `0157` (tailoring v17). Generator `backend/scripts/_gen_role_summary_protect.py`.
