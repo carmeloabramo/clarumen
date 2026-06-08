@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, Handshake, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -53,8 +53,11 @@ export default function JobDetail() {
   const [error, setError] = useState<string | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
-  const reload = () => api.get<JobDetailT>(`/jobs/${id}`).then(setJob).catch((e) => setError(e.message))
-  useEffect(() => { reload() }, [id])
+  const reload = useCallback(
+    () => api.get<JobDetailT>(`/jobs/${id}`).then(setJob).catch((e) => setError(e.message)),
+    [id],
+  )
+  useEffect(() => { reload() }, [reload])
 
   // Poll the detail endpoint while the assessment is in-flight. The
   // hook no-ops when status is terminal (succeeded / failed) and
