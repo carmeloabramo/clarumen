@@ -5,7 +5,8 @@ Blocks edits to a small set of files that should never change without an
 explicit human-approved commit:
 
   - secrets and credential material (.env*, secrets/, *.pem, *.key)
-  - already-shipped Alembic migrations (backend/alembic/versions/*)
+  - already-shipped Alembic migrations (backend/alembic/versions/*;
+    creating a new migration file is allowed)
   - CI workflows (.github/workflows/*)
   - the agentic-stack config itself (.claude/agents/, commands/, hooks/,
     settings.json) and the project-context file (CLAUDE.md)
@@ -121,6 +122,15 @@ def main() -> int:
         return 0  # outside project root; not our problem
     rule = _is_blocked(rel)
     if rule is None:
+        return 0
+
+    # New-file carve-out (2026-06-10, user-approved): the migrations rule
+    # protects already-shipped files; creating a NEW NNNN_*.py under
+    # alembic/versions is normal feature work. Edits to existing
+    # migrations stay blocked.
+    if rule == "backend/alembic/versions/*" and not os.path.exists(
+        os.path.join(cwd, rel)
+    ):
         return 0
 
     print(
