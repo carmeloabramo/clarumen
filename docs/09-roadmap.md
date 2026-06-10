@@ -1396,3 +1396,15 @@ Driven by `docs/14-improvement-report.md` (June 9 four-agent audit + coach deep-
 **Verification.** 450 backend tests + ruff green; Batch 0 CI green including `backend-pg` (full chain with `0158` on fresh Postgres + the new erasure test). Two ADRs + a zero-blocker postmortem in `docs/13-decisions.md`. **Ops completed 2026-06-10:** secret rotation + split applied on the NAS (TrueNAS custom-app YAML path — values typed into the UI, vaulted in the local gitignored `truenas.env`/`truenas-app.ready.yaml`); Resend key rotated (old key leaked into a session transcript); migrations through `0159` live; `coach_system` v6 confirmed serving via `/admin/prompts`. One mid-deploy incident: an `ALTER ROLE` run from a stale editor buffer left Postgres on a different password than the YAML — fixed by re-running `ALTER ROLE` with the deployed value. Still open: git-history rewrite decision for the burned secrets in `docker-compose.nas.yml` history.
 
 Migration head: `0158_api_write_flags_set_null`.
+
+## June 10, 2026 (cont.) — remediation batches 3+4: correctness + performance P1s, coach v6 shipped
+
+Continuation of the improvement-report arc (batches 0+2 stanza above). All CI-green on `main`; coach v6 (`0159`) confirmed serving in prod via `/admin/prompts`.
+
+- **Batch 3 — correctness** (`7b42744`–`62d84d6`): five `datetime.utcnow()` stragglers → `now(UTC)`; `StrategyLibrary` master-CVs fetch gained an error state + retry (new `strategyLibrary.cvs.*` keys, four locales) instead of permanent skeletons; `_get_async_client` got a lock + key-rotation rebuild with unit tests. P1-10 (condense stale page count) investigated and **closed as designed behaviour** — the degrade path is documented at the call site and failing there would block condense during render outages.
+- **Coach v6** (`03f5341`, migration `0159`): battery-v2 weaving (C-P0-1, dark since `0145`) + session contracting, commitment close, closure ritual, memory directive, ask-before-advise, `negotiation` self-description. Built by generator (`scripts/_gen_coach_system_v6.py`) deriving v6 from `0082._NEW_CONTENT` via eight asserted splices — invariants byte-identical by construction, output cross-checked against the human-approved draft (`docs/coach-system-v6-draft.md`).
+- **Batch 4 — performance** (`c115cae`–`a3f917b`): home-summary job stats → one grouped count + 4-row projection (was: every row's `raw_text`+JSONB); master-CV staleness → one UNION ALL (db-engineer-reviewed), ~50 → ~11 queries worst case, budget **pinned by a statement-counting `pg_integration` test**; admin `usage_summary`/`account_metrics` → SQL aggregates with COALESCE + `case()`, seeded-fixture numbers pinned in CI. Postmortem follow-up (`a3f917b`) made COALESCE uniform across every touched SUM.
+- **CI note**: the budget test went red twice before green (driver ping, ORM expiry refresh polluting the counter — instrumentation, never product code; `backend` + `frontend` jobs stayed green throughout). Surfaced a process gap now tracked in `docs/12-cloud-migration-checklist.md`: `build-images` pushes `:latest` ungated on `ci` success.
+
+Migration head: `0159_coach_system_v6_battery_v2_icf`.
+
