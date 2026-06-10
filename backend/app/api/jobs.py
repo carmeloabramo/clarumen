@@ -9,7 +9,14 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError, cover_letter, interview, normalizer, tailoring
+from app.agents import (
+    LLM_USER_FACING_ERROR,
+    LLMError,
+    cover_letter,
+    interview,
+    normalizer,
+    tailoring,
+)
 from app.api.deps import current_account, current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.account import Account
@@ -21,6 +28,10 @@ from app.services import assessment_queue, injection_filter, pdf, rate_limit
 from app.services.match_score import compute_match_score
 
 log = logging.getLogger(__name__)
+
+# Same posture as LLM_USER_FACING_ERROR (P0 #13 sweep): raw PDFError text
+# can carry file paths / library internals — log it, never return it.
+PDF_USER_FACING_ERROR = "Document rendering failed. Please try again in a moment."
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -179,7 +190,8 @@ def create_job(
     try:
         normalized = normalizer.normalize_ad(db, aid, body.raw_text)
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=f"LLM normalize failed: {e}") from e
+        log.warning("LLM normalize failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
 
     detected = str(normalized.get("detected_language") or "").lower().strip() or None
     if detected and detected not in {"en", "it", "es", "fr", "de", "pt", "nl"}:
@@ -421,7 +433,8 @@ def tailor(
             role_placements=j.role_placements,
         )
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=f"Tailor failed: {e}") from e
+        log.warning("Tailor failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
     j.tailored_cv_md = md.strip()
     j.cv_variant_used = body.variant
     # Regenerated markdown invalidates any previously rendered PDF/DOCX —
@@ -532,9 +545,8 @@ def render_cv_unified(
                 payload_json={"kind": "cv"},
             ))
     except pdf.PDFError as e:
-        raise HTTPException(
-            status_code=500, detail=f"{body.format.upper()} render failed: {e}"
-        ) from e
+        log.warning("%s render failed: %s", body.format.upper(), e, exc_info=True)
+        raise HTTPException(status_code=500, detail=PDF_USER_FACING_ERROR) from e
     db.commit()
     return {"ok": True, "format": body.format, "path": path, "pages": pages}
 
@@ -628,7 +640,8 @@ def condense_tailored_cv(
             role_placements=j.role_placements,
         )
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=f"Condense failed: {e}") from e
+        log.warning("Condense failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
     j.tailored_cv_md = md.strip()
     j.tailored_cv_pdf_path = None
     j.tailored_cv_docx_path = None
@@ -676,9 +689,8 @@ def render_cover_letter_doc(
             )
             j.cover_letter_docx_path = path
     except pdf.PDFError as e:
-        raise HTTPException(
-            status_code=500, detail=f"{body.format.upper()} render failed: {e}"
-        ) from e
+        log.warning("%s render failed: %s", body.format.upper(), e, exc_info=True)
+        raise HTTPException(status_code=500, detail=PDF_USER_FACING_ERROR) from e
     db.add(JobEvent(
         job_id=j.id,
         event_type=f"cover_letter_{body.format}_rendered",
@@ -788,7 +800,8 @@ def gen_interview_prep(
     try:
         md = interview.interview_prep(db, aid, j.raw_text, j.assessment_md or "")
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=f"Interview prep failed: {e}") from e
+        log.warning("Interview prep failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
     j.interview_prep_md = md.strip()
     db.add(JobEvent(job_id=j.id, event_type="interview_prep_generated", payload_json=None))
     db.commit()
@@ -811,7 +824,8 @@ def gen_cover_letter(
             db, aid, j.raw_text, body.variant, target_language=body.target_language
         )
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=f"Cover letter failed: {e}") from e
+        log.warning("Cover letter failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
     j.cover_letter_md = md.strip()
     # Regenerated markdown invalidates any previously rendered PDF/DOCX —
     # those files were built from the prior content.
