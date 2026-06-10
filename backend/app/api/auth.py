@@ -186,20 +186,12 @@ def request_magic_link(
 
     db.commit()
 
-    # Seed the strategy library on first signup so the account has the default
-    # CV slots + achievement/positioning docs ready when the user lands on home.
-    # Idempotent on two layers: pre-check (existing MasterCV row) + IntegrityError
-    # fallback if a concurrent magic-link request races past the pre-check. Runs
-    # after commit so a seeding failure doesn't block magic-link delivery.
-    if is_new_account:
-        try:
-            seed_account_defaults(db, account.id)
-        except Exception:
-            import logging
-            logging.getLogger(__name__).exception(
-                "Failed to seed defaults for new account %s — login will still proceed",
-                account.id,
-            )
+    # Strategy-library seeding moved to /auth/verify (P1-5): the multi-row
+    # seed ran only on the new-email branch here, giving this UNauthenticated
+    # endpoint a measurable latency split — a registration oracle. Verify is
+    # gated on mailbox proof, so its timing reveals nothing to an attacker.
+    # Nothing between request and verify can observe the unseeded account:
+    # every reader of the seeded rows sits behind an authenticated session.
 
     try:
         mailer.send_magic_link(email, raw, settings.base_url, language=account.interface_language)
@@ -306,6 +298,24 @@ def verify_magic_link(
     )
 
     db.commit()
+
+    # Seed the strategy library on first verified signup so the account has
+    # the default CV slots + achievement/positioning docs ready on home.
+    # Moved here from /auth/request (P1-5 timing oracle — see that handler).
+    # Deliberately NOT gated on is_new_account: an account created at request
+    # time but first verified after _FRESH_SIGNUP_WINDOW (re-requested link
+    # days later) would otherwise never seed. The seeder's own pre-check
+    # (any MasterCV row → no-op) makes the every-login call one indexed
+    # SELECT; the IntegrityError fallback covers concurrent verifies. Runs
+    # after commit so a seeding failure doesn't block login.
+    try:
+        seed_account_defaults(db, row.account_id)
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception(
+            "Failed to seed defaults for account %s — login will still proceed",
+            row.account_id,
+        )
 
     return {
         "ok": True,

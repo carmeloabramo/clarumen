@@ -613,9 +613,12 @@ def seed_account_defaults(db: Session, account_id: UUID) -> None:
        commit cycles), so swallowing here is correct: the other request
        has already seeded a complete strategy library.
 
-    Used by ``app.api.auth.request_magic_link`` on first signup. Lives in
-    services/ rather than api/ to keep auth.py from reaching cross-package
-    into the accounts router for a setup helper.
+    Used by ``app.api.auth.verify_magic_link`` on every verify (moved off
+    ``request_magic_link`` 2026-06-10 — the new-account-only seed gave the
+    unauthenticated request endpoint a timing oracle; the pre-check makes
+    the every-login call a single indexed SELECT). Lives in services/
+    rather than api/ to keep auth.py from reaching cross-package into the
+    accounts router for a setup helper.
     """
     existing = db.execute(
         select(MasterCV.id).where(MasterCV.account_id == account_id).limit(1)
