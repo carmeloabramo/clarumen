@@ -6487,3 +6487,22 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When a services-layer function mutates and commits an ORM object that the calling route re-uses post-call, document the "caller must refresh" contract explicitly in the function's docstring — the mutation is invisible at the call site and the missing refresh is a silent correctness bug waiting for the next caller who doesn't read the route code.
 
 **Refs.** Commit `96fb3a9`; review range `398d3ba..96fb3a9`.
+
+---
+
+## 2026-06-10 — Postmortem: Batch 5 structural extractions complete (P1-15 + P1-16)
+
+**Context.** Remainder of Batch 5 after the morning's coach_library extraction: three more service extractions to end all API-router → API-router imports, plus the bundled P1-16 transaction fix.
+
+**What shipped.**
+- `beef5aa` `services/strategy_utils.py` ← `_account_deps_*`, `_master_cv_is_stale`, `_validate_cv_configuration` (+ `_DEPS_UNSET`); staleness tests repointed.
+- `60c3b74` P1-16: `_get_or_create_linkedin` flushes only, routes own the commit; GET snapshots-then-commits so the lazy-create persists on a pure read. New `pg_integration` tests pin rollback-survival + no-recreate.
+- `68f26ee` `services/proposal_apply.py` ← four `_apply_*` appliers + `_resolve_achievement_role_id` + the paragraph/placeholder constants; the deferred `from app.api.strategy import _validate_cv_configuration` died (module-top import from strategy_utils).
+- `ad34e50` `services/background_import.py` ← three `_persist_extracted_*` helpers + `_has_rows`; `EducationIn`/`CredentialIn`/`CredentialKind` moved with them (a service must not import schemas back from a router — layering + a real cycle); `background.py` re-imports them so existing tests run unchanged.
+- Layer guards now clean both directions: no router→router imports (deps excluded), no service→api imports.
+
+**What surprised us.** Review verdict: ship it, no blockers. Notes: (1) `test_linkedin_profile_pg.py` calls the route function directly, silently bypassing FastAPI DI — fine today, fragile if the route ever gains a `Depends` guard; (2) `CredentialKind` is a pure type alias now living in a service — if a migration ever needs it, it belongs in `models/background.py`; (3) `_DEPS_UNSET` is underscore-private but part of the de-facto public surface.
+
+**Lesson.** When extracting helpers that carry an uneven transaction contract (some commit internally via side-effecting services, some deliberately do not), document the contract asymmetry in the receiving module's docstring at extraction time — not as a follow-up — so the next caller has the full picture without tracing the call chain.
+
+**Refs.** Commits `beef5aa`, `60c3b74`, `68f26ee`, `ad34e50`; review range `96fb3a9..ad34e50`.

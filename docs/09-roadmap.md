@@ -1408,3 +1408,9 @@ Continuation of the improvement-report arc (batches 0+2 stanza above). All CI-gr
 
 Migration head: `0159_coach_system_v6_battery_v2_icf`.
 
+## June 10, 2026 (cont.) — remediation batch 5: structural extractions (P1-15) + linkedin transaction fix (P1-16)
+
+Continuation of the improvement-report arc. Four service extractions ended every API-router → API-router import (the June 9 audit's layering finding): `services/coach_library.py` (`96fb3a9`, save-to-library mutation), `services/strategy_utils.py` (`beef5aa`, staleness probes + CV-config validator), `services/proposal_apply.py` (`68f26ee`, the four accept-side appliers — kills the deferred `from app.api.strategy import` in coach.py), and `services/background_import.py` (`ad34e50`, seed-only persist helpers; the `EducationIn`/`CredentialIn` schemas moved with them to avoid a service→router cycle). Bundled P1-16 (`60c3b74`): `_get_or_create_linkedin` flushes instead of committing, routes own the transaction; new `pg_integration` tests pin the lazy-create's rollback-survival. AST/wiring test pins moved with the code in every extraction; layer guards verified clean both directions. Postmortems for both ships in `docs/13-decisions.md` (lesson: document uneven commit contracts in the receiving module at extraction time).
+
+No migrations. Migration head stays `0159_coach_system_v6_battery_v2_icf`.
+
