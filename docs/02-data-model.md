@@ -2,7 +2,7 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0158`.**
+**Current migration head: `0159`.**
 
 **Erasure semantics (2026-06-10, migration `0158`):** `api_write_flags.account_id` is now `ON DELETE SET NULL` (was RESTRICT, which 500ed GDPR erasure for flagged accounts); the permanent `account_ref` column (plain UUID, NOT NULL, set at INSERT) carries the audit identifier after the account row is gone. Consumers must outer-join `accounts`. See the 2026-06-10 ADR in `docs/13-decisions.md`.
 
