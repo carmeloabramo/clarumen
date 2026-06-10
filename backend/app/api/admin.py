@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import Date, case, cast, func, select, text
+from sqlalchemy import Date, case, cast, func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin, require_admin_account, require_recent_admin
@@ -29,6 +29,8 @@ from app.models.strategy import (
     PromptTemplateVersion,
 )
 from app.models.usage import LLMUsage
+from app.services.funnel import aggregate as funnel_aggregate
+from app.services.funnel import weekly_cohorts
 from app.services.pdf import PDF_DIR
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -474,8 +476,7 @@ def analytics_funnel(
     # — the page renders 7 / 30 / 90, the upper bound covers a year for an
     # ad-hoc audit.
     days = max(1, min(days, 365))
-    from app.services.funnel import aggregate
-    return aggregate(db, days)
+    return funnel_aggregate(db, days)
 
 
 @router.get("/usage", response_model=list[UsageRow])
@@ -760,57 +761,14 @@ class AnalyticsResponse(BaseModel):
     recent_events: list[RecentEvent]
 
 
-# Funnel CTE: signups in the last 30 days bucketed by Monday-of-week, then
-# left-joined to each account's first occurrence of each downstream milestone.
-# Postgres-specific (date_trunc, INTERVAL); fine — we're targeting Postgres 16.
-# Note: the legacy `profile_created` milestone was removed in Phase 1.8 since
-# profile is no longer a separate entity. Downstream activity (job_created,
-# coach_message_sent, etc.) is the new funnel.
-_FUNNEL_SQL = """
-WITH signups AS (
-  SELECT account_id, MIN(created_at) AS signup_at
-  FROM events
-  WHERE event = 'signup_completed' AND account_id IS NOT NULL
-  GROUP BY account_id
-),
-cohorts AS (
-  SELECT account_id, date_trunc('week', signup_at) AS cohort_week
-  FROM signups
-  WHERE signup_at >= NOW() - INTERVAL '30 days'
-),
-milestones AS (
-  SELECT account_id, event, MIN(created_at) AS first_at
-  FROM events
-  WHERE account_id IS NOT NULL
-    AND event IN ('job_created','job_assessed','coach_message_sent','login_completed')
-  GROUP BY account_id, event
-)
-SELECT
-  c.cohort_week::date AS cohort_week,
-  COUNT(DISTINCT c.account_id) AS cohort_size,
-  COUNT(DISTINCT CASE WHEN m.event = 'job_created'          THEN m.account_id END) AS job_created,
-  COUNT(DISTINCT CASE WHEN m.event = 'job_assessed'         THEN m.account_id END) AS job_assessed,
-  COUNT(DISTINCT CASE WHEN m.event = 'coach_message_sent' THEN m.account_id END)
-    AS coach_message_sent,
-  COUNT(DISTINCT CASE WHEN m.event = 'login_completed'      THEN m.account_id END) AS return_visit
-FROM cohorts c
-LEFT JOIN milestones m
-  ON c.account_id = m.account_id
-  -- Scope to post-signup occurrences only. Without this filter a pre-signup
-  -- event (legacy data, manual backfill, clock skew, re-registration) would
-  -- silently count as a conversion and conversion % could exceed 100.
-  AND m.first_at >= (SELECT signup_at FROM signups WHERE account_id = c.account_id)
-GROUP BY c.cohort_week
-ORDER BY c.cohort_week DESC
-"""
-
-
 @router.get("/analytics", response_model=AnalyticsResponse)
 def analytics(
     _: UUID = Depends(require_admin), db: Session = Depends(get_db)
 ) -> AnalyticsResponse:
-    """Product-analytics summary: weekly-cohort funnel, top events, recent feed."""
-    funnel_rows = db.execute(text(_FUNNEL_SQL)).all()
+    """Product-analytics summary: weekly-cohort funnel, top events, recent
+    feed. The funnel SQL lives in `services/funnel.py::weekly_cohorts`
+    (Batch 6 consolidation — both funnel implementations in one module)."""
+    funnel_rows = weekly_cohorts(db, days=30)
     funnel = [
         FunnelRow(
             cohort_week=r.cohort_week.isoformat(),

@@ -5,9 +5,19 @@ produces a cohort drop-off summary keyed on the seven B18 events.
 
 The funnel uses ``MIN(created_at) FILTER (WHERE event = '<name>') GROUP BY
 account_id`` semantics — every account contributes at most one "first" row
-per event. This matches PostHog's own funnel model: "first occurrence ever"
-rather than "occurrence inside the window", so the funnel never reports a
-user as "completing" an upgrade-click before they've signed up.
+per event. This matches PostHog's own funnel model: "first occurrence"
+rather than "every occurrence", so the funnel never reports a user as
+"completing" an upgrade-click before they've signed up. Since the Batch 6
+cleanup the ``firsts`` scan is bounded to the window: for cohort members
+(first signup inside the window) every well-ordered downstream first is
+post-signup and therefore inside the window too, so the bound only drops
+anomalous pre-signup events (backfill / clock skew) — and stops the CTE
+from full-scanning ``events`` as the table grows.
+
+``weekly_cohorts`` is the second, older funnel (weekly signup cohorts ×
+four milestones) backing ``GET /admin/analytics`` — moved here from an
+inline CTE in ``api/admin.py`` so both funnel implementations live in one
+module (improvement-report P2).
 
 Cohort = the set of ``account_id``s that have a ``signup_completed`` event
 in the window. (The audit spec uses the shorthand "signup"; the canonical
@@ -78,6 +88,12 @@ def aggregate(db: Session, days: int) -> dict[str, Any]:
             FROM events
             WHERE account_id IS NOT NULL
               AND event = ANY(:events)
+              -- Window bound (Batch 6): semantics-preserving for cohort
+              -- members — their signup is >= :since by definition and
+              -- well-ordered downstream firsts follow signup. Only
+              -- anomalous pre-signup events are dropped; the win is not
+              -- full-scanning events as it grows.
+              AND created_at >= :since
             GROUP BY account_id, event
         ),
         cohort AS (
@@ -129,6 +145,65 @@ def aggregate(db: Session, days: int) -> dict[str, Any]:
         "funnel": funnel,
         "by_day": dict(sorted(by_day.items())),
     }
+
+
+# Weekly-cohort milestone funnel: signups in the window bucketed by
+# Monday-of-week, then left-joined to each account's first occurrence of
+# each downstream milestone. Postgres-specific (date_trunc); fine — we're
+# targeting Postgres 16. Note: the legacy `profile_created` milestone was
+# removed in Phase 1.8 since profile is no longer a separate entity.
+# Downstream activity (job_created, coach_message_sent, etc.) is the new
+# funnel. Moved verbatim from api/admin.py (Batch 6); the only change is
+# `NOW() - INTERVAL '30 days'` → :since so the window is a parameter like
+# aggregate()'s.
+_WEEKLY_COHORT_SQL = """
+WITH signups AS (
+  SELECT account_id, MIN(created_at) AS signup_at
+  FROM events
+  WHERE event = 'signup_completed' AND account_id IS NOT NULL
+  GROUP BY account_id
+),
+cohorts AS (
+  SELECT account_id, date_trunc('week', signup_at) AS cohort_week
+  FROM signups
+  WHERE signup_at >= :since
+),
+milestones AS (
+  SELECT account_id, event, MIN(created_at) AS first_at
+  FROM events
+  WHERE account_id IS NOT NULL
+    AND event IN ('job_created','job_assessed','coach_message_sent','login_completed')
+  GROUP BY account_id, event
+)
+SELECT
+  c.cohort_week::date AS cohort_week,
+  COUNT(DISTINCT c.account_id) AS cohort_size,
+  COUNT(DISTINCT CASE WHEN m.event = 'job_created'          THEN m.account_id END) AS job_created,
+  COUNT(DISTINCT CASE WHEN m.event = 'job_assessed'         THEN m.account_id END) AS job_assessed,
+  COUNT(DISTINCT CASE WHEN m.event = 'coach_message_sent' THEN m.account_id END)
+    AS coach_message_sent,
+  COUNT(DISTINCT CASE WHEN m.event = 'login_completed'      THEN m.account_id END) AS return_visit
+FROM cohorts c
+LEFT JOIN milestones m
+  ON c.account_id = m.account_id
+  -- Scope to post-signup occurrences only. Without this filter a pre-signup
+  -- event (legacy data, manual backfill, clock skew, re-registration) would
+  -- silently count as a conversion and conversion % could exceed 100.
+  AND m.first_at >= (SELECT signup_at FROM signups WHERE account_id = c.account_id)
+GROUP BY c.cohort_week
+ORDER BY c.cohort_week DESC
+"""
+
+
+def weekly_cohorts(db: Session, days: int = 30) -> list[Any]:
+    """Weekly-cohort milestone rows for ``GET /admin/analytics``.
+
+    Returns raw result rows (cohort_week / cohort_size / four milestone
+    counts); the route shapes them into its Pydantic ``FunnelRow``. Kept
+    Pydantic-free like the rest of this module.
+    """
+    since = datetime.now(UTC) - timedelta(days=days)
+    return list(db.execute(text(_WEEKLY_COHORT_SQL), {"since": since}).all())
 
 
 def _empty(days: int) -> dict[str, Any]:
