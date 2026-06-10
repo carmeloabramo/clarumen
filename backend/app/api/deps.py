@@ -125,6 +125,35 @@ def require_admin_account(
     return a
 
 
+# Step-up window for destructive / prompt-editing admin routes. Mirrors
+# auth.py's _EMAIL_CHANGE_REAUTH_WINDOW: the session must have been
+# CREATED (signed in) within this window — last_seen_at doesn't count,
+# or a stolen long-lived cookie would keep itself fresh by being used.
+_ADMIN_STEPUP_WINDOW = timedelta(hours=1)
+
+
+def require_recent_admin(
+    session_row: AuthSession = Depends(current_session),
+    db: Session = Depends(get_db),
+) -> Account:
+    """``require_admin_account`` + step-up re-auth (improvement report P1-1).
+
+    Admin privilege otherwise rides the ordinary 30-day session cookie; one
+    stolen admin cookie would allow account deletion and editing the prompt
+    templates every tenant's LLM calls execute. Routes that can destroy
+    data or poison prompts demand a session younger than
+    ``_ADMIN_STEPUP_WINDOW`` — the attacker would need a fresh magic-link
+    login, not just the cookie. 403 ``reauth_required`` matches the
+    email-change step-up contract.
+    """
+    a = db.get(Account, session_row.account_id)
+    if not a or not a.is_admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin only")
+    if datetime.now(UTC) - session_row.created_at > _ADMIN_STEPUP_WINDOW:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="reauth_required")
+    return a
+
+
 def current_account(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),

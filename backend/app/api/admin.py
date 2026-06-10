@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_admin, require_admin_account
+from app.api.deps import require_admin, require_admin_account, require_recent_admin
 from app.db import get_db
 from app.models.account import Account
 from app.models.api_write_flag import APIWriteFlag
@@ -114,7 +114,9 @@ def list_prompts(
 def upsert_prompt(
     kind: str,
     body: PromptUpdate,
-    admin: Account = Depends(require_admin_account),
+    # Step-up (P1-1): editing the prompt every tenant's LLM calls execute
+    # must not ride a stale 30-day cookie.
+    admin: Account = Depends(require_recent_admin),
     db: Session = Depends(get_db),
 ) -> PromptOut:
     from app.agents import _PROMPT_CACHE
@@ -190,7 +192,8 @@ def list_prompt_versions(
 def revert_prompt(
     kind: str,
     version: int,
-    admin: Account = Depends(require_admin_account),
+    # Step-up (P1-1): revert mutates the live prompt, same risk class as PUT.
+    admin: Account = Depends(require_recent_admin),
     db: Session = Depends(get_db),
 ) -> PromptOut:
     from app.agents import _PROMPT_CACHE
@@ -354,7 +357,8 @@ def preview_account_deletion(
 @router.delete("/accounts/{account_id}", status_code=204)
 def delete_account(
     account_id: UUID,
-    admin: Account = Depends(require_admin_account),
+    # Step-up (P1-1): irreversible cross-tenant destruction.
+    admin: Account = Depends(require_recent_admin),
     db: Session = Depends(get_db),
 ) -> None:
     if admin.id == account_id:
