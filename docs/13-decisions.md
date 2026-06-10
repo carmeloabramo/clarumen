@@ -6470,3 +6470,20 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When collapsing per-row aggregation into SQL, apply `COALESCE(..., 0)` uniformly to every SUM in every query the refactor touches — not just the one the rationale comment sits on — and enforce it with a type assertion in the integration test; inconsistent COALESCEing creates a silent None-vs-int divergence that only surfaces when a group is empty.
 
 **Refs.** Commits `c115cae`, `bf8fa00`, `89ae680`, `55d8ab1`, `86189eb` + follow-up; review range `7f6d54e..86189eb`.
+
+---
+
+## 2026-06-10 — Postmortem: save-to-library mutation extracted into services/coach_library (P1-15)
+
+**Context.** Batch 5 of the improvement report: 140+ lines of multi-table mutation lived inside the `save_session_to_library` route handler; session crashed mid-extraction and was recovered (service module written, route + tests not yet rewired).
+
+**What shipped.**
+- `96fb3a9` new `services/coach_library.py`: `save_synthesis_to_library` owns validation + mutation + commit + injection audit as one unit; `_resolve_direction_role_ids` moved with it.
+- Route keeps transport concerns only (session lookup, analytics, memory compaction) and delegates; `_SYNTHESIS_KIND_FALLBACK` resolution stays at the call site so the service doesn't know about the route's fallback map.
+- AST pins migrated: the four mutation guards (`composed_at`, `session.status`, `role_ids`, `config_source`) now target the service tree; `compact_coach_memory` pin stays on the route; new guard asserts the route delegates to the service so the relocated pins can't go stale.
+
+**What surprised us.** Review verdict: ship it, no blockers. Notes: (1) the route's `db.refresh(session)` after the service call is load-bearing — the service mutates + commits the session, and nothing in its signature says "caller must refresh"; (2) `_get_open_session` does not actually enforce open status, so the service's `status != "open"` guard is the sole check despite the helper's name; (3) `session.updated_at` shares the same-`now` invariant as `composed_at` but is unpinned; (4) post-commit `injection_filter.flag` confirmed consistent with `strategy.py`.
+
+**Lesson.** When a services-layer function mutates and commits an ORM object that the calling route re-uses post-call, document the "caller must refresh" contract explicitly in the function's docstring — the mutation is invisible at the call site and the missing refresh is a silent correctness bug waiting for the next caller who doesn't read the route code.
+
+**Refs.** Commit `96fb3a9`; review range `398d3ba..96fb3a9`.
