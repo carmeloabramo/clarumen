@@ -6387,3 +6387,31 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Established pattern (representative).** `VerifyEmailChange.tsx` / `VerifyMagicLink.tsx` (single-use token, mount-only), `StrategyLibrary.tsx:210` (hydrate drafts only on `cv?.id` switch), `admin/AdminPrompts.tsx` (load-once-on-mount). Add-the-dep examples: `PersonalityTests.tsx` (`test.scale.length`), `Settings.tsx` (`i18n`).
 
 **Refs.** Commit `955609d`. Earlier `JobDetail.tsx` fix used the alternative tool for a passed-down callback — `useCallback` to stabilise the reference (commit `55cd0ae`) rather than a suppression.
+
+---
+
+## 2026-06-10 — `api_write_flags` erasure fix: ON DELETE SET NULL + insert-time `account_ref`, not a detach helper
+
+**Status.** Accepted.
+
+**Context.** Improvement-report P0-1: `0056` made `api_write_flags.account_id` ON DELETE RESTRICT for audit retention, but both account-delete paths issue a bare `db.delete(account)` — every flagged account's GDPR Art. 17 erasure 500ed. The original fix sketch was a service-layer `detach_write_flags()` helper called before each delete. The db-engineer review rejected it: correctness would depend on call-site discipline on the erasure path (two delete paths today, a third eventually) — the exact place a convention-based guarantee is weakest.
+
+**Decision.** Move the guarantee into the schema (`0158`): the FK becomes ON DELETE SET NULL + nullable, and a new plain-UUID `account_ref` column (no FK, NOT NULL) is populated at INSERT time by `injection_filter.flag` and backfilled for existing rows. Deletion nulls the live link automatically; the audit identifier survives in `account_ref`. Moderation endpoints outer-join `accounts` and serialize `account_id or account_ref` (NULL email = account erased).
+
+**Consequences.** Every current and future account-delete path is covered with zero per-call-site code. The RESTRICT-era inner-join invariant ("the join always matches when the flag exists") is gone — any new consumer of the table must outer-join. The reviewer's `num_nonnulls = 1` CHECK suggestion was dropped as incompatible with insert-time population (live rows legitimately hold both columns); `account_ref NOT NULL` carries the real invariant instead. Downgrade is destructive on detached rows (documented; prod is forward-only). SQLite can't observe SET NULL, so the behaviour is pinned by `tests/integration/test_account_erasure_pg.py` in the CI `backend-pg` job.
+
+**Refs.** Migration `0158`, commit `ca2d899`, docs/14-improvement-report.md P0-1/P1-3.
+
+---
+
+## 2026-06-10 — Retire `APP_SECRET` entirely; `SESSION_SECRET` + `DATA_ENCRYPTION_KEY` become required
+
+**Status.** Accepted.
+
+**Context.** Improvement-report P0-3/P1-2. The live `APP_SECRET` and Postgres password sat in plaintext not only in the gitignored `truenas-app.yaml` (what the audit verified) but also in the **committed and pushed** `docker-compose.nas.yml` — the secret is in GitHub history and must be treated as public. Separately, the Bucket-A secret split existed in code only as optional env vars with silent `APP_SECRET` fallbacks, so the single-point-of-compromise it was designed to remove was still live in every deployment.
+
+**Decision.** Do not rotate `APP_SECRET` — delete it. Its only two consumers were the fallback branches in `services/session.py` and `services/crypto.py`; both now read `settings.session_secret` / `settings.data_encryption_key`, declared **required** in `Settings` so a deployment missing either fails at boot. Safe because `crypto.encrypt/decrypt` have zero callers (verified — the "stored API keys" claim in INSTALL_TRUENAS.md was stale docs from a removed feature), so the only rotation cost is one forced logout. All compose surfaces now carry `${VAR}` / `CHANGE_ME` references; real values live in a host-only gitignored `truenas.env`, generated without passing through any session transcript.
+
+**Consequences.** No shared secret remains; a leaked cookie-signing key no longer implies the data key. Boot is fail-loud on misconfiguration (the failure mode that hid the undeployed split for a week). The burned values remain in git history — rotation neutralises them, but a history rewrite (`git filter-repo` on `docker-compose.nas.yml`) is an open user decision. Manual step outstanding: apply `truenas.env` on the NAS (`ALTER ROLE` for the DB password) and restart the stack.
+
+**Refs.** Commit `a554213`, docs/14-improvement-report.md P0-3/P1-2, `docs/08-environment.md`.
