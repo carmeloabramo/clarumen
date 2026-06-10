@@ -82,7 +82,7 @@ Apps → **Discover Apps** → **Custom App** → **"Install via YAML"** (or **C
 | Field | Value |
 |---|---|
 | Application Name | `job-applier` |
-| YAML | paste the contents of `truenas-app.yaml` |
+| YAML | paste the contents of `deploy/truenas/truenas-app.yaml` |
 
 Before clicking Install, edit the YAML in the textarea to substitute the placeholders:
 
@@ -246,7 +246,7 @@ You don't need CPU/memory limits.
 
 ## 13. SSH-only alternative
 
-If you'd rather skip the Apps UI entirely and run pure docker-compose, see the README quickstart and the `docker-compose.yml` + `docker-compose.truenas.yml` files. The YAML method in this guide is just a UI-friendly wrapper around the same containers.
+If you'd rather skip the Apps UI entirely and run pure docker-compose, see the README quickstart and the `docker-compose.yml` + `deploy/truenas/docker-compose.truenas.yml` files. The YAML method in this guide is just a UI-friendly wrapper around the same containers.
 
 ---
 

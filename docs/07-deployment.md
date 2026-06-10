@@ -35,11 +35,16 @@ docker compose logs -f web
 
 ## Generic NAS / Docker host
 
-Use `docker-compose.nas.yml`. Set `DATA_ROOT` to the path where datasets are mounted:
+> **Legacy path.** The TrueNAS/NAS deploy files moved to `deploy/truenas/`
+> in the Batch 6 cleanup. This whole deployment family is superseded by the
+> cloud target (`docs/11-cloud-architecture.md`) at cutover; it remains the
+> live production path until then.
+
+Use `deploy/truenas/docker-compose.nas.yml`. Set `DATA_ROOT` to the path where datasets are mounted:
 
 ```bash
 DATA_ROOT=/path/to/data \
-  docker compose -f docker-compose.nas.yml up -d
+  docker compose -f deploy/truenas/docker-compose.nas.yml up -d
 ```
 
 Or add `DATA_ROOT` to your `.env` file.
@@ -84,7 +89,7 @@ Store both in a password manager.
 
 Apps → Discover Apps → Custom App → Install via YAML.
 
-Paste `truenas-app.yaml` (kept locally, gitignored), then fill in:
+Paste `deploy/truenas/truenas-app.yaml` (kept locally, gitignored), then fill in:
 - `SESSION_SECRET`
 - `DATA_ENCRYPTION_KEY`
 - `POSTGRES_PASSWORD`
