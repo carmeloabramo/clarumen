@@ -6528,3 +6528,19 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When evicting from an in-memory structure that also enforces rate limits, the eviction predicate must key on the bucket's NEWEST timestamp — keying on the oldest would let a tripped bucket be dropped mid-window and silently reset the limit. This is why `_sweep_stale` reads `b[-1]`.
 
 **Refs.** Commits `56ab91b`..`8760f12`; review range `c059669..8760f12`.
+
+---
+
+## 2026-06-10 — Postmortem: Batch 7 coach depth-gate + data-flow enrichment
+
+**Context.** Batch 7 of the improvement-report plan, sequenced after coach_system v6 soaked: the deliberately-deferred depth-gate enrichment (C-P1-5) plus the two `_strategy_context` data blocks (C-P1-7/8).
+
+**What shipped.**
+- `4db144e` coach_system v7 via migration `0160`: four-slot depth gate with values trade-off + felt-sense readiness checks, modelled on the offer_decision/promotion gates. Generator script `_gen_coach_system_v7.py` asserts byte-identity of the untouched sections; migration carries SHA-256 tamper checks on prior and new content and a `downgrade()` restoring from `prompt_template_versions`.
+- `54d2f11` two new data-gated blocks in `_strategy_context` (`agents/__init__.py`): pipeline summary (status counts, top-fit active titles, last-activity recency — aggregates only, never `raw_text`) and mock-interview recap (latest completed session themes, no transcript). Both use absolute dates so the prompt-cache key stays stable; injected only when rows exist. 183 lines of tests pin the no-data gate, aggregates-only output, transcript exclusion, and gap-line cap.
+
+**What surprised us.** Review verdict: ship with notes, no blockers. (1) The mock-interview "latest completed" query (`WHERE account_id AND status='completed' ORDER BY completed_at DESC LIMIT 1`) is not covered by the existing `(account_id, created_at)` index — Postgres filters by account then memory-sorts on `completed_at`; invisible today, worth a `(account_id, status, completed_at DESC)` covering index before the product grows. (2) `func.count()` without a `.label()` makes the dict-from-rows construction positional and the test fake's column-name dispatch fragile to reordering. (3) The generator's `_section()` delimiter assumes no embedded blank line inside a spliced section — a single-blank-line assumption worth a docstring note in the script.
+
+**Lesson.** When adding an `ORDER BY <col> DESC LIMIT 1` query for a "latest completed X" pattern, check index coverage of the sort column at the same time the code is written — an existing index on a different timestamp column (`created_at` vs `completed_at`) looks adequate but forces a memory sort under load, and the gap is invisible in tests.
+
+**Refs.** Commits `4db144e`, `54d2f11`; review range `ec17d03..54d2f11`.
