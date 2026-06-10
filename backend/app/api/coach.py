@@ -22,12 +22,12 @@ from app.models.career_role import CareerRole
 from app.models.coach_extraction import CoachExtractionProposal
 from app.models.coach_memory import CoachMemory
 from app.models.coach_session import CoachSession
-from app.models.strategy import AchievementDoc, MasterCV, PositioningDoc
-from app.services import injection_filter, rate_limit
+from app.models.strategy import MasterCV, PositioningDoc
+from app.services import rate_limit
 from app.services.agent_refusals import log_refusal
 from app.services.career_render import sync_achievement_doc, sync_career_base_doc
 from app.services.coach_config import get_coach_config
-from app.services.seed import CV_SLOTS
+from app.services.coach_library import save_synthesis_to_library
 
 log = logging.getLogger(__name__)
 
@@ -689,50 +689,6 @@ class SaveToLibraryIn(BaseModel):
     positioning_md: str = ""
 
 
-def _resolve_direction_role_ids(
-    direction: dict,
-    owned_role_ids: set[UUID],
-    all_role_ids: list[UUID],
-) -> tuple[list[UUID], int, bool]:
-    """Resolve a synthesis direction's emitted `role_ids` (prompt v4,
-    migration 0137) against the account's actual career_roles.
-
-    LLM-echoed ids are untrusted input: non-UUID strings and ids that do
-    not belong to the account are dropped. When nothing survives — pre-v4
-    synthesis with no `role_ids` key, a garbled emission, or an all-foreign
-    list — fall back to ALL account roles so the slot's recompose
-    configuration is never empty under a coach-written CV (an empty config
-    would re-create the "no roles selected" state this endpoint exists to
-    fix, and a Recompose from it would destroy the CV).
-
-    Returns ``(resolved_ids, dropped_count, used_fallback)``.
-    ``used_fallback`` is True on the all-roles path — the caller persists it
-    as ``config_source='coach_fallback'`` (migration 0138) so the UI can
-    tell the user the selection was a default, not a coach choice.
-    """
-    raw = direction.get("role_ids")
-    resolved: list[UUID] = []
-    seen: set[UUID] = set()
-    dropped = 0
-    if isinstance(raw, list):
-        for item in raw:
-            try:
-                candidate = UUID(str(item))
-            except (TypeError, ValueError):
-                dropped += 1
-                continue
-            if candidate not in owned_role_ids:
-                dropped += 1
-                continue
-            if candidate in seen:
-                continue
-            resolved.append(candidate)
-            seen.add(candidate)
-    if not resolved:
-        return list(all_role_ids), dropped, True
-    return resolved, dropped, False
-
-
 @router.post("/sessions/{session_id}/save-to-library")
 def save_session_to_library(
     session_id: UUID,
@@ -759,149 +715,22 @@ def save_session_to_library(
 
     No LLM call → no subscription gate / rate limit, matching the PUT
     endpoints this replaces.
+
+    Validation + mutation + commit + injection audit live in
+    `services/coach_library.py::save_synthesis_to_library` (P1-15, Batch 5);
+    this route keeps the transport concerns: session lookup, analytics,
+    memory compaction.
     """
     session = _get_open_session(db, session_id, aid)
-    if session.status != "open":
-        raise HTTPException(status_code=409, detail="Session is already closed")
-    if session.phase != "synthesis" or not isinstance(session.synthesis, dict):
-        raise HTTPException(status_code=422, detail="Session has no synthesis to save")
-    kind = session.synthesis_kind or _SYNTHESIS_KIND_FALLBACK.get(session.context, "directions")
-    if kind != "directions":
-        raise HTTPException(
-            status_code=422,
-            detail="Only direction syntheses can be saved to the strategy library",
-        )
-    directions = session.synthesis.get("directions")
-    if not isinstance(directions, list) or not directions:
-        raise HTTPException(status_code=422, detail="Synthesis contains no directions")
-
-    now = datetime.now(UTC)
-    all_role_ids = list(
-        db.execute(select(CareerRole.id).where(CareerRole.account_id == aid)).scalars().all()
+    slots_saved = save_synthesis_to_library(
+        db,
+        aid,
+        session,
+        cv_md_by_slot=body.cv_md_by_slot,
+        achievements_md=body.achievements_md,
+        positioning_md=body.positioning_md,
+        default_kind=_SYNTHESIS_KIND_FALLBACK.get(session.context, "directions"),
     )
-    owned_role_ids = set(all_role_ids)
-
-    slots_saved: list[str] = []
-    scan_targets: list[tuple[str, str | None, str | None]] = []
-    for direction in directions:
-        if not isinstance(direction, dict):
-            continue
-        slot = direction.get("slot")
-        if slot not in CV_SLOTS:
-            log.warning("save-to-library: synthesis emitted unknown slot %r — skipped", slot)
-            continue
-        row = db.execute(
-            select(MasterCV).where(MasterCV.account_id == aid, MasterCV.variant == slot)
-        ).scalar_one_or_none()
-        if row is None:
-            # Slots are seeded at signup; absence means a broken account.
-            raise HTTPException(status_code=404, detail=f"Master CV slot {slot} not found")
-
-        role_ids, dropped, used_fallback = _resolve_direction_role_ids(
-            direction, owned_role_ids, all_role_ids
-        )
-        if dropped:
-            log.warning(
-                "save-to-library: dropped %d unresolvable role_id(s) for %s "
-                "(session %s); %d kept",
-                dropped, slot, session_id, len(role_ids),
-            )
-
-        title = direction.get("title")
-        content_md = body.cv_md_by_slot.get(slot) or direction.get("cv_md") or ""
-        target_audience = direction.get("target_audience")
-
-        if title:
-            row.title = str(title)[:200]
-        row.content_md = content_md
-        row.role_ids = role_ids
-        # Clear manual-config leftovers: the coach CV supersedes whatever
-        # per-slot configuration existed before this session. The account
-        # positioning doc is rewritten by this same save, so a stale
-        # per-slot override would silently skew the next Recompose.
-        row.achievement_ids_by_role = {}
-        row.positioning_override = None
-        # 500 is the column cap (matches MasterCVUpdate's max_length), NOT
-        # the prompt's <=120-char guidance — deliberate: an over-long LLM
-        # emission is stored verbatim rather than mid-sentence-truncated,
-        # and recompose reads it back unchanged either way (2026-06-05
-        # review follow-up: divergence is intentional, not drift).
-        row.target_audience = str(target_audience)[:500] if target_audience else None
-        # Provenance for the Strategy Library UI (migration 0138): banner
-        # ("built by your coach") when non-NULL, plus an "all roles by
-        # default" badge on the fallback value. Cleared back to NULL by the
-        # strategy PUT when the user submits their own role/achievement
-        # config.
-        row.config_source = "coach_fallback" if used_fallback else "coach"
-        # The coach CV counts as a composition: content was just generated
-        # from the current strategy data, so the slot is fresh by
-        # definition. Without this, the doc writes below instantly trip
-        # `_master_cv_is_stale` against a composed_at from a past manual
-        # compose (or leave NULL semantics for never-composed slots).
-        row.composed_at = now
-        slots_saved.append(slot)
-        scan_targets.append((slot, content_md, row.title))
-
-    if not slots_saved:
-        raise HTTPException(status_code=422, detail="Synthesis contains no saveable slots")
-
-    ach_doc = db.execute(
-        select(AchievementDoc).where(AchievementDoc.account_id == aid)
-    ).scalar_one_or_none()
-    if ach_doc is None:
-        ach_doc = AchievementDoc(account_id=aid, content_md=body.achievements_md, updated_at=now)
-        db.add(ach_doc)
-    else:
-        ach_doc.content_md = body.achievements_md
-        ach_doc.updated_at = now
-
-    pos_doc = db.execute(
-        select(PositioningDoc).where(PositioningDoc.account_id == aid)
-    ).scalar_one_or_none()
-    if pos_doc is None:
-        pos_doc = PositioningDoc(
-            account_id=aid, content_md=body.positioning_md,
-            updated_at=now, user_edited_at=now,
-        )
-        db.add(pos_doc)
-    else:
-        pos_doc.content_md = body.positioning_md
-        pos_doc.updated_at = now
-        # Same semantics as PUT /strategy/positioning: the user reviewed
-        # (and possibly hand-edited) this draft before saving, so the
-        # extractor's recent-manual-edit cooldown should apply.
-        pos_doc.user_edited_at = now
-
-    session.status = "closed"
-    session.updated_at = now
-    db.commit()
-
-    # Injection-filter audit after commit, mirroring the PUT endpoints
-    # this replaces (strategy.py update_master_cv / update_positioning).
-    # Per-field scan (2026-06-05 review follow-up): the previous
-    # scan_many + attribute-to-content_md-when-truthy heuristic could flag
-    # a title-only match with a raw_value (the CV body) that doesn't
-    # contain the pattern, sending admin moderation hunting in the wrong
-    # field. Scanning each field separately keeps raw == the matched text.
-    for slot, content_md, title in scan_targets:
-        for field_suffix, text in (("content_md", content_md), ("title", title)):
-            if not text:
-                continue
-            matched = injection_filter.scan(text)
-            if matched:
-                injection_filter.flag(
-                    db, aid, "POST /coach/sessions/save-to-library",
-                    f"{slot}.{field_suffix}", text, matched,
-                )
-    for field_name, text in (
-        ("achievements_md", body.achievements_md),
-        ("positioning_md", body.positioning_md),
-    ):
-        matched = injection_filter.scan(text)
-        if matched:
-            injection_filter.flag(
-                db, aid, "POST /coach/sessions/save-to-library", field_name, text, matched
-            )
 
     from app.services.analytics import track
     track(

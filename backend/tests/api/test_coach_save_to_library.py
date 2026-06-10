@@ -7,14 +7,19 @@ Two layers, matching the suite's house styles:
    career_roles. Same no-DB approach as ``test_master_cv_staleness.py``.
 
 2. AST wiring tests (shape of ``test_coach_tone_wiring.py``) pinning the
-   invariants that made the original bug possible when absent:
+   invariants that made the original bug possible when absent. Since the
+   P1-15 extraction (Batch 5) the mutation lives in
+   ``services/coach_library.py::save_synthesis_to_library``; the route
+   keeps transport concerns. The guards are split accordingly:
 
-   - ``save_session_to_library`` writes ``composed_at`` — without it the
-     same save bumps the positioning/achievements timestamps and the slot
-     is instantly stale against an old (or NULL) composed_at.
+   - ``save_synthesis_to_library`` (service) writes ``composed_at`` —
+     without it the same save bumps the positioning/achievements
+     timestamps and the slot is instantly stale against an old (or NULL)
+     composed_at.
    - it closes the session (``session.status`` assignment) — without it
      the coach page re-renders the synthesis review view forever.
-   - it folds the session into coach memory (``compact_coach_memory``).
+   - ``save_session_to_library`` (route) delegates to the service and
+     folds the session into coach memory (``compact_coach_memory``).
    - both synthesize agent paths route the trigger message through
      ``_synthesis_trigger_message``, which references
      ``_role_manifest_block`` — otherwise the v4 prompt's `role_ids`
@@ -27,11 +32,14 @@ import ast
 from pathlib import Path
 from uuid import uuid4
 
-from app.api.coach import _resolve_direction_role_ids
+from app.services.coach_library import _resolve_direction_role_ids
 
 _BACKEND = Path(__file__).resolve().parents[2]
 _COACH_API_TREE = ast.parse(
     (_BACKEND / "app" / "api" / "coach.py").read_text(encoding="utf-8")
+)
+_COACH_SERVICE_TREE = ast.parse(
+    (_BACKEND / "app" / "services" / "coach_library.py").read_text(encoding="utf-8")
 )
 _COACH_AGENT_TREE = ast.parse(
     (_BACKEND / "app" / "agents" / "coach.py").read_text(encoding="utf-8")
@@ -151,9 +159,9 @@ def _calls_function(fn: ast.AST, callee: str) -> bool:
 
 
 def test_save_to_library_sets_composed_at() -> None:
-    fn = _find_function(_COACH_API_TREE, "save_session_to_library")
+    fn = _find_function(_COACH_SERVICE_TREE, "save_synthesis_to_library")
     assert _assigns_attribute(fn, "row", "composed_at"), (
-        "save_session_to_library no longer writes row.composed_at — the "
+        "save_synthesis_to_library no longer writes row.composed_at — the "
         "save bumps the positioning/achievements timestamps that "
         "_master_cv_is_stale compares against, so every coach-saved slot "
         "would show the stale banner immediately (2026-06-05 bug)."
@@ -161,11 +169,21 @@ def test_save_to_library_sets_composed_at() -> None:
 
 
 def test_save_to_library_closes_session() -> None:
-    fn = _find_function(_COACH_API_TREE, "save_session_to_library")
+    fn = _find_function(_COACH_SERVICE_TREE, "save_synthesis_to_library")
     assert _assigns_attribute(fn, "session", "status"), (
-        "save_session_to_library no longer closes the session — the coach "
-        "page re-renders the synthesis review view on every revisit "
+        "save_synthesis_to_library no longer closes the session — the "
+        "coach page re-renders the synthesis review view on every revisit "
         "(2026-06-05 bug)."
+    )
+
+
+def test_save_to_library_route_delegates_to_service() -> None:
+    fn = _find_function(_COACH_API_TREE, "save_session_to_library")
+    assert _calls_function(fn, "save_synthesis_to_library"), (
+        "save_session_to_library no longer delegates to "
+        "services/coach_library.py::save_synthesis_to_library — the "
+        "service-tree guards in this file pin a function the route does "
+        "not run (P1-15 extraction)."
     )
 
 
@@ -179,19 +197,19 @@ def test_save_to_library_compacts_memory() -> None:
 
 
 def test_save_to_library_writes_role_ids() -> None:
-    fn = _find_function(_COACH_API_TREE, "save_session_to_library")
+    fn = _find_function(_COACH_SERVICE_TREE, "save_synthesis_to_library")
     assert _assigns_attribute(fn, "row", "role_ids"), (
-        "save_session_to_library no longer writes row.role_ids — slots "
+        "save_synthesis_to_library no longer writes row.role_ids — slots "
         "show 'no roles selected yet' under a coach-written CV and a "
         "Recompose would run from an empty config (2026-06-05 bug)."
     )
 
 
 def test_save_to_library_writes_config_source() -> None:
-    fn = _find_function(_COACH_API_TREE, "save_session_to_library")
+    fn = _find_function(_COACH_SERVICE_TREE, "save_synthesis_to_library")
     assert _assigns_attribute(fn, "row", "config_source"), (
-        "save_session_to_library no longer writes row.config_source — the "
-        "Strategy Library loses the coach-built banner and the "
+        "save_synthesis_to_library no longer writes row.config_source — "
+        "the Strategy Library loses the coach-built banner and the "
         "all-roles-fallback badge (migration 0138 UX follow-up)."
     )
 
