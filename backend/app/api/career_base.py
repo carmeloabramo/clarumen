@@ -1,6 +1,6 @@
 import io
 import logging
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
@@ -349,7 +349,7 @@ def create_role(
         employment_type=body.employment_type,
         summary=body.summary,
         summary_bullets=restructure_role_summary(body.summary, db=db),
-        user_edited_at=datetime.utcnow(),
+        user_edited_at=datetime.now(UTC),
     )
     db.add(role)
     db.commit()
@@ -393,7 +393,7 @@ def update_role(
     role.summary = body.summary
     if summary_changed:
         role.summary_bullets = restructure_role_summary(body.summary, db=db)
-    role.user_edited_at = datetime.utcnow()
+    role.user_edited_at = datetime.now(UTC)
     db.commit()
     db.refresh(role)
     matched = injection_filter.scan(body.summary)
@@ -416,7 +416,7 @@ def regenerate_role_bullets(
     if not role.summary:
         raise HTTPException(status_code=422, detail="Role has no summary to restructure")
     role.summary_bullets = restructure_role_summary(role.summary, db=db)
-    role.user_edited_at = datetime.utcnow()
+    role.user_edited_at = datetime.now(UTC)
     db.commit()
     db.refresh(role)
     out = _to_out(role)  # snapshot before sync's second commit expires attrs

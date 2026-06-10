@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -272,7 +272,7 @@ def update_status(
         raise HTTPException(status_code=404, detail="Not found")
     prev = j.status
     j.status = body.status
-    now = datetime.utcnow()
+    now = datetime.now(UTC)
     if body.status == "applied" and j.applied_at is None:
         j.applied_at = now
     if body.status == "rejected":

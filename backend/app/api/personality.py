@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -62,7 +62,7 @@ def save_result(
     ).scalar_one_or_none()
     if row:
         row.scores = body.scores
-        row.taken_at = datetime.utcnow()
+        row.taken_at = datetime.now(UTC)
     else:
         row = PersonalityResult(account_id=aid, test_kind=test_kind, scores=body.scores)
         db.add(row)
