@@ -157,7 +157,8 @@ require_recent_admin(session_row, db) -> Account
     # stolen cookie must not keep itself fresh by being used). 403
     # "reauth_required" otherwise; the admin re-runs the magic-link login.
     # Guards PUT /admin/prompts/{kind}, POST /admin/prompts/{kind}/revert/
-    # {version}, and DELETE /admin/accounts/{id}.
+    # {version}, DELETE /admin/accounts/{id}, PATCH /admin/accounts/{id}
+    # (is_admin promotion), and PUT /admin/settings (platform budget caps).
 
 require_active_subscription(aid, db) -> UUID
     # Checks accounts.subscription_status == "active". 402 otherwise.

@@ -6433,3 +6433,22 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When a schema constraint (RESTRICT) exists to preserve an audit trail and a compliance operation must erase that trail's subject, fix it with a two-column schema — nullable FK for the live relationship, non-nullable plain copy for the permanent identifier — not a per-call-site detach helper that future delete paths can forget.
 
 **Refs.** Commits `f44d61f`, `cf51bca`, `ca2d899`, `a554213`; review range `HEAD~5..HEAD~1`.
+
+---
+
+## 2026-06-10 — Postmortem: Batch 2 security P1 sweep
+
+**Context.** Five commits closing improvement-report P1-1/4/5/6/7 (error-detail leak, admin step-up, security headers, registration timing oracle, rate-limiter cutover blocker).
+
+**What shipped.**
+- `11ac0dc` `jobs.py` error sweep: 7 sites → fixed strings + server-side logs; new `PDF_USER_FACING_ERROR`.
+- `91f8781` `require_recent_admin` (1h session age, 403 `reauth_required`) on prompt PUT/revert + admin delete.
+- `f27ca18` security-headers middleware (HSTS, nosniff, frame-options, referrer-policy, deny-all CSP, `setdefault` so the edge wins).
+- `d18c380` seeding moved `/auth/request` → `/auth/verify`, every-verify call, AST wiring test pinning both location and absence.
+- `d05b1c5` cloud-checklist 🔴 for the in-process rate limiter + XFF trust.
+
+**What surprised us.** Review verdict: ship with notes, no blockers. The big catch: the step-up sweep was incomplete — `PATCH /accounts/{account_id}` can set `is_admin=True` (privilege escalation, higher impact than anything the sweep guarded) and `PUT /settings` controls every tenant's LLM budget; both were left on bare `require_admin`. Fixed in the immediate follow-up commit. Also flagged: verify the deny-all CSP against mobile-Safari's PDF viewer before cutover; `require_recent_admin` costs two DB round-trips (acceptable); the deferred `import logging` in `auth.py` is a legacy tic.
+
+**Lesson.** When introducing a step-up guard for "destructive" routes, enumerate every mutation endpoint in the file before committing — the highest-impact one (`is_admin` promotion) was not on the audit's named list and only surfaced in review. Severity lists from an audit are a floor, not the sweep boundary.
+
+**Refs.** Commits `11ac0dc`, `91f8781`, `f27ca18`, `d18c380`, `d05b1c5`; review range `21fcba9..d05b1c5`.

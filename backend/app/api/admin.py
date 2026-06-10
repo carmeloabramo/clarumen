@@ -300,9 +300,12 @@ def list_accounts(
 def update_account(
     account_id: UUID,
     body: AdminAccountUpdate,
-    admin_aid: UUID = Depends(require_admin),
+    # Step-up (P1-1 follow-up, batch-2 postmortem): this route can set
+    # is_admin=True — privilege escalation, higher impact than delete.
+    admin: Account = Depends(require_recent_admin),
     db: Session = Depends(get_db),
 ) -> AdminAccountOut:
+    admin_aid = admin.id
     a = db.get(Account, account_id)
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
@@ -616,7 +619,10 @@ def get_settings(
 @router.put("/settings", response_model=PlatformConfigOut)
 def update_settings(
     body: PlatformConfigUpdate,
-    _: UUID = Depends(require_admin),
+    # Step-up (P1-1 follow-up, batch-2 postmortem): budget caps + coach
+    # limits are platform-wide levers — a zeroed budget silently kills
+    # every tenant's LLM calls.
+    _: Account = Depends(require_recent_admin),
     db: Session = Depends(get_db),
 ) -> PlatformConfigOut:
     from app.services import budget as _budget
