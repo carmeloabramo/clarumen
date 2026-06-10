@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import ForeignKey, Integer, String, Text, func
+from sqlalchemy import ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -21,6 +21,13 @@ class CoachMemory(Base):
     of `agents/__init__.py` calls this out explicitly)."""
 
     __tablename__ = "coach_memory"
+    # Declaration-only: the unique (account_id, context) index exists in
+    # the DB since migration 0067 (created as a unique INDEX, not a named
+    # constraint — declared the same way here). Compaction upserts and
+    # the planned '_core' sentinel context (Batch 8) both lean on it.
+    __table_args__ = (
+        Index("uq_coach_memory_account_context", "account_id", "context", unique=True),
+    )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     account_id: Mapped[UUID] = mapped_column(
