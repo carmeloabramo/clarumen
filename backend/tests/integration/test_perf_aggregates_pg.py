@@ -21,12 +21,12 @@ import pytest
 from sqlalchemy import event, text
 
 from app.api.admin import account_metrics, usage_summary
-from app.api.strategy import _account_deps_max_updated, _master_cv_is_stale
 from app.db import SessionLocal
 from app.models.account import Account
 from app.models.background import Education
 from app.models.job import Job
 from app.models.usage import LLMUsage
+from app.services.strategy_utils import _account_deps_max_updated, _master_cv_is_stale
 
 pytestmark = pytest.mark.pg_integration
 

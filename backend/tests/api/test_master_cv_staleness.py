@@ -1,4 +1,6 @@
-"""Unit tests for `_master_cv_is_stale` + `_account_deps_stmt` in `app.api.strategy`.
+"""Unit tests for `_master_cv_is_stale` + `_account_deps_stmt` in
+`app.services.strategy_utils` (moved out of `app.api.strategy` in the
+Batch 5 / P1-15 extraction).
 
 Structure changed 2026-06-10 (improvement report P1-12): the eight
 account-level dependency probes collapsed into ONE `UNION ALL` query
@@ -27,7 +29,7 @@ from uuid import uuid4
 
 from sqlalchemy.dialects import postgresql
 
-from app.api.strategy import _account_deps_stmt, _master_cv_is_stale
+from app.services.strategy_utils import _account_deps_stmt, _master_cv_is_stale
 
 COMPOSED_AT = datetime(2026, 5, 1, 12, 0, 0, tzinfo=UTC)
 BEFORE = COMPOSED_AT - timedelta(days=1)
