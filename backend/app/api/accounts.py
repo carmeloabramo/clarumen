@@ -222,11 +222,16 @@ def get_home_summary(
     positioning = db.execute(
         select(PositioningDoc).where(PositioningDoc.account_id == aid)
     ).scalar_one_or_none()
-    jobs = (
-        db.execute(select(Job).where(Job.account_id == aid).order_by(Job.created_at.desc()))
-        .scalars()
-        .all()
-    )
+    # P1-13: this handler only needs three job aggregates — counting in SQL
+    # avoids materialising every row's raw_text TEXT + three JSONB columns
+    # just to add up integers. One grouped count feeds both jobs_by_tier
+    # and pipeline_breakdown; top-fit titles get their own narrow
+    # projection further down.
+    tier_status_counts = db.execute(
+        select(Job.tier, Job.status, func.count())
+        .where(Job.account_id == aid)
+        .group_by(Job.tier, Job.status)
+    ).all()
 
     open_session = db.execute(
         select(CoachSession)
@@ -246,10 +251,13 @@ def get_home_summary(
     cvs_with_content = sum(1 for c in cvs if c.content_md.strip())
 
     jobs_by_tier: dict[str, int] = {"a": 0, "b": 0, "c": 0}
-    for j in jobs:
-        tier = (j.tier or "").lower()
-        if tier in jobs_by_tier:
-            jobs_by_tier[tier] += 1
+    pipeline_breakdown: dict[str, int] = {"interview": 0, "applied": 0}
+    for tier, status, n in tier_status_counts:
+        t = (tier or "").lower()
+        if t in jobs_by_tier:
+            jobs_by_tier[t] += n
+        if status in pipeline_breakdown:
+            pipeline_breakdown[status] += n
 
     # ── Mood ────────────────────────────────────────────────────────────
     today_mood = db.execute(
@@ -378,13 +386,21 @@ def get_home_summary(
     # the bundle mock's per-stat subtext lines. Returned as raw strings /
     # ISO timestamps; frontend handles display formatting + i18n.
     positioning_variant_names = [c.title for c in cvs if c.content_md.strip() and c.title][:3]
-    pipeline_breakdown = {
-        "interview": sum(1 for j in jobs if j.status == "interview"),
-        "applied": sum(1 for j in jobs if j.status == "applied"),
-    }
-    top_fit_role_names = [
-        j.title for j in jobs if (j.tier or "").lower() == "a" and j.title
-    ][:4]
+    # pipeline_breakdown is built alongside jobs_by_tier above (one grouped
+    # count). Top-fit titles: narrow projection, same ordering + falsy-title
+    # filter the old in-memory pass applied (NULL fails the != '' predicate).
+    top_fit_role_names = list(
+        db.execute(
+            select(Job.title)
+            .where(
+                Job.account_id == aid,
+                func.lower(func.coalesce(Job.tier, "")) == "a",
+                Job.title != "",
+            )
+            .order_by(Job.created_at.desc())
+            .limit(4)
+        ).scalars()
+    )
 
     return {
         "career_base_filled": career_base_filled,
