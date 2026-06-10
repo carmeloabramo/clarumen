@@ -6415,3 +6415,21 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Consequences.** No shared secret remains; a leaked cookie-signing key no longer implies the data key. Boot is fail-loud on misconfiguration (the failure mode that hid the undeployed split for a week). The burned values remain in git history — rotation neutralises them, but a history rewrite (`git filter-repo` on `docker-compose.nas.yml`) is an open user decision. Manual step outstanding: apply `truenas.env` on the NAS (`ALTER ROLE` for the DB password) and restart the stack.
 
 **Refs.** Commit `a554213`, docs/14-improvement-report.md P0-3/P1-2, `docs/08-environment.md`.
+
+---
+
+## 2026-06-10 — Postmortem: Batch 0 P0 fixes (erasure, synthesize rate limit, secret split)
+
+**Context.** First batch of the docs/14-improvement-report.md remediation: the three P0s plus the bundled admin-PDF erasure gap, shipped as four commits and reviewed as a range.
+
+**What shipped.**
+- `f44d61f` path-guard carve-out: new migration files writable, shipped ones still blocked.
+- `cf51bca` `synthesize_session` joins `send_message`'s `heavy_llm` 30/hr bucket (P0-2).
+- `ca2d899` migration `0158` SET NULL + `account_ref`, moderation outer-joins, admin PDF rmtree, pg_integration erasure test (P0-1, P1-3).
+- `a554213` required `SESSION_SECRET`/`DATA_ENCRYPTION_KEY`, `APP_SECRET` deleted, all compose surfaces parameterised, CI + `.env.example` swapped (P0-3, P1-2).
+
+**What surprised us.** Review verdict: ship with notes, no blockers. The audit's P0-3 understated the exposure — the live secret was also in the **committed** `docker-compose.nas.yml`, not just the gitignored yaml (caught in-session by grepping all compose surfaces before editing). Residuals worth tracking: PDFs orphan if the process dies between `commit()` and `rmtree` (both delete paths; acceptable single-worker, revisit at object-storage cutover); burned secrets remain in git history pending a user decision on `git filter-repo`; the erasure test's fixture-rollback nuance deserves a comment.
+
+**Lesson.** When a schema constraint (RESTRICT) exists to preserve an audit trail and a compliance operation must erase that trail's subject, fix it with a two-column schema — nullable FK for the live relationship, non-nullable plain copy for the permanent identifier — not a per-call-site detach helper that future delete paths can forget.
+
+**Refs.** Commits `f44d61f`, `cf51bca`, `ca2d899`, `a554213`; review range `HEAD~5..HEAD~1`.
