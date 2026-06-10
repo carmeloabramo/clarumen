@@ -1388,6 +1388,10 @@
       "composeFailed": "Couldn't compose the brief — please try again.",
       "loadError": "Couldn't load the brief.",
       "retry": "Retry"
+    },
+    "cvs": {
+      "loadError": "Couldn't load your master CVs.",
+      "retry": "Retry"
     }
   },
   "billing": {

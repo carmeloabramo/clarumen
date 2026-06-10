@@ -1388,6 +1388,10 @@
       "composeFailed": "Impossible de composer le brief — réessayez.",
       "loadError": "Impossible de charger le brief.",
       "retry": "Réessayer"
+    },
+    "cvs": {
+      "loadError": "Impossible de charger vos CV de référence.",
+      "retry": "Réessayer"
     }
   },
   "billing": {

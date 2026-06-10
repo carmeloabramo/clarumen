@@ -1388,6 +1388,10 @@
       "composeFailed": "Impossibile comporre il brief — riprova.",
       "loadError": "Impossibile caricare il brief.",
       "retry": "Riprova"
+    },
+    "cvs": {
+      "loadError": "Impossibile caricare i tuoi CV master.",
+      "retry": "Riprova"
     }
   },
   "billing": {

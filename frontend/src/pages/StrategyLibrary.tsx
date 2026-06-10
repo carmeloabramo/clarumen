@@ -188,14 +188,23 @@ function MasterCVs() {
   // slot is for display/aria only.
   const [revertConfirm, setRevertConfirm] = useState<CVSlot | null>(null)
 
+  // The CVs fetch drives the whole page (cvs.length === 0 renders
+  // skeletons), so unlike the sibling fetches its failure needs an error
+  // state + retry — swallowing to [] would mean skeletons forever.
+  const [cvsError, setCvsError] = useState(false)
+  const loadCvs = useCallback(() => {
+    setCvsError(false)
+    api.get<MasterCVFull[]>('/strategy/master-cvs').then(setCvs).catch(() => setCvsError(true))
+  }, [])
+
   // Fetch CVs + roles + achievements once on mount. Lessons from Phase C
   // postmortem: parent owns the related-row fetches; per-slot tab switches
   // don't trigger re-fetches.
   useEffect(() => {
-    api.get<MasterCVFull[]>('/strategy/master-cvs').then(setCvs)
+    loadCvs()
     api.get<RoleListItem[]>('/career-base/roles').then(setRoles).catch(() => setRoles([]))
     api.get<Achievement[]>('/strategy/achievements/items').then(setAchievements).catch(() => setAchievements([]))
-  }, [])
+  }, [loadCvs])
 
   const cv = cvs.find((c) => c.variant === active)
 
@@ -342,6 +351,20 @@ function MasterCVs() {
     } finally {
       setClearing(false)
     }
+  }
+
+  if (cvsError) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription className="flex items-center justify-between gap-3">
+          <span>{t('strategyLibrary.cvs.loadError')}</span>
+          <Button size="sm" variant="outline" onClick={loadCvs}>
+            {t('strategyLibrary.cvs.retry')}
+          </Button>
+        </AlertDescription>
+      </Alert>
+    )
   }
 
   if (cvs.length === 0) {

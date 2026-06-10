@@ -1388,6 +1388,10 @@
       "composeFailed": "No se pudo componer el resumen — inténtalo de nuevo.",
       "loadError": "No se pudo cargar el resumen.",
       "retry": "Reintentar"
+    },
+    "cvs": {
+      "loadError": "No se pudieron cargar tus CV maestros.",
+      "retry": "Reintentar"
     }
   },
   "billing": {
