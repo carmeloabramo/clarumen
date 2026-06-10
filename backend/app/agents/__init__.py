@@ -7,6 +7,7 @@ import logging
 import os
 import random
 import re
+import threading
 import time
 import uuid as _uuid_mod
 from collections.abc import AsyncIterator
@@ -58,13 +59,24 @@ _PROMPT_TTL = 60.0
 # now (different lifecycle scope: per-request, short-lived); revisit
 # unification if/when both paths share a model-routing layer.
 _async_client: AsyncAnthropic | None = None
+# Key the singleton was built with, so a rotated ANTHROPIC_API_KEY is
+# picked up on the next call instead of 401ing the streaming path until
+# a process restart (improvement report P1-11). The sync call() path
+# builds a fresh client per call and never had this problem.
+_async_client_key: str | None = None
+# Guards first construction: two threads racing the un-locked
+# double-check could each build a client (leaking one httpx pool).
+_async_client_lock = threading.Lock()
 
 
 def _get_async_client() -> AsyncAnthropic:
-    global _async_client
-    if _async_client is None:
+    global _async_client, _async_client_key
+    key = _api_key()
+    with _async_client_lock:
+        if _async_client is not None and _async_client_key == key:
+            return _async_client
         _async_client = AsyncAnthropic(
-            api_key=_api_key(),
+            api_key=key,
             # read=240s: heavy synthesis with max_tokens=16000 +
             # thinking_effort=medium on long transcripts can legitimately
             # need 150-200s. 120s was too tight — first attempt timed out,
@@ -80,7 +92,8 @@ def _get_async_client() -> AsyncAnthropic:
             # the proxy can't show progress through SDK retries.
             max_retries=0,
         )
-    return _async_client
+        _async_client_key = key
+        return _async_client
 
 
 # Fixed user-facing message for any LLMError surfaced as an HTTP response.
