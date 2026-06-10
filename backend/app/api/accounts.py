@@ -16,6 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_account_id
+from app.config import settings
 from app.db import get_db
 from app.models.account import Account, compose_full_name
 from app.models.achievement import Achievement
@@ -863,5 +864,9 @@ def delete_account(
 
     shutil.rmtree(PDF_DIR / str(aid), ignore_errors=True)
     response.delete_cookie(
-        key=COOKIE_NAME, httponly=True, secure=_is_secure(request), samesite="lax"
+        key=COOKIE_NAME,
+        httponly=True,
+        secure=_is_secure(request),
+        samesite="lax",
+        domain=settings.cookie_domain,
     )

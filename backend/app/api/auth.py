@@ -268,6 +268,10 @@ def verify_magic_link(
         secure=secure,
         samesite="lax",
         max_age=60 * 60 * 24 * 30,
+        # None = host-only (NAS / local dev); ".clarumen.io" at the
+        # Vercel/Fly subdomain split. Every delete_cookie for this
+        # cookie must pass the same domain or the delete no-ops.
+        domain=settings.cookie_domain,
     )
 
     # Signup vs login disambiguated via _FRESH_SIGNUP_WINDOW (see module
@@ -361,7 +365,13 @@ def logout(
         meta={"session_id": str(sid)} if sid else None,
     )
     db.commit()
-    response.delete_cookie(key=COOKIE_NAME, httponly=True, secure=secure, samesite="lax")
+    response.delete_cookie(
+        key=COOKIE_NAME,
+        httponly=True,
+        secure=secure,
+        samesite="lax",
+        domain=settings.cookie_domain,
+    )
     return {"ok": True}
 
 

@@ -120,35 +120,32 @@ def test_auth_router_registers_session_endpoints() -> None:
 
 
 def test_session_cookie_v2_salt_bumped() -> None:
-    """A token signed by the legacy v1 encoder MUST NOT decode under v2.
+    """A token signed on the legacy v1 salt MUST NOT decode under v2.
 
     This is the cutover invariant: the salt bump from `account-session`
     to `account-session-v2` is what forces every v1 cookie to fail
     validation, which is the mechanism that makes the new sessions-table
     check mandatory rather than optional. If this test ever fails, the
     cutover protection is broken.
-    """
-    from app.services.session import (
-        decode_account,
-        decode_session,
-        encode_account,
-        encode_session,
-    )
 
-    # v1 cookie (legacy) must not decode under v2
-    v1_token = encode_account("00000000-0000-0000-0000-000000000001")
+    The v1 encoder/decoder were deleted in the Batch 6 cleanup (no live
+    caller; the forced rotation made every real v1 cookie unverifiable
+    anyway), so the v1 token is built with an inline serializer on the
+    old salt.
+    """
+    from itsdangerous import URLSafeSerializer
+
+    from app.config import settings
+    from app.services.session import decode_session, encode_session
+
+    legacy_v1 = URLSafeSerializer(settings.session_secret, salt="account-session")
+
+    # v1-salted cookie must not decode under v2
+    v1_token = legacy_v1.dumps({"account_id": "00000000-0000-0000-0000-000000000001"})
     assert decode_session(v1_token) is None, (
         "v1 cookie decoded under v2 salt — cutover protection broken"
     )
 
-    # v1 cookie still decodes under v1 (cutover settle-window fallback works)
-    assert decode_account(v1_token) == "00000000-0000-0000-0000-000000000001"
-
     # v2 cookie round-trips under v2
     v2_token = encode_session("11111111-1111-1111-1111-111111111111")
     assert decode_session(v2_token) == "11111111-1111-1111-1111-111111111111"
-
-    # v2 cookie does NOT decode as a v1 account payload (no key shape match)
-    assert decode_account(v2_token) is None, (
-        "v2 cookie decoded under v1 salt — salt bump did not take effect"
-    )

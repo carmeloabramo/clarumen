@@ -13,6 +13,13 @@ class Settings(BaseSettings):
     # (docs/14-improvement-report.md P0-3).
     session_secret: str
     data_encryption_key: str
+    # Session-cookie Domain attribute. None (default) = host-only cookie,
+    # correct for the single-host NAS deploy and local dev. Set to
+    # ".clarumen.io" at the Vercel/Fly cutover so the apex frontend and
+    # the api. subdomain share the session (improvement-report P2; the
+    # split fails auth without it). Threaded into every set_cookie AND
+    # delete_cookie — a delete with a mismatched Domain silently no-ops.
+    cookie_domain: str | None = None
     base_url: str = "http://localhost:8080"
     resend_api_key: str = ""
 

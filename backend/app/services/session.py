@@ -15,11 +15,14 @@ SESSION_SECRET still allows cookie forgery, but no longer decrypts the
 data-at-rest key (which lives under ``DATA_ENCRYPTION_KEY`` in
 ``app/services/crypto.py``). One secret, one job.
 
-Legacy v1 decoders (``encode_account`` / ``decode_account``) are
-retained on the v1 salt as a *one-time fallback* for any cookies in
-flight at the moment of the cutover deploy. They are scheduled for
-removal in a follow-up commit once the cutover settles (no v1 cookies
-remain).
+The legacy v1 decoders (``encode_account`` / ``decode_account``) were
+removed in the Batch 6 cleanup: they never had a live caller after the
+cutover (``deps`` resolves v2 only), and the cutover shipped as a
+forced rotation — v1 cookies in the wild were signed with the retired
+``APP_SECRET``, so no real cookie could ever validate against the v1
+salt under ``SESSION_SECRET`` anyway. The salt-bump invariant is still
+pinned by ``tests/test_auth_sessions.py`` with an inline v1-salted
+serializer.
 """
 
 import logging
@@ -42,10 +45,6 @@ def _session_secret() -> str:
 # auth_sessions row instead of an account_id directly.
 _session_ser = URLSafeSerializer(_session_secret(), salt="account-session-v2")
 
-# v1 retained for the cutover settle window. Will be deleted in a
-# follow-up commit once no v1 cookies remain in the wild.
-_legacy_account_ser = URLSafeSerializer(_session_secret(), salt="account-session")
-
 
 def encode_session(session_id: str) -> str:
     """Sign + serialise a session_id into the cookie value (v2 salt)."""
@@ -61,25 +60,3 @@ def decode_session(token: str) -> str | None:
     except BadSignature:
         return None
     return data.get("session_id")
-
-
-# ── Legacy v1 decoders (cutover settle window only) ────────────────────
-
-
-def encode_account(account_id: str) -> str:
-    """LEGACY (v1): sign + serialise account_id with the old salt.
-    Retained for symmetry with decode_account during the cutover window.
-    New writers MUST use encode_session()."""
-    return _legacy_account_ser.dumps({"account_id": account_id})
-
-
-def decode_account(token: str) -> str | None:
-    """LEGACY (v1): verify + extract account_id from a v1 cookie.
-    Returns None on BadSignature. Used ONLY by the cutover-window
-    fallback in deps.current_account_id when a v2 decode fails. Removed
-    once the deploy settles and no v1 cookies remain."""
-    try:
-        data = _legacy_account_ser.loads(token)
-    except BadSignature:
-        return None
-    return data.get("account_id")
