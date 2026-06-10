@@ -528,6 +528,13 @@ async def synthesize_session(
     opening the stream — content-type stays JSON for those.
     """
     session = _get_open_session(db, session_id, aid)
+
+    # Same per-account hour cap as send_message — synthesize is the most
+    # expensive call in the product (Opus, thinking, 16k max_tokens) and
+    # shares the heavy_llm bucket so a user can't loop either endpoint
+    # independently. After the session existence check so 404 fires first.
+    rate_limit.check_keyed("heavy_llm", str(aid), max_calls=30, window_seconds=3600)
+
     msgs = list(session.messages)
     session_context = session.context
     final_session_id = session.id
