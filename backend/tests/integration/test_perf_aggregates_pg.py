@@ -57,6 +57,10 @@ def test_account_deps_union_runs_and_stays_in_budget(db, account) -> None:
     ONE statement when the deps value is precomputed."""
     db.add(Education(account_id=account.id, institution="IT University"))
     db.commit()
+    # commit() expires ORM instances; touching account.id inside the
+    # measured block would lazy-refresh the accounts row and pollute the
+    # count (caught by the second CI run). Pin the value first.
+    aid = account.id
 
     statements: list[str] = []
     engine = db.get_bind()
@@ -71,13 +75,13 @@ def test_account_deps_union_runs_and_stays_in_budget(db, account) -> None:
 
     event.listen(engine, "before_cursor_execute", _count)
     try:
-        deps_max = _account_deps_max_updated(db, account.id)
+        deps_max = _account_deps_max_updated(db, aid)
         composed_long_ago = datetime.now(UTC) - timedelta(days=30)
         slot = lambda: SimpleNamespace(  # noqa: E731 - local fixture shorthand
             composed_at=composed_long_ago, role_ids=[], achievement_ids_by_role={}
         )
         results = [
-            _master_cv_is_stale(db, account.id, slot(), account_deps_max=deps_max)
+            _master_cv_is_stale(db, aid, slot(), account_deps_max=deps_max)
             for _ in range(5)
         ]
     finally:
