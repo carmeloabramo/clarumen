@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select, text
+from sqlalchemy import Date, case, cast, func, select, text
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin, require_admin_account, require_recent_admin
@@ -400,32 +400,58 @@ def usage_summary(
     db: Session = Depends(get_db),
 ) -> dict:
     since = datetime.now(UTC) - timedelta(days=days)
-    rows = db.execute(select(LLMUsage).where(LLMUsage.created_at >= since)).scalars().all()
+    # P1-14: aggregate in SQL instead of loading every usage row in the
+    # window into Python (same idiom as list_accounts above). COALESCE the
+    # sums — SQL SUM over zero rows is NULL where the old loop returned 0.
+    in_window = LLMUsage.created_at >= since
 
+    t = db.execute(
+        select(
+            func.count(LLMUsage.id),
+            func.coalesce(func.sum(LLMUsage.input_tokens), 0),
+            func.coalesce(func.sum(LLMUsage.output_tokens), 0),
+            func.coalesce(func.sum(LLMUsage.cost_cents), 0),
+        ).where(in_window)
+    ).one()
     totals = {
-        "calls": len(rows),
-        "input_tokens": sum(r.input_tokens for r in rows),
-        "output_tokens": sum(r.output_tokens for r in rows),
-        "cost_cents": sum(r.cost_cents for r in rows),
+        "calls": t[0],
+        "input_tokens": t[1],
+        "output_tokens": t[2],
+        "cost_cents": t[3],
     }
 
-    by_agent: dict[str, dict] = {}
-    for r in rows:
-        a = r.agent
-        if a not in by_agent:
-            by_agent[a] = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_cents": 0}
-        by_agent[a]["calls"] += 1
-        by_agent[a]["input_tokens"] += r.input_tokens
-        by_agent[a]["output_tokens"] += r.output_tokens
-        by_agent[a]["cost_cents"] += r.cost_cents
+    by_agent = {
+        agent: {
+            "calls": calls,
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "cost_cents": cost_cents,
+        }
+        for agent, calls, input_tokens, output_tokens, cost_cents in db.execute(
+            select(
+                LLMUsage.agent,
+                func.count(LLMUsage.id),
+                func.sum(LLMUsage.input_tokens),
+                func.sum(LLMUsage.output_tokens),
+                func.sum(LLMUsage.cost_cents),
+            )
+            .where(in_window)
+            .group_by(LLMUsage.agent)
+        )
+    }
 
-    by_day: dict[str, dict] = {}
-    for r in rows:
-        day = r.created_at.strftime("%Y-%m-%d")
-        if day not in by_day:
-            by_day[day] = {"calls": 0, "cost_cents": 0}
-        by_day[day]["calls"] += 1
-        by_day[day]["cost_cents"] += r.cost_cents
+    # CAST(created_at AS DATE) groups by calendar day in the DB session
+    # timezone (UTC in every deployment) — same bucket the old Python
+    # strftime produced. Formatting stays in Python.
+    day_col = cast(LLMUsage.created_at, Date)
+    by_day = {
+        day.strftime("%Y-%m-%d"): {"calls": calls, "cost_cents": cost_cents}
+        for day, calls, cost_cents in db.execute(
+            select(day_col, func.count(LLMUsage.id), func.sum(LLMUsage.cost_cents))
+            .where(in_window)
+            .group_by(day_col)
+        )
+    }
 
     return {"period_days": days, "totals": totals, "by_agent": by_agent, "by_day": by_day}
 
@@ -486,61 +512,89 @@ def account_metrics(
         raise HTTPException(status_code=404, detail="Account not found")
 
     since = datetime.now(UTC) - timedelta(days=30)
+    mine = LLMUsage.account_id == account_id
 
-    # LLM all-time
-    usage_rows = db.execute(
-        select(LLMUsage).where(LLMUsage.account_id == account_id)
-    ).scalars().all()
-    total_calls = len(usage_rows)
-    total_input = sum(r.input_tokens for r in usage_rows)
-    total_output = sum(r.output_tokens for r in usage_rows)
-    total_cost = sum(r.cost_cents for r in usage_rows)
-    ok_count = sum(1 for r in usage_rows if r.ok)
+    # P1-14: every block below was a full-table load + Python loop; all of
+    # it is plain aggregation. case() rather than FILTER keeps the
+    # statements portable beyond Postgres.
+
+    # LLM all-time — one aggregate row.
+    (
+        total_calls,
+        total_input,
+        total_output,
+        total_cost,
+        ok_count,
+        last_call_at,
+    ) = db.execute(
+        select(
+            func.count(LLMUsage.id),
+            func.coalesce(func.sum(LLMUsage.input_tokens), 0),
+            func.coalesce(func.sum(LLMUsage.output_tokens), 0),
+            func.coalesce(func.sum(LLMUsage.cost_cents), 0),
+            func.coalesce(func.sum(case((LLMUsage.ok, 1), else_=0)), 0),
+            func.max(LLMUsage.created_at),
+        ).where(mine)
+    ).one()
     success_rate = round(ok_count / total_calls, 3) if total_calls else 0.0
-    last_call_at = max((r.created_at for r in usage_rows), default=None)
 
     # LLM 30d
-    usage_30d = [r for r in usage_rows if r.created_at >= since]
-    calls_30d = len(usage_30d)
-    cost_30d = sum(r.cost_cents for r in usage_30d)
+    calls_30d, cost_30d = db.execute(
+        select(
+            func.count(LLMUsage.id),
+            func.coalesce(func.sum(LLMUsage.cost_cents), 0),
+        ).where(mine, LLMUsage.created_at >= since)
+    ).one()
 
-    # By-agent
-    agent_map: dict[str, dict] = {}
-    for r in usage_rows:
-        if r.agent not in agent_map:
-            agent_map[r.agent] = {"agent": r.agent, "calls": 0, "cost_cents": 0}
-        agent_map[r.agent]["calls"] += 1
-        agent_map[r.agent]["cost_cents"] += r.cost_cents
-    by_agent = sorted(agent_map.values(), key=lambda x: x["calls"], reverse=True)
+    # By-agent, ordered by call volume in SQL (same sort the Python pass did).
+    by_agent = [
+        {"agent": agent, "calls": calls, "cost_cents": cost_cents}
+        for agent, calls, cost_cents in db.execute(
+            select(
+                LLMUsage.agent,
+                func.count(LLMUsage.id),
+                func.sum(LLMUsage.cost_cents),
+            )
+            .where(mine)
+            .group_by(LLMUsage.agent)
+            .order_by(func.count(LLMUsage.id).desc())
+        )
+    ]
 
-    # Jobs funnel
-    job_rows = db.execute(
-        select(Job).where(Job.account_id == account_id)
-    ).scalars().all()
-    jobs_applied = sum(1 for j in job_rows if j.applied_at is not None)
-    jobs_rejected = sum(1 for j in job_rows if j.rejected_at is not None)
-    last_job_at = max((j.updated_at for j in job_rows), default=None)
+    # Jobs funnel — one aggregate row.
+    jobs_total, jobs_applied, jobs_rejected, last_job_at = db.execute(
+        select(
+            func.count(Job.id),
+            func.coalesce(func.sum(case((Job.applied_at.isnot(None), 1), else_=0)), 0),
+            func.coalesce(func.sum(case((Job.rejected_at.isnot(None), 1), else_=0)), 0),
+            func.max(Job.updated_at),
+        ).where(Job.account_id == account_id)
+    ).one()
 
-    # Documents
+    # Documents — narrow scalar instead of loading whole doc rows (these
+    # carry large content_md payloads the endpoint never reads).
     def _updated(model: type) -> datetime | None:
-        row = db.execute(
-            select(model).where(model.account_id == account_id)  # type: ignore[attr-defined]
+        return db.execute(
+            select(model.updated_at).where(  # type: ignore[attr-defined]
+                model.account_id == account_id  # type: ignore[attr-defined]
+            )
         ).scalars().first()
-        return row.updated_at if row else None
 
-    cv_rows = db.execute(
-        select(MasterCV).where(MasterCV.account_id == account_id)
-    ).scalars().all()
+    cv_count, cv_last = db.execute(
+        select(func.count(MasterCV.id), func.max(MasterCV.updated_at)).where(
+            MasterCV.account_id == account_id
+        )
+    ).one()
 
-    # Personality
+    # Personality — only the two serialized columns.
     personality_rows = db.execute(
-        select(PersonalityResult).where(PersonalityResult.account_id == account_id)
-    ).scalars().all()
+        select(PersonalityResult.test_kind, PersonalityResult.taken_at).where(
+            PersonalityResult.account_id == account_id
+        )
+    ).all()
 
     def _iso(dt: datetime | None) -> str | None:
         return dt.isoformat() if dt else None
-
-    cv_last = max((r.updated_at for r in cv_rows), default=None)
 
     return {
         "llm": {
@@ -555,7 +609,7 @@ def account_metrics(
             "last_call_at": _iso(last_call_at),
         },
         "jobs": {
-            "total": len(job_rows),
+            "total": jobs_total,
             "applied": jobs_applied,
             "rejected": jobs_rejected,
             "last_event_at": _iso(last_job_at),
@@ -565,7 +619,7 @@ def account_metrics(
             "achievements_updated_at": _iso(_updated(AchievementDoc)),
             "positioning_updated_at": _iso(_updated(PositioningDoc)),
             "linkedin_updated_at": _iso(_updated(LinkedInDoc)),
-            "master_cv_count": len(cv_rows),
+            "master_cv_count": cv_count,
             "master_cv_last_updated_at": _iso(cv_last),
         },
         "personality": [
