@@ -133,6 +133,9 @@ def test_admin_aggregates_match_seeded_fixture(db, account) -> None:
     assert s["totals"]["calls"] >= 3
     assert s["totals"]["cost_cents"] >= 38
     assert "coach" in s["by_agent"] and s["by_agent"]["coach"]["calls"] >= 2
+    # >= comparison doubles as a type assertion: a None leaking through a
+    # non-COALESCEd SUM would raise TypeError here (batch-4 postmortem).
+    assert s["by_agent"]["coach"]["input_tokens"] >= 300
     today = datetime.now(UTC).strftime("%Y-%m-%d")
     assert today in s["by_day"] and s["by_day"][today]["calls"] >= 3
 

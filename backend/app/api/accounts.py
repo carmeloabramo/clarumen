@@ -388,7 +388,9 @@ def get_home_summary(
     positioning_variant_names = [c.title for c in cvs if c.content_md.strip() and c.title][:3]
     # pipeline_breakdown is built alongside jobs_by_tier above (one grouped
     # count). Top-fit titles: narrow projection, same ordering + falsy-title
-    # filter the old in-memory pass applied (NULL fails the != '' predicate).
+    # filter the old in-memory pass applied. title is NOT NULL in the
+    # schema; the isnot(None) guard keeps the falsy-filter semantics even
+    # if a migration ever relaxes that.
     top_fit_role_names = list(
         db.execute(
             select(Job.title)
@@ -396,6 +398,7 @@ def get_home_summary(
                 Job.account_id == aid,
                 func.lower(func.coalesce(Job.tier, "")) == "a",
                 Job.title != "",
+                Job.title.isnot(None),
             )
             .order_by(Job.created_at.desc())
             .limit(4)

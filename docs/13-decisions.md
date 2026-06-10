@@ -6452,3 +6452,21 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When introducing a step-up guard for "destructive" routes, enumerate every mutation endpoint in the file before committing — the highest-impact one (`is_admin` promotion) was not on the audit's named list and only surfaced in review. Severity lists from an audit are a floor, not the sweep boundary.
 
 **Refs.** Commits `11ac0dc`, `91f8781`, `f27ca18`, `d18c380`, `d05b1c5`; review range `21fcba9..d05b1c5`.
+
+---
+
+## 2026-06-10 — Postmortem: Batch 4 performance P1s (SQL push-down)
+
+**Context.** Three response-shape-preserving rewrites closing improvement-report P1-12/13/14: home-summary job stats, master-CV staleness fan-out, admin usage aggregates.
+
+**What shipped.**
+- `c115cae` `get_home_summary`: one grouped count feeds `jobs_by_tier` + `pipeline_breakdown`; top-fit titles via a narrow 4-row projection (was: every Job row incl. `raw_text` + 3 JSONB).
+- `bf8fa00` `_account_deps_max_updated`: eight account-level staleness probes → one UNION ALL (db-engineer-reviewed); `list_master_cvs` precomputes once via a sentinel-defaulted kwarg. ~50 → ~11 queries worst case. Stub tests rewritten; eight positional per-dependency tests became a compiled-SQL completeness guard on `_account_deps_stmt`.
+- `89ae680` `usage_summary`/`account_metrics`: grouped aggregates with COALESCE, `case()`-summed counters, `CAST(... AS DATE)` day buckets, narrow doc/personality projections. New `pg_integration` suite proving the union executes on real Postgres within a 1-statement budget and pinning seeded-fixture numbers.
+- `55d8ab1`/`86189eb` two CI-driven test fixes: `pool_pre_ping`'s `SELECT 1` polluted the query-budget counter; then `commit()`-expired ORM state made `account.id` lazy-refresh inside the measured block.
+
+**What surprised us.** Review verdict: ship with notes. Both review catches were COALESCE/NULL-semantics gaps in queries the refactor touched but the totals-comment rationale didn't reach (`by_agent`/`by_day` sums un-COALESCEd; a factually wrong `NULL != ''` comment on the title filter) — fixed in the follow-up commit with a type-asserting test. The query-budget CI test earned its keep before merging anything: it caught two real instrumentation traps (driver ping, ORM expiry refresh) that would have silently inflated any future budget regression check.
+
+**Lesson.** When collapsing per-row aggregation into SQL, apply `COALESCE(..., 0)` uniformly to every SUM in every query the refactor touches — not just the one the rationale comment sits on — and enforce it with a type assertion in the integration test; inconsistent COALESCEing creates a silent None-vs-int divergence that only surfaces when a group is empty.
+
+**Refs.** Commits `c115cae`, `bf8fa00`, `89ae680`, `55d8ab1`, `86189eb` + follow-up; review range `7f6d54e..86189eb`.

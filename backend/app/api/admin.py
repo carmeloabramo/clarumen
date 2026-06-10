@@ -431,9 +431,13 @@ def usage_summary(
             select(
                 LLMUsage.agent,
                 func.count(LLMUsage.id),
-                func.sum(LLMUsage.input_tokens),
-                func.sum(LLMUsage.output_tokens),
-                func.sum(LLMUsage.cost_cents),
+                # COALESCE on every SUM the refactor touched, not just the
+                # totals (batch-4 postmortem): the columns are NOT NULL
+                # today, but a future nullable column would otherwise leak
+                # None where the old loop guaranteed int.
+                func.coalesce(func.sum(LLMUsage.input_tokens), 0),
+                func.coalesce(func.sum(LLMUsage.output_tokens), 0),
+                func.coalesce(func.sum(LLMUsage.cost_cents), 0),
             )
             .where(in_window)
             .group_by(LLMUsage.agent)
@@ -447,7 +451,11 @@ def usage_summary(
     by_day = {
         day.strftime("%Y-%m-%d"): {"calls": calls, "cost_cents": cost_cents}
         for day, calls, cost_cents in db.execute(
-            select(day_col, func.count(LLMUsage.id), func.sum(LLMUsage.cost_cents))
+            select(
+                day_col,
+                func.count(LLMUsage.id),
+                func.coalesce(func.sum(LLMUsage.cost_cents), 0),
+            )
             .where(in_window)
             .group_by(day_col)
         )
@@ -573,6 +581,9 @@ def account_metrics(
 
     # Documents — narrow scalar instead of loading whole doc rows (these
     # carry large content_md payloads the endpoint never reads).
+    # account_id is UNIQUE on all four doc models, so .first() is
+    # effectively .one_or_none() — the old full-row load relied on the
+    # same invariant.
     def _updated(model: type) -> datetime | None:
         return db.execute(
             select(model.updated_at).where(  # type: ignore[attr-defined]
