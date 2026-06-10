@@ -25,13 +25,17 @@ class APIWriteFlag(Base):
     __tablename__ = "api_write_flags"
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
-    # ON DELETE RESTRICT (not CASCADE): a deleted account's flag history is
-    # the most relevant artefact for any subsequent investigation.
-    account_id: Mapped[UUID] = mapped_column(
+    # ON DELETE SET NULL (was RESTRICT until 0158): RESTRICT made GDPR
+    # erasure 500 for any flagged account. The live link nulls on account
+    # deletion; `account_ref` below keeps the identifier for investigations.
+    account_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("accounts.id", ondelete="RESTRICT"),
-        nullable=False,
+        ForeignKey("accounts.id", ondelete="SET NULL"),
+        nullable=True,
     )
+    # Permanent copy of the flagging account's id, set at INSERT time and
+    # never nulled — the audit trail survives account erasure. No FK.
+    account_ref: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
     endpoint: Mapped[str] = mapped_column(Text, nullable=False)
     field_name: Mapped[str] = mapped_column(Text, nullable=False)
     raw_value: Mapped[str] = mapped_column(Text, nullable=False)

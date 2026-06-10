@@ -121,6 +121,7 @@ def flag(
         db.add(
             APIWriteFlag(
                 account_id=account_id,
+                account_ref=account_id,
                 endpoint=endpoint,
                 field_name=field_name,
                 raw_value=safe_value,

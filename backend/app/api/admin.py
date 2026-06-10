@@ -1,4 +1,5 @@
 import os
+import shutil
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -28,6 +29,7 @@ from app.models.strategy import (
     PromptTemplateVersion,
 )
 from app.models.usage import LLMUsage
+from app.services.pdf import PDF_DIR
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -362,6 +364,10 @@ def delete_account(
         raise HTTPException(status_code=404, detail="Account not found")
     db.delete(account)
     db.commit()
+
+    # GDPR erasure parity with the self-serve path (accounts.py): rendered
+    # CVs / cover letters on disk carry PII and must not survive deletion.
+    shutil.rmtree(PDF_DIR / str(account_id), ignore_errors=True)
 
 
 # ── Usage ─────────────────────────────────────────────────────────────────────
@@ -803,9 +809,12 @@ class AgentRefusalOut(BaseModel):
 
 
 def _flag_with_email_to_out(flag: APIWriteFlag, email: str | None) -> APIWriteFlagOut:
+    # account_id nulls on account erasure (0158); account_ref keeps the
+    # identifier, so the moderation UI always shows which account flagged.
+    # A None email is the "account erased" signal.
     return APIWriteFlagOut(
         id=flag.id,
-        account_id=flag.account_id,
+        account_id=flag.account_id or flag.account_ref,
         account_email=email,
         endpoint=flag.endpoint,
         field_name=flag.field_name,
@@ -831,7 +840,7 @@ def list_api_write_flags(
     """
     stmt = (
         select(APIWriteFlag, Account.email)
-        .join(Account, Account.id == APIWriteFlag.account_id)
+        .outerjoin(Account, Account.id == APIWriteFlag.account_id)
         .order_by(APIWriteFlag.created_at.desc())
         .limit(limit)
     )
@@ -851,12 +860,12 @@ def update_api_write_flag(
     db: Session = Depends(get_db),
 ) -> APIWriteFlagOut:
     # Single joined load — same shape as the list endpoint — so we don't
-    # round-trip a second SELECT for the email after commit. ON DELETE
-    # RESTRICT on `account_id` guarantees the join always matches when
-    # the flag row exists.
+    # round-trip a second SELECT for the email after commit. Outer join:
+    # since 0158 `account_id` nulls on account erasure, so detached flag
+    # rows must stay triageable (email comes back None).
     result = db.execute(
         select(APIWriteFlag, Account.email)
-        .join(Account, Account.id == APIWriteFlag.account_id)
+        .outerjoin(Account, Account.id == APIWriteFlag.account_id)
         .where(APIWriteFlag.id == flag_id)
     ).first()
     if result is None:
