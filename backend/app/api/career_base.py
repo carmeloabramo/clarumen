@@ -12,17 +12,17 @@ from sqlalchemy.orm import Session
 from app.agents import LLM_USER_FACING_ERROR, LLMError
 from app.agents import enrich as enrich_agent
 from app.agents.role_summary_restructurer import restructure_role_summary
-from app.api.background import (
-    _persist_extracted_contact,
-    _persist_extracted_credentials,
-    _persist_extracted_education,
-)
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.strategy import CareerBaseDoc
 from app.services import injection_filter, rate_limit
+from app.services.background_import import (
+    _persist_extracted_contact,
+    _persist_extracted_credentials,
+    _persist_extracted_education,
+)
 from app.services.career_render import sync_achievement_doc, sync_career_base_doc
 
 log = logging.getLogger(__name__)
