@@ -62,7 +62,11 @@ def test_account_deps_union_runs_and_stays_in_budget(db, account) -> None:
     engine = db.get_bind()
 
     def _count(conn, cursor, statement, parameters, context, executemany):
-        if statement.lstrip().upper().startswith("SELECT"):
+        # Count real queries only: the engine runs pool_pre_ping, whose
+        # bare "SELECT 1" on connection checkout is not part of the
+        # staleness work being budgeted (first CI run counted it).
+        s = statement.lstrip().upper()
+        if s.startswith("SELECT") and "FROM" in s:
             statements.append(statement)
 
     event.listen(engine, "before_cursor_execute", _count)
