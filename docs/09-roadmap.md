@@ -1414,3 +1414,9 @@ Continuation of the improvement-report arc. Four service extractions ended every
 
 No migrations. Migration head stays `0159_coach_system_v6_battery_v2_icf`.
 
+## June 10, 2026 (cont.) — remediation batch 6: P2 cleanup
+
+Seven commits (`56ab91b`..`8760f12`), review verdict ship-it/no-blockers. Declaration-only `__table_args__` for three models; dead v1 cookie decoders deleted + `COOKIE_DOMAIN` setting (host-only default, `.clarumen.io` at the subdomain split); both funnel implementations consolidated in `services/funnel.py` with the `firsts` CTE window-bounded; `lib/dates.ts` extraction + post-unmount setState fix in six modals; rate-limit stale-bucket sweep (4 new tests) + `SynthesisKind` closed vocabulary both ends; TrueNAS deploy files → `deploy/truenas/` and marked legacy; CLAUDE.md drift fixed (head pin → pointer; coach prompt correctly described as DB-stored) via user-approved path-guard one-off. The "committed personal data" item was a verified no-op (never committed, already ignored). One aged-into-a-bug catch: `.env.verify` still set the retired `APP_SECRET`, so the local verify stack had failed to boot since the Batch 0 secret split — rewritten on disk (gitignored). Follow-ups in the postmortem: unbounded `milestones` CTE, two style nits.
+
+No migrations. Migration head stays `0159_coach_system_v6_battery_v2_icf`. Remaining in the arc: Batch 7 (coach depth-gate + data-flow), Batch 8 (coach continuity features).
+

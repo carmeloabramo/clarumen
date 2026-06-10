@@ -6506,3 +6506,25 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When extracting helpers that carry an uneven transaction contract (some commit internally via side-effecting services, some deliberately do not), document the contract asymmetry in the receiving module's docstring at extraction time — not as a follow-up — so the next caller has the full picture without tracing the call chain.
 
 **Refs.** Commits `beef5aa`, `60c3b74`, `68f26ee`, `ad34e50`; review range `96fb3a9..ad34e50`.
+
+---
+
+## 2026-06-10 — Postmortem: Batch 6 P2 cleanup (7 commits)
+
+**Context.** The improvement report's P2 batch: mechanical debt across models, auth, funnel, frontend, rate limiting, deploy layout, and CLAUDE.md itself.
+
+**What shipped.**
+- `56ab91b` declaration-only `__table_args__` on Achievement / CoachMemory / MoodLog (objects existed in DB since 0034/0067/0039; constraint + index names copied verbatim from the migration sources, so autogenerate stays quiet).
+- `a2298a2` dead v1 cookie decoders deleted (no live caller; forced rotation made every real v1 cookie unverifiable); `COOKIE_DOMAIN` setting threaded into set_cookie + both delete_cookie sites for the Vercel/Fly subdomain split.
+- `64d4a18` weekly-cohort funnel CTE consolidated into `services/funnel.py::weekly_cohorts`; `aggregate()`'s `firsts` CTE bounded to the window (semantics-preserving for cohort members; kills the events full-scan).
+- `295101a` `lib/dates.ts` extraction; six background modals stop setting `busy` after `onClose()` unmounts them.
+- `ad27fa4` rate-limit stale-bucket sweep (throttled, lock-held, newest-stamp predicate) + 4 tests; `SynthesisKind` closed vocabulary backend (Literal) + frontend (union). `.env.verify` rewritten on disk — it still carried the retired `APP_SECRET`, so the verify stack had been failing to boot since the Batch 0 secret split (an audit P2 that aged into a bug).
+- `7581c57` TrueNAS deploy files → `deploy/truenas/` (no relative paths inside; bare-name gitignore entries already match at depth); docs mark the family legacy.
+- `8760f12` CLAUDE.md drift fix — protected file, edited via shell as a user-approved one-off after the path-guard hook blocked the Edit tool; the migration-head pin became a pointer to `docs/02-data-model.md` so it can't drift again.
+- Item 1 (committed personal data) was a verified no-op: the files were never committed (`git log --all` empty) and were already gitignored.
+
+**What surprised us.** Review verdict: ship it, no blockers. Follow-ups flagged: (1) `_WEEKLY_COHORT_SQL`'s `milestones` CTE is still unbounded — same full-scan argument applies once `events` grows; (2) `global _max_keyed_window` declared inside the `with _lock:` block (style); (3) type-only vs value import of `SynthesisKind` inconsistent across the three coach views (cosmetic).
+
+**Lesson.** When evicting from an in-memory structure that also enforces rate limits, the eviction predicate must key on the bucket's NEWEST timestamp — keying on the oldest would let a tripped bucket be dropped mid-window and silently reset the limit. This is why `_sweep_stale` reads `b[-1]`.
+
+**Refs.** Commits `56ab91b`..`8760f12`; review range `c059669..8760f12`.
