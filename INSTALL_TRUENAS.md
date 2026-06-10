@@ -64,11 +64,14 @@ Two values you'll paste into the Custom App YAML:
 # Postgres password (any strong string)
 openssl rand -base64 24
 
-# APP_SECRET — used to encrypt API keys at rest and sign session cookies
+# SESSION_SECRET — signs session cookies
+openssl rand -hex 32
+
+# DATA_ENCRYPTION_KEY — derives the AES-GCM data-at-rest key
 openssl rand -hex 32
 ```
 
-Save both somewhere safe (password manager). Rotating `APP_SECRET` later invalidates all stored API keys, and you'd have to re-enter them per profile.
+Save all three somewhere safe (password manager). Rotating `SESSION_SECRET` forces every user to log in again; rotating `DATA_ENCRYPTION_KEY` would invalidate any data encrypted with it (none yet — `services/crypto.py` has no callers).
 
 ---
 
@@ -84,7 +87,7 @@ Apps → **Discover Apps** → **Custom App** → **"Install via YAML"** (or **C
 Before clicking Install, edit the YAML in the textarea to substitute the placeholders:
 
 - `CHANGE_ME_strong_random` → the Postgres password from step 4 (appears in **3 places** — `db.environment`, `migrate.environment.DB_URL`, `api.environment.DB_URL`). All three must match.
-- `CHANGE_ME_32_byte_hex` → the APP_SECRET from step 4 (appears in 2 places — `migrate` and `api`).
+- `CHANGE_ME_32_byte_hex` → the SESSION_SECRET and DATA_ENCRYPTION_KEY from step 4 (each appears in 2 places — `migrate` and `api`).
 - `BASE_URL` → reverse-proxy URL (e.g. `https://jobs.yourdomain.tld`) or `http://<truenas-ip>:<port>` for LAN access.
 - Image references default to `ghcr.io/wealthyparrot/job-applier-{api,web}:latest`. Pin a release by replacing `:latest` with `:vX.Y.Z`. Change the owner if you forked the repo.
 

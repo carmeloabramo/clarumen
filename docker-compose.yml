@@ -19,7 +19,8 @@ services:
       context: ./backend
     environment:
       DB_URL: ${DB_URL}
-      APP_SECRET: ${APP_SECRET}
+      SESSION_SECRET: ${SESSION_SECRET}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
       BASE_URL: ${BASE_URL}
     command: ["alembic", "upgrade", "head"]
     depends_on:
@@ -32,7 +33,8 @@ services:
       context: ./backend
     environment:
       DB_URL: ${DB_URL}
-      APP_SECRET: ${APP_SECRET}
+      SESSION_SECRET: ${SESSION_SECRET}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
       BASE_URL: ${BASE_URL}
       PDF_DIR: /data/pdfs
     volumes:
@@ -53,7 +55,8 @@ services:
       context: ./backend
     environment:
       DB_URL: ${DB_URL}
-      APP_SECRET: ${APP_SECRET}
+      SESSION_SECRET: ${SESSION_SECRET}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
       BASE_URL: ${BASE_URL}
       # The worker makes the Opus calls — it needs the key the api has.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

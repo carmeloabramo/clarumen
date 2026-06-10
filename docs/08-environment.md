@@ -6,9 +6,8 @@ All variables are set in `.env` (local dev) or in the docker-compose env block (
 
 | Variable | Example | Description |
 |----------|---------|-------------|
-| `APP_SECRET` | `openssl rand -hex 32` | **Legacy** (pre-Bucket-A). Fallback for both session-cookie signing and the AES-GCM data key when the dedicated variables below are unset. Retire by setting both `SESSION_SECRET` and `DATA_ENCRYPTION_KEY` (see `docs/06-auth.md` cutover runbook). |
-| `SESSION_SECRET` | `openssl rand -hex 32` | Bucket A A3 — signs the `ja_session` cookie. Optional; falls back to `APP_SECRET`. Rotating forces all logged-in users to re-authenticate. |
-| `DATA_ENCRYPTION_KEY` | `openssl rand -hex 32` | Bucket A A3 — derives the AES-GCM key for `app/services/crypto.py`. Optional today (no data is encrypted); will become required once the first caller lands. |
+| `SESSION_SECRET` | `openssl rand -hex 32` | Bucket A A3 — signs the `ja_session` cookie. **Required** (boot fails without it). Rotating forces all logged-in users to re-authenticate. |
+| `DATA_ENCRYPTION_KEY` | `openssl rand -hex 32` | Bucket A A3 — derives the AES-GCM key for `app/services/crypto.py`. **Required** (boot fails without it), though no data is encrypted with it yet. |
 | `DB_URL` | `postgresql+psycopg://user:pass@db:5432/clarumen` | SQLAlchemy connection string for Postgres. |
 | `RESEND_API_KEY` | `re_abc123…` | Resend API key for sending magic-link emails. Get one at resend.com. |
 | `BASE_URL` | `https://jobs.yourdomain.com` | Public base URL. Used to construct magic-link hrefs in emails. Must be accessible from the user's browser. |
@@ -53,7 +52,7 @@ To add or update: **GitHub repo → Settings → Secrets and variables → Actio
 ## Security notes
 
 - Never commit `.env` to git. It is gitignored by default.
-- `APP_SECRET` should be a random 32-byte hex string. Generate with `openssl rand -hex 32`.
+- `APP_SECRET` was removed on 2026-06-10 (improvement report P0-3/P1-2): the on-disk value had leaked into committed compose files and was rotated away entirely. Its two jobs are now `SESSION_SECRET` (cookie signing) and `DATA_ENCRYPTION_KEY` (data key) — both required, both `openssl rand -hex 32`. A leftover `APP_SECRET` in an env file is ignored.
 - `RESEND_API_KEY` is sensitive — rotate it if exposed. Keep it out of docker-compose YAML files that are committed to git; pass it via a secret manager or `.env` file on the host.
 - `POSTGRES_PASSWORD` should be a strong random string in production. The default in `.env.example` is intentionally weak — change it.
 

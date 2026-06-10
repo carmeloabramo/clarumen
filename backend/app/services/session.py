@@ -9,10 +9,11 @@ forced re-authentication is acceptable in private beta; it is the
 mechanism by which the new sessions-table check becomes mandatory.
 
 Bucket A A3 — secret split. Reads ``SESSION_SECRET`` for cookie signing
-when present; falls back to ``APP_SECRET`` for backwards compatibility.
-A leaked SESSION_SECRET still allows cookie forgery, but no longer
-decrypts the data-at-rest key (which lives under ``DATA_ENCRYPTION_KEY``
-in ``app/services/crypto.py``). One secret, one job.
+(required ``Settings`` field since 2026-06-10; the ``APP_SECRET``
+fallback is gone, so a deployment without it fails at boot). A leaked
+SESSION_SECRET still allows cookie forgery, but no longer decrypts the
+data-at-rest key (which lives under ``DATA_ENCRYPTION_KEY`` in
+``app/services/crypto.py``). One secret, one job.
 
 Legacy v1 decoders (``encode_account`` / ``decode_account``) are
 retained on the v1 salt as a *one-time fallback* for any cookies in
@@ -22,7 +23,6 @@ remain).
 """
 
 import logging
-import os
 
 from itsdangerous import BadSignature, URLSafeSerializer
 
@@ -34,11 +34,8 @@ COOKIE_NAME = "ja_session"
 
 
 def _session_secret() -> str:
-    """Return SESSION_SECRET if set, else fall back to APP_SECRET."""
-    sec = os.environ.get("SESSION_SECRET", "")
-    if sec:
-        return sec
-    return settings.app_secret
+    """Return the cookie-signing secret (required Settings field)."""
+    return settings.session_secret
 
 
 # v2 — payload is {"session_id": <uuid str>}; cookie resolves to an

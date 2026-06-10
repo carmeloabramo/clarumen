@@ -46,7 +46,8 @@ jobs:
           # Match conftest.py — kept here for visibility and so the env
           # is also right if conftest stops setting them in the future.
           DB_URL: "sqlite:///:memory:"
-          APP_SECRET: "ci-secret-do-not-use"
+          SESSION_SECRET: "ci-session-secret-do-not-use"
+          DATA_ENCRYPTION_KEY: "ci-data-key-do-not-use"
           ANTHROPIC_API_KEY: "sk-ci-placeholder"
 
   # Real-Postgres integration (Stage 0 queue, 2026-06-06): the full
@@ -75,7 +76,8 @@ jobs:
           --health-retries 10
     env:
       DB_URL: "postgresql+psycopg://clarumen:ci-password@localhost:5432/clarumen_ci"
-      APP_SECRET: "ci-secret-do-not-use"
+      SESSION_SECRET: "ci-session-secret-do-not-use"
+      DATA_ENCRYPTION_KEY: "ci-data-key-do-not-use"
       ANTHROPIC_API_KEY: "sk-ci-placeholder"
     steps:
       - uses: actions/checkout@v4

@@ -3,7 +3,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     db_url: str
-    app_secret: str
+    # Secret split (Bucket A A3, deployed with improvement-report P0-3/P1-2):
+    # one secret, one job. SESSION_SECRET signs the session cookie;
+    # DATA_ENCRYPTION_KEY derives the AES-GCM data-at-rest key. Both are
+    # required so a missing var fails loud at boot instead of silently
+    # falling back to a shared secret. APP_SECRET is gone: its only two
+    # consumers were the fallback paths in services/session.py and
+    # services/crypto.py, and the on-disk value was treated as burned
+    # (docs/14-improvement-report.md P0-3).
+    session_secret: str
+    data_encryption_key: str
     base_url: str = "http://localhost:8080"
     resend_api_key: str = ""
 

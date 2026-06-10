@@ -13,7 +13,8 @@ git clone https://github.com/wealthyparrot/clarumen.git
 cd clarumen
 cp .env.example .env
 # Edit .env — at minimum set:
-#   APP_SECRET=$(openssl rand -hex 32)
+#   SESSION_SECRET=$(openssl rand -hex 32)
+#   DATA_ENCRYPTION_KEY=$(openssl rand -hex 32)
 #   RESEND_API_KEY=re_...
 #   BASE_URL=http://localhost:8080
 docker compose up --build -d
@@ -73,7 +74,8 @@ Note: after first Postgres start, the `postgres/` directory will show owner `70:
 
 ```bash
 openssl rand -base64 24   # POSTGRES_PASSWORD
-openssl rand -hex 32      # APP_SECRET
+openssl rand -hex 32      # SESSION_SECRET
+openssl rand -hex 32      # DATA_ENCRYPTION_KEY
 ```
 
 Store both in a password manager.
@@ -83,7 +85,8 @@ Store both in a password manager.
 Apps → Discover Apps → Custom App → Install via YAML.
 
 Paste `truenas-app.yaml` (kept locally, gitignored), then fill in:
-- `APP_SECRET`
+- `SESSION_SECRET`
+- `DATA_ENCRYPTION_KEY`
 - `POSTGRES_PASSWORD`
 - `RESEND_API_KEY`
 - `BASE_URL`

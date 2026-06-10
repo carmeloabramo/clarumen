@@ -25,7 +25,7 @@ See [`docs/01-architecture.md`](docs/01-architecture.md) for the full system dia
 git clone https://github.com/wealthyparrot/clarumen.git
 cd clarumen
 cp .env.example .env
-# Edit .env: set APP_SECRET (openssl rand -hex 32), POSTGRES_PASSWORD, RESEND_API_KEY, BASE_URL
+# Edit .env: set SESSION_SECRET + DATA_ENCRYPTION_KEY (openssl rand -hex 32 each), POSTGRES_PASSWORD, RESEND_API_KEY, BASE_URL
 docker compose up --build -d
 ```
 

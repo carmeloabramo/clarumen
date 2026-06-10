@@ -12,7 +12,7 @@
 git clone https://github.com/wealthyparrot/clarumen.git
 cd clarumen
 cp .env.example .env
-# Fill in APP_SECRET, RESEND_API_KEY, BASE_URL (see docs/08-environment.md)
+# Fill in SESSION_SECRET, DATA_ENCRYPTION_KEY, RESEND_API_KEY, BASE_URL (see docs/08-environment.md)
 docker compose up --build -d
 ```
 
