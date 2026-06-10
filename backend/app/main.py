@@ -192,6 +192,36 @@ app.add_middleware(
 
 
 @app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    """Baseline security headers on every API response (P1-7).
+
+    The API serves JSON plus inline PDFs with PII (jobs.py) — until the
+    edge (Cloudflare / nginx) owns these, set them here. `setdefault` so
+    an edge-set header wins if both layers are configured.
+
+    - HSTS: no-op over plain HTTP (browsers ignore it), so safe for LAN
+      dev; protects the Cloudflare-fronted production origin.
+    - CSP `default-src 'none'`: API responses are data, not documents —
+      nothing should execute. `frame-ancestors 'none'` + X-Frame-Options
+      keep the inline PDFs out of third-party iframes. Browser PDF
+      viewers are privileged contexts and render fine under this policy.
+    - nosniff: a JSON/PDF response must never be content-sniffed into
+      something executable.
+
+    The frontend bundle is served by the separate `web` nginx container —
+    its CSP belongs there, not here (tracked for the cloud cutover).
+    """
+    response = await call_next(request)
+    h = response.headers
+    h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("X-Frame-Options", "DENY")
+    h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    h.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+    return response
+
+
+@app.middleware("http")
 async def request_id_middleware(request: Request, call_next):
     """Per-request structured-logging context (Bucket A A13).
 
