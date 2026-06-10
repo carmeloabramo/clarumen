@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
-from sqlalchemy import func, select, update
+from sqlalchemy import Select, func, select, union_all, update
 from sqlalchemy.orm import Session
 
 from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError
@@ -307,36 +307,79 @@ def extract_linkedin_from_markdown(
     return LinkedInExtractResult(extracted=True)
 
 
-def _master_cv_is_stale(db: Session, account_id: UUID, row: MasterCV) -> bool:
+# Sentinel distinguishing "caller didn't precompute" from a legitimate
+# computed None ("account has no dependency rows at all").
+_DEPS_UNSET: object = object()
+
+
+def _account_deps_stmt(account_id: UUID) -> Select:
+    """The eight account-level staleness sources collapsed into one
+    statement: MAX over a UNION ALL of two doc-row scalars and six
+    background-table MAXes. Exposed separately from the executor so
+    `tests/api/test_master_cv_staleness.py` can assert completeness on
+    the compiled SQL (the SQLite test DB can't create the PG-UUID
+    tables, so a seeded-data test isn't available)."""
+    parts = [
+        select(PositioningDoc.updated_at.label("ts")).where(
+            PositioningDoc.account_id == account_id
+        ),
+        select(CareerBaseDoc.updated_at.label("ts")).where(
+            CareerBaseDoc.account_id == account_id
+        ),
+    ] + [
+        select(func.max(model.updated_at).label("ts")).where(model.account_id == account_id)
+        for model in (Education, Credential, Volunteering, Publication, Patent, Interest)
+    ]
+    deps = union_all(*parts).subquery()
+    return select(func.max(deps.c.ts))
+
+
+def _account_deps_max_updated(db: Session, account_id: UUID) -> datetime | None:
+    """Most recent change across the account-level CV dependencies, in one
+    round-trip (P1-12 — this is the collapse the old per-slot docstring
+    predicted). None when the account has no dependency rows."""
+    return db.execute(_account_deps_stmt(account_id)).scalar_one_or_none()
+
+
+def _master_cv_is_stale(
+    db: Session,
+    account_id: UUID,
+    row: MasterCV,
+    *,
+    account_deps_max: datetime | None | object = _DEPS_UNSET,
+) -> bool:
     """A slot is stale when content_md was composed before the most recent
     change to a row it depends on. Never-composed slots are not stale (the
     user hasn't asked for a banner; they haven't composed yet).
 
     Dependencies considered:
-    - career_roles in `role_ids` (their updated_at)
-    - achievements in `achievement_ids_by_role` (their updated_at)
-    - the account's positioning_doc (its updated_at)
-    - the account's career_base_doc (its updated_at)
-    - any row of: education, credentials, volunteering, publications,
-      patents, interests (MAX(updated_at) per table). All six feed
-      `_strategy_context` and therefore the composed CV; a new row or
-      edit should mark the slot stale even though the user never picked
-      them per-slot. Interests moved here from the parked list when
-      migration 0131 promoted them from `accounts.interests TEXT[]` to a
-      dedicated per-item table with an `updated_at` column.
+    - the account-level set, one UNION ALL query via
+      `_account_deps_max_updated`: positioning_doc, career_base_doc, and
+      MAX(updated_at) over education / credentials / volunteering /
+      publications / patents / interests (all six feed `_strategy_context`
+      and therefore the composed CV; interests joined the set when
+      migration 0131 promoted them to a per-item table).
+    - career_roles in `role_ids` (their updated_at) — varies per slot.
+    - achievements in `achievement_ids_by_role` (their updated_at) —
+      varies per slot.
 
-    Query budget: up to 10 queries per slot (roles + achievements +
-    positioning + career_base_doc + 6 background tables). `list_master_cvs`
-    iterates over `CV_SLOTS` (currently 5), so the worst case is ~50
-    queries per `GET /strategy/master-cvs`. Each query is a single-row
-    MAX/scalar on an indexed account_id — milliseconds at the current
-    user scale, but worth knowing before extending the dependency set
-    further. If this becomes load-bearing, the six-model loop below
-    collapses cleanly into one `UNION ALL` over the background tables.
+    Query budget: 1 account-level query + up to 2 per slot. Loop callers
+    (`list_master_cvs`, 5 slots) precompute the account-level value once
+    and pass it via `account_deps_max`, so the request worst case is ~11
+    queries (was ~50 before the 2026-06-10 collapse). Single-row callers
+    omit the kwarg and pay the one extra query.
     """
     composed_at = row.composed_at
     if composed_at is None:
         return False
+
+    deps_max = (
+        _account_deps_max_updated(db, account_id)
+        if account_deps_max is _DEPS_UNSET
+        else account_deps_max
+    )
+    if isinstance(deps_max, datetime) and deps_max > composed_at:
+        return True
 
     role_ids = list(row.role_ids or [])
     if role_ids:
@@ -362,25 +405,6 @@ def _master_cv_is_stale(db: Session, account_id: UUID, row: MasterCV) -> bool:
             if max_ach is not None and max_ach > composed_at:
                 return True
 
-    pos_updated_at = db.execute(
-        select(PositioningDoc.updated_at).where(PositioningDoc.account_id == account_id)
-    ).scalar_one_or_none()
-    if pos_updated_at is not None and pos_updated_at > composed_at:
-        return True
-
-    cb_updated_at = db.execute(
-        select(CareerBaseDoc.updated_at).where(CareerBaseDoc.account_id == account_id)
-    ).scalar_one_or_none()
-    if cb_updated_at is not None and cb_updated_at > composed_at:
-        return True
-
-    for model in (Education, Credential, Volunteering, Publication, Patent, Interest):
-        max_updated = db.execute(
-            select(func.max(model.updated_at)).where(model.account_id == account_id)
-        ).scalar_one_or_none()
-        if max_updated is not None and max_updated > composed_at:
-            return True
-
     return False
 
 
@@ -393,10 +417,13 @@ def list_master_cvs(
         .scalars()
         .all()
     )
+    # P1-12: the account-level dependency probe is identical for every
+    # slot — compute it once for the whole list instead of per row.
+    deps_max = _account_deps_max_updated(db, aid)
     out: list[MasterCVOut] = []
     for r in rows:
         m = MasterCVOut.model_validate(r)
-        m.is_stale = _master_cv_is_stale(db, aid, r)
+        m.is_stale = _master_cv_is_stale(db, aid, r, account_deps_max=deps_max)
         out.append(m)
     return out
 
