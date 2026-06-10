@@ -14,13 +14,14 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
+import type { SynthesisKind } from '../types'
 
 type CoachSession = {
   id: string
   phase: 'chat' | 'synthesis'
   messages: Array<{ role: 'user' | 'assistant'; content: string }>
   synthesis: unknown
-  synthesis_kind: string | null
+  synthesis_kind: SynthesisKind | null
   context: string
   status: string
 }

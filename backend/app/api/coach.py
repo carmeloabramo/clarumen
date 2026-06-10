@@ -1,6 +1,7 @@
 import json
 import logging
 from datetime import UTC, datetime
+from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -63,6 +64,13 @@ _ALLOWED_CONTEXTS = {"coach", "career_base", "offer_decision", "promotion", "neg
 # context→kind fallback table. Same allowlist discipline as
 # _ALLOWED_CONTEXTS — keeps the GET filter from being an open string.
 _ALLOWED_SYNTHESIS_KINDS = {"directions", "offer_decision", "promotion", "negotiation"}
+# Closed vocabulary for synthesis_kind on response models (Batch 6 P2).
+# Serialization fails loudly if the DB ever carries a kind outside the
+# shipped set — same precedent as MasterCVOut.config_source (0138 review
+# blocker). Keep in sync with _ALLOWED_SYNTHESIS_KINDS above (pinned by
+# the negotiation wiring test) and the SynthesisKind union in
+# frontend/src/types.ts.
+SynthesisKind = Literal["directions", "offer_decision", "promotion", "negotiation"]
 
 
 class LatestSynthesisOut(BaseModel):
@@ -72,7 +80,7 @@ class LatestSynthesisOut(BaseModel):
     varies per kind (directions / offer_decision / promotion)."""
 
     session_id: UUID
-    synthesis_kind: str
+    synthesis_kind: SynthesisKind
     synthesis: dict
     closed_at: datetime | None
 
@@ -83,7 +91,7 @@ class CoachSessionOut(BaseModel):
     focus_notes: str
     messages: list
     synthesis: dict | None
-    synthesis_kind: str | None
+    synthesis_kind: SynthesisKind | None
     status: str
     context: str
     title: str | None

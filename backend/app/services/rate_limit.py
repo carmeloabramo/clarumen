@@ -32,10 +32,37 @@ _buckets: dict[UUID, deque[float]] = defaultdict(deque)
 _keyed_buckets: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 _lock = Lock()
 
+# Stale-bucket eviction (Batch 6 P2): without it idle keys — including
+# per-IP keys minted by an auth spray — keep an empty deque forever.
+# A sweep runs at most once per _SWEEP_INTERVAL inside the existing lock
+# and drops buckets whose NEWEST stamp has aged past the longest window
+# any caller has used, so eviction can never resurrect a tripped limit
+# (a dropped bucket is indistinguishable from one whose entries had all
+# expired). `check_keyed` callers pass arbitrary windows, so the keyed
+# horizon is tracked at call time rather than hardcoded.
+_SWEEP_INTERVAL = 300.0
+_last_sweep = 0.0
+_max_keyed_window = float(WINDOW_SECONDS)
+
+
+def _sweep_stale(now: float) -> None:
+    """Drop fully-expired buckets. Caller must hold `_lock`."""
+    global _last_sweep
+    if now - _last_sweep < _SWEEP_INTERVAL:
+        return
+    _last_sweep = now
+    for k in [k for k, b in _buckets.items() if not b or now - b[-1] > WINDOW_SECONDS]:
+        del _buckets[k]
+    for k in [
+        k for k, b in _keyed_buckets.items() if not b or now - b[-1] > _max_keyed_window
+    ]:
+        del _keyed_buckets[k]
+
 
 def check(account_id: UUID) -> None:
     now = time.monotonic()
     with _lock:
+        _sweep_stale(now)
         bucket = _buckets[account_id]
         while bucket and now - bucket[0] > WINDOW_SECONDS:
             bucket.popleft()
@@ -62,6 +89,10 @@ def check_keyed(
     now = time.monotonic()
     bucket_key = (scope, key)
     with _lock:
+        global _max_keyed_window
+        if window_seconds > _max_keyed_window:
+            _max_keyed_window = float(window_seconds)
+        _sweep_stale(now)
         bucket = _keyed_buckets[bucket_key]
         while bucket and now - bucket[0] > window_seconds:
             bucket.popleft()

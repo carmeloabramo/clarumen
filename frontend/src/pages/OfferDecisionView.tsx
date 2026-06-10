@@ -5,7 +5,7 @@ import { ArrowLeft, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
 import { streamCoachSynthesis } from '../lib/coachStream'
-import { Job } from '../types'
+import { Job, SynthesisKind } from '../types'
 import CoachChat from '../components/CoachChat'
 import OfferComparisonTable from '../components/OfferComparisonTable'
 import OfferDecisionSynthesisView, {
@@ -22,7 +22,7 @@ type CoachSession = {
   phase: 'chat' | 'synthesis'
   messages: Array<{ role: 'user' | 'assistant'; content: string }>
   synthesis: unknown
-  synthesis_kind: string | null
+  synthesis_kind: SynthesisKind | null
   context: string
   status: string
 }

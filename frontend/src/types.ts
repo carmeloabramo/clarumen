@@ -135,9 +135,14 @@ export type CoachSynthesis = {
   positioning_md?: string
 }
 
+// Mirrors SynthesisKind in backend api/coach.py (Batch 6 P2) — the four
+// shipped synthesis vocabularies. The backend serializer fails loudly on
+// anything else, so this union is exact, not aspirational.
+export type SynthesisKind = 'directions' | 'offer_decision' | 'promotion' | 'negotiation'
+
 export type LatestSynthesisResponse = {
   session_id: string
-  synthesis_kind: string
+  synthesis_kind: SynthesisKind
   synthesis: CoachSynthesis
   closed_at: string | null
 }
