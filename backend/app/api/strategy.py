@@ -167,14 +167,17 @@ class LinkedInExtractResult(BaseModel):
 
 
 def _get_or_create_linkedin(db: Session, account_id: UUID) -> LinkedInProfile:
+    """Flushes the lazy-created row, does NOT commit — the route owns the
+    transaction (P1-16: the old in-helper commit could persist a blank
+    profile mid-request and split the caller's write into two
+    transactions)."""
     row = db.execute(
         select(LinkedInProfile).where(LinkedInProfile.account_id == account_id)
     ).scalar_one_or_none()
     if row is None:
         row = LinkedInProfile(account_id=account_id, headline="", top_skills=[])
         db.add(row)
-        db.commit()
-        db.refresh(row)
+        db.flush()
     return row
 
 
@@ -184,7 +187,12 @@ def get_linkedin_profile(
     db: Session = Depends(get_db),
 ) -> LinkedInProfileOut:
     row = _get_or_create_linkedin(db, aid)
-    return LinkedInProfileOut.model_validate(row)
+    # Snapshot before commit (expire-on-commit pattern), then commit so
+    # the lazy-create still persists on a pure GET — behaviour-preserving
+    # vs the old in-helper commit.
+    out = LinkedInProfileOut.model_validate(row)
+    db.commit()
+    return out
 
 
 @router.put("/linkedin/profile", response_model=LinkedInProfileOut)
