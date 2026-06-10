@@ -23,6 +23,7 @@ import type {
   Publication,
   Volunteering,
 } from '../types'
+import { fmtMonth, isoToMonth, monthToIso } from '@/lib/dates'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -55,27 +56,6 @@ import {
 
 // Empty string → null so optional fields clear cleanly on the API.
 const nn = (s: string): string | null => (s.trim() ? s.trim() : null)
-
-// CVs use month+year precision. The native <input type="month"> emits "YYYY-MM";
-// our Date columns store a full day, so we normalize to the 1st of the month on
-// save and slice back to "YYYY-MM" on load.
-// Guard the slice: only a well-formed "YYYY-MM…" string yields a month value;
-// anything shorter/malformed renders the input blank rather than garbage.
-const isoToMonth = (iso: string | null): string => (iso && iso.length >= 7 ? iso.slice(0, 7) : '')
-const monthToIso = (m: string): string | null => (m.trim() ? `${m.trim()}-01` : null)
-
-// Localized "Sep 2020" label. Build the Date from numeric parts — NOT
-// new Date("2020-09-01"), which parses as UTC midnight and can shift back a day
-// in negative-offset timezones.
-function fmtMonth(iso: string | null): string {
-  if (!iso) return ''
-  const [y, m] = iso.split('-')
-  if (!y || !m) return ''
-  return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-  })
-}
 
 function fmtRange(start: string | null, end: string | null): string {
   if (!start && !end) return ''
@@ -129,7 +109,9 @@ function EducationModal({
       onClose()
     } catch (e) {
       setError(e instanceof Error ? e.message : t('common.error'))
-    } finally {
+      // Reset busy on failure only — on success onClose() above has
+      // already unmounted this modal, so a finally-set would fire after
+      // unmount (Batch 6 audit P2).
       setBusy(false)
     }
   }
@@ -252,7 +234,9 @@ function CredentialModal({
       onClose()
     } catch (e) {
       setError(e instanceof Error ? e.message : t('common.error'))
-    } finally {
+      // Reset busy on failure only — on success onClose() above has
+      // already unmounted this modal, so a finally-set would fire after
+      // unmount (Batch 6 audit P2).
       setBusy(false)
     }
   }
@@ -372,7 +356,9 @@ function VolunteeringModal({
       onClose()
     } catch (e) {
       setError(e instanceof Error ? e.message : t('common.error'))
-    } finally {
+      // Reset busy on failure only — on success onClose() above has
+      // already unmounted this modal, so a finally-set would fire after
+      // unmount (Batch 6 audit P2).
       setBusy(false)
     }
   }
@@ -476,7 +462,9 @@ function PublicationModal({
       onClose()
     } catch (e) {
       setError(e instanceof Error ? e.message : t('common.error'))
-    } finally {
+      // Reset busy on failure only — on success onClose() above has
+      // already unmounted this modal, so a finally-set would fire after
+      // unmount (Batch 6 audit P2).
       setBusy(false)
     }
   }
@@ -580,7 +568,9 @@ function PatentModal({
       onClose()
     } catch (e) {
       setError(e instanceof Error ? e.message : t('common.error'))
-    } finally {
+      // Reset busy on failure only — on success onClose() above has
+      // already unmounted this modal, so a finally-set would fire after
+      // unmount (Batch 6 audit P2).
       setBusy(false)
     }
   }
@@ -684,7 +674,9 @@ function InterestModal({
       onClose()
     } catch (e) {
       setError(e instanceof Error ? e.message : t('common.error'))
-    } finally {
+      // Reset busy on failure only — on success onClose() above has
+      // already unmounted this modal, so a finally-set would fire after
+      // unmount (Batch 6 audit P2).
       setBusy(false)
     }
   }
