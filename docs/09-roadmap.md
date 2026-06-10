@@ -1383,3 +1383,16 @@ Morning: Stage 0.5 NAS rollout verified (queue position live in production); `do
 **Verification.** Every commit CI-green (incl. `backend-pg` + WeasyPrint jobs — the latter validates the box-tree fill/text extraction against real layout); 422-test suite green locally on the v9 batch, targeted suites + CI thereafter. Two postmortems captured in `docs/13-decisions.md` (0 blockers across 8 reviewed commits). **Pending user verification on the NAS (`0152` rollout): steer v3's first real trial against the chronic 3-pager, and the v14 header side-by-side with the hand-made original.** Designated next lever if condense still can't land 2 pages: a compact CSS density variant, not more prompt language.
 
 Migration head: `0152_tailoring_v14_tagline_header`.
+
+## June 10, 2026 — Improvement-report remediation: P0 batch + security P1 sweep
+
+Driven by `docs/14-improvement-report.md` (June 9 four-agent audit + coach deep-dive). Batches 0 and 2 of the nine-batch plan.
+
+- **GDPR erasure unblocked** (`ca2d899`, migration `0158`): `api_write_flags.account_id` RESTRICT → SET NULL + permanent `account_ref` audit column (db-engineer review chose the schema-level guarantee over a per-call-site detach helper); moderation endpoints outer-join; admin delete gains the PDF `rmtree` the self-serve path already had; `pg_integration` test pins the behaviour. P0-1 + P1-3.
+- **Synthesize rate limit** (`cf51bca`): `synthesize_session` joins `send_message`'s `heavy_llm` 30/hr bucket — the regression-by-omission from the 2026-06-01 streaming refactor. P0-2.
+- **Secret split enforced, `APP_SECRET` retired** (`a554213`): `SESSION_SECRET` + `DATA_ENCRYPTION_KEY` required `Settings` fields, fallbacks deleted; all compose surfaces parameterised; fresh secrets generated into host-only `truenas.env` without transcript exposure. Worse than audited: the live secret + DB password were in **committed** `docker-compose.nas.yml`, so the values are in git history — rotation neutralises them; history rewrite is an open user decision. P0-3 + P1-2.
+- **Security P1 sweep** (`11ac0dc`–`d05b1c5`): `jobs.py` error-detail leak closed (7 sites, + new `PDF_USER_FACING_ERROR`); `require_recent_admin` step-up (1h session age) on prompt PUT/revert + admin delete; security-headers middleware (HSTS / nosniff / frame-options / referrer-policy / deny-all CSP); `/auth/request` timing oracle closed structurally by moving strategy-library seeding to `/auth/verify` (every-verify call, pre-check = one SELECT; AST wiring test pins location); rate-limiter multi-instance gap recorded as a 🔴 cutover blocker in `docs/12-cloud-migration-checklist.md`. P1-1/4/5/6/7.
+
+**Verification.** 450 backend tests + ruff green; Batch 0 CI green including `backend-pg` (full chain with `0158` on fresh Postgres + the new erasure test). Two ADRs + a zero-blocker postmortem in `docs/13-decisions.md`. **Pending ops:** apply `truenas.env` on the NAS (next deploy fails loud without it — by design); Batch 2 commits awaiting push; `coach_system` v6 draft (`docs/coach-system-v6-draft.md`) under human review before migration `0159`.
+
+Migration head: `0158_api_write_flags_set_null`.

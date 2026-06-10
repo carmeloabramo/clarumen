@@ -18,8 +18,9 @@ Until 2026-05-14 the model had a second `ja_profile` cookie for switching betwee
 
 2. Backend:
    - Find or create Account by email (new accounts get the language prefs from the request)
-   - On first creation, seed_account_defaults() inserts the strategy library
-     (3 master CV slots + achievement/positioning/career-base/linkedin docs)
+   - (Strategy-library seeding moved to the verify step, 2026-06-10 — the
+     new-email-only seed gave this unauthenticated endpoint a measurable
+     latency split, a registration oracle. Improvement report P1-5.)
    - **Invalidate any unused magic_tokens for this account** (Bucket A A17 —
      UPDATE magic_tokens SET used_at=now() WHERE account_id=:aid AND used_at IS NULL).
      Without this, every resend stacked valid tokens for 15 min and widened the
@@ -51,6 +52,12 @@ Until 2026-05-14 the model had a second `ja_profile` cookie for switching betwee
      (disambiguated by account age: <15 min = signup, else login)
    - Emit `verify_success` + `session_created` rows in auth_events (or
      `verify_failure` if the token was invalid/expired/already-used)
+   - Run seed_account_defaults() — inserts the strategy library (3 master
+     CV slots + achievement/positioning/career-base/linkedin docs) on
+     first verify. Runs on EVERY verify (the pre-check makes repeats one
+     indexed SELECT); deliberately not gated on is_new_account so an
+     account first verified after the fresh-signup window still seeds.
+     Guarded by tests/api/test_seed_wiring.py.
    - Return {ok: true, account_id, is_new_account}
 
 6. Frontend routes on `is_new_account` from the verify response:
@@ -144,6 +151,14 @@ require_admin(aid, db) -> UUID
 require_admin_account(aid, db) -> Account
     # Same check, but returns the loaded Account row (avoids a second db.get).
 
+require_recent_admin(session_row, db) -> Account
+    # Step-up (improvement report P1-1, 2026-06-10): admin AND the session
+    # was CREATED within the last hour (created_at, not last_seen_at — a
+    # stolen cookie must not keep itself fresh by being used). 403
+    # "reauth_required" otherwise; the admin re-runs the magic-link login.
+    # Guards PUT /admin/prompts/{kind}, POST /admin/prompts/{kind}/revert/
+    # {version}, and DELETE /admin/accounts/{id}.
+
 require_active_subscription(aid, db) -> UUID
     # Checks accounts.subscription_status == "active". 402 otherwise.
 ```
@@ -208,31 +223,37 @@ The legacy `profiles` table was dropped in migration 0033. Every former `profile
 
 | Variable | Purpose |
 |----------|---------|
-| `APP_SECRET` | **Legacy** (pre-Bucket-A). Still read as fallback by both session cookie signing AND `crypto.encrypt/decrypt` key derivation. Set both `SESSION_SECRET` and `DATA_ENCRYPTION_KEY` to retire it. |
-| `SESSION_SECRET` | Bucket A A3 — signs `ja_session` cookies. Falls back to `APP_SECRET` when unset. Rotating this invalidates all existing cookies (forced logout). |
-| `DATA_ENCRYPTION_KEY` | Bucket A A3 — derives the AES-GCM key for `crypto.encrypt/decrypt` (data at rest). Falls back to `APP_SECRET` when unset, with a WARNING log every call. No data is encrypted today (the crypto module is infrastructure ahead of its first caller) so the fallback is harmless for now. |
+| `SESSION_SECRET` | Bucket A A3 — signs `ja_session` cookies. **Required** (`Settings` field; boot fails without it). Rotating this invalidates all existing cookies (forced logout). |
+| `DATA_ENCRYPTION_KEY` | Bucket A A3 — derives the AES-GCM key for `crypto.encrypt/decrypt` (data at rest). **Required** (boot fails without it). No data is encrypted today — the crypto module is infrastructure ahead of its first caller. |
+
+`APP_SECRET` no longer exists (retired 2026-06-10, improvement report
+P0-3/P1-2): the on-disk value had leaked into committed compose files, and
+its only consumers were the two fallback branches in `services/session.py`
+and `services/crypto.py`. Both now read the dedicated secrets via required
+`Settings` fields. A leftover `APP_SECRET` in an env file is ignored.
 | `RESEND_API_KEY` | Resend API key for sending magic-link emails |
 | `BASE_URL` | Public base URL used in magic-link email hrefs |
 
-### Bucket A A3 cutover runbook
+### Bucket A A3 cutover — COMPLETED 2026-06-10 (as a forced rotation)
 
-The secret split is structural defence-in-depth, not a forced rotation. To roll it out without forcing a logout:
+The original runbook planned a no-logout rollout (`SESSION_SECRET=<current
+APP_SECRET>`). It was overtaken by events: the live `APP_SECRET` leaked into
+committed compose files (improvement report P0-3), so the cutover shipped as
+a **forced rotation** instead — fresh `SESSION_SECRET` + `DATA_ENCRYPTION_KEY`
+generated into the host-only `truenas.env`, `APP_SECRET` deleted from
+`Settings` and both fallback branches removed (commit `a554213`). One full
+forced logout; no data re-encryption (the crypto module still has zero
+callers).
 
-1. Add `SESSION_SECRET=<current APP_SECRET value>` to `.env`. Existing cookies keep verifying because the signing key is unchanged.
-2. Add `DATA_ENCRYPTION_KEY=$(openssl rand -hex 32)` to `.env`. (Distinct from `SESSION_SECRET`. There is no data to re-encrypt today; the new key is just declared for the next caller.)
-3. Restart the API container. Logs confirm `SESSION_SECRET` is in use; the `crypto:` WARNING about `APP_SECRET` fallback disappears.
-4. After ≥1 day of successful operation, remove `APP_SECRET` from `.env`. Restart. If anything regresses, restore `APP_SECRET` (still required for the legacy fallback paths to engage).
+Operational rules that remain in force:
 
-A future migration will populate `accounts.anthropic_api_key_enc` (or equivalent) using `DATA_ENCRYPTION_KEY` directly. At that point, the WARNING fallback becomes a hard error and `APP_SECRET` can be deleted from the codebase entirely.
-
-### ⚠️ Bucket B B4 + Bucket A A3 — combined cutover guard rails
-
-The sessions-table salt bump (B4) and the APP_SECRET split (A3) are typically deployed in the same maintenance window so users re-authenticate exactly once. **Do not rotate `SESSION_SECRET` again during the cutover settle window** — the v2-salted `auth_sessions` cookies sign with `SESSION_SECRET`, so a rotation invalidates every freshly-issued v2 cookie alongside the legacy v1 ones. The settle window is bounded by the deletion of the legacy `encode_account` / `decode_account` helpers from `services/session.py` (scheduled for a follow-up commit once no v1 cookies remain in the wild — typically 30 days post-deploy given the 30-day cookie max-age).
-
-The safe order is:
-
-1. Set `SESSION_SECRET=<current APP_SECRET value>` and `DATA_ENCRYPTION_KEY=<fresh>` per the A3 runbook.
-2. Ship the B4 code (salt bump to v2 + sessions table). Users re-authenticate once.
-3. Hold `SESSION_SECRET` and `DATA_ENCRYPTION_KEY` steady for ≥30 days.
-4. Drop `APP_SECRET` from `.env` after ≥1 day with the split in effect.
-5. Once legacy decoder cleanup ships and no v1 cookies remain, rotation of `SESSION_SECRET` becomes safe again (the rotation invalidates every active session; treat as a planned full-user re-auth event).
+1. Rotating `SESSION_SECRET` invalidates every active session — treat as a
+   planned full-user re-auth event.
+2. Both secrets are required at boot. A deployment missing either fails
+   loudly rather than falling back — there is no fallback anymore.
+3. The legacy v1 cookie decoder (`encode_account` / `decode_account` in
+   `services/session.py`) is still scheduled for deletion (P2 cleanup
+   batch); it signs with the same `SESSION_SECRET` but has no live caller.
+4. When the first `crypto.encrypt` caller lands, `DATA_ENCRYPTION_KEY`
+   rotation stops being free — it will require a re-encryption migration
+   (or the planned KMS envelope wrap, `docs/11-cloud-architecture.md`).
