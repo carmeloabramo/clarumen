@@ -23,11 +23,12 @@ from anthropic import (
     AsyncAnthropic,
     RateLimitError,
 )
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.career_role import CareerRole
 from app.models.job import Job
+from app.models.mock_interview import MockInterviewSession, MockInterviewTurn
 from app.models.mood import MoodLog
 from app.models.reflection import WeeklyReflection
 from app.models.strategy import (
@@ -938,6 +939,120 @@ def _strategy_context(
         if notes_excerpt:
             offer_body += f"\nnotes: {notes_excerpt}"
         parts.append(_wrap_user_data("offer", offer_body))
+
+    # Pipeline summary (coach data-flow, C-P1-7). Data-gated like the
+    # offers blocks above: injected only when the account has >=1 active
+    # (non-rejected) job, so the block — and therefore the prompt-cache
+    # key — stays byte-identical for accounts with no live pipeline.
+    # Aggregates ONLY: status counts, top-fit titles, last-activity DATE
+    # (absolute, not relative — a "3 days ago" phrase would change bytes
+    # per-render and thrash the cache without any real pipeline change).
+    # Never raw_text.
+    pipeline_counts = dict(
+        db.execute(
+            select(Job.status, func.count())
+            .where(Job.account_id == account_id, Job.status != "rejected")
+            .group_by(Job.status)
+        ).all()
+    )
+    if pipeline_counts:
+        counts_line = " · ".join(
+            f"{s}: {pipeline_counts[s]}"
+            for s in ("to_assess", "applied", "interview", "offer")
+            if s in pipeline_counts
+        )
+        top_fit_titles = (
+            db.execute(
+                select(Job.title)
+                .where(
+                    Job.account_id == account_id,
+                    Job.status != "rejected",
+                    Job.title != "",
+                    Job.fit_score.is_not(None),
+                )
+                .order_by(Job.fit_score.desc(), Job.created_at.desc())
+                .limit(3)
+            )
+            .scalars()
+            .all()
+        )
+        last_activity = db.execute(
+            select(func.max(Job.updated_at)).where(
+                Job.account_id == account_id, Job.status != "rejected"
+            )
+        ).scalar_one_or_none()
+        parts.append("\n## Job pipeline summary (aggregates)")
+        parts.append(
+            "Reading guide for the model: a coaching snapshot of the candidate's "
+            "live job search. Use it to ground direction conversations in what "
+            "they are actually pursuing — a stated direction that matches none "
+            "of their active applications is worth naming gently. Counts and "
+            "titles only; full job ads are deliberately not included here. "
+            "Non-coach agent contexts can ignore this section."
+        )
+        pipeline_body = f"active jobs by status: {counts_line or '—'}"
+        if top_fit_titles:
+            pipeline_body += "\ntop-fit active titles: " + "; ".join(top_fit_titles)
+        if last_activity is not None:
+            pipeline_body += f"\nlast pipeline activity: {last_activity.date().isoformat()}"
+        parts.append(_wrap_user_data("pipeline_summary", pipeline_body))
+
+    # Mock-interview recap (coach data-flow, C-P1-8). Same gating pattern:
+    # injected only when a completed mock-interview session exists, so the
+    # cache key is untouched for accounts that never ran one; the absolute
+    # completion date keeps the bytes stable until the NEXT completed
+    # session. Themes only — per-question scores + the feedback gap lines.
+    # The user's full answers and the question transcripts stay out.
+    last_mock = db.execute(
+        select(MockInterviewSession)
+        .where(
+            MockInterviewSession.account_id == account_id,
+            MockInterviewSession.status == "completed",
+        )
+        .order_by(MockInterviewSession.completed_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    if last_mock is not None:
+        mock_turns = (
+            db.execute(
+                select(MockInterviewTurn)
+                .where(MockInterviewTurn.session_id == last_mock.id)
+                .order_by(MockInterviewTurn.idx)
+            )
+            .scalars()
+            .all()
+        )
+        scores = [t.score for t in mock_turns if t.score is not None]
+        gap_lines: list[str] = []
+        for t in mock_turns:
+            gaps = (t.feedback_json or {}).get("gaps")
+            if isinstance(gaps, list):
+                gap_lines.extend(
+                    g.strip()[:200] for g in gaps if isinstance(g, str) and g.strip()
+                )
+        parts.append("\n## Latest mock-interview recap (themes)")
+        parts.append(
+            "Reading guide for the model: themes from the candidate's most "
+            "recent completed mock interview. Recurring gaps here are prime "
+            "coaching material (e.g. a competency story that keeps landing "
+            "weak). Scores are 1-5 per answer. The full transcript is "
+            "deliberately not included — coach the theme, don't re-litigate "
+            "the answer. Non-coach agent contexts can ignore this section."
+        )
+        completed_on = (
+            last_mock.completed_at.date().isoformat() if last_mock.completed_at else "—"
+        )
+        mock_body = (
+            f"completed: {completed_on}\n"
+            f"questions answered: {len([t for t in mock_turns if t.answer])}"
+        )
+        if scores:
+            mock_body += f"\naverage answer score: {sum(scores) / len(scores):.1f}/5"
+        if gap_lines:
+            mock_body += "\nfeedback gap themes:\n" + "\n".join(
+                f"- {g}" for g in gap_lines[:5]
+            )
+        parts.append(_wrap_user_data("mock_interview_recap", mock_body))
     return "\n".join(parts)
 
 
