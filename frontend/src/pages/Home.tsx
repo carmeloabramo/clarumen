@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { Account } from '../types'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { isFlagSet, setLocalFlag } from '@/lib/localFlags'
@@ -54,16 +55,6 @@ function greetingKey(): 'home.greetingMorning' | 'home.greetingAfternoon' | 'hom
   if (h < 17) return 'home.greetingAfternoon'
   return 'home.greetingEvening'
 }
-
-// Explicit translation-key map per the i18next.d.ts type-safety pattern
-// (KanbanBoard STATUS_KEYS, 2026-05-13 ADR). Template-literal `t(\`...${id}\`)`
-// would widen to string and skip CustomTypeOptions validation; the cast
-// would silence TS for any future intent_path values added backend-side.
-type IntentPath = 'searcher' | 'optimizer'
-const INTENT_PATH_KEYS = {
-  searcher: 'home.intentPath.searcher',
-  optimizer: 'home.intentPath.optimizer',
-} as const satisfies Record<IntentPath, 'home.intentPath.searcher' | 'home.intentPath.optimizer'>
 
 const MOOD_SKIP_KEY = 'clarumen_mood_skipped_at'
 const COACH_NUDGE_DISMISS_KEY = 'clarumen_coach_nudge_dismissed'
@@ -178,14 +169,32 @@ export default function Home() {
   const [coachNudgeDismissed, setCoachNudgeDismissed] = useState<boolean>(
     () => isFlagSet(COACH_NUDGE_DISMISS_KEY),
   )
+  const [loadFailed, setLoadFailed] = useState(false)
   const reduce = useReducedMotion()
 
-  useEffect(() => {
-    api.get<Account>('/accounts/me').then(setAccount).catch(() => null)
-    api.get<HomeSummary>('/accounts/me/home-summary').then(setSummary).catch(() => null)
+  const fetchHome = useCallback(() => {
+    setLoadFailed(false)
+    api.get<Account>('/accounts/me').then(setAccount).catch(() => setLoadFailed(true))
+    api.get<HomeSummary>('/accounts/me/home-summary').then(setSummary).catch(() => setLoadFailed(true))
   }, [])
 
+  useEffect(() => {
+    fetchHome()
+  }, [fetchHome])
+
   if (!account || !summary) {
+    // Without the failure branch a network error left the skeleton up
+    // forever — the first post-login page silently dead on arrival.
+    if (loadFailed) {
+      return (
+        <PageContainer size="md" className="space-y-4">
+          <p className="text-sm text-destructive" role="alert">{t('common.error')}</p>
+          <Button variant="outline" size="sm" onClick={fetchHome}>
+            {t('common.tryAgain')}
+          </Button>
+        </PageContainer>
+      )
+    }
     return (
       <PageContainer size="md" className="space-y-8">
         <Skeleton className="h-8 w-64" />
@@ -286,11 +295,11 @@ export default function Home() {
   const showReflection =
     summary.weekly_reflection.current_content === null && isWeekendUtc(new Date())
 
-  const intentPath = account.intent_path as IntentPath | ''
-  const intentLabel =
-    intentPath && intentPath in INTENT_PATH_KEYS
-      ? t('home.intentPathLabel', { path: t(INTENT_PATH_KEYS[intentPath]) })
-      : t('home.greetingMeta')
+  // The coach focus tile and the first-session nudge card both point at
+  // /coach; showing both stacks two near-identical CTAs on a cold start.
+  // The tile wins when present — the nudge survives only for the path
+  // where no coach tile is built (optimizer with an empty career base).
+  const coachTileShown = tiles.some((tile) => tile.href === '/coach')
 
   return (
     <PageContainer size="md" className="space-y-8">
@@ -299,7 +308,7 @@ export default function Home() {
       <header className="flex items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground font-medium mb-2">
-            {intentLabel}
+            {t('home.greetingMeta')}
           </p>
           <h1 className="text-2xl md:text-[28px] font-medium tracking-tight text-foreground">
             {(() => {
@@ -328,16 +337,19 @@ export default function Home() {
         )}
       </header>
 
+      <TodayFocusCard tiles={tiles} />
+
+      {/* Work first, telemetry second: the mood prompt sits below the
+          recommended action so it's never the page's first interactive
+          element (Linear/Stripe ordering, per the calm brief). */}
       {summary.mood.today === null && !moodSkipped && (
         <MoodCheckIn onLogged={onMoodLogged} onSkip={onMoodSkip} />
       )}
 
-      <TodayFocusCard tiles={tiles} />
-
       {/* Bucket A A22 — first-coach-session nudge. Shows for users who
           completed onboarding (intent_path set) but never opened the coach.
           Dismissible per device via localStorage. */}
-      {account.intent_path !== '' && summary.coach_sessions_count === 0 && !coachNudgeDismissed && (
+      {account.intent_path !== '' && summary.coach_sessions_count === 0 && !coachNudgeDismissed && !coachTileShown && (
         <Card className="border-primary/30 bg-primary/5">
           <CardContent className="p-5 md:p-6 flex flex-col md:flex-row md:items-center gap-4">
             <div className="flex-1 min-w-0">

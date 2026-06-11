@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Check, Pencil, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -157,6 +157,7 @@ export default function CareerCoach() {
   const bottomRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const location = useLocation()
 
   useEffect(() => {
     api.get<CareerBase>('/career-base').then(setCareerBase).catch(() => null)
@@ -178,22 +179,28 @@ export default function CareerCoach() {
         }
       })
       .catch(() => {
-        // No open session — surface topic-seeding hints from query params.
-        // ?hint=cv_configure is set by the empty-slot nudge on the Strategy
-        // Library CVs tab and seeds the focus-notes textarea so the coach
-        // opens on the right topic.
+        // No open session — surface topic seeds. Two sources, both
+        // intentionally scoped to this .catch() branch (when a session is
+        // already open we never overwrite the user's focus notes
+        // mid-conversation):
         //
-        // The hint is intentionally scoped to this .catch() branch (no
-        // open session): when a session is already open we don't want to
-        // overwrite the user's existing focus notes mid-conversation.
-        // Treat the hint as one-shot, fired only when the coach is being
-        // opened fresh from a Strategy Library entry point.
+        // 1. Router state `focusSeed` — the onboarding answer ("what's
+        //    going on with your career right now?"), passed by
+        //    Onboarding.tsx on the searcher path. The coach must not
+        //    forget the first sentence the user wrote 30 seconds ago.
+        // 2. ?hint=cv_configure — set by the empty-slot nudge on the
+        //    Strategy Library CVs tab; seeds a canned focus line.
+        const seed = (location.state as { focusSeed?: string } | null)?.focusSeed
+        if (seed && seed.trim()) {
+          setNotes(seed.trim())
+          return
+        }
         const hint = searchParams.get('hint')
         if (hint === 'cv_configure') {
           setNotes(t('careerCoach.hint.cvConfigure'))
         }
       })
-  }, [searchParams, t])
+  }, [searchParams, location.state, t])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })

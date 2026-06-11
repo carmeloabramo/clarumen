@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useOutletContext } from 'react-router-dom'
 import { Skeleton } from '@/components/ui/skeleton'
-import { LogOut, AlertTriangle, MessageSquare, Shield, User, Menu } from 'lucide-react'
+import { LogOut, AlertTriangle, MessageSquare, Shield, User, Menu, CircleHelp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Account } from '../types'
@@ -93,12 +93,14 @@ export default function Layout() {
           >
             Clarumen
           </Link>
+          {/* Journey order, not execution order: self-understanding →
+              direction → positioning → execution (PRODUCT.md pillar order). */}
           <nav className="hidden md:flex items-center gap-0 text-sm">
             <NavTab to="/home">{t('layout.nav.home')}</NavTab>
-            <NavTab to="/board">{t('layout.nav.board')}</NavTab>
             <NavTab to="/career-base">{t('layout.nav.careerBase')}</NavTab>
-            <NavTab to="/strategy">{t('layout.nav.strategy')}</NavTab>
             <NavTab to="/coach">{t('layout.nav.coach')}</NavTab>
+            <NavTab to="/strategy">{t('layout.nav.strategy')}</NavTab>
+            <NavTab to="/board">{t('layout.nav.board')}</NavTab>
             <NavTab to="/personality">{t('layout.nav.personality')}</NavTab>
           </nav>
           <div className="ml-auto flex items-center gap-1.5">
@@ -111,6 +113,19 @@ export default function Layout() {
             >
               <MessageSquare className="mr-2 h-4 w-4" />
               {t('layout.feedback')}
+            </Button>
+            {/* Help gets a persistent header affordance: the nav carries three
+                proprietary nouns, so orientation can't live dropdown-only. */}
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              aria-label={t('layout.help')}
+              className="hidden md:inline-flex text-muted-foreground hover:text-foreground"
+            >
+              <Link to="/help">
+                <CircleHelp className="h-4 w-4" />
+              </Link>
             </Button>
             <ThemeToggle />
             <DropdownMenu>
@@ -183,10 +198,10 @@ export default function Layout() {
                 </SheetHeader>
                 <nav className="flex flex-col px-3 py-4 gap-0.5 text-[15px]">
                   <MobileNavLink to="/home">{t('layout.nav.home')}</MobileNavLink>
-                  <MobileNavLink to="/board">{t('layout.nav.board')}</MobileNavLink>
                   <MobileNavLink to="/career-base">{t('layout.nav.careerBase')}</MobileNavLink>
-                  <MobileNavLink to="/strategy">{t('layout.nav.strategy')}</MobileNavLink>
                   <MobileNavLink to="/coach">{t('layout.nav.coach')}</MobileNavLink>
+                  <MobileNavLink to="/strategy">{t('layout.nav.strategy')}</MobileNavLink>
+                  <MobileNavLink to="/board">{t('layout.nav.board')}</MobileNavLink>
                   <MobileNavLink to="/personality">{t('layout.nav.personality')}</MobileNavLink>
                 </nav>
                 <div className="mt-auto border-t border-hairline px-3 py-4 flex flex-col gap-0.5 text-sm">

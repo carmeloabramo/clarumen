@@ -81,11 +81,11 @@
   "layout": {
     "nav": {
       "home": "Home",
-      "board": "Bacheca",
+      "board": "Candidature",
       "careerBase": "Base di Carriera",
-      "strategy": "Strategia",
+      "strategy": "Libreria Strategica",
       "coach": "Career Coach",
-      "personality": "Personalità",
+      "personality": "Valutazioni",
       "admin": "Admin"
     },
     "accountMenu": "Menu account",
@@ -220,11 +220,6 @@
     "greetingEvening": "Buonasera",
     "greetingWith": "{{greeting}}, {{name}}.",
     "greetingMeta": "Bentornato",
-    "intentPathLabel": "{{path}}",
-    "intentPath": {
-      "searcher": "Searcher",
-      "optimizer": "Optimizer"
-    },
     "nextStep": "Prossimo passo",
     "actions": {
       "buildCareerBase": "Costruisci la tua Base di Carriera",
@@ -243,7 +238,7 @@
     },
     "stats": {
       "title": "La tua ricerca",
-      "openBoard": "Apri la bacheca",
+      "openBoard": "Apri le candidature",
       "careerBase": "Base di Carriera",
       "careerBaseReady": "Pronta",
       "careerBaseEmpty": "Vuota",
@@ -251,7 +246,7 @@
       "jobsTracked": "Lavori monitorati",
       "tierARoles": "Ruoli di tier A",
       "careerFoundation": "Base di carriera",
-      "positioningVariants": "Varianti di posizionamento",
+      "positioningVariants": "CV master",
       "pipeline": "Pipeline",
       "topFitRoles": "Ruoli più adatti",
       "foot": {
@@ -262,7 +257,8 @@
       }
     },
     "todayFocus": {
-      "prompt": "Cosa ti senti più vivo a fare oggi?"
+      "title": "Prossimo passo consigliato",
+      "also": "Da considerare anche"
     },
     "mood": {
       "prompt": "Come ti senti oggi?",
@@ -302,7 +298,7 @@
     },
     "welcome": {
       "headline": "Sei nuovo? Prenditi 2 minuti per vedere come funziona Clarumen.",
-      "body": "Abbiamo preparato una breve guida a ogni sezione — Base di Carriera, Coach, Bacheca e tutto il resto.",
+      "body": "Abbiamo preparato una breve guida a ogni sezione — Base di Carriera, Coach, Candidature e tutto il resto.",
       "cta": "Vedi la guida",
       "dismiss": "Chiudi"
     }
@@ -312,7 +308,7 @@
     "subtitle": "Tutto quello che ti serve per usare l'app.",
     "intro": {
       "title": "Il quadro generale",
-      "body": "Clarumen ti aiuta a gestire una ricerca di lavoro ragionata. Il flusso: cattura la tua carriera con parole tue (Base di Carriera), trasformala in asset riutilizzabili (Libreria Strategica), parla di direzione e decisioni con il coach (Coach) e segui le opportunità reali in pipeline con CV e lettere di presentazione su misura (Bacheca).\n\nSe stai affinando la tua ricerca, parti dalla Base di Carriera. Se stai ancora capendo la direzione, parti dal Coach — userà tutto quello che hai inserito finora."
+      "body": "Clarumen ti aiuta a gestire una ricerca di lavoro ragionata. Il flusso: cattura la tua carriera con parole tue (Base di Carriera), trasformala in asset riutilizzabili (Libreria Strategica), parla di direzione e decisioni con il coach (Coach) e segui le opportunità reali in pipeline con CV e lettere di presentazione su misura (Candidature).\n\nSe stai affinando la tua ricerca, parti dalla Base di Carriera. Se stai ancora capendo la direzione, parti dal Coach — userà tutto quello che hai inserito finora."
     },
     "sections": {
       "careerBase": {
@@ -336,9 +332,9 @@
         "cta": "Fai un test"
       },
       "board": {
-        "title": "Bacheca Lavori",
+        "title": "Candidature",
         "body": "Tracker kanban per le opportunità reali che stai valutando. Ogni lavoro porta una valutazione AI di fit, un CV personalizzato, una lettera di presentazione e preparazione al colloquio — tutto generato dalla tua Libreria Strategica. Sposta i lavori tra gli stati man mano che la tua ricerca avanza.",
-        "cta": "Apri Bacheca"
+        "cta": "Apri Candidature"
       },
       "home": {
         "title": "Dashboard Home",
@@ -349,6 +345,21 @@
         "title": "Impostazioni, lingua, esportazione dati",
         "body": "Cambia nome e lingua dell'interfaccia / CV. Esporta tutto quello che hai inserito come un singolo file JSON (Base di Carriera, risultati, CV master, lavori, sessioni del coach, risultati di personalità). Elimina il tuo account in modo permanente da qui.",
         "cta": "Apri Impostazioni"
+      },
+      "decideOffer": {
+        "title": "Decidere tra più offerte",
+        "body": "Quando due o più candidature raggiungono la colonna Offerta, si apre un confronto fianco a fianco: pesa compenso, crescita, energia e fit con il coach, poi registra la decisione. Si apre dal banner nelle Candidature.",
+        "cta": "Come funziona la decisione tra offerte"
+      },
+      "growHere": {
+        "title": "Crescere dove sei",
+        "body": "Non tutti i passi sono esterni. Questo percorso mappa le lacune di competenze, gli stakeholder e un piano a 90 giorni per il livello successivo nel tuo attuale datore di lavoro. Si apre dal suggerimento nella Base di Carriera.",
+        "cta": "Come funziona il piano di crescita"
+      },
+      "negotiate": {
+        "title": "Negoziare un'offerta",
+        "body": "Quando un lavoro raggiunge lo stato Offerta, sul suo dettaglio appare il pulsante Negozia: prepara con il coach la tua forbice, le leve su cui puntare e uno script prima della chiamata.",
+        "cta": "Come funziona la preparazione alla negoziazione"
       }
     },
     "footer": {
@@ -359,7 +370,7 @@
   },
   "jobs": {
     "board": {
-      "title": "Bacheca",
+      "title": "Candidature",
       "addJob": "Aggiungi lavoro",
       "searchPlaceholder": "Cerca per titolo o azienda…",
       "sort": {
@@ -394,7 +405,7 @@
       }
     },
     "detail": {
-      "back": "Torna alla bacheca",
+      "back": "Torna alle candidature",
       "untitled": "(senza titolo)",
       "delete": "Elimina",
       "negotiate": "Negozia questa offerta",
@@ -1024,7 +1035,7 @@
     }
   },
   "personalityTests": {
-    "title": "Test di personalità",
+    "title": "Valutazioni",
     "subtitle": "I risultati vengono salvati nel tuo profilo e inclusi automaticamente nel coaching di carriera e nella generazione della strategia.",
     "reliabilityDisclaimer": "I punteggi possono variare di 10–15 punti tra una somministrazione e l'altra — è lo strumento, non sei tu. Leggili come una fotografia di come tendi a presentarti al lavoro ora, non come un verdetto fisso.",
     "back": "← Indietro",
@@ -1223,7 +1234,8 @@
     }
   },
   "strategyLibrary": {
-    "title": "Libreria di strategia",
+    "title": "Libreria Strategica",
+    "subtitle": "Gli asset che comunicano il tuo valore — CV master, risultati, posizionamento e LinkedIn — costruiti sulla tua Base di Carriera e usati per personalizzare ogni candidatura.",
     "tabs": {
       "cvs": "CV master",
       "achievements": "Risultati",
@@ -1473,11 +1485,11 @@
     "preview": {
       "navLabels": {
         "home": "Home",
-        "board": "Bacheca",
+        "board": "Candidature",
         "careerBase": "Career base",
-        "strategy": "Strategia",
+        "strategy": "Libreria Strategica",
         "coach": "Coach",
-        "personality": "Personalità"
+        "personality": "Valutazioni"
       },
       "aria": "Clarumen Home — anteprima prodotto",
       "metaDate": "Martedì, 20 maggio",

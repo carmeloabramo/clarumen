@@ -131,6 +131,9 @@ frontend/
     /personality       PersonalityTests
     /settings          Settings
     /billing           Billing
+    /decide-offer      OfferDecisionView   (situational: multi-offer banner on Board)
+    /grow-here         PromotionCoachView  (situational: promotion nudge on Career Base)
+    /negotiate-salary  NegotiationCoachView (situational: Negotiate button on offer-status JobDetail)
     /admin             AdminShell — sibling of Layout, NOT nested under it
                        (is_admin only, redirects to /board otherwise)
                        Own sidebar chrome via shadcn Sidebar primitive

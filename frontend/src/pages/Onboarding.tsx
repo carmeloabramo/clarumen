@@ -75,7 +75,10 @@ export default function Onboarding() {
       if (path === 'optimizer') {
         nav('/career-base?tab=import&from=onboarding', { replace: true })
       } else {
-        nav('/coach', { replace: true })
+        // Carry the user's own words into the first session via router
+        // state (not a query param — the answer is private free text and
+        // doesn't belong in a URL). CareerCoach seeds focus_notes from it.
+        nav('/coach', { replace: true, state: { focusSeed: answer } })
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : t('common.error'))

@@ -81,11 +81,11 @@
   "layout": {
     "nav": {
       "home": "Accueil",
-      "board": "Tableau",
+      "board": "Candidatures",
       "careerBase": "Socle Carrière",
-      "strategy": "Stratégie",
+      "strategy": "Bibliothèque Stratégique",
       "coach": "Coach Carrière",
-      "personality": "Personnalité",
+      "personality": "Évaluations",
       "admin": "Admin"
     },
     "accountMenu": "Menu compte",
@@ -220,11 +220,6 @@
     "greetingEvening": "Bonsoir",
     "greetingWith": "{{greeting}}, {{name}}.",
     "greetingMeta": "Bon retour",
-    "intentPathLabel": "{{path}}",
-    "intentPath": {
-      "searcher": "Searcher",
-      "optimizer": "Optimizer"
-    },
     "nextStep": "Prochaine étape",
     "actions": {
       "buildCareerBase": "Construisez votre Socle Carrière",
@@ -243,7 +238,7 @@
     },
     "stats": {
       "title": "Votre recherche",
-      "openBoard": "Ouvrir le tableau",
+      "openBoard": "Ouvrir les candidatures",
       "careerBase": "Socle Carrière",
       "careerBaseReady": "Prêt",
       "careerBaseEmpty": "Vide",
@@ -251,7 +246,7 @@
       "jobsTracked": "Offres suivies",
       "tierARoles": "Postes tier A",
       "careerFoundation": "Socle de carrière",
-      "positioningVariants": "Variantes de positionnement",
+      "positioningVariants": "CV maîtres",
       "pipeline": "Pipeline",
       "topFitRoles": "Postes les plus adaptés",
       "foot": {
@@ -262,7 +257,8 @@
       }
     },
     "todayFocus": {
-      "prompt": "Sur quoi avez-vous le plus envie de travailler aujourd'hui ?"
+      "title": "Prochaine étape recommandée",
+      "also": "À considérer aussi"
     },
     "mood": {
       "prompt": "Comment vous sentez-vous aujourd'hui ?",
@@ -302,7 +298,7 @@
     },
     "welcome": {
       "headline": "Nouveau ici ? Prenez 2 minutes pour voir comment s'articule Clarumen.",
-      "body": "Nous avons préparé un court guide pour chaque section — Socle de Carrière, Coach, Tableau et tout le reste.",
+      "body": "Nous avons préparé un court guide pour chaque section — Socle de Carrière, Coach, Candidatures et tout le reste.",
       "cta": "Voir le guide",
       "dismiss": "Fermer"
     }
@@ -312,7 +308,7 @@
     "subtitle": "Tout ce qu'il faut savoir pour utiliser l'application.",
     "intro": {
       "title": "Vue d'ensemble",
-      "body": "Clarumen vous aide à mener une recherche d'emploi réfléchie. Le flux : capturez votre carrière avec vos propres mots (Socle de Carrière), transformez-la en actifs réutilisables (Bibliothèque Stratégique), discutez direction et décisions avec le coach (Coach), et suivez les opportunités réelles dans le pipeline avec des CV et lettres adaptés (Tableau).\n\nSi vous affinez votre recherche, commencez par le Socle de Carrière. Si vous cherchez encore la direction, commencez par le Coach — il utilisera tout ce que vous avez déjà saisi."
+      "body": "Clarumen vous aide à mener une recherche d'emploi réfléchie. Le flux : capturez votre carrière avec vos propres mots (Socle de Carrière), transformez-la en actifs réutilisables (Bibliothèque Stratégique), discutez direction et décisions avec le coach (Coach), et suivez les opportunités réelles dans le pipeline avec des CV et lettres adaptés (Candidatures).\n\nSi vous affinez votre recherche, commencez par le Socle de Carrière. Si vous cherchez encore la direction, commencez par le Coach — il utilisera tout ce que vous avez déjà saisi."
     },
     "sections": {
       "careerBase": {
@@ -336,9 +332,9 @@
         "cta": "Faire un test"
       },
       "board": {
-        "title": "Tableau d'emplois",
+        "title": "Candidatures",
         "body": "Tableau kanban pour les opportunités réelles que vous envisagez. Chaque poste porte une évaluation IA d'adéquation, un CV adapté, une lettre de motivation et une préparation d'entretien — le tout généré depuis votre Bibliothèque Stratégique. Déplacez les postes entre les statuts au fur et à mesure de votre recherche.",
-        "cta": "Ouvrir Tableau"
+        "cta": "Ouvrir Candidatures"
       },
       "home": {
         "title": "Tableau de bord Accueil",
@@ -349,6 +345,21 @@
         "title": "Paramètres, langue, export de données",
         "body": "Changez votre nom et la langue de l'interface / CV. Exportez tout ce que vous avez saisi dans un seul fichier JSON (Socle de Carrière, réussites, CV maîtres, offres, sessions du coach, résultats de personnalité). Supprimez votre compte définitivement depuis ici.",
         "cta": "Ouvrir Paramètres"
+      },
+      "decideOffer": {
+        "title": "Décider entre plusieurs offres",
+        "body": "Quand deux candidatures ou plus atteignent la colonne Offre, une comparaison côte à côte s'ouvre : pesez rémunération, progression, énergie et adéquation avec le coach, puis enregistrez votre décision. S'ouvre depuis la bannière dans Candidatures.",
+        "cta": "Comment fonctionne la décision entre offres"
+      },
+      "growHere": {
+        "title": "Progresser là où vous êtes",
+        "body": "Tous les pas ne sont pas externes. Ce programme cartographie les écarts de compétences, les parties prenantes et un plan à 90 jours vers le niveau suivant chez votre employeur actuel. S'ouvre depuis la suggestion dans Socle de Carrière.",
+        "cta": "Comment fonctionne le plan de progression"
+      },
+      "negotiate": {
+        "title": "Négocier une offre",
+        "body": "Quand une candidature atteint Offre, un bouton Négocier apparaît sur sa page de détail : préparez avec le coach votre fourchette, les leviers à actionner et un script avant l'appel.",
+        "cta": "Comment fonctionne la préparation à la négociation"
       }
     },
     "footer": {
@@ -359,7 +370,7 @@
   },
   "jobs": {
     "board": {
-      "title": "Tableau",
+      "title": "Candidatures",
       "addJob": "Ajouter une offre",
       "searchPlaceholder": "Rechercher par titre ou entreprise…",
       "sort": {
@@ -394,7 +405,7 @@
       }
     },
     "detail": {
-      "back": "Retour au tableau",
+      "back": "Retour aux candidatures",
       "untitled": "(sans titre)",
       "delete": "Supprimer",
       "negotiate": "Négocier cette offre",
@@ -1001,7 +1012,7 @@
     "noSessionYet": "Envoyez d'abord un message au coach pour démarrer une session.",
     "notReadyTitle": "Aucune offre à négocier pour l'instant.",
     "notReadyBody": "Cette page s'ouvre depuis une offre dans votre colonne Offre. Déplacez une offre vers Offre sur le tableau, puis démarrez la négociation depuis sa page de détail.",
-    "backToBoard": "Retour au tableau",
+    "backToBoard": "Retour aux candidatures",
     "backToJob": "Retour à l'offre",
     "strength": {
       "strong": "Forte",
@@ -1024,7 +1035,7 @@
     }
   },
   "personalityTests": {
-    "title": "Tests de personnalité",
+    "title": "Évaluations",
     "subtitle": "Les résultats sont sauvegardés dans votre profil et inclus automatiquement dans le coaching de carrière et la génération de stratégie.",
     "reliabilityDisclaimer": "Les scores peuvent varier de 10 à 15 points entre deux passages — c'est l'instrument, pas vous. Lisez-les comme un instantané de la façon dont vous avez tendance à vous présenter au travail maintenant, pas comme un verdict figé.",
     "back": "← Retour",
@@ -1223,7 +1234,8 @@
     }
   },
   "strategyLibrary": {
-    "title": "Bibliothèque de stratégie",
+    "title": "Bibliothèque Stratégique",
+    "subtitle": "Les actifs qui communiquent votre valeur — CV maîtres, réussites, positionnement et LinkedIn — construits sur votre Socle de Carrière et utilisés pour adapter chaque candidature.",
     "tabs": {
       "cvs": "CV maîtres",
       "achievements": "Réalisations",
@@ -1473,11 +1485,11 @@
     "preview": {
       "navLabels": {
         "home": "Accueil",
-        "board": "Tableau",
+        "board": "Candidatures",
         "careerBase": "Career base",
-        "strategy": "Stratégie",
+        "strategy": "Bibliothèque Stratégique",
         "coach": "Coach",
-        "personality": "Personnalité"
+        "personality": "Évaluations"
       },
       "aria": "Clarumen Home — aperçu produit",
       "metaDate": "Mardi 20 mai",

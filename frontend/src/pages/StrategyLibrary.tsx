@@ -90,7 +90,11 @@ export default function StrategyLibrary() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('strategyLibrary.title')} divider={false} />
+      <PageHeader
+        title={t('strategyLibrary.title')}
+        description={t('strategyLibrary.subtitle')}
+        divider={false}
+      />
 
       {proposals && proposals.length > 0 && (
         <button

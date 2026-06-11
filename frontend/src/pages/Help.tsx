@@ -27,6 +27,9 @@ type SectionKey =
   | 'board'
   | 'home'
   | 'settings'
+  | 'decideOffer'
+  | 'growHere'
+  | 'negotiate'
 
 // Explicit translation-key map instead of template-literal lookups so the
 // project's i18next.d.ts augmentation can validate every leaf at build
@@ -40,6 +43,9 @@ type SectionStrings = {
     | 'help.sections.board.title'
     | 'help.sections.home.title'
     | 'help.sections.settings.title'
+    | 'help.sections.decideOffer.title'
+    | 'help.sections.growHere.title'
+    | 'help.sections.negotiate.title'
   body:
     | 'help.sections.careerBase.body'
     | 'help.sections.strategy.body'
@@ -48,6 +54,9 @@ type SectionStrings = {
     | 'help.sections.board.body'
     | 'help.sections.home.body'
     | 'help.sections.settings.body'
+    | 'help.sections.decideOffer.body'
+    | 'help.sections.growHere.body'
+    | 'help.sections.negotiate.body'
   cta:
     | 'help.sections.careerBase.cta'
     | 'help.sections.strategy.cta'
@@ -56,6 +65,9 @@ type SectionStrings = {
     | 'help.sections.board.cta'
     | 'help.sections.home.cta'
     | 'help.sections.settings.cta'
+    | 'help.sections.decideOffer.cta'
+    | 'help.sections.growHere.cta'
+    | 'help.sections.negotiate.cta'
 }
 
 const SECTIONS: ReadonlyArray<{ key: SectionKey; href: string; i18n: SectionStrings }> = [
@@ -66,6 +78,12 @@ const SECTIONS: ReadonlyArray<{ key: SectionKey; href: string; i18n: SectionStri
   { key: 'coach', href: '/coach', i18n: { title: 'help.sections.coach.title', body: 'help.sections.coach.body', cta: 'help.sections.coach.cta' } },
   { key: 'personality', href: '/personality', i18n: { title: 'help.sections.personality.title', body: 'help.sections.personality.body', cta: 'help.sections.personality.cta' } },
   { key: 'settings', href: '/settings', i18n: { title: 'help.sections.settings.title', body: 'help.sections.settings.body', cta: 'help.sections.settings.cta' } },
+  // The three situational programs are surfaced contextually (offer banner,
+  // promotion nudge, Negotiate button) — this is their only standing index,
+  // for users who dismissed the nudge or want to prepare ahead.
+  { key: 'decideOffer', href: '/decide-offer', i18n: { title: 'help.sections.decideOffer.title', body: 'help.sections.decideOffer.body', cta: 'help.sections.decideOffer.cta' } },
+  { key: 'growHere', href: '/grow-here', i18n: { title: 'help.sections.growHere.title', body: 'help.sections.growHere.body', cta: 'help.sections.growHere.cta' } },
+  { key: 'negotiate', href: '/negotiate-salary', i18n: { title: 'help.sections.negotiate.title', body: 'help.sections.negotiate.body', cta: 'help.sections.negotiate.cta' } },
 ]
 
 export default function Help() {

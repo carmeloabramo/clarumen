@@ -81,11 +81,11 @@
   "layout": {
     "nav": {
       "home": "Inicio",
-      "board": "Tablero",
+      "board": "Candidaturas",
       "careerBase": "Base de Carrera",
-      "strategy": "Estrategia",
+      "strategy": "Biblioteca de Estrategia",
       "coach": "Coach Profesional",
-      "personality": "Personalidad",
+      "personality": "Evaluaciones",
       "admin": "Admin"
     },
     "accountMenu": "Menú de cuenta",
@@ -220,11 +220,6 @@
     "greetingEvening": "Buenas noches",
     "greetingWith": "{{greeting}}, {{name}}.",
     "greetingMeta": "Bienvenido de vuelta",
-    "intentPathLabel": "{{path}}",
-    "intentPath": {
-      "searcher": "Searcher",
-      "optimizer": "Optimizer"
-    },
     "nextStep": "Siguiente paso",
     "actions": {
       "buildCareerBase": "Construye tu Base de Carrera",
@@ -243,7 +238,7 @@
     },
     "stats": {
       "title": "Tu búsqueda",
-      "openBoard": "Abrir tablero",
+      "openBoard": "Abrir candidaturas",
       "careerBase": "Base de Carrera",
       "careerBaseReady": "Lista",
       "careerBaseEmpty": "Vacía",
@@ -251,7 +246,7 @@
       "jobsTracked": "Ofertas seguidas",
       "tierARoles": "Puestos de tier A",
       "careerFoundation": "Base de carrera",
-      "positioningVariants": "Variantes de posicionamiento",
+      "positioningVariants": "CVs maestros",
       "pipeline": "Pipeline",
       "topFitRoles": "Puestos más afines",
       "foot": {
@@ -262,7 +257,8 @@
       }
     },
     "todayFocus": {
-      "prompt": "¿Qué te resulta más vivo trabajar hoy?"
+      "title": "Próximo paso recomendado",
+      "also": "También a considerar"
     },
     "mood": {
       "prompt": "¿Cómo se siente hoy?",
@@ -302,7 +298,7 @@
     },
     "welcome": {
       "headline": "¿Nuevo por aquí? Dedica 2 minutos a ver cómo encaja Clarumen.",
-      "body": "Hemos preparado una guía breve para cada sección — Base de Carrera, Coach, Tablero y todo lo demás.",
+      "body": "Hemos preparado una guía breve para cada sección — Base de Carrera, Coach, Candidaturas y todo lo demás.",
       "cta": "Ver la guía",
       "dismiss": "Cerrar"
     }
@@ -312,7 +308,7 @@
     "subtitle": "Todo lo que necesitas saber para usar la app.",
     "intro": {
       "title": "La visión general",
-      "body": "Clarumen te ayuda a llevar una búsqueda de empleo reflexiva. El flujo: captura tu carrera con tus propias palabras (Base de Carrera), conviértela en activos reutilizables (Biblioteca de Estrategia), conversa sobre dirección y decisiones con el coach (Coach), y sigue las oportunidades reales en el pipeline con CV y cartas adaptados (Tablero).\n\nSi estás afinando tu búsqueda, empieza por la Base de Carrera. Si todavía estás definiendo la dirección, empieza por el Coach — usará todo lo que hayas introducido hasta ahora."
+      "body": "Clarumen te ayuda a llevar una búsqueda de empleo reflexiva. El flujo: captura tu carrera con tus propias palabras (Base de Carrera), conviértela en activos reutilizables (Biblioteca de Estrategia), conversa sobre dirección y decisiones con el coach (Coach), y sigue las oportunidades reales en el pipeline con CV y cartas adaptados (Candidaturas).\n\nSi estás afinando tu búsqueda, empieza por la Base de Carrera. Si todavía estás definiendo la dirección, empieza por el Coach — usará todo lo que hayas introducido hasta ahora."
     },
     "sections": {
       "careerBase": {
@@ -336,9 +332,9 @@
         "cta": "Hacer un test"
       },
       "board": {
-        "title": "Tablero de Empleo",
+        "title": "Candidaturas",
         "body": "Tablero kanban para las oportunidades reales que estás considerando. Cada puesto lleva una evaluación de fit con IA, un CV adaptado, una carta de presentación y preparación de entrevista — todo generado desde tu Biblioteca de Estrategia. Mueve los puestos por los estados según avanza tu búsqueda.",
-        "cta": "Abrir Tablero"
+        "cta": "Abrir Candidaturas"
       },
       "home": {
         "title": "Dashboard de Inicio",
@@ -349,6 +345,21 @@
         "title": "Ajustes, idioma, exportar datos",
         "body": "Cambia tu nombre y el idioma de la interfaz / CV. Exporta todo lo que has introducido en un único archivo JSON (Base de Carrera, logros, CV maestros, ofertas, sesiones del coach, resultados de personalidad). Elimina tu cuenta de forma permanente desde aquí.",
         "cta": "Abrir Ajustes"
+      },
+      "decideOffer": {
+        "title": "Decidir entre ofertas",
+        "body": "Cuando dos o más candidaturas llegan a la columna Oferta, se abre una comparación lado a lado: pondera compensación, crecimiento, energía y encaje con el coach, y registra tu decisión. Se abre desde el banner en Candidaturas.",
+        "cta": "Cómo funciona la decisión entre ofertas"
+      },
+      "growHere": {
+        "title": "Crecer donde estás",
+        "body": "No todos los pasos son externos. Este programa mapea las brechas de capacidades, los stakeholders y un plan de 90 días hacia el siguiente nivel en tu empresa actual. Se abre desde la sugerencia en Base de Carrera.",
+        "cta": "Cómo funciona el plan de crecimiento"
+      },
+      "negotiate": {
+        "title": "Negociar una oferta",
+        "body": "Cuando una candidatura llega a Oferta, aparece un botón Negociar en su página de detalle: prepara con el coach tu rango, las palancas que vale la pena mover y un guion antes de la llamada.",
+        "cta": "Cómo funciona la preparación de negociación"
       }
     },
     "footer": {
@@ -359,7 +370,7 @@
   },
   "jobs": {
     "board": {
-      "title": "Tablero",
+      "title": "Candidaturas",
       "addJob": "Añadir oferta",
       "searchPlaceholder": "Buscar por título o empresa…",
       "sort": {
@@ -394,7 +405,7 @@
       }
     },
     "detail": {
-      "back": "Volver al tablero",
+      "back": "Volver a candidaturas",
       "untitled": "(sin título)",
       "delete": "Eliminar",
       "negotiate": "Negociar esta oferta",
@@ -1001,7 +1012,7 @@
     "noSessionYet": "Envía primero un mensaje al coach para iniciar una sesión.",
     "notReadyTitle": "Aún no hay oferta que negociar.",
     "notReadyBody": "Esta página se abre desde un empleo en tu columna de Oferta. Mueve un empleo a Oferta en el tablero y luego inicia la negociación desde su página de detalle.",
-    "backToBoard": "Volver al tablero",
+    "backToBoard": "Volver a candidaturas",
     "backToJob": "Volver al empleo",
     "strength": {
       "strong": "Fuerte",
@@ -1024,7 +1035,7 @@
     }
   },
   "personalityTests": {
-    "title": "Tests de personalidad",
+    "title": "Evaluaciones",
     "subtitle": "Los resultados se guardan en tu perfil y se incluyen automáticamente en el coaching de carrera y la generación de estrategia.",
     "reliabilityDisclaimer": "Las puntuaciones pueden variar 10–15 puntos entre una sesión y otra — es el instrumento, no tú. Léelas como una foto de cómo tiendes a mostrarte en el trabajo ahora, no como un veredicto fijo.",
     "back": "← Atrás",
@@ -1223,7 +1234,8 @@
     }
   },
   "strategyLibrary": {
-    "title": "Biblioteca de estrategia",
+    "title": "Biblioteca de Estrategia",
+    "subtitle": "Los activos que comunican tu valor — CV maestros, logros, posicionamiento y LinkedIn — construidos sobre tu Base de Carrera y usados para adaptar cada candidatura.",
     "tabs": {
       "cvs": "CVs maestros",
       "achievements": "Logros",
@@ -1473,11 +1485,11 @@
     "preview": {
       "navLabels": {
         "home": "Inicio",
-        "board": "Tablero",
+        "board": "Candidaturas",
         "careerBase": "Career base",
-        "strategy": "Estrategia",
+        "strategy": "Biblioteca de Estrategia",
         "coach": "Coach",
-        "personality": "Personalidad"
+        "personality": "Evaluaciones"
       },
       "aria": "Clarumen Home — vista previa del producto",
       "metaDate": "Martes, 20 de mayo",

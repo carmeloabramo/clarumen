@@ -81,11 +81,11 @@
   "layout": {
     "nav": {
       "home": "Home",
-      "board": "Board",
+      "board": "Applications",
       "careerBase": "Career Base",
-      "strategy": "Strategy",
+      "strategy": "Strategy Library",
       "coach": "Career Coach",
-      "personality": "Personality",
+      "personality": "Assessments",
       "admin": "Admin"
     },
     "accountMenu": "Account menu",
@@ -220,11 +220,6 @@
     "greetingEvening": "Good evening",
     "greetingWith": "{{greeting}}, {{name}}.",
     "greetingMeta": "Welcome back",
-    "intentPathLabel": "{{path}}",
-    "intentPath": {
-      "searcher": "Searcher",
-      "optimizer": "Optimizer"
-    },
     "nextStep": "Next step",
     "actions": {
       "buildCareerBase": "Build your Career Base",
@@ -243,7 +238,7 @@
     },
     "stats": {
       "title": "Your search",
-      "openBoard": "Open board",
+      "openBoard": "Open applications",
       "careerBase": "Career Base",
       "careerBaseReady": "Ready",
       "careerBaseEmpty": "Empty",
@@ -251,7 +246,7 @@
       "jobsTracked": "Jobs tracked",
       "tierARoles": "Tier A roles",
       "careerFoundation": "Career foundation",
-      "positioningVariants": "Positioning variants",
+      "positioningVariants": "Master CVs",
       "pipeline": "Pipeline",
       "topFitRoles": "Top-fit roles",
       "foot": {
@@ -262,7 +257,8 @@
       }
     },
     "todayFocus": {
-      "prompt": "What feels most alive to work on today?"
+      "title": "Recommended next step",
+      "also": "Also worth doing"
     },
     "mood": {
       "prompt": "How does today feel?",
@@ -302,7 +298,7 @@
     },
     "welcome": {
       "headline": "New here? Take 2 minutes to see how Clarumen fits together.",
-      "body": "We've put together a short guide to each surface — Career Base, Coach, Board, and the rest.",
+      "body": "We've put together a short guide to each surface — Career Base, Coach, Applications, and the rest.",
       "cta": "See the guide",
       "dismiss": "Dismiss"
     }
@@ -312,7 +308,7 @@
     "subtitle": "Everything you need to know to use the app.",
     "intro": {
       "title": "The big picture",
-      "body": "Clarumen helps you run a thoughtful job search. The flow: capture your career in your own words (Career Base), package it into reusable assets (Strategy Library), talk through direction and decisions with the coach (Coach), and track real opportunities through the pipeline with tailored CVs and cover letters (Board).\n\nIf you're sharpening your search, start with Career Base. If you're still figuring out direction, start with the Coach — it will pull from whatever you've put in so far."
+      "body": "Clarumen helps you run a thoughtful job search. The flow: capture your career in your own words (Career Base), package it into reusable assets (Strategy Library), talk through direction and decisions with the coach (Coach), and track real opportunities through the pipeline with tailored CVs and cover letters (Applications).\n\nIf you're sharpening your search, start with Career Base. If you're still figuring out direction, start with the Coach — it will pull from whatever you've put in so far."
     },
     "sections": {
       "careerBase": {
@@ -336,9 +332,9 @@
         "cta": "Take an assessment"
       },
       "board": {
-        "title": "Job Board",
+        "title": "Applications",
         "body": "Kanban tracker for the real opportunities you're considering. Each job carries an AI fit assessment, a tailored CV, a cover letter, and interview prep — all generated from your Strategy Library. Move jobs through the statuses as your search progresses.",
-        "cta": "Open Board"
+        "cta": "Open Applications"
       },
       "home": {
         "title": "Home dashboard",
@@ -349,6 +345,21 @@
         "title": "Settings, language, data export",
         "body": "Change your name and interface / CV language. Export everything you've ever entered as a single JSON file (Career Base, achievements, master CVs, jobs, coach sessions, personality results). Delete your account permanently from here.",
         "cta": "Open Settings"
+      },
+      "decideOffer": {
+        "title": "Deciding between offers",
+        "body": "When two or more of your applications reach the Offer column, a side-by-side comparison opens up: weigh compensation, growth, energy, and fit with the coach, then record your decision. Opens from the banner on Applications.",
+        "cta": "How offer decisions work"
+      },
+      "growHere": {
+        "title": "Growing where you are",
+        "body": "Not every move is external. This program maps the capability gaps, stakeholders, and a 90-day plan for the next level at your current employer. Opens from the nudge on Career Base.",
+        "cta": "How the promotion plan works"
+      },
+      "negotiate": {
+        "title": "Negotiating an offer",
+        "body": "When a job reaches Offer, a Negotiate button appears on its detail page: prepare your range, the levers worth pulling, and a script with the coach before the call.",
+        "cta": "How negotiation prep works"
       }
     },
     "footer": {
@@ -359,7 +370,7 @@
   },
   "jobs": {
     "board": {
-      "title": "Board",
+      "title": "Applications",
       "addJob": "Add job",
       "searchPlaceholder": "Search by title or company…",
       "sort": {
@@ -394,7 +405,7 @@
       }
     },
     "detail": {
-      "back": "Back to board",
+      "back": "Back to applications",
       "untitled": "(untitled)",
       "delete": "Delete",
       "negotiate": "Negotiate this offer",
@@ -922,7 +933,7 @@
     "noSessionYet": "Send the coach a message first to start a session.",
     "notReadyTitle": "You don't have multiple offers yet.",
     "notReadyBody": "This view appears once you have at least 2 jobs in the Offer column on the board.",
-    "backToBoard": "Back to board",
+    "backToBoard": "Back to applications",
     "recordYourChoice": "Record your choice on the board",
     "coach": {
       "openingHint": "You have multiple offers in front of you. Tell me what each one is about and what's pulling you in different directions — or dive straight into your first big concern.",
@@ -1001,7 +1012,7 @@
     "noSessionYet": "Send the coach a message first to start a session.",
     "notReadyTitle": "No offer to negotiate yet.",
     "notReadyBody": "This page opens from a job in your Offer column. Move a job to Offer on the board, then start the negotiation from its detail page.",
-    "backToBoard": "Back to board",
+    "backToBoard": "Back to applications",
     "backToJob": "Back to job",
     "strength": {
       "strong": "Strong",
@@ -1024,7 +1035,7 @@
     }
   },
   "personalityTests": {
-    "title": "Personality tests",
+    "title": "Assessments",
     "subtitle": "Results are saved to your profile and automatically included in career coaching and strategy generation.",
     "reliabilityDisclaimer": "Scores can shift 10–15 points between sittings — that's the instrument, not you. Read these as a snapshot of how you tend to show up at work right now, not a fixed verdict.",
     "back": "← Back",
@@ -1223,7 +1234,8 @@
     }
   },
   "strategyLibrary": {
-    "title": "Strategy library",
+    "title": "Strategy Library",
+    "subtitle": "The assets that communicate your value — master CVs, achievements, positioning, and LinkedIn — built on your Career Base and used to tailor every application.",
     "tabs": {
       "cvs": "Master CVs",
       "achievements": "Achievements",
@@ -1474,11 +1486,11 @@
       "aria": "Clarumen Home — product preview",
       "navLabels": {
         "home": "Home",
-        "board": "Board",
+        "board": "Applications",
         "careerBase": "Career base",
-        "strategy": "Strategy",
+        "strategy": "Strategy Library",
         "coach": "Coach",
-        "personality": "Personality"
+        "personality": "Assessments"
       },
       "metaDate": "Tuesday, 20 May",
       "metaStatus": "Searcher · week 6",
