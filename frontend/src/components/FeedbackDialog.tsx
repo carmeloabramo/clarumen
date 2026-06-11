@@ -40,8 +40,11 @@ export default function FeedbackDialog({ open, onOpenChange, defaultEmail, initi
   const { t } = useTranslation()
   const [kind, setKind] = useState<Kind>('idea')
 
+  // Re-derive on every open, not just when a preset exists — otherwise a
+  // cancelled banner-opened dialog leaves 'bug' selected for the next
+  // header-opened one. Draft text intentionally survives; kind does not.
   useEffect(() => {
-    if (open && initialKind) setKind(initialKind)
+    if (open) setKind(initialKind ?? 'idea')
   }, [open, initialKind])
   const [text, setText] = useState('')
   const [email, setEmail] = useState(defaultEmail ?? '')
