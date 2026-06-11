@@ -1420,3 +1420,21 @@ Seven commits (`56ab91b`..`8760f12`), review verdict ship-it/no-blockers. Declar
 
 No migrations. Migration head stays `0159_coach_system_v6_battery_v2_icf`. Remaining in the arc: Batch 7 (coach depth-gate + data-flow), Batch 8 (coach continuity features).
 
+## June 10, 2026 (cont.) — remediation batch 7: coach depth-gate + data-flow enrichment
+
+(Stanza backfilled 2026-06-11 — the ship's session crashed mid-push and the recovery session closed the batch without the roadmap update.) Two commits (`4db144e`, `54d2f11`), review verdict ship-with-notes/no-blockers. coach_system v7 via `0160` (C-P1-5): four-slot depth gate — values trade-off slot grounded in the O*NET work-values data + felt-sense readiness check at the synthesis offer — built by `scripts/_gen_coach_system_v7.py` with asserted exactly-once splices. Two new data-gated `_strategy_context` blocks (C-P1-7/8): pipeline summary (status counts, top-fit titles, aggregates only) and mock-interview recap (themes, no transcript); absolute dates keep the prompt-cache key stable. Postmortem in `docs/13-decisions.md` (lesson: check index coverage of `ORDER BY` columns at write time).
+
+Migration head: `0160_coach_system_v7_depth_gate`.
+
+## June 11, 2026 — remediation batch 8: coach continuity features (closes the improvement-report arc)
+
+Seven commits (`69d4fd0`..`56df325`), review verdict ship-with-notes/no-blockers; the one substantive finding (shared commit on the racing `_core` upsert) fixed in-session (`56df325`).
+
+- **C-P1-10 commitment capture** (`0161`): new `coach_commitments` table + `coach_commitment_extract` Haiku prompt. `agents/coach_commitment.py` extracts the closing commitment at both close paths (own try/except, separate from the compactor; routes through `call()` — not a fifth bypass, AST-pinned); supersede-then-insert keeps at most one `open` row per (account, context). `_commitment_block` injects it next session, uncached, after the memory block.
+- **C-P1-9 cross-context memory bridge** (`0162`): `coach_memory_compact` v2 — one Haiku call returns core + per-context digests split by `===CORE===`/`===CONTEXT===` sentinels; core upserted to the `coach_memory` `'_core'` sentinel row (no schema change). Graceful degradation to v1 behaviour on garbled output; `_memory_block` renders core facts first.
+- **coach_system v8** (`0163`, via `scripts/_gen_coach_system_v8.py`, prompt-engineer reviewed): commitment check-in folded into the single contracting question, absent-block hallucination guard with CORRECT/INCORRECT exemplar, core-facts memory sentence, PRODUCTION CONTEXT 6→7 blocks.
+
+480 backend tests + ruff + frontend lint/build green. Live alembic round-trip NOT run locally (no Postgres on the dev machine) — happens at deploy via the `migrate` service; static chain-drift + sha256 guards green. Two ADRs + postmortem in `docs/13-decisions.md`. **The 9-batch improvement-report arc (Batches 0–8) is complete.**
+
+Migration head: `0163_coach_system_v8_commitment_core_memory`.
+

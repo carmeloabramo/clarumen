@@ -6568,3 +6568,23 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Decision.** The `coach_memory_compact` prompt (v2, migration 0162 — first audit on this kind since the 0067 seed) returns two parts from ONE Haiku call, split by literal `===CORE===` / `===CONTEXT===` sentinel lines: a ~150-word cross-context core-facts digest upserted to the `coach_memory` row with sentinel `context='_core'`, plus the unchanged three-H3-section per-context digest. No schema change — 0067 deliberately left `coach_memory.context` CHECK-free and the unique `(account_id, context)` index supports the sentinel row. Sentinel lines over markdown headings because the digest body already uses headings (same philosophy as `<<stage:LABEL>>`). `_split_core_context` degrades gracefully: garbled sentinels → whole output becomes the per-context digest, core row untouched (v1 behaviour). `_memory_block` renders core facts first; coach_system v8 (0163) tells the coach core facts are recall valid in every context.
 
 **Consequences.** Core facts shared across all five coaching contexts at zero marginal LLM cost (+~300 max_tokens on the compactor call). Per-context isolation stays for everything non-core. Near-simultaneous closes in two contexts can race the `_core` upsert — accepted at single-user scale, same trade-off as the documented close/synthesize race. `'_core'` is invisible to the API (`_ALLOWED_CONTEXTS` excludes it) but any future context-enumeration query over `coach_memory` must remember to filter it.
+
+---
+
+## 2026-06-11 — Postmortem: Batch 8 coach continuity features (closes the improvement-report arc)
+
+**Context.** Batch 8 of the improvement-report plan: C-P1-10 commitment capture + C-P1-9 cross-context memory bridge. The batch start was interrupted twice by session crashes (mid-plan, before any file was touched); this session recovered from the transcript trail, re-planned, and shipped.
+
+**What shipped.**
+- `69d4fd0` `coach_commitments` table + `coach_commitment_extract` v1 seed (migration `0161`, Haiku pinned, 0067 shape).
+- `ed2e190` `agents/coach_commitment.py` — capture at both close paths in its own try/except; defensive JSON validation; supersede-then-insert; double-close idempotency; routes through `call()` (AST test pins the no-fifth-bypass rule).
+- `64c197a` `_commitment_block` injection — uncached, after the cached memory block (too small to repay a cache-breakpoint write premium).
+- `a8bee82` compactor v2 (migration `0162`) — sentinel-split core + context digests, `'_core'` row, graceful degradation; `_memory_block` dual read, core first. First audit on `coach_memory_compact` since the 0067 seed.
+- `b4cbbe3` coach_system v8 (migration `0163`, `scripts/_gen_coach_system_v8.py`, prompt-engineer reviewed — it added the Will-stage back-reference and the CORRECT/INCORRECT exemplar to the new directive).
+- `f559291` docs; `56df325` review fix (below).
+
+**What surprised us.** Review verdict: ship with notes, no blockers. The substantive finding: the `'_core'` upsert shared a `db.commit()` with the per-context digest write, so the accepted "lost update on a racing close" was actually "lost per-context digest AND core update" — SQLAlchemy rolls back the whole transaction on the IntegrityError. Fixed in-session (`56df325`): per-context digest commits first, core upsert runs in its own try/except + commit. Two minor notes left as-is: the belt-and-suspenders `ORDER BY` in `_commitment_block` (documented in a comment instead — the composite index filters to ~1 row first), and `_validate_commitment_json`'s fence-stripping working incidentally rather than by design for bare/uppercase fences (prompt contract forbids fences; tests pin the lowercase case).
+
+**Lesson.** When a single `db.commit()` follows a multi-row upsert and one branch can raise `IntegrityError` (concurrent insert on a unique index), the documented trade-off must name ALL rows lost on rollback, not just the contested one — "accepted lost update" hid that the unrelated digest write rode the same transaction. Split the commit so the blast radius matches the documentation.
+
+**Refs.** Commits `69d4fd0`..`56df325`; review range `42f75fa..f559291` + fix `56df325`.
