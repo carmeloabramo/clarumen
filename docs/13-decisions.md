@@ -6544,3 +6544,27 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When adding an `ORDER BY <col> DESC LIMIT 1` query for a "latest completed X" pattern, check index coverage of the sort column at the same time the code is written — an existing index on a different timestamp column (`created_at` vs `completed_at`) looks adequate but forces a memory sort under load, and the gap is invisible in tests.
 
 **Refs.** Commits `4db144e`, `54d2f11`; review range `ec17d03..54d2f11`.
+
+---
+
+## 2026-06-11 — Commitment capture is a separate Haiku call at session close
+
+**Status.** Accepted
+
+**Context.** Batch 8 C-P1-10: the coach should persist a structured next-step at session close and check on it next session. Three capture mechanisms were on the table: derive from the synthesis JSONB (no LLM call), fold into the existing memory-compactor call, or a separate extraction call.
+
+**Decision.** Separate Haiku call (`agents/coach_commitment.py`, prompt kind `coach_commitment_extract`, seeded 0161), run inline at both close paths in its own try/except, separate from the compactor's. Not synthesis-derived — `close_session` regularly closes sessions that never ran synthesis, and the commitment lives in the candidate's Will-stage turns. Not folded into the compactor — its output contract is markdown, commitments need strict JSON for a status-bearing table; mixing the contracts makes one parse failure corrupt both features. Routes through `call()` (session close runs in a request context) — explicitly NOT a fifth `call()` bypass; an AST test pins this. One `open` row per (account, context) is enforced app-side by supersede-then-insert, not a partial unique index — the test suite runs SQLite, where a `postgresql_where` index would silently not be enforced.
+
+**Consequences.** One extra cheap Haiku call per session close (best-effort, never blocks the close). Memory compaction and commitment capture degrade independently. The `reviewed` status value is seeded in the CHECK for a future UI confirm flow but unwritten. A UI surface for the open commitment needs a GET endpoint — not scoped.
+
+---
+
+## 2026-06-11 — Cross-context coach memory rides the existing compactor call, split by sentinels
+
+**Status.** Accepted
+
+**Context.** Batch 8 C-P1-9: coach memory was strictly per-context by design, so a hard constraint stated in the `coach` context had to be re-elicited in `promotion`. The bridge needed a home that didn't add a schema change or a second LLM call on the close hot path.
+
+**Decision.** The `coach_memory_compact` prompt (v2, migration 0162 — first audit on this kind since the 0067 seed) returns two parts from ONE Haiku call, split by literal `===CORE===` / `===CONTEXT===` sentinel lines: a ~150-word cross-context core-facts digest upserted to the `coach_memory` row with sentinel `context='_core'`, plus the unchanged three-H3-section per-context digest. No schema change — 0067 deliberately left `coach_memory.context` CHECK-free and the unique `(account_id, context)` index supports the sentinel row. Sentinel lines over markdown headings because the digest body already uses headings (same philosophy as `<<stage:LABEL>>`). `_split_core_context` degrades gracefully: garbled sentinels → whole output becomes the per-context digest, core row untouched (v1 behaviour). `_memory_block` renders core facts first; coach_system v8 (0163) tells the coach core facts are recall valid in every context.
+
+**Consequences.** Core facts shared across all five coaching contexts at zero marginal LLM cost (+~300 max_tokens on the compactor call). Per-context isolation stays for everything non-core. Near-simultaneous closes in two contexts can race the `_core` upsert — accepted at single-user scale, same trade-off as the documented close/synthesize race. `'_core'` is invisible to the API (`_ALLOWED_CONTEXTS` excludes it) but any future context-enumeration query over `coach_memory` must remember to filter it.
