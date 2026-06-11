@@ -126,33 +126,44 @@ _SYNTHESIS_KIND_BY_CONTEXT = {
 
 
 def _memory_block(db: Session, account_id: UUID, context: str) -> str | None:
-    """Per-context coach memory digest as a markdown block, or None
-    when no digest exists yet for this (account, context). The block
-    flows in as a separate cached system block AFTER the strategy
-    block — keeps the strategy block context-independent (a hard
-    contract; see comment around `_strategy_context` line 449) while
-    still giving the coach visible recall."""
-    row = db.execute(
+    """Coach memory digests as a markdown block, or None when no digest
+    exists yet for this account. Two parts since C-P1-9 (Batch 8):
+    the cross-context core-facts digest (the '_core' sentinel row,
+    written as a side effect of every compaction) rendered FIRST —
+    identity-level facts ground the context-specific threads — then the
+    per-context digest. The block flows in as a separate cached system
+    block AFTER the strategy block — keeps the strategy block
+    context-independent (a hard contract; see comment around
+    `_strategy_context` line 449) while still giving the coach visible
+    recall."""
+    rows = db.execute(
         select(CoachMemory).where(
             CoachMemory.account_id == account_id,
-            CoachMemory.context == context,
+            CoachMemory.context.in_([context, "_core"]),
         )
-    ).scalar_one_or_none()
-    if row is None:
+    ).scalars().all()
+    digests = {r.context: (r.digest_md or "").strip() for r in rows}
+    core = digests.get("_core") or None
+    digest = digests.get(context) or None
+    if not core and not digest:
         return None
-    digest = (row.digest_md or "").strip()
-    if not digest:
-        return None
-    return (
+    parts = [
         "## What the coach remembers (from past sessions)\n\n"
         "Reading guide: this is your distilled memory of what the "
         "candidate has shared with you in prior coaching sessions. "
         "Treat it as recall, not as new claims about the candidate — "
         "if the candidate contradicts it in this session, the new "
         "session wins. Use it to ground continuity ('last time you "
-        "named X') without forcing it.\n\n"
-        f"{digest}"
-    )
+        "named X') without forcing it."
+    ]
+    if core:
+        parts.append(
+            "### Core facts (shared across coaching contexts)\n\n"
+            f"{core}"
+        )
+    if digest:
+        parts.append(digest)
+    return "\n\n".join(parts)
 
 
 def _commitment_block(db: Session, account_id: UUID, context: str) -> str | None:

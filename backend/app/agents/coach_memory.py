@@ -28,6 +28,20 @@ from app.models.coach_session import CoachSession
 
 log = logging.getLogger(__name__)
 
+# Sentinel context for the cross-context core-facts digest (C-P1-9,
+# Batch 8). Lives in the same coach_memory table — the unique
+# (account_id, context) index supports it as-is, and `_ALLOWED_CONTEXTS`
+# in api/coach.py doesn't include it, so no session can ever be created
+# in this context.
+_CORE_CONTEXT = "_core"
+
+# Literal sentinel lines splitting the compactor's v2 two-part output
+# (migration 0162). Literal lines rather than markdown headings because
+# the digest body already uses headings — same philosophy as the
+# `<<stage:LABEL>>` sentinel.
+_CORE_SENTINEL = "===CORE==="
+_CONTEXT_SENTINEL = "===CONTEXT==="
+
 # Cap on user-turn content fed to the compactor. Tail of the session
 # (most recent 20 turns) is the value-dense end; pre-cap full
 # transcripts can push the prompt past Haiku's cost-effective range.
@@ -84,6 +98,26 @@ def _serialise_session_for_compact(session: CoachSession) -> str:
     return "\n\n".join(parts)
 
 
+def _split_core_context(text: str) -> tuple[str | None, str]:
+    """Split the compactor's v2 two-part output into (core, context)
+    digests. Degrades gracefully: when the sentinels are missing or
+    garbled (wrong order), returns (None, cleaned_text) — the
+    per-context digest still updates from the whole output (v1
+    behaviour) and the core row is left untouched. Never raises."""
+    core_i = text.find(_CORE_SENTINEL)
+    ctx_i = text.find(_CONTEXT_SENTINEL)
+    if core_i == -1 or ctx_i == -1 or ctx_i < core_i:
+        cleaned = "\n".join(
+            line
+            for line in text.splitlines()
+            if line.strip() not in (_CORE_SENTINEL, _CONTEXT_SENTINEL)
+        )
+        return None, cleaned.strip()
+    core = text[core_i + len(_CORE_SENTINEL) : ctx_i].strip()
+    context_digest = text[ctx_i + len(_CONTEXT_SENTINEL) :].strip()
+    return (core or None), context_digest
+
+
 def compact_coach_memory(
     db: Session,
     account_id: UUID,
@@ -110,10 +144,22 @@ def compact_coach_memory(
         )
         return None
 
+    if context == _CORE_CONTEXT:
+        # The sentinel context is written as a side effect of compacting
+        # a real context — it is never a compaction target itself.
+        log.warning("compact_coach_memory: refusing sentinel context %r", context)
+        return None
+
     row = db.execute(
         select(CoachMemory).where(
             CoachMemory.account_id == account_id,
             CoachMemory.context == context,
+        )
+    ).scalar_one_or_none()
+    core_row = db.execute(
+        select(CoachMemory).where(
+            CoachMemory.account_id == account_id,
+            CoachMemory.context == _CORE_CONTEXT,
         )
     ).scalar_one_or_none()
 
@@ -133,12 +179,17 @@ def compact_coach_memory(
     prior_digest = (row.digest_md if row else "") or (
         "(no prior digest — this is the first compaction)"
     )
+    prior_core = (core_row.digest_md if core_row else "") or (
+        "(no prior core digest — this is the first compaction)"
+    )
     prompt = get_prompt(db, "coach_memory_compact")
 
     # User message holds the data; the prompt template is the system
     # block. Same shape as the other DB-stored prompts in this codebase
     # (cf. extractor, synthesis).
     user_message = (
+        "PRIOR CORE DIGEST:\n"
+        f"{prior_core}\n\n"
         "PRIOR DIGEST:\n"
         f"{prior_digest}\n\n"
         "NEW SESSION (just closed):\n"
@@ -148,13 +199,15 @@ def compact_coach_memory(
     messages = [{"role": "user", "content": user_message}]
 
     try:
-        updated_digest = call(
+        raw_output = call(
             "coach_memory_compact",
             db,
             account_id,
             system_blocks=system_blocks,
             messages=messages,
-            max_tokens=1200,
+            # v2 (0162) returns two parts (core + context); headroom over
+            # the v1 1200 for the extra ~150-word core section.
+            max_tokens=1500,
             prompt_kind="coach_memory_compact",
         )
     except LLMError:
@@ -162,9 +215,15 @@ def compact_coach_memory(
         # does; ad-hoc admin calls might want to surface the error).
         raise
 
-    if not updated_digest or not updated_digest.strip():
+    if not raw_output or not raw_output.strip():
         # Empty response — treat as "leave prior digest intact" per
         # the prompt contract. Don't overwrite with empty content.
+        return row
+
+    core_digest, updated_digest = _split_core_context(raw_output)
+    if not updated_digest:
+        # No usable per-context part — leave both rows intact rather
+        # than overwriting the context digest with empty content.
         return row
 
     sources = list(row.source_session_ids or []) if row else []
@@ -179,15 +238,43 @@ def compact_coach_memory(
             id=uuid4(),
             account_id=account_id,
             context=context,
-            digest_md=updated_digest.strip(),
+            digest_md=updated_digest,
             source_session_ids=sources,
             token_estimate=token_est,
         )
         db.add(row)
     else:
-        row.digest_md = updated_digest.strip()
+        row.digest_md = updated_digest
         row.source_session_ids = sources
         row.token_estimate = token_est
+
+    if core_digest is not None:
+        # Upsert the cross-context core row (C-P1-9). Its own
+        # source_session_ids idempotency list — sessions from EVERY
+        # context fold into this one row. Near-simultaneous closes in
+        # two contexts could race this upsert (IntegrityError on the
+        # unique index); both close paths already wrap compaction in
+        # try/except, and we accept the lost update at single-user
+        # scale — same trade-off as the close/synthesize race
+        # documented in api/coach.py::close_session.
+        if core_row is None:
+            core_row = CoachMemory(
+                id=uuid4(),
+                account_id=account_id,
+                context=_CORE_CONTEXT,
+                digest_md=core_digest,
+                source_session_ids=[session_id_str],
+                token_estimate=len(core_digest) // 4,
+            )
+            db.add(core_row)
+        else:
+            core_sources = list(core_row.source_session_ids or [])
+            if session_id_str not in core_sources:
+                core_sources.append(session_id_str)
+            core_row.digest_md = core_digest
+            core_row.source_session_ids = core_sources
+            core_row.token_estimate = len(core_digest) // 4
+
     db.commit()
     db.refresh(row)
     return row
