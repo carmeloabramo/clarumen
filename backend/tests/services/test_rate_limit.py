@@ -23,7 +23,11 @@ from app.services import rate_limit as rl
 def _fresh_state(monkeypatch, *, keyed=None, accounts=None) -> None:
     monkeypatch.setattr(rl, "_buckets", defaultdict(deque, accounts or {}))
     monkeypatch.setattr(rl, "_keyed_buckets", defaultdict(deque, keyed or {}))
-    monkeypatch.setattr(rl, "_last_sweep", 0.0)
+    # "Sweep overdue" must be relative to the live clock: time.monotonic()
+    # has an arbitrary origin, and on a freshly booted host (CI runners)
+    # it sits below _SWEEP_INTERVAL, so a literal 0.0 reads as "swept
+    # moments ago" and throttles the sweep these tests exercise.
+    monkeypatch.setattr(rl, "_last_sweep", time.monotonic() - rl._SWEEP_INTERVAL - 1.0)
     monkeypatch.setattr(rl, "_max_keyed_window", float(rl.WINDOW_SECONDS))
 
 
