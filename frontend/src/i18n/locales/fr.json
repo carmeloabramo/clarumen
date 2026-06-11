@@ -97,7 +97,11 @@
     "signOut": "Déconnexion",
     "feedback": "Retour",
     "adminMenu": "Administration",
-    "subscriptionInactive": "Votre abonnement n'est pas actif. Les fonctions IA sont en pause."
+    "subscriptionInactive": "Votre abonnement n'est pas actif. Les fonctions IA sont en pause.",
+    "previewBanner": {
+      "message": "Clarumen est en avant-première : vous pourriez rencontrer des bugs.",
+      "reportBug": "Signaler un bug"
+    }
   },
   "auth": {
     "signup": {

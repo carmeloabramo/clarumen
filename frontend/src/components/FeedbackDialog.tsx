@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bug, HeartHandshake, Lightbulb, MessageCircleQuestion } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
@@ -33,11 +33,16 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   defaultEmail?: string
+  initialKind?: Kind
 }
 
-export default function FeedbackDialog({ open, onOpenChange, defaultEmail }: Props) {
+export default function FeedbackDialog({ open, onOpenChange, defaultEmail, initialKind }: Props) {
   const { t } = useTranslation()
   const [kind, setKind] = useState<Kind>('idea')
+
+  useEffect(() => {
+    if (open && initialKind) setKind(initialKind)
+  }, [open, initialKind])
   const [text, setText] = useState('')
   const [email, setEmail] = useState(defaultEmail ?? '')
   const [submitting, setSubmitting] = useState(false)

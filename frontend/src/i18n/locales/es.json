@@ -97,7 +97,11 @@
     "signOut": "Cerrar sesión",
     "feedback": "Comentarios",
     "adminMenu": "Administración",
-    "subscriptionInactive": "Tu suscripción no está activa. Las funciones de IA están en pausa."
+    "subscriptionInactive": "Tu suscripción no está activa. Las funciones de IA están en pausa.",
+    "previewBanner": {
+      "message": "Clarumen está en versión preliminar: puedes encontrar errores.",
+      "reportBug": "Reportar un error"
+    }
   },
   "auth": {
     "signup": {

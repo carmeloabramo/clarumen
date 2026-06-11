@@ -97,7 +97,11 @@
     "signOut": "Sign out",
     "feedback": "Feedback",
     "adminMenu": "Admin",
-    "subscriptionInactive": "Your subscription is inactive. LLM features are paused."
+    "subscriptionInactive": "Your subscription is inactive. LLM features are paused.",
+    "previewBanner": {
+      "message": "Clarumen is in early preview — you may run into bugs.",
+      "reportBug": "Report a bug"
+    }
   },
   "auth": {
     "signup": {

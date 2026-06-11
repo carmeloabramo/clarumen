@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/sheet'
 import { Toaster } from '@/components/ui/sonner'
 import FeedbackDialog from './FeedbackDialog'
+import PreviewBanner from './PreviewBanner'
 import { ThemeToggle } from './ThemeToggle'
 import { cn } from '@/lib/utils'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
@@ -36,6 +37,7 @@ export default function Layout() {
   const ctx = useOutletContext<AccountCtx>() ?? {}
   const [me, setMe] = useState<Account | null>(null)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const [feedbackKind, setFeedbackKind] = useState<'bug' | undefined>()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   useEffect(() => {
@@ -51,6 +53,12 @@ export default function Layout() {
 
   return (
     <div className="min-h-full flex flex-col bg-background text-foreground">
+      <PreviewBanner
+        onReportBug={() => {
+          setFeedbackKind('bug')
+          setFeedbackOpen(true)
+        }}
+      />
       <AnimatePresence initial={false}>
         {showAlert && (
           <motion.div
@@ -225,7 +233,11 @@ export default function Layout() {
 
       <FeedbackDialog
         open={feedbackOpen}
-        onOpenChange={setFeedbackOpen}
+        onOpenChange={(open) => {
+          setFeedbackOpen(open)
+          if (!open) setFeedbackKind(undefined)
+        }}
+        initialKind={feedbackKind}
         defaultEmail={ctx.account?.email}
       />
 

@@ -97,7 +97,11 @@
     "signOut": "Esci",
     "feedback": "Feedback",
     "adminMenu": "Amministrazione",
-    "subscriptionInactive": "Il tuo abbonamento non è attivo. Le funzioni AI sono sospese."
+    "subscriptionInactive": "Il tuo abbonamento non è attivo. Le funzioni AI sono sospese.",
+    "previewBanner": {
+      "message": "Clarumen è in anteprima: potresti incontrare dei bug.",
+      "reportBug": "Segnala un bug"
+    }
   },
   "auth": {
     "signup": {
