@@ -248,33 +248,44 @@ def compact_coach_memory(
         row.source_session_ids = sources
         row.token_estimate = token_est
 
+    # Commit the per-context digest FIRST, in its own transaction. The
+    # core upsert below can lose a race (IntegrityError on the unique
+    # index when two contexts close near-simultaneously) — sharing one
+    # commit would roll the per-context digest back with it (2026-06-11
+    # Batch 8 review finding). Committing here means the race loses
+    # only the core update, which is the trade-off the ADR accepts.
+    db.commit()
+    db.refresh(row)
+
     if core_digest is not None:
         # Upsert the cross-context core row (C-P1-9). Its own
         # source_session_ids idempotency list — sessions from EVERY
-        # context fold into this one row. Near-simultaneous closes in
-        # two contexts could race this upsert (IntegrityError on the
-        # unique index); both close paths already wrap compaction in
-        # try/except, and we accept the lost update at single-user
-        # scale — same trade-off as the close/synthesize race
-        # documented in api/coach.py::close_session.
-        if core_row is None:
-            core_row = CoachMemory(
-                id=uuid4(),
-                account_id=account_id,
-                context=_CORE_CONTEXT,
-                digest_md=core_digest,
-                source_session_ids=[session_id_str],
-                token_estimate=len(core_digest) // 4,
+        # context fold into this one row. Own try/except + commit so
+        # a lost race degrades to "core update skipped this close";
+        # the next close in any context rebuilds it.
+        try:
+            if core_row is None:
+                core_row = CoachMemory(
+                    id=uuid4(),
+                    account_id=account_id,
+                    context=_CORE_CONTEXT,
+                    digest_md=core_digest,
+                    source_session_ids=[session_id_str],
+                    token_estimate=len(core_digest) // 4,
+                )
+                db.add(core_row)
+            else:
+                core_sources = list(core_row.source_session_ids or [])
+                if session_id_str not in core_sources:
+                    core_sources.append(session_id_str)
+                core_row.digest_md = core_digest
+                core_row.source_session_ids = core_sources
+                core_row.token_estimate = len(core_digest) // 4
+            db.commit()
+        except Exception:
+            log.exception(
+                "core memory upsert failed for account %s (context %s)",
+                account_id, context,
             )
-            db.add(core_row)
-        else:
-            core_sources = list(core_row.source_session_ids or [])
-            if session_id_str not in core_sources:
-                core_sources.append(session_id_str)
-            core_row.digest_md = core_digest
-            core_row.source_session_ids = core_sources
-            core_row.token_estimate = len(core_digest) // 4
-
-    db.commit()
-    db.refresh(row)
+            db.rollback()
     return row

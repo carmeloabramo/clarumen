@@ -173,6 +173,11 @@ def _commitment_block(db: Session, account_id: UUID, context: str) -> str | None
     update at session close: capture and compaction fail independently
     (separate try/excepts on the close path), so one feature degrading
     must never mutate the other's block bytes."""
+    # At most one open row exists per (account, context) — app-enforced
+    # by capture_commitment's supersede-then-insert. The ORDER BY is
+    # belt-and-suspenders for a misfired supersede, not a hot sort: the
+    # composite (account_id, context, status) index filters to ~1 row
+    # first (2026-06-11 review note).
     row = db.execute(
         select(CoachCommitment).where(
             CoachCommitment.account_id == account_id,
