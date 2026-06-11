@@ -31,6 +31,9 @@ _COACH_API_TREE = ast.parse(
 _COMMITMENT_AGENT_TREE = ast.parse(
     (_BACKEND / "app" / "agents" / "coach_commitment.py").read_text(encoding="utf-8")
 )
+_COACH_AGENT_TREE = ast.parse(
+    (_BACKEND / "app" / "agents" / "coach.py").read_text(encoding="utf-8")
+)
 
 
 # ── _validate_commitment_json ────────────────────────────────────────────────
@@ -149,6 +152,16 @@ def test_save_to_library_captures_commitment() -> None:
         "save_session_to_library no longer captures the closing commitment "
         "— sessions closed via the library path would silently skip the "
         "capture that close_session performs (C-P1-10)."
+    )
+
+
+def test_build_system_injects_commitment_block() -> None:
+    fn = _find_function(_COACH_AGENT_TREE, "_build_system")
+    assert _calls_function(fn, "_commitment_block"), (
+        "_build_system no longer injects the open-commitment block — "
+        "commitments would be captured at close but never surfaced, so "
+        "the opening ritual's check-in directive (coach_system v8) would "
+        "reference a block that never exists (C-P1-10)."
     )
 
 

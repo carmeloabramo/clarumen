@@ -17,6 +17,7 @@ from app.agents import (
 )
 from app.agents.safety import check_distress, crisis_message
 from app.models.career_role import CareerRole
+from app.models.coach_commitment import CoachCommitment
 from app.models.coach_memory import CoachMemory
 
 _CONTEXT_ADDENDUM_KIND = {
@@ -154,6 +155,43 @@ def _memory_block(db: Session, account_id: UUID, context: str) -> str | None:
     )
 
 
+def _commitment_block(db: Session, account_id: UUID, context: str) -> str | None:
+    """The open commitment from the last closed session in this
+    (account, context) as a markdown block, or None when there is none
+    (C-P1-10). Kept separate from `_memory_block` even though both
+    update at session close: capture and compaction fail independently
+    (separate try/excepts on the close path), so one feature degrading
+    must never mutate the other's block bytes."""
+    row = db.execute(
+        select(CoachCommitment).where(
+            CoachCommitment.account_id == account_id,
+            CoachCommitment.context == context,
+            CoachCommitment.status == "open",
+        )
+        .order_by(CoachCommitment.created_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    if row is None:
+        return None
+    lines = [f"- Next step: {row.next_step}"]
+    if row.due:
+        lines.append(f"- Timeframe (their words): {row.due}")
+    if row.obstacle:
+        lines.append(f"- Obstacle they named: {row.obstacle}")
+    if row.accountability:
+        lines.append(f"- Accountability (their words): {row.accountability}")
+    return (
+        "## Open commitment from last session\n\n"
+        "Reading guide: at the close of their last session in this "
+        "context, the candidate committed to a concrete next step. "
+        "Fold a check-in on it into your opening — ask how it went, in "
+        "their own framing. Do not scold: a commitment they didn't "
+        "keep, changed, or abandoned is data about what's really in "
+        "the way, not a failure to correct.\n\n"
+        + "\n".join(lines)
+    )
+
+
 def _build_system(
     db: Session,
     account_id: UUID,
@@ -175,6 +213,14 @@ def _build_system(
         blocks.append(
             {"type": "text", "text": memory, "cache_control": {"type": "ephemeral"}}
         )
+    # Open-commitment block (C-P1-10) — AFTER the cached prefix, NO
+    # cache_control: it's ~100 tokens, far too small to repay a cache
+    # breakpoint's write premium. Like the addendum/tone blocks it is
+    # byte-stable within a session (commitments only change at close),
+    # so the turn-to-turn prefix stays intact either way.
+    commitment = _commitment_block(db, account_id, context)
+    if commitment:
+        blocks.append({"type": "text", "text": commitment})
     addendum_kind = _CONTEXT_ADDENDUM_KIND.get(context)
     if addendum_kind:
         # Appended after the cached strategy block so the base system + strategy
