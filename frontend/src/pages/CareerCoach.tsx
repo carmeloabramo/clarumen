@@ -686,7 +686,7 @@ export default function CareerCoach() {
                       key={opt}
                       size="sm"
                       variant={selected ? 'default' : 'outline'}
-                      className="h-6 px-2 text-[11px]"
+                      className="h-8 px-2.5 sm:h-6 sm:px-2 text-[11px]"
                       disabled={toneSaving}
                       onClick={() => {
                         // Clicking 'balanced' clears to NULL on the

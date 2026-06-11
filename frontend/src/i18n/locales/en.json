@@ -189,7 +189,10 @@
     "cvLanguageHint": "Default for tailored CVs and cover letters. You can override per job at generation time.",
     "export": "Export my data",
     "exporting": "Exporting…",
-    "exportHint": "Download a ZIP with your career data, master CVs, and all generated artefacts."
+    "exportHint": "Download a ZIP with your career data, master CVs, and all generated artefacts.",
+    "dangerSection": "Danger zone",
+    "deleteAccount": "Delete this account",
+    "deleteAccountHint": "Permanently removes all career data, CVs, jobs, and generated files. Cannot be undone."
   },
   "onboarding": {
     "askTitle": "What's going on with your career right now?",
@@ -1255,6 +1258,11 @@
       "recomposeCv": "Recompose CV",
       "composeNeedsRoles": "Select at least one role to compose",
       "targetAudienceHelp": "(drives the framing — e.g. \"VP of Eng at a series-B fintech\")",
+      "targetAudienceLabel": "Target audience",
+      "atCompany": "at {{company}}",
+      "achievementsCount": "{{selected}} / {{total}} achievements",
+      "noLinkedAchievements": "No achievements linked to this role.",
+      "addAchievement": "Add one",
       "targetAudiencePlaceholder": "VP of Engineering at a B2B SaaS scale-up",
       "positioningOverrideLabel": "Positioning override",
       "positioningOverrideHelp": "(optional — falls back to the Positioning tab)",

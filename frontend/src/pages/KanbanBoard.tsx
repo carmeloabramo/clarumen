@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   DndContext,
   DragEndEvent,
+  KeyboardSensor,
   PointerSensor,
   useDraggable,
   useDroppable,
@@ -99,7 +100,13 @@ export default function KanbanBoard() {
     setLocalFlag(KANBAN_SORT_KEY, opt)
     setSortKey(opt)
   }
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  // KeyboardSensor (WCAG 2.1.1): Enter/Space picks a card up, arrow keys
+  // move it in 25px steps, Enter drops. The cards already expose
+  // role="button" + aria-roledescription via useDraggable's attributes.
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor),
+  )
 
   const columns: { id: JobStatus; label: string }[] = COLUMN_IDS.map((id) => ({
     id,

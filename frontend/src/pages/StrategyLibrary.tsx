@@ -427,7 +427,7 @@ function MasterCVs() {
 
       <div className="space-y-1.5">
         <Label htmlFor="target-audience">
-          Target audience{' '}
+          {t('strategyLibrary.masterCvs.targetAudienceLabel')}{' '}
           <span className="text-xs text-muted-foreground">
             {t('strategyLibrary.masterCvs.targetAudienceHelp')}
           </span>
@@ -530,10 +530,15 @@ function MasterCVs() {
                       className="h-5 w-5 accent-primary"
                     />
                     <span className="font-medium text-sm text-foreground">{r.title}</span>
-                    <span className="text-xs text-muted-foreground">at {r.company}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t('strategyLibrary.masterCvs.atCompany', { company: r.company })}
+                    </span>
                     {selected && linkedAchievements.length > 0 && (
                       <span className="ml-auto text-xs text-muted-foreground">
-                        {selectedAchievements.length} / {linkedAchievements.length} achievements
+                        {t('strategyLibrary.masterCvs.achievementsCount', {
+                          selected: selectedAchievements.length,
+                          total: linkedAchievements.length,
+                        })}
                       </span>
                     )}
                   </label>
@@ -541,9 +546,9 @@ function MasterCVs() {
                     <div className="border-t border-hairline p-3 bg-muted/30 space-y-1.5">
                       {linkedAchievements.length === 0 ? (
                         <p className="text-xs text-muted-foreground">
-                          No achievements linked to this role.{' '}
+                          {t('strategyLibrary.masterCvs.noLinkedAchievements')}{' '}
                           <Link to="/strategy?tab=achievements" className="underline text-primary">
-                            Add one →
+                            {t('strategyLibrary.masterCvs.addAchievement')} →
                           </Link>
                         </p>
                       ) : (
@@ -1010,7 +1015,7 @@ function AchievementCard({
     <div className="group border border-hairline rounded-lg p-4 hover:border-primary/40 transition-colors shadow-xs">
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold text-foreground text-sm">{item.title}</h3>
-        <div className="flex items-center gap-0.5 text-muted-foreground md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0">
+        <div className="flex items-center gap-0.5 text-muted-foreground md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity shrink-0">
           <Button variant="ghost" size="icon" onClick={onEdit} aria-label="Edit achievement">
             <Pencil className="h-3.5 w-3.5" />
           </Button>

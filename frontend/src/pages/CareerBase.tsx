@@ -639,7 +639,7 @@ function RoleCard({
             </p>
           )}
         </div>
-        <div className="flex items-center gap-1 text-muted-foreground md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center gap-1 text-muted-foreground md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
           <Button
             variant="ghost"
             size="icon"

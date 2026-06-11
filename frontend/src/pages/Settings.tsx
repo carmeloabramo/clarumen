@@ -168,7 +168,7 @@ export default function Settings() {
   const sections: Array<{ id: SectionId; label: string }> = [
     { id: 'profile', label: t('settings.profileSection') },
     { id: 'language', label: t('settings.languageSection') },
-    { id: 'danger', label: 'Danger zone' },
+    { id: 'danger', label: t('settings.dangerSection') },
   ]
 
   const scrollToSection = (id: SectionId) => {
@@ -295,7 +295,7 @@ export default function Settings() {
           {/* Danger zone */}
           <section id="settings-danger" className="scroll-mt-20">
             <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
-              Danger zone
+              {t('settings.dangerSection')}
             </h2>
             <div className="space-y-6">
               <div className="flex items-start justify-between gap-4 pb-6 border-b border-hairline">
@@ -312,9 +312,9 @@ export default function Settings() {
 
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-medium text-foreground">Delete this account</p>
+                  <p className="text-sm font-medium text-foreground">{t('settings.deleteAccount')}</p>
                   <p className="text-xs text-muted-foreground mt-1 max-w-prose">
-                    Permanently removes all career data, CVs, jobs, and generated files. Cannot be undone.
+                    {t('settings.deleteAccountHint')}
                   </p>
                 </div>
                 <Button

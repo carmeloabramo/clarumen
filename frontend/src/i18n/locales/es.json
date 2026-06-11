@@ -189,7 +189,10 @@
     "cvLanguageHint": "Idioma predeterminado para CV personalizados y cartas de presentación. Puedes cambiarlo en cada oferta al generar.",
     "export": "Exportar mis datos",
     "exporting": "Exportando…",
-    "exportHint": "Descarga un ZIP con tus datos de carrera, CV maestros y todos los artefactos generados."
+    "exportHint": "Descarga un ZIP con tus datos de carrera, CV maestros y todos los artefactos generados.",
+    "dangerSection": "Zona de peligro",
+    "deleteAccount": "Eliminar esta cuenta",
+    "deleteAccountHint": "Elimina permanentemente todos los datos de carrera, CV, ofertas y archivos generados. No se puede deshacer."
   },
   "onboarding": {
     "askTitle": "¿Qué está pasando con tu carrera ahora mismo?",
@@ -1255,6 +1258,11 @@
       "recomposeCv": "Recomponer CV",
       "composeNeedsRoles": "Selecciona al menos un rol para componer",
       "targetAudienceHelp": "(orienta el encuadre — p. ej. \"VP of Eng en una fintech serie B\")",
+      "targetAudienceLabel": "Público objetivo",
+      "atCompany": "en {{company}}",
+      "achievementsCount": "{{selected}} / {{total}} logros",
+      "noLinkedAchievements": "Ningún logro vinculado a este puesto.",
+      "addAchievement": "Añadir uno",
       "targetAudiencePlaceholder": "VP of Engineering en una SaaS B2B en scale-up",
       "positioningOverrideLabel": "Override de posicionamiento",
       "positioningOverrideHelp": "(opcional — si está vacío usa la pestaña Posicionamiento)",

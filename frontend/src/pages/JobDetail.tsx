@@ -43,6 +43,20 @@ import { PageHeader } from '@/components/app/PageHeader'
 const TAB_KEYS = ['overview', 'assessment', 'tailor', 'cover', 'prep', 'mock', 'structured', 'raw'] as const
 type Tab = (typeof TAB_KEYS)[number]
 
+// Literal-key map — same CustomTypeOptions-safety pattern as KanbanBoard's
+// STATUS_KEYS: a Tab added without a locale key trips a TS error here,
+// instead of the `as` cast silently widening to string.
+const TAB_LABEL_KEYS = {
+  overview: 'jobs.detail.tabs.overview',
+  assessment: 'jobs.detail.tabs.assessment',
+  tailor: 'jobs.detail.tabs.tailor',
+  cover: 'jobs.detail.tabs.cover',
+  prep: 'jobs.detail.tabs.prep',
+  mock: 'jobs.detail.tabs.mock',
+  structured: 'jobs.detail.tabs.structured',
+  raw: 'jobs.detail.tabs.raw',
+} as const satisfies Record<Tab, string>
+
 export default function JobDetail() {
   const { id } = useParams<{ id: string }>()
   const nav = useNavigate()
@@ -151,7 +165,7 @@ export default function JobDetail() {
             <SelectContent>
               {TAB_KEYS.map((k) => (
                 <SelectItem key={k} value={k}>
-                  {t(`jobs.detail.tabs.${k}` as 'jobs.detail.tabs.overview')}
+                  {t(TAB_LABEL_KEYS[k])}
                 </SelectItem>
               ))}
             </SelectContent>

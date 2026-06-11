@@ -625,7 +625,12 @@ function Quiz({
                 <span className="text-muted-foreground text-xs mr-2">{gi + 1}.</span>
                 {text}
               </p>
+              {/* One-of-N Likert selection: expose as a radiogroup so AT
+                  announces the single-selection constraint and current
+                  value — independent buttons hide both. */}
               <div
+                role="radiogroup"
+                aria-label={text}
                 className={
                   isMobile
                     ? 'flex flex-col gap-1.5'
@@ -635,6 +640,9 @@ function Quiz({
                 {test.scale.map((label, vi) => (
                   <button
                     key={vi}
+                    type="button"
+                    role="radio"
+                    aria-checked={answers[gi] === vi + 1}
                     onClick={(e) => { e.stopPropagation(); setActiveQ(idx); setAnswers((prev) => ({ ...prev, [gi]: vi + 1 })); setActiveQ((q) => Math.min(q + 1, pageQs.length - 1)) }}
                     className={`${isMobile ? 'px-3 py-2.5 text-sm text-left' : 'px-1 py-2 text-xs text-center'} rounded border leading-tight transition-colors ${
                       answers[gi] === vi + 1

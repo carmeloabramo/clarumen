@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { cn } from '@/lib/utils'
 import { MessageCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import CoachChat, { type CoachChatHandle } from './CoachChat'
@@ -44,6 +45,7 @@ export default function FloatingCoach({
   // open invisibly inside the hidden Sheet and the LLM keeps
   // generating tokens we'll never persist.
   const chatRef = useRef<CoachChatHandle>(null)
+  const fabRef = useRef<HTMLButtonElement>(null)
 
   const handleOpenChange = (next: boolean) => {
     if (!next) {
@@ -74,8 +76,14 @@ export default function FloatingCoach({
   return (
     <>
       <Button
+        ref={fabRef}
         onClick={() => handleOpenChange(true)}
-        className="fixed right-4 sm:right-6 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 rounded-full h-12 w-12 sm:w-auto sm:px-5 shadow-lg z-30 sm:gap-2 shrink-0"
+        className={cn(
+          'fixed right-4 sm:right-6 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 rounded-full h-12 w-12 sm:w-auto sm:px-5 shadow-lg z-30 sm:gap-2 shrink-0',
+          // Hidden while the Sheet is open — on narrow viewports the FAB
+          // otherwise floats on top of the drawer it just opened.
+          open && 'hidden',
+        )}
         aria-label={t('floatingCoach.openAria')}
       >
         <MessageCircle className="h-5 w-5" />
@@ -88,6 +96,13 @@ export default function FloatingCoach({
         <SheetContent
           side="right"
           className="flex flex-col p-0 w-full sm:max-w-md sm:w-[28rem]"
+          // The FAB is not a Radix SheetTrigger (it's a standalone button),
+          // so Radix can't restore focus to it on close (WCAG 2.4.3) —
+          // do it explicitly.
+          onCloseAutoFocus={(e) => {
+            e.preventDefault()
+            fabRef.current?.focus()
+          }}
         >
           <SheetHeader className="px-4 py-3 border-b border-hairline">
             <SheetTitle>{t('floatingCoach.title')}</SheetTitle>
