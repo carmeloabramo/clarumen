@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError, topic_classifier
 from app.agents import coach as coach_agent
+from app.agents.coach_commitment import capture_commitment
 from app.agents.coach_extractor import extract_proposals as run_extractor
 from app.agents.coach_memory import compact_coach_memory
 from app.api.deps import current_account_id, require_active_subscription
@@ -683,6 +684,14 @@ def close_session(
         compact_coach_memory(db, aid, session.context, session)
     except Exception:
         log.exception("coach memory compaction failed for session %s", session_id)
+    # Capture the session's closing commitment (C-P1-10). Own try/except,
+    # SEPARATE from the compactor's — memory and commitment are
+    # independent continuity features; one failing must not skip the
+    # other, and neither may block the close.
+    try:
+        capture_commitment(db, aid, session.context, session)
+    except Exception:
+        log.exception("commitment capture failed for session %s", session_id)
     return {"ok": True}
 
 
@@ -754,6 +763,13 @@ def save_session_to_library(
         compact_coach_memory(db, aid, session.context, session)
     except Exception:
         log.exception("coach memory compaction failed for session %s", session_id)
+
+    # Capture the closing commitment (C-P1-10) — same independent
+    # best-effort contract as in `close_session`.
+    try:
+        capture_commitment(db, aid, session.context, session)
+    except Exception:
+        log.exception("commitment capture failed for session %s", session_id)
 
     return {"ok": True, "slots_saved": slots_saved}
 
