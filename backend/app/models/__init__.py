@@ -11,6 +11,7 @@ from app.models.background import (  # noqa: F401
     Volunteering,
 )
 from app.models.career_role import CareerRole  # noqa: F401
+from app.models.coach_commitment import CoachCommitment  # noqa: F401
 from app.models.coach_extraction import CoachExtractionProposal  # noqa: F401
 from app.models.coach_memory import CoachMemory  # noqa: F401
 from app.models.coach_session import CoachSession  # noqa: F401

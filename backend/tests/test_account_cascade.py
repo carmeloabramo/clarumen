@@ -123,6 +123,7 @@ def test_every_account_fk_uses_allowed_ondelete() -> None:
             "auth_session.py",
             "background.py",  # Education + Credential
             "career_role.py",
+            "coach_commitment.py",  # CoachCommitment (Batch 8, C-P1-10)
             "coach_extraction.py",
             "coach_memory.py",
             "coach_session.py",
