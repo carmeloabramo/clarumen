@@ -1462,3 +1462,11 @@ Closes the reported journey failure where a CV drafted in chat truncates at the 
 Live alembic round-trip NOT run locally (no Postgres on the dev machine) — happens at deploy via the `migrate` service. Not yet verified against a real LLM session: v10's redirect + continuation behaviour — folded into the friends-and-family clean-browser walk alongside v9's empty-base smoke. The plan's two backend wiring tests (persisted `truncated` flag; synthesis truncated→error path) did not ship — queued for the next backend-test pass.
 
 Migration head: `0165_coach_system_v10_cv_redirect`.
+
+## June 12, 2026 — fix: Tailor-CV PDF preview blocked by P1-7 security headers
+
+User-reported: "Render PDF" in TailoringView shows Chrome's "refused to connect" page inside the preview pane. Root cause: the P1-7 security-headers middleware (June 10) sets `X-Frame-Options: DENY` + `frame-ancestors 'none'` on every API response via `setdefault` — which blocks even the same-origin iframe preview shipped June 7. Two correct ships, conflicting interaction; the middleware docstring's claim that PDF viewers render fine under the policy was wrong for the iframe case.
+
+One commit (`d3f9913`): `serve_cv_pdf` now returns `X-Frame-Options: SAMEORIGIN` + `frame-ancestors 'self'` on the inline response only (`_file_response(frameable=not download)`); the middleware's `setdefault` lets endpoint-set headers win, so the global DENY default is untouched — downloads, DOCX, and cover-letter routes stay strict, third-party framing stays blocked everywhere. Four regression tests in `backend/tests/api/test_cv_pdf_frame_headers.py` pin the override headers, the no-override default, the inline-only wiring, and the middleware's `setdefault` mechanism (direct assignment would silently clobber the override).
+
+Verified: 301 backend tests pass locally; the two `_file_response` unit tests `importorskip("anthropic")` on dependency-light machines and run in CI. NOT yet verified in the browser — needs the NAS backend redeploy, then a "Render PDF" click in the tailor view.
