@@ -251,9 +251,10 @@ def get_home_summary(
 
     # UX Batch D — the "your career model" strip on Home: the compounding
     # asset made visible (roles documented, achievements logged, assessments
-    # taken, sessions held). Cheap COUNTs; assessments counts distinct kinds
-    # so a retaken test doesn't inflate it (uq constraint already enforces
-    # one row per kind, the distinct is belt-and-suspenders).
+    # taken, sessions held). Three cheap COUNTs — the fourth strip value,
+    # coach_sessions, reuses the A22 count computed above. Assessments counts
+    # distinct kinds so a retaken test doesn't inflate it (the uq constraint
+    # already enforces one row per kind; the distinct is belt-and-suspenders).
     career_roles_count = db.execute(
         select(func.count(CareerRole.id)).where(CareerRole.account_id == aid)
     ).scalar() or 0

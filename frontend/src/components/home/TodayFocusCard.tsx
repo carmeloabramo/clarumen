@@ -16,9 +16,9 @@ export default function TodayFocusCard({ tiles }: { tiles: FocusTile[] }) {
   return (
     <Card className="border-hairline shadow-xs">
       <CardContent className="p-5 space-y-4">
-        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+        <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
           {t('home.todayFocus.title')}
-        </p>
+        </h2>
         <Link
           to={primary.href}
           className="group block rounded-md border border-primary/30 bg-primary/5 p-4 hover:border-primary hover:bg-primary/10 transition-colors"

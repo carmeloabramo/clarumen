@@ -69,7 +69,7 @@ export default function Billing() {
           </h2>
           <div className="space-y-6 divide-y divide-hairline">
             {faqItems.map(({ q, a }, i) => (
-              <div key={i} className={i === 0 ? '' : 'pt-6'}>
+              <div key={q} className={i === 0 ? '' : 'pt-6'}>
                 <p className="text-sm font-medium text-foreground mb-1.5 tracking-tight">{q}</p>
                 <p className="text-sm leading-relaxed text-muted-foreground max-w-prose">{a}</p>
               </div>
