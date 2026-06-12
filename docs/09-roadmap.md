@@ -1470,3 +1470,14 @@ User-reported: "Render PDF" in TailoringView shows Chrome's "refused to connect"
 One commit (`d3f9913`): `serve_cv_pdf` now returns `X-Frame-Options: SAMEORIGIN` + `frame-ancestors 'self'` on the inline response only (`_file_response(frameable=not download)`); the middleware's `setdefault` lets endpoint-set headers win, so the global DENY default is untouched — downloads, DOCX, and cover-letter routes stay strict, third-party framing stays blocked everywhere. Four regression tests in `backend/tests/api/test_cv_pdf_frame_headers.py` pin the override headers, the no-override default, the inline-only wiring, and the middleware's `setdefault` mechanism (direct assignment would silently clobber the override).
 
 Verified: 301 backend tests pass locally; the two `_file_response` unit tests `importorskip("anthropic")` on dependency-light machines and run in CI. NOT yet verified in the browser — needs the NAS backend redeploy, then a "Render PDF" click in the tailor view.
+
+## June 12, 2026 — cover-letter revamp: editor + inline PDF preview, CV-template inheritance
+
+Brings the cover-letter tab to parity with the tailored-CV tab: TipTap editor beside a live PDF iframe instead of the read-only markdown card. Two commits (`fca819b` backend, `a580881` frontend).
+
+- **Backend** (`fca819b`, migration `0166`): new `jobs.cv_template_used` written by tailor / render / condense; `render_cover_letter_pdf` takes `template_key` so the letter's typography follows the CV (NULL → `modern_minimalist`, preserving legacy behaviour); `POST /cover-letter` auto-renders the PDF post-generation (degrade-don't-fail like `/tailor` — NULL `cover_letter_pdf_path` in the response signals a degraded render); new `PUT /cover-letter` for manual edits (invalidates rendered files); `GET /cover-letter.pdf` is now inline + frameable with `?download=1` for attachment, same contract as `serve_cv_pdf`. The frame-headers regression test now pins `frameable=not download` on both PDF routes; a new dependency-free unit test pins the unknown-template `PDFError`.
+- **Frontend** (`a580881`): `CoverLetterView` rewritten on the TailoringView pattern — preview seeds from `cover_letter_pdf_path`, the generate response refreshes it, Save invalidates renders, download link uses `?download=1`. Reuses existing i18n keys (no locale churn). No pages/condense machinery — letters are capped at 350 words.
+
+Verified: 302 backend tests pass locally (dependency-heavy modules still importorskip / run in CI); `npm run build` clean. Live alembic round-trip NOT run locally (no Postgres on the dev machine) — applies at deploy via the `migrate` service; chain-drift guard green. NOT yet browser-verified — needs the NAS redeploy, then a Generate click on the cover-letter tab (check: preview appears inline, template matches the CV's, edit→Save clears the preview, `?download=1` still downloads).
+
+Migration head: `0166_job_cv_template_used`.
