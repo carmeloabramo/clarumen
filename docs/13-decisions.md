@@ -6588,3 +6588,53 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When a single `db.commit()` follows a multi-row upsert and one branch can raise `IntegrityError` (concurrent insert on a unique index), the documented trade-off must name ALL rows lost on rollback, not just the contested one — "accepted lost update" hid that the unrelated digest write rode the same transaction. Split the commit so the blast radius matches the documentation.
 
 **Refs.** Commits `69d4fd0`..`56df325`; review range `42f75fa..f559291` + fix `56df325`.
+
+---
+
+## 2026-06-11 — Postmortem: preview banner + feedback-kind reset
+
+**Context.** Pre-launch UX gap: preview users had no cue that bugs are expected or where to report them. Shipped a dismissible banner in the authenticated Layout that deep-links into the existing FeedbackDialog.
+
+**What shipped.**
+- `f539ddd` `PreviewBanner.tsx` — thin `bg-primary/5` bar above the header; copy in all four locales (`layout.previewBanner.*`); dismissal remembered via `localFlags` (`clarumen_preview_banner_dismissed_at`); "Report a bug" opens FeedbackDialog with `initialKind='bug'` (new optional prop). Dismiss aria-label reuses `common.close`.
+- `8637495` review-of-behaviour fix found by in-browser verification: a cancelled banner-opened dialog left `kind='bug'` selected for the next header-opened dialog, because kind was only reset on successful submit. Kind is now re-derived on every open (`initialKind ?? 'idea'`); draft text intentionally still survives a cancel.
+
+**What surprised us.** Review verdict: ship with notes, no blockers. Good: correct `localFlags` usage (B17 pattern), four-locale lockstep, the effect-on-open fix covers the whole stale-state class. Notes left as-is: the default kind `'idea'` now lives in three places (`useState`, `reset()`, the effect) — extract a `DEFAULT_KIND` if it ever changes; the effect won't re-fire if a future path opens the dialog while already open (fragile assumption, not a current bug). Verification itself surfaced the bug the unit-level reasoning missed — no Docker/Postgres on this machine, so it ran against the Vite dev server plus a 30-line stub API; the real `POST /feedback` seam is unchanged by the diff and was not exercised.
+
+**Lesson.** A dialog that accepts a pre-selection prop must reset the selection on every open, unconditionally — resetting only when the prop is truthy lets a prior preset silently persist into openings that didn't ask for one. Found only by driving the cancel path in a real browser, not by reading the diff.
+
+**Refs.** Commits `f539ddd`, `8637495`.
+
+---
+
+## 2026-06-11 — Postmortem: rate-limit sweep tests vs fresh-boot monotonic clock
+
+**Context.** CI's backend job had failed on every push since the Batch 6 stale-bucket eviction tests landed — masked locally because dev machines have long uptimes.
+
+**What shipped.**
+- `7265520` test-only fix: `_fresh_state` set `_last_sweep = 0.0` as "sweep overdue", but `time.monotonic()` has an arbitrary origin and reads ~70 s on a freshly booted GitHub runner, so `now - 0.0 < _SWEEP_INTERVAL (300)` silently throttled the very sweep under test. The sentinel is now clock-relative (`time.monotonic() - _SWEEP_INTERVAL - 1.0`). Diagnosis was reproduced with a faked 70-second clock before fixing, and the fix verified the same way. Production limiter untouched; CI run `27367810446` green on all three jobs.
+
+**What surprised us.** Review verdict: ship it, no blockers. Highlights: `test_sweep_is_throttled` correctly left alone (it patches `_last_sweep = now` to prove the opposite property); the giveaway in the CI output was the tiny deque timestamps (`69.6`, `64.2`) — monotonic readings of a ~70-second-old VM. Suggestion noted for a future pass: the production initialiser `_last_sweep = 0.0` in `rate_limit.py` is still correct (server uptime exceeds the interval before first call) but deserves a one-line comment so nobody "fixes" it into the broken test convention. Also: the failure had been red for two days across many pushes without being noticed — pushes were not being checked for CI status after landing.
+
+**Lesson.** A test that sets a module-level monotonic-clock variable to an absolute literal (`0.0`) is implicitly asserting something about host uptime. Sentinels for `time.monotonic()` comparisons must be derived from the live clock; the literal form passes everywhere except freshly booted machines — which is exactly what CI runners are.
+
+**Refs.** Commit `7265520`; first-bad commits in the Batch 6 range; CI runs `27288416355` (red) → `27367810446` (green).
+
+---
+
+## 2026-06-12 — Postmortem: frontend UX audit arc (batches A–D)
+
+**Context.** Two-agent UX audit (elements + IA/flows) against the PRODUCT.md personas, then four implementation batches: journey nav + homepage hierarchy, a11y + i18n breakage, convention drift, and the Searcher first-session unblock with coach_system v9 (`0164`).
+
+**What shipped.**
+- `fd9bd16` nav renames/reorder (4 locales), singular next action on Home, onboarding answer seeds the coach via router state, Help indexes the contextual programs.
+- `9ba901a` Kanban KeyboardSensor, focus-within reveals, Likert radiogroup ARIA, FloatingCoach focus return, hardcoded-English purge, TAB_LABEL_KEYS map.
+- `aa6ac0f` localFlags/EmptyState/Button/Link/--attention adoption passes, shared CoachProposalsPill, JobDetail ?tab= sync + cross-links, EmptyState title-prop type fix.
+- `f8b103a` coach gate removed; coach_system v9 empty-base directive (generator + prompt-engineer drafted, sha256/chain-drift guarded); `career_model` home-summary counts + "Your career model" strip; assessments focus tile.
+- `5986ed0` roadmap stanza incl. deferred Tier 5 items.
+
+**What surprised us.** Review verdict: ship with notes, no blockers. Good: the 0164 tamper-detection pattern held up as production-grade; the focusSeed flow is clean (state not query param, no-open-session scoped, early-return before the ?hint branch). Follow-ups raised: (1) **`hasAnyData` hides the career-model strip from exactly the persona it serves** — a Searcher with 3 coach sessions and nothing else never sees it; gate should also consider the `career_model` counters. (2) Billing FAQ `key={q}`→`key={i}` was a key-stability regression for a duplicate-question edge case that doesn't exist. (3) TodayFocusCard's "Recommended next step" label is a `<p>`, not a heading — will surface in any formal a11y audit. (4) Help's new CTAs cold-enter the situational routes; their `notReady*` guards probably hold but weren't browser-verified. (5) A comment in `get_home_summary` implies four fresh COUNTs when one value is reused. Also not verified: v9's live empty-base coaching behaviour (needs a real LLM session).
+
+**Lesson.** Router state — not a query param — is the right channel for ephemeral, session-scoped, user-authored private text (the onboarding answer): it must not appear in browser history, server logs, or referrer headers. And when adding a section gated by an existing "has data" predicate, re-derive the predicate from the section's OWN data — `hasAnyData` predated the career-model strip and silently excludes the coach-only Searcher the strip was built for.
+
+**Refs.** Commits `fd9bd16`, `9ba901a`, `aa6ac0f`, `f8b103a`, `5986ed0`; migration `0164`; audit reports from the frontend-dev + UX-designer agent pair (2026-06-11 session).
