@@ -701,7 +701,8 @@ def render_cover_letter_doc(
 
 
 def _file_response(
-    path: str, media_type: str, filename: str, *, disposition: str = "attachment"
+    path: str, media_type: str, filename: str, *, disposition: str = "attachment",
+    frameable: bool = False,
 ) -> FileResponse:
     """Wrap FileResponse with a Content-Disposition header that overrides
     the OS filename of the rendered artefact (e.g. {job_id}.pdf) with the
@@ -712,13 +713,27 @@ def _file_response(
     still uses the friendly name) but lets the browser render the file
     in-place — required for the TailoringView iframe preview, where
     attachment disposition turns every reload into an unsolicited download
-    (3 files per auto-condense flow, user-reported 2026-06-07)."""
-    return FileResponse(
+    (3 files per auto-condense flow, user-reported 2026-06-07).
+
+    `frameable=True` relaxes the framing headers to same-origin only.
+    The security middleware (main.py) defaults every response to
+    `X-Frame-Options: DENY` / `frame-ancestors 'none'` via setdefault,
+    which blocks even the same-origin TailoringView iframe preview
+    (user-reported 2026-06-12: "refused to connect" in the PDF pane).
+    Headers set here win over the middleware's setdefault. Third-party
+    framing stays blocked."""
+    resp = FileResponse(
         path,
         media_type=media_type,
         filename=filename,
         content_disposition_type=disposition,
     )
+    if frameable:
+        resp.headers["X-Frame-Options"] = "SAMEORIGIN"
+        resp.headers["Content-Security-Policy"] = (
+            "default-src 'none'; frame-ancestors 'self'"
+        )
+    return resp
 
 
 @router.get("/{job_id}/cv.pdf")
@@ -738,6 +753,7 @@ def serve_cv_pdf(
     return _file_response(
         j.tailored_cv_pdf_path, "application/pdf", name,
         disposition="attachment" if download else "inline",
+        frameable=not download,
     )
 
 

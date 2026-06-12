@@ -203,8 +203,10 @@ async def security_headers_middleware(request: Request, call_next):
       dev; protects the Cloudflare-fronted production origin.
     - CSP `default-src 'none'`: API responses are data, not documents —
       nothing should execute. `frame-ancestors 'none'` + X-Frame-Options
-      keep the inline PDFs out of third-party iframes. Browser PDF
-      viewers are privileged contexts and render fine under this policy.
+      DENY block ALL framing, including same-origin. The one endpoint
+      with a same-origin iframe preview (jobs.py serve_cv_pdf) opts out
+      to SAMEORIGIN / 'self' by setting its own headers — setdefault
+      below makes endpoint-set headers win, same as edge-set ones.
     - nosniff: a JSON/PDF response must never be content-sniffed into
       something executable.
 
