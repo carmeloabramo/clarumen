@@ -278,6 +278,7 @@ const CoachChat = forwardRef<CoachChatHandle, Props>(function CoachChat(
           loading={loading}
           sessionId={sessionId}
           compact
+          onContinue={() => send(t('coachChat.continueMessage'))}
         />
         {error && <CoachErrorBanner error={error} onStartFresh={startFresh} />}
         <div ref={bottomRef} />

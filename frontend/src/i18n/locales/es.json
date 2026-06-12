@@ -595,6 +595,7 @@
       "budgetExceededDefault": "Límite diario alcanzado.",
       "offTopicDefault": "Fuera de tema.",
       "insufficientDepthDefault": "Sigue conversando antes de la síntesis.",
+      "synthesisTruncated": "La síntesis se alargó demasiado y quedó cortada — inténtalo de nuevo.",
       "tooLong": "Mensaje demasiado largo. Acórtalo y reintenta.",
       "genericFallback": "Algo salió mal"
     },
@@ -913,7 +914,9 @@
     "send": "Enviar",
     "startFresh": "Empezar de nuevo",
     "genericError": "Algo salió mal",
-    "truncatedNotice": "Respuesta cortada — vuelve a preguntar o reformula la pregunta para una respuesta más corta.",
+    "truncatedNotice": "Respuesta cortada.",
+    "continueGenerating": "Seguir generando",
+    "continueMessage": "Continúa exactamente donde te quedaste — sin repetir nada.",
     "stages": {
       "ariaLabel": "Fase del coaching",
       "goal": "Meta",

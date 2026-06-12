@@ -18,12 +18,10 @@ export type CoachChatMessage = {
    * lack the key entirely. */
   stage?: CoachStage | null
   /** True when Anthropic returned stop_reason='max_tokens' on this
-   * turn — the assistant text is cut off mid-response. Set only on
-   * assistant turns and only by the SSE `done` event. Not persisted
-   * server-side today (server keeps the partial content as the
-   * canonical turn); on session resume, prior truncated turns
-   * appear normally without the notice. Acceptable: the notice is
-   * a real-time signal for the in-flight turn, not durable state. */
+   * turn — the assistant text is cut off mid-response. Set on
+   * assistant turns by the SSE `done` event AND persisted server-side
+   * since the CV-in-chat journey fix (2026-06-12), so the notice +
+   * Continue affordance survive a session resume. */
   truncated?: boolean
 }
 
@@ -39,6 +37,11 @@ type Props = {
   /** Embedded/drawer sizing (CoachChat): narrower padding, wider relative
    * max-width. Default is the /coach full-page scale. */
   compact?: boolean
+  /** Fires when the user clicks "Continue generating" on a truncated
+   * last assistant turn. The host sends the canonical continuation
+   * message through its normal send path (which pairs with the
+   * coach_system continuation directive — resume, don't restart). */
+  onContinue?: () => void
 }
 
 export default function CoachMessageList({
@@ -46,6 +49,7 @@ export default function CoachMessageList({
   loading,
   sessionId,
   compact = false,
+  onContinue,
 }: Props) {
   const { t } = useTranslation()
   return (
@@ -91,9 +95,21 @@ export default function CoachMessageList({
                 m.content
               )}
               {m.role === 'assistant' && m.truncated && (
-                <p className="mt-2 pt-2 border-t border-hairline/50 text-[11px] text-muted-foreground/80 flex items-center gap-1">
+                <p className="mt-2 pt-2 border-t border-hairline/50 text-[11px] text-muted-foreground/80 flex items-center gap-1 flex-wrap">
                   <Info className="h-3 w-3 shrink-0" />
                   <span>{t('coachChat.truncatedNotice')}</span>
+                  {/* One-click continue — only on the last message (an
+                      older truncated turn already has follow-up context
+                      below it; continuing it would confuse the thread). */}
+                  {onContinue && i === messages.length - 1 && !loading && (
+                    <button
+                      type="button"
+                      onClick={onContinue}
+                      className="underline underline-offset-2 text-primary hover:opacity-80"
+                    >
+                      {t('coachChat.continueGenerating')}
+                    </button>
+                  )}
                 </p>
               )}
             </div>

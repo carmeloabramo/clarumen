@@ -383,11 +383,18 @@ async def send_message(
                 raise LLMError("Session disappeared mid-stream")
             persisted = list(fresh.messages or [])
             persisted.append({"role": "user", "content": user_content})
-            persisted.append({
+            assistant_msg: dict = {
                 "role": "assistant",
                 "content": assistant_text,
                 "stage": final_stage,
-            })
+            }
+            # Persist the truncation marker (stop_reason='max_tokens') so the
+            # frontend's inline notice + Continue affordance survive a session
+            # resume — previously the flag lived only in the SSE done event
+            # and a reload made the cut-off turn look complete.
+            if stream_meta.get("truncated"):
+                assistant_msg["truncated"] = True
+            persisted.append(assistant_msg)
             fresh.messages = persisted
             fresh.updated_at = datetime.now(UTC)
             db.commit()
@@ -625,6 +632,15 @@ async def synthesize_session(
                 "code": "budget_exceeded",
                 "scope": e.scope,
                 "message": str(e),
+            })
+        # Must precede the LLMError handler — SynthesisTruncated subclasses
+        # it. Empty message: the frontend maps this code to a localized
+        # retry default (careerCoach.errors.synthesisTruncated).
+        except coach_agent.SynthesisTruncated as e:
+            log.warning("synthesis truncated: %s", e)
+            yield _sse_event("error", {
+                "code": "synthesis_truncated",
+                "message": "",
             })
         except LLMError as e:
             log.warning("LLM call failed: %s", e, exc_info=True)

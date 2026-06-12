@@ -595,6 +595,7 @@
       "budgetExceededDefault": "Limite quotidienne atteinte.",
       "offTopicDefault": "Hors sujet.",
       "insufficientDepthDefault": "Continuez à discuter avant la synthèse.",
+      "synthesisTruncated": "La synthèse était trop longue et a été coupée — réessayez.",
       "tooLong": "Message trop long. Veuillez raccourcir et réessayer.",
       "genericFallback": "Une erreur est survenue"
     },
@@ -913,7 +914,9 @@
     "send": "Envoyer",
     "startFresh": "Recommencer",
     "genericError": "Une erreur est survenue",
-    "truncatedNotice": "Réponse coupée — repose la question ou reformule-la pour une réponse plus courte.",
+    "truncatedNotice": "Réponse coupée.",
+    "continueGenerating": "Continuer la génération",
+    "continueMessage": "Continue exactement là où tu t'es arrêté — sans rien répéter.",
     "stages": {
       "ariaLabel": "Phase du coaching",
       "goal": "Objectif",

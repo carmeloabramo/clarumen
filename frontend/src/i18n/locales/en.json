@@ -617,6 +617,7 @@
       "budgetExceededDefault": "Daily limit reached.",
       "offTopicDefault": "Off-topic.",
       "insufficientDepthDefault": "Keep chatting before synthesis.",
+      "synthesisTruncated": "The synthesis ran long and was cut off — try again.",
       "tooLong": "Message too long. Please shorten and retry.",
       "genericFallback": "Something went wrong"
     },
@@ -913,7 +914,9 @@
     "send": "Send",
     "startFresh": "Start fresh",
     "genericError": "Something went wrong",
-    "truncatedNotice": "Response was cut off — ask again or rephrase for a shorter answer.",
+    "truncatedNotice": "Response was cut off.",
+    "continueGenerating": "Continue generating",
+    "continueMessage": "Continue exactly where you stopped — don't repeat anything.",
     "stages": {
       "ariaLabel": "Coaching stage",
       "goal": "Goal",

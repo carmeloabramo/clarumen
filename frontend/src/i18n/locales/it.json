@@ -595,6 +595,7 @@
       "budgetExceededDefault": "Limite giornaliero raggiunto.",
       "offTopicDefault": "Fuori tema.",
       "insufficientDepthDefault": "Continua a chattare prima della sintesi.",
+      "synthesisTruncated": "La sintesi è risultata troppo lunga ed è stata interrotta — riprova.",
       "tooLong": "Messaggio troppo lungo. Accorcia e riprova.",
       "genericFallback": "Qualcosa è andato storto"
     },
@@ -913,7 +914,9 @@
     "send": "Invia",
     "startFresh": "Ricomincia",
     "genericError": "Qualcosa è andato storto",
-    "truncatedNotice": "Risposta interrotta — riprova o riformula la richiesta per una risposta più breve.",
+    "truncatedNotice": "Risposta interrotta.",
+    "continueGenerating": "Continua a generare",
+    "continueMessage": "Continua esattamente da dove ti sei fermato — senza ripetere nulla.",
     "stages": {
       "ariaLabel": "Fase di coaching",
       "goal": "Obiettivo",

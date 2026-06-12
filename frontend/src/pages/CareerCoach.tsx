@@ -707,7 +707,12 @@ export default function CareerCoach() {
         </div>
         <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-4 max-w-3xl mx-auto w-full">
           <CoachMemoryCard context="coach" />
-          <CoachMessageList messages={messages} loading={loading} sessionId={sessionId} />
+          <CoachMessageList
+            messages={messages}
+            loading={loading}
+            sessionId={sessionId}
+            onContinue={() => sessionId && sendMessage(sessionId, t('coachChat.continueMessage'))}
+          />
           {error && (
             <CoachErrorBanner
               error={error}

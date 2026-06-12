@@ -20,6 +20,16 @@ from app.models.career_role import CareerRole
 from app.models.coach_commitment import CoachCommitment
 from app.models.coach_memory import CoachMemory
 
+
+class SynthesisTruncated(LLMError):
+    """The synthesis stream hit stop_reason='max_tokens' — the accumulated
+    JSON is cut off mid-payload and unparseable. Raised BEFORE the parse
+    attempt so the API layer can emit a structured `synthesis_truncated`
+    SSE error (frontend shows a localized retry message) instead of a
+    generic parse failure. The 2026-06-01 incident showed truncated
+    synthesis JSON fails even strict=False parsing."""
+
+
 _CONTEXT_ADDENDUM_KIND = {
     "career_base": "coach_career_base_addendum",
     "offer_decision": "coach_offer_decision_addendum",
@@ -488,19 +498,16 @@ def coach_synthesize(
         # with the streaming path: same prompt_kind, same max_tokens, same
         # output contract.
         #
-        # 16000 (bumped from 8000 in the 2026-06-01 truncation-fix ship):
-        # the 0135 mitigation dropped max_tokens 12000→8000 specifically
-        # to fit under NPM's 60s proxy_read_timeout default. NPM is now
-        # explicitly configured to 180s per-host; httpx is at 120s;
-        # latency is no longer the constraint. With thinking_effort=medium
-        # routinely burning 3-5k tokens internally on long transcripts,
-        # 8000 left only 3-5k for actual output — insufficient for v3's
-        # full success-path payload (3 directions × cv_md + achievements_md
-        # + positioning_md ≈ 4-6k output tokens). The model was hitting
-        # stop_reason='max_tokens' mid-cv_md, producing truncated JSON
-        # that even strict=False couldn't parse. 16000 gives ~10-12k
-        # output tokens after thinking, comfortable headroom.
-        max_tokens=16000,
+        # 24000 (2026-06-12 CV-in-chat journey fix; prior bumps 8000→16000
+        # on 2026-06-01, 12000→8000 in 0135): thinking_effort=medium burns
+        # 3-5k tokens internally on long transcripts, and v3's full
+        # success-path payload (3 directions × cv_md + achievements_md +
+        # positioning_md) runs 4-6k output tokens — more when sessions get
+        # long now that the empty-base flow coaches history into the
+        # transcript. Truncated synthesis JSON is unparseable even with
+        # strict=False, so headroom is cheap insurance. Opus 4.7 allows up
+        # to 128k output; both paths stream, so wall-time is not a concern.
+        max_tokens=24000,
         prompt_kind=synthesis_kind,
     )
     return _extract_json(out)
@@ -547,21 +554,30 @@ async def coach_synthesize_stream(
     system = _build_system(db, account_id, context=context)
 
     accumulated = ""
+    stream_meta: dict = {}
     async for delta in call_stream(
         "coach_synthesize", db, account_id,
         system_blocks=system,
         messages=synthesis_messages,
-        # See sync `coach_synthesize` for the 16000 rationale. Streaming
-        # makes the wall-time concern moot (proxy never times out), but
-        # the model-side budget concern (need ~10k output tokens after
-        # thinking_effort=medium burns 3-5k) still applies. Keep parity.
-        max_tokens=16000,
+        # See sync `coach_synthesize` for the 24000 rationale. Keep parity.
+        max_tokens=24000,
         prompt_kind=synthesis_kind,
+        meta=stream_meta,
     ):
         if not delta:
             continue
         accumulated += delta
         yield delta, None
+
+    # Truncation check BEFORE the parse attempt: stop_reason='max_tokens'
+    # means the JSON is cut off mid-payload and unparseable — surface a
+    # structured error (frontend renders a retry message) instead of
+    # letting it die in the parser as a generic failure.
+    if stream_meta.get("truncated"):
+        raise SynthesisTruncated(
+            f"synthesis truncated at max_tokens "
+            f"(out_tokens={stream_meta.get('out_tokens')})"
+        )
 
     # Stream closed. Parse the accumulated text — same `_extract_json`
     # used by the sync path so we inherit `strict=False` + the

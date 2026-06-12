@@ -7,6 +7,7 @@ export type CoachErrorKind =
   | 'budget_exceeded'
   | 'too_long'
   | 'insufficient_depth'
+  | 'synthesis_truncated'
   | 'generic'
 
 export type CoachError = { kind: CoachErrorKind; message: string }
@@ -68,6 +69,11 @@ export function coachErrorFromStream(ev: { code: string; message: string }): Coa
   }
   if (ev.code === 'off_topic') {
     return { kind: 'off_topic', message: ev.message || i18n.t('careerCoach.errors.offTopicDefault') }
+  }
+  if (ev.code === 'synthesis_truncated') {
+    // Backend sends an empty message by design — the localized default
+    // here is the user-facing copy (retry guidance).
+    return { kind: 'synthesis_truncated', message: ev.message || i18n.t('careerCoach.errors.synthesisTruncated') }
   }
   if (ev.code === 'insufficient_depth') {
     // 2026-06-01: synthesis-stream Phase 3 ship now emits insufficient_depth
