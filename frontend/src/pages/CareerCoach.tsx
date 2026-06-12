@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, Check, Pencil, X } from 'lucide-react'
+import { Check, Info, Pencil, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import i18n from '../i18n'
@@ -537,9 +537,12 @@ export default function CareerCoach() {
       <PageContainer size="md">
         <PageHeader title={t('careerCoach.title')} description={t('careerCoach.subtitle')} divider={false} />
 
+        {/* Informational, not blocking: the Searcher must be able to talk
+            before documenting (PRODUCT.md). coach_system v9 gathers history
+            conversationally when the base is empty (migration 0164). */}
         {careerBaseEmpty && (
-          <Alert className="mb-5 bg-attention/20 border-attention/40 text-foreground">
-            <AlertTriangle className="h-4 w-4 text-attention" />
+          <Alert className="mb-5 bg-primary/5 border-primary/20 text-foreground">
+            <Info className="h-4 w-4 text-primary" />
             <AlertDescription>
               {t('careerCoach.careerBaseEmptyPrefix')}
               <Link to="/career-base" className="font-medium text-primary hover:underline underline-offset-2">{t('careerCoach.careerBaseEmptyLink')}</Link>
@@ -562,11 +565,7 @@ export default function CareerCoach() {
                 placeholder={t('careerCoach.focusNotesPlaceholder')}
               />
             </div>
-            <Button
-              onClick={startSession}
-              disabled={loading || careerBaseEmpty}
-              title={careerBaseEmpty ? t('careerCoach.startDisabledTooltip') : undefined}
-            >
+            <Button onClick={startSession} disabled={loading}>
               {loading ? t('careerCoach.starting') : t('careerCoach.startSession')}
             </Button>
             {error && <CoachErrorBanner error={error} className="mx-auto max-w-2xl" />}

@@ -28,6 +28,7 @@ from app.models.background import (
     Publication,
     Volunteering,
 )
+from app.models.career_role import CareerRole
 from app.models.coach_session import CoachSession
 from app.models.job import Job, JobEvent
 from app.models.mood import MoodLog
@@ -248,6 +249,23 @@ def get_home_summary(
         select(func.count(CoachSession.id)).where(CoachSession.account_id == aid)
     ).scalar() or 0
 
+    # UX Batch D — the "your career model" strip on Home: the compounding
+    # asset made visible (roles documented, achievements logged, assessments
+    # taken, sessions held). Cheap COUNTs; assessments counts distinct kinds
+    # so a retaken test doesn't inflate it (uq constraint already enforces
+    # one row per kind, the distinct is belt-and-suspenders).
+    career_roles_count = db.execute(
+        select(func.count(CareerRole.id)).where(CareerRole.account_id == aid)
+    ).scalar() or 0
+    achievements_count = db.execute(
+        select(func.count(Achievement.id)).where(Achievement.account_id == aid)
+    ).scalar() or 0
+    assessments_count = db.execute(
+        select(func.count(func.distinct(PersonalityResult.test_kind))).where(
+            PersonalityResult.account_id == aid
+        )
+    ).scalar() or 0
+
     career_base_filled = bool(career_base and career_base.content_md.strip())
     cvs_with_content = sum(1 for c in cvs if c.content_md.strip())
 
@@ -421,6 +439,12 @@ def get_home_summary(
         "top_fit_role_names": top_fit_role_names,
         "open_coach_session_id": str(open_session.id) if open_session else None,
         "coach_sessions_count": coach_sessions_count,
+        "career_model": {
+            "roles": career_roles_count,
+            "achievements": achievements_count,
+            "assessments": assessments_count,
+            "coach_sessions": coach_sessions_count,
+        },
         "jobs_by_tier": jobs_by_tier,
         "mood": {
             "today": (

@@ -237,7 +237,9 @@
       "reviewPipelineSub_one": "{{count}} puesto en curso",
       "reviewPipelineSub_other": "{{count}} puestos en curso",
       "logAchievement": "Registra un nuevo logro",
-      "logAchievementSub": "Captura una victoria reciente mientras está fresca"
+      "logAchievementSub": "Captura una victoria reciente mientras está fresca",
+      "takeAssessment": "Haz una evaluación",
+      "takeAssessmentSub": "Coaching más preciso — el coach lee tus resultados"
     },
     "stats": {
       "title": "Tu búsqueda",
@@ -262,6 +264,13 @@
     "todayFocus": {
       "title": "Próximo paso recomendado",
       "also": "También a considerar"
+    },
+    "model": {
+      "title": "Tu modelo de carrera",
+      "roles": "Puestos documentados",
+      "achievements": "Logros registrados",
+      "assessments": "Evaluaciones completadas",
+      "sessions": "Sesiones de coaching"
     },
     "mood": {
       "prompt": "¿Cómo se siente hoy?",
@@ -555,10 +564,9 @@
   "careerCoach": {
     "title": "Career Coach",
     "subtitle": "Una sesión de coaching guiada para entender qué quieres de tu carrera y construir tu biblioteca de estrategia. El coach lee tu Career Base automáticamente.",
-    "careerBaseEmptyPrefix": "Tu Career Base está vacía. ",
-    "careerBaseEmptyLink": "Añade al menos un rol",
-    "careerBaseEmptySuffix": " antes de empezar — el coach necesita contexto para serte útil.",
-    "startDisabledTooltip": "Añade al menos un rol en tu Career Base antes de iniciar una sesión de coaching.",
+    "careerBaseEmptyPrefix": "Tu Base de Carrera está vacía — puedes empezar igualmente: el coach te preguntará por tu trayectoria sobre la marcha. Completar ",
+    "careerBaseEmptyLink": "tu Base de Carrera",
+    "careerBaseEmptySuffix": " más adelante dará a cada sesión este contexto desde el principio.",
     "focusNotesLabel": "¿Algo específico en lo que quieras enfocarte? (opcional)",
     "focusNotesPlaceholder": "P. ej. Me mudo a Berlín, quiero alejarme del trabajo de estrategia centrado en slides…",
     "hint": {

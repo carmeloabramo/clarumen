@@ -237,7 +237,9 @@
       "reviewPipelineSub_one": "{{count}} poste en cours",
       "reviewPipelineSub_other": "{{count}} postes en cours",
       "logAchievement": "Enregistrez une nouvelle réussite",
-      "logAchievementSub": "Capturez une victoire récente pendant qu'elle est fraîche"
+      "logAchievementSub": "Capturez une victoire récente pendant qu'elle est fraîche",
+      "takeAssessment": "Faites une évaluation",
+      "takeAssessmentSub": "Un coaching plus précis — le coach lit vos résultats"
     },
     "stats": {
       "title": "Votre recherche",
@@ -262,6 +264,13 @@
     "todayFocus": {
       "title": "Prochaine étape recommandée",
       "also": "À considérer aussi"
+    },
+    "model": {
+      "title": "Votre modèle de carrière",
+      "roles": "Postes documentés",
+      "achievements": "Réussites enregistrées",
+      "assessments": "Évaluations terminées",
+      "sessions": "Séances de coaching"
     },
     "mood": {
       "prompt": "Comment vous sentez-vous aujourd'hui ?",
@@ -555,10 +564,9 @@
   "careerCoach": {
     "title": "Career Coach",
     "subtitle": "Une séance de coaching guidée pour comprendre ce que vous voulez de votre carrière et construire votre bibliothèque de stratégie. Le coach lit automatiquement votre Career Base.",
-    "careerBaseEmptyPrefix": "Votre Career Base est vide. ",
-    "careerBaseEmptyLink": "Ajoutez au moins un poste",
-    "careerBaseEmptySuffix": " avant de commencer — le coach a besoin de contexte pour vous être utile.",
-    "startDisabledTooltip": "Ajoutez au moins un poste dans votre Career Base avant de démarrer une séance de coaching.",
+    "careerBaseEmptyPrefix": "Votre Socle Carrière est vide — vous pouvez commencer quand même : le coach vous interrogera sur votre parcours au fil de la conversation. Remplir ",
+    "careerBaseEmptyLink": "votre Socle Carrière",
+    "careerBaseEmptySuffix": " plus tard donnera ce contexte à chaque séance dès le départ.",
     "focusNotesLabel": "Quelque chose de précis sur lequel vous voulez vous concentrer ? (optionnel)",
     "focusNotesPlaceholder": "Ex. Je déménage à Berlin, je veux m'éloigner du travail de stratégie centré sur les slides…",
     "hint": {

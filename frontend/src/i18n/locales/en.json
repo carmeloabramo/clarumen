@@ -237,7 +237,9 @@
       "reviewPipelineSub_one": "{{count}} role in progress",
       "reviewPipelineSub_other": "{{count}} roles in progress",
       "logAchievement": "Log a new achievement",
-      "logAchievementSub": "Capture a recent win while it's fresh"
+      "logAchievementSub": "Capture a recent win while it's fresh",
+      "takeAssessment": "Take an assessment",
+      "takeAssessmentSub": "Sharper coaching — the coach reads your results"
     },
     "stats": {
       "title": "Your search",
@@ -262,6 +264,13 @@
     "todayFocus": {
       "title": "Recommended next step",
       "also": "Also worth doing"
+    },
+    "model": {
+      "title": "Your career model",
+      "roles": "Roles documented",
+      "achievements": "Achievements logged",
+      "assessments": "Assessments completed",
+      "sessions": "Coach sessions"
     },
     "mood": {
       "prompt": "How does today feel?",
@@ -555,10 +564,9 @@
   "careerCoach": {
     "title": "Career Coach",
     "subtitle": "A guided coaching session to understand what you want from your career and build your strategy library. The coach reads your Career Base automatically.",
-    "careerBaseEmptyPrefix": "Your Career Base is empty. ",
-    "careerBaseEmptyLink": "Add at least one role",
-    "careerBaseEmptySuffix": " before starting — the coach needs context to give you anything useful.",
-    "startDisabledTooltip": "Add at least one role in your Career Base before starting a coach session.",
+    "careerBaseEmptyPrefix": "Your Career Base is empty — you can start anyway, and the coach will ask about your background as you go. Filling in ",
+    "careerBaseEmptyLink": "your Career Base",
+    "careerBaseEmptySuffix": " later gives every session this context from the start.",
     "focusNotesLabel": "Anything specific you want to focus on? (optional)",
     "focusNotesPlaceholder": "E.g. I am relocating to Berlin, I want to move away from slide-heavy strategy work…",
     "hint": {

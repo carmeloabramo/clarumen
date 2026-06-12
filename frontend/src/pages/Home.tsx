@@ -39,6 +39,12 @@ type HomeSummary = {
   top_fit_role_names: string[]
   open_coach_session_id: string | null
   coach_sessions_count: number
+  career_model: {
+    roles: number
+    achievements: number
+    assessments: number
+    coach_sessions: number
+  }
   jobs_by_tier: { a: number; b: number; c: number }
   mood: { today: MoodToday | null; history_14d: MoodEntry[] }
   wins_this_week: Array<{ kind: string; label: string; ts: string; href: string | null }>
@@ -118,6 +124,15 @@ function buildFocusTiles(account: Account, summary: HomeSummary, t: TFunction): 
       label: t('home.actions.logAchievement'),
       sub: t('home.actions.logAchievementSub'),
       href: '/strategy',
+    })
+  }
+  // Pillar 1 (self-understanding) had zero inbound paths — once the base
+  // is documented, an untouched assessments page earns a tile.
+  if (summary.career_base_filled && summary.career_model.assessments === 0) {
+    tiles.push({
+      label: t('home.actions.takeAssessment'),
+      sub: t('home.actions.takeAssessmentSub'),
+      href: '/personality',
     })
   }
   const jobsTotal = summary.jobs_by_tier.a + summary.jobs_by_tier.b + summary.jobs_by_tier.c
@@ -388,6 +403,40 @@ export default function Home() {
           lastWeekContent={summary.weekly_reflection.last_week_content}
           onSaved={onReflectionSaved}
         />
+      )}
+
+      {/* The compounding story: the career model growing over time is the
+          product's stated moat (PRODUCT.md) — without this strip a 6-month
+          user's Home looked identical to a 6-week user's. */}
+      {hasAnyData && (
+        <section>
+          <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-3">
+            {t('home.model.title')}
+          </h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {(
+              [
+                { label: t('home.model.roles'), value: summary.career_model.roles, href: '/career-base' },
+                { label: t('home.model.achievements'), value: summary.career_model.achievements, href: '/strategy?tab=achievements' },
+                { label: t('home.model.assessments'), value: summary.career_model.assessments, href: '/personality' },
+                { label: t('home.model.sessions'), value: summary.career_model.coach_sessions, href: '/coach' },
+              ] as const
+            ).map((item) => (
+              <Link key={item.label} to={item.href} className="block h-full">
+                <Card className="border-hairline shadow-xs hover:border-border-strong transition-colors h-full">
+                  <CardContent className="p-4">
+                    <p className="text-[11px] uppercase tracking-[0.1em] text-muted-foreground mb-1.5">
+                      {item.label}
+                    </p>
+                    <p className="text-lg font-medium tracking-tight text-foreground tabular-nums">
+                      {item.value}
+                    </p>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </section>
       )}
 
       {hasAnyData && (
