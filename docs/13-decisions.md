@@ -6666,3 +6666,53 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When a structured error kind is added to the backend (`synthesis_truncated`), the `CoachErrorBanner` severity mapping should be reviewed at the same time — new kinds default to `destructive`, which is not always the right UX register. A severity annotation alongside the `CoachErrorKind` union would make the intent explicit and stop future kinds from accidentally landing as red errors.
 
 **Refs.** Commits `9df0825`, `be2fdc0`; migration `0165`; plan at `~/.claude/plans/i-m-thinking-to-add-tidy-newt.md`; ADR above for the synthesis-truncation decision.
+
+---
+
+## 2026-06-12 — Postmortem: PDF-preview frame-headers fix
+
+**Context.** The TailoringView inline CV PDF preview broke with Chrome's "refused to connect" after the P1-7 global security-headers middleware (shipped 2026-06-10) started applying `X-Frame-Options: DENY` + CSP `frame-ancestors 'none'` to every response. The middleware applies headers via `setdefault`, so the fix uses that existing override contract rather than punching a route exception into the middleware. Regression window: preview worked 2026-06-07 through 06-09, broken 06-10 onward.
+
+**What shipped.**
+- `d3f9913` — `_file_response` in `backend/app/api/jobs.py` gains a `frameable` keyword that pre-sets `X-Frame-Options: SAMEORIGIN` + `frame-ancestors 'self'` before the middleware's `setdefault` runs; `serve_cv_pdf` passes `frameable=not download` so inline previews frame while `?download=1` (and every other file route) keeps the strict `DENY` default; misleading middleware docstring corrected; 4-test regression suite at `backend/tests/api/test_cv_pdf_frame_headers.py` — an AST guard pinning the middleware's `setdefault` usage, a source-text guard pinning the `frameable=not download` call-site, and two HTTP tests behind `pytest.importorskip` that run in CI.
+- `fa24cf2` — roadmap stanza for the fix.
+
+**What surprised us.** Review verdict: 🟡 ship with notes, no blockers. Good: the override rides the middleware's own `setdefault` semantics — scoped, documented, can't silently expand; the AST + source-text guards catch the two most likely future regressions (refactoring `setdefault` to direct assignment; rewriting the call-site) without HTTP round-trips or a DB. Suggestions for future passes: (1) `ruff format` would reformat all three touched files — CI only runs `ruff check`, so queue a `chore(format)` pass before the drift compounds; (2) the AST test's `node.targets[0]` access is safe (grammar guarantees ≥1 target) but an explicit guard would match the test's defensive intent; (3) `strategy.py::download_career_brief_pdf` builds a bare `FileResponse` outside `_file_response` — correct today (download-only) but a parallel path that could diverge if a career-brief inline preview is ever added; (4) the roadmap stanza's "NOT yet verified in the browser" flag must be closed out after the NAS redeploy smoke test, not left to sit permanently.
+
+**Lesson.** When a global security-headers middleware uses `setdefault`, that is not a style choice — it *is* the override contract for every downstream endpoint. Document it explicitly in the middleware's docstring and capture it as a decision, so a future reviewer doesn't treat `setdefault` as an arbitrary detail that can safely become a direct assignment (which would silently re-break every endpoint-level override).
+
+**Refs.** Commits `d3f9913` + `fa24cf2`; regression introduced by the P1-7 security-headers ship (2026-06-10).
+
+---
+
+## 2026-06-12 — Postmortem: cover-letter revamp (editor + inline PDF preview, CV-template inheritance)
+
+**Context.** The cover-letter tab showed the generated letter as a read-only markdown card with download-only PDF/DOCX; the tailored-CV tab already had the better surface (TipTap editor + inline PDF iframe, server-side auto-render, `?download=1` contract). User asked for parity, with one decision of substance: the cover letter's PDF typography follows the CV's template instead of the hardcoded `modern_minimalist` — which required persisting the CV's template choice (previously it lived only in request bodies and event payloads).
+
+**What shipped.**
+- `fca819b` backend: migration `0166` adds `jobs.cv_template_used`, written by `/tailor` (unconditionally — records user intent even when the auto-render degrades), `/cv/render` (pdf branch), and `/cv/condense`; `render_cover_letter_pdf` gains a validated `template_key` (unknown → `PDFError`, mirroring `render_cv`; NULL column → `modern_minimalist` so legacy jobs keep today's look); `POST /cover-letter` auto-renders the PDF degrade-don't-fail (NULL `cover_letter_pdf_path` in the `JobDetailOut` response = degraded render); new `PUT /cover-letter` mirroring `update_tailored_cv`; `GET /cover-letter.pdf` inline + frameable with `?download=1`, same contract as `serve_cv_pdf`. Frame-headers regression test tightened to `src.count("frameable=not download") == 2`; new dependency-free unit test pins the unknown-template error.
+- `a580881` frontend: `CoverLetterView` rewritten on the TailoringView pattern — editor + iframe grid, preview seeded from `cover_letter_pdf_path`, generate response refreshes it, Save invalidates renders, downloads use `?download=1`. Existing i18n keys only.
+- `434a767` roadmap stanza.
+
+**What surprised us.** Review verdict: 🟡 ship with notes. Good: the `except pdf.PDFError` scope on the auto-render is tight (can't swallow the `LLMError` branch); the count==2 test tightening would have caught the original cover-letter framing gap; the pre-WeasyPrint template validation test is the right shape for this CI. The review raised two "blockers" that are actually traits of the patterns deliberately mirrored (B3 call — consistency over local fixes, flagged here for a dedicated pass): (1) `PUT /cover-letter` has no `require_active_subscription` — neither does `PUT /tailored-cv`; the convention so far is that only LLM-spending endpoints gate on subscription, but if lapsed users shouldn't be able to edit content either, fix **both** PUTs together; (2) `renderDoc` silently PUTs the editor state before rendering — copied verbatim from TailoringView's `renderDoc`; if the hidden-save UX is wrong it's wrong in both views and should be redesigned once (guard render until saved, or surface the implicit save). Smaller notes for the same future pass: `{"ok": True}` returned as bare `dict` (matches `update_tailored_cv`, against docs/10 response-schema convention), `Date.now()` cache-buster evaluated at mount in the `useState` initializer (also in TailoringView), no `sandbox` attribute on either preview iframe.
+
+**Lesson.** When a revamp's brief is "mirror feature X," the mirrored code imports X's latent flaws along with its behaviour — and the postmortem reviewer will (correctly) flag them as if they were new. Record them as shared-pattern debt against *both* surfaces rather than fixing only the new copy: a one-sided fix forks the pattern and makes the next mirror job ambiguous about which side is canonical.
+
+**Refs.** Commits `fca819b`, `a580881`, `434a767`; migration `0166`; plan at `~/.claude/plans/the-cover-letter-generateor-encapsulated-sphinx.md`.
+
+---
+
+## 2026-06-12 — Postmortem: tailoring v18 — one bold emphasis span per Experience bullet
+
+**Context.** Tailored-CV bullets rendered entirely in normal weight; the user asked for the "meat" to be auto-bolded for the recruiter scan. Prompt-only ship — the render pipeline already carried bold end-to-end (`.cv strong` styled in all three templates, MarkdownIt → `<strong>`, no filters strip `**`). Confirmed scope: exactly one bold span per bullet, metric-first, key-JD-phrase fallback.
+
+**What shipped.**
+- `3ec51da` — migration `0167` (tailoring v17 → v18) via `backend/scripts/_gen_tailoring_v18.py` (byte-identity splice on 0157's `_NEW_CONTENT`, sha256 guards both ways, prior-body drift check): new `# Bullet emphasis (recruiter-scan bolding)` section between `# Quantification` and `# Role detail tiering` — one tight (2-6 word) `**bold**` span per Experience bullet, bullets only, emphasis never upgrades a claim. `_CONDENSE_DIRECTIVE` gains a matching preservation rule placed in the small-overflow cut-priority list (dual protection, same approach as v17's role summaries). Docs head bump.
+- `4aed3c9` — roadmap stanza.
+- `3e904a9` — follow-up from this review: the condense directive's cross-reference now cites the exact section heading instead of a shortened alias.
+
+**What surprised us.** Review verdict: 🟢 ship it, no blockers. Good: builder-extraction convention followed precisely (attribute-load from 0157 + pre-splice sha guard); the condense rule landed at the right precedence (small-overflow pass, not the larger-overflow afterthought); migration structurally identical to 0157 including the content-match downgrade. Suggestions: (1) splice anchors could use the heading alone rather than heading+first-bullet — more durable for future generators chaining from 0167 (the `_splice` uniqueness check still guards either way); (2) cite chain-drift-guard green explicitly in the log — it is: `tests/migrations` passed locally pre-commit and in CI; (3) the heading-alias cross-reference — fixed in `3e904a9`. LLM behaviour NOT yet verified — needs a post-deploy re-tailor (one span per bullet, bold visible in all three templates, condense preserves it); folded into the same smoke list as the cover-letter and coach v9/v10 checks.
+
+**Lesson.** When a `_CONDENSE_DIRECTIVE` (or any per-call steer) references a prompt section by name, use the exact heading string from `_NEW_CONTENT`, not a shortened alias — a future heading rename then surfaces the stale cross-reference instead of letting the two prompts silently diverge.
+
+**Refs.** Commits `3ec51da`, `4aed3c9`, `3e904a9`; migration `0167`; generator `backend/scripts/_gen_tailoring_v18.py`; plan at `~/.claude/plans/the-cover-letter-generateor-encapsulated-sphinx.md`.
