@@ -509,7 +509,7 @@
       "useDefault": "Usa {{language}} (la tua predefinita)",
       "useDetected": "Usa {{language}} (come l'annuncio)"
     },
-    "coverLetterHint": "Lettera di presentazione di max 350 parole. Aggiungi tu il saluto e la firma.",
+    "coverLetterHint": "Lettera di presentazione di max 350 parole. Aggiungi tu il saluto iniziale; intestazione e firma vengono aggiunte automaticamente al PDF.",
     "downloads": {
       "preparePdf": "Prepara PDF",
       "prepareDocx": "Prepara DOCX",

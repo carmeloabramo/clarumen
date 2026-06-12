@@ -509,7 +509,7 @@
       "useDefault": "Utiliser {{language}} (votre défaut)",
       "useDetected": "Utiliser {{language}} (comme l'offre)"
     },
-    "coverLetterHint": "Corps de lettre de motivation de 350 mots maximum. Vous ajoutez la formule d'appel et la signature.",
+    "coverLetterHint": "Corps de lettre de motivation de 350 mots maximum. Ajoutez la formule d'appel ; l'en-tête et la signature sont ajoutés automatiquement au PDF.",
     "downloads": {
       "preparePdf": "Préparer PDF",
       "prepareDocx": "Préparer DOCX",

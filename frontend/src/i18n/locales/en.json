@@ -509,7 +509,7 @@
       "useDefault": "Use {{language}} (your default)",
       "useDetected": "Use {{language}} (matches the JD)"
     },
-    "coverLetterHint": "≤350-word cover letter body. You add the salutation and sign-off.",
+    "coverLetterHint": "≤350-word cover letter body. Add your own salutation; the letterhead and sign-off are added to the PDF automatically.",
     "downloads": {
       "preparePdf": "Prepare PDF",
       "prepareDocx": "Prepare DOCX",

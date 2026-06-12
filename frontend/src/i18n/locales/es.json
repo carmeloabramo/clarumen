@@ -509,7 +509,7 @@
       "useDefault": "Usar {{language}} (tu predeterminado)",
       "useDetected": "Usar {{language}} (como la oferta)"
     },
-    "coverLetterHint": "Cuerpo de carta de presentación de máximo 350 palabras. Tú añades el saludo y la despedida.",
+    "coverLetterHint": "Cuerpo de carta de presentación de máximo 350 palabras. Añade tú el saludo; el membrete y la despedida se añaden automáticamente al PDF.",
     "downloads": {
       "preparePdf": "Preparar PDF",
       "prepareDocx": "Preparar DOCX",
