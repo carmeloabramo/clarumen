@@ -33,6 +33,10 @@ VALID_TEMPLATES = {"classic_executive", "modern_minimalist", "executive_bold"}
 # Deterministic sign-off appended by the letter renderer, localized to the
 # letter's generation language (jobs.cover_letter_language). The salutation
 # stays user-typed — only the user knows the hiring manager's name.
+# Scope: the seven target_language codes the generator accepts. Any other
+# code (a detected_language outside the set, regional variants like pt-BR)
+# silently degrades to the English sign-off — extend the dict before
+# extending the language pattern.
 LETTER_SIGNOFFS = {
     "en": "Best regards,",
     "it": "Cordiali saluti,",
@@ -205,22 +209,24 @@ def letter_chrome_html(
     user/JD data. Missing fields degrade by omission, never by emitting an
     empty element the CSS would still space out."""
     e = html_mod.escape
-    parts: list[str] = ["<header>"]
+    children: list[str] = []
     if name:
-        parts.append(f"  <h1>{e(name)}</h1>")
+        children.append(f"<h1>{e(name)}</h1>")
     if contact_bits:
         joined = " · ".join(e(b) for b in contact_bits)
-        parts.append(f'  <p class="contact">{joined}</p>')
+        children.append(f'<p class="contact">{joined}</p>')
     role_line = " — ".join(e(x) for x in (company, job_title) if x)
-    ref_rows = [f"    <p>{role_line}</p>"] if role_line else []
+    ref_rows = [f"<p>{role_line}</p>"] if role_line else []
     if job_location:
-        ref_rows.append(f"    <p>{e(job_location)}</p>")
-    if ref_rows:
-        parts.append('  <div class="ref">')
-        parts.extend(ref_rows)
-        parts.append("  </div>")
-    parts.append("</header>")
-    header = "\n".join(parts) if len(parts) > 2 else ""
+        ref_rows.append(f"<p>{e(job_location)}</p>")
+    ref = "\n".join(['<div class="ref">', *ref_rows, "</div>"]) if ref_rows else ""
+    if children:
+        header = "\n".join(["<header>", *children, *([ref] if ref else []), "</header>"])
+    else:
+        # No name/contact to anchor the letterhead: the header's bottom rule
+        # would draw an empty ruled block, so a ref-only letter renders the
+        # ref bare (`.letter .ref` styling applies either way).
+        header = ref
     footer = ""
     if signoff and name:
         footer = f'<p class="signoff">{e(signoff)}<br>{e(name)}</p>'
@@ -228,9 +234,11 @@ def letter_chrome_html(
     return "\n".join(x for x in (header, body, footer) if x)
 
 
-def _wrap_letter_html(inner_html: str, css: str) -> str:
+def _wrap_letter_html(inner_html: str, css: str, lang: str = "en") -> str:
+    # `lang` drives WeasyPrint's hyphenation rules — a German or French
+    # letter hyphenated with English patterns breaks words wrongly.
     return f"""<!doctype html>
-<html lang="en">
+<html lang="{html_mod.escape(lang, quote=True)}">
 <head>
 <meta charset="utf-8">
 <style>{css}</style>
@@ -262,6 +270,7 @@ def render_cover_letter_pdf(
     job_title: str | None = None,
     job_location: str | None = None,
     signoff: str | None = None,
+    lang: str = "en",
 ) -> str:
     """Cover letters have no style picker of their own — callers pass the
     job's `cv_template_used` so the letter's typography follows the CV, and
@@ -275,7 +284,7 @@ def render_cover_letter_pdf(
         company=company, job_title=job_title, job_location=job_location,
         signoff=signoff,
     )
-    html = _wrap_letter_html(inner, css)
+    html = _wrap_letter_html(inner, css, lang)
 
     out_path = _out_dir(account_id) / f"{job_id}_cover.pdf"
     try:
@@ -333,7 +342,10 @@ def letter_chrome_markdown(
 ) -> str:
     """DOCX-parity chrome: plain markdown letterhead + sign-off around the
     body. Unstyled (pandoc's default reference doc), but complete — the DOCX
-    is what candidates actually edit/send when a portal demands Word."""
+    is what candidates actually edit/send when a portal demands Word.
+    Deliberate divergence from the HTML chrome: the job ref flattens to one
+    italic line (company — title — location) instead of the PDF's two-row
+    right-aligned block — markdown has no alignment to offer."""
     parts: list[str] = []
     if name:
         parts.append(f"# {name}")
@@ -357,6 +369,7 @@ def render_cover_letter_docx(
     job_title: str | None = None,
     job_location: str | None = None,
     signoff: str | None = None,
+    lang: str = "en",  # noqa: ARG001 — chrome-kwargs parity; pandoc styling ignores it
 ) -> str:
     out_path = _out_dir(account_id) / f"{job_id}_cover.docx"
     full = letter_chrome_markdown(

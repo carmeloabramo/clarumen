@@ -56,6 +56,10 @@ def test_letterhead_degrades_field_by_field() -> None:
     assert "<header>" not in bare
     assert "signoff" not in bare
     assert "<p>body</p>" in bare
+    # Empty contact list (cv_header.contact_bits on a blank profile) is
+    # indistinguishable from None: no empty <p class="contact"> emitted.
+    no_contact = letter_chrome_html("<p>b</p>", name="N", contact_bits=[])
+    assert "contact" not in no_contact
     # Sign-off requires a name to sign with.
     unsigned = letter_chrome_html("<p>b</p>", signoff="Best regards,")
     assert "signoff" not in unsigned
@@ -64,6 +68,11 @@ def test_letterhead_degrades_field_by_field() -> None:
     assert '<div class="ref">' in loc_only
     assert "<p>Milan</p>" in loc_only
     assert " — " not in loc_only
+    # Ref without any name/contact renders bare — no <header> wrapper, so
+    # the templates' ruled letterhead block never draws empty.
+    ref_only = letter_chrome_html("<p>b</p>", company="Acme", job_title="CTO")
+    assert "<header>" not in ref_only
+    assert '<div class="ref">' in ref_only
 
 
 def test_docx_chrome_markdown_shape() -> None:
