@@ -506,7 +506,7 @@ def update_tailored_cv(
 
 class CvRenderBody(BaseModel):
     format: Literal["pdf", "docx"]
-    template_key: str = "modern_minimalist"  # ignored for docx; kept for pdf
+    template_key: str = "executive_bold"  # ignored for docx; kept for pdf
 
 
 class CoverLetterRenderBody(BaseModel):
@@ -726,7 +726,7 @@ def render_cover_letter_doc(
         if body.format == "pdf":
             path = pdf.render_cover_letter_pdf(
                 account_id=aid, job_id=j.id, markdown=md,
-                template_key=j.cv_template_used or "modern_minimalist",
+                template_key=j.cv_template_used or "executive_bold",
                 **_letter_chrome(account, j),
             )
             j.cover_letter_pdf_path = path
@@ -915,7 +915,7 @@ def gen_cover_letter(
     try:
         j.cover_letter_pdf_path = pdf.render_cover_letter_pdf(
             account_id=aid, job_id=j.id, markdown=j.cover_letter_md,
-            template_key=j.cv_template_used or "modern_minimalist",
+            template_key=j.cv_template_used or "executive_bold",
             **_letter_chrome(account, j),
         )
     except pdf.PDFError as e:

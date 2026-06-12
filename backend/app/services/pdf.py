@@ -168,10 +168,11 @@ def render_cv(
 def render_career_brief_pdf(*, account_id: UUID, markdown: str) -> str:
     """Render the Career Direction Brief markdown into a PDF. Singleton
     per account — the filename is constant (`brief.pdf`) so a recompose
-    overwrites the previous render. Reuses `modern_minimalist.css` so
-    the brief's typography matches the CV; the brief is intentionally
-    not template-pickable (single canonical artefact, not per-job)."""
-    css_path = TEMPLATES_DIR / "modern_minimalist.css"
+    overwrites the previous render. Reuses `executive_bold.css` (the
+    product-default template) so the brief's typography matches the CV;
+    the brief is intentionally not template-pickable (single canonical
+    artefact, not per-job)."""
+    css_path = TEMPLATES_DIR / "executive_bold.css"
     if not css_path.exists():
         raise PDFError(f"CSS template missing: {css_path}")
     css = css_path.read_text(encoding="utf-8")
@@ -263,7 +264,7 @@ def _letter_css(template_key: str) -> str:
 
 def render_cover_letter_pdf(
     *, account_id: UUID, job_id: UUID, markdown: str,
-    template_key: str = "modern_minimalist",
+    template_key: str = "executive_bold",
     name: str | None = None,
     contact_bits: list[str] | None = None,
     company: str | None = None,
@@ -274,7 +275,7 @@ def render_cover_letter_pdf(
 ) -> str:
     """Cover letters have no style picker of their own — callers pass the
     job's `cv_template_used` so the letter's typography follows the CV, and
-    the modern_minimalist default covers jobs whose CV was never rendered.
+    the executive_bold default covers jobs whose CV was never rendered.
     The letterhead/sign-off chrome is render-time only: `cover_letter_md`
     stays body-only so the editor shows just the letter text."""
     css = _letter_css(template_key)

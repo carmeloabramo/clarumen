@@ -66,10 +66,10 @@ export default function TailoringView({ job, onChange }: Props) {
     (job.cv_variant_used as CVSlot) ||
       ((job.assessment_json?.overall.recommended_cv_slot as CVSlot) ?? 'slot_1')
   )
-  // 'classic_executive' is the long-standing UI default. The backend body
-  // defaults (modern_minimalist) only apply when no template_key is sent —
-  // this component always sends its selection.
-  const [template, setTemplate] = useState<Template>('classic_executive')
+  // executive_bold is the product default everywhere (UI preselect, backend
+  // body default, cover-letter template fallback). This component always
+  // sends its selection, so the backend defaults are belt-and-braces.
+  const [template, setTemplate] = useState<Template>('executive_bold')
   const [roleCutoff, setRoleCutoff] = useState<RoleCutoffOption>('12')
   const [olderRoles, setOlderRoles] = useState<OlderRoles>('fold')
   const [instructions, setInstructions] = useState('')
