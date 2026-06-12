@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Account } from '../types'
 import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { PlanCard, type PlanTier } from '@/components/marketing/PlanCard'
@@ -34,10 +35,16 @@ export default function Billing() {
       <PageHeader
         title={t('billing.title')}
         actions={
-          status && (
-            <Badge variant={status === 'active' ? 'default' : 'secondary'}>
-              {status === 'active' ? t('billing.statusActive') : t('billing.statusInactive')}
-            </Badge>
+          // Skeleton while the account is in flight prevents the badge
+          // popping in and shifting the header after load.
+          account === null ? (
+            <Skeleton className="h-5 w-16" />
+          ) : (
+            status && (
+              <Badge variant={status === 'active' ? 'default' : 'secondary'}>
+                {status === 'active' ? t('billing.statusActive') : t('billing.statusInactive')}
+              </Badge>
+            )
           )
         }
         divider={false}
@@ -55,19 +62,21 @@ export default function Billing() {
 
       <p className="text-center text-xs text-muted-foreground">{t('billing.betaNote')}</p>
 
-      <div>
-        <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
-          {t('billing.faqLabel')}
-        </h2>
-        <div className="space-y-6 divide-y divide-hairline">
-          {faqItems.map(({ q, a }, i) => (
-            <div key={q} className={i === 0 ? '' : 'pt-6'}>
-              <p className="text-sm font-medium text-foreground mb-1.5 tracking-tight">{q}</p>
-              <p className="text-sm leading-relaxed text-muted-foreground max-w-prose">{a}</p>
-            </div>
-          ))}
+      {faqItems.length > 0 && (
+        <div>
+          <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
+            {t('billing.faqLabel')}
+          </h2>
+          <div className="space-y-6 divide-y divide-hairline">
+            {faqItems.map(({ q, a }, i) => (
+              <div key={i} className={i === 0 ? '' : 'pt-6'}>
+                <p className="text-sm font-medium text-foreground mb-1.5 tracking-tight">{q}</p>
+                <p className="text-sm leading-relaxed text-muted-foreground max-w-prose">{a}</p>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </PageContainer>
   )
 }

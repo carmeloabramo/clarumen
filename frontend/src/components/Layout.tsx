@@ -67,9 +67,9 @@ export default function Layout() {
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="overflow-hidden border-b border-amber-200/60 dark:border-amber-900/60 bg-amber-50/80 dark:bg-amber-950/30"
+            className="overflow-hidden border-b border-attention/40 bg-attention/10"
           >
-            <div className="mx-auto max-w-6xl px-4 md:px-6 h-9 flex items-center justify-between gap-3 text-xs md:text-sm text-amber-900 dark:text-amber-200">
+            <div className="mx-auto max-w-6xl px-4 md:px-6 h-9 flex items-center justify-between gap-3 text-xs md:text-sm text-foreground/85">
               <div className="flex items-center gap-2 min-w-0">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{t('layout.subscriptionInactive')}</span>

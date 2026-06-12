@@ -182,36 +182,35 @@ export default function Onboarding() {
                     <span className="text-muted-foreground">{t('onboarding.soundsRight')}</span>
                   </p>
                   <div className="flex flex-col gap-3">
-                    <button
-                      type="button"
+                    <Button
                       onClick={() => confirm(suggestedPath)}
-                      className="w-full rounded-md bg-primary px-5 py-3.5 text-left text-sm text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background"
+                      className="w-full h-auto flex-col items-start px-5 py-3.5 text-left"
                     >
                       <span className="font-medium">{t('onboarding.yesRight')}</span>
-                      <span className="block text-xs opacity-80 mt-0.5">
+                      <span className="block text-xs opacity-80 mt-0.5 font-normal">
                         {suggestedPath === 'optimizer'
                           ? t('onboarding.startCareerBase')
                           : t('onboarding.startCoach')}
                       </span>
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="outline"
                       onClick={() =>
                         confirm(suggestedPath === 'optimizer' ? 'searcher' : 'optimizer')
                       }
-                      className="w-full rounded-md border border-border bg-card px-5 py-3.5 text-left text-sm text-card-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background"
+                      className="w-full h-auto flex-col items-start px-5 py-3.5 text-left"
                     >
                       <span className="font-medium">
                         {suggestedPath === 'optimizer'
                           ? t('onboarding.actuallySearcher')
                           : t('onboarding.actuallyOptimizer')}
                       </span>
-                      <span className="block text-xs text-muted-foreground mt-0.5">
+                      <span className="block text-xs text-muted-foreground mt-0.5 font-normal">
                         {suggestedPath === 'optimizer'
                           ? t('onboarding.startCoachInstead')
                           : t('onboarding.startCareerBaseInstead')}
                       </span>
-                    </button>
+                    </Button>
                   </div>
                 </>
               ) : (
@@ -225,26 +224,26 @@ export default function Onboarding() {
                     {t('onboarding.whereStart')}
                   </p>
                   <div className="flex flex-col gap-3">
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
                       onClick={() => confirm('optimizer')}
-                      className="w-full rounded-md border border-border bg-card px-5 py-3.5 text-left text-sm text-card-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background"
+                      className="w-full h-auto flex-col items-start px-5 py-3.5 text-left"
                     >
                       <span className="font-medium">{t('onboarding.optimizerChoice')}</span>
-                      <span className="block text-xs text-muted-foreground mt-0.5">
+                      <span className="block text-xs text-muted-foreground mt-0.5 font-normal">
                         {t('onboarding.startCareerBase')}
                       </span>
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="outline"
                       onClick={() => confirm('searcher')}
-                      className="w-full rounded-md border border-border bg-card px-5 py-3.5 text-left text-sm text-card-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background"
+                      className="w-full h-auto flex-col items-start px-5 py-3.5 text-left"
                     >
                       <span className="font-medium">{t('onboarding.searcherChoice')}</span>
-                      <span className="block text-xs text-muted-foreground mt-0.5">
+                      <span className="block text-xs text-muted-foreground mt-0.5 font-normal">
                         {t('onboarding.startCoach')}
                       </span>
-                    </button>
+                    </Button>
                   </div>
                 </>
               )}

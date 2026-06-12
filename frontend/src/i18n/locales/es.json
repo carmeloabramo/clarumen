@@ -536,6 +536,7 @@
       "instructionsPlaceholder": "p. ej. resalta mi experiencia en fintech, mantén el resumen ejecutivo breve",
       "autoCondensingToast_one": "El CV ocupa {{count}} página — condensando…",
       "autoCondensingToast_other": "El CV ocupa {{count}} páginas — condensando…",
+      "nextStep": "Siguiente:",
       "stillTooLong_one": "Sigue ocupando {{count}} página tras condensar — edita manualmente, reduce el periodo de roles o cambia a Omitir.",
       "stillTooLong_other": "Sigue ocupando {{count}} páginas tras condensar — edita manualmente, reduce el periodo de roles o cambia a Omitir.",
       "rolePlacementsLabel": "Posicionamiento de roles",

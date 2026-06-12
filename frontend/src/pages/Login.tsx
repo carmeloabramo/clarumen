@@ -46,6 +46,7 @@ export default function Login({ mode = 'login' }: Props) {
   const interfaceLanguage = initialInterface
   const [cooldown, setCooldown] = useState(0)
   const [resending, setResending] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   // Bumped on every user action that should invalidate in-flight resends
   // (escape hatch, new submit). The resend handler captures this at start
   // and skips state writes if it's been bumped — prevents a slow resend
@@ -75,6 +76,8 @@ export default function Login({ mode = 'login' }: Props) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submitting) return
+    setSubmitting(true)
     setStage('form')
     setErrorMsg('')
     try {
@@ -84,6 +87,8 @@ export default function Login({ mode = 'login' }: Props) {
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : t('common.error'))
       setStage('error')
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -130,13 +135,13 @@ export default function Login({ mode = 'login' }: Props) {
       footer={
         <>
           {t('auth.footer.legal')}{' '}
-          <a href="#terms" className="underline underline-offset-2 hover:text-foreground">
+          <Link to="/terms" className="underline underline-offset-2 hover:text-foreground">
             {t('auth.footer.termsLink')}
-          </a>
+          </Link>
           {' · '}
-          <a href="#privacy" className="underline underline-offset-2 hover:text-foreground">
+          <Link to="/privacy" className="underline underline-offset-2 hover:text-foreground">
             {t('auth.footer.privacyLink')}
-          </a>
+          </Link>
         </>
       }
     >
@@ -218,8 +223,10 @@ export default function Login({ mode = 'login' }: Props) {
             </p>
           )}
 
-          <Button type="submit" className="w-full">
-            {isSignup ? t('auth.signup.submit') : t('auth.login.submit')}
+          <Button type="submit" className="w-full" disabled={submitting}>
+            {submitting
+              ? isSignup ? t('auth.signup.sending') : t('auth.login.sending')
+              : isSignup ? t('auth.signup.submit') : t('auth.login.submit')}
           </Button>
 
           <p className="text-xs text-muted-foreground text-center pt-1">

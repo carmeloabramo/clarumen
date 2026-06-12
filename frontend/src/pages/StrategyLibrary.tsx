@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-// `Sparkle` (filled, single) is the coach-proposals pending pill icon —
-// distinct from `Sparkles` (outline, three) used elsewhere in this page
+// `Sparkles` (outline, three) — the pill's `Sparkle` (filled, single) now
+// lives inside the shared CoachProposalsPill component
 // for AI-generated content affordances. Both are intentional.
-import { AlertCircle, ExternalLink, Loader2, Pencil, Plus, Sparkle, Sparkles, Star, Trash2, X } from 'lucide-react'
+import { AlertCircle, ExternalLink, Loader2, Pencil, Plus, Sparkles, Star, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError, BASE } from '../api'
 import { Achievements, CV_SLOTS, CVSlot, LatestSynthesisResponse, LinkedIn, MasterCV, Positioning } from '../types'
 import AchievementEditModal, { type Achievement, type RoleOption } from '../components/AchievementEditModal'
 import CoachProposalsReview, { type Proposal } from '../components/CoachProposalsReview'
+import CoachProposalsPill from '../components/CoachProposalsPill'
 import TipTapField from '../components/TipTapField'
 import MarkdownView from '../components/MarkdownView'
 import CvPreview from '../components/CvPreview'
@@ -97,19 +98,11 @@ export default function StrategyLibrary() {
       />
 
       {proposals && proposals.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setReviewOpen(true)}
-          className="w-full text-left text-sm rounded-md border border-primary/30 bg-primary/5 px-3 py-2 hover:bg-primary/10 transition-colors flex items-center gap-2 mb-4"
-        >
-          <Sparkle className="h-4 w-4 text-primary" />
-          <span className="flex-1">
-            {t('coachProposals.pendingPill', { count: proposals.length })}
-          </span>
-          <span className="text-xs text-primary underline">
-            {t('coachProposals.review')}
-          </span>
-        </button>
+        <CoachProposalsPill
+          count={proposals.length}
+          onReview={() => setReviewOpen(true)}
+          className="mb-4"
+        />
       )}
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="w-full">
@@ -951,9 +944,9 @@ function AchievementsTab() {
       {items.length === 0 && !showMigration && (
         <div className="border-2 border-dashed border-hairline rounded-lg p-10 text-center text-sm text-muted-foreground">
           {t('strategyLibrary.achievements.emptyPrefix')}
-          <a href="/coach" className="underline text-primary">
+          <Link to="/coach" className="underline text-primary">
             {t('strategyLibrary.achievements.coachLink')}
-          </a>
+          </Link>
           {t('strategyLibrary.achievements.emptySuffix')}
         </div>
       )}
@@ -1135,7 +1128,7 @@ function PositioningTab() {
       {!hasContent && !isEditing && (
         <p className="text-sm text-muted-foreground mb-3">
           {t('strategyLibrary.positioning.emptyPrefix')}
-          <a href="/coach" className="underline">{t('strategyLibrary.positioning.coachLink')}</a>
+          <Link to="/coach" className="underline">{t('strategyLibrary.positioning.coachLink')}</Link>
           {t('strategyLibrary.positioning.emptySuffix')}
         </p>
       )}

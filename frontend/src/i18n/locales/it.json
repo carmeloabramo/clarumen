@@ -536,6 +536,7 @@
       "instructionsPlaceholder": "es. enfatizza la mia esperienza fintech, mantieni il sommario breve",
       "autoCondensingToast_one": "Il CV occupa {{count}} pagina — condensazione in corso…",
       "autoCondensingToast_other": "Il CV occupa {{count}} pagine — condensazione in corso…",
+      "nextStep": "Poi:",
       "stillTooLong_one": "Ancora {{count}} pagina dopo la condensazione — modifica manualmente, riduci il periodo dei ruoli o imposta Ometti.",
       "stillTooLong_other": "Ancora {{count}} pagine dopo la condensazione — modifica manualmente, riduci il periodo dei ruoli o imposta Ometti.",
       "rolePlacementsLabel": "Posizionamento ruoli",

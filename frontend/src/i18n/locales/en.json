@@ -536,6 +536,7 @@
       "instructionsPlaceholder": "e.g. emphasise my fintech work, keep the executive summary short",
       "autoCondensingToast_one": "CV renders to {{count}} page — condensing…",
       "autoCondensingToast_other": "CV renders to {{count}} pages — condensing…",
+      "nextStep": "Next:",
       "stillTooLong_one": "Still {{count}} page after condensing — edit manually, reduce the role cutoff, or switch older roles to Omit.",
       "stillTooLong_other": "Still {{count}} pages after condensing — edit manually, reduce the role cutoff, or switch older roles to Omit.",
       "rolePlacementsLabel": "Role placement overrides",

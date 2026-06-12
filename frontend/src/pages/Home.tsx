@@ -7,7 +7,7 @@ import { Account } from '../types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { isFlagSet, setLocalFlag } from '@/lib/localFlags'
+import { getLocalFlag, isFlagSet, setLocalFlag } from '@/lib/localFlags'
 import MoodCheckIn from '../components/home/MoodCheckIn'
 import MoodSparkline from '../components/home/MoodSparkline'
 import ActivityFeed from '../components/home/ActivityFeed'
@@ -64,13 +64,11 @@ function todayUtcKey(): string {
 }
 
 function moodIsSkippedToday(): boolean {
-  if (typeof window === 'undefined') return false
-  return window.localStorage.getItem(MOOD_SKIP_KEY) === todayUtcKey()
+  return getLocalFlag(MOOD_SKIP_KEY) === todayUtcKey()
 }
 
 function markMoodSkippedToday(): void {
-  if (typeof window === 'undefined') return
-  window.localStorage.setItem(MOOD_SKIP_KEY, todayUtcKey())
+  setLocalFlag(MOOD_SKIP_KEY, todayUtcKey())
 }
 
 type MoodTrend = { current: number; prior: number; delta: number; direction: 'up' | 'down' | 'flat' }
@@ -361,22 +359,20 @@ export default function Home() {
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <Link
-                to="/coach"
-                className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-              >
-                {t('homeCoachNudge.cta')}
-              </Link>
-              <button
-                type="button"
+              <Button asChild size="sm">
+                <Link to="/coach">{t('homeCoachNudge.cta')}</Link>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   setLocalFlag(COACH_NUDGE_DISMISS_KEY)
                   setCoachNudgeDismissed(true)
                 }}
-                className="text-[13px] text-muted-foreground hover:text-foreground transition-colors"
+                className="text-muted-foreground hover:text-foreground"
               >
                 {t('homeCoachNudge.dismiss')}
-              </button>
+              </Button>
             </div>
           </CardContent>
         </Card>

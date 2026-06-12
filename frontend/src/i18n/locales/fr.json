@@ -536,6 +536,7 @@
       "instructionsPlaceholder": "ex. mettez en avant mon expérience fintech, gardez le résumé exécutif court",
       "autoCondensingToast_one": "Le CV fait {{count}} page — condensation en cours…",
       "autoCondensingToast_other": "Le CV fait {{count}} pages — condensation en cours…",
+      "nextStep": "Ensuite :",
       "stillTooLong_one": "Toujours {{count}} page après condensation — éditez manuellement, réduisez la période des postes ou passez à Omettre.",
       "stillTooLong_other": "Toujours {{count}} pages après condensation — éditez manuellement, réduisez la période des postes ou passez à Omettre.",
       "rolePlacementsLabel": "Placement des postes",

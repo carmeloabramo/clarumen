@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, Handshake, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
@@ -63,7 +63,14 @@ export default function JobDetail() {
   const { t } = useTranslation()
   const isMobile = useIsMobile()
   const [job, setJob] = useState<JobDetailT | null>(null)
-  const [tab, setTab] = useState<Tab>('overview')
+  // Active tab lives in ?tab= so refresh/share/back keep it — same pattern
+  // CareerBase and StrategyLibrary already use. Unknown values fall back
+  // to overview; the default keeps the URL clean.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const urlTab = searchParams.get('tab')
+  const tab: Tab = (TAB_KEYS as readonly string[]).includes(urlTab ?? '') ? (urlTab as Tab) : 'overview'
+  const setTab = (v: Tab) =>
+    setSearchParams(v === 'overview' ? {} : { tab: v }, { replace: true })
   const [error, setError] = useState<string | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
@@ -383,7 +390,16 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.fit')}:</span> {job.fit_score ?? dash} / 10</div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.tier')}:</span> {job.tier ?? dash}</div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.comp')}:</span> {job.comp_min ?? dash} – {job.comp_max ?? dash} {job.currency ?? ''}</div>
-          <div><span className="text-muted-foreground">{t('jobs.detail.overview.recommendedCv')}:</span> {cvLabel ?? dash}</div>
+          <div>
+            <span className="text-muted-foreground">{t('jobs.detail.overview.recommendedCv')}:</span>{' '}
+            {cvLabel ? (
+              <Link to="/strategy?tab=cvs" className="underline underline-offset-2 hover:text-primary">
+                {cvLabel}
+              </Link>
+            ) : (
+              dash
+            )}
+          </div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.created')}:</span> {new Date(job.created_at).toLocaleDateString()}</div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.applied')}:</span> {job.applied_at ? new Date(job.applied_at).toLocaleDateString() : dash}</div>
         </CardContent>

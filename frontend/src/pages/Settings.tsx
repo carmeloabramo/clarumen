@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
@@ -275,7 +276,8 @@ export default function Settings() {
               </div>
 
               <Button onClick={saveLanguage} disabled={!languageDirty || savingLanguage}>
-                {savingLanguage ? '…' : t('common.save')}
+                {savingLanguage && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {t('common.save')}
               </Button>
             </div>
           </section>

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronDown, ChevronRight, MapPin, MessageCircle, Pencil, Plus, Sparkles, Sparkle, Target, Trash2, Upload, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, MapPin, MessageCircle, Pencil, Plus, Sparkles, Target, Trash2, Upload, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
 import FloatingCoach from '../components/FloatingCoach'
 import CoachProposalsReview, { type Proposal } from '../components/CoachProposalsReview'
+import CoachProposalsPill from '../components/CoachProposalsPill'
 import RoleEditModal, {
   type LinkedAchievement,
   type Role,
@@ -32,6 +33,7 @@ import { cn } from '@/lib/utils'
 import { isFlagSet, setLocalFlag } from '@/lib/localFlags'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
+import { EmptyState } from '@/components/app/EmptyState'
 
 type Tab = 'edit' | 'import'
 
@@ -194,19 +196,7 @@ export default function CareerBase() {
             </Alert>
           )}
           {proposals && proposals.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setReviewOpen(true)}
-              className="w-full text-left text-sm rounded-md border border-primary/30 bg-primary/5 px-3 py-2 hover:bg-primary/10 transition-colors flex items-center gap-2"
-            >
-              <Sparkle className="h-4 w-4 text-primary" />
-              <span className="flex-1">
-                {t('coachProposals.pendingPill', { count: proposals.length })}
-              </span>
-              <span className="text-xs text-primary underline">
-                {t('coachProposals.review')}
-              </span>
-            </button>
+            <CoachProposalsPill count={proposals.length} onReview={() => setReviewOpen(true)} />
           )}
           <RolesPanel
             hasLegacyContent={!isEmpty}
@@ -407,13 +397,17 @@ function RolesPanel({
       </div>
 
       {roles.length === 0 && !showMigration && (
-        <div className="border-2 border-dashed border-hairline rounded-lg p-10 text-center text-sm text-muted-foreground">
-          {t('careerBase.timeline.emptyStatePrefix')}
-          <button onClick={onImportClick} className="underline text-primary">
-            {t('careerBase.timeline.emptyStateLink')}
-          </button>
-          {t('careerBase.timeline.emptyStateSuffix')}
-        </div>
+        <EmptyState
+          title={
+            <>
+              {t('careerBase.timeline.emptyStatePrefix')}
+              <button type="button" onClick={onImportClick} className="underline text-primary">
+                {t('careerBase.timeline.emptyStateLink')}
+              </button>
+              {t('careerBase.timeline.emptyStateSuffix')}
+            </>
+          }
+        />
       )}
 
       {(() => {
@@ -481,14 +475,10 @@ function PromotionNudge({ roleId, title, company }: { roleId: string; title: str
   // multi-offer banner — localStorage is read once on mount, not on
   // every render.
   const storageKey = `clarumen_promotion_nudge_dismissed_role_${roleId}`
-  const [dismissed, setDismissed] = useState(
-    () => typeof window !== 'undefined' && !!window.localStorage.getItem(storageKey),
-  )
+  const [dismissed, setDismissed] = useState(() => isFlagSet(storageKey))
   if (dismissed) return null
   const dismiss = () => {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(storageKey, new Date().toISOString())
-    }
+    setLocalFlag(storageKey)
     setDismissed(true)
   }
   return (

@@ -5,6 +5,7 @@ import { JobDetail } from '../types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import MarkdownView from './MarkdownView'
+import { EmptyState } from '@/components/app/EmptyState'
 
 type Props = { job: JobDetail; onChange: () => void }
 
@@ -35,7 +36,7 @@ export default function InterviewPrepView({ job, onChange }: Props) {
           {busy ? t('common.generating') : job.interview_prep_md ? t('common.regenerate') : t('common.generate')}
         </Button>
       </div>
-      {error && <p className="text-destructive text-sm mb-2">{error}</p>}
+      {error && <p className="text-destructive text-sm mb-2" role="alert">{error}</p>}
       {job.interview_prep_md ? (
         <Card className="border-hairline shadow-xs">
           <CardContent className="p-5">
@@ -43,7 +44,14 @@ export default function InterviewPrepView({ job, onChange }: Props) {
           </CardContent>
         </Card>
       ) : (
-        <p className="text-muted-foreground text-sm">{t('jobs.nothingYet')}</p>
+        <EmptyState
+          title={t('jobs.nothingYet')}
+          action={
+            <Button onClick={run} disabled={busy} size="sm">
+              {busy ? t('common.generating') : t('common.generate')}
+            </Button>
+          }
+        />
       )}
     </div>
   )

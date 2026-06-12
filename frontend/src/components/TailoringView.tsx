@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronRight, Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -552,11 +553,27 @@ export default function TailoringView({ job, onChange }: Props) {
 
       {/* ── Persistent warning: auto-condense exhausted and still > 2 pages ── */}
       {stillTooLong && (
-        <div className="mb-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2">
-          <p className="text-sm text-amber-800 dark:text-amber-300">
+        <div className="mb-3 rounded-md border border-attention/40 bg-attention/10 px-3 py-2">
+          <p className="text-sm text-foreground/85">
             {t('jobs.tailoring.stillTooLong', { count: pages ?? 0 })}
           </p>
         </div>
+      )}
+
+      {/* Quiet workflow pointer: tabs are islands, so after a tailored CV
+          exists, name the next step in the application ritual instead of
+          assuming the user knows the order. */}
+      {md && (
+        <p className="mb-3 text-[13px] text-muted-foreground">
+          {t('jobs.tailoring.nextStep')}{' '}
+          <Link
+            to="?tab=cover"
+            className="underline underline-offset-2 text-foreground/80 hover:text-primary"
+          >
+            {t('jobs.detail.tabs.cover')}
+          </Link>
+          {' →'}
+        </p>
       )}
 
       {/* ── Editor + PDF preview ── */}

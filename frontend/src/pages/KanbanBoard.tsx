@@ -31,6 +31,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import { EmptyState } from '@/components/app/EmptyState'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 
@@ -148,8 +149,7 @@ export default function KanbanBoard() {
   // status. Dismissed value stores the count it was dismissed at; if a
   // new offer joins (count increases), the banner re-appears.
   const [dismissedAtCount, setDismissedAtCount] = useState<number | null>(() => {
-    if (typeof window === 'undefined') return null
-    const v = window.localStorage.getItem(OFFER_NUDGE_KEY)
+    const v = getLocalFlag(OFFER_NUDGE_KEY)
     return v ? Number(v) : null
   })
   const offerCount = jobs.filter((j) => j.status === 'offer').length
@@ -157,9 +157,7 @@ export default function KanbanBoard() {
     offerCount >= 2 && (dismissedAtCount === null || offerCount > dismissedAtCount)
 
   const dismissOfferBanner = () => {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(OFFER_NUDGE_KEY, String(offerCount))
-    }
+    setLocalFlag(OFFER_NUDGE_KEY, String(offerCount))
     setDismissedAtCount(offerCount)
   }
 
@@ -267,13 +265,15 @@ export default function KanbanBoard() {
       )}
 
       {jobs.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-24 text-center">
-          <p className="text-muted-foreground text-sm mb-3">{t('jobs.board.emptyState')}</p>
-          <Button onClick={() => setAdding(true)}>
-            <Plus className="h-4 w-4" />
-            {t('jobs.board.addJob')}
-          </Button>
-        </div>
+        <EmptyState
+          title={t('jobs.board.emptyState')}
+          action={
+            <Button onClick={() => setAdding(true)}>
+              <Plus className="h-4 w-4" />
+              {t('jobs.board.addJob')}
+            </Button>
+          }
+        />
       ) : isMobile ? (
         <MobileJobList
           visibleCols={visibleCols}

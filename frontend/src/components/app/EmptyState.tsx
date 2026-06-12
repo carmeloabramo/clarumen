@@ -1,7 +1,10 @@
 import { HTMLAttributes, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-type EmptyStateProps = HTMLAttributes<HTMLDivElement> & {
+// Omit the native HTML `title` attribute: intersecting it with the custom
+// ReactNode prop collapses the type to `string & ReactNode`, which rejects
+// any non-string title (fragments, elements).
+type EmptyStateProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
   icon?: ReactNode
   title: ReactNode
   description?: ReactNode
