@@ -1438,3 +1438,16 @@ Seven commits (`69d4fd0`..`56df325`), review verdict ship-with-notes/no-blockers
 
 Migration head: `0163_coach_system_v8_commitment_core_memory`.
 
+
+## June 12, 2026 — frontend UX audit arc: batches A–D
+
+Two-agent audit (frontend-dev on elements, UX-designer on IA/flows) against PRODUCT.md personas + the calm-sage brief, then four batches (`fd9bd16`, `9ba901a`, `aa6ac0f`, `f8b103a`), each browser-verified against a local stub API.
+
+- **A — IA + homepage + onboarding seed**: nav renamed (Applications / Strategy Library / Assessments) and reordered by journey in four locales; Home renders ONE primary recommended action (ranking already existed in `buildFocusTiles`, the UI discarded it); mood check below the action; persona jargon ("Searcher"/"Optimizer") removed from the greeting; Home fetch failures get retry instead of an eternal skeleton; the onboarding answer now seeds the first coach session's focus notes via router state; Help indexed the three nav-invisible programs + got a header icon.
+- **B — a11y + i18n breakage**: Kanban `KeyboardSensor` (WCAG 2.1.1), `group-focus-within` on hover-revealed actions, Likert `radiogroup` ARIA, FloatingCoach focus-return + FAB overlap fix, hardcoded English purged from Settings/StrategyLibrary, JobDetail `TAB_LABEL_KEYS` literal map.
+- **C — convention drift**: `localFlags` stragglers, shared `CoachProposalsPill`, `EmptyState` adoption (its `title` prop type fixed: native HTML attr collision), bare anchors → `Link`, amber → `--attention` token, JobDetail `?tab=` URL sync + recommended-CV link + post-tailor next-step pointer, Login/Billing/Settings small fixes. Audit's `accent-primary` checkbox claim verified false — no change.
+- **D — Searcher unblock + compounding strip** (`0164`): coach_system v9 (generator + prompt-engineer drafted) adds the empty-career-base directive — gather a verbal sketch conversationally, CV-import nudge once max, never a gate; frontend Start no longer disabled on empty base; Home "Your career model" strip (roles / achievements / assessments / sessions) from a new `career_model` home-summary object; assessments focus tile (pillar 1 had zero inbound paths). v9's live coaching behaviour on an empty base not yet exercised against a real LLM session.
+
+Deferred to future rounds (from the audit's Tier 5): coach session history (the compounding moat is still unbrowsable — backend endpoint + page); Cmd+K palette (nav + add-job + entity search); one quiet setup checklist replacing the four stacked cold-start banners; Landing rebuild round to absorb mobile section nav, `font-serif` fix, FAQ `<details>` → Accordion; JobDetail Structured/Raw tab merge into one "Job description" entry.
+
+Migration head: `0164_coach_system_v9_empty_base_mode`.
