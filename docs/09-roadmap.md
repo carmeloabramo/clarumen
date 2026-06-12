@@ -1492,3 +1492,15 @@ User request: tailored-CV bullets render all in normal weight — auto-bold "the
 Verified: 302 backend tests pass locally (chain-drift guard covers 0166 → 0167); generator re-run is byte-identical; ruff clean. Live alembic apply happens at deploy via the `migrate` service. NOT yet LLM-verified — needs a post-deploy re-tailor: each bullet carries exactly one bold span, PDF shows it in all three templates, a condense pass preserves it. Existing tailored CVs unchanged until re-tailored.
 
 Migration head: `0167_tailoring_v18_bullet_emphasis`.
+
+## June 12, 2026 — cover-letter letterheads: three designs mirroring the CV templates
+
+User-reported: the cover-letter PDF was bare paragraphs — no name, no contact, no structure — while the CVs carry a full deterministic header. Two commits (`b4179a6` backend, `7454ce6` i18n).
+
+- **Letter chrome** (`b4179a6`, migration `0168`): render-time letterhead around the body-only markdown — `# Name`, contact band (shared field order via new `cv_header.contact_bits()`), right-aligned job reference (company — title, location; no date, dodging localization), and a localized sign-off ("Best regards," ×7 languages) driven by new `jobs.cover_letter_language` (set at generation; legacy fallback `detected_language` → account `cv_language` → en). `cover_letter_md` stays body-only — the editor shows just the letter text. DOCX gets plain-markdown chrome parity. Every interpolated field HTML-escaped; chrome degrades field-by-field on missing data (5 unit tests in `tests/services/test_letter_chrome.py`).
+- **Three stylesheets** (`backend/app/templates/letter/*.css`, crafted under the frontend-design skill): each mirrors its CV template's identity — Classic Executive (serif name, italic serif ref, single hairline), Modern Minimalist (kerned Inter, blue kerned-caps ref), Executive Bold (centered 26pt name, hairline-banded centered contact strip, gray right ref, justified body — reproduces the user's hand-made letter).
+- **Hint** (`7454ce6`): `jobs.coverLetterHint` ×4 locales — salutation stays yours, letterhead + sign-off now automatic.
+
+Verified: 307 backend tests pass locally; `npm run build` clean; visual pass via headless-Edge renders of all three templates (real chrome builders + CSS; reviewed against the user's reference image — WeasyPrint fonts apply on the server). Live alembic apply at deploy. Post-deploy smoke: generate a letter per template; letterhead mirrors the CV header, sign-off in the letter's language, DOCX carries the plain header.
+
+Migration head: `0168_job_cover_letter_language`.
