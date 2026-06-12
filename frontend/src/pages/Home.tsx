@@ -246,6 +246,10 @@ export default function Home() {
     jobsTotal > 0 ||
     summary.strategy_counts.cvs > 0 ||
     summary.strategy_counts.achievements > 0
+  // The career-model strip gates on its OWN data, not hasAnyData — that
+  // predicate predates the strip and excludes the coach-only Searcher
+  // (sessions held, nothing else yet), exactly who the strip serves.
+  const hasModelData = Object.values(summary.career_model).some((v) => v > 0)
 
   const moodTrend = computeMoodTrend(summary.mood.history_14d)
   const moodTrendKey: 'home.mood.weeklyTrendFlat' | 'home.mood.weeklyTrendUp' | 'home.mood.weeklyTrendDown' | null = moodTrend
@@ -408,7 +412,7 @@ export default function Home() {
       {/* The compounding story: the career model growing over time is the
           product's stated moat (PRODUCT.md) — without this strip a 6-month
           user's Home looked identical to a 6-week user's. */}
-      {hasAnyData && (
+      {hasModelData && (
         <section>
           <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-3">
             {t('home.model.title')}
