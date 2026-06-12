@@ -6,6 +6,7 @@ served back to the user" so the convention can't drift between renderers.
 
 from __future__ import annotations
 
+import html as html_mod
 import os
 import re
 import subprocess
@@ -25,8 +26,26 @@ from markdown_it import MarkdownIt
 
 PDF_DIR = Path(os.environ.get("PDF_DIR", "/data/pdfs"))
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates" / "cv"
+LETTER_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates" / "letter"
 
 VALID_TEMPLATES = {"classic_executive", "modern_minimalist", "executive_bold"}
+
+# Deterministic sign-off appended by the letter renderer, localized to the
+# letter's generation language (jobs.cover_letter_language). The salutation
+# stays user-typed — only the user knows the hiring manager's name.
+LETTER_SIGNOFFS = {
+    "en": "Best regards,",
+    "it": "Cordiali saluti,",
+    "es": "Atentamente,",
+    "fr": "Cordialement,",
+    "de": "Mit freundlichen Grüßen,",
+    "pt": "Atenciosamente,",
+    "nl": "Met vriendelijke groet,",
+}
+
+
+def letter_signoff(language: str | None) -> str:
+    return LETTER_SIGNOFFS.get((language or "en").lower(), LETTER_SIGNOFFS["en"])
 
 
 class PDFError(Exception):
@@ -170,21 +189,93 @@ def render_career_brief_pdf(*, account_id: UUID, markdown: str) -> str:
     return str(out_path)
 
 
+def letter_chrome_html(
+    body_html: str,
+    *,
+    name: str | None = None,
+    contact_bits: list[str] | None = None,
+    company: str | None = None,
+    job_title: str | None = None,
+    job_location: str | None = None,
+    signoff: str | None = None,
+) -> str:
+    """Assemble the letter's inner HTML: letterhead (name, contact band,
+    right-aligned job reference) + body + localized sign-off. Every
+    interpolated value is escaped — company names and profile fields are
+    user/JD data. Missing fields degrade by omission, never by emitting an
+    empty element the CSS would still space out."""
+    e = html_mod.escape
+    parts: list[str] = ["<header>"]
+    if name:
+        parts.append(f"  <h1>{e(name)}</h1>")
+    if contact_bits:
+        joined = " · ".join(e(b) for b in contact_bits)
+        parts.append(f'  <p class="contact">{joined}</p>')
+    role_line = " — ".join(e(x) for x in (company, job_title) if x)
+    ref_rows = [f"    <p>{role_line}</p>"] if role_line else []
+    if job_location:
+        ref_rows.append(f"    <p>{e(job_location)}</p>")
+    if ref_rows:
+        parts.append('  <div class="ref">')
+        parts.extend(ref_rows)
+        parts.append("  </div>")
+    parts.append("</header>")
+    header = "\n".join(parts) if len(parts) > 2 else ""
+    footer = ""
+    if signoff and name:
+        footer = f'<p class="signoff">{e(signoff)}<br>{e(name)}</p>'
+    body = f'<section class="body">\n{body_html}</section>'
+    return "\n".join(x for x in (header, body, footer) if x)
+
+
+def _wrap_letter_html(inner_html: str, css: str) -> str:
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>{css}</style>
+</head>
+<body>
+<main class="letter">
+{inner_html}
+</main>
+</body>
+</html>
+"""
+
+
+def _letter_css(template_key: str) -> str:
+    if template_key not in VALID_TEMPLATES:
+        raise PDFError(f"Unknown template '{template_key}'")
+    css_path = LETTER_TEMPLATES_DIR / f"{template_key}.css"
+    if not css_path.exists():
+        raise PDFError(f"CSS template missing: {css_path}")
+    return css_path.read_text(encoding="utf-8")
+
+
 def render_cover_letter_pdf(
     *, account_id: UUID, job_id: UUID, markdown: str,
     template_key: str = "modern_minimalist",
+    name: str | None = None,
+    contact_bits: list[str] | None = None,
+    company: str | None = None,
+    job_title: str | None = None,
+    job_location: str | None = None,
+    signoff: str | None = None,
 ) -> str:
     """Cover letters have no style picker of their own — callers pass the
     job's `cv_template_used` so the letter's typography follows the CV, and
-    the modern_minimalist default covers jobs whose CV was never rendered."""
-    if template_key not in VALID_TEMPLATES:
-        raise PDFError(f"Unknown template '{template_key}'")
-    css_path = TEMPLATES_DIR / f"{template_key}.css"
-    if not css_path.exists():
-        raise PDFError(f"CSS template missing: {css_path}")
-    css = css_path.read_text(encoding="utf-8")
-    body_html = _md.render(markdown)
-    html = _wrap_html(body_html, css)
+    the modern_minimalist default covers jobs whose CV was never rendered.
+    The letterhead/sign-off chrome is render-time only: `cover_letter_md`
+    stays body-only so the editor shows just the letter text."""
+    css = _letter_css(template_key)
+    inner = letter_chrome_html(
+        _md.render(markdown),
+        name=name, contact_bits=contact_bits,
+        company=company, job_title=job_title, job_location=job_location,
+        signoff=signoff,
+    )
+    html = _wrap_letter_html(inner, css)
 
     out_path = _out_dir(account_id) / f"{job_id}_cover.pdf"
     try:
@@ -230,9 +321,51 @@ def render_cv_docx(*, account_id: UUID, job_id: UUID, markdown: str) -> str:
     return str(out_path)
 
 
-def render_cover_letter_docx(*, account_id: UUID, job_id: UUID, markdown: str) -> str:
+def letter_chrome_markdown(
+    markdown: str,
+    *,
+    name: str | None = None,
+    contact_bits: list[str] | None = None,
+    company: str | None = None,
+    job_title: str | None = None,
+    job_location: str | None = None,
+    signoff: str | None = None,
+) -> str:
+    """DOCX-parity chrome: plain markdown letterhead + sign-off around the
+    body. Unstyled (pandoc's default reference doc), but complete — the DOCX
+    is what candidates actually edit/send when a portal demands Word."""
+    parts: list[str] = []
+    if name:
+        parts.append(f"# {name}")
+    if contact_bits:
+        parts.append(" · ".join(contact_bits))
+    ref = " — ".join(x for x in (company, job_title, job_location) if x)
+    if ref:
+        parts.append(f"*{ref}*")
+    parts.append("")
+    parts.append(markdown.strip())
+    if signoff and name:
+        parts.append(f"\n{signoff}\\\n{name}")
+    return "\n\n".join(parts).strip() + "\n"
+
+
+def render_cover_letter_docx(
+    *, account_id: UUID, job_id: UUID, markdown: str,
+    name: str | None = None,
+    contact_bits: list[str] | None = None,
+    company: str | None = None,
+    job_title: str | None = None,
+    job_location: str | None = None,
+    signoff: str | None = None,
+) -> str:
     out_path = _out_dir(account_id) / f"{job_id}_cover.docx"
-    _render_docx(markdown=markdown, out_path=out_path)
+    full = letter_chrome_markdown(
+        markdown,
+        name=name, contact_bits=contact_bits,
+        company=company, job_title=job_title, job_location=job_location,
+        signoff=signoff,
+    )
+    _render_docx(markdown=full, out_path=out_path)
     return str(out_path)
 
 

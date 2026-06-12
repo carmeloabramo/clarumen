@@ -24,7 +24,7 @@ from app.models.job import Job, JobEvent
 
 # Assessment schema imports moved to app/services/assessment_runner.py
 # along with the LLM call. This module just enqueues now.
-from app.services import assessment_queue, injection_filter, pdf, rate_limit
+from app.services import assessment_queue, cv_header, injection_filter, pdf, rate_limit
 from app.services.match_score import compute_match_score
 
 log = logging.getLogger(__name__)
@@ -692,13 +692,31 @@ def update_cover_letter(
     return {"ok": True}
 
 
+def _letter_chrome(account: Account, j: Job) -> dict[str, Any]:
+    """Letterhead + sign-off fields for the cover-letter renderers, derived
+    from the profile and the job record (render-time chrome — never stored
+    in cover_letter_md). Sign-off language: the letter's stored generation
+    language, falling back for legacy letters to the JD's detected language,
+    then the account default."""
+    lang = j.cover_letter_language or j.detected_language or account.cv_language or "en"
+    return {
+        "name": (account.name or "").strip() or None,
+        "contact_bits": cv_header.contact_bits(account),
+        "company": (j.company or "").strip() or None,
+        "job_title": (j.title or "").strip() or None,
+        "job_location": (j.location or "").strip() or None,
+        "signoff": pdf.letter_signoff(lang),
+    }
+
+
 @router.post("/{job_id}/cover-letter/render")
 def render_cover_letter_doc(
     job_id: UUID,
     body: CoverLetterRenderBody,
-    aid: UUID = Depends(current_account_id),
+    account: Account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> dict:
+    aid = account.id
     j = _job_for_account(db, job_id, aid)
     md = (j.cover_letter_md or "").strip()
     if not md:
@@ -708,11 +726,13 @@ def render_cover_letter_doc(
             path = pdf.render_cover_letter_pdf(
                 account_id=aid, job_id=j.id, markdown=md,
                 template_key=j.cv_template_used or "modern_minimalist",
+                **_letter_chrome(account, j),
             )
             j.cover_letter_pdf_path = path
         else:
             path = pdf.render_cover_letter_docx(
                 account_id=aid, job_id=j.id, markdown=md,
+                **_letter_chrome(account, j),
             )
             j.cover_letter_docx_path = path
     except pdf.PDFError as e:
@@ -865,10 +885,11 @@ def gen_interview_prep(
 def gen_cover_letter(
     job_id: UUID,
     body: TailorBody,
-    aid: UUID = Depends(current_account_id),
+    account: Account = Depends(current_account),
     _sub: UUID = Depends(require_active_subscription),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
+    aid = account.id
     rate_limit.check(aid)
     j = _job_for_account(db, job_id, aid)
     try:
@@ -879,6 +900,9 @@ def gen_cover_letter(
         log.warning("Cover letter failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
     j.cover_letter_md = md.strip()
+    # The language the letter was actually written in — localizes the
+    # renderer's sign-off (same resolution write_cover_letter uses).
+    j.cover_letter_language = body.target_language or account.cv_language or "en"
     # Regenerated markdown invalidates any previously rendered PDF/DOCX —
     # those files were built from the prior content.
     j.cover_letter_pdf_path = None
@@ -891,6 +915,7 @@ def gen_cover_letter(
         j.cover_letter_pdf_path = pdf.render_cover_letter_pdf(
             account_id=aid, job_id=j.id, markdown=j.cover_letter_md,
             template_key=j.cv_template_used or "modern_minimalist",
+            **_letter_chrome(account, j),
         )
     except pdf.PDFError as e:
         log.warning("post-generate cover-letter render failed for job %s: %s", j.id, e)

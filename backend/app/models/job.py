@@ -55,6 +55,10 @@ class Job(Base):
     cover_letter_md: Mapped[str | None] = mapped_column(Text, nullable=True)
     cover_letter_pdf_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     cover_letter_docx_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Language the letter was generated in (migration 0168): target_language
+    # override or the account's cv_language at generation time. Localizes the
+    # renderer's sign-off; NULL = legacy letter → detected_language fallback.
+    cover_letter_language: Mapped[str | None] = mapped_column(String(5), nullable=True)
     detected_language: Mapped[str | None] = mapped_column(String(5), nullable=True)
 
     # Assessment lifecycle (migration 0060). Auto-fire on POST /jobs means

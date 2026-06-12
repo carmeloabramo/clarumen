@@ -33,13 +33,21 @@ def _clean_title(target_title: str | None) -> str | None:
     return cleaned or None
 
 
-def _contact_line(account: object) -> str | None:
-    """The ``·``-joined line of non-empty profile contact fields."""
+def contact_bits(account: object) -> list[str]:
+    """Ordered non-empty profile contact fields. Field order is the single
+    source of truth for both the CV contact line and the cover-letter
+    letterhead (services/pdf.py letter chrome)."""
     bits: list[str] = []
     for attr in ("location", "email", "phone", "linkedin_url", "website"):
         val = getattr(account, attr, None)
         if val and str(val).strip():
             bits.append(str(val).strip())
+    return bits
+
+
+def _contact_line(account: object) -> str | None:
+    """The ``·``-joined line of non-empty profile contact fields."""
+    bits = contact_bits(account)
     return " · ".join(bits) if bits else None
 
 

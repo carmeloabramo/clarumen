@@ -1,0 +1,84 @@
+/* Cover letter — Executive Bold. Mirrors cv/executive_bold.css AND the
+   user's long-standing hand-made letter (2026-06-12 reference image):
+   Arial, huge black centered name, hairline-banded centered contact row,
+   right-aligned gray job reference, justified body, blue underlined links.
+   Heavy inline bolding is content, not CSS. */
+
+@page {
+  size: A4;
+  margin: 18mm 15mm;
+}
+
+body {
+  font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 10pt;
+  line-height: 1.4;
+  color: #111;
+  margin: 0;
+}
+
+.letter header {
+  margin-bottom: 7mm;
+}
+
+.letter h1 {
+  font-size: 26pt;
+  font-weight: 700;
+  text-align: center;
+  margin: 0 0 3mm 0;
+  color: #000;
+}
+
+/* The hand-made hairline band: contact row fenced by two thin rules,
+   reading as one strip. */
+.letter .contact {
+  text-align: center;
+  font-size: 9.5pt;
+  border-top: 0.4pt solid #999;
+  border-bottom: 0.4pt solid #999;
+  padding: 1.6mm 0;
+  margin: 0;
+}
+
+.letter .contact a {
+  color: #0563c1;
+  text-decoration: underline;
+}
+
+/* Job reference — the gray meta voice of the CV's date/location lines,
+   set top-right like the reference block on the hand-made letter. */
+.letter .ref {
+  text-align: right;
+  margin: 0 0 6mm 0;
+}
+
+.letter .ref p {
+  font-size: 9.5pt;
+  color: #9a9a9a;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.letter .body p {
+  margin: 0 0 2.8mm 0;
+  text-align: justify;
+}
+
+.letter .body a {
+  color: #0563c1;
+  text-decoration: underline;
+}
+
+.letter strong {
+  font-weight: 700;
+  color: #000;
+}
+
+.letter em {
+  font-style: italic;
+}
+
+.letter .signoff {
+  margin: 8mm 0 0 0;
+  line-height: 1.6;
+}

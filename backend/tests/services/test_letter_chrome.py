@@ -1,0 +1,92 @@
+"""Guards for the cover-letter chrome (letterhead + sign-off).
+
+The chrome interpolates profile and job-record strings into HTML at render
+time — company names and JD-derived fields are user/pasted data, so escaping
+is load-bearing. Everything here runs without WeasyPrint: the builders are
+pure string functions, validation precedes the lazy native import.
+"""
+
+from __future__ import annotations
+
+from app.services.pdf import (
+    letter_chrome_html,
+    letter_chrome_markdown,
+    letter_signoff,
+)
+
+
+def test_letterhead_escapes_hostile_fields() -> None:
+    out = letter_chrome_html(
+        "<p>body</p>",
+        name='Eve <script>alert("x")</script>',
+        contact_bits=["a@b.c", "<img src=x>"],
+        company="Acme <b>Corp</b>",
+        job_title="CTO & Founder",
+        job_location="Milan",
+        signoff="Best regards,",
+    )
+    assert "<script>" not in out
+    assert "<img" not in out
+    assert "<b>Corp</b>" not in out
+    assert "&lt;script&gt;" in out
+    assert "CTO &amp; Founder" in out
+
+
+def test_letterhead_full_structure() -> None:
+    out = letter_chrome_html(
+        "<p>body</p>",
+        name="Carmelo Abramo",
+        contact_bits=["Milan", "c@x.io"],
+        company="Adyen",
+        job_title="AI Director",
+        job_location="Amsterdam",
+        signoff="Best regards,",
+    )
+    assert "<h1>Carmelo Abramo</h1>" in out
+    assert '<p class="contact">Milan · c@x.io</p>' in out
+    assert "<p>Adyen — AI Director</p>" in out
+    assert "<p>Amsterdam</p>" in out
+    assert '<section class="body">' in out
+    assert '<p class="signoff">Best regards,<br>Carmelo Abramo</p>' in out
+
+
+def test_letterhead_degrades_field_by_field() -> None:
+    # No chrome data at all: body only, no empty header/footer elements.
+    bare = letter_chrome_html("<p>body</p>")
+    assert "<header>" not in bare
+    assert "signoff" not in bare
+    assert "<p>body</p>" in bare
+    # Sign-off requires a name to sign with.
+    unsigned = letter_chrome_html("<p>b</p>", signoff="Best regards,")
+    assert "signoff" not in unsigned
+    # Job ref renders location-only when company/title are absent.
+    loc_only = letter_chrome_html("<p>b</p>", name="N", job_location="Milan")
+    assert '<div class="ref">' in loc_only
+    assert "<p>Milan</p>" in loc_only
+    assert " — " not in loc_only
+
+
+def test_docx_chrome_markdown_shape() -> None:
+    out = letter_chrome_markdown(
+        "Dear team,\n\nBody.",
+        name="Carmelo Abramo",
+        contact_bits=["Milan", "c@x.io"],
+        company="Adyen",
+        job_title="AI Director",
+        job_location="Amsterdam",
+        signoff="Cordiali saluti,",
+    )
+    assert out.startswith("# Carmelo Abramo\n")
+    assert "Milan · c@x.io" in out
+    assert "*Adyen — AI Director — Amsterdam*" in out
+    assert "Dear team," in out
+    assert out.rstrip().endswith("Cordiali saluti,\\\nCarmelo Abramo")
+
+
+def test_signoff_localization_and_fallback() -> None:
+    assert letter_signoff("it") == "Cordiali saluti,"
+    assert letter_signoff("de") == "Mit freundlichen Grüßen,"
+    assert letter_signoff("EN") == "Best regards,"
+    # Unknown / missing language degrades to English, never raises.
+    assert letter_signoff("xx") == "Best regards,"
+    assert letter_signoff(None) == "Best regards,"
