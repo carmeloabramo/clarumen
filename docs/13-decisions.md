@@ -6638,3 +6638,31 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** Router state — not a query param — is the right channel for ephemeral, session-scoped, user-authored private text (the onboarding answer): it must not appear in browser history, server logs, or referrer headers. And when adding a section gated by an existing "has data" predicate, re-derive the predicate from the section's OWN data — `hasAnyData` predated the career-model strip and silently excludes the coach-only Searcher the strip was built for.
 
 **Refs.** Commits `fd9bd16`, `9ba901a`, `aa6ac0f`, `f8b103a`, `5986ed0`; migration `0164`; audit reports from the frontend-dev + UX-designer agent pair (2026-06-11 session).
+
+---
+
+## 2026-06-12 — Synthesis truncation fails loud before the parser; headroom 16k → 24k
+
+**Status.** Accepted; shipped in `9df0825`.
+
+**Context.** Third entry in the synthesis-truncation lineage (60s proxy cutter → migration 0135; max_tokens=8000 cutter → ceiling restored to 16000, both 2026-06-01). The remaining failure mode: when synthesis hits `max_tokens`, the truncated JSON died in `_extract_json` as a generic parse failure — the user saw an unexplained error and the real cause (output ceiling) was invisible.
+
+**Decision.** Two-part: (1) raise the synthesis ceiling 16000 → 24000 (verified against the model output ceiling; a full 2–3-direction synthesis with CVs is the single largest generation in the product, and the 2026-06-01 incidents showed truncated synthesis JSON is unrecoverable); (2) check `meta["truncated"]` **before** attempting the parse and raise a structured `SynthesisTruncated` (subclass of `LLMError`, caught ahead of the broader handler), surfaced to the frontend as a new `synthesis_truncated` error kind with its own i18n message ("ran too long and was cut off — try again") instead of a generic parse error. Headroom is cheap insurance; when it still isn't enough, the error names the actual cause.
+
+**Refs.** Commit `9df0825`; prior incidents at `2026-06-01 — Coach synthesis 504` and `2026-06-01 — Synthesis truncation by max_tokens=8000`.
+
+---
+
+## 2026-06-12 — Postmortem: coach CV-in-chat journey fix (truncation recovery + coach_system v10)
+
+**Context.** Reported journey failure: a user asks the coach to write their CV in chat → the reply truncates at the 2400-token chat cap → "continue" restarts awkwardly → the CV text never lands anywhere durable. Root cause: chat-authored CV content has no durable path; the only designed coach→Master-CV path is Synthesize → Save to Library, and nothing in coach_system v9 steered a CV-drafting request toward it. Product decision: the coach redirects CV drafting to the real flow, never drafts a full CV in a chat bubble; plus a general truncation safety net.
+
+**What shipped.**
+- `9df0825` truncation recovery: `"truncated": True` persisted on the assistant message dict (JSONB, no migration) so the notice survives session resume; "Continue generating" button on the last truncated bubble (guarded `i === messages.length - 1 && !loading`), sending a canonical i18n continuation message (`coachChat.continueMessage`, ×4 locales) wired from both CareerCoach and CoachChat; synthesis `max_tokens` 16000 → 24000 + `SynthesisTruncated` → `synthesis_truncated` structured error kind (see ADR above).
+- `be2fdc0` coach_system v10 (migration `0165`, generator `scripts/_gen_coach_system_v10.py`, prompt-engineer drafted): two splices before the Crisis-handoff anchor — CV-drafting redirect (point at Synthesize with session depth, else keep coaching or point at Recompose; one section at a time if the user insists, never the whole document) and truncated-turn continuation (resume exactly where the text stopped — no preamble, no recap). sha256 self-verification + chain-drift guard green.
+
+**What surprised us.** Review verdict: ship it, no blockers. Good: runtime sha256 self-verification in 0165 follows the 0082 lesson correctly; `SynthesisTruncated` layering is coherent (explicitly precedes the broader `LLMError` handler, empty backend message filled from i18n); the Continue button's last-message-and-not-loading guard is right. Suggestions for the next pass that touches these files: (1) `synthesis_truncated` renders as a red `destructive` banner but is really a soft retry prompt — should get the muted informational treatment like `budget_exceeded`; (2) the sync (non-streaming) synthesis path has no `SynthesisTruncated` guard — confirm it's unreachable from the API or give it the same structured error; (3) `_gen_coach_system_v10.py::_section` assumes the marker isn't the last pre-tail section — worth a comment; (4) the canonical continuation message is a full instruction sentence rather than one of the directive's short trigger phrases — fine (the directive is permissive) but watch it if continuation is ever unreliable. Process gap, flagged loudly: the plan's verification section called for a wiring test pinning the persisted `truncated` flag and one for the synthesis truncated→error path — **neither test shipped**; queued for the next backend-test pass. Also not locally verifiable: v10's live behaviour (CV-drafting redirect, clean resumption) needs a real LLM session — folded into the friends-and-family clean-browser walk, same as v9's empty-base smoke.
+
+**Lesson.** When a structured error kind is added to the backend (`synthesis_truncated`), the `CoachErrorBanner` severity mapping should be reviewed at the same time — new kinds default to `destructive`, which is not always the right UX register. A severity annotation alongside the `CoachErrorKind` union would make the intent explicit and stop future kinds from accidentally landing as red errors.
+
+**Refs.** Commits `9df0825`, `be2fdc0`; migration `0165`; plan at `~/.claude/plans/i-m-thinking-to-add-tidy-newt.md`; ADR above for the synthesis-truncation decision.

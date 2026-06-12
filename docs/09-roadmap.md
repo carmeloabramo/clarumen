@@ -1451,3 +1451,14 @@ Two-agent audit (frontend-dev on elements, UX-designer on IA/flows) against PROD
 Deferred to future rounds (from the audit's Tier 5): coach session history (the compounding moat is still unbrowsable — backend endpoint + page); Cmd+K palette (nav + add-job + entity search); one quiet setup checklist replacing the four stacked cold-start banners; Landing rebuild round to absorb mobile section nav, `font-serif` fix, FAQ `<details>` → Accordion; JobDetail Structured/Raw tab merge into one "Job description" entry.
 
 Migration head: `0164_coach_system_v9_empty_base_mode`.
+
+## June 12, 2026 — coach CV-in-chat journey fix: truncation recovery + coach_system v10
+
+Closes the reported journey failure where a CV drafted in chat truncates at the 2400-token cap, "continue" restarts awkwardly, and the text never lands in Career Base or a Master CV slot. Two commits (`9df0825`, `be2fdc0`), review verdict ship-it/no-blockers.
+
+- **Truncation recovery** (`9df0825`): `"truncated": True` persisted on assistant messages (JSONB, no migration) so the notice survives session resume; "Continue generating" button on the last truncated bubble sends a canonical i18n continuation message (×4 locales) from both coach surfaces; synthesis `max_tokens` 16000 → 24000 and `meta["truncated"]` now raises a structured `SynthesisTruncated` → `synthesis_truncated` error kind before the JSON parse, instead of dying as a generic parse failure (ADR in `docs/13-decisions.md`).
+- **coach_system v10** (`be2fdc0`, migration `0165`, via `scripts/_gen_coach_system_v10.py`, prompt-engineer drafted): CV-drafting redirect — never draft a full CV in a chat turn; point at Synthesize (with depth) or Strategy Library → Recompose, one section at a time if the user insists — plus a truncated-turn continuation directive (resume exactly where the text stopped, no preamble). sha256 self-verification + chain-drift guard green.
+
+Live alembic round-trip NOT run locally (no Postgres on the dev machine) — happens at deploy via the `migrate` service. Not yet verified against a real LLM session: v10's redirect + continuation behaviour — folded into the friends-and-family clean-browser walk alongside v9's empty-base smoke. The plan's two backend wiring tests (persisted `truncated` flag; synthesis truncated→error path) did not ship — queued for the next backend-test pass.
+
+Migration head: `0165_coach_system_v10_cv_redirect`.
