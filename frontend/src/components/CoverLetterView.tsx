@@ -12,8 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import TipTapField from './TipTapField'
 import LanguageConfirmDialog from './LanguageConfirmDialog'
-import MarkdownView from './MarkdownView'
 import { useAccount } from '../hooks/useAccount'
 
 type Props = { job: JobDetail; onChange: () => void }
@@ -25,10 +25,13 @@ export default function CoverLetterView({ job, onChange }: Props) {
     (job.cv_variant_used as CVSlot) ||
       ((job.assessment_json?.overall.recommended_cv_slot as CVSlot) ?? 'slot_1')
   )
-  const [busy, setBusy] = useState<'gen' | 'pdf' | 'docx' | null>(null)
+  const [md, setMd] = useState(job.cover_letter_md ?? '')
+  const [pdfUrl, setPdfUrl] = useState<string | null>(
+    job.cover_letter_pdf_path ? `/api/jobs/${job.id}/cover-letter.pdf?t=${Date.now()}` : null
+  )
+  const [busy, setBusy] = useState<'gen' | 'save' | 'pdf' | 'docx' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [langDialogOpen, setLangDialogOpen] = useState(false)
-  const [pdfReady, setPdfReady] = useState<boolean>(!!job.cover_letter_pdf_path)
   const [docxReady, setDocxReady] = useState<boolean>(!!job.cover_letter_docx_path)
   const { account } = useAccount()
 
@@ -45,10 +48,31 @@ export default function CoverLetterView({ job, onChange }: Props) {
     try {
       const body: Record<string, string> = { variant }
       if (targetLanguage) body.target_language = targetLanguage
-      await api.post(`/jobs/${job.id}/cover-letter`, body)
-      // Regenerated cover letter invalidates any previously rendered
-      // PDF/DOCX (they were built from the prior markdown).
-      setPdfReady(false)
+      const res = await api.post<JobDetail>(`/jobs/${job.id}/cover-letter`, body)
+      setMd(res.cover_letter_md ?? '')
+      // The backend auto-renders the PDF after generation; a null path
+      // means the render degraded — fall back to the empty preview state.
+      setPdfUrl(
+        res.cover_letter_pdf_path
+          ? `/api/jobs/${job.id}/cover-letter.pdf?t=${Date.now()}`
+          : null
+      )
+      setDocxReady(false)
+      onChange()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const saveMd = async () => {
+    setBusy('save')
+    setError(null)
+    try {
+      await api.put(`/jobs/${job.id}/cover-letter`, { markdown: md })
+      // Manual edits invalidate any previously rendered PDF/DOCX.
+      setPdfUrl(null)
       setDocxReady(false)
       onChange()
     } catch (e) {
@@ -61,9 +85,13 @@ export default function CoverLetterView({ job, onChange }: Props) {
   const renderDoc = async (format: 'pdf' | 'docx') => {
     setBusy(format); setError(null)
     try {
+      await api.put(`/jobs/${job.id}/cover-letter`, { markdown: md })
       await api.post(`/jobs/${job.id}/cover-letter/render`, { format })
-      if (format === 'pdf') setPdfReady(true)
-      else setDocxReady(true)
+      if (format === 'pdf') {
+        setPdfUrl(`/api/jobs/${job.id}/cover-letter.pdf?t=${Date.now()}`)
+      } else {
+        setDocxReady(true)
+      }
       onChange()
     } catch (e) {
       setError((e as Error).message)
@@ -98,32 +126,23 @@ export default function CoverLetterView({ job, onChange }: Props) {
           </SelectContent>
         </Select>
         <Button onClick={run} disabled={busy !== null} size="sm">
-          {busy === 'gen' ? t('common.generating') : job.cover_letter_md ? t('common.regenerate') : t('common.generate')}
+          {busy === 'gen' ? t('common.generating') : md ? t('common.regenerate') : t('common.generate')}
         </Button>
-        {job.cover_letter_md && (
-          <>
-            <Button
-              onClick={() => renderDoc('pdf')}
-              disabled={busy !== null}
-              variant="outline"
-              size="sm"
-            >
-              {busy === 'pdf' ? t('common.rendering') : t('jobs.downloads.preparePdf')}
-            </Button>
-            <Button
-              onClick={() => renderDoc('docx')}
-              disabled={busy !== null}
-              variant="outline"
-              size="sm"
-            >
-              {busy === 'docx' ? t('common.rendering') : t('jobs.downloads.prepareDocx')}
-            </Button>
-          </>
-        )}
+        <Button onClick={saveMd} disabled={busy !== null || !md} variant="outline" size="sm">
+          {t('jobs.tailoring.saveMarkdown')}
+        </Button>
+        <Button onClick={() => renderDoc('pdf')} disabled={busy !== null || !md} variant="outline" size="sm">
+          {busy === 'pdf' ? t('common.rendering') : t('jobs.downloads.preparePdf')}
+        </Button>
+        <Button onClick={() => renderDoc('docx')} disabled={busy !== null || !md} variant="outline" size="sm">
+          {busy === 'docx' ? t('common.rendering') : t('jobs.downloads.prepareDocx')}
+        </Button>
         <div className="flex items-center gap-2 ml-auto">
-          {pdfReady && (
+          {pdfUrl && (
             <Button asChild variant="ghost" size="sm">
-              <a href={`/api/jobs/${job.id}/cover-letter.pdf?t=${Date.now()}`}>
+              {/* download=1 → attachment disposition; the iframe preview uses
+                  the inline default so reloads never trigger downloads. */}
+              <a href={`/api/jobs/${job.id}/cover-letter.pdf?download=1&t=${Date.now()}`}>
                 <Download className="h-4 w-4" />
                 {t('jobs.downloads.downloadPdf')}
               </a>
@@ -143,15 +162,25 @@ export default function CoverLetterView({ job, onChange }: Props) {
         {t('jobs.coverLetterHint')}
       </p>
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
-      {job.cover_letter_md ? (
+
+      {/* ── Editor + PDF preview ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <TipTapField
+          value={md}
+          onChange={setMd}
+          placeholder={t('jobs.nothingYet')}
+          minHeight="65vh"
+        />
         <Card className="border-hairline shadow-xs">
-          <CardContent className="p-5">
-            <MarkdownView value={job.cover_letter_md} />
+          <CardContent className="p-0 overflow-hidden">
+            {pdfUrl ? (
+              <iframe src={pdfUrl} title="cover-letter-pdf" className="w-full bg-white" style={{ height: '70vh' }} />
+            ) : (
+              <p className="p-6 text-sm text-muted-foreground">{t('jobs.pdfEmpty')}</p>
+            )}
           </CardContent>
         </Card>
-      ) : (
-        <p className="text-muted-foreground text-sm">{t('jobs.nothingYet')}</p>
-      )}
+      </div>
 
       {job.detected_language && account && (
         <LanguageConfirmDialog
