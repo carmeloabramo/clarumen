@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Static replica of the CrescentA brand mark (filled variant) —
+       components/CrescentA.tsx is the source of truth for the geometry.
+       Colors hardcoded from index.css light-mode tokens: CSS vars don't
+       resolve inside a favicon. primary → #4E7963, primary-fg → #FDFDFC. -->
+  <rect width="64" height="64" rx="14" fill="#4E7963"/>
+  <!-- 270° arc with a 90° gap. The dash starts at the circle's east point;
+       rotate(80°) re-centres the gap at 35° clockwise from east, matching
+       the component's transparent border-right + rotate(35deg). -->
+  <circle cx="32" cy="32" r="15.52" fill="none" stroke="#FDFDFC"
+          stroke-width="3.52" stroke-dasharray="73.14 24.38"
+          transform="rotate(80 32 32)"/>
+</svg>
