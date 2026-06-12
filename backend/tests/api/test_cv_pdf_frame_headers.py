@@ -1,4 +1,4 @@
-"""Regression guard: the TailoringView PDF preview must stay frameable.
+"""Regression guard: the PDF iframe previews must stay frameable.
 
 The security middleware (main.py, P1-7) defaults every response to
 `X-Frame-Options: DENY` / `frame-ancestors 'none'`. That blocked the
@@ -6,6 +6,8 @@ same-origin `<iframe>` preview in TailoringView — Chrome rendered
 "clarumen.example.com refused to connect" in the PDF pane (user-reported
 2026-06-12). The fix: `serve_cv_pdf` sets SAMEORIGIN / 'self' on the
 inline response, which wins because the middleware uses `setdefault`.
+`serve_cover_letter_pdf` adopted the same contract for the CoverLetterView
+preview (cover-letter revamp, 2026-06-12).
 
 Three invariants pinned here, each able to break the preview on its own:
 1. `_file_response(frameable=True)` emits the relaxed framing headers.
@@ -52,8 +54,8 @@ def test_frameable_response_allows_same_origin_only() -> None:
 
 
 def test_default_response_sets_no_framing_headers() -> None:
-    """Non-frameable artefacts (DOCX, cover letter, ?download=1) must not
-    carry endpoint-level framing headers — they inherit the middleware's
+    """Non-frameable artefacts (DOCX, ?download=1) must not carry
+    endpoint-level framing headers — they inherit the middleware's
     DENY / 'none' via setdefault."""
     _file_response = _import_file_response()
     resp = _file_response("ignored.docx", "application/msword", "CV.docx")
@@ -61,13 +63,13 @@ def test_default_response_sets_no_framing_headers() -> None:
     assert "Content-Security-Policy" not in resp.headers
 
 
-def test_serve_cv_pdf_is_frameable_only_when_inline() -> None:
-    """The inline preview gets `frameable=not download`: iframe works,
-    explicit downloads keep the strict default."""
+def test_pdf_routes_are_frameable_only_when_inline() -> None:
+    """Both inline previews (CV + cover letter) get `frameable=not download`:
+    iframe works, explicit downloads keep the strict default."""
     src = (_APP / "api" / "jobs.py").read_text(encoding="utf-8")
-    assert "frameable=not download" in src, (
-        "serve_cv_pdf no longer ties frameable to the inline path — "
-        "the TailoringView iframe preview will show 'refused to connect'"
+    assert src.count("frameable=not download") == 2, (
+        "serve_cv_pdf / serve_cover_letter_pdf no longer both tie frameable "
+        "to the inline path — an iframe preview will show 'refused to connect'"
     )
 
 

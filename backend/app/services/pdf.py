@@ -170,11 +170,16 @@ def render_career_brief_pdf(*, account_id: UUID, markdown: str) -> str:
     return str(out_path)
 
 
-def render_cover_letter_pdf(*, account_id: UUID, job_id: UUID, markdown: str) -> str:
-    """Cover letters use a single plain template (no per-letter style picker
-    today). Reuses the modern_minimalist CSS so the typography matches the
-    CV by default."""
-    css_path = TEMPLATES_DIR / "modern_minimalist.css"
+def render_cover_letter_pdf(
+    *, account_id: UUID, job_id: UUID, markdown: str,
+    template_key: str = "modern_minimalist",
+) -> str:
+    """Cover letters have no style picker of their own — callers pass the
+    job's `cv_template_used` so the letter's typography follows the CV, and
+    the modern_minimalist default covers jobs whose CV was never rendered."""
+    if template_key not in VALID_TEMPLATES:
+        raise PDFError(f"Unknown template '{template_key}'")
+    css_path = TEMPLATES_DIR / f"{template_key}.css"
     if not css_path.exists():
         raise PDFError(f"CSS template missing: {css_path}")
     css = css_path.read_text(encoding="utf-8")

@@ -437,6 +437,9 @@ def tailor(
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
     j.tailored_cv_md = md.strip()
     j.cv_variant_used = body.variant
+    # Persisted even when the render below fails — this records the user's
+    # template choice for the job, which the cover-letter renderer follows.
+    j.cv_template_used = body.template_key
     # Regenerated markdown invalidates any previously rendered PDF/DOCX —
     # those files were built from the prior content and would silently
     # surface as "Download" buttons on next page load if not cleared.
@@ -531,6 +534,7 @@ def render_cv_unified(
             )
             j.tailored_cv_pdf_path = path
             j.tailored_cv_pages = pages
+            j.cv_template_used = body.template_key
             db.add(JobEvent(
                 job_id=j.id, event_type="pdf_rendered",
                 payload_json={"template": body.template_key, "kind": "cv", "pages": pages},
@@ -643,6 +647,7 @@ def condense_tailored_cv(
         log.warning("Condense failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
     j.tailored_cv_md = md.strip()
+    j.cv_template_used = body.template_key
     j.tailored_cv_pdf_path = None
     j.tailored_cv_docx_path = None
     j.tailored_cv_pages = None
@@ -666,6 +671,27 @@ def condense_tailored_cv(
     return CondenseResp(markdown=j.tailored_cv_md, pages=pages)
 
 
+class CoverLetterUpdate(BaseModel):
+    markdown: str
+
+
+@router.put("/{job_id}/cover-letter")
+def update_cover_letter(
+    job_id: UUID,
+    body: CoverLetterUpdate,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> dict:
+    j = _job_for_account(db, job_id, aid)
+    j.cover_letter_md = body.markdown
+    # Manual edit invalidates the previously rendered files (same reason as
+    # in /tailor — see the comment there).
+    j.cover_letter_pdf_path = None
+    j.cover_letter_docx_path = None
+    db.commit()
+    return {"ok": True}
+
+
 @router.post("/{job_id}/cover-letter/render")
 def render_cover_letter_doc(
     job_id: UUID,
@@ -681,6 +707,7 @@ def render_cover_letter_doc(
         if body.format == "pdf":
             path = pdf.render_cover_letter_pdf(
                 account_id=aid, job_id=j.id, markdown=md,
+                template_key=j.cv_template_used or "modern_minimalist",
             )
             j.cover_letter_pdf_path = path
         else:
@@ -711,14 +738,15 @@ def _file_response(
 
     `disposition="inline"` keeps the filename (so "Save as" from a preview
     still uses the friendly name) but lets the browser render the file
-    in-place — required for the TailoringView iframe preview, where
-    attachment disposition turns every reload into an unsolicited download
-    (3 files per auto-condense flow, user-reported 2026-06-07).
+    in-place — required for the TailoringView / CoverLetterView iframe
+    previews, where attachment disposition turns every reload into an
+    unsolicited download (3 files per auto-condense flow, user-reported
+    2026-06-07).
 
     `frameable=True` relaxes the framing headers to same-origin only.
     The security middleware (main.py) defaults every response to
     `X-Frame-Options: DENY` / `frame-ancestors 'none'` via setdefault,
-    which blocks even the same-origin TailoringView iframe preview
+    which blocks even a same-origin iframe preview
     (user-reported 2026-06-12: "refused to connect" in the PDF pane).
     Headers set here win over the middleware's setdefault. Third-party
     framing stays blocked."""
@@ -744,8 +772,8 @@ def serve_cv_pdf(
     db: Session = Depends(get_db),
 ) -> FileResponse:
     """Inline by default (iframe preview); `?download=1` for the explicit
-    Download button. The DOCX and cover-letter routes stay attachment-only —
-    they have no preview surface."""
+    Download button. The cover-letter PDF route mirrors this; the DOCX
+    routes stay attachment-only — they have no preview surface."""
     j = _job_for_account(db, job_id, account.id)
     if not j.tailored_cv_pdf_path:
         raise HTTPException(status_code=404, detail="No PDF rendered yet")
@@ -777,14 +805,22 @@ def serve_cv_docx(
 @router.get("/{job_id}/cover-letter.pdf")
 def serve_cover_letter_pdf(
     job_id: UUID,
+    download: bool = False,
     account: Account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> FileResponse:
+    """Inline by default for the CoverLetterView iframe preview;
+    `?download=1` for the explicit Download button — same contract as
+    `serve_cv_pdf` above."""
     j = _job_for_account(db, job_id, account.id)
     if not j.cover_letter_pdf_path:
         raise HTTPException(status_code=404, detail="No PDF rendered yet")
     name = pdf.candidate_filename(account.name, j.company, "cover_letter", "pdf")
-    return _file_response(j.cover_letter_pdf_path, "application/pdf", name)
+    return _file_response(
+        j.cover_letter_pdf_path, "application/pdf", name,
+        disposition="attachment" if download else "inline",
+        frameable=not download,
+    )
 
 
 @router.get("/{job_id}/cover-letter.docx")
@@ -847,6 +883,17 @@ def gen_cover_letter(
     # those files were built from the prior content.
     j.cover_letter_pdf_path = None
     j.cover_letter_docx_path = None
+    # Auto-render so the CoverLetterView preview shows without an extra
+    # click. Same degrade-don't-fail posture as the post-tailor render: a
+    # render failure must not lose the generated markdown — the response's
+    # NULL cover_letter_pdf_path tells the frontend the preview isn't ready.
+    try:
+        j.cover_letter_pdf_path = pdf.render_cover_letter_pdf(
+            account_id=aid, job_id=j.id, markdown=j.cover_letter_md,
+            template_key=j.cv_template_used or "modern_minimalist",
+        )
+    except pdf.PDFError as e:
+        log.warning("post-generate cover-letter render failed for job %s: %s", j.id, e)
     db.add(
         JobEvent(
             job_id=j.id, event_type="cover_letter_generated", payload_json={"variant": body.variant}
