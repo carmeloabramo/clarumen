@@ -1555,3 +1555,14 @@ missing it.
 
 Verified: `npm run build` clean (TS strict). Not yet eyeballed in a running app — quick
 check that the mark is vertically centred against the wordmark at the `h-14` header.
+
+## June 13, 2026 — feat: intent-aware onboarding checklist on /home (no popup tour)
+
+"Should new users get a first-login popup tour?" — researched with three agents (codebase map + two web passes). Evidence is against auto modal tours (NN/G 2023: no task-performance gain, ~90% skip; Chameleon 2025: >5 steps loses >50%, self-triggered beats auto 2-3×; Baymard: 78% abandon by step 3). Decision (ADR `2026-06-13` in `docs/13-decisions.md`): no tour — add a resumable, intent-aware "getting started" checklist instead, which gives the multi-session spine the adaptive next-action card lacks and visualizes the "value compounds as memory grows" positioning a 60-second tour contradicts.
+
+- **New component** `frontend/src/components/home/OnboardingChecklist.tsx`: inline `<Card>` on `/home` (not an overlay → no focus-trap a11y burden). Branches on `account.intent_path` (Searcher coach-first / Optimizer import-first), pre-checks "Account created" so progress opens at 1/5, and derives each step's done state from existing `home-summary` signals (`coach_sessions_count`, `career_base_filled`, `strategy_counts`, `jobs_by_tier`) — no backend change, can't drift. Dismissible + self-hides at 5/5 via localFlags key `clarumen_onboarding_checklist_dismissed`; `role="progressbar"`.
+- **`Home.tsx`**: renders it below `TodayFocusCard`; suppresses the standalone coach nudge while the checklist is visible (`shouldShowChecklist`) so cold-start doesn't stack two coach CTAs.
+- **i18n**: `homeChecklist.*` across en/it/es/fr, reusing the app's localized product nouns (Career Base / Strategy Library / coach); IT/ES/FR mechanical, queued for native review.
+- Typed-i18n gotcha (build caught it): a dynamically-selected key needs an explicit literal-union type (`StepLabelKey`), mirroring `greetingKey()` — `t(someString)` won't compile under the repo's typed resources.
+
+Verified: `npm run build` clean (TS strict), all four locales JSON-parse. Not yet exercised in a running app — post: complete onboarding on each path, watch steps tick from real progress, confirm 5/5 hides it and Dismiss persists across reload.

@@ -6716,3 +6716,68 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When a `_CONDENSE_DIRECTIVE` (or any per-call steer) references a prompt section by name, use the exact heading string from `_NEW_CONTENT`, not a shortened alias — a future heading rename then surfaces the stale cross-reference instead of letting the two prompts silently diverge.
 
 **Refs.** Commits `3ec51da`, `4aed3c9`, `3e904a9`; migration `0167`; generator `backend/scripts/_gen_tailoring_v18.py`; plan at `~/.claude/plans/the-cover-letter-generateor-encapsulated-sphinx.md`.
+
+---
+
+## 2026-06-12 — Postmortem: post-v18 cleanup (heading-reference fix + docs sync)
+
+**Context.** Mechanical follow-through on the v18 review: exact-heading cross-reference in `_CONDENSE_DIRECTIVE`, plus the documentation debt from today's three ships.
+
+**What shipped.**
+- `3e904a9` — `_CONDENSE_DIRECTIVE` cites `'# Bullet emphasis (recruiter-scan bolding)'` verbatim (review confirmed it matches 0167's `_NEW_CONTENT` exactly).
+- `5d3fd54` — `docs/05-agents.md`: `tailor_cv` row v14/0152 → v18/0167, `condense_cv` row notes summary + emphasis protection, `cover_letter.py` added to the inventory (was missing entirely); `docs/13-decisions.md` postmortem entries for the cover-letter revamp and v18 ships.
+
+**What surprised us.** Review verdict: 🟢 ship it, trivial range, no blockers. Two passing notes on the new `cover_letter.py` inventory row: "strategy context" arrives as the second system block (cached), not user content — the row follows the tailoring row's precedent in eliding this; and "no salutation or sign-off" is a prompt-template (DB) constraint, so the row can drift if the prompt is edited via `/admin/prompts` — the same fragility every agent row carries.
+
+**Lesson.** —
+
+**Refs.** Commits `3e904a9`, `5d3fd54`.
+
+---
+
+## 2026-06-12 — Postmortem: cover-letter letterheads — three designs mirroring the CV templates
+
+**Context.** User-reported: the cover-letter PDF was bare paragraphs while the CVs carry a full deterministic header; reference image supplied for the Executive Bold letter shape. Confirmed scope: render-time chrome (name + contact band + right-aligned job ref, no date), auto sign-off localized to the letter's language, salutation stays user-typed.
+
+**What shipped.**
+- `b4179a6` — migration `0168` (`jobs.cover_letter_language`, set at generation; fallback `detected_language` → account `cv_language` → en); `pdf.py` letter chrome (`letter_chrome_html` / `letter_chrome_markdown` / `letter_signoff` ×7 languages) around the body-only markdown; `cv_header.contact_bits()` extracted as the shared field-order source; three stylesheets in `templates/letter/` mirroring the CV identities (crafted under the frontend-design skill); endpoints switched to `current_account` with a shared `_letter_chrome()` kwargs helper; 5 unit tests.
+- `7454ce6` — `coverLetterHint` ×4 locales. `934d9fd` — roadmap stanza.
+- `4044e57` — review fixes (below).
+
+**What surprised us.** Review verdict: 🟡 ship with notes, two genuine blockers — both fixed in `4044e57`: (1) an account profile without a name produced an **empty ruled `<header>`** containing only the job ref (all three templates draw the letterhead rule on `header`) — the ref now renders bare when no name/contact anchors the letterhead; (2) `<html lang="en">` was hardcoded while WeasyPrint reads `lang` for hyphenation — de/fr/it letters would hyphenate with English patterns; the resolved language now threads through the chrome kwargs. The reviewer also withdrew a blocker mid-review after tracing the `update_cover_letter` path (language correctly stays authoritative from generation). Noted, not changed: `update_cover_letter` still uses `current_account_id` (no Account needed there); DOCX flattens the job ref to one italic line (documented as deliberate — markdown has no alignment); `LETTER_SIGNOFFS` scope comment added (unknown codes degrade to English). Visual pass ran on headless Edge with fallback fonts — real Source Serif Pro/Inter typography still needs the post-deploy WeasyPrint check.
+
+**Lesson.** `<html lang>` is structural metadata, not boilerplate — WeasyPrint hyphenates by it. When a render function gains a language input, threading it into the wrapper's `lang` attribute belongs on the same checklist as the localized strings themselves.
+
+**Refs.** Commits `b4179a6`, `7454ce6`, `934d9fd`, `4044e57`; migration `0168`; plan at `~/.claude/plans/the-cover-letter-generateor-encapsulated-sphinx.md`.
+
+---
+
+## 2026-06-13 — Postmortem: template overhaul (executive_bold default + plex_ledger/slate_accent)
+
+**Context.** User set executive_bold as the default and asked to replace the two styles they disliked with best-practice designs (frontend-design skill, candidate round). 4 candidates rendered as CV+letter previews → user picked plex_ledger + slate_accent.
+
+**What shipped.**
+- `7546724` — executive_bold default across UI preselect, `CvRenderBody`/`TailorBody`/`CondenseBody` body defaults, cover-letter fallbacks, and the career-brief fixed stylesheet.
+- `b7f3b9e` — migration `0169` remaps stored `cv_template_used` (classic_executive→plex_ledger, modern_minimalist→slate_accent); deleted the four old stylesheets; added plex_ledger (IBM Plex Sans + Plex Mono meta, IBM-blue rules) and slate_accent (Lato + slate-teal signature bar) CV+letter sheets; `VALID_TEMPLATES` updated; Dockerfile gained fonts-ibm-plex + fonts-lato; **two latent `template_key` body defaults still naming the deleted modern_minimalist flipped to executive_bold** (would have raised "Unknown template" on an omitted-template request).
+- `fcb88de` — frontend dropdown/type/labels ×4 locales; CvPreview/index.css comment de-pinning.
+- `3b4fd11` roadmap stanza; `c0bcc3c` review follow-ups.
+
+**What surprised us.** Review verdict: 🟡 ship with notes, no blockers. Good: rename complete across all live code paths (only frozen migration bodies + historical ADRs keep the old names); 0169 forward/back symmetry clean and naturally idempotent; nullable `cv_template_used` correctly skipped by the `WHERE` (NULLs keep the executive_bold fallback); frontend `Template` union and backend `VALID_TEMPLATES` in exact sync. Notes addressed in `c0bcc3c`: roadmap line 413 (career-brief stanza) described the brief as using the now-deleted modern_minimalist.css — signposted with a dated update rather than rewriting history; test template-choice comment added. The 0169 idempotency-comment suggestion was **blocked by the alembic path-guard hook** (no editing committed migrations) — left as-is since the WHERE clause is already idempotent. Frozen ADR at decisions:2405 names modern_minimalist too — intentionally untouched (audit trail).
+
+**Lesson.** When renaming/deleting a CSS template (or any named asset the code loads by path), the rename checklist must include a `docs/` search pass — stanzas that describe "what file the code uses" go stale silently and the test suite never catches them. The grep that found the live-code references stopped at `backend/app/` + `frontend/src/`; the doc rot sat one directory over.
+
+**Refs.** Commits `7546724`, `b7f3b9e`, `fcb88de`, `3b4fd11`, `c0bcc3c`; migration `0169`; plan at `~/.claude/plans/the-cover-letter-generateor-encapsulated-sphinx.md`.
+
+---
+
+## 2026-06-13 — First-login onboarding: resumable checklist, not a popup tour
+
+**Status.** Accepted.
+
+**Context.** Considered a first-login popup/modal product tour for new users. A three-agent research pass (codebase map + two web-research passes) found the evidence lopsided against auto modal tours: NN/G (2023) — onboarding tutorials don't improve task performance vs. skipping, ~90% skip mobile tours; Chameleon 2025 (550M+ interactions) — past 5 steps >50% disengage, user-triggered beats auto-triggered 2-3×, modals ~40% dismissed instantly; Baymard — 78% abandon by step 3. For complex, high-intent products the failure mode is not reaching value across multi-step setup, so a resumable checklist beats a one-shot tour. Clarumen already covers minute-one (mandatory intent routing in `Onboarding.tsx` → adaptive `TodayFocusCard` next-action → coach nudge → `/help`); the gap is a multi-session "spine" that survives a tab close.
+
+**Decision.** No popup tour. Add a dismissible, intent-aware "getting started" checklist as an inline card on `/home` (`OnboardingChecklist.tsx`), below the single next-action card. Step completion is derived from existing `/accounts/me/home-summary` signals (no backend change, can't drift). A pre-checked "Account created" step opens progress at 1/5. Branches on `account.intent_path` (Searcher coach-first / Optimizer import-first). Self-hides when all steps complete or on Dismiss (localFlags key `clarumen_onboarding_checklist_dismissed`) and suppresses the overlapping coach nudge while visible.
+
+**Consequences.** Inline card, not an overlay → none of the focus-trap / re-anchor accessibility burden a coachmark tour carries (the cheaper pattern is also the more accessible one). The checklist visualizes the "value compounds as memory grows" positioning that a 60-second tour contradicts. Trade-off: a step ticks only when its underlying artifact exists, so a wrong signal would misread a step — the mapping is centralized in `buildOnboardingSteps`. A tour can still be added later for a genuinely novel interaction, behind the evidence guardrails (≤5 steps, user-triggered, skippable, never re-fires, full a11y).
+
+**Refs.** Component `frontend/src/components/home/OnboardingChecklist.tsx`; wiring `frontend/src/pages/Home.tsx`; plan `~/.claude/plans/wobbly-prancing-reddy.md`.
