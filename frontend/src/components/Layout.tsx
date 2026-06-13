@@ -5,6 +5,7 @@ import { LogOut, AlertTriangle, MessageSquare, Shield, User, Menu, CircleHelp } 
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Account } from '../types'
+import CrescentA from '@/components/CrescentA'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -89,8 +90,9 @@ export default function Layout() {
         <div className="mx-auto max-w-6xl px-3 sm:px-6 h-14 flex items-center gap-3 sm:gap-6">
           <Link
             to="/home"
-            className="text-[15px] font-medium tracking-tight text-foreground"
+            className="inline-flex items-center gap-2 text-[15px] font-medium tracking-tight text-foreground"
           >
+            <CrescentA size={20} />
             Clarumen
           </Link>
           {/* Journey order, not execution order: self-understanding →
