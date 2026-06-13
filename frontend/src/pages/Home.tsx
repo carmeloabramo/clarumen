@@ -14,6 +14,7 @@ import ActivityFeed from '../components/home/ActivityFeed'
 import WeeklyReflection from '../components/home/WeeklyReflection'
 import TodayFocusCard, { FocusTile } from '../components/home/TodayFocusCard'
 import WelcomeBanner from '../components/home/WelcomeBanner'
+import OnboardingChecklist, { shouldShowChecklist } from '../components/home/OnboardingChecklist'
 import { PageContainer } from '@/components/app/PageContainer'
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
 
@@ -317,6 +318,9 @@ export default function Home() {
   // The tile wins when present — the nudge survives only for the path
   // where no coach tile is built (optimizer with an empty career base).
   const coachTileShown = tiles.some((tile) => tile.href === '/coach')
+  // The onboarding checklist already carries a "meet your coach" step, so
+  // suppress the standalone coach nudge while the checklist is visible.
+  const checklistVisible = shouldShowChecklist(account, summary)
 
   return (
     <PageContainer size="md" className="space-y-8">
@@ -356,6 +360,11 @@ export default function Home() {
 
       <TodayFocusCard tiles={tiles} />
 
+      {/* Getting-started checklist: resumable, intent-aware scaffolding that
+          sits below the single next-action card. Self-hides when complete or
+          dismissed. */}
+      <OnboardingChecklist account={account} summary={summary} />
+
       {/* Work first, telemetry second: the mood prompt sits below the
           recommended action so it's never the page's first interactive
           element (Linear/Stripe ordering, per the calm brief). */}
@@ -366,7 +375,7 @@ export default function Home() {
       {/* Bucket A A22 — first-coach-session nudge. Shows for users who
           completed onboarding (intent_path set) but never opened the coach.
           Dismissible per device via localStorage. */}
-      {account.intent_path !== '' && summary.coach_sessions_count === 0 && !coachNudgeDismissed && !coachTileShown && (
+      {account.intent_path !== '' && summary.coach_sessions_count === 0 && !coachNudgeDismissed && !coachTileShown && !checklistVisible && (
         <Card className="border-primary/30 bg-primary/5">
           <CardContent className="p-5 md:p-6 flex flex-col md:flex-row md:items-center gap-4">
             <div className="flex-1 min-w-0">

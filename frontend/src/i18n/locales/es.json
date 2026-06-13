@@ -1846,6 +1846,27 @@
     "cta": "Inicia tu sesión gratuita",
     "dismiss": "Ahora no"
   },
+  "homeChecklist": {
+    "title": "Para empezar",
+    "progress": "{{done}} de {{total}} completados",
+    "dismiss": "Descartar",
+    "done": "Completado",
+    "steps": {
+      "accountCreated": "Cuenta creada",
+      "searcher": {
+        "session": "Ten tu primera sesión de coaching",
+        "careerBase": "Completa tu Base de Carrera",
+        "direction": "Guarda una dirección en tu Biblioteca de Estrategia",
+        "target": "Añade tu primer puesto objetivo"
+      },
+      "optimizer": {
+        "careerBase": "Importa tu Base de Carrera",
+        "tailor": "Crea tu primer CV a medida",
+        "target": "Añade tu primer puesto objetivo",
+        "coach": "Conoce a tu coach"
+      }
+    }
+  },
   "privacy": {
     "title": "Privacidad",
     "backHome": "Volver al inicio",

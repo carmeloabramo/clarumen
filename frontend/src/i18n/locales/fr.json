@@ -1846,6 +1846,27 @@
     "cta": "Commencez votre session gratuite",
     "dismiss": "Pas maintenant"
   },
+  "homeChecklist": {
+    "title": "Pour commencer",
+    "progress": "{{done}} sur {{total}} terminés",
+    "dismiss": "Ignorer",
+    "done": "Terminé",
+    "steps": {
+      "accountCreated": "Compte créé",
+      "searcher": {
+        "session": "Faites votre première session de coaching",
+        "careerBase": "Constituez votre Socle Carrière",
+        "direction": "Enregistrez une direction dans votre Bibliothèque Stratégique",
+        "target": "Ajoutez votre premier poste cible"
+      },
+      "optimizer": {
+        "careerBase": "Importez votre Socle Carrière",
+        "tailor": "Créez votre premier CV sur mesure",
+        "target": "Ajoutez votre premier poste cible",
+        "coach": "Rencontrez votre coach"
+      }
+    }
+  },
   "privacy": {
     "title": "Confidentialité",
     "backHome": "Retour à l'accueil",

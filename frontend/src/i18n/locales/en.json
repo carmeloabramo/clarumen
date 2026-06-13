@@ -1846,6 +1846,27 @@
     "cta": "Start your free session",
     "dismiss": "Not now"
   },
+  "homeChecklist": {
+    "title": "Getting started",
+    "progress": "{{done}} of {{total}} done",
+    "dismiss": "Dismiss",
+    "done": "Done",
+    "steps": {
+      "accountCreated": "Account created",
+      "searcher": {
+        "session": "Have your first coaching session",
+        "careerBase": "Capture your Career Base",
+        "direction": "Save a direction to your Strategy Library",
+        "target": "Add your first target role"
+      },
+      "optimizer": {
+        "careerBase": "Import your Career Base",
+        "tailor": "Create your first tailored CV",
+        "target": "Add your first target role",
+        "coach": "Meet your coach"
+      }
+    }
+  },
   "privacy": {
     "title": "Privacy",
     "backHome": "Back to home",
