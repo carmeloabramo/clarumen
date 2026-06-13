@@ -2,7 +2,7 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0168`.**
+**Current migration head: `0169`.**
 
 **Erasure semantics (2026-06-10, migration `0158`):** `api_write_flags.account_id` is now `ON DELETE SET NULL` (was RESTRICT, which 500ed GDPR erasure for flagged accounts); the permanent `account_ref` column (plain UUID, NOT NULL, set at INSERT) carries the audit identifier after the account row is gone. Consumers must outer-join `accounts`. See the 2026-06-10 ADR in `docs/13-decisions.md`.
 
@@ -135,7 +135,7 @@ A named workspace within an account. An account can have multiple profiles (e.g.
 ### `jobs`
 One row per tracked job opportunity.
 
-Key columns: `title`, `company`, `location`, `source_url`, `raw_text`, `normalized_json` (JSONB), `status` (enum: `to_assess / applied / interview / offer / rejected`), `fit_score`, `tier`, `energy_rating`, `tailored_cv_md`, `tailored_cv_pdf_path`, `tailored_cv_pages` (INTEGER, NULL = not rendered / invalidated; template-accurate page count measured at PDF render, drives the >2-page warning + condense action), `assessment_json` (JSONB), `interview_prep_md`, `cover_letter_md` (NULL until generated, set by `POST /jobs/{id}/cover-letter`; editable via `PUT /jobs/{id}/cover-letter`), `cv_template_used` (0166; CSS template of the last CV tailor/render/condense — the cover-letter renderer follows it, NULL → `modern_minimalist`), `cover_letter_language` (0168; language the letter was generated in — localizes the renderer's sign-off; NULL → `detected_language` → account `cv_language` → `en`), `detected_language` (ISO 639-1 code emitted by the normalizer; NULL on legacy rows; triggers per-job confirmation modal when ≠ `accounts.cv_language`), `notes`, `applied_at`, `rejected_at`.
+Key columns: `title`, `company`, `location`, `source_url`, `raw_text`, `normalized_json` (JSONB), `status` (enum: `to_assess / applied / interview / offer / rejected`), `fit_score`, `tier`, `energy_rating`, `tailored_cv_md`, `tailored_cv_pdf_path`, `tailored_cv_pages` (INTEGER, NULL = not rendered / invalidated; template-accurate page count measured at PDF render, drives the >2-page warning + condense action), `assessment_json` (JSONB), `interview_prep_md`, `cover_letter_md` (NULL until generated, set by `POST /jobs/{id}/cover-letter`; editable via `PUT /jobs/{id}/cover-letter`), `cv_template_used` (0166; CSS template of the last CV tailor/render/condense — the cover-letter renderer follows it, NULL → `executive_bold` [the product default]; values are one of `executive_bold` / `plex_ledger` / `slate_accent` after the 0169 rename), `cover_letter_language` (0168; language the letter was generated in — localizes the renderer's sign-off; NULL → `detected_language` → account `cv_language` → `en`), `detected_language` (ISO 639-1 code emitted by the normalizer; NULL on legacy rows; triggers per-job confirmation modal when ≠ `accounts.cv_language`), `notes`, `applied_at`, `rejected_at`.
 
 ### `job_events`
 Audit trail of status changes and LLM calls on a job.

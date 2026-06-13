@@ -35,7 +35,7 @@ class Job(Base):
     cv_variant_used: Mapped[str | None] = mapped_column(String(40), nullable=True)
     # CSS template of the last tailored-CV render (migration 0166). Read by
     # the cover-letter renderer so the letter matches the CV's typography;
-    # NULL = CV never rendered → cover letter falls back to modern_minimalist.
+    # NULL = CV never rendered → cover letter falls back to executive_bold.
     cv_template_used: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
     tailored_cv_md: Mapped[str] = mapped_column(Text, nullable=False, default="")

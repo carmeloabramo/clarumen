@@ -109,7 +109,7 @@ Browser → POST /api/jobs/{id}/render-pdf  {template_key}
   api:
     1. Load tailored_cv_md from job record
     2. Convert Markdown → HTML (markdown-it equivalent in Python)
-    3. Apply template CSS (classic_executive or modern_minimalist)
+    3. Apply template CSS (executive_bold [default], plex_ledger, or slate_accent)
     4. WeasyPrint: HTML+CSS → PDF bytes
     5. Write to /data/pdfs/{profile_id}/{job_id}.pdf
     6. Return {pdf_url}

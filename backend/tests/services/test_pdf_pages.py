@@ -31,7 +31,7 @@ def test_render_cv_short_is_single_page(tmp_path, monkeypatch) -> None:
         "- Led a small team and shipped one thing.\n"
     )
     path, pages, fill, last_text = pdf.render_cv(
-        account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="modern_minimalist"
+        account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="slate_accent"
     )
     assert path.endswith(".pdf")
     assert pages == 1
@@ -82,7 +82,7 @@ def test_render_cv_long_overflows_multiple_pages(tmp_path, monkeypatch) -> None:
     )
     md = "# Jane Doe\n\n## Experience\n\n" + bullets + "\n"
     _path, pages, fill, last_text = pdf.render_cv(
-        account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="classic_executive"
+        account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="plex_ledger"
     )
     assert pages >= 3
     assert fill is not None and 0 < fill <= 1

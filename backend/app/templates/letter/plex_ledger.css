@@ -1,0 +1,80 @@
+/* Cover letter — Plex Ledger. Mirrors cv/plex_ledger.css: IBM Plex Sans
+   body, IBM Plex Mono for the contact line and job reference, IBM-blue
+   letterhead rule. Fonts: fonts-ibm-plex (Debian). */
+
+@page {
+  size: A4;
+  margin: 17mm 16mm;
+}
+
+body {
+  font-family: "IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.5;
+  color: #16161a;
+  margin: 0;
+}
+
+.letter header {
+  border-bottom: 1.2pt solid #0043ce;
+  padding-bottom: 3.5mm;
+  margin-bottom: 7mm;
+}
+
+.letter h1 {
+  font-size: 23pt;
+  font-weight: 600;
+  letter-spacing: -0.3pt;
+  margin: 0 0 1.5mm 0;
+  color: #16161a;
+}
+
+.letter .contact {
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 8.5pt;
+  color: #565660;
+  margin: 0;
+}
+
+.letter .contact a {
+  color: #0043ce;
+  text-decoration: none;
+}
+
+/* Job reference — mono meta, set off to the right like a ticket header. */
+.letter .ref {
+  text-align: right;
+  margin: 0 0 6mm 0;
+}
+
+.letter .ref p {
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 8.5pt;
+  color: #565660;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.letter .body p {
+  margin: 0 0 3mm 0;
+}
+
+.letter .body a {
+  color: #0043ce;
+  text-decoration: none;
+}
+
+.letter strong {
+  font-weight: 600;
+  color: #16161a;
+}
+
+.letter em {
+  font-style: italic;
+  color: #565660;
+}
+
+.letter .signoff {
+  margin: 8mm 0 0 0;
+  line-height: 1.7;
+}

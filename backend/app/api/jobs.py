@@ -379,7 +379,7 @@ class TailorBody(BaseModel):
     # Template used for the post-tailor auto-render (page measurement). The
     # frontend passes its current template selection so the measured count
     # matches what the user will actually download.
-    template_key: str = "modern_minimalist"
+    template_key: str = "executive_bold"
     # Role-detail boundary for this run. None = the prompt's ~12-year
     # default. With "drop", roles older than the cutoff are omitted entirely
     # (the user's explicit choice — see _ROLE_CUTOFF_DROP in agents/tailoring).
@@ -559,7 +559,7 @@ class CondenseBody(BaseModel):
     # Optional — the pre-Stage-tailoring frontend POSTs an empty body; every
     # field defaults so `{}` (and a missing body, via the `| None` param
     # below) keeps working during the rollout window.
-    template_key: str = "modern_minimalist"
+    template_key: str = "executive_bold"
     role_cutoff_years: int | None = Field(default=None, ge=2, le=40)
     older_roles: Literal["fold", "drop"] = "fold"
     instructions: str | None = Field(default=None, max_length=500)

@@ -1,0 +1,92 @@
+/* Cover letter — Slate Accent. Mirrors cv/slate_accent.css: Lato, the
+   slate-teal (#0f4c5c) signature bar under the name, teal accent on the
+   job reference's first line. Fonts: fonts-lato (Debian). */
+
+@page {
+  size: A4;
+  margin: 18mm 16mm;
+}
+
+body {
+  font-family: Lato, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  color: #1f2937;
+  margin: 0;
+}
+
+.letter header {
+  margin-bottom: 7mm;
+}
+
+.letter h1 {
+  font-size: 24pt;
+  font-weight: 800;
+  margin: 0;
+  color: #0f172a;
+}
+
+/* The signature bar, carried over from the CV so the pair reads as one
+   identity. */
+.letter h1::after {
+  content: "";
+  display: block;
+  width: 16mm;
+  border-bottom: 2.5pt solid #0f4c5c;
+  margin: 1.5mm 0 2mm 0;
+}
+
+.letter .contact {
+  font-size: 9pt;
+  color: #6b7280;
+  margin: 1mm 0 0 0;
+}
+
+.letter .contact a {
+  color: #0f4c5c;
+  text-decoration: none;
+}
+
+/* Job reference — company/title in the teal accent voice, location muted
+   beneath, set to the right. */
+.letter .ref {
+  text-align: right;
+  margin: 0 0 6mm 0;
+}
+
+.letter .ref p {
+  margin: 0;
+  line-height: 1.5;
+  font-size: 9pt;
+  color: #6b7280;
+}
+
+.letter .ref p:first-child {
+  color: #0f4c5c;
+  font-weight: 700;
+  font-size: 9.5pt;
+}
+
+.letter .body p {
+  margin: 0 0 3mm 0;
+}
+
+.letter .body a {
+  color: #0f4c5c;
+  text-decoration: none;
+}
+
+.letter strong {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.letter em {
+  font-style: italic;
+  color: #6b7280;
+}
+
+.letter .signoff {
+  margin: 8mm 0 0 0;
+  line-height: 1.7;
+}

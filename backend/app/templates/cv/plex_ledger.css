@@ -1,0 +1,114 @@
+/* CV — Plex Ledger. IBM Plex Sans body with IBM Plex Mono for the contact
+   band and date/location meta lines, IBM-blue (#0043ce) section rules.
+   Engineered and precise — the register for technical, data, and product
+   roles. ATS-safe single column; identity comes from type + rule, not
+   layout. Fonts: fonts-ibm-plex (Debian). */
+
+@page {
+  size: A4;
+  margin: 17mm 16mm;
+}
+
+body {
+  font-family: "IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.42;
+  color: #16161a;
+  margin: 0;
+}
+
+.cv h1 {
+  font-size: 23pt;
+  font-weight: 600;
+  letter-spacing: -0.3pt;
+  margin: 0 0 1.5mm 0;
+  color: #16161a;
+}
+
+/* Keyword tagline (`**K1 | K2 | …**`) directly under the name — set in mono
+   as a quiet technical signature. */
+.cv h1 + p strong {
+  display: block;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 9.5pt;
+  font-weight: 500;
+  color: #0043ce;
+  margin: 0 0 1mm 0;
+}
+
+.cv h2 {
+  font-size: 10.5pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2pt;
+  margin: 5.5mm 0 2mm 0;
+  color: #16161a;
+  border-bottom: 1.2pt solid #0043ce;
+  padding-bottom: 0.8mm;
+}
+
+.cv h3 {
+  font-size: 11pt;
+  font-weight: 700;
+  margin: 3.5mm 0 0.5mm 0;
+  color: #16161a;
+}
+
+/* Date / location meta line directly under a role heading. */
+.cv h3 + p {
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 8.5pt;
+  color: #565660;
+  margin: 0 0 1mm 0;
+}
+
+.cv h4 {
+  font-size: 10pt;
+  font-weight: 600;
+  margin: 1mm 0;
+  color: #393939;
+}
+
+.cv p {
+  margin: 1mm 0;
+}
+
+.cv ul {
+  margin: 1mm 0 2mm 0;
+  padding-left: 5mm;
+}
+
+.cv li {
+  margin: 0.6mm 0;
+}
+
+.cv a {
+  color: #0043ce;
+  text-decoration: none;
+}
+
+.cv strong {
+  font-weight: 600;
+  color: #16161a;
+}
+
+.cv em {
+  font-style: italic;
+  color: #565660;
+}
+
+.cv hr {
+  border: none;
+  border-top: 0.4pt solid #c6c6cd;
+  margin: 3mm 0;
+}
+
+/* Contact band (v14): the renderer fences the contact line between two `---`
+   breaks after the summary. Mono keeps it reading as a precise instrument
+   panel rather than prose. */
+.cv hr + p {
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 8.5pt;
+  color: #565660;
+  margin: 0.6mm 0;
+}

@@ -1,0 +1,115 @@
+/* CV — Slate Accent. Lato throughout with a short slate-teal (#0f4c5c)
+   signature rule under the name and teal uppercase section heads. Warm
+   modern, one memorable mark. ATS-safe single column. Fonts: fonts-lato
+   (Debian). */
+
+@page {
+  size: A4;
+  margin: 18mm 16mm;
+}
+
+body {
+  font-family: Lato, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.45;
+  color: #1f2937;
+  margin: 0;
+}
+
+.cv h1 {
+  font-size: 24pt;
+  font-weight: 800;
+  margin: 0;
+  color: #0f172a;
+}
+
+/* Short slate-teal signature rule under the name — the template's one
+   memorable mark. */
+.cv h1::after {
+  content: "";
+  display: block;
+  width: 16mm;
+  border-bottom: 2.5pt solid #0f4c5c;
+  margin: 1.5mm 0 2mm 0;
+}
+
+/* Keyword tagline (`**K1 | K2 | …**`) directly under the name. */
+.cv h1 + p strong {
+  display: block;
+  font-size: 10.5pt;
+  font-weight: 700;
+  color: #0f4c5c;
+  margin: 0 0 1mm 0;
+}
+
+.cv h2 {
+  font-size: 10pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1pt;
+  color: #0f4c5c;
+  margin: 5.5mm 0 1.8mm 0;
+}
+
+.cv h3 {
+  font-size: 11pt;
+  font-weight: 700;
+  margin: 3.5mm 0 0.5mm 0;
+  color: #0f172a;
+}
+
+/* Date / location meta line directly under a role heading. */
+.cv h3 + p {
+  font-size: 9pt;
+  color: #6b7280;
+  margin: 0 0 1mm 0;
+}
+
+.cv h4 {
+  font-size: 10pt;
+  font-weight: 700;
+  margin: 1mm 0;
+  color: #374151;
+}
+
+.cv p {
+  margin: 1mm 0;
+}
+
+.cv ul {
+  margin: 1mm 0 2mm 0;
+  padding-left: 5mm;
+}
+
+.cv li {
+  margin: 0.6mm 0;
+}
+
+.cv a {
+  color: #0f4c5c;
+  text-decoration: none;
+}
+
+.cv strong {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.cv em {
+  font-style: italic;
+  color: #6b7280;
+}
+
+.cv hr {
+  border: none;
+  border-top: 0.4pt solid #cbd5e1;
+  margin: 3mm 0;
+}
+
+/* Contact band (v14): contact line fenced between two `---` breaks after
+   the summary. */
+.cv hr + p {
+  font-size: 9pt;
+  color: #6b7280;
+  margin: 0.6mm 0;
+}

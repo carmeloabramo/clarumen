@@ -28,7 +28,7 @@ PDF_DIR = Path(os.environ.get("PDF_DIR", "/data/pdfs"))
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates" / "cv"
 LETTER_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates" / "letter"
 
-VALID_TEMPLATES = {"classic_executive", "modern_minimalist", "executive_bold"}
+VALID_TEMPLATES = {"executive_bold", "plex_ledger", "slate_accent"}
 
 # Deterministic sign-off appended by the letter renderer, localized to the
 # letter's generation language (jobs.cover_letter_language). The salutation
