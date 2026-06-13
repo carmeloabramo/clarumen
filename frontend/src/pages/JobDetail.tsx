@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, Handshake, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { api } from '../api'
 import { JobDetail as JobDetailT, MasterCV } from '../types'
 import { LANGUAGE_LABELS } from '../i18n/languages'
@@ -23,6 +24,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -345,6 +347,11 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
   const { account } = useAccount()
   const [notes, setNotes] = useState(job.notes)
   const [energy, setEnergy] = useState<number | ''>(job.energy_rating ?? '')
+  // Comp is editable so the user can record a range the ad omitted; once
+  // saved it flows to the comparison cards and the offer-decision coach.
+  const [compMin, setCompMin] = useState<number | ''>(job.comp_min ?? '')
+  const [compMax, setCompMax] = useState<number | ''>(job.comp_max ?? '')
+  const [currency, setCurrency] = useState(job.currency ?? '')
   // Master CVs are fetched only to resolve the recommended slot key to
   // its user-given title (same slot→title pattern as TailoringView /
   // CoverLetterView). Silent fail: the label falls back to the slot.
@@ -359,9 +366,17 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
     : null
 
   const save = async () => {
+    if (compMin !== '' && compMax !== '' && Number(compMin) > Number(compMax)) {
+      toast.error(t('jobs.detail.overview.compRangeInvalid'))
+      return
+    }
+    const trimmedCurrency = currency.trim().toUpperCase()
     await api.patch(`/jobs/${job.id}`, {
       notes,
       energy_rating: energy === '' ? null : Number(energy),
+      comp_min: compMin === '' ? null : Number(compMin),
+      comp_max: compMax === '' ? null : Number(compMax),
+      currency: trimmedCurrency === '' ? null : trimmedCurrency,
     })
     onChange()
   }
@@ -389,7 +404,6 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
           </div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.fit')}:</span> {job.fit_score ?? dash} / 10</div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.tier')}:</span> {job.tier ?? dash}</div>
-          <div><span className="text-muted-foreground">{t('jobs.detail.overview.comp')}:</span> {job.comp_min ?? dash} – {job.comp_max ?? dash} {job.currency ?? ''}</div>
           <div>
             <span className="text-muted-foreground">{t('jobs.detail.overview.recommendedCv')}:</span>{' '}
             {cvLabel ? (
@@ -409,6 +423,40 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
           <div className="space-y-1.5">
             <Label className="text-xs uppercase tracking-wide text-muted-foreground">{t('jobs.detail.overview.energyRating')}</Label>
             <StarRating value={energy} onChange={setEnergy} />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs uppercase tracking-wide text-muted-foreground">{t('jobs.detail.overview.comp')}</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                value={compMin}
+                onChange={(e) => setCompMin(e.target.value === '' ? '' : Number(e.target.value))}
+                placeholder={t('jobs.detail.overview.compMin')}
+                aria-label={t('jobs.detail.overview.compMin')}
+                className="w-32"
+              />
+              <span className="text-muted-foreground">{dash}</span>
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                value={compMax}
+                onChange={(e) => setCompMax(e.target.value === '' ? '' : Number(e.target.value))}
+                placeholder={t('jobs.detail.overview.compMax')}
+                aria-label={t('jobs.detail.overview.compMax')}
+                className="w-32"
+              />
+              <Input
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value.toUpperCase())}
+                placeholder={t('jobs.detail.overview.currencyPlaceholder')}
+                aria-label={t('jobs.detail.overview.currency')}
+                maxLength={8}
+                className="w-20"
+              />
+            </div>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="notes" className="text-xs uppercase tracking-wide text-muted-foreground">{t('jobs.detail.overview.notes')}</Label>

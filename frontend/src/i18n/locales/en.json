@@ -454,7 +454,12 @@
         "energyRating": "Interest",
         "rateAria": "Rate your interest as {{value}} stars",
         "notes": "Notes",
-        "notesPlaceholder": "What's not in the ad? Salary range, hiring manager's name, recruiter contact, things you noticed in your research…",
+        "notesPlaceholder": "What's not in the ad? Hiring manager's name, recruiter contact, things you noticed in your research…",
+        "compMin": "Min",
+        "compMax": "Max",
+        "currency": "Currency",
+        "currencyPlaceholder": "EUR",
+        "compRangeInvalid": "Minimum can't be higher than maximum",
         "dash": "—"
       },
       "structured": {

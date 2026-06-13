@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -163,6 +163,31 @@ class JobUpdate(BaseModel):
     title: str | None = None
     company: str | None = None
     location: str | None = None
+    # Comp is normally parsed from the ad by the normalizer at creation, but
+    # many ads omit pay — these let the user record a range they learned
+    # verbally / by email. Once set, _strategy_context surfaces them to the
+    # offer-decision coach automatically. Note: update_job applies
+    # model_dump(exclude_none=True), so sending null does NOT clear a value
+    # already set — acceptable for the add-the-missing-range use case.
+    comp_min: float | None = Field(default=None, ge=0)
+    comp_max: float | None = Field(default=None, ge=0)
+    currency: str | None = Field(default=None, max_length=8)
+
+    @model_validator(mode="after")
+    def _check_comp(self) -> "JobUpdate":
+        if self.currency is not None:
+            # Normalize to a stripped, uppercased code ("eur" -> "EUR"); an
+            # empty/whitespace string becomes None so it is dropped by
+            # exclude_none rather than overwriting the column with "".
+            cleaned = self.currency.strip().upper()
+            self.currency = cleaned or None
+        if (
+            self.comp_min is not None
+            and self.comp_max is not None
+            and self.comp_min > self.comp_max
+        ):
+            raise ValueError("comp_min cannot be greater than comp_max")
+        return self
 
 
 @router.get("", response_model=list[JobOut])

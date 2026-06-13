@@ -454,7 +454,12 @@
         "energyRating": "Interesse",
         "rateAria": "Valuta il tuo interesse con {{value}} stelle",
         "notes": "Note",
-        "notesPlaceholder": "Cosa non è nell'annuncio? Fascia di stipendio, nome del responsabile, contatto del recruiter, cose che hai notato nella tua ricerca…",
+        "notesPlaceholder": "Cosa non è nell'annuncio? Nome del responsabile, contatto del recruiter, cose che hai notato nella tua ricerca…",
+        "compMin": "Min",
+        "compMax": "Max",
+        "currency": "Valuta",
+        "currencyPlaceholder": "EUR",
+        "compRangeInvalid": "Il minimo non può essere maggiore del massimo",
         "dash": "—"
       },
       "structured": {

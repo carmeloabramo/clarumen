@@ -454,7 +454,12 @@
         "energyRating": "Intérêt",
         "rateAria": "Notez votre intérêt sur {{value}} étoiles",
         "notes": "Notes",
-        "notesPlaceholder": "Ce qui n'est pas dans l'annonce ? Fourchette de salaire, nom du responsable, contact du recruteur, ce que vous avez remarqué dans vos recherches…",
+        "notesPlaceholder": "Ce qui n'est pas dans l'annonce ? Nom du responsable, contact du recruteur, ce que vous avez remarqué dans vos recherches…",
+        "compMin": "Min",
+        "compMax": "Max",
+        "currency": "Devise",
+        "currencyPlaceholder": "EUR",
+        "compRangeInvalid": "Le minimum ne peut pas être supérieur au maximum",
         "dash": "—"
       },
       "structured": {
