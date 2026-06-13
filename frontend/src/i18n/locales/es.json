@@ -519,9 +519,9 @@
     },
     "tailoring": {
       "templates": {
-        "classicExecutive": "Ejecutivo Clásico",
-        "modernMinimalist": "Minimalista Moderno",
-        "executiveBold": "Ejecutivo Bold"
+        "executiveBold": "Ejecutivo Bold",
+        "plexLedger": "Plex Ledger",
+        "slateAccent": "Slate Accent"
       },
       "tailor": "Adaptar CV",
       "retailor": "Volver a adaptar",

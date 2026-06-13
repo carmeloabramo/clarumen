@@ -228,8 +228,9 @@
 
 /* CvPreview — recruiter-style CV typography for read/view mode.
    Scoped to `.cv-preview` so it never leaks into the rest of the app.
-   Mirrors backend/app/templates/cv/modern_minimalist.css (the PDF look),
-   neutral/professional rather than brand-tinted so it reads as a real CV.
+   A neutral approximation of the PDF look (the export templates live in
+   backend/app/templates/cv/*.css); kept generic rather than tracking one
+   template so it reads as a real CV regardless of the chosen style.
    Explicit element rules beat Tailwind's preflight heading reset. */
 .cv-preview {
   font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;

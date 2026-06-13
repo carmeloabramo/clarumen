@@ -21,7 +21,7 @@ import TipTapField from './TipTapField'
 import LanguageConfirmDialog from './LanguageConfirmDialog'
 import { useAccount } from '../hooks/useAccount'
 
-type Template = 'classic_executive' | 'modern_minimalist' | 'executive_bold'
+type Template = 'executive_bold' | 'plex_ledger' | 'slate_accent'
 type OlderRoles = 'fold' | 'drop'
 // 'all' maps to role_cutoff_years: null (backend default ~12y but user explicitly chose All)
 type RoleCutoffOption = '8' | '10' | '12' | '15' | 'all'
@@ -362,9 +362,9 @@ export default function TailoringView({ job, onChange }: Props) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="classic_executive">{t('jobs.tailoring.templates.classicExecutive')}</SelectItem>
-            <SelectItem value="modern_minimalist">{t('jobs.tailoring.templates.modernMinimalist')}</SelectItem>
             <SelectItem value="executive_bold">{t('jobs.tailoring.templates.executiveBold')}</SelectItem>
+            <SelectItem value="plex_ledger">{t('jobs.tailoring.templates.plexLedger')}</SelectItem>
+            <SelectItem value="slate_accent">{t('jobs.tailoring.templates.slateAccent')}</SelectItem>
           </SelectContent>
         </Select>
 

@@ -10,9 +10,8 @@ type Props = {
  * Renders CV Markdown as a styled "paper" sheet — a clean, recruiter-style CV
  * look for read/view mode. Storage stays Markdown (this is display only), so
  * tailoring is unaffected. Typography lives under the `.cv-preview` scope in
- * index.css and mirrors the PDF template
- * (backend/app/templates/cv/modern_minimalist.css) so the on-screen view
- * approximates the eventual export.
+ * index.css — a neutral approximation of the PDF export templates
+ * (backend/app/templates/cv/*.css), not a 1:1 mirror of any single one.
  *
  * Intentionally always a light "paper" sheet (even in dark mode) — a real CV is
  * on white — so we deliberately do NOT apply prose-invert here.
