@@ -81,6 +81,8 @@ def test_render_cv_long_overflows_multiple_pages(tmp_path, monkeypatch) -> None:
         for i in range(200)
     )
     md = "# Jane Doe\n\n## Experience\n\n" + bullets + "\n"
+    # Template choice is incidental here — 200 bullets overflow under any of
+    # the three sheets; plex_ledger just exercises a non-default one.
     _path, pages, fill, last_text = pdf.render_cv(
         account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="plex_ledger"
     )
