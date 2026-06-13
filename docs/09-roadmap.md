@@ -1504,3 +1504,17 @@ User-reported: the cover-letter PDF was bare paragraphs — no name, no contact,
 Verified: 307 backend tests pass locally; `npm run build` clean; visual pass via headless-Edge renders of all three templates (real chrome builders + CSS; reviewed against the user's reference image — WeasyPrint fonts apply on the server). Live alembic apply at deploy. Post-deploy smoke: generate a letter per template; letterhead mirrors the CV header, sign-off in the letter's language, DOCX carries the plain header.
 
 Migration head: `0168_job_cover_letter_language`.
+
+## June 13, 2026 — template overhaul: executive_bold default + two redesigned identities
+
+The user set executive_bold as the default and asked to replace the other two styles (which they disliked) with best-practice designs, drafted via the frontend-design skill with a candidate round. Three commits (`7546724` default flip, `b7f3b9e` backend, `fcb88de` frontend).
+
+- **executive_bold default** (`7546724`): UI preselect, `CvRenderBody`/`TailorBody`/`CondenseBody` body defaults, cover-letter fallbacks, and the career-brief fixed stylesheet all moved off classic_executive/modern_minimalist.
+- **Two new identities** (`b7f3b9e`, migration `0169`): **plex_ledger** (IBM Plex Sans + Plex Mono dates/contact, IBM-blue section rules — engineered/technical register) and **slate_accent** (Lato, short slate-teal signature bar under the name, teal section heads — warm modern). Each ships a CV stylesheet + a matching letter stylesheet; the old four are deleted; `VALID_TEMPLATES = {executive_bold, plex_ledger, slate_accent}`. 0169 remaps stored `cv_template_used` (classic_executive→plex_ledger, modern_minimalist→slate_accent) so existing tailored jobs keep rendering. Dockerfile adds `fonts-ibm-plex` + `fonts-lato`. Fixed two latent body defaults still naming the deleted modern_minimalist.
+- **Frontend** (`fcb88de`): dropdown + labels ×4 locales (executive_bold listed first); CvPreview/index.css comments de-pinned from the deleted sheet.
+
+Process: 4 candidate identities (plex_ledger, editorial_garamond, slate_accent, inkwell_serif) rendered as CV+letter previews via headless Edge; user picked plex_ledger + slate_accent.
+
+Verified: 307 backend tests pass (test_pdf_pages keys updated; chain-drift covers 0169); ruff clean; `npm run build` clean; final headless-Edge previews rendered from the production CSS files (not just the candidate drafts). NOT yet WeasyPrint-verified with the real Debian fonts — post-deploy: the Docker image builds with the two new font packages, all three templates render CV + letter, and a stored job that used an old template renders under its 0169 successor. The in-app CvPreview still approximates the old modern look — restyling it to the executive_bold default is a flagged follow-up, not in this ship.
+
+Migration head: `0169_rename_cv_templates`.
