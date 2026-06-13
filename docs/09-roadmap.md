@@ -1519,3 +1519,39 @@ Process: 4 candidate identities (plex_ledger, editorial_garamond, slate_accent, 
 Verified: 307 backend tests pass (test_pdf_pages keys updated; chain-drift covers 0169); ruff clean; `npm run build` clean; final headless-Edge previews rendered from the production CSS files; `build-images` green after the font fix. NOT yet WeasyPrint-verified with the real server fonts — post-deploy: all three templates render CV + letter (plex_ledger in true IBM Plex), and a stored job that used an old template renders under its 0169 successor.
 
 Migration head: `0169_rename_cv_templates`.
+
+## June 13, 2026 — fix: multi-offer banner count not interpolated
+
+User-reported: the Applications board multi-offer nudge rendered the literal `{{count}} offers on the table` in its title while the body correctly read "You have 2 offers in play right now." Root cause in `frontend/src/pages/KanbanBoard.tsx`: the title call `t('jobs.board.multiOfferBanner.title')` passed no interpolation options, so i18next had nothing to substitute; the body call one line down already passed `{ count: offerCount }`.
+
+- **One-line fix** (`KanbanBoard.tsx:246`): pass `{ count: offerCount }` to the title `t()` call, matching the body call. `offerCount` was already in scope (line 155, `jobs.filter(status === 'offer').length`).
+- **Side effect — pluralization restored**: `count` is also i18next's plural selector, so the title can now resolve `multiOfferBanner.title_one` ("1 offer on the table") instead of "1 offers". The locale JSON already carried `{{count}}` + the `_one` variant in all four languages, so no locale edit was needed — the bug was purely the missing call argument.
+
+Verified: `npx tsc --noEmit` clean. Frontend-only, no migration, no backend change. Not yet visually re-checked in a running app — straightforward enough that the typecheck plus the symmetry with the working body call cover it.
+
+## June 13, 2026 — feat: editable compensation on the job overview
+
+Follow-up to the offer-comparison data-flow question: comp showed `—` whenever the ad omitted pay, with no way to enter it. Comp lives in `jobs.comp_min` / `comp_max` / `currency`, populated only by the JD normalizer at creation (`jobs.py:208`) and absent from `JobUpdate`. Since `_strategy_context` (`agents/__init__.py:881-906`) already feeds those columns into the offer-decision coach's `## Current job offers (decision context)` block, making them editable closes the loop for both the comparison cards and the coach with no agent change. (Note: an earlier instinct to inject a fresh "offers manifest" into the coach was dropped once that existing `_strategy_context` block was found — it would have duplicated the cached offers data.)
+
+- **Backend** (`backend/app/api/jobs.py`): `JobUpdate` gains `comp_min` / `comp_max` (`float`, `ge=0`) + `currency` (`str`, `max_length=8`), plus a `model_validator(mode="after")` that rejects an inverted range (`comp_min > comp_max` → 422) and normalizes currency to stripped-uppercase (`""` → `None`). `update_job` is unchanged — it already applies `model_dump(exclude_none=True)` via `setattr`. Known limit: `exclude_none` means a `null` can't clear a value already set (acceptable for the add-the-missing-range use case).
+- **Frontend** (`frontend/src/pages/JobDetail.tsx` Overview): comp moves from a read-only summary line into the editable card as two numeric inputs + a short currency input; `save()` sends the three fields and blocks an inverted range client-side with a sonner toast.
+- **i18n**: `compMin` / `compMax` / `currency` / `currencyPlaceholder` / `compRangeInvalid` added across en/it/es/fr; `notesPlaceholder` reworded to drop "salary range" now that comp has its own field (IT/ES/FR mechanical, queued for native review).
+
+Verified: backend ruff clean; new `JobUpdate` validation test (`tests/api/test_job_update_comp.py`) guards the validator — it uses `pytest.importorskip("anthropic")` so it runs in CI and skips cleanly in SDK-less local envs (the same constraint that makes the coach guard tests AST-only); `npm run build` green (TS strict), all four locales JSON-parse. No migration — the columns already exist. Not yet exercised in a running app — post-deploy: enter a range on a `Comp: —` job, confirm it persists, shows on `/decide-offer`, and the coach reads it.
+
+## June 13, 2026 — fix: show the CrescentA brand mark in the logged-in header
+
+User-reported: once logged in, the top-left showed only the word "Clarumen" — no logo.
+Every other wordmark surface (`AuthShell.tsx:40`, the Landing header/footer/nav) already
+pairs it with the `CrescentA` mark; the in-app header (`Layout.tsx`) was the one place
+missing it.
+
+- **`Layout.tsx`**: imported `CrescentA` and rendered `<CrescentA size={20} />` before
+  the "Clarumen" text inside the `/home` link, adding `inline-flex items-center gap-2` —
+  mirroring `Landing.tsx:68-70` / `AuthShell.tsx:39-41` exactly. The mark paints with
+  `hsl(var(--primary))`, so it inherits the teal token and adapts to light/dark with no
+  extra asset, i18n, or backend change. `label` omitted per the component's docstring
+  (the adjacent wordmark is the accessible name).
+
+Verified: `npm run build` clean (TS strict). Not yet eyeballed in a running app — quick
+check that the mark is vertically centred against the wordmark at the `h-14` header.
