@@ -1,7 +1,7 @@
 /* Cover letter — Plex Ledger. Mirrors cv/plex_ledger.css: IBM Plex Sans
    body, mono for the contact line and job reference, IBM-blue letterhead
-   rule. Fonts: IBM Plex Sans/Mono activate if installed; otherwise the
-   stacks fall back to the image's Liberation Sans + DejaVu Sans Mono. */
+   rule. Fonts: IBM Plex Sans/Mono vendored in the image (backend/fonts/
+   ibm-plex), with Liberation Sans + DejaVu Sans Mono as a safety fallback. */
 
 @page {
   size: A4;

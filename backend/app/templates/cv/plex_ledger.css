@@ -2,9 +2,10 @@
    date/location meta lines, IBM-blue (#0043ce) section rules. Engineered and
    precise — the register for technical, data, and product roles. ATS-safe
    single column; identity comes from type + rule, not layout.
-   Fonts: IBM Plex Sans/Mono activate if installed; otherwise the stacks fall
-   back to the image's Liberation Sans + DejaVu Sans Mono. (IBM Plex has no
-   Debian bookworm package; vendoring the TTFs is a tracked follow-up.) */
+   Fonts: IBM Plex Sans/Mono, vendored in the image (backend/fonts/ibm-plex —
+   no Debian package) and registered via fc-cache; the SemiBold/Medium static
+   faces resolve by their typographic family name. Liberation Sans + DejaVu
+   Sans Mono stay in the stacks as a safety fallback. */
 
 @page {
   size: A4;

@@ -17,8 +17,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         fonts-dejavu \
         fonts-liberation \
         fonts-lato \
+        fontconfig \
         pandoc \
     && rm -rf /var/lib/apt/lists/*
+
+# Vendored IBM Plex faces for the plex_ledger template — Debian bookworm has
+# no fonts-ibm-plex package, so the OFL TTFs live in backend/fonts/ (see its
+# README) and are registered here. Kept above the app COPY so editing code
+# doesn't bust this layer. Other templates use the packaged fonts above.
+COPY fonts/ibm-plex/*.ttf /usr/share/fonts/truetype/ibm-plex/
+RUN fc-cache -f
 
 WORKDIR /app
 
