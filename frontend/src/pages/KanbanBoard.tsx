@@ -243,7 +243,7 @@ export default function KanbanBoard() {
         <Alert className="mb-4 bg-accent/60 border-primary/40 pr-2 flex items-start gap-3">
           <Sparkle className="h-4 w-4 mt-0.5 text-primary" />
           <div className="flex-1">
-            <AlertTitle>{t('jobs.board.multiOfferBanner.title')}</AlertTitle>
+            <AlertTitle>{t('jobs.board.multiOfferBanner.title', { count: offerCount })}</AlertTitle>
             <AlertDescription>
               {t('jobs.board.multiOfferBanner.body', { count: offerCount })}
             </AlertDescription>
