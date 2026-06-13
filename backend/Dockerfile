@@ -16,7 +16,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         fonts-inter \
         fonts-dejavu \
         fonts-liberation \
-        fonts-ibm-plex \
         fonts-lato \
         pandoc \
     && rm -rf /var/lib/apt/lists/*

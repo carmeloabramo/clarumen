@@ -1,8 +1,10 @@
-/* CV — Plex Ledger. IBM Plex Sans body with IBM Plex Mono for the contact
-   band and date/location meta lines, IBM-blue (#0043ce) section rules.
-   Engineered and precise — the register for technical, data, and product
-   roles. ATS-safe single column; identity comes from type + rule, not
-   layout. Fonts: fonts-ibm-plex (Debian). */
+/* CV — Plex Ledger. IBM Plex Sans body with mono for the contact band and
+   date/location meta lines, IBM-blue (#0043ce) section rules. Engineered and
+   precise — the register for technical, data, and product roles. ATS-safe
+   single column; identity comes from type + rule, not layout.
+   Fonts: IBM Plex Sans/Mono activate if installed; otherwise the stacks fall
+   back to the image's Liberation Sans + DejaVu Sans Mono. (IBM Plex has no
+   Debian bookworm package; vendoring the TTFs is a tracked follow-up.) */
 
 @page {
   size: A4;
@@ -29,7 +31,7 @@ body {
    as a quiet technical signature. */
 .cv h1 + p strong {
   display: block;
-  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-family: "IBM Plex Mono", "DejaVu Sans Mono", Consolas, monospace;
   font-size: 9.5pt;
   font-weight: 500;
   color: #0043ce;
@@ -56,7 +58,7 @@ body {
 
 /* Date / location meta line directly under a role heading. */
 .cv h3 + p {
-  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-family: "IBM Plex Mono", "DejaVu Sans Mono", Consolas, monospace;
   font-size: 8.5pt;
   color: #565660;
   margin: 0 0 1mm 0;
@@ -107,7 +109,7 @@ body {
    breaks after the summary. Mono keeps it reading as a precise instrument
    panel rather than prose. */
 .cv hr + p {
-  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-family: "IBM Plex Mono", "DejaVu Sans Mono", Consolas, monospace;
   font-size: 8.5pt;
   color: #565660;
   margin: 0.6mm 0;

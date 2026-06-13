@@ -1,6 +1,7 @@
 /* Cover letter — Plex Ledger. Mirrors cv/plex_ledger.css: IBM Plex Sans
-   body, IBM Plex Mono for the contact line and job reference, IBM-blue
-   letterhead rule. Fonts: fonts-ibm-plex (Debian). */
+   body, mono for the contact line and job reference, IBM-blue letterhead
+   rule. Fonts: IBM Plex Sans/Mono activate if installed; otherwise the
+   stacks fall back to the image's Liberation Sans + DejaVu Sans Mono. */
 
 @page {
   size: A4;
@@ -30,7 +31,7 @@ body {
 }
 
 .letter .contact {
-  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-family: "IBM Plex Mono", "DejaVu Sans Mono", Consolas, monospace;
   font-size: 8.5pt;
   color: #565660;
   margin: 0;
@@ -48,7 +49,7 @@ body {
 }
 
 .letter .ref p {
-  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-family: "IBM Plex Mono", "DejaVu Sans Mono", Consolas, monospace;
   font-size: 8.5pt;
   color: #565660;
   margin: 0;
