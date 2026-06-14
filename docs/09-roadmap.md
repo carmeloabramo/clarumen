@@ -1578,3 +1578,27 @@ Two UX gaps in the coach's synthesis step, both researched with the UX agent:
 - **i18n**: `careerCoach.synthesisOffer.*`, `synthesisExpectationHint`, and `careerCoach.synthesis.{replacesCurrent,viewCurrent,confirmReplace*}` across en/it/es/fr (IT/ES/FR mechanical, queued for native review).
 
 Verified: `npm run build` clean (TS strict), all four locales JSON-parse. NOT yet exercised in a running app — post: drive a session to `will` (and a long non-`will` one) to see the offer fire; as a returning user with existing positioning/achievements, confirm the replace notices + the confirm list are correct, and a brand-new user saves straight through.
+
+## June 14, 2026 — feat: job overview — editable location, "Compensation" label, "At a glance" header
+
+Three small refinements to the application-detail Overview tab (`JobDetail.tsx`), surfaced while reviewing a Booking.com ad whose header read "· Remote" though the JD body never said it. Root cause: `location` is a single LLM-extracted free-text field (`normalize_ad`) with no UI correction path — the same class of gap as the editable-compensation ship the day prior.
+
+- **Editable location** in the right Overview card, wired into the existing `PATCH /jobs/{id}` (`location: location.trim()`); the header now renders `company · location` only when set, killing a dangling "· " when cleared. No backend change — `JobUpdate.location` (`jobs.py:165`) + `model_dump(exclude_none=True)` already supported it. The column is `NOT NULL DEFAULT ''`, so `""` is the canonical cleared value; the postmortem corrected a reviewer's "send `null`" suggestion (null would be dropped by `exclude_none` *and* violate the constraint).
+- **"COMP" → "Compensation"** with an editable hint beneath the inputs (only `en` still said "Comp"; es/fr/it already had full words).
+- **"AT A GLANCE"** header on the left facts card, reusing the StructuredView section-header style.
+- `Overview` keyed by `job.id` so prop-seeded edit state resets on navigation to a different job but survives same-id assessment-polling ticks (which would otherwise clobber in-progress edits).
+- **i18n**: `jobs.detail.overview.{atAGlance,compHint,location,locationPlaceholder}` across en/it/es/fr.
+
+Shipped: commits `7c0da29` (feat) + `612fdbf` (postmortem). Build clean; runtime check pending.
+
+## June 14, 2026 — feat: assessment view — one-line verdict + inverted-pyramid layout (assessor v4)
+
+Reworked the Assessment tab from a dense analyst report toward a lead-with-the-conclusion read, researched with the UX agent (NN/G inverted-pyramid + progressive-disclosure, GOV.UK callout, Carbon/Spectrum on labelled badges). The only ask that wasn't frontend-only — a plain-language verdict beside the score — drove a new assessor field.
+
+- **Assessor v4** (migration `0170_assessment_v4_headline`, `kind="assessment"`): adds `overall.headline` — one sentence (~≤14 words, biggest strength + biggest watch-out, no score/tier jargon) shown beside the score — and instructs the `rationale` as 2-3 blank-line-separated paragraphs so the narrative is structured at the source, not split heuristically. Additive: no enum/field-signature change. `_NEW_CONTENT` is derived from the verbatim v3 body via three `.replace()` calls (the unchanged ~98% is provably identical), AST-diff-verified byte-exact against `0069`, content-guarded with fail-loud load-time asserts. Pydantic `Overall.headline: str = ""` (default → assessments saved before v4 still validate); `render_markdown` emits it.
+- **Inverted-pyramid layout** (`AssessmentView.tsx`): verdict line under the score → Matches/Gaps comparison → a distinct **"Signals to probe"** callout (hidden signals promoted out of the narrative foot into their own tinted card) → **"What this actually means"** (the rationale, now a visible titled section split on blank lines into paragraphs).
+- **Positive framing**: "Matches (6)" → **"Where you fit cleanly"**, "Gaps (2)" → **"Where to be honest"**, counts dropped. Per-item strength/severity badges kept (a blocker ≠ a soft gap) but softened from solid fills to tints; blocker keeps an attention tint.
+- `headline?: string` on `AssessmentResult.overall` (optional → old data renders without it). **i18n**: added `jobs.assessment.{matchesHeading,gapsHeading,meaningHeading,hiddenSignalsHeading}`, removed now-dead `{matchesTab,gapsTab,hiddenSignals,rationaleHeading}` across en/it/es/fr.
+- Migration head `0169 → 0170`; `docs/02-data-model.md` pointer bumped.
+
+Verified: `npm run build` clean (TS strict + typed i18n confirm the new keys resolve and the dead keys are unreferenced); `_PRIOR_CONTENT` byte-exact to v3; backend `py_compile` clean; no assessment-schema test affected. NOT run here: `alembic upgrade head` (no local DB — Postgres runs via Docker/TrueNAS) and a live re-assess. Post: apply the migration, Re-assess a job, confirm the verdict line + renamed headers + the callout + paragraphed rationale; open an old (pre-v4) assessment to confirm the graceful no-headline render.
