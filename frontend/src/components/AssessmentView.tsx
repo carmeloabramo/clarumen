@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertCircle, Copy, Loader2, RefreshCw } from 'lucide-react'
+import { AlertCircle, Copy, Flag, Loader2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
@@ -23,21 +23,21 @@ const SEVERITY_KEYS = {
   nice_to_have: 'jobs.assessment.severity.nice_to_have',
 } as const satisfies Record<'blocker' | 'soft' | 'nice_to_have', string>
 
-// Sage-monochrome badge classes for matches (strength) and gaps (severity).
-// Replaces the prior emerald/blue/amber + red/amber/muted treatments. The
-// brief is "one accent, used sparingly" — discriminability comes from fill
-// intensity, not hue. The accompanying dot on each block label still carries
-// positive / attention / critical semantics for the at-a-glance read.
+// Quiet badge classes for matches (strength) and gaps (severity). Softer
+// than the prior solid fills — tinted backgrounds, not loud blocks — so the
+// per-item severity reads at a glance without competing with the verdict.
+// Three levels stay discriminable: tint (top) → grey fill (mid) → bare text
+// (low). Blocker keeps an attention tint so a hard stop still stands out.
 function strengthBadgeClasses(s: 'strong' | 'moderate' | 'weak'): string {
-  if (s === 'strong') return 'bg-primary text-primary-foreground'
-  if (s === 'moderate') return 'bg-accent text-accent-foreground'
-  return 'border border-border-strong text-muted-foreground'
+  if (s === 'strong') return 'bg-primary/10 text-primary'
+  if (s === 'moderate') return 'bg-muted text-muted-foreground'
+  return 'text-muted-foreground'
 }
 
 function severityBadgeClasses(s: 'blocker' | 'soft' | 'nice_to_have'): string {
-  if (s === 'blocker') return 'bg-primary text-primary-foreground'
-  if (s === 'soft') return 'bg-accent text-accent-foreground'
-  return 'border border-border-strong text-muted-foreground'
+  if (s === 'blocker') return 'bg-attention/20 text-foreground'
+  if (s === 'soft') return 'bg-muted text-muted-foreground'
+  return 'text-muted-foreground'
 }
 
 // Empty-state card shared between the `idle` branch and the
@@ -201,6 +201,9 @@ export default function AssessmentView({ job, onChange }: Props) {
                 slot: a.overall.recommended_cv_slot,
               })}
             </span>
+            {a.overall.headline && (
+              <p className="text-[15px] leading-snug text-foreground">{a.overall.headline}</p>
+            )}
           </div>
         </div>
         <div className="flex gap-2 shrink-0">
@@ -221,7 +224,7 @@ export default function AssessmentView({ job, onChange }: Props) {
         <section className="rounded-lg border border-hairline bg-card p-5">
           <h3 className="flex items-center gap-2 text-[11px] uppercase tracking-[0.06em] font-medium text-muted-foreground mb-4">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
-            {t('jobs.assessment.matchesTab', { count: a.matches.length })}
+            {t('jobs.assessment.matchesHeading')}
           </h3>
           <ul className="space-y-3">
             {(['strong', 'moderate', 'weak'] as const).flatMap((s) =>
@@ -255,7 +258,7 @@ export default function AssessmentView({ job, onChange }: Props) {
         <section className="rounded-lg border border-hairline bg-card p-5">
           <h3 className="flex items-center gap-2 text-[11px] uppercase tracking-[0.06em] font-medium text-muted-foreground mb-4">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-attention" aria-hidden />
-            {t('jobs.assessment.gapsTab', { count: a.gaps.length })}
+            {t('jobs.assessment.gapsHeading')}
           </h3>
           <ul className="space-y-3">
             {(['blocker', 'soft', 'nice_to_have'] as const).flatMap((s) =>
@@ -282,20 +285,40 @@ export default function AssessmentView({ job, onChange }: Props) {
         </section>
       </div>
 
-      {/* Voice paragraph at the bottom — the brutal-honest read the brief
-          calls out. Heading is sr-only (calm design intent + a11y nav
-          landmark for screen readers — addresses the Round 2.b
-          postmortem). */}
+      {/* Signals to probe — a distinct callout so this secondary, lower-
+          confidence read isn't lost at the foot of the narrative (NN/G +
+          GOV.UK callout guidance). Only rendered when the JD surfaced any. */}
+      {a.hidden_signals.length > 0 && (
+        <div className="rounded-lg border border-attention/40 bg-attention/10 p-5">
+          <h3 className="flex items-center gap-2 text-[11px] uppercase tracking-[0.06em] font-medium text-foreground mb-3">
+            <Flag className="h-3.5 w-3.5 text-attention" aria-hidden />
+            {t('jobs.assessment.hiddenSignalsHeading')}
+          </h3>
+          <ul className="space-y-1.5">
+            {a.hidden_signals.map((s, i) => (
+              <li key={i} className="flex gap-2 text-sm text-foreground">
+                <span className="text-attention select-none" aria-hidden>–</span>
+                <span>{s}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* "What this actually means" — the brutal-honest read, now a visible
+          titled section. The rationale is split on blank lines (assessor v4
+          emits paragraph breaks); a single block falls through unchanged. */}
       <div className="rounded-lg border border-hairline bg-card p-6">
-        <h3 className="sr-only">{t('jobs.assessment.rationaleHeading')}</h3>
-        <p className="text-sm text-foreground leading-relaxed">
-          {a.overall.rationale}
-        </p>
-        {a.hidden_signals.length > 0 && (
-          <p className="text-xs text-muted-foreground mt-3">
-            {t('jobs.assessment.hiddenSignals')} {a.hidden_signals.join(' · ')}
-          </p>
-        )}
+        <h3 className="text-[11px] uppercase tracking-[0.06em] font-medium text-muted-foreground mb-3">
+          {t('jobs.assessment.meaningHeading')}
+        </h3>
+        <div className="space-y-3">
+          {a.overall.rationale.split(/\n{2,}/).map((para, i) => (
+            <p key={i} className="text-sm text-foreground leading-relaxed">
+              {para}
+            </p>
+          ))}
+        </div>
       </div>
     </div>
   )

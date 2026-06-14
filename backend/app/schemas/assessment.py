@@ -36,6 +36,10 @@ class Overall(BaseModel):
     tier: Tier
     recommended_cv_slot: CVSlot
     apply_recommendation: ApplyRec
+    # One-line BLUF verdict shown beside the score (assessor v4+). Default
+    # empty so assessments persisted before v4 still validate, and a model
+    # that omits it doesn't fail validation / trigger a retry.
+    headline: str = ""
     rationale: str
 
 
@@ -50,6 +54,8 @@ class Assessment(BaseModel):
 def render_markdown(a: Assessment) -> str:
     lines: list[str] = []
     lines.append(f"# Assessment: {a.overall.fit_score}/10 — Tier {a.overall.tier}")
+    if a.overall.headline:
+        lines.append(f"_{a.overall.headline}_")
     lines.append(f"**Recommendation:** {a.overall.apply_recommendation.upper()}")
     lines.append(f"**CV slot:** {a.overall.recommended_cv_slot}")
     lines.append(f"**Energy alignment:** {a.energy_alignment}")

@@ -245,6 +245,9 @@ export type AssessmentResult = {
     tier: 'A' | 'B' | 'C'
     recommended_cv_slot: CVSlot
     apply_recommendation: 'apply' | 'skip' | 'stretch'
+    // BLUF verdict shown beside the score (assessor v4+). Optional:
+    // assessments persisted before v4 won't carry it.
+    headline?: string
     rationale: string
   }
   matches: AssessmentMatch[]
