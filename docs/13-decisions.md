@@ -6781,3 +6781,21 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Consequences.** Inline card, not an overlay → none of the focus-trap / re-anchor accessibility burden a coachmark tour carries (the cheaper pattern is also the more accessible one). The checklist visualizes the "value compounds as memory grows" positioning that a 60-second tour contradicts. Trade-off: a step ticks only when its underlying artifact exists, so a wrong signal would misread a step — the mapping is centralized in `buildOnboardingSteps`. A tour can still be added later for a genuinely novel interaction, behind the evidence guardrails (≤5 steps, user-triggered, skippable, never re-fires, full a11y).
 
 **Refs.** Component `frontend/src/components/home/OnboardingChecklist.tsx`; wiring `frontend/src/pages/Home.tsx`; plan `~/.claude/plans/wobbly-prancing-reddy.md`.
+
+---
+
+## 2026-06-14 — Postmortem: JobDetail Overview — editable location + Compensation/At-a-glance labels
+
+**Context.** Three frontend-only UX refinements to the JobDetail Overview tab, prompted by a Booking.com application whose header read "· Remote" though the pasted JD body never stated a location. Root cause: `location` is a single LLM-extracted free-text field (`normalize_ad` v4 → `jobs.py:229`) with no UI correction path.
+
+**What shipped.**
+- "COMP" → "Compensation" label plus an editable hint under the inputs (all four locales; only `en` still said "Comp").
+- "AT A GLANCE" header on the left facts card, reusing the `StructuredView` section-header style.
+- Editable `location` in the right card, wired into the existing `PATCH /jobs/{id}` (`location: location.trim()`); header now renders `company · location` only when location is set, killing the dangling "· ".
+- New i18n keys `atAGlance` / `compHint` / `location` / `locationPlaceholder` across en/es/fr/it. Frontend build (tsc -b + vite) clean.
+
+**What surprised us.** code-reviewer returned 🟡 ship-with-notes. Genuinely good: the header guard is single-path; all four locales got every key at the same insertion point; `maxLength={200}` matches the normalizer's `[:200]` truncation. One raised "blocker" was **invalid** — the reviewer worried about `""`-vs-`NULL` clearing semantics and proposed sending `null`, but `location` is `nullable=False, default=""` (`job.py:22`): `""` is the only legal empty value, and `null` would be dropped by `exclude_none` (clearing silently fails) *and* violate the NOT NULL constraint. The shipped `location.trim()` → `""` is correct. The valid finding: `Overview` seeds local state from props once at mount, so every editable field (pre-existing: notes/comp/energy/currency; now location too) goes stale if the parent reloads `job` mid-edit (assessment polling calls `setJob`). Benign in the normal save→reload flow, but accumulating editable fields without a `useEffect` re-sync is real debt.
+
+**Lesson.** When a PATCH handler uses `exclude_none=True`, a "clearable" string field splits two ways by **column nullability**: a NOT NULL column clears via empty string (frontend sends `""`), a nullable column clears via a server validator mapping `""`→`None`. Check the column before choosing — do not reflexively copy the `currency`→`None` validator pattern onto a NOT NULL field, and don't reason about clearing semantics without first reading the schema.
+
+**Refs.** Uncommitted working tree (5 files): `frontend/src/pages/JobDetail.tsx` + `frontend/src/i18n/locales/{en,es,fr,it}.json`. Plan `~/.claude/plans/looking-at-the-application-humble-wombat.md`.
