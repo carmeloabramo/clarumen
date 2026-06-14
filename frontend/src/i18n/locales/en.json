@@ -593,6 +593,12 @@
     "send": "Send",
     "synthesise": "Synthesise",
     "synthesiseTitle": "Generate directions, CV drafts, achievements and positioning",
+    "synthesisExpectationHint": "This conversation ends in a synthesis you can save to your library.",
+    "synthesisOffer": {
+      "body": "Looks like we've covered a lot — want me to pull this into a synthesis you can save?",
+      "cta": "Synthesise this session",
+      "dismiss": "Not yet"
+    },
     "startFresh": "Start fresh",
     "startFreshConfirm": "End this session and start over?",
     "untitledSession": "Untitled session",
@@ -636,7 +642,13 @@
       "positioning": "Positioning",
       "savesToCareerBase": "Saves to Career base",
       "savesToStrategy": "Saves to Strategy library",
-      "savedToast": "Saved to your strategy library. Review each CV's role configuration."
+      "savedToast": "Saved to your strategy library. Review each CV's role configuration.",
+      "replacesCurrent": "Replaces your current {{section}}",
+      "viewCurrent": "View current",
+      "confirmReplaceTitle": "Replace existing library content?",
+      "confirmReplaceBody": "This replaces your current: {{sections}}. Your edits here become the new content.",
+      "confirmReplaceGeneric": "This may replace existing content in your strategy library. Your edits here become the new content.",
+      "confirmReplaceCta": "Replace"
     }
   },
   "careerBase": {

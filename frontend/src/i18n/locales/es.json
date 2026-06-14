@@ -593,6 +593,12 @@
     "send": "Enviar",
     "synthesise": "Sintetizar",
     "synthesiseTitle": "Genera direcciones, borradores de CV, logros y posicionamiento",
+    "synthesisExpectationHint": "Esta conversación termina en una síntesis que puedes guardar en tu biblioteca.",
+    "synthesisOffer": {
+      "body": "Parece que hemos cubierto bastante — ¿quieres que lo reúna en una síntesis que puedas guardar?",
+      "cta": "Sintetizar esta sesión",
+      "dismiss": "Todavía no"
+    },
     "startFresh": "Empezar de nuevo",
     "startFreshConfirm": "¿Terminar esta sesión y empezar de nuevo?",
     "errors": {
@@ -614,7 +620,13 @@
       "positioning": "Posicionamiento",
       "savesToCareerBase": "Se guarda en Career Base",
       "savesToStrategy": "Se guarda en Strategy Library",
-      "savedToast": "Guardado en tu biblioteca de estrategia. Revisa la configuración de puestos de cada CV."
+      "savedToast": "Guardado en tu biblioteca de estrategia. Revisa la configuración de puestos de cada CV.",
+      "replacesCurrent": "Reemplaza tu {{section}} actual",
+      "viewCurrent": "Ver actual",
+      "confirmReplaceTitle": "¿Reemplazar el contenido existente en la biblioteca?",
+      "confirmReplaceBody": "Esto reemplaza: {{sections}}. Tus ediciones aquí pasan a ser el nuevo contenido.",
+      "confirmReplaceGeneric": "Esto podría reemplazar contenido existente en tu biblioteca de estrategia. Tus ediciones aquí pasan a ser el nuevo contenido.",
+      "confirmReplaceCta": "Reemplazar"
     },
     "untitledSession": "Sesión sin título",
     "renameSession": "Renombrar la sesión",

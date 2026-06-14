@@ -10,9 +10,11 @@ import CoachErrorBanner from '../components/CoachErrorBanner'
 import CoachMessageList, { type CoachChatMessage } from '../components/CoachMessageList'
 import CoachMemoryCard from '../components/CoachMemoryCard'
 import CoachStageStrip from '../components/CoachStageStrip'
+import CoachSynthesisOffer from '../components/CoachSynthesisOffer'
+import SynthesisReplaceNotice from '../components/SynthesisReplaceNotice'
 import { coachErrorFromStream, parseCoachError, type CoachError } from '../lib/coachErrors'
 import { streamCoachMessage, streamCoachSynthesis } from '../lib/coachStream'
-import type { CareerBase, CoachStage } from '../types'
+import type { CareerBase, CoachStage, MasterCV } from '../types'
 import { lastAssistantStage } from '../lib/coachStage'
 import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -154,6 +156,19 @@ export default function CareerCoach() {
   const [activeSlot, setActiveSlot] = useState<string>('slot_1')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<CoachError | null>(null)
+  // Inline "ready to synthesise" offer — dismissed per session (in-memory; a
+  // resumed session re-offers, which is fine). Sticky once dismissed; the side
+  // Synthesise button remains as the backstop.
+  const [offerDismissed, setOfferDismissed] = useState(false)
+  // Current library content, fetched when the synthesis review screen appears,
+  // so we can warn the user about (and let them view) what Save will overwrite.
+  // save-to-library replaces each targeted slot + the singleton achievements /
+  // positioning docs; this surfaces that instead of silently clobbering.
+  const [existingCvBySlot, setExistingCvBySlot] = useState<Record<string, string>>({})
+  const [existingAchievements, setExistingAchievements] = useState('')
+  const [existingPositioning, setExistingPositioning] = useState('')
+  const [existingLoaded, setExistingLoaded] = useState(false)
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -215,6 +230,32 @@ export default function CareerCoach() {
       streamAbortRef.current = null
     }
   }, [])
+
+  // On the synthesis review screen, fetch the current library docs so the
+  // "Replaces your current X" notices + the pre-save confirm can show what
+  // the save will overwrite. Best-effort: if every fetch fails, existingLoaded
+  // stays false and requestSave falls back to a generic confirm.
+  useEffect(() => {
+    if (phase !== 'synthesis') return
+    let cancelled = false
+    Promise.all([
+      api.get<MasterCV[]>('/strategy/master-cvs').catch(() => null),
+      api.get<{ content_md: string }>('/strategy/achievements').catch(() => null),
+      api.get<{ content_md: string }>('/strategy/positioning').catch(() => null),
+    ]).then(([cvs, ach, pos]) => {
+      if (cancelled) return
+      if (cvs) setExistingCvBySlot(Object.fromEntries(cvs.map((c) => [c.variant, c.content_md])))
+      setExistingAchievements(ach?.content_md ?? '')
+      setExistingPositioning(pos?.content_md ?? '')
+      // Trust the per-section emptiness checks only when all three resolved;
+      // a partial failure could miss a section, so fall back to the generic
+      // confirm rather than risk a silent overwrite.
+      setExistingLoaded(cvs !== null && ach !== null && pos !== null)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [phase])
 
   function hydrateSynthesis(s: Synthesis) {
     setSynthesis(s)
@@ -400,6 +441,12 @@ export default function CareerCoach() {
     setSynthesis(null)
     setDrafts({})
     setError(null)
+    setOfferDismissed(false)
+    setExistingCvBySlot({})
+    setExistingAchievements('')
+    setExistingPositioning('')
+    setExistingLoaded(false)
+    setConfirmSaveOpen(false)
     setTitle(null)
     setTitleEditing(false)
     setToneState(null)
@@ -568,6 +615,9 @@ export default function CareerCoach() {
             <Button onClick={startSession} disabled={loading}>
               {loading ? t('careerCoach.starting') : t('careerCoach.startSession')}
             </Button>
+            <p className="text-xs text-muted-foreground">
+              {t('careerCoach.synthesisExpectationHint')}
+            </p>
             {error && <CoachErrorBanner error={error} className="mx-auto max-w-2xl" />}
           </CardContent>
         </Card>
@@ -578,6 +628,15 @@ export default function CareerCoach() {
   if (phase === 'chat') {
     const turnCount = Math.floor(messages.length / 2)
     const currentStage = lastAssistantStage(messages)
+    // Layered trigger for the inline synthesise offer: the GROW commitment
+    // stage is the "earned" moment, with a turn-count fallback so a deep
+    // session that never reached 'will' still gets offered the payoff. The
+    // always-available side button (>=4 messages) remains the backstop.
+    const FALLBACK_TURNS = 6
+    const synthesisOfferReady =
+      !loading &&
+      messages.length >= 4 &&
+      (currentStage === 'will' || turnCount >= FALLBACK_TURNS)
     return (
       <div className="flex flex-col h-[calc(100dvh-57px)] bg-background">
         {resumedAt && (
@@ -713,6 +772,13 @@ export default function CareerCoach() {
             sessionId={sessionId}
             onContinue={() => sessionId && sendMessage(sessionId, t('coachChat.continueMessage'))}
           />
+          {synthesisOfferReady && !offerDismissed && (
+            <CoachSynthesisOffer
+              onSynthesise={synthesize}
+              onDismiss={() => setOfferDismissed(true)}
+              loading={loading}
+            />
+          )}
           {error && (
             <CoachErrorBanner
               error={error}
@@ -756,16 +822,22 @@ export default function CareerCoach() {
               >
                 {t('careerCoach.send')}
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={synthesize}
-                disabled={loading || messages.length < 4}
-                title={t('careerCoach.synthesiseTitle')}
-                className="text-xs"
-              >
-                {t('careerCoach.synthesise')}
-              </Button>
+              {/* Backstop: always-available once there's enough to work with.
+                  Hidden before then rather than shown as a dead disabled
+                  button (NN/G: disabled buttons hurt UX). The inline offer
+                  above is the primary, well-timed signal. */}
+              {messages.length >= 4 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={synthesize}
+                  disabled={loading}
+                  title={t('careerCoach.synthesiseTitle')}
+                  className="text-xs"
+                >
+                  {t('careerCoach.synthesise')}
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="sm"
@@ -802,6 +874,26 @@ export default function CareerCoach() {
     synthesis.directions.map((d) => [d.slot, d.title])
   )
 
+  // Sections whose existing library content this save would overwrite — drives
+  // the pre-save confirm. Save always writes positioning + achievements + every
+  // direction slot, so "existing non-empty" == "will be replaced".
+  const replacedLabels: string[] = []
+  for (const d of synthesis.directions) {
+    if ((existingCvBySlot[d.slot] ?? '').trim()) replacedLabels.push(d.title)
+  }
+  if (existingAchievements.trim()) replacedLabels.push(t('careerCoach.synthesis.achievementLibrary'))
+  if (existingPositioning.trim()) replacedLabels.push(t('careerCoach.synthesis.positioning'))
+
+  const requestSave = () => {
+    // Confirm whenever something will be overwritten, or when we couldn't
+    // load the current docs (can't prove nothing will be lost).
+    if (!existingLoaded || replacedLabels.length > 0) {
+      setConfirmSaveOpen(true)
+    } else {
+      void saveToLibrary()
+    }
+  }
+
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-8">
       <div className="flex items-start justify-between gap-4">
@@ -813,7 +905,7 @@ export default function CareerCoach() {
           <Button variant="outline" onClick={startFresh}>
             {t('careerCoach.startFresh')}
           </Button>
-          <Button onClick={saveToLibrary} disabled={saving}>
+          <Button onClick={requestSave} disabled={saving}>
             {saving ? t('careerCoach.synthesis.saving') : t('careerCoach.synthesis.save')}
           </Button>
         </div>
@@ -858,12 +950,17 @@ export default function CareerCoach() {
         </div>
         {synthesis.directions.map((d) =>
           activeSlot === d.slot ? (
-            <TipTapField
-              key={d.slot}
-              value={drafts[d.slot] ?? ''}
-              onSave={(md) => setDrafts((prev) => ({ ...prev, [d.slot]: md }))}
-              minHeight="500px"
-            />
+            <div key={d.slot}>
+              <SynthesisReplaceNotice
+                sectionLabel={d.title}
+                currentMd={existingCvBySlot[d.slot] ?? ''}
+              />
+              <TipTapField
+                value={drafts[d.slot] ?? ''}
+                onSave={(md) => setDrafts((prev) => ({ ...prev, [d.slot]: md }))}
+                minHeight="500px"
+              />
+            </div>
           ) : null
         )}
       </div>
@@ -875,6 +972,10 @@ export default function CareerCoach() {
             {t('careerCoach.synthesis.savesToStrategy')} <span aria-hidden>→</span>
           </Link>
         </div>
+        <SynthesisReplaceNotice
+          sectionLabel={t('careerCoach.synthesis.achievementLibrary')}
+          currentMd={existingAchievements}
+        />
         <TipTapField
           value={drafts.achievements_md ?? ''}
           onSave={(md) => setDrafts((prev) => ({ ...prev, achievements_md: md }))}
@@ -889,6 +990,10 @@ export default function CareerCoach() {
             {t('careerCoach.synthesis.savesToStrategy')} <span aria-hidden>→</span>
           </Link>
         </div>
+        <SynthesisReplaceNotice
+          sectionLabel={t('careerCoach.synthesis.positioning')}
+          currentMd={existingPositioning}
+        />
         <TipTapField
           value={drafts.positioning_md ?? ''}
           onSave={(md) => setDrafts((prev) => ({ ...prev, positioning_md: md }))}
@@ -897,7 +1002,7 @@ export default function CareerCoach() {
       </div>
 
       <div className="flex justify-end pb-8">
-        <Button onClick={saveToLibrary} disabled={saving}>
+        <Button onClick={requestSave} disabled={saving}>
           {saving ? t('careerCoach.synthesis.saving') : t('careerCoach.synthesis.save')}
         </Button>
       </div>
@@ -912,6 +1017,32 @@ export default function CareerCoach() {
             <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={confirmStartFresh}>
               {t('careerCoach.startFresh')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={confirmSaveOpen} onOpenChange={setConfirmSaveOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('careerCoach.synthesis.confirmReplaceTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {replacedLabels.length > 0
+                ? t('careerCoach.synthesis.confirmReplaceBody', {
+                    sections: replacedLabels.join(', '),
+                  })
+                : t('careerCoach.synthesis.confirmReplaceGeneric')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirmSaveOpen(false)
+                void saveToLibrary()
+              }}
+            >
+              {t('careerCoach.synthesis.confirmReplaceCta')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

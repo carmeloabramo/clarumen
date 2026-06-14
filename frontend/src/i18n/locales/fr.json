@@ -593,6 +593,12 @@
     "send": "Envoyer",
     "synthesise": "Synthétiser",
     "synthesiseTitle": "Générer les directions, brouillons de CV, réalisations et positionnement",
+    "synthesisExpectationHint": "Cette conversation se termine par une synthèse que vous pouvez enregistrer dans votre bibliothèque.",
+    "synthesisOffer": {
+      "body": "On dirait qu'on a couvert pas mal de choses — voulez-vous que j'en tire une synthèse à enregistrer ?",
+      "cta": "Synthétiser cette session",
+      "dismiss": "Pas encore"
+    },
     "startFresh": "Recommencer",
     "startFreshConfirm": "Terminer cette séance et recommencer ?",
     "errors": {
@@ -614,7 +620,13 @@
       "positioning": "Positionnement",
       "savesToCareerBase": "S'enregistre dans Career base",
       "savesToStrategy": "S'enregistre dans Strategy library",
-      "savedToast": "Enregistré dans votre bibliothèque de stratégie. Vérifiez la configuration des rôles de chaque CV."
+      "savedToast": "Enregistré dans votre bibliothèque de stratégie. Vérifiez la configuration des rôles de chaque CV.",
+      "replacesCurrent": "Remplace votre {{section}} actuel",
+      "viewCurrent": "Voir l'actuel",
+      "confirmReplaceTitle": "Remplacer le contenu existant de la bibliothèque ?",
+      "confirmReplaceBody": "Ceci remplace : {{sections}}. Vos modifications ici deviennent le nouveau contenu.",
+      "confirmReplaceGeneric": "Ceci pourrait remplacer du contenu existant dans votre bibliothèque de stratégie. Vos modifications ici deviennent le nouveau contenu.",
+      "confirmReplaceCta": "Remplacer"
     },
     "untitledSession": "Session sans titre",
     "renameSession": "Renommer la session",
