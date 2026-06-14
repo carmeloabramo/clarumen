@@ -491,7 +491,7 @@
       "failedTitle": "Assessment failed",
       "failedFallback": "Unexpected error. Click Retry to try again.",
       "retry": "Retry",
-      "tierLine": "Tier {{tier}} · {{recommendation}} · CV: {{slot}}",
+      "tierLine": "Tier {{tier}} · {{recommendation}}",
       "hiddenSignalsHeading": "Signals to probe",
       "copyTalkingPoints": "Copy talking points",
       "talkingPointsCopied": "Talking points copied",

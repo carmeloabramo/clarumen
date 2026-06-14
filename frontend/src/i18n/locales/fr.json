@@ -491,7 +491,7 @@
       "failedTitle": "Échec de l'évaluation",
       "failedFallback": "Erreur inattendue. Cliquez sur Réessayer pour recommencer.",
       "retry": "Réessayer",
-      "tierLine": "Tier {{tier}} · {{recommendation}} · CV : {{slot}}",
+      "tierLine": "Tier {{tier}} · {{recommendation}}",
       "hiddenSignalsHeading": "Signaux à creuser",
       "copyTalkingPoints": "Copier les points clés",
       "talkingPointsCopied": "Points clés copiés",

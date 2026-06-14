@@ -491,7 +491,7 @@
       "failedTitle": "Valutazione non riuscita",
       "failedFallback": "Errore imprevisto. Clicca Riprova per riprovare.",
       "retry": "Riprova",
-      "tierLine": "Tier {{tier}} · {{recommendation}} · CV: {{slot}}",
+      "tierLine": "Tier {{tier}} · {{recommendation}}",
       "hiddenSignalsHeading": "Segnali da approfondire",
       "copyTalkingPoints": "Copia punti chiave",
       "talkingPointsCopied": "Punti chiave copiati",

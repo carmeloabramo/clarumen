@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AlertCircle, Copy, Flag, Loader2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
-import { JobDetail } from '../types'
+import { JobDetail, MasterCV } from '../types'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -40,6 +41,51 @@ function severityBadgeClasses(s: 'blocker' | 'soft' | 'nice_to_have'): string {
   return 'text-muted-foreground'
 }
 
+// The assessor's `rationale` is one free-text string. v4 emits blank-line
+// paragraph breaks, but every pre-v4 assessment is a single run-on block —
+// so we restructure client-side to keep "What this actually means" readable.
+// Cascade: respect explicit blank lines → single newlines → fall back to
+// grouping sentences into ~45-word paragraphs for a true run-on block.
+function splitRationale(text: string): string[] {
+  const trimmed = text.trim()
+  if (!trimmed) return []
+
+  const byBlank = trimmed.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean)
+  if (byBlank.length > 1) return byBlank
+
+  const byLine = trimmed.split(/\n+/).map((s) => s.trim()).filter(Boolean)
+  if (byLine.length > 1) return byLine
+
+  // Run-on block: split into sentences (terminator followed by a capital /
+  // opening paren), then regroup by word count. The regroup also masks the
+  // occasional false split on a lowercase abbreviation like "e.g.".
+  const sentences = trimmed.split(/(?<=[.!?])\s+(?=[A-Z(])/).map((s) => s.trim()).filter(Boolean)
+  if (sentences.length <= 2) return [trimmed]
+
+  const paras: string[] = []
+  let buf: string[] = []
+  let words = 0
+  for (const sentence of sentences) {
+    buf.push(sentence)
+    words += sentence.split(/\s+/).length
+    if (words >= 45) {
+      paras.push(buf.join(' '))
+      buf = []
+      words = 0
+    }
+  }
+  if (buf.length) {
+    const tail = buf.join(' ')
+    // Fold a short trailing orphan into the previous paragraph.
+    if (paras.length && tail.split(/\s+/).length < 12) {
+      paras[paras.length - 1] += ' ' + tail
+    } else {
+      paras.push(tail)
+    }
+  }
+  return paras.length ? paras : [trimmed]
+}
+
 // Empty-state card shared between the `idle` branch and the
 // `succeeded`-but-missing-assessment_json edge case.
 function NoAssessmentYet({
@@ -69,6 +115,16 @@ export default function AssessmentView({ job, onChange }: Props) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Master CVs resolve the recommended slot key to its user-given title
+  // (same slot→title pattern as the Overview tab). Fetched only once the
+  // assessment is ready, since the slot is only shown in the succeeded UI.
+  // Declared up here, before the status early-returns, to satisfy the
+  // Rules of Hooks. Silent fail: the label falls back to the slot key.
+  const [cvs, setCvs] = useState<MasterCV[]>([])
+  useEffect(() => {
+    if (job.assessment_status !== 'succeeded') return
+    api.get<MasterCV[]>('/strategy/master-cvs').then(setCvs).catch(() => {})
+  }, [job.assessment_status])
 
   const run = async () => {
     setBusy(true); setError(null)
@@ -166,6 +222,12 @@ export default function AssessmentView({ job, onChange }: Props) {
   const a = job.assessment_json
   if (!a) return <NoAssessmentYet onRun={run} busy={busy} error={error} />
 
+  // Resolve the recommended slot to its master-CV title (falls back to a
+  // humanised slot key if the CV record isn't loaded / no longer exists).
+  const cvTitle =
+    cvs.find((c) => c.variant === a.overall.recommended_cv_slot)?.title?.trim() ||
+    a.overall.recommended_cv_slot.replace('_', ' ')
+
   const copyTalkingPoints = () => {
     const lines: string[] = [`# ${t('jobs.assessment.talkingPointsHeader')}`]
     a.matches
@@ -198,12 +260,17 @@ export default function AssessmentView({ job, onChange }: Props) {
               {t('jobs.assessment.tierLine', {
                 tier: a.overall.tier,
                 recommendation: a.overall.apply_recommendation.toUpperCase(),
-                slot: a.overall.recommended_cv_slot,
               })}
             </span>
             {a.overall.headline && (
               <p className="text-[15px] leading-snug text-foreground">{a.overall.headline}</p>
             )}
+            <p className="text-xs text-muted-foreground">
+              {t('jobs.detail.overview.recommendedCv')}:{' '}
+              <Link to="/strategy?tab=cvs" className="underline underline-offset-2 hover:text-primary">
+                {cvTitle}
+              </Link>
+            </p>
           </div>
         </div>
         <div className="flex gap-2 shrink-0">
@@ -312,8 +379,8 @@ export default function AssessmentView({ job, onChange }: Props) {
         <h3 className="text-[11px] uppercase tracking-[0.06em] font-medium text-muted-foreground mb-3">
           {t('jobs.assessment.meaningHeading')}
         </h3>
-        <div className="space-y-3">
-          {a.overall.rationale.split(/\n{2,}/).map((para, i) => (
+        <div className="space-y-3 max-w-2xl">
+          {splitRationale(a.overall.rationale).map((para, i) => (
             <p key={i} className="text-sm text-foreground leading-relaxed">
               {para}
             </p>
