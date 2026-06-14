@@ -1602,3 +1602,11 @@ Reworked the Assessment tab from a dense analyst report toward a lead-with-the-c
 - Migration head `0169 → 0170`; `docs/02-data-model.md` pointer bumped.
 
 Verified: `npm run build` clean (TS strict + typed i18n confirm the new keys resolve and the dead keys are unreferenced); `_PRIOR_CONTENT` byte-exact to v3; backend `py_compile` clean; no assessment-schema test affected. NOT run here: `alembic upgrade head` (no local DB — Postgres runs via Docker/TrueNAS) and a live re-assess. Post: apply the migration, Re-assess a job, confirm the verdict line + renamed headers + the callout + paragraphed rationale; open an old (pre-v4) assessment to confirm the graceful no-headline render.
+
+## June 14, 2026 — fix: assessment score box CV name + readable rationale (two follow-ups)
+
+Two display fixes on the v4 assessment view, both frontend-only and live on existing assessments immediately (no migration / re-assess needed):
+- **CV name, not slot key** (`AssessmentView.tsx`): the box read "CV: SLOT_2". Now resolves `recommended_cv_slot` → the master CV's title via the Overview pattern (fetch `/strategy/master-cvs`, match by `variant`, fall back to a humanised slot key), shown as a normal-case "Recommended CV: <title>" link to `/strategy?tab=cvs` *under* the verdict — the all-caps eyebrow drops the slot (`tierLine` → "Tier {{tier}} · {{recommendation}}" across en/it/es/fr). The CV-fetch `useEffect` sits above the status early-returns (Rules of Hooks), gated to `succeeded`.
+- **Readable "What this actually means"** (`AssessmentView.tsx`): the rationale rendered as one wall of text because the split keyed only on `\n{2,}`, which pre-v4 (and most) rationales lack. New `splitRationale()` cascades blank-lines → single-newlines → sentence-grouping (regex sentence split regrouped into ~45-word paragraphs; the regroup also absorbs the odd "e.g." false split). Added a `max-w-2xl` measure — re-introduces a width cap removed earlier (obs 5744), justified now the card stands alone below the grid; verify visually.
+
+Verified: `npm run build` clean (TS strict); `splitRationale` unit-checked on a real-shape 139-word run-on rationale → 3 balanced paragraphs, and a 2-sentence rationale stays single. Runtime eyeball pending.
