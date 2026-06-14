@@ -1566,3 +1566,15 @@ check that the mark is vertically centred against the wordmark at the `h-14` hea
 - Typed-i18n gotcha (build caught it): a dynamically-selected key needs an explicit literal-union type (`StepLabelKey`), mirroring `greetingKey()` — `t(someString)` won't compile under the repo's typed resources.
 
 Verified: `npm run build` clean (TS strict), all four locales JSON-parse. Not yet exercised in a running app — post: complete onboarding on each path, watch steps tick from real progress, confirm 5/5 hides it and Dismiss persists across reload.
+
+## June 14, 2026 — feat: Career Coach synthesis — discoverable offer + non-destructive save
+
+Two UX gaps in the coach's synthesis step, both researched with the UX agent:
+(1) "Will users remember to press Synthesise?" — it was a missable secondary CTA beside the message input (NN/G: controls beside the chat input get used far less, and a static button can't signal *when* it's worth pressing).
+(2) "Where does the coach output land, and does saving clobber existing work?" — confirmed `save_synthesis_to_library` overwrites each targeted Master CV slot + the singleton achievements/positioning docs with no warning, so a returning user's second session silently replaced prior content.
+
+- **Inline synthesis offer** (`CoachSynthesisOffer.tsx` + `CareerCoach.tsx`): the coach now offers the synthesis inline as the latest turn ("want me to pull this together?") on a layered trigger — GROW `will` stage OR a ~6-exchange fallback — so a deep session that never reached `will` is still caught. The side button becomes a quiet backstop (rendered only once usable, no dead disabled state), plus a first-run expectation line on the start screen. Frontend-only; reuses the existing `lastAssistantStage` GROW signal.
+- **Non-destructive save** (`SynthesisReplaceNotice.tsx` + `CareerCoach.tsx`): the review screen fetches current `master-cvs` / `achievements` / `positioning`, shows a "Replaces your current X" notice + read-only "View current" disclosure per affected section, and gates Save behind a confirm dialog listing exactly what will be replaced (generic confirm if the fetch fails — degrades toward caution). No backend change; `save_synthesis_to_library` and its AST-pinned tests untouched.
+- **i18n**: `careerCoach.synthesisOffer.*`, `synthesisExpectationHint`, and `careerCoach.synthesis.{replacesCurrent,viewCurrent,confirmReplace*}` across en/it/es/fr (IT/ES/FR mechanical, queued for native review).
+
+Verified: `npm run build` clean (TS strict), all four locales JSON-parse. NOT yet exercised in a running app — post: drive a session to `will` (and a long non-`will` one) to see the offer fire; as a returning user with existing positioning/achievements, confirm the replace notices + the confirm list are correct, and a brand-new user saves straight through.
