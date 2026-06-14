@@ -379,7 +379,7 @@ export default function AssessmentView({ job, onChange }: Props) {
         <h3 className="text-[11px] uppercase tracking-[0.06em] font-medium text-muted-foreground mb-3">
           {t('jobs.assessment.meaningHeading')}
         </h3>
-        <div className="space-y-3 max-w-2xl">
+        <div className="space-y-3">
           {splitRationale(a.overall.rationale).map((para, i) => (
             <p key={i} className="text-sm text-foreground leading-relaxed">
               {para}
