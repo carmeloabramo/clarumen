@@ -436,6 +436,7 @@
       },
       "tabSelectorAria": "Sezione",
       "overview": {
+        "atAGlance": "In sintesi",
         "status": "Stato",
         "match": "Match",
         "matchBand": {
@@ -448,6 +449,9 @@
         "fit": "Affinità",
         "tier": "Tier",
         "comp": "Retribuzione",
+        "compHint": "Aggiungi o modifica l'intervallo — utile quando l'annuncio non indica la retribuzione.",
+        "location": "Località",
+        "locationPlaceholder": "Città, paese o da remoto",
         "recommendedCv": "CV consigliato",
         "created": "Creato",
         "applied": "Candidato il",

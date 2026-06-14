@@ -436,6 +436,7 @@
       },
       "tabSelectorAria": "Section",
       "overview": {
+        "atAGlance": "At a glance",
         "status": "Status",
         "match": "Match",
         "matchBand": {
@@ -447,7 +448,10 @@
         },
         "fit": "Fit",
         "tier": "Tier",
-        "comp": "Comp",
+        "comp": "Compensation",
+        "compHint": "Add or edit the range — useful when the ad omits pay.",
+        "location": "Location",
+        "locationPlaceholder": "City, country, or Remote",
         "recommendedCv": "Recommended CV",
         "created": "Created",
         "applied": "Applied",

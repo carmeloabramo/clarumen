@@ -436,6 +436,7 @@
       },
       "tabSelectorAria": "Section",
       "overview": {
+        "atAGlance": "En un coup d'œil",
         "status": "Statut",
         "match": "Match",
         "matchBand": {
@@ -448,6 +449,9 @@
         "fit": "Adéquation",
         "tier": "Tier",
         "comp": "Rémunération",
+        "compHint": "Ajoutez ou modifiez la fourchette — utile quand l'annonce ne précise pas le salaire.",
+        "location": "Lieu",
+        "locationPlaceholder": "Ville, pays ou à distance",
         "recommendedCv": "CV recommandé",
         "created": "Créée",
         "applied": "Postulée le",

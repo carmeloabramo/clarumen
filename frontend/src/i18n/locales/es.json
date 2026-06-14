@@ -436,6 +436,7 @@
       },
       "tabSelectorAria": "Sección",
       "overview": {
+        "atAGlance": "De un vistazo",
         "status": "Estado",
         "match": "Match",
         "matchBand": {
@@ -448,6 +449,9 @@
         "fit": "Encaje",
         "tier": "Tier",
         "comp": "Retribución",
+        "compHint": "Añade o edita el rango — útil cuando el anuncio no indica el salario.",
+        "location": "Ubicación",
+        "locationPlaceholder": "Ciudad, país o remoto",
         "recommendedCv": "CV recomendado",
         "created": "Creada",
         "applied": "Aplicada el",

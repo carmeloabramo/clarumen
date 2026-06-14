@@ -111,7 +111,7 @@ export default function JobDetail() {
         title={job.title || t('jobs.detail.untitled')}
         description={
           <>
-            <span className="text-foreground/80">{job.company} · {job.location}</span>
+            <span className="text-foreground/80">{job.company}{job.location ? ` · ${job.location}` : ''}</span>
             {job.detected_language && (
               <span className="block text-xs text-muted-foreground mt-1">
                 {t('jobs.detail.postedIn', { language: LANGUAGE_LABELS[job.detected_language] ?? job.detected_language })}
@@ -193,7 +193,10 @@ export default function JobDetail() {
         )}
 
         <TabsContent value="overview" className="mt-5">
-          <Overview job={job} onChange={reload} />
+          {/* key by job id: remount on navigation to a different job so the
+              prop-seeded edit state resets, without re-syncing on same-id
+              setJob ticks (assessment polling) that would clobber edits. */}
+          <Overview key={job.id} job={job} onChange={reload} />
         </TabsContent>
         <TabsContent value="assessment" className="mt-5">
           <AssessmentView job={job} onChange={reload} />
@@ -347,6 +350,10 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
   const { account } = useAccount()
   const [notes, setNotes] = useState(job.notes)
   const [energy, setEnergy] = useState<number | ''>(job.energy_rating ?? '')
+  // Location is LLM-extracted at intake and sometimes wrong (e.g. an
+  // inferred "Remote"); editable so the user can correct it. An empty
+  // string clears the column server-side (exclude_none drops null, not "").
+  const [location, setLocation] = useState(job.location ?? '')
   // Comp is editable so the user can record a range the ad omitted; once
   // saved it flows to the comparison cards and the offer-decision coach.
   const [compMin, setCompMin] = useState<number | ''>(job.comp_min ?? '')
@@ -373,6 +380,7 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
     const trimmedCurrency = currency.trim().toUpperCase()
     await api.patch(`/jobs/${job.id}`, {
       notes,
+      location: location.trim(),
       energy_rating: energy === '' ? null : Number(energy),
       comp_min: compMin === '' ? null : Number(compMin),
       comp_max: compMax === '' ? null : Number(compMax),
@@ -384,7 +392,8 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <Card className="border-hairline shadow-xs">
-        <CardContent className="p-5 space-y-2 text-sm">
+        <CardContent className="p-5 space-y-3 text-sm">
+          <h3 className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{t('jobs.detail.overview.atAGlance')}</h3>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.status')}:</span> {job.status}</div>
           <div className="flex items-baseline gap-2">
             <span className="text-muted-foreground">{t('jobs.detail.overview.match')}:</span>
@@ -420,6 +429,17 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
       </Card>
       <Card className="border-hairline shadow-xs">
         <CardContent className="p-5 space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="location" className="text-xs uppercase tracking-wide text-muted-foreground">{t('jobs.detail.overview.location')}</Label>
+            <Input
+              id="location"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder={t('jobs.detail.overview.locationPlaceholder')}
+              aria-label={t('jobs.detail.overview.location')}
+              maxLength={200}
+            />
+          </div>
           <div className="space-y-1.5">
             <Label className="text-xs uppercase tracking-wide text-muted-foreground">{t('jobs.detail.overview.energyRating')}</Label>
             <StarRating value={energy} onChange={setEnergy} />
@@ -457,6 +477,7 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
                 className="w-20"
               />
             </div>
+            <p className="text-xs text-muted-foreground">{t('jobs.detail.overview.compHint')}</p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="notes" className="text-xs uppercase tracking-wide text-muted-foreground">{t('jobs.detail.overview.notes')}</Label>
