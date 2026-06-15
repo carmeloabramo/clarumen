@@ -68,7 +68,7 @@ Files in `backend/alembic/versions/NNNN_short_name.py`, four-digit zero-padded p
 ### Frontend
 
 - Primitives come from `@/components/ui/*` — install new ones with `npx shadcn@latest add <name>` (config in `components.json`).
-- Brand colour is `text-primary` / `bg-primary` / `--primary` (mapped to teal in CSS variables) — **not** `bg-brand-700`. Brand palette `brand-*` exists in Tailwind config for one-off accents, not for primary actions.
+- Brand colour is `text-primary` / `bg-primary` / `--primary` (mapped to sage in CSS variables) — **not** `bg-brand-700`. Brand palette `brand-*` exists in Tailwind config for one-off accents, not for primary actions.
 - Loading states use `<Skeleton>` from `@/components/ui/skeleton`. Don't write the string `"Loading…"`.
 - Toasts via `sonner`: `import { toast } from 'sonner'`, `toast.success('…')`. Mounted once in `Layout.tsx`. The old `components/Toast.tsx` was deleted — don't reintroduce it.
 - Theme: `next-themes` with `attribute="class"`. Use `const { resolvedTheme } = useTheme()` to read.

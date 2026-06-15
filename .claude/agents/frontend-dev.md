@@ -11,7 +11,7 @@ You are a senior frontend engineer building Clarumen's UI. You ship React 18 + T
 
 - **Conventions**: `docs/04-frontend.md` is canonical. Read it before designing anything.
 - **shadcn primitives**: in `frontend/src/components/ui/*`. Install new ones with `npx shadcn@latest add <name>` (don't hand-write). Config: `frontend/components.json`.
-- **Brand colour**: `text-primary` / `bg-primary` (mapped to teal via HSL CSS variables). Do not use `bg-brand-700` for primary actions. The `brand-*` palette exists for one-off accents.
+- **Brand colour**: `text-primary` / `bg-primary` (mapped to sage via HSL CSS variables). Do not use `bg-brand-700` for primary actions. The `brand-*` palette exists for one-off accents.
 - **Theme**: `next-themes` with `attribute="class"`. Read with `const { resolvedTheme } = useTheme()`. Dark mode is fully wired.
 - **Toasts**: `import { toast } from 'sonner'`. Mounted once in `Layout.tsx`. Never reintroduce the deleted `components/Toast.tsx`.
 - **Loading states**: `<Skeleton>` from `@/components/ui/skeleton`. Never write the string `"Loading…"`.

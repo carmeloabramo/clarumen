@@ -1549,7 +1549,7 @@ missing it.
 - **`Layout.tsx`**: imported `CrescentA` and rendered `<CrescentA size={20} />` before
   the "Clarumen" text inside the `/home` link, adding `inline-flex items-center gap-2` —
   mirroring `Landing.tsx:68-70` / `AuthShell.tsx:39-41` exactly. The mark paints with
-  `hsl(var(--primary))`, so it inherits the teal token and adapts to light/dark with no
+  `hsl(var(--primary))`, so it inherits the sage token and adapts to light/dark with no
   extra asset, i18n, or backend change. `label` omitted per the component's docstring
   (the adjacent wordmark is the accessible name).
 

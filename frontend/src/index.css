@@ -30,7 +30,7 @@
     --accent: 150 18% 92%;
     --accent-foreground: 150 30% 22%;
 
-    --destructive: 12 65% 50%;
+    --destructive: 12 70% 45%;
     --destructive-foreground: 60 20% 99%;
     --border: 40 10% 89%;
     --input: 40 10% 89%;
@@ -45,7 +45,7 @@
     /* warm-amber semantic for energy / attention / save-insight pins —
        used sparingly per the calm-system brief (one accent + one
        attention signal). Matches bundle --attention oklch(0.62 0.08 75). */
-    --attention: 38 55% 48%;
+    --attention: 38 66% 35%;
     --attention-foreground: 60 20% 99%;
 
     --shadow-xs: 0 1px 1px hsl(28 22% 12% / 0.04);
