@@ -6817,3 +6817,17 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When a redesign removes per-item i18n leaves (here ten `cta` keys collapsed into one shared `help.open`), prune the hand-maintained TypeScript union (`SectionStrings`) in the same change — the union is structural, not exhaustively checked, so a leftover arm referencing a deleted key passes the build silently and leaves dead i18n leaves invisible until a later audit.
 
 **Refs.** Uncommitted working tree (5 files): `frontend/src/pages/Help.tsx` + `frontend/src/i18n/locales/{en,it,es,fr}.json`. Plan `~/.claude/plans/the-help-section-needs-linear-volcano.md`.
+
+---
+
+## 2026-06-15 — Light-mode destructive + attention darkened for WCAG AA; "teal" wording → "sage"
+
+**Status.** Accepted.
+
+**Context.** A colour/brand review (palette vs. target user + brand) prompted a precise WCAG pass over the design tokens. Computation (HSL→RGB→relative luminance) found two **light-mode** tokens failing AA on the warm card: `--destructive 12 65% 50%` = 4.24:1 (under 4.5 for the many `text-sm text-destructive` error messages) and `--attention 38 55% 48%` = 2.95:1 (under even the 3:1 UI floor, despite ~10 `text-attention` small-text/icon uses). Sage `--primary` was verified fine (~4.84:1) — the earlier "borderline" worry was a hand-math error. Separately, `CLAUDE.md` and a couple of docs still called the live brand colour "teal" though the token has been sage (`#5C8770`, hue 150°) since the May 2026 redesign.
+
+**Decision.** Darken the two failing light-mode `:root` tokens only (dark mode already passes): `--destructive` → `12 70% 45%` (4.98:1, text and white-on-button) and `--attention` → `38 66% 35%` (4.79:1). Leave `--primary`, all `*-foreground`, and the entire `.dark` block untouched. Align stale current-tense "teal" wording to "sage" in `CLAUDE.md`, the `frontend-dev` subagent definition, and `docs/09-roadmap.md`; deliberately leave the competitor product "Teal" (docs 14/15) and historical ADRs (incl. the 2026-05-12 adoption + the sage-migration entries) intact as audit trail. Scope was the "contrast + doc tidy" option, not a full app-wide a11y sweep.
+
+**Consequences.** Every error message and amber warning now clears AA without per-site edits — one token change fixes ~10 `text-attention` spots at once. Trade-off: the accessible amber reads more ochre/dark-gold than the prior bright amber (visually verified as legible and on-brand for the calm palette; if a brighter amber is ever wanted, the alternative is reverting `--attention` and switching the small `text-attention` reading-text spots to `text-foreground`). Still open and explicitly deferred: the green-vs-red colour-blind check on board status badges (the "full colour a11y pass" that was not picked).
+
+**Refs.** Commit `c2d8977` (4 files: `frontend/src/index.css`, `CLAUDE.md`, `.claude/agents/frontend-dev.md`, `docs/09-roadmap.md`). Plan `~/.claude/plans/the-help-section-needs-linear-volcano.md`.
