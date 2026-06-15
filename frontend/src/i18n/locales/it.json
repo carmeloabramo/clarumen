@@ -322,6 +322,10 @@
       "title": "La forma di Clarumen, in un paragrafo.",
       "body": "Persona → Consapevolezza di sé → Direzione → Posizionamento → Narrazione → CV → Lavoro.\n\nLa maggior parte degli strumenti per la carriera parte dal CV. Clarumen parte dalla persona, e il CV è l'artefatto finale del lavoro che fai a monte. Il Coach è la conversazione; tutto il resto è la traccia strutturata di ciò che hai deciso su te stesso."
     },
+    "fitScore": {
+      "title": "Come funziona il punteggio di affinità",
+      "body": "Ogni lavoro che segui riceve una sola valutazione, mostrata come due numeri. Non sono due opinioni: sono lo stesso giudizio a due livelli di zoom.\n\nIl punteggio di affinità (1-10) è la lettura del valutatore. Confronta i tuoi dati di carriera — CV principali, risultati, posizionamento e test di personalità — con i requisiti del ruolo, valuta ciascuno come forte, moderato o debole, indica le lacune (bloccante, soft o preferibile) e verifica se il lavoro quotidiano si allinea con ciò che ti dà energia o ti svuota. Da qui ricava il punteggio, un tier (A, B o C) e un consiglio: candidati, tenta comunque o salta.\n\nIl match (0-100) è lo stesso punteggio di affinità riscalato per ordinare e confrontare i ruoli a colpo d'occhio. Parte dal punteggio di affinità moltiplicato per dieci, sale o scende in base all'allineamento di energia e toglie punti per le lacune bloccanti e soft. Le fasce si leggono così: 90+ eccezionale, 75+ forte, 60+ solido, 45+ accettabile, sotto salta. Nessuno dei due numeri è inventato: compaiono solo dopo una valutazione, e i punti di forza, le lacune e la motivazione sotto di essi mostrano il ragionamento."
+    },
     "open": "Apri",
     "situationalLabel": "Programmi situazionali",
     "sections": {
@@ -484,6 +488,8 @@
       "failedFallback": "Errore imprevisto. Clicca Riprova per riprovare.",
       "retry": "Riprova",
       "tierLine": "Tier {{tier}} · {{recommendation}}",
+      "scoreTooltip": "Una sola valutazione, mostrata in due modi — il punteggio di affinità (1-10) è il verdetto del valutatore; il match (0-100) lo riscala per ordinare i lavori a colpo d'occhio. Spiegazione completa nella sezione Aiuto.",
+      "scoreInfoLabel": "Come si calcola il punteggio di affinità",
       "hiddenSignalsHeading": "Segnali da approfondire",
       "copyTalkingPoints": "Copia punti chiave",
       "talkingPointsCopied": "Punti chiave copiati",

@@ -322,6 +322,10 @@
       "title": "La forma de Clarumen, en un párrafo.",
       "body": "Persona → Autoconocimiento → Dirección → Posicionamiento → Narrativa → CV → Empleo.\n\nLa mayoría de las herramientas de carrera empiezan por el CV. Clarumen empieza por la persona, y el CV es el artefacto final del trabajo que haces aguas arriba. El Coach es la conversación; todo lo demás es el rastro estructurado de lo que has decidido sobre ti mismo."
     },
+    "fitScore": {
+      "title": "Cómo funciona la puntuación de encaje",
+      "body": "Cada empleo que sigues recibe una sola evaluación, mostrada como dos números. No son dos opiniones: son el mismo juicio a dos niveles de zoom.\n\nLa puntuación de encaje (1-10) es la lectura del evaluador. Compara tus datos de carrera — CV principales, logros, posicionamiento y tests de personalidad — con los requisitos del puesto, califica cada uno como fuerte, moderada o débil, señala las carencias (bloqueante, blanda o deseable) y comprueba si el trabajo diario encaja con lo que te da energía o te agota. A partir de ahí fija la puntuación, un tier (A, B o C) y una recomendación: postular, intentarlo o descartar.\n\nEl match (0-100) es esa misma puntuación de encaje reescalada para que ordenes y compares puestos de un vistazo. Parte de la puntuación de encaje por diez, sube o baja según el encaje de energía y resta puntos por las carencias bloqueantes y blandas. Las franjas se leen así: 90+ excepcional, 75+ fuerte, 60+ sólido, 45+ aceptable, por debajo descartar. Ninguno de los dos números se inventa: aparecen solo tras una evaluación, y los puntos fuertes, las carencias y la justificación bajo ellos muestran el razonamiento."
+    },
     "open": "Abrir",
     "situationalLabel": "Programas situacionales",
     "sections": {
@@ -484,6 +488,8 @@
       "failedFallback": "Error inesperado. Pulsa Reintentar para volver a intentarlo.",
       "retry": "Reintentar",
       "tierLine": "Tier {{tier}} · {{recommendation}}",
+      "scoreTooltip": "Una sola evaluación, mostrada de dos formas — la puntuación de encaje (1-10) es el veredicto del evaluador; el match (0-100) la reescala para ordenar los empleos de un vistazo. Explicación completa en la sección Ayuda.",
+      "scoreInfoLabel": "Cómo se calcula la puntuación de encaje",
       "hiddenSignalsHeading": "Señales a indagar",
       "copyTalkingPoints": "Copiar puntos clave",
       "talkingPointsCopied": "Puntos clave copiados",

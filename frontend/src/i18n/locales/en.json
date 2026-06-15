@@ -322,6 +322,10 @@
       "title": "The shape of Clarumen, in one paragraph.",
       "body": "Person → Self-understanding → Direction → Positioning → Narrative → CV → Job.\n\nMost career tools start at the CV. Clarumen starts at the person, and the CV is the final artifact of the work you do upstream. The Coach is the conversation; everything else is the structured trace of what you've decided about yourself."
     },
+    "fitScore": {
+      "title": "How the fit score works",
+      "body": "Every job you track gets one assessment, shown as two numbers. They aren't two opinions — they're the same judgment at two zoom levels.\n\nThe fit score (1-10) is the assessor's read. It weighs your career data — master CVs, achievements, positioning, and personality results — against the role's requirements, rates each one strong, moderate, or weak, names the gaps (blocker, soft, or nice to have), and checks whether the day-to-day work fits what energizes you or wears you down. From that it sets the score, a tier (A, B, or C), and a recommendation: apply, stretch, or skip.\n\nThe match score (0-100) is that same fit score rescaled so you can sort and compare roles at a glance. It starts at the fit score times ten, nudges up or down for energy fit, and takes points off for blocker and soft gaps. The bands read: 90+ exceptional, 75+ strong, 60+ solid, 45+ stretch, below that skip. Neither number is invented — both appear only after an assessment runs, and the strengths, gaps, and rationale below them show the work behind it."
+    },
     "open": "Open",
     "situationalLabel": "Situational programs",
     "sections": {
@@ -484,6 +488,8 @@
       "failedFallback": "Unexpected error. Click Retry to try again.",
       "retry": "Retry",
       "tierLine": "Tier {{tier}} · {{recommendation}}",
+      "scoreTooltip": "One assessment, shown two ways — the 1-10 fit score is the assessor's verdict; the 0-100 match rescales it so jobs sort cleanly. Full breakdown in Help.",
+      "scoreInfoLabel": "How the fit score is calculated",
       "hiddenSignalsHeading": "Signals to probe",
       "copyTalkingPoints": "Copy talking points",
       "talkingPointsCopied": "Talking points copied",

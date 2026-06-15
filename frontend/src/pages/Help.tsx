@@ -105,6 +105,10 @@ export default function Help() {
         <p className="text-sm leading-relaxed text-foreground whitespace-pre-line">{t('help.intro.body')}</p>
       </SectionCard>
 
+      <SectionCard title={t('help.fitScore.title')}>
+        <p className="text-sm leading-relaxed text-foreground whitespace-pre-line">{t('help.fitScore.body')}</p>
+      </SectionCard>
+
       <motion.div
         className="space-y-3"
         {...(reduce ? {} : {

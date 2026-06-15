@@ -322,6 +322,10 @@
       "title": "La forme de Clarumen, en un seul paragraphe.",
       "body": "Personne → Connaissance de soi → Direction → Positionnement → Récit → CV → Emploi.\n\nLa plupart des outils de carrière partent du CV. Clarumen part de la personne, et le CV est l'artefact final du travail mené en amont. Le Coach est la conversation ; tout le reste est la trace structurée de ce que vous avez décidé à votre sujet."
     },
+    "fitScore": {
+      "title": "Comment fonctionne le score d'adéquation",
+      "body": "Chaque emploi que vous suivez reçoit une seule évaluation, présentée sous forme de deux nombres. Ce ne sont pas deux avis : c'est le même jugement à deux niveaux de zoom.\n\nLe score d'adéquation (1-10) est la lecture de l'évaluateur. Il compare vos données de carrière — CV principaux, réalisations, positionnement et tests de personnalité — aux exigences du poste, note chaque point comme fort, modéré ou faible, signale les manques (bloquant, souple ou apprécié) et vérifie si le travail quotidien correspond à ce qui vous donne de l'énergie ou vous épuise. À partir de là, il fixe le score, un tier (A, B ou C) et une recommandation : postuler, tenter ou passer.\n\nLe match (0-100) est ce même score d'adéquation remis à l'échelle pour que vous triiez et compariez les postes d'un coup d'œil. Il part du score d'adéquation multiplié par dix, monte ou descend selon l'adéquation d'énergie et retire des points pour les manques bloquants et souples. Les tranches se lisent ainsi : 90+ exceptionnel, 75+ fort, 60+ solide, 45+ acceptable, en dessous passer. Aucun des deux nombres n'est inventé : ils n'apparaissent qu'après une évaluation, et les points forts, les manques et la justification en dessous montrent le raisonnement."
+    },
     "open": "Ouvrir",
     "situationalLabel": "Programmes situationnels",
     "sections": {
@@ -484,6 +488,8 @@
       "failedFallback": "Erreur inattendue. Cliquez sur Réessayer pour recommencer.",
       "retry": "Réessayer",
       "tierLine": "Tier {{tier}} · {{recommendation}}",
+      "scoreTooltip": "Une seule évaluation, présentée de deux façons — le score d'adéquation (1-10) est le verdict de l'évaluateur ; le match (0-100) le remet à l'échelle pour trier les emplois d'un coup d'œil. Explication complète dans la section Aide.",
+      "scoreInfoLabel": "Comment le score d'adéquation est calculé",
       "hiddenSignalsHeading": "Signaux à creuser",
       "copyTalkingPoints": "Copier les points clés",
       "talkingPointsCopied": "Points clés copiés",

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertCircle, Copy, Flag, Loader2, RefreshCw } from 'lucide-react'
+import { AlertCircle, Copy, Flag, Info, Loader2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
@@ -8,6 +8,7 @@ import { JobDetail, MasterCV } from '../types'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 type Props = { job: JobDetail; onChange: () => void }
@@ -254,6 +255,22 @@ export default function AssessmentView({ job, onChange }: Props) {
           <div className="text-[52px] font-medium leading-none tracking-tight tabular-nums text-primary">
             {a.overall.fit_score}
             <span className="text-[22px] text-muted-foreground font-normal ml-1">/ 10</span>
+            <TooltipProvider delayDuration={150}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={t('jobs.assessment.scoreInfoLabel')}
+                    className="ml-1.5 inline-flex align-middle text-muted-foreground/70 transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none"
+                  >
+                    <Info className="h-4 w-4" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" align="start" className="max-w-xs text-xs font-normal leading-relaxed">
+                  {t('jobs.assessment.scoreTooltip')}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
           <div className="flex flex-col gap-1 max-w-prose">
             <span className="text-[11px] uppercase tracking-[0.08em] font-medium text-primary">
