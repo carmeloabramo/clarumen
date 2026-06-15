@@ -285,6 +285,8 @@ npx shadcn@latest add <component>
 
 The CLI reads `components.json`, fetches the latest version, and places it in `src/components/ui/`. Files there are owned by you — edit them like any other component.
 
+**No app-wide `TooltipProvider`.** Radix tooltips need a `TooltipProvider` ancestor, but there isn't one at the app root — `sidebar.tsx` wraps its own. Any new tooltip must therefore bring its own provider: `AssessmentView` and the `JobDetail` overview each wrap the score-explanation tooltip in a local `<TooltipProvider delayDuration={150}>`. A missing provider throws at runtime, not build time, so it won't be caught by `tsc`.
+
 ## Running locally (without Docker)
 
 ```bash
