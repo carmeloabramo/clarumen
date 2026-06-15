@@ -6799,3 +6799,21 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When a PATCH handler uses `exclude_none=True`, a "clearable" string field splits two ways by **column nullability**: a NOT NULL column clears via empty string (frontend sends `""`), a nullable column clears via a server validator mapping `""`→`None`. Check the column before choosing — do not reflexively copy the `currency`→`None` validator pattern onto a NOT NULL field, and don't reason about clearing semantics without first reading the schema.
 
 **Refs.** Uncommitted working tree (5 files): `frontend/src/pages/JobDetail.tsx` + `frontend/src/i18n/locales/{en,es,fr,it}.json`. Plan `~/.claude/plans/looking-at-the-application-humble-wombat.md`.
+
+---
+
+## 2026-06-15 — Postmortem: Help page — compact icon rows + arrow-chain intro
+
+**Context.** The `/help` page rendered each of its ten sections as a tall full-`SectionCard` (icon-less, `mb-5` header gap, `mb-4` body, an outline-button CTA, a `max-w-prose` paragraph inside a much wider card) — lots of vertical padding and dead space to the right. The user asked for the compact icon-row look (icon in a tinted square, title + short description, `Open →` on the right) and a sharper big-picture intro.
+
+**What shipped.**
+- `Help.tsx` — each section is now a single compact `<Link>` row (group hover tints border/bg, nudges the arrow): lucide icon in a `rounded-md bg-primary/8 text-primary` square, title + ~2-line muted description, unified `Open →` link. Reused existing idioms (`FeatureCard` icon-badge, `ActivityFeed` row) — no new primitives.
+- Per-section icons mapped (Home/KanbanSquare/Briefcase/Library/MessageCircle/Brain/Settings/Scale/Sprout/Handshake); the three contextual programs grouped under a `help.situationalLabel` row via a `SITUATIONAL_HEAD` sentinel.
+- Ten per-section `cta` i18n leaves removed and the `SectionStrings` TS union shrunk to match; two new keys `help.open` + `help.situationalLabel` added as flat siblings of `sections`.
+- Big-picture intro rewritten to the arrow chain ("Person → Self-understanding → … → Job") and section bodies trimmed to ~2 lines, mirrored across all four locales. The chain was **translated per-locale** (deviation from the plan note that said keep it English-verbatim — chain words are concepts, not brand names, and the project fully localizes terminology). Frontend build (`tsc -b` + vite) clean.
+
+**What surprised us.** code-reviewer returned 🟢 ship-it, no blockers. Good: the `cta` union was pruned in lockstep with the key removal (no orphan union arms); the two new keys landed as flat siblings in all four locales rather than nested in the sections shape; `bg-primary/8` / `border-hairline` / `shadow-xs` / `text-primary` all reuse established theme tokens. Non-blocking notes: the `SITUATIONAL_HEAD` sentinel silently renders no label if `decideOffer` is ever filtered out of `SECTIONS` (fine today, `ReadonlyArray`); and the en `intro.title` ends in a period (intentional — it's a lede sentence) while sibling headings don't, worth a native-speaker glance at the IT/ES/FR equivalents.
+
+**Lesson.** When a redesign removes per-item i18n leaves (here ten `cta` keys collapsed into one shared `help.open`), prune the hand-maintained TypeScript union (`SectionStrings`) in the same change — the union is structural, not exhaustively checked, so a leftover arm referencing a deleted key passes the build silently and leaves dead i18n leaves invisible until a later audit.
+
+**Refs.** Uncommitted working tree (5 files): `frontend/src/pages/Help.tsx` + `frontend/src/i18n/locales/{en,it,es,fr}.json`. Plan `~/.claude/plans/the-help-section-needs-linear-volcano.md`.
