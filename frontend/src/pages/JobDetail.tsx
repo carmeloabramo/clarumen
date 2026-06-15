@@ -407,26 +407,26 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
                 <span className="text-muted-foreground text-xs">
                   · {t(matchScoreBandKey(job.match_score))}
                 </span>
+                <TooltipProvider delayDuration={150}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={t('jobs.assessment.scoreInfoLabel')}
+                        className="inline-flex self-center rounded-sm text-muted-foreground/70 transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      >
+                        <Info className="h-3.5 w-3.5" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" align="start" className="max-w-xs text-xs leading-relaxed">
+                      {t('jobs.assessment.scoreTooltip')}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               </>
             ) : (
               <span>{dash}</span>
             )}
-            <TooltipProvider delayDuration={150}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label={t('jobs.assessment.scoreInfoLabel')}
-                    className="inline-flex self-center text-muted-foreground/70 transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none"
-                  >
-                    <Info className="h-3.5 w-3.5" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" align="start" className="max-w-xs text-xs leading-relaxed">
-                  {t('jobs.assessment.scoreTooltip')}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
           </div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.fit')}:</span> {job.fit_score ?? dash} / 10</div>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.tier')}:</span> {job.tier ?? dash}</div>
