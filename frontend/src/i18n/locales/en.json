@@ -319,59 +319,51 @@
     "title": "How Clarumen works",
     "subtitle": "Everything you need to know to use the app.",
     "intro": {
-      "title": "The big picture",
-      "body": "Clarumen helps you run a thoughtful job search. The flow: capture your career in your own words (Career Base), package it into reusable assets (Strategy Library), talk through direction and decisions with the coach (Coach), and track real opportunities through the pipeline with tailored CVs and cover letters (Applications).\n\nIf you're sharpening your search, start with Career Base. If you're still figuring out direction, start with the Coach — it will pull from whatever you've put in so far."
+      "title": "The shape of Clarumen, in one paragraph.",
+      "body": "Person → Self-understanding → Direction → Positioning → Narrative → CV → Job.\n\nMost career tools start at the CV. Clarumen starts at the person, and the CV is the final artifact of the work you do upstream. The Coach is the conversation; everything else is the structured trace of what you've decided about yourself."
     },
+    "open": "Open",
+    "situationalLabel": "Situational programs",
     "sections": {
       "careerBase": {
         "title": "Career Base",
-        "body": "Your structured career history — roles, dates, summaries, achievements. Import a recent CV to bootstrap it, or build the timeline from scratch. Everything else in the app (master CVs, tailoring, coach context) reads from here, so it's worth getting right once.",
-        "cta": "Open Career Base"
+        "body": "Your structured career history — roles, dates, achievements. Everything downstream reads from here, so get it right once."
       },
       "strategy": {
         "title": "Strategy Library",
-        "body": "Reusable assets built on top of Career Base: up to three Master CVs (different angles for different audiences), an Achievement library (the strongest stories from your career, structured), a Positioning statement, and a LinkedIn profile. The tailoring agent reads these when adapting a CV for a specific job.",
-        "cta": "Open Strategy Library"
+        "body": "Reusable assets on top of Career Base: up to three Master CVs, an achievement library, positioning, and a LinkedIn profile."
       },
       "coach": {
         "title": "Career Coach",
-        "body": "A multi-turn coaching session — not a chatbot. Bring a focus area, talk it through, then ask for a synthesis when you've gone deep enough (usually 4+ turns). The coach uses your Career Base, achievements, personality results, and recent mood when it engages, so it gets more useful as you fill in the rest of the app.",
-        "cta": "Open Coach"
+        "body": "A multi-turn coaching session, not a chatbot. Talk a focus area through, then ask for a synthesis once you've gone deep."
       },
       "personality": {
         "title": "Personality assessments",
-        "body": "Big Five (OCEAN), RIASEC (Holland Codes), Schwartz Values (PVQ-21), and Work Locus of Control (Spector WLCS). Each takes 4–8 minutes. Results feed the coach's context — high Conscientiousness gets structured advice, high external WLCS gets agency-anchored framings, and so on. Optional, but the coach gets sharper with them.",
-        "cta": "Take an assessment"
+        "body": "Big Five, RIASEC, Schwartz Values, and Work Locus of Control. Each takes a few minutes and sharpens the coach."
       },
       "board": {
         "title": "Applications",
-        "body": "Kanban tracker for the real opportunities you're considering. Each job carries an AI fit assessment, a tailored CV, a cover letter, and interview prep — all generated from your Strategy Library. Move jobs through the statuses as your search progresses.",
-        "cta": "Open Applications"
+        "body": "Kanban tracker for real opportunities. Each job carries a fit assessment, tailored CV, cover letter, and interview prep."
       },
       "home": {
         "title": "Home dashboard",
-        "body": "The momentum surface for your week. Wins this week lists concrete progress since Monday — jobs you applied to, jobs you applied to this week that are now at Interview, achievements you logged, and coach sessions you closed (newest first, up to 8 entries). Daily mood check-in feeds your coach context over time. Today's focus suggests where to spend energy now. Since last visit shows what's changed (deltas hold for 5 minutes so rapid reloads don't reset the baseline). On weekends, a one-line weekly reflection.",
-        "cta": "Open Home"
+        "body": "Your week at a glance — daily mood check-in, today's focus, and what's changed since your last visit."
       },
       "settings": {
         "title": "Settings, language, data export",
-        "body": "Change your name and interface / CV language. Export everything you've ever entered as a single JSON file (Career Base, achievements, master CVs, jobs, coach sessions, personality results). Delete your account permanently from here.",
-        "cta": "Open Settings"
+        "body": "Change your name and language, export everything as JSON, or delete your account."
       },
       "decideOffer": {
         "title": "Deciding between offers",
-        "body": "When two or more of your applications reach the Offer column, a side-by-side comparison opens up: weigh compensation, growth, energy, and fit with the coach, then record your decision. Opens from the banner on Applications.",
-        "cta": "How offer decisions work"
+        "body": "When two applications reach Offer, weigh compensation, growth, and fit side by side with the coach."
       },
       "growHere": {
         "title": "Growing where you are",
-        "body": "Not every move is external. This program maps the capability gaps, stakeholders, and a 90-day plan for the next level at your current employer. Opens from the nudge on Career Base.",
-        "cta": "How the promotion plan works"
+        "body": "Map the capability gaps, stakeholders, and a 90-day plan for the next level where you already are."
       },
       "negotiate": {
         "title": "Negotiating an offer",
-        "body": "When a job reaches Offer, a Negotiate button appears on its detail page: prepare your range, the levers worth pulling, and a script with the coach before the call.",
-        "cta": "How negotiation prep works"
+        "body": "Prepare your range, the levers worth pulling, and a script with the coach before the call."
       }
     },
     "footer": {

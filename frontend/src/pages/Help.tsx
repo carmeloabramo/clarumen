@@ -1,7 +1,21 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, MessageSquare } from 'lucide-react'
+import {
+  ArrowRight,
+  MessageSquare,
+  Home,
+  KanbanSquare,
+  Briefcase,
+  Library,
+  MessageCircle,
+  Brain,
+  Settings,
+  Scale,
+  Sprout,
+  Handshake,
+  type LucideIcon,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import FeedbackDialog from '../components/FeedbackDialog'
 import { PageContainer } from '@/components/app/PageContainer'
@@ -57,33 +71,25 @@ type SectionStrings = {
     | 'help.sections.decideOffer.body'
     | 'help.sections.growHere.body'
     | 'help.sections.negotiate.body'
-  cta:
-    | 'help.sections.careerBase.cta'
-    | 'help.sections.strategy.cta'
-    | 'help.sections.coach.cta'
-    | 'help.sections.personality.cta'
-    | 'help.sections.board.cta'
-    | 'help.sections.home.cta'
-    | 'help.sections.settings.cta'
-    | 'help.sections.decideOffer.cta'
-    | 'help.sections.growHere.cta'
-    | 'help.sections.negotiate.cta'
 }
 
-const SECTIONS: ReadonlyArray<{ key: SectionKey; href: string; i18n: SectionStrings }> = [
-  { key: 'home', href: '/home', i18n: { title: 'help.sections.home.title', body: 'help.sections.home.body', cta: 'help.sections.home.cta' } },
-  { key: 'board', href: '/board', i18n: { title: 'help.sections.board.title', body: 'help.sections.board.body', cta: 'help.sections.board.cta' } },
-  { key: 'careerBase', href: '/career-base', i18n: { title: 'help.sections.careerBase.title', body: 'help.sections.careerBase.body', cta: 'help.sections.careerBase.cta' } },
-  { key: 'strategy', href: '/strategy', i18n: { title: 'help.sections.strategy.title', body: 'help.sections.strategy.body', cta: 'help.sections.strategy.cta' } },
-  { key: 'coach', href: '/coach', i18n: { title: 'help.sections.coach.title', body: 'help.sections.coach.body', cta: 'help.sections.coach.cta' } },
-  { key: 'personality', href: '/personality', i18n: { title: 'help.sections.personality.title', body: 'help.sections.personality.body', cta: 'help.sections.personality.cta' } },
-  { key: 'settings', href: '/settings', i18n: { title: 'help.sections.settings.title', body: 'help.sections.settings.body', cta: 'help.sections.settings.cta' } },
-  // The three situational programs are surfaced contextually (offer banner,
-  // promotion nudge, Negotiate button) — this is their only standing index,
-  // for users who dismissed the nudge or want to prepare ahead.
-  { key: 'decideOffer', href: '/decide-offer', i18n: { title: 'help.sections.decideOffer.title', body: 'help.sections.decideOffer.body', cta: 'help.sections.decideOffer.cta' } },
-  { key: 'growHere', href: '/grow-here', i18n: { title: 'help.sections.growHere.title', body: 'help.sections.growHere.body', cta: 'help.sections.growHere.cta' } },
-  { key: 'negotiate', href: '/negotiate-salary', i18n: { title: 'help.sections.negotiate.title', body: 'help.sections.negotiate.body', cta: 'help.sections.negotiate.cta' } },
+// The three situational programs are surfaced contextually (offer banner,
+// promotion nudge, Negotiate button) — this is their only standing index,
+// for users who dismissed the nudge or want to prepare ahead. They render
+// under a "situational" label, after the seven core sections.
+const SITUATIONAL_HEAD: SectionKey = 'decideOffer'
+
+const SECTIONS: ReadonlyArray<{ key: SectionKey; href: string; Icon: LucideIcon; i18n: SectionStrings }> = [
+  { key: 'home', href: '/home', Icon: Home, i18n: { title: 'help.sections.home.title', body: 'help.sections.home.body' } },
+  { key: 'board', href: '/board', Icon: KanbanSquare, i18n: { title: 'help.sections.board.title', body: 'help.sections.board.body' } },
+  { key: 'careerBase', href: '/career-base', Icon: Briefcase, i18n: { title: 'help.sections.careerBase.title', body: 'help.sections.careerBase.body' } },
+  { key: 'strategy', href: '/strategy', Icon: Library, i18n: { title: 'help.sections.strategy.title', body: 'help.sections.strategy.body' } },
+  { key: 'coach', href: '/coach', Icon: MessageCircle, i18n: { title: 'help.sections.coach.title', body: 'help.sections.coach.body' } },
+  { key: 'personality', href: '/personality', Icon: Brain, i18n: { title: 'help.sections.personality.title', body: 'help.sections.personality.body' } },
+  { key: 'settings', href: '/settings', Icon: Settings, i18n: { title: 'help.sections.settings.title', body: 'help.sections.settings.body' } },
+  { key: 'decideOffer', href: '/decide-offer', Icon: Scale, i18n: { title: 'help.sections.decideOffer.title', body: 'help.sections.decideOffer.body' } },
+  { key: 'growHere', href: '/grow-here', Icon: Sprout, i18n: { title: 'help.sections.growHere.title', body: 'help.sections.growHere.body' } },
+  { key: 'negotiate', href: '/negotiate-salary', Icon: Handshake, i18n: { title: 'help.sections.negotiate.title', body: 'help.sections.negotiate.body' } },
 ]
 
 export default function Help() {
@@ -100,7 +106,7 @@ export default function Help() {
       </SectionCard>
 
       <motion.div
-        className="space-y-4"
+        className="space-y-3"
         {...(reduce ? {} : {
           initial: 'hidden',
           whileInView: 'show',
@@ -108,18 +114,35 @@ export default function Help() {
           variants: STAGGER_CONTAINER,
         })}
       >
-        {SECTIONS.map(({ key, href, i18n }) => (
-          <motion.div key={key} variants={reduce ? undefined : STAGGER_ITEM}>
-            <SectionCard title={t(i18n.title)}>
-              <p className="text-sm leading-relaxed text-foreground whitespace-pre-line mb-4 max-w-prose">{t(i18n.body)}</p>
-              <Button asChild variant="outline" size="sm">
-                <Link to={href}>
-                  {t(i18n.cta)}
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
-            </SectionCard>
-          </motion.div>
+        {SECTIONS.map(({ key, href, Icon, i18n }) => (
+          <Fragment key={key}>
+            {key === SITUATIONAL_HEAD && (
+              <motion.p
+                variants={reduce ? undefined : STAGGER_ITEM}
+                className="px-1 pt-3 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground"
+              >
+                {t('help.situationalLabel')}
+              </motion.p>
+            )}
+            <motion.div variants={reduce ? undefined : STAGGER_ITEM}>
+              <Link
+                to={href}
+                className="group flex items-center gap-4 rounded-lg border border-hairline bg-card px-4 py-3.5 shadow-xs transition-colors hover:border-primary/40 hover:bg-accent/30"
+              >
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/8 text-primary">
+                  <Icon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-foreground">{t(i18n.title)}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{t(i18n.body)}</p>
+                </div>
+                <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground transition-colors group-hover:text-primary">
+                  {t('help.open')}
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            </motion.div>
+          </Fragment>
         ))}
       </motion.div>
 

@@ -319,59 +319,51 @@
     "title": "Come funziona Clarumen",
     "subtitle": "Tutto quello che ti serve per usare l'app.",
     "intro": {
-      "title": "Il quadro generale",
-      "body": "Clarumen ti aiuta a gestire una ricerca di lavoro ragionata. Il flusso: cattura la tua carriera con parole tue (Base di Carriera), trasformala in asset riutilizzabili (Libreria Strategica), parla di direzione e decisioni con il coach (Coach) e segui le opportunità reali in pipeline con CV e lettere di presentazione su misura (Candidature).\n\nSe stai affinando la tua ricerca, parti dalla Base di Carriera. Se stai ancora capendo la direzione, parti dal Coach — userà tutto quello che hai inserito finora."
+      "title": "La forma di Clarumen, in un paragrafo.",
+      "body": "Persona → Consapevolezza di sé → Direzione → Posizionamento → Narrazione → CV → Lavoro.\n\nLa maggior parte degli strumenti per la carriera parte dal CV. Clarumen parte dalla persona, e il CV è l'artefatto finale del lavoro che fai a monte. Il Coach è la conversazione; tutto il resto è la traccia strutturata di ciò che hai deciso su te stesso."
     },
+    "open": "Apri",
+    "situationalLabel": "Programmi situazionali",
     "sections": {
       "careerBase": {
         "title": "Base di Carriera",
-        "body": "La tua storia professionale strutturata — ruoli, date, riassunti, risultati. Importa un CV recente per partire, oppure costruisci la cronologia da zero. Tutto il resto dell'app (CV master, personalizzazione, contesto del coach) legge da qui, quindi vale la pena farlo bene una volta.",
-        "cta": "Apri Base di Carriera"
+        "body": "La tua storia professionale strutturata — ruoli, date, risultati. Tutto il resto dell'app legge da qui, quindi vale la pena farlo bene una volta."
       },
       "strategy": {
         "title": "Libreria Strategica",
-        "body": "Asset riutilizzabili costruiti sulla Base di Carriera: fino a tre CV Master (angolazioni diverse per pubblici diversi), una libreria di risultati (le storie più forti della tua carriera, strutturate), una dichiarazione di posizionamento e un profilo LinkedIn. L'agente di personalizzazione legge da qui quando adatta un CV per un lavoro specifico.",
-        "cta": "Apri Libreria Strategica"
+        "body": "Asset riutilizzabili sopra la Base di Carriera: fino a tre CV Master, una libreria di risultati, il posizionamento e un profilo LinkedIn."
       },
       "coach": {
         "title": "Career Coach",
-        "body": "Una sessione di coaching a più turni — non una chatbot. Porta un'area di focus, parlane a fondo, poi chiedi una sintesi quando sei andato abbastanza in profondità (di solito 4+ turni). Il coach usa la tua Base di Carriera, i risultati, i test di personalità e l'umore recente quando si attiva, quindi diventa più utile man mano che riempi il resto dell'app.",
-        "cta": "Apri Coach"
+        "body": "Una sessione di coaching a più turni, non una chatbot. Parla a fondo di un'area di focus, poi chiedi una sintesi quando sei andato in profondità."
       },
       "personality": {
         "title": "Test di personalità",
-        "body": "Big Five (OCEAN), RIASEC (Codici di Holland), Valori di Schwartz (PVQ-21) e Locus of Control sul lavoro (Spector WLCS). Ognuno richiede 4–8 minuti. I risultati alimentano il contesto del coach — alta Coscienziosità ottiene consigli strutturati, alto WLCS esterno ottiene framing centrati sull'agency, e così via. Opzionali, ma il coach diventa più preciso con questi dati.",
-        "cta": "Fai un test"
+        "body": "Big Five, RIASEC, Valori di Schwartz e Locus of Control sul lavoro. Ognuno richiede pochi minuti e rende il coach più preciso."
       },
       "board": {
         "title": "Candidature",
-        "body": "Tracker kanban per le opportunità reali che stai valutando. Ogni lavoro porta una valutazione AI di fit, un CV personalizzato, una lettera di presentazione e preparazione al colloquio — tutto generato dalla tua Libreria Strategica. Sposta i lavori tra gli stati man mano che la tua ricerca avanza.",
-        "cta": "Apri Candidature"
+        "body": "Tracker kanban per le opportunità reali. Ogni lavoro porta una valutazione di fit, un CV personalizzato, una lettera e la preparazione al colloquio."
       },
       "home": {
         "title": "Dashboard Home",
-        "body": "La superficie del momentum della tua settimana. Vittorie della settimana elenca i progressi concreti da lunedì — candidature inviate, candidature di questa settimana ora in fase di Colloquio, achievement registrati e sessioni di coach chiuse (più recenti prima, fino a 8 voci). Il check-in umore quotidiano alimenta il contesto del coach nel tempo. Focus di oggi suggerisce dove spendere energia adesso. Dall'ultima visita mostra cosa è cambiato (i delta restano stabili per 5 minuti, così i ricaricamenti rapidi non azzerano la baseline). Nel weekend, una riflessione settimanale di una riga.",
-        "cta": "Apri Home"
+        "body": "La tua settimana a colpo d'occhio — check-in umore quotidiano, focus di oggi e cosa è cambiato dall'ultima visita."
       },
       "settings": {
         "title": "Impostazioni, lingua, esportazione dati",
-        "body": "Cambia nome e lingua dell'interfaccia / CV. Esporta tutto quello che hai inserito come un singolo file JSON (Base di Carriera, risultati, CV master, lavori, sessioni del coach, risultati di personalità). Elimina il tuo account in modo permanente da qui.",
-        "cta": "Apri Impostazioni"
+        "body": "Cambia nome e lingua, esporta tutto come JSON o elimina il tuo account."
       },
       "decideOffer": {
         "title": "Decidere tra più offerte",
-        "body": "Quando due o più candidature raggiungono la colonna Offerta, si apre un confronto fianco a fianco: pesa compenso, crescita, energia e fit con il coach, poi registra la decisione. Si apre dal banner nelle Candidature.",
-        "cta": "Come funziona la decisione tra offerte"
+        "body": "Quando due candidature raggiungono Offerta, pesa compenso, crescita e fit fianco a fianco con il coach."
       },
       "growHere": {
         "title": "Crescere dove sei",
-        "body": "Non tutti i passi sono esterni. Questo percorso mappa le lacune di competenze, gli stakeholder e un piano a 90 giorni per il livello successivo nel tuo attuale datore di lavoro. Si apre dal suggerimento nella Base di Carriera.",
-        "cta": "Come funziona il piano di crescita"
+        "body": "Mappa le lacune di competenze, gli stakeholder e un piano a 90 giorni per il livello successivo dove sei già."
       },
       "negotiate": {
         "title": "Negoziare un'offerta",
-        "body": "Quando un lavoro raggiunge lo stato Offerta, sul suo dettaglio appare il pulsante Negozia: prepara con il coach la tua forbice, le leve su cui puntare e uno script prima della chiamata.",
-        "cta": "Come funziona la preparazione alla negoziazione"
+        "body": "Prepara con il coach la tua forbice, le leve su cui puntare e uno script prima della chiamata."
       }
     },
     "footer": {

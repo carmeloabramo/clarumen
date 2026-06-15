@@ -319,59 +319,51 @@
     "title": "Comment fonctionne Clarumen",
     "subtitle": "Tout ce qu'il faut savoir pour utiliser l'application.",
     "intro": {
-      "title": "Vue d'ensemble",
-      "body": "Clarumen vous aide à mener une recherche d'emploi réfléchie. Le flux : capturez votre carrière avec vos propres mots (Socle de Carrière), transformez-la en actifs réutilisables (Bibliothèque Stratégique), discutez direction et décisions avec le coach (Coach), et suivez les opportunités réelles dans le pipeline avec des CV et lettres adaptés (Candidatures).\n\nSi vous affinez votre recherche, commencez par le Socle de Carrière. Si vous cherchez encore la direction, commencez par le Coach — il utilisera tout ce que vous avez déjà saisi."
+      "title": "La forme de Clarumen, en un paragraphe.",
+      "body": "Personne → Connaissance de soi → Direction → Positionnement → Récit → CV → Emploi.\n\nLa plupart des outils de carrière partent du CV. Clarumen part de la personne, et le CV est l'artefact final du travail mené en amont. Le Coach est la conversation ; tout le reste est la trace structurée de ce que vous avez décidé à votre sujet."
     },
+    "open": "Ouvrir",
+    "situationalLabel": "Programmes situationnels",
     "sections": {
       "careerBase": {
         "title": "Socle de Carrière",
-        "body": "Votre historique professionnel structuré — postes, dates, résumés, réussites. Importez un CV récent pour démarrer, ou construisez la chronologie depuis zéro. Tout le reste de l'application (CV maîtres, adaptation, contexte du coach) lit ici, donc il vaut la peine de bien le faire une fois.",
-        "cta": "Ouvrir Socle de Carrière"
+        "body": "Votre historique professionnel structuré — postes, dates, réussites. Tout le reste lit ici, donc il vaut la peine de bien le faire une fois."
       },
       "strategy": {
         "title": "Bibliothèque Stratégique",
-        "body": "Actifs réutilisables construits sur le Socle de Carrière : jusqu'à trois CV maîtres (angles différents pour des publics différents), une bibliothèque de réussites (les histoires les plus fortes de votre carrière, structurées), une déclaration de positionnement et un profil LinkedIn. L'agent d'adaptation lit ici quand il ajuste un CV pour un poste spécifique.",
-        "cta": "Ouvrir Bibliothèque Stratégique"
+        "body": "Actifs réutilisables sur le Socle de Carrière : jusqu'à trois CV maîtres, une bibliothèque de réussites, le positionnement et un profil LinkedIn."
       },
       "coach": {
         "title": "Coach de Carrière",
-        "body": "Une session de coaching multi-tours — pas un chatbot. Apportez un sujet, discutez-en en profondeur, puis demandez une synthèse une fois assez creusé (généralement 4+ tours). Le coach utilise votre Socle de Carrière, réussites, résultats de personnalité et humeur récente quand il s'engage, donc il devient plus utile à mesure que vous remplissez le reste de l'application.",
-        "cta": "Ouvrir Coach"
+        "body": "Une session de coaching multi-tours, pas un chatbot. Creusez un sujet en profondeur, puis demandez une synthèse une fois bien avancé."
       },
       "personality": {
         "title": "Tests de personnalité",
-        "body": "Big Five (OCEAN), RIASEC (Codes de Holland), Valeurs de Schwartz (PVQ-21) et Locus de contrôle au travail (Spector WLCS). Chacun prend 4–8 minutes. Les résultats nourrissent le contexte du coach — Conscience élevée reçoit des conseils structurés, WLCS externe élevé reçoit des cadrages ancrés dans l'agentivité, etc. Optionnels, mais le coach devient plus précis avec eux.",
-        "cta": "Faire un test"
+        "body": "Big Five, RIASEC, Valeurs de Schwartz et Locus de contrôle au travail. Chacun prend quelques minutes et affine le coach."
       },
       "board": {
         "title": "Candidatures",
-        "body": "Tableau kanban pour les opportunités réelles que vous envisagez. Chaque poste porte une évaluation IA d'adéquation, un CV adapté, une lettre de motivation et une préparation d'entretien — le tout généré depuis votre Bibliothèque Stratégique. Déplacez les postes entre les statuts au fur et à mesure de votre recherche.",
-        "cta": "Ouvrir Candidatures"
+        "body": "Tableau kanban pour les opportunités réelles. Chaque poste porte une évaluation d'adéquation, un CV adapté, une lettre et une préparation d'entretien."
       },
       "home": {
         "title": "Tableau de bord Accueil",
-        "body": "La surface du momentum de votre semaine. Victoires de la semaine liste les progrès concrets depuis lundi — candidatures envoyées, candidatures de cette semaine désormais en Entretien, réalisations enregistrées et sessions de coach clôturées (les plus récentes d'abord, jusqu'à 8 entrées). Le check-in quotidien d'humeur nourrit le contexte du coach dans le temps. Focus du jour suggère où dépenser de l'énergie maintenant. Depuis votre dernière visite montre ce qui a changé (les deltas restent stables pendant 5 minutes, donc les rechargements rapides ne réinitialisent pas la ligne de base). Les week-ends, une réflexion hebdomadaire d'une ligne.",
-        "cta": "Ouvrir Accueil"
+        "body": "Votre semaine en un coup d'œil — check-in quotidien d'humeur, focus du jour et ce qui a changé depuis votre dernière visite."
       },
       "settings": {
         "title": "Paramètres, langue, export de données",
-        "body": "Changez votre nom et la langue de l'interface / CV. Exportez tout ce que vous avez saisi dans un seul fichier JSON (Socle de Carrière, réussites, CV maîtres, offres, sessions du coach, résultats de personnalité). Supprimez votre compte définitivement depuis ici.",
-        "cta": "Ouvrir Paramètres"
+        "body": "Changez votre nom et la langue, exportez tout en JSON ou supprimez votre compte."
       },
       "decideOffer": {
         "title": "Décider entre plusieurs offres",
-        "body": "Quand deux candidatures ou plus atteignent la colonne Offre, une comparaison côte à côte s'ouvre : pesez rémunération, progression, énergie et adéquation avec le coach, puis enregistrez votre décision. S'ouvre depuis la bannière dans Candidatures.",
-        "cta": "Comment fonctionne la décision entre offres"
+        "body": "Quand deux candidatures atteignent Offre, pesez rémunération, progression et adéquation côte à côte avec le coach."
       },
       "growHere": {
         "title": "Progresser là où vous êtes",
-        "body": "Tous les pas ne sont pas externes. Ce programme cartographie les écarts de compétences, les parties prenantes et un plan à 90 jours vers le niveau suivant chez votre employeur actuel. S'ouvre depuis la suggestion dans Socle de Carrière.",
-        "cta": "Comment fonctionne le plan de progression"
+        "body": "Cartographiez les écarts de compétences, les parties prenantes et un plan à 90 jours vers le niveau suivant là où vous êtes."
       },
       "negotiate": {
         "title": "Négocier une offre",
-        "body": "Quand une candidature atteint Offre, un bouton Négocier apparaît sur sa page de détail : préparez avec le coach votre fourchette, les leviers à actionner et un script avant l'appel.",
-        "cta": "Comment fonctionne la préparation à la négociation"
+        "body": "Préparez avec le coach votre fourchette, les leviers à actionner et un script avant l'appel."
       }
     },
     "footer": {
