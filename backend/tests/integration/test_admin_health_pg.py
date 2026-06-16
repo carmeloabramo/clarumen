@@ -76,9 +76,11 @@ def test_health_contract_and_types(db, account) -> None:
               "agent_refusals_24h"):
         assert isinstance(h[k], int), f"{k} should be int, got {type(h[k])}"
     # Nullable fields: None or the right type.
-    assert h["queue_oldest_pending_age_s"] is None or isinstance(h["queue_oldest_pending_age_s"], int)
+    age = h["queue_oldest_pending_age_s"]
+    assert age is None or isinstance(age, int)
     assert h["llm_p95_latency_ms"] is None or isinstance(h["llm_p95_latency_ms"], int)
-    assert h["top_model_today"] is None or set(h["top_model_today"]) == {"model", "cents"}
+    top = h["top_model_today"]
+    assert top is None or set(top) == {"model", "cents"}
 
 
 def test_health_reflects_seeded_rows(db, account) -> None:
