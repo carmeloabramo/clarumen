@@ -132,6 +132,7 @@ def test_every_account_fk_uses_allowed_ondelete() -> None:
             "job.py",
             "linkedin_profile.py",
             "mock_interview.py",
+            "moderation_label.py",  # ModerationLabel (guardrail feedback, 0171)
             "mood.py",
             "reflection.py",
             "refusal.py",
