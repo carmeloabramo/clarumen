@@ -1,17 +1,19 @@
 import os
 import shutil
+import time
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import Date, case, cast, func, select
+from sqlalchemy import Date, case, cast, func, select, text
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin, require_admin_account, require_recent_admin
 from app.db import get_db
 from app.models.account import Account
 from app.models.api_write_flag import APIWriteFlag
+from app.models.assessment_queue import AssessmentQueue
 from app.models.coach_session import CoachSession
 from app.models.event import Event
 from app.models.feedback import Feedback
@@ -713,20 +715,214 @@ def update_settings(
 def admin_health(
     _: UUID = Depends(require_admin), db: Session = Depends(get_db)
 ) -> dict:
+    """Operational snapshot for the admin Health page.
+
+    Every field is a read-only aggregate over tables that already exist —
+    no schema dependency beyond what production runs. The page is admin-only
+    and polled by a single operator, so the handful of small aggregates here
+    are not a hot path. Monetary values are returned as integer cents; the
+    frontend formats them.
+    """
+    from app.models.auth_event import AuthEvent
+
+    now = datetime.now(UTC)
+    since_24h = now - timedelta(days=1)
+    since_7d = now - timedelta(days=7)
+    since_1h = now - timedelta(hours=1)
+
+    # ── Connectivity ──────────────────────────────────────────────────────
     api_key_set = bool(os.environ.get("ANTHROPIC_API_KEY"))
     model = os.environ.get("LLM_MODEL", "claude-opus-4-7")
+    prompt_count = db.execute(select(func.count()).select_from(PromptTemplate)).scalar()
+
+    t0 = time.perf_counter()
+    try:
+        db.execute(text("SELECT 1"))
+        database_ok = True
+    except Exception:  # pragma: no cover - if this fails the request already would
+        database_ok = False
+    database_ping_ms = int((time.perf_counter() - t0) * 1000)
+
+    # ── Workers & queue ──────────────────────────────────────────────────
+    # One grouped pass for the state histogram; a second tiny query for the
+    # "stuck" case (running rows whose lease expired — the worker died
+    # mid-job and the reaper hasn't reclaimed them yet).
+    queue_counts = dict(
+        db.execute(
+            select(AssessmentQueue.state, func.count()).group_by(AssessmentQueue.state)
+        ).all()
+    )
+    queue_pending = int(queue_counts.get("pending", 0))
+    queue_running = int(queue_counts.get("running", 0))
+    queue_stuck = (
+        db.execute(
+            select(func.count())
+            .select_from(AssessmentQueue)
+            .where(AssessmentQueue.state == "running", AssessmentQueue.lease_until < now)
+        ).scalar()
+        or 0
+    )
+    oldest_pending = db.execute(
+        select(func.min(AssessmentQueue.enqueued_at)).where(
+            AssessmentQueue.state == "pending"
+        )
+    ).scalar()
+    queue_oldest_pending_age_s = (
+        int((now - oldest_pending).total_seconds()) if oldest_pending else None
+    )
+    # Last time any worker touched the queue. Idle (no pending work) + a stale
+    # timestamp is healthy; the frontend only flags "behind" when pending work
+    # is aging past threshold.
+    worker_last_active = db.execute(
+        select(func.max(AssessmentQueue.updated_at)).where(
+            AssessmentQueue.state.in_(("running", "succeeded", "failed"))
+        )
+    ).scalar()
+
+    # ── LLM activity (last 24h) ──────────────────────────────────────────
+    llm_row = db.execute(
+        select(
+            func.count().label("calls"),
+            func.coalesce(
+                func.sum(case((LLMUsage.ok.is_(True), 1), else_=0)), 0
+            ).label("ok"),
+            func.percentile_cont(0.95)
+            .within_group(LLMUsage.latency_ms)
+            .label("p95"),
+        ).where(LLMUsage.created_at >= since_24h)
+    ).one()
+    llm_calls_24h = int(llm_row.calls)
+    llm_ok_24h = int(llm_row.ok)
+    llm_p95_latency_ms = int(llm_row.p95) if llm_row.p95 is not None else None
+
     last_ok = db.execute(
         select(LLMUsage.created_at)
         .where(LLMUsage.ok == True)  # noqa: E712
         .order_by(LLMUsage.created_at.desc())
         .limit(1)
     ).scalar_one_or_none()
-    prompt_count = db.execute(select(func.count()).select_from(PromptTemplate)).scalar()
+
+    # ── Spend ────────────────────────────────────────────────────────────
+    spend_today_cents = (
+        db.execute(
+            select(func.coalesce(func.sum(LLMUsage.cost_cents), 0)).where(
+                LLMUsage.created_at >= since_24h
+            )
+        ).scalar()
+        or 0
+    )
+    spend_last_1h_cents = (
+        db.execute(
+            select(func.coalesce(func.sum(LLMUsage.cost_cents), 0)).where(
+                LLMUsage.created_at >= since_1h
+            )
+        ).scalar()
+        or 0
+    )
+    cfg = db.get(PlatformConfig, 1)
+    daily_budget_cents = cfg.global_daily_budget_cents if cfg else 0
+    top_model = db.execute(
+        select(
+            LLMUsage.model,
+            func.coalesce(func.sum(LLMUsage.cost_cents), 0).label("cents"),
+        )
+        .where(LLMUsage.created_at >= since_24h)
+        .group_by(LLMUsage.model)
+        .order_by(func.sum(LLMUsage.cost_cents).desc())
+        .limit(1)
+    ).first()
+    top_model_today = (
+        {"model": top_model.model, "cents": int(top_model.cents)} if top_model else None
+    )
+
+    # ── Usage pulse ──────────────────────────────────────────────────────
+    active_users_24h = (
+        db.execute(
+            select(func.count())
+            .select_from(Account)
+            .where(Account.last_home_at >= since_24h)
+        ).scalar()
+        or 0
+    )
+    active_users_7d = (
+        db.execute(
+            select(func.count())
+            .select_from(Account)
+            .where(Account.last_home_at >= since_7d)
+        ).scalar()
+        or 0
+    )
+    assessments_24h = (
+        db.execute(
+            select(func.count())
+            .select_from(AssessmentQueue)
+            .where(
+                AssessmentQueue.state == "succeeded",
+                AssessmentQueue.updated_at >= since_24h,
+            )
+        ).scalar()
+        or 0
+    )
+    coach_sessions_24h = (
+        db.execute(
+            select(func.count())
+            .select_from(CoachSession)
+            .where(CoachSession.created_at >= since_24h)
+        ).scalar()
+        or 0
+    )
+
+    # ── Safety & moderation (last 24h) ───────────────────────────────────
+    def _auth_event_count(event_type: str) -> int:
+        return int(
+            db.execute(
+                select(func.count())
+                .select_from(AuthEvent)
+                .where(
+                    AuthEvent.event_type == event_type,
+                    AuthEvent.created_at >= since_24h,
+                )
+            ).scalar()
+            or 0
+        )
+
+    output_flags_24h = _auth_event_count("llm_output_flagged")
+    spend_anomalies_24h = _auth_event_count("spend_anomaly_flagged")
+    agent_refusals_24h = (
+        db.execute(
+            select(func.count())
+            .select_from(AgentRefusal)
+            .where(AgentRefusal.created_at >= since_24h)
+        ).scalar()
+        or 0
+    )
+
     return {
         "api_key_configured": api_key_set,
         "default_model": model,
         "prompt_kinds_loaded": prompt_count,
+        "database_ok": database_ok,
+        "database_ping_ms": database_ping_ms,
+        "queue_pending": queue_pending,
+        "queue_running": queue_running,
+        "queue_stuck": int(queue_stuck),
+        "queue_oldest_pending_age_s": queue_oldest_pending_age_s,
+        "worker_last_active": worker_last_active.isoformat() if worker_last_active else None,
+        "llm_calls_24h": llm_calls_24h,
+        "llm_ok_24h": llm_ok_24h,
+        "llm_p95_latency_ms": llm_p95_latency_ms,
         "last_successful_call": last_ok.isoformat() if last_ok else None,
+        "spend_today_cents": int(spend_today_cents),
+        "spend_last_1h_cents": int(spend_last_1h_cents),
+        "daily_budget_cents": int(daily_budget_cents),
+        "top_model_today": top_model_today,
+        "active_users_24h": int(active_users_24h),
+        "active_users_7d": int(active_users_7d),
+        "assessments_24h": int(assessments_24h),
+        "coach_sessions_24h": int(coach_sessions_24h),
+        "spend_anomalies_24h": spend_anomalies_24h,
+        "output_flags_24h": output_flags_24h,
+        "agent_refusals_24h": int(agent_refusals_24h),
     }
 
 

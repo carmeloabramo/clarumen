@@ -1,0 +1,113 @@
+"""Real-Postgres test for the extended admin Health snapshot.
+
+`admin_health` uses Postgres-only SQL (`percentile_cont(...) WITHIN GROUP`,
+`EXTRACT(epoch ...)` via the timedelta math, partial-state aggregates), and
+the models use PG-UUID columns so no tables exist on the SQLite unit DB.
+Runs only in the CI `backend-pg` job (marker `pg_integration`), after
+`alembic upgrade head`. Calls the handler directly, the way
+`test_perf_aggregates_pg.py` exercises `account_metrics` / `usage_summary`.
+"""
+from __future__ import annotations
+
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import text
+
+from app.api.admin import admin_health
+from app.db import SessionLocal
+from app.models.account import Account
+from app.models.assessment_queue import AssessmentQueue
+from app.models.coach_session import CoachSession
+from app.models.job import Job
+from app.models.usage import LLMUsage
+
+pytestmark = pytest.mark.pg_integration
+
+# Every key the frontend `Health` type depends on. A dropped key here breaks
+# the page silently, so the contract is asserted explicitly.
+EXPECTED_KEYS = {
+    "api_key_configured", "default_model", "prompt_kinds_loaded",
+    "database_ok", "database_ping_ms",
+    "queue_pending", "queue_running", "queue_stuck",
+    "queue_oldest_pending_age_s", "worker_last_active",
+    "llm_calls_24h", "llm_ok_24h", "llm_p95_latency_ms", "last_successful_call",
+    "spend_today_cents", "spend_last_1h_cents", "daily_budget_cents",
+    "top_model_today",
+    "active_users_24h", "active_users_7d", "assessments_24h", "coach_sessions_24h",
+    "spend_anomalies_24h", "output_flags_24h", "agent_refusals_24h",
+}
+
+
+@pytest.fixture()
+def db():
+    s = SessionLocal()
+    try:
+        yield s
+        s.rollback()
+    finally:
+        s.close()
+
+
+@pytest.fixture()
+def account(db):
+    a = Account(email=f"health-it-{uuid4().hex[:10]}@example.test")
+    db.add(a)
+    db.commit()
+    yield a
+    db.execute(text("DELETE FROM accounts WHERE id = :id"), {"id": str(a.id)})
+    db.commit()  # cascades to jobs / usage / coach_sessions / assessment_queue
+
+
+def test_health_contract_and_types(db, account) -> None:
+    """The snapshot returns every key the page reads, with sane types — even
+    on an essentially empty window (global counts may be non-zero from other
+    rows, so types are asserted, not exact values)."""
+    h = admin_health(_=uuid4(), db=db)
+
+    assert set(h) == EXPECTED_KEYS, "health payload key set drifted from the page contract"
+    assert h["database_ok"] is True
+    assert isinstance(h["database_ping_ms"], int) and h["database_ping_ms"] >= 0
+    for k in ("queue_pending", "queue_running", "queue_stuck",
+              "llm_calls_24h", "llm_ok_24h", "spend_today_cents",
+              "spend_last_1h_cents", "daily_budget_cents",
+              "active_users_24h", "active_users_7d", "assessments_24h",
+              "coach_sessions_24h", "spend_anomalies_24h", "output_flags_24h",
+              "agent_refusals_24h"):
+        assert isinstance(h[k], int), f"{k} should be int, got {type(h[k])}"
+    # Nullable fields: None or the right type.
+    assert h["queue_oldest_pending_age_s"] is None or isinstance(h["queue_oldest_pending_age_s"], int)
+    assert h["llm_p95_latency_ms"] is None or isinstance(h["llm_p95_latency_ms"], int)
+    assert h["top_model_today"] is None or set(h["top_model_today"]) == {"model", "cents"}
+
+
+def test_health_reflects_seeded_rows(db, account) -> None:
+    """Seed two LLM calls (one failed), a pending queue row, and a coach
+    session; the global 24h aggregates must move by at least those amounts."""
+    base = dict(model="claude-test-health", latency_ms=42)
+    db.add_all([
+        LLMUsage(account_id=account.id, agent="coach", input_tokens=100,
+                 output_tokens=50, cost_cents=7, ok=True, **base),
+        LLMUsage(account_id=account.id, agent="coach", input_tokens=200,
+                 output_tokens=80, cost_cents=11, ok=False, **base),
+    ])
+    job = Job(account_id=account.id, raw_text="health-it " + uuid4().hex)
+    db.add(job)
+    db.flush()
+    db.add(AssessmentQueue(job_id=job.id, account_id=account.id, state="pending"))
+    db.add(CoachSession(account_id=account.id))
+    db.commit()
+
+    h = admin_health(_=uuid4(), db=db)
+
+    # Global windowed counts — other tests may share the window, so >=.
+    assert h["llm_calls_24h"] >= 2
+    assert h["llm_ok_24h"] >= 1
+    assert h["spend_today_cents"] >= 18
+    assert h["spend_last_1h_cents"] >= 18
+    assert h["llm_p95_latency_ms"] is not None  # rows exist → percentile defined
+    assert h["queue_pending"] >= 1
+    assert h["queue_oldest_pending_age_s"] is not None
+    assert h["coach_sessions_24h"] >= 1
+    # The freshly-seeded ok=True call is the most recent successful one.
+    assert h["last_successful_call"] is not None
