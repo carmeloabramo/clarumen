@@ -11,10 +11,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 
 // Sentinel for the "System default" option in the Select. Maps to NULL
 // on save. Radix Select disallows empty-string values, hence the sentinel.
 const DEFAULT_SENTINEL = '__default__'
+// Mirrors backend _default_model() (LLM_MODEL env, default Opus 4.7).
+const DEFAULT_MODEL = 'claude-opus-4-7'
 
 const MODEL_OPTIONS: Array<{ value: string; label: string }> = [
   { value: DEFAULT_SENTINEL, label: 'System default (Opus 4.7)' },
@@ -43,6 +46,23 @@ type PromptVersion = {
   content: string
   created_at: string
   created_by_account_id: string | null
+}
+type PromptUsage = {
+  agent: string
+  route: string
+  backend: string
+  trigger: string
+  frontend: string
+  description: string
+  user_facing: boolean
+  calls_30d: number
+  avg_latency_ms: number
+  shared: boolean
+}
+
+function fmtLatency(ms: number): string {
+  if (!ms) return '—'
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`
 }
 
 function diffLines(a: string, b: string): { kind: 'eq' | 'add' | 'del'; text: string }[] {
@@ -73,8 +93,20 @@ function diffLines(a: string, b: string): { kind: 'eq' | 'add' | 'del'; text: st
   return out
 }
 
+function UsageRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center gap-3 text-sm">
+      <span className="inline-block w-24 shrink-0 rounded bg-muted px-2 py-1 text-center text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </span>
+      <span className="font-mono text-xs text-foreground break-all">{value}</span>
+    </div>
+  )
+}
+
 export default function AdminPrompts() {
   const [prompts, setPrompts] = useState<Prompt[]>([])
+  const [usage, setUsage] = useState<Record<string, PromptUsage>>({})
   const [active, setActive] = useState<string>('')
   const [draft, setDraft] = useState('')
   const [modelDraft, setModelDraft] = useState<string>(DEFAULT_SENTINEL)
@@ -95,8 +127,11 @@ export default function AdminPrompts() {
         setEffortDraft(first.thinking_effort ?? DEFAULT_SENTINEL)
       }
     })
-    // Load prompts once on mount; the !active guard seeds the first selection.
-    // Adding `active` would refetch the list on every prompt selection.
+    api
+      .get<Record<string, PromptUsage>>('/admin/prompts/usage')
+      .then(setUsage)
+      .catch(() => setUsage({}))
+    // Load once on mount; the !active guard seeds the first selection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -160,155 +195,193 @@ export default function AdminPrompts() {
   }
 
   const activePrompt = prompts.find((p) => p.kind === active)
+  const u = usage[active]
+  const resolvedModel = activePrompt ? (activePrompt.model ?? `${DEFAULT_MODEL} (default)`) : ''
   const compareVersion = selectedVersion != null ? versions.find((v) => v.version === selectedVersion) : null
   const diff = compareVersion ? diffLines(compareVersion.content, draft) : null
 
   return (
-    <div className="space-y-4">
-      <div className="flex gap-2 flex-wrap">
+    <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6">
+      {/* Left rail — prompt kinds */}
+      <nav className="space-y-1 lg:max-h-[calc(100vh-8rem)] lg:overflow-auto lg:pr-1">
         {prompts.map((p) => (
-          <Button
+          <button
             key={p.kind}
-            size="sm"
-            variant={active === p.kind ? 'default' : 'secondary'}
+            type="button"
             onClick={() => selectPrompt(p.kind)}
-            className="font-mono"
+            className={cn(
+              'flex w-full items-center justify-between gap-2 rounded-md border-l-2 px-3 py-2 text-left font-mono text-sm',
+              active === p.kind
+                ? 'border-primary bg-muted font-medium text-foreground'
+                : 'border-transparent text-muted-foreground hover:bg-muted/50',
+            )}
           >
-            {p.kind}
-            <Badge variant="outline" className="ml-2 font-mono">v{p.version}</Badge>
-          </Button>
+            <span className="truncate">{p.kind}</span>
+            <Badge variant="outline" className="shrink-0 font-mono text-[10px]">
+              v{p.version}
+            </Badge>
+          </button>
         ))}
-      </div>
+      </nav>
 
-      {active && activePrompt && (
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-4">
-          <div className="space-y-3">
-            <div className="flex gap-3 flex-wrap items-end">
-              <div className="space-y-1 min-w-[260px]">
-                <label className="text-xs font-medium text-muted-foreground">Model</label>
-                <Select value={modelDraft} onValueChange={setModelDraft}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MODEL_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1 min-w-[260px]">
-                <label className="text-xs font-medium text-muted-foreground">Thinking effort</label>
-                <Select value={effortDraft} onValueChange={setEffortDraft}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {EFFORT_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <p className="text-xs text-muted-foreground italic max-w-md">
-                System default = Opus 4.7 with no thinking. Effort enables
-                adaptive thinking and hints depth; the model decides on its own.
+      {/* Right detail */}
+      {active && activePrompt ? (
+        <div className="space-y-4 min-w-0">
+          <div className="flex items-start justify-between gap-3 flex-wrap">
+            <div>
+              <h2 className="font-mono text-lg font-semibold text-foreground">{active}</h2>
+              <p className="text-xs text-muted-foreground">
+                Last edited {new Date(activePrompt.updated_at).toLocaleString()} · v{activePrompt.version}
               </p>
             </div>
-            {diff ? (
-              <div className="font-mono text-xs border border-border rounded-md p-3 bg-muted/30 max-h-[480px] overflow-auto">
-                <div className="text-muted-foreground mb-2">
-                  Diff: v{compareVersion!.version} (left) → current draft (right)
-                </div>
-                {diff.map((line, idx) => (
-                  <div
-                    key={idx}
-                    className={
-                      line.kind === 'add'
-                        ? 'bg-accent/60 text-accent-foreground'
-                        : line.kind === 'del'
-                        ? 'bg-destructive/10 text-destructive'
-                        : 'text-foreground/80'
-                    }
-                  >
-                    <span className="select-none mr-1">
-                      {line.kind === 'add' ? '+' : line.kind === 'del' ? '-' : ' '}
-                    </span>
-                    {line.text || ' '}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <Textarea
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                rows={20}
-                className="font-mono resize-y"
-              />
-            )}
-            <div className="flex justify-between items-center">
-              <div className="text-xs text-muted-foreground">
-                Live: v{activePrompt.version} · saved{' '}
-                {new Date(activePrompt.updated_at).toLocaleString()}
-              </div>
-              <div className="flex gap-2">
-                {diff && (
-                  <Button variant="secondary" size="sm" onClick={() => setSelectedVersion(null)}>
-                    Close diff
-                  </Button>
-                )}
-                <Button onClick={save} disabled={saving || reverting}>
-                  {saving ? 'Saving…' : 'Save prompt'}
-                </Button>
-              </div>
-            </div>
+            <Button onClick={save} disabled={saving || reverting}>
+              {saving ? 'Saving…' : 'Save changes'}
+            </Button>
           </div>
 
-          <aside className="border border-border rounded-md p-3 space-y-2">
-            <div className="text-sm font-semibold mb-1">Version history</div>
+          {/* Where this prompt is used */}
+          {u && (
+            <div className="rounded-lg border border-border p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Where this prompt is used
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {u.calls_30d.toLocaleString()} calls / 30d · {fmtLatency(u.avg_latency_ms)} avg ·{' '}
+                  <span className="font-mono">{resolvedModel}</span>
+                  {u.shared && ' · covers all coach prompts'}
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                <UsageRow label="Route" value={u.route} />
+                <UsageRow label="Backend" value={u.backend} />
+                <UsageRow label="Trigger" value={u.trigger} />
+                <UsageRow label="Frontend" value={u.frontend} />
+              </div>
+              <p className="text-sm text-muted-foreground">{u.description}</p>
+            </div>
+          )}
+
+          {/* Model + thinking effort */}
+          <div className="flex gap-3 flex-wrap items-end">
+            <div className="space-y-1 min-w-[260px]">
+              <label className="text-xs font-medium text-muted-foreground">Model</label>
+              <Select value={modelDraft} onValueChange={setModelDraft}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {MODEL_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1 min-w-[260px]">
+              <label className="text-xs font-medium text-muted-foreground">Thinking effort</label>
+              <Select value={effortDraft} onValueChange={setEffortDraft}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {EFFORT_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <p className="text-xs text-muted-foreground italic max-w-md">
+              System default = Opus 4.7 with no thinking. Effort enables adaptive
+              thinking and hints depth; the model decides on its own.
+            </p>
+          </div>
+
+          {/* Editor / diff */}
+          {diff ? (
+            <div className="font-mono text-xs border border-border rounded-md p-3 bg-muted/30 max-h-[480px] overflow-auto">
+              <div className="text-muted-foreground mb-2">
+                Diff: v{compareVersion!.version} (left) → current draft (right)
+              </div>
+              {diff.map((line, idx) => (
+                <div
+                  key={idx}
+                  className={
+                    line.kind === 'add'
+                      ? 'bg-accent/60 text-accent-foreground'
+                      : line.kind === 'del'
+                      ? 'bg-destructive/10 text-destructive'
+                      : 'text-foreground/80'
+                  }
+                >
+                  <span className="select-none mr-1">
+                    {line.kind === 'add' ? '+' : line.kind === 'del' ? '-' : ' '}
+                  </span>
+                  {line.text || ' '}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              rows={20}
+              className="font-mono resize-y"
+            />
+          )}
+          {diff && (
+            <div className="flex justify-end">
+              <Button variant="secondary" size="sm" onClick={() => setSelectedVersion(null)}>
+                Close diff
+              </Button>
+            </div>
+          )}
+
+          {/* Version history */}
+          <div className="border border-border rounded-md p-3">
+            <div className="text-sm font-semibold mb-2">Version history</div>
             {versions.length === 0 ? (
               <p className="text-xs text-muted-foreground">No prior versions.</p>
             ) : (
-              versions.map((v) => (
-                <div
-                  key={v.version}
-                  className={
-                    'flex items-center justify-between gap-2 rounded p-2 text-xs ' +
-                    (selectedVersion === v.version ? 'bg-muted' : 'hover:bg-muted/50')
-                  }
-                >
-                  <div>
-                    <div className="font-mono">v{v.version}</div>
-                    <div className="text-muted-foreground">
-                      {new Date(v.created_at).toLocaleString()}
+              <div className="flex flex-wrap gap-2">
+                {versions.map((v) => (
+                  <div
+                    key={v.version}
+                    className={cn(
+                      'flex items-center gap-2 rounded border border-border p-2 text-xs',
+                      selectedVersion === v.version ? 'bg-muted' : 'hover:bg-muted/50',
+                    )}
+                  >
+                    <div>
+                      <div className="font-mono">v{v.version}</div>
+                      <div className="text-muted-foreground">
+                        {new Date(v.created_at).toLocaleString()}
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <Button variant="outline" size="sm" onClick={() => setSelectedVersion(v.version)}>
+                        Diff
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => revert(v.version)}
+                        disabled={reverting || saving}
+                      >
+                        Revert
+                      </Button>
                     </div>
                   </div>
-                  <div className="flex flex-col gap-1">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSelectedVersion(v.version)}
-                    >
-                      Diff
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => revert(v.version)}
-                      disabled={reverting || saving}
-                    >
-                      Revert
-                    </Button>
-                  </div>
-                </div>
-              ))
+                ))}
+              </div>
             )}
-          </aside>
+          </div>
         </div>
+      ) : (
+        <div className="text-sm text-muted-foreground">Select a prompt.</div>
       )}
     </div>
   )
