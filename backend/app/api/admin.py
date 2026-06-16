@@ -228,6 +228,65 @@ def revert_prompt(
     return _prompt_to_out(row)
 
 
+class PromptUsageOut(BaseModel):
+    agent: str
+    route: str
+    backend: str
+    trigger: str
+    frontend: str
+    description: str
+    user_facing: bool
+    calls_30d: int
+    avg_latency_ms: int
+    # True when this kind's agent backs more than one prompt (the coach
+    # family): stats are the shared agent total, not per-kind.
+    shared: bool
+
+
+@router.get("/prompts/usage", response_model=dict[str, PromptUsageOut])
+def prompt_usage(
+    _: UUID = Depends(require_admin), db: Session = Depends(get_db)
+) -> dict[str, PromptUsageOut]:
+    """The "where this prompt is used" panel data: hand-authored registry meta
+    (route/backend/trigger/frontend) joined to live 30d call stats from
+    llm_usage. Stats key on `agent`, which is 1:1 with kind except the coach
+    family (all log under agent='coach' → shared=True)."""
+    from app.services.prompt_usage import PROMPT_USAGE
+
+    since = datetime.now(UTC) - timedelta(days=30)
+    rows = db.execute(
+        select(
+            LLMUsage.agent,
+            func.count(),
+            func.coalesce(func.avg(LLMUsage.latency_ms), 0),
+        )
+        .where(LLMUsage.created_at >= since)
+        .group_by(LLMUsage.agent)
+    ).all()
+    stats = {agent: (int(calls), int(avg)) for agent, calls, avg in rows}
+
+    kinds_per_agent: dict[str, int] = {}
+    for meta in PROMPT_USAGE.values():
+        kinds_per_agent[meta.agent] = kinds_per_agent.get(meta.agent, 0) + 1
+
+    out: dict[str, PromptUsageOut] = {}
+    for kind, meta in PROMPT_USAGE.items():
+        calls, avg = stats.get(meta.agent, (0, 0))
+        out[kind] = PromptUsageOut(
+            agent=meta.agent,
+            route=meta.route,
+            backend=meta.backend,
+            trigger=meta.trigger,
+            frontend=meta.frontend,
+            description=meta.description,
+            user_facing=meta.user_facing,
+            calls_30d=calls,
+            avg_latency_ms=avg,
+            shared=kinds_per_agent[meta.agent] > 1,
+        )
+    return out
+
+
 # ── Accounts (admin view) ────────────────────────────────────────────────────
 
 
