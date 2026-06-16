@@ -1,53 +1,251 @@
-import { useEffect, useState } from 'react'
-import { CheckCircle2, XCircle } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { CheckCircle2, RefreshCw, XCircle } from 'lucide-react'
 import { api } from '../../api'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
+type TopModel = { model: string; cents: number }
+
 type Health = {
+  // connectivity
   api_key_configured: boolean
   default_model: string
   prompt_kinds_loaded: number
+  database_ok: boolean
+  database_ping_ms: number
+  // workers & queue
+  queue_pending: number
+  queue_running: number
+  queue_stuck: number
+  queue_oldest_pending_age_s: number | null
+  worker_last_active: string | null
+  // llm activity (24h)
+  llm_calls_24h: number
+  llm_ok_24h: number
+  llm_p95_latency_ms: number | null
   last_successful_call: string | null
+  // spend
+  spend_today_cents: number
+  spend_last_1h_cents: number
+  daily_budget_cents: number
+  top_model_today: TopModel | null
+  // usage pulse
+  active_users_24h: number
+  active_users_7d: number
+  assessments_24h: number
+  coach_sessions_24h: number
+  // safety & moderation (24h)
+  spend_anomalies_24h: number
+  output_flags_24h: number
+  agent_refusals_24h: number
+}
+
+// Semantic tones, mapped to the project's design tokens (never raw colors).
+const TONE = {
+  ok: 'text-primary',
+  warn: 'text-attention',
+  bad: 'text-destructive',
+  muted: 'text-muted-foreground',
+} as const
+
+function formatCost(cents: number) {
+  return `$${(cents / 100).toFixed(2)}`
+}
+
+function formatLatency(ms: number) {
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`
+}
+
+function formatAge(seconds: number) {
+  if (seconds < 60) return `${seconds}s`
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`
+  return `${Math.floor(seconds / 3600)}h`
+}
+
+function ago(iso: string, nowMs: number) {
+  return formatAge(Math.max(0, Math.floor((nowMs - new Date(iso).getTime()) / 1000)))
+}
+
+function Section({ title, rows }: { title: string; rows: [string, React.ReactNode][] }) {
+  return (
+    <section>
+      <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-1">
+        {title}
+      </h2>
+      <div className="space-y-1">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex items-center gap-4 border-b border-border py-2.5">
+            <span className="text-sm text-muted-foreground w-48 shrink-0">{label}</span>
+            <span className="text-sm text-foreground">{value}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
 }
 
 export default function AdminHealth() {
   const [health, setHealth] = useState<Health | null>(null)
   const [loading, setLoading] = useState(true)
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
 
+  const load = useCallback(() => {
+    setRefreshing(true)
+    return api
+      .get<Health>('/admin/health')
+      .then((h) => {
+        setHealth(h)
+        setUpdatedAt(Date.now())
+      })
+      .catch(() => {
+        /* keep the last good snapshot on a transient poll failure */
+      })
+      .finally(() => setRefreshing(false))
+  }, [])
+
+  // Initial load + 15s background poll. Background polls never toggle the
+  // skeleton — only the very first load does.
   useEffect(() => {
-    api.get<Health>('/admin/health').then(setHealth).finally(() => setLoading(false))
+    load().finally(() => setLoading(false))
+    const poll = setInterval(load, 15000)
+    return () => clearInterval(poll)
+  }, [load])
+
+  // 1s tick so the "updated Xs ago" line and worker/age readouts stay live.
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
   }, [])
 
   if (loading) {
     return (
       <div className="space-y-2">
-        {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-9 w-full" />)}
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+          <Skeleton key={i} className="h-9 w-full" />
+        ))}
       </div>
     )
   }
   if (!health) return <p className="text-destructive text-sm">Failed to load health data.</p>
 
-  const rows: [string, React.ReactNode][] = [
+  // ── Derived display values ───────────────────────────────────────────
+  const okRate = health.llm_calls_24h > 0 ? (health.llm_ok_24h / health.llm_calls_24h) * 100 : null
+  const rateTone =
+    okRate === null ? TONE.muted : okRate >= 99 ? TONE.ok : okRate >= 95 ? TONE.warn : TONE.bad
+
+  const oldest = health.queue_oldest_pending_age_s
+  const stalled = oldest != null && oldest > 120
+
+  const limit = health.daily_budget_cents
+  const spent = health.spend_today_cents
+  const pct = limit > 0 ? Math.min(100, (spent / limit) * 100) : 0
+  const budgetTone = limit <= 0 ? TONE.muted : pct >= 90 ? TONE.bad : pct >= 70 ? TONE.warn : TONE.ok
+  const budgetFill =
+    limit <= 0 ? 'bg-muted-foreground' : pct >= 90 ? 'bg-destructive' : pct >= 70 ? 'bg-attention' : 'bg-primary'
+
+  const countTone = (n: number) => (n > 0 ? TONE.warn : TONE.muted)
+
+  const connectivity: [string, React.ReactNode][] = [
     ['API key', health.api_key_configured
-      ? <span className="inline-flex items-center gap-1.5 text-primary font-medium"><CheckCircle2 className="h-4 w-4" /> Configured</span>
-      : <span className="inline-flex items-center gap-1.5 text-destructive font-medium"><XCircle className="h-4 w-4" /> NOT SET — LLM calls will fail</span>
+      ? <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.ok}`}><CheckCircle2 className="h-4 w-4" /> Configured</span>
+      : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}><XCircle className="h-4 w-4" /> NOT SET — LLM calls will fail</span>,
     ],
     ['Default model', <span className="font-mono text-sm">{health.default_model}</span>],
     ['Prompt kinds loaded', String(health.prompt_kinds_loaded)],
-    ['Last successful call', health.last_successful_call
-      ? new Date(health.last_successful_call).toLocaleString()
-      : <span className="text-muted-foreground">None yet</span>
+    ['Database', health.database_ok
+      ? <span className={`inline-flex items-center gap-1.5 font-medium ${health.database_ping_ms > 100 ? TONE.warn : TONE.ok}`}><CheckCircle2 className="h-4 w-4" /> postgres · {health.database_ping_ms}ms ping</span>
+      : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}><XCircle className="h-4 w-4" /> unreachable</span>,
     ],
   ]
 
+  const workers: [string, React.ReactNode][] = [
+    ['Queue depth',
+      <span className="font-mono text-sm">
+        {health.queue_pending} pending · {health.queue_running} running ·{' '}
+        <span className={health.queue_stuck > 0 ? TONE.bad : undefined}>{health.queue_stuck} stuck</span>
+      </span>,
+    ],
+    ['Worker',
+      stalled
+        ? <span className={`font-medium ${oldest! > 600 ? TONE.bad : TONE.warn}`}>behind · oldest pending {formatAge(oldest!)}</span>
+        : health.worker_last_active
+          ? <span className={TONE.ok}>active · last job {ago(health.worker_last_active, now)} ago</span>
+          : <span className={TONE.muted}>idle · no jobs yet</span>,
+    ],
+  ]
+
+  const llm: [string, React.ReactNode][] = [
+    ['Calls (24h)',
+      okRate === null
+        ? <span className={TONE.muted}>no calls in 24h</span>
+        : <span><span className="tabular-nums">{health.llm_calls_24h.toLocaleString()}</span> · <span className={`font-medium ${rateTone}`}>{okRate.toFixed(1)}% ok</span></span>,
+    ],
+    ['p95 latency (24h)',
+      health.llm_p95_latency_ms === null
+        ? <span className={TONE.muted}>—</span>
+        : <span className={health.llm_p95_latency_ms > 8000 ? TONE.warn : undefined}>{formatLatency(health.llm_p95_latency_ms)}</span>,
+    ],
+    ['Last successful call',
+      health.last_successful_call
+        ? new Date(health.last_successful_call).toLocaleString()
+        : <span className={TONE.muted}>None yet</span>,
+    ],
+    ['Daily budget',
+      <div className="flex items-center gap-3">
+        <span className={`tabular-nums font-medium ${budgetTone}`}>
+          {formatCost(spent)}{limit > 0 ? ` / ${formatCost(limit)}` : ''}
+        </span>
+        <span className="text-muted-foreground text-xs">{limit > 0 ? 'used' : 'spent · no limit'}</span>
+        {limit > 0 && (
+          <div className="h-2 w-40 bg-muted rounded overflow-hidden">
+            <div className={`h-full ${budgetFill}`} style={{ width: `${pct}%` }} />
+          </div>
+        )}
+      </div>,
+    ],
+  ]
+
+  const spend: [string, React.ReactNode][] = [
+    ['Spend last 1h', <span className="tabular-nums">{formatCost(health.spend_last_1h_cents)}</span>],
+    ['Top model today',
+      health.top_model_today
+        ? <span className="font-mono text-sm">{health.top_model_today.model} · {formatCost(health.top_model_today.cents)}</span>
+        : <span className={TONE.muted}>—</span>,
+    ],
+  ]
+
+  const usage: [string, React.ReactNode][] = [
+    ['Active users', <span className="tabular-nums">{health.active_users_24h} (24h) · {health.active_users_7d} (7d)</span>],
+    ['Assessments (24h)', <span className="tabular-nums">{health.assessments_24h}</span>],
+    ['Coach sessions (24h)', <span className="tabular-nums">{health.coach_sessions_24h}</span>],
+  ]
+
+  const safety: [string, React.ReactNode][] = [
+    ['Output flags (24h)', <span className={`tabular-nums font-medium ${countTone(health.output_flags_24h)}`}>{health.output_flags_24h}</span>],
+    ['Spend anomalies (24h)', <span className={`tabular-nums font-medium ${countTone(health.spend_anomalies_24h)}`}>{health.spend_anomalies_24h}</span>],
+    ['Agent refusals (24h)', <span className="tabular-nums">{health.agent_refusals_24h}</span>],
+  ]
+
   return (
-    <div className="space-y-1">
-      {rows.map(([label, value]) => (
-        <div key={label} className="flex items-center gap-4 border-b border-border py-2.5">
-          <span className="text-sm text-muted-foreground w-48 shrink-0">{label}</span>
-          <span className="text-sm text-foreground">{value}</span>
-        </div>
-      ))}
+    <div className="space-y-8">
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-muted-foreground">
+          {updatedAt ? `Updated ${ago(new Date(updatedAt).toISOString(), now)} ago` : 'Updating…'}
+        </p>
+        <Button size="sm" variant="secondary" onClick={() => load()} disabled={refreshing}>
+          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+          Refresh
+        </Button>
+      </div>
+
+      <Section title="Connectivity" rows={connectivity} />
+      <Section title="Workers & queue" rows={workers} />
+      <Section title="LLM activity (24h)" rows={llm} />
+      <Section title="Spend" rows={spend} />
+      <Section title="Usage pulse" rows={usage} />
+      <Section title="Safety & moderation (24h)" rows={safety} />
     </div>
   )
 }
