@@ -268,6 +268,17 @@ The `safety.py` and `topic_classifier.py` modules are the two exceptions: they'r
 
 If a fifth agent wants to bypass, the question to ask is: does its execution context genuinely make the wrapper's primitives wrong (no account, no budget gate, fire-and-forget background work), or is bypassing just convenient? Only the former is acceptable.
 
+### Guardrail feedback loop (moderation labels, since `0171`)
+
+The guardrails are **prompt + regex, not fine-tuned weights**, so "train on real data" is a human-in-the-loop curation loop, not an automatic update. When an admin triages `/admin/moderation`, each `Mark safe` / `Confirm` writes a row to `moderation_labels` (`source_type` → `guardrail`, `verdict`, a denormalised `excerpt` + off-topic `prior_turn`). This is the *capture* step; consuming the corpus is deliberate and manual:
+
+1. **Pull the corpus** — `GET /admin/moderation/labels?guardrail=topic_classifier&verdict=safe` returns the confirmed false positives (e.g. real career messages the topic classifier wrongly blocked).
+2. **Add eval cases** — port each into `tests/evals/test_topic_classifier.py` (off-topic uses the `(prior, user, expected)` tuple form — that's why `agent_refusals.prior_assistant_turn` is captured at refusal time), and `test_safety.py` / `test_pair_eval.py` as relevant. This is the same move the v4 `CONVERSATIONAL_CASES` made by hand; the label table just removes the "remember the example" step.
+3. **Tune** — edit the classifier prompt at `/admin/prompts` (or a versioned migration), or loosen the matching regex in `services/injection_filter.py` / `output_filter.py` (for `injection_filter` / `output_filter` labels). `spend_anomaly` labels inform the thresholds in `services/spend_anomaly.py`, not a prompt.
+4. **Gate** — run `pytest -m eval` to confirm the new cases pass without regressing the corpus.
+
+Nothing auto-injects labels into a live prompt: that would change guardrail behaviour with no review and open a label-poisoning surface. The verdict capture is `require_admin`; the guardrail change (prompt edit) stays behind `require_recent_admin`. See the 2026-06-16 ADR in `docs/13-decisions.md`.
+
 ## Adding an agent
 
 1. Create `backend/app/agents/my_task.py`

@@ -2,9 +2,11 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0170`.**
+**Current migration head: `0171`.**
 
 **Erasure semantics (2026-06-10, migration `0158`):** `api_write_flags.account_id` is now `ON DELETE SET NULL` (was RESTRICT, which 500ed GDPR erasure for flagged accounts); the permanent `account_ref` column (plain UUID, NOT NULL, set at INSERT) carries the audit identifier after the account row is gone. Consumers must outer-join `accounts`. See the 2026-06-10 ADR in `docs/13-decisions.md`.
+
+**Moderation labels (2026-06-16, migration `0171`):** `moderation_labels` is the guardrail feedback corpus — one row per admin `safe`/`unsafe` verdict on a flagged case. Generic across sources: `source_type` ∈ (`off_topic_refusal`, `api_write_flag`, `output_flag`, `spend_anomaly`) → `source_id`; `guardrail` ∈ (`topic_classifier`, `injection_filter`, `output_filter`, `spend_anomaly`); `verdict` ∈ (`safe`, `unsafe`); denormalised `excerpt` (+ `prior_turn`) snapshot. Partial-unique on `(source_type, source_id)` (re-label upserts). Unlike the audit tables, `account_id` is **`ON DELETE CASCADE`** — a label is training fodder, not forensics, so it disappears with the account on Art. 17 erasure. Same migration adds nullable `agent_refusals.prior_assistant_turn` (makes off-topic labels eval-ready) + `coach_session_id` (`SET NULL`, future review linkage). See the 2026-06-16 ADR.
 
 **Source of truth (2026-05-30):** the structured profile — `accounts` contact
 fields + `career_roles` + `achievements` + `education` + `credentials` — is

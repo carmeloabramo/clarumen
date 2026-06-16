@@ -60,6 +60,7 @@ frontend/
 │   │       ├── AdminPrompts.tsx
 │   │       ├── AdminAccounts.tsx   # was AdminProfiles (Phase 1.8 collapse)
 │   │       ├── AdminHealth.tsx     # grouped ops metrics (connectivity / queue+worker / LLM 24h / spend / usage / safety), color tiers + budget bar, 15s auto-refresh
+│   │       ├── AdminModeration.tsx # 4 flag sources as cards; per-card safe/unsafe verdict → moderation_labels (guardrail feedback); show-resolved toggle
 │   │       ├── AdminFeedback.tsx
 │   │       ├── AdminAnalytics.tsx
 │   │       └── AdminSettings.tsx

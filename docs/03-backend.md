@@ -13,7 +13,7 @@ backend/
 │   ├── db.py            # SQLAlchemy engine + session factory
 │   ├── api/             # HTTP route handlers (thin layer — call services/agents)
 │   │   ├── accounts.py  # /api/accounts/me — account-level routes (email change, deletion)
-│   │   ├── admin.py     # /api/admin — usage, analytics, moderation (api-writes/output-flags/spend-anomalies/refusals), platform settings, prompts (+ versions/revert), health snapshot (DB ping, queue/worker, LLM 24h, spend, usage, safety counts)
+│   │   ├── admin.py     # /api/admin — usage, analytics, moderation (api-writes/output-flags/spend-anomalies/refusals + safe/unsafe labels for guardrail feedback), platform settings, prompts (+ versions/revert), health snapshot (DB ping, queue/worker, LLM 24h, spend, usage, safety counts)
 │   │   ├── auth.py      # /api/auth — magic-link login flow
 │   │   ├── background.py # CRUD for structured background entities (Education, Credentials, …)
 │   │   ├── career_base.py
@@ -43,10 +43,11 @@ backend/
 │   │   ├── job.py               # Job, JobEvent
 │   │   ├── linkedin_profile.py
 │   │   ├── mock_interview.py    # MockInterviewSession, MockInterviewTurn
+│   │   ├── moderation_label.py  # ModerationLabel — admin safe/unsafe verdicts (guardrail feedback corpus)
 │   │   ├── mood.py              # MoodLog
 │   │   ├── platform.py          # PlatformConfig
 │   │   ├── reflection.py        # WeeklyReflection
-│   │   ├── refusal.py           # AgentRefusal — abuse-prevention telemetry
+│   │   ├── refusal.py           # AgentRefusal — abuse-prevention telemetry (+ prior_assistant_turn / coach_session_id, 0171)
 │   │   ├── strategy.py          # MasterCV, CareerBrief, AchievementDoc, PositioningDoc, LinkedInDoc, CareerBaseDoc, PersonalityResult, PromptTemplate(+Version)
 │   │   └── usage.py             # LLMUsage
 │   ├── schemas/         # Pydantic request/response models
@@ -74,6 +75,7 @@ backend/
 │   │   └── topic_classifier.py  # On-topic guard for coach chat (Haiku, bypasses call())
 │   ├── services/        # Non-LLM business logic and integrations
 │   │   ├── agent_refusals.py    # Best-effort refusal logger
+│   │   ├── moderation_labels.py # create_label/list_labels — capture admin verdicts as guardrail training data
 │   │   ├── analytics.py         # Product-analytics event recording
 │   │   ├── assessment_queue.py  # Durable Postgres work queue (enqueue/claim/finalize/reap, SKIP LOCKED)
 │   │   ├── assessment_runner.py # Runs one claimed assessment to a terminal job state (staged writes)
