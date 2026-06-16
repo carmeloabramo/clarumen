@@ -13,7 +13,7 @@ backend/
 │   ├── db.py            # SQLAlchemy engine + session factory
 │   ├── api/             # HTTP route handlers (thin layer — call services/agents)
 │   │   ├── accounts.py  # /api/accounts/me — account-level routes (email change, deletion)
-│   │   ├── admin.py     # /api/admin — usage, analytics, moderation (api-writes/output-flags/spend-anomalies/refusals), platform settings, prompts (+ versions/revert)
+│   │   ├── admin.py     # /api/admin — usage, analytics, moderation (api-writes/output-flags/spend-anomalies/refusals), platform settings, prompts (+ versions/revert), health snapshot (DB ping, queue/worker, LLM 24h, spend, usage, safety counts)
 │   │   ├── auth.py      # /api/auth — magic-link login flow
 │   │   ├── background.py # CRUD for structured background entities (Education, Credentials, …)
 │   │   ├── career_base.py

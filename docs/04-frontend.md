@@ -59,7 +59,7 @@ frontend/
 │   │       ├── AdminUsage.tsx
 │   │       ├── AdminPrompts.tsx
 │   │       ├── AdminAccounts.tsx   # was AdminProfiles (Phase 1.8 collapse)
-│   │       ├── AdminHealth.tsx
+│   │       ├── AdminHealth.tsx     # grouped ops metrics (connectivity / queue+worker / LLM 24h / spend / usage / safety), color tiers + budget bar, 15s auto-refresh
 │   │       ├── AdminFeedback.tsx
 │   │       ├── AdminAnalytics.tsx
 │   │       └── AdminSettings.tsx

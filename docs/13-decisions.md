@@ -5943,6 +5943,26 @@ No prompt change. No migration. No model change. The proxy is no longer in the s
 
 NPM `proxy_read_timeout` can stay at 300s indefinitely — harmless headroom, no longer load-bearing. The Anthropic call could take all day and SSE would carry it through.
 
+## 2026-06-16 — Postmortem: Admin Health page — operational metrics
+
+**Context.** Admin → Health rendered only 4 status rows (API key, default model, prompt kinds, last successful call). A mockup asked for DB ping + queue depth + a daily-budget bar; the user also asked "what would add value on top." Scope agreed in-session: all four value-add groups (Worker & LLM health, Usage pulse, Safety & moderation, Spend breakdown) in a grouped-section layout. Every metric is a read-only aggregate over existing tables — no migration.
+
+**What shipped.**
+- `admin_health()` (`backend/app/api/admin.py`) extended from 4 fields to a full snapshot: DB ping (timed `SELECT 1`), queue pending/running/stuck (running rows with expired `lease_until`)/oldest-pending-age/worker-last-active, LLM-24h calls + ok-count + p95 latency (`percentile_cont().within_group()`), spend today/last-1h/daily-budget/top-model, active users 24h/7d, assessments + coach sessions 24h, and safety counts (output flags / spend anomalies / agent refusals).
+- `AdminHealth.tsx` rebuilt into six grouped sections with semantic color tiers (`text-primary`/`text-attention`/`text-destructive` — no raw colors), the daily-budget bar (inline-div pattern from `AdminUsage.tsx`), and 15s auto-refresh + manual Refresh + live "updated Xs ago" (background polls never flash the skeleton; a failed poll keeps the last good snapshot).
+- New `pg_integration` test `backend/tests/integration/test_admin_health_pg.py` pins the full response key-set + types and asserts seeded rows move the aggregates (CI `backend-pg` job only). Doc annotations in `03-backend.md` + `04-frontend.md`.
+
+**What surprised us.** code-reviewer returned 🟡 ship-with-notes. Two of its three "blockers" are not defects, recorded here so they aren't re-litigated:
+- **Tz-aware `datetime.now(UTC)` vs tz-naive columns** (`LLMUsage`/`AgentRefusal.created_at`, `Account.last_home_at`). Flagged as a window-boundary risk on a non-UTC server. But production `budget.py` already uses exactly this pattern against `LLMUsage.created_at`; matching it is correct (B3 — don't introduce a third variant). The real fix is project-wide (migrate those columns to `TIMESTAMP WITH TIME ZONE`), out of scope for this endpoint. Kept as-is.
+- **"Daily budget" sits under "LLM activity (24h)" not "Spend".** This is the user-approved grouped-section layout (the approved preview placed the budget bar under LLM activity). Honored the approved design; reviewer's grouping suggestion surfaced to the user, not silently applied.
+Genuinely good per the reviewer: COALESCE-on-SUM + `case()`-sum applied uniformly (the Batch-4 lesson held); the two-interval queue design (one grouped state histogram + a targeted stuck-lease query hitting `ix_aq_running_lease`); the test pinning the full key contract the page silently depends on.
+
+**Deferred (real, non-blocking).** (1) `llm_usage` is scanned three times for overlapping windows (24h calls/ok/p95, 24h spend, 1h spend) — collapsible into one conditional-sum aggregate; negligible on an admin-only endpoint, left separate for testability. (2) `database_ping_ms` measures a warm-pool round-trip, not connection acquisition — honest but worth a "warm pool" caption. (3) Worker-liveness only flags "behind" on oldest-pending age; a frozen worker with `queue_running>0` and a stale `worker_last_active` isn't flagged yet.
+
+**Lesson.** When filtering against `TIMESTAMP WITHOUT TIME ZONE` columns, mixing a tz-aware `datetime.now(UTC)` boundary compiles and runs correctly on UTC-configured Postgres but silently shifts the window on any non-UTC server — and becomes a hard type error once those columns migrate to `timestamptz`. The standing convention in this codebase (set by `budget.py`) is to use the aware boundary anyway; the durable fix is migrating the columns, not sprinkling per-call `datetime.utcnow()`. Capture which reviewer "blockers" are really established-convention or approved-design so the next pass builds on the decision instead of reopening it.
+
+**Refs.** Uncommitted working tree as of 2026-06-16 (not yet committed): `backend/app/api/admin.py`, `frontend/src/pages/admin/AdminHealth.tsx`, `backend/tests/integration/test_admin_health_pg.py`, `docs/03-backend.md`, `docs/04-frontend.md`. Plan `~/.claude/plans/under-admin-health-cheeky-quiche.md`.
+
 **What surprised us.** Three things:
 
 - **Streaming was always the proper fix.** Every prior ADR today named "Phase 3 streaming" as the proper structural fix and deferred it as "real design work." Agent B's report came back at 3-4 hours, zero structural risk, reusing existing patterns. The deferral was wrong: streaming should have shipped immediately after the second 504 (after the NPM bump), not after the eighth. Lesson: when a deferred fix keeps getting named in successive ADRs as "the proper one," that's signal to drop the current ship and execute it, not signal to keep patching.
