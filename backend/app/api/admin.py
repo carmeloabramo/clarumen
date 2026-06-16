@@ -18,6 +18,7 @@ from app.models.coach_session import CoachSession
 from app.models.event import Event
 from app.models.feedback import Feedback
 from app.models.job import Job
+from app.models.moderation_label import ModerationLabel
 from app.models.platform import PlatformConfig
 from app.models.refusal import AgentRefusal
 from app.models.strategy import (
@@ -1256,4 +1257,91 @@ def list_agent_refusals(
             created_at=r.created_at,
         )
         for r, email in rows
+    ]
+
+
+# ── Guardrail feedback loop (moderation labels, 2026-06-16) ─────────────────
+
+
+class ModerationLabelIn(BaseModel):
+    source_type: str = Field(
+        pattern=r"^(off_topic_refusal|api_write_flag|output_flag|spend_anomaly)$"
+    )
+    source_id: UUID
+    verdict: str = Field(pattern=r"^(safe|unsafe)$")
+    note: str | None = None
+
+
+class ModerationLabelOut(BaseModel):
+    id: UUID
+    source_type: str
+    source_id: UUID | None
+    guardrail: str
+    verdict: str
+    excerpt: str
+    prior_turn: str | None
+    account_id: UUID | None
+    note: str | None
+    reviewed_by: UUID | None
+    created_at: datetime
+
+
+def _label_to_out(label: ModerationLabel) -> ModerationLabelOut:
+    return ModerationLabelOut(
+        id=label.id,
+        source_type=label.source_type,
+        source_id=label.source_id,
+        guardrail=label.guardrail,
+        verdict=label.verdict,
+        excerpt=label.excerpt,
+        prior_turn=label.prior_turn,
+        account_id=label.account_id,
+        note=label.note,
+        reviewed_by=label.reviewed_by,
+        created_at=label.created_at,
+    )
+
+
+@router.post("/moderation/labels", response_model=ModerationLabelOut)
+def create_moderation_label(
+    body: ModerationLabelIn,
+    admin: Account = Depends(require_admin_account),
+    db: Session = Depends(get_db),
+) -> ModerationLabelOut:
+    """Capture an admin's safe/unsafe verdict on a flagged case as guardrail
+    training data. Upserts on (source_type, source_id) so re-labelling
+    overwrites. Reversible + cheap, so plain admin auth — the gated action is
+    the downstream prompt edit (already behind require_recent_admin)."""
+    from app.services import moderation_labels as labels
+
+    try:
+        label = labels.create_label(
+            db,
+            source_type=body.source_type,
+            source_id=body.source_id,
+            verdict=body.verdict,
+            reviewed_by=admin.id,
+            note=body.note,
+        )
+    except labels.SourceNotFound:
+        raise HTTPException(status_code=404, detail="Flagged source not found") from None
+    return _label_to_out(label)
+
+
+@router.get("/moderation/labels", response_model=list[ModerationLabelOut])
+def list_moderation_labels(
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+    guardrail: str | None = None,
+    verdict: str | None = None,
+    limit: int = Query(default=500, ge=1, le=2000),
+) -> list[ModerationLabelOut]:
+    """The labelled corpus for the manual tuning loop (docs/05-agents.md):
+    filter by guardrail + verdict to pull e.g. topic_classifier false
+    positives, then turn them into eval cases + a prompt/regex edit."""
+    from app.services import moderation_labels as labels
+
+    return [
+        _label_to_out(x)
+        for x in labels.list_labels(db, guardrail=guardrail, verdict=verdict, limit=limit)
     ]

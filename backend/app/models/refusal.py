@@ -29,4 +29,16 @@ class AgentRefusal(Base):
     raw_input: Mapped[str] = mapped_column(Text, nullable=False)
     reason: Mapped[str] = mapped_column(Text, nullable=False, index=True)
     classifier_response: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    # Off-topic refusals capture the coach's preceding turn so a "safe" label
+    # is eval-ready (the topic-classifier eval format is (prior, user, expected)).
+    # HTML-escaped at write time like raw_input. NULL for non-coach refusals
+    # and for rows written before migration 0171. (migration 0171)
+    prior_assistant_turn: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Future "review session" linkage. SET NULL so the refusal survives the
+    # session being deleted. NULL for non-coach refusals + pre-0171 rows.
+    coach_session_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("coach_sessions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)

@@ -17,6 +17,9 @@ def log_refusal(
     raw_input: str,
     reason: str,
     classifier_response: dict | None = None,
+    *,
+    coach_session_id: UUID | None = None,
+    prior_assistant_turn: str | None = None,
 ) -> None:
     """Insert a row in agent_refusals. Wrapped in try/except so a logging
     failure never blocks the refusal flow itself.
@@ -29,8 +32,19 @@ def log_refusal(
     later wired. Escaping at write costs nothing for telemetry queries
     (the values are pattern-spotting fodder, not lossless audit) and
     eliminates the XSS surface before the viewer is built.
+
+    `coach_session_id` + `prior_assistant_turn` (migration 0171) are the
+    coach-context capture: the off-topic moderation label feeds the topic
+    classifier eval, whose format is `(prior, user, expected)`. Both are
+    optional so non-coach callers are unchanged; `prior_assistant_turn` is
+    HTML-escaped like `raw_input` for the same reason.
     """
     safe_input = html.escape((raw_input or "")[:4000], quote=True)
+    safe_prior = (
+        html.escape(prior_assistant_turn[:4000], quote=True)
+        if prior_assistant_turn
+        else None
+    )
     try:
         db.add(
             AgentRefusal(
@@ -39,6 +53,8 @@ def log_refusal(
                 raw_input=safe_input,
                 reason=reason,
                 classifier_response=classifier_response,
+                coach_session_id=coach_session_id,
+                prior_assistant_turn=safe_prior,
             )
         )
         db.commit()

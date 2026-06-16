@@ -302,7 +302,13 @@ async def send_message(
         body.content, db=db, prior_assistant_turn=prior_assistant_turn
     )
     if not verdict.get("on_topic", True):
-        log_refusal(db, aid, "coach", body.content, "off_topic", verdict)
+        # Capture session + the coach's preceding turn so a later "safe"
+        # moderation label is eval-ready (topic eval format is prior+user).
+        log_refusal(
+            db, aid, "coach", body.content, "off_topic", verdict,
+            coach_session_id=session.id,
+            prior_assistant_turn=prior_assistant_turn,
+        )
         raise HTTPException(
             status_code=422,
             detail={
