@@ -57,7 +57,7 @@ frontend/
 │   │   └── admin/
 │   │       ├── AdminShell.tsx       # was AdminLayout — sidebar control-plane shell, no user navbar
 │   │       ├── AdminUsage.tsx
-│   │       ├── AdminPrompts.tsx
+│   │       ├── AdminPrompts.tsx     # master-detail: kind list (left) + editor/versioning + "where this prompt is used" panel (registry meta + 30d stats)
 │   │       ├── AdminAccounts.tsx   # was AdminProfiles (Phase 1.8 collapse)
 │   │       ├── AdminHealth.tsx     # grouped ops metrics (connectivity / queue+worker / LLM 24h / spend / usage / safety), color tiers + budget bar, 15s auto-refresh
 │   │       ├── AdminModeration.tsx # 4 flag sources as cards; per-card safe/unsafe verdict → moderation_labels (guardrail feedback); show-resolved toggle

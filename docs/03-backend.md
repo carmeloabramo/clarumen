@@ -13,7 +13,7 @@ backend/
 │   ├── db.py            # SQLAlchemy engine + session factory
 │   ├── api/             # HTTP route handlers (thin layer — call services/agents)
 │   │   ├── accounts.py  # /api/accounts/me — account-level routes (email change, deletion)
-│   │   ├── admin.py     # /api/admin — usage, analytics, moderation (api-writes/output-flags/spend-anomalies/refusals + safe/unsafe labels for guardrail feedback), platform settings, prompts (+ versions/revert), health snapshot (DB ping, queue/worker, LLM 24h, spend, usage, safety counts)
+│   │   ├── admin.py     # /api/admin — usage, analytics, moderation (api-writes/output-flags/spend-anomalies/refusals + safe/unsafe labels for guardrail feedback), platform settings, prompts (+ versions/revert/usage panel), health snapshot (DB ping, queue/worker, LLM 24h, spend, usage, safety counts)
 │   │   ├── auth.py      # /api/auth — magic-link login flow
 │   │   ├── background.py # CRUD for structured background entities (Education, Credentials, …)
 │   │   ├── career_base.py
@@ -90,6 +90,7 @@ backend/
 │   │   ├── match_score.py       # Numeric ATS match score derivation
 │   │   ├── output_filter.py     # LLM-output post-validation filter (flag-don't-block)
 │   │   ├── pdf.py               # Markdown CV / cover letter → PDF (WeasyPrint) and DOCX (pypandoc)
+│   │   ├── prompt_usage.py      # Hand-authored kind→where-used registry for the /admin/prompts panel
 │   │   ├── quotas.py            # Quota model helpers (pricing-tier foundation)
 │   │   ├── rate_limit.py        # In-memory rate limiters
 │   │   ├── seed.py              # Default content seeded on first signup (DEFAULT_PROMPTS is bootstrap-only — see CLAUDE.md)

@@ -6884,3 +6884,19 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Consequences / GDPR.** `moderation_labels.account_id` is `ON DELETE CASCADE` (not the audit tables' `SET NULL`): a label is training fodder, not forensics, so it + its text snapshot disappear with the account on Art. 17 erasure — the corpus shrinks on erasure, accepted. Excerpts are HTML-escaped at their source write paths. **Deferred:** persisting distress detections + a "review session" transcript viewer (GDPR special-category — needs a DPIA). The off-topic→`topic_classifier` mapping is reason-guarded in `services/moderation_labels.py` (budget / session-cap refusals are hard limits, not labellable). Spend labels tune thresholds, not a prompt.
 
 **Refs.** Migration `0171`; `app/models/moderation_label.py`, `app/services/moderation_labels.py`, `app/api/admin.py` (label endpoints), `app/api/coach.py` (refusal context plumb), `frontend/src/pages/admin/AdminModeration.tsx`. Test `tests/integration/test_moderation_labels_pg.py`. Docs: `02-data-model.md`, `03-backend.md`, `04-frontend.md`, `05-agents.md` (tuning loop). Plan `~/.claude/plans/under-admin-health-cheeky-quiche.md`.
+
+## 2026-06-16 — Prompts admin: master-detail layout + "where this prompt is used" registry
+
+**Status.** Accepted.
+
+**Context.** The `/admin/prompts` page was a horizontal button-bar over a grid editor — hard to scan and silent about *where* each prompt actually runs. Goal: master-detail (kind list left, editor + versioning right) plus a per-prompt usage panel (route / backend / trigger / frontend + live call stats). Versioning kept verbatim.
+
+**Decision.**
+- **No new schema.** The usage panel is fed by a hand-authored registry `app/services/prompt_usage.py::PROMPT_USAGE` (kind → agent/route/backend/trigger/frontend/description/user_facing) joined to live 30-day stats from `llm_usage`, via `GET /admin/prompts/usage` (`require_admin`, read-only).
+- **Stats are agent-level.** `llm_usage` logs `agent`, not prompt `kind`. The mapping is 1:1 except the **coach family** — `coach_system` + the four `*_addendum` + four `*_synthesis` all log under `agent="coach"`. The endpoint sets `shared=true` when an agent backs >1 kind; the UI shows "covers all coach prompts". Exact per-kind stats (a `prompt_kind` column on `llm_usage` threaded through `call()`) were considered and deferred.
+- **Drift guard.** Route/trigger/frontend are authored and can drift from code. `tests/integration/test_prompt_usage_pg.py` asserts every *seeded* kind has a registry entry (existence, like `test_account_cascade.py`); a pure-Python `tests/test_prompt_usage_registry.py` checks entry shape in the default CI job (it avoids the `anthropic` import so it runs without backend dev deps).
+- **"Reset to default" omitted.** The mockup showed it, but there's no clean factory source (a prompt's canonical content often shipped in a later migration, so v1 may be a bootstrap stub). The existing per-version revert is the rollback path; revisit if a true default is defined.
+
+**Consequences.** `resolved_model` is computed frontend-side (`prompt.model ?? "claude-opus-4-7"`, mirroring `_default_model()`) so the endpoint stays stats-only. Admin page stays English-only (docs/04-frontend.md). New prompt kinds must add a registry entry in the same change or the pg guard fails.
+
+**Refs.** `app/services/prompt_usage.py`, `app/api/admin.py` (`GET /admin/prompts/usage`, `PromptUsageOut`), `frontend/src/pages/admin/AdminPrompts.tsx`. Tests `tests/test_prompt_usage_registry.py`, `tests/integration/test_prompt_usage_pg.py`. Docs: `03-backend.md`, `04-frontend.md`, `05-agents.md`. Plan `~/.claude/plans/under-admin-health-cheeky-quiche.md`.
