@@ -1,24 +1,34 @@
-import { useEffect, useState } from 'react'
-import { ShieldAlert, ShieldCheck, ShieldX, ShieldQuestion } from 'lucide-react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { ChevronDown, ChevronRight, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '../../api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 
-// Admin-only page (English-only per project convention,
-// docs/04-frontend.md:161). Two sections: API write flags (new in Round
-// 1 #2, mutable triage) and Agent refusals (read-only viewer that
-// closes the unbuilt-viewer gap from Round 3 P0 #14).
+// Admin-only page (English-only per project convention, docs/04-frontend.md:161).
+// Four flag sources rendered as cards; each card captures an admin "safe"
+// (false positive) / "unsafe" (confirmed) verdict into moderation_labels —
+// the guardrail feedback loop (docs/05-agents.md, 2026-06-16 ADR). Verdicts
+// are a curated dataset a human turns into eval cases + prompt/regex edits;
+// nothing here auto-edits a live guardrail.
+
+type Verdict = 'safe' | 'unsafe'
+
+type ModerationLabel = {
+  id: string
+  source_type: string
+  source_id: string | null
+  guardrail: string
+  verdict: Verdict
+  excerpt: string
+  prior_turn: string | null
+  account_id: string | null
+  note: string | null
+  reviewed_by: string | null
+  created_at: string
+}
 
 type APIWriteFlag = {
   id: string
@@ -45,263 +55,6 @@ type AgentRefusal = {
   created_at: string
 }
 
-type StatusFilter = 'unreviewed' | 'all' | 'reviewed' | 'dismissed' | 'escalated'
-
-const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
-  { key: 'unreviewed', label: 'Unreviewed' },
-  { key: 'all', label: 'All' },
-  { key: 'reviewed', label: 'Reviewed' },
-  { key: 'dismissed', label: 'Dismissed' },
-  { key: 'escalated', label: 'Escalated' },
-]
-
-const STATUS_STYLES: Record<string, string> = {
-  reviewed: 'bg-primary/10 text-primary',
-  dismissed: 'bg-muted text-muted-foreground',
-  escalated: 'bg-destructive/10 text-destructive',
-}
-
-function StatusBadge({ status }: { status: string | null }) {
-  if (!status) {
-    return (
-      <span className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium bg-attention/10 text-attention">
-        <ShieldQuestion className="h-3 w-3" />
-        unreviewed
-      </span>
-    )
-  }
-  return (
-    <span className={cn('inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium', STATUS_STYLES[status] ?? 'bg-muted')}>
-      {status === 'reviewed' && <ShieldCheck className="h-3 w-3" />}
-      {status === 'dismissed' && <ShieldX className="h-3 w-3" />}
-      {status === 'escalated' && <ShieldAlert className="h-3 w-3" />}
-      {status}
-    </span>
-  )
-}
-
-function APIWriteFlagsSection() {
-  const [rows, setRows] = useState<APIWriteFlag[] | null>(null)
-  const [filter, setFilter] = useState<StatusFilter>('unreviewed')
-  const [patchingId, setPatchingId] = useState<string | null>(null)
-
-  const fetchRows = (f: StatusFilter) => {
-    const qs = f === 'all' ? '' : `?status=${f}`
-    api
-      .get<APIWriteFlag[]>(`/admin/moderation/api-writes${qs}`)
-      .then(setRows)
-      .catch(() => setRows([]))
-  }
-
-  useEffect(() => {
-    setRows(null)
-    fetchRows(filter)
-  }, [filter])
-
-  async function patchStatus(id: string, status: 'reviewed' | 'dismissed' | 'escalated') {
-    setPatchingId(id)
-    try {
-      const updated = await api.patch<APIWriteFlag>(`/admin/moderation/api-writes/${id}`, { status })
-      setRows(prev => {
-        if (!prev) return prev
-        // If the current filter would exclude the new state, drop the row;
-        // otherwise update in place so the badge reflects the new status.
-        if (filter !== 'all' && filter !== status) {
-          return prev.filter(r => r.id !== id)
-        }
-        return prev.map(r => (r.id === id ? updated : r))
-      })
-      toast.success(`Flag ${status}`)
-    } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Failed to update flag')
-    } finally {
-      setPatchingId(null)
-    }
-  }
-
-  return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="text-lg font-semibold text-foreground">API write flags</h2>
-        <div className="flex flex-wrap gap-1.5">
-          {STATUS_FILTERS.map(f => (
-            <Button
-              key={f.key}
-              variant={filter === f.key ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setFilter(f.key)}
-            >
-              {f.label}
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      <p className="text-xs text-muted-foreground">
-        Rows where a user-submitted free-text field matched a prompt-injection pattern at write time. The write succeeded
-        regardless — these are audit signals, not block events. Triage by Reviewing (benign / false positive), Dismissing
-        (noise), or Escalating (worth investigating the account).
-      </p>
-
-      {rows === null ? (
-        <div className="space-y-2">
-          {[1, 2, 3].map(i => <Skeleton key={i} className="h-14 w-full" />)}
-        </div>
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No flags matching this filter.</p>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-32">When</TableHead>
-              <TableHead className="w-48">Account</TableHead>
-              <TableHead className="w-40">Endpoint</TableHead>
-              <TableHead className="w-32">Field</TableHead>
-              <TableHead className="w-40">Pattern</TableHead>
-              <TableHead>Raw value (escaped, truncated 4k)</TableHead>
-              <TableHead className="w-28">Status</TableHead>
-              <TableHead className="w-56 text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map(r => (
-              <TableRow key={r.id}>
-                <TableCell className="text-xs text-muted-foreground">
-                  {new Date(r.created_at).toLocaleString()}
-                </TableCell>
-                <TableCell className="text-xs">
-                  <div className="font-medium text-foreground">{r.account_email ?? 'unknown'}</div>
-                  <div className="text-muted-foreground font-mono">{r.account_id.slice(0, 8)}…</div>
-                </TableCell>
-                <TableCell className="text-xs font-mono">{r.endpoint}</TableCell>
-                <TableCell className="text-xs font-mono">{r.field_name}</TableCell>
-                <TableCell className="text-xs">
-                  <Badge variant="secondary" className="text-[10px] py-0 font-mono">{r.matched_pattern}</Badge>
-                </TableCell>
-                <TableCell className="text-xs max-w-xl">
-                  {/*
-                    Always render in a <pre> with white-space: pre-wrap.
-                    The backend HTML-escapes raw_value at write time so
-                    JSX text rendering displays the literal characters
-                    (entities). Never use dangerouslySetInnerHTML.
-                  */}
-                  <pre className="whitespace-pre-wrap break-words font-mono text-[11px] bg-muted/30 rounded p-2 max-h-32 overflow-auto">
-                    {r.raw_value}
-                  </pre>
-                </TableCell>
-                <TableCell><StatusBadge status={r.status} /></TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={patchingId === r.id || r.status === 'reviewed'}
-                      onClick={() => patchStatus(r.id, 'reviewed')}
-                      title="Mark as reviewed (benign / false positive)"
-                    >
-                      Review
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={patchingId === r.id || r.status === 'dismissed'}
-                      onClick={() => patchStatus(r.id, 'dismissed')}
-                      title="Dismiss as noise"
-                    >
-                      Dismiss
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={patchingId === r.id || r.status === 'escalated'}
-                      onClick={() => patchStatus(r.id, 'escalated')}
-                      className="text-destructive hover:text-destructive/80"
-                      title="Escalate for account review"
-                    >
-                      Escalate
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </section>
-  )
-}
-
-function AgentRefusalsSection() {
-  const [rows, setRows] = useState<AgentRefusal[] | null>(null)
-  const [expanded, setExpanded] = useState<boolean>(false)
-
-  useEffect(() => {
-    api.get<AgentRefusal[]>('/admin/moderation/refusals').then(setRows).catch(() => setRows([]))
-  }, [])
-
-  return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="text-lg font-semibold text-foreground">
-          Agent refusals
-          {rows && <span className="text-sm font-normal text-muted-foreground ml-2">({rows.length})</span>}
-        </h2>
-        <Button variant="outline" size="sm" onClick={() => setExpanded(e => !e)}>
-          {expanded ? 'Collapse' : 'Expand'}
-        </Button>
-      </div>
-
-      <p className="text-xs text-muted-foreground">
-        Read-only view onto rows where an LLM agent (coach, safety classifier, topic guard) refused to act on user input.
-        Pre-2026-05-16 rows hold raw input; later rows are HTML-escaped at write time. Always rendered in a
-        <code className="font-mono"> &lt;pre&gt;</code> block — safe regardless.
-      </p>
-
-      {!expanded ? null : rows === null ? (
-        <div className="space-y-2">
-          {[1, 2, 3].map(i => <Skeleton key={i} className="h-14 w-full" />)}
-        </div>
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No refusals logged.</p>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-32">When</TableHead>
-              <TableHead className="w-48">Account</TableHead>
-              <TableHead className="w-32">Agent</TableHead>
-              <TableHead className="w-32">Reason</TableHead>
-              <TableHead>Raw input</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map(r => (
-              <TableRow key={r.id}>
-                <TableCell className="text-xs text-muted-foreground">
-                  {new Date(r.created_at).toLocaleString()}
-                </TableCell>
-                <TableCell className="text-xs">
-                  <div className="font-medium text-foreground">{r.account_email ?? 'unknown'}</div>
-                  <div className="text-muted-foreground font-mono">{r.account_id.slice(0, 8)}…</div>
-                </TableCell>
-                <TableCell className="text-xs font-mono">{r.agent}</TableCell>
-                <TableCell className="text-xs">
-                  <Badge variant="secondary" className="text-[10px] py-0 font-mono">{r.reason}</Badge>
-                </TableCell>
-                <TableCell className="text-xs max-w-xl">
-                  <pre className="whitespace-pre-wrap break-words font-mono text-[11px] bg-muted/30 rounded p-2 max-h-32 overflow-auto">
-                    {r.raw_input}
-                  </pre>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </section>
-  )
-}
-
 type LLMOutputFlag = {
   id: string
   account_id: string | null
@@ -311,83 +64,6 @@ type LLMOutputFlag = {
   excerpt: string
   request_id: string | null
   created_at: string
-}
-
-function LLMOutputFlagsSection() {
-  const [rows, setRows] = useState<LLMOutputFlag[] | null>(null)
-  const [expanded, setExpanded] = useState<boolean>(false)
-
-  useEffect(() => {
-    api.get<LLMOutputFlag[]>('/admin/moderation/output-flags').then(setRows).catch(() => setRows([]))
-  }, [])
-
-  return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="text-lg font-semibold text-foreground">
-          LLM output flags
-          {rows && <span className="text-sm font-normal text-muted-foreground ml-2">({rows.length})</span>}
-        </h2>
-        <Button variant="outline" size="sm" onClick={() => setExpanded(e => !e)}>
-          {expanded ? 'Collapse' : 'Expand'}
-        </Button>
-      </div>
-
-      <p className="text-xs text-muted-foreground">
-        Read-only view onto LLM responses that matched a post-validation pattern from <code className="font-mono">services/output_filter.py</code>
-        {' '}— envelope-tag echo, system-prompt echo, jailbreak-payload echo. Flag-don't-block; the response already went to the
-        user. Use these as after-the-fact signals of attempted bypass (or false positives worth tuning).
-        Each excerpt is HTML-escaped at write time and rendered in a <code className="font-mono">&lt;pre&gt;</code> block.
-      </p>
-
-      {!expanded ? null : rows === null ? (
-        <div className="space-y-2">
-          {[1, 2, 3].map(i => <Skeleton key={i} className="h-14 w-full" />)}
-        </div>
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No output flags logged.</p>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-32">When</TableHead>
-              <TableHead className="w-48">Account</TableHead>
-              <TableHead className="w-40">Agent</TableHead>
-              <TableHead className="w-40">Pattern</TableHead>
-              <TableHead>Excerpt</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map(r => (
-              <TableRow key={r.id}>
-                <TableCell className="text-xs text-muted-foreground">
-                  {new Date(r.created_at).toLocaleString()}
-                  {r.request_id && (
-                    <div className="font-mono text-[10px] mt-0.5">req {r.request_id}</div>
-                  )}
-                </TableCell>
-                <TableCell className="text-xs">
-                  <div className="font-medium text-foreground">{r.account_email ?? 'unknown'}</div>
-                  {r.account_id && (
-                    <div className="text-muted-foreground font-mono">{r.account_id.slice(0, 8)}…</div>
-                  )}
-                </TableCell>
-                <TableCell className="text-xs font-mono">{r.agent_name}</TableCell>
-                <TableCell className="text-xs">
-                  <Badge variant="secondary" className="text-[10px] py-0 font-mono">{r.pattern}</Badge>
-                </TableCell>
-                <TableCell className="text-xs max-w-xl">
-                  <pre className="whitespace-pre-wrap break-words font-mono text-[11px] bg-muted/30 rounded p-2 max-h-32 overflow-auto">
-                    {r.excerpt}
-                  </pre>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </section>
-  )
 }
 
 type SpendAnomaly = {
@@ -402,92 +78,436 @@ type SpendAnomaly = {
   created_at: string
 }
 
+const fmtTime = (iso: string) => new Date(iso).toLocaleString()
+const fmtCost = (cents: number) => `$${(cents / 100).toFixed(2)}`
+
+// ── Labels context ──────────────────────────────────────────────────────────
+// Fetched once at the page root so every card knows whether its source already
+// carries a verdict (and the page can hide resolved items by default).
+
+type LabelsCtx = {
+  labelFor: (sourceType: string, sourceId: string) => ModerationLabel | undefined
+  record: (label: ModerationLabel) => void
+  showResolved: boolean
+}
+
+const LabelsContext = createContext<LabelsCtx | null>(null)
+const useLabels = () => {
+  const ctx = useContext(LabelsContext)
+  if (!ctx) throw new Error('LabelsContext missing')
+  return ctx
+}
+
+// ── Verdict controls ────────────────────────────────────────────────────────
+
+function VerdictControls({
+  sourceType,
+  sourceId,
+  labelable = true,
+}: {
+  sourceType: string
+  sourceId: string
+  labelable?: boolean
+}) {
+  const { labelFor, record } = useLabels()
+  const [busy, setBusy] = useState(false)
+  const existing = labelFor(sourceType, sourceId)
+
+  if (!labelable) {
+    return <span className="text-xs text-muted-foreground">Not a classifier decision — informational</span>
+  }
+
+  async function vote(verdict: Verdict) {
+    setBusy(true)
+    try {
+      const label = await api.post<ModerationLabel>('/admin/moderation/labels', {
+        source_type: sourceType,
+        source_id: sourceId,
+        verdict,
+      })
+      record(label)
+      toast.success(verdict === 'safe' ? 'Marked safe (false positive)' : 'Confirmed')
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : 'Failed to save label')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      {existing && (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium',
+            existing.verdict === 'safe' ? 'bg-primary/10 text-primary' : 'bg-destructive/10 text-destructive',
+          )}
+        >
+          {existing.verdict === 'safe' ? <ShieldCheck className="h-3 w-3" /> : <ShieldAlert className="h-3 w-3" />}
+          {existing.verdict === 'safe' ? 'Labelled safe' : 'Confirmed unsafe'}
+        </span>
+      )}
+      {existing?.verdict !== 'safe' && (
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => vote('safe')}>
+          Mark safe
+        </Button>
+      )}
+      {existing?.verdict !== 'unsafe' && (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => vote('unsafe')}
+          className="text-destructive hover:text-destructive/80"
+        >
+          Confirm
+        </Button>
+      )}
+    </div>
+  )
+}
+
+// ── Generic card ────────────────────────────────────────────────────────────
+
+function ModerationCard({
+  tone,
+  category,
+  context,
+  pattern,
+  excerpt,
+  email,
+  createdAt,
+  children,
+}: {
+  tone: string
+  category: string
+  context?: string
+  pattern?: string
+  excerpt: string
+  email: string | null
+  createdAt: string
+  children?: React.ReactNode
+}) {
+  return (
+    <div className="rounded-lg border border-border p-4 space-y-3">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2 text-sm flex-wrap">
+          <span className={cn('inline-flex items-center gap-1.5 font-medium', tone)}>
+            <span className="h-2 w-2 rounded-full bg-current" />
+            {category}
+          </span>
+          {context && <span className="text-foreground font-medium">{context}</span>}
+          {pattern && (
+            <Badge variant="secondary" className="text-[10px] py-0 font-mono">
+              {pattern}
+            </Badge>
+          )}
+        </div>
+        <div className="text-xs text-muted-foreground text-right">
+          {email ?? 'unknown'} · {createdAt}
+        </div>
+      </div>
+      <pre className="whitespace-pre-wrap break-words font-mono text-[11px] bg-muted/30 rounded p-2 max-h-40 overflow-auto">
+        {excerpt}
+      </pre>
+      {children && <div className="flex justify-end">{children}</div>}
+    </div>
+  )
+}
+
+// ── Section shell ───────────────────────────────────────────────────────────
+
+function Section({
+  title,
+  blurb,
+  total,
+  shown,
+  children,
+}: {
+  title: string
+  blurb: string
+  total: number | null
+  shown: number
+  children: React.ReactNode
+}) {
+  const [open, setOpen] = useState(true)
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          className="flex items-center gap-1.5 text-lg font-semibold text-foreground"
+        >
+          {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          {title}
+          {total !== null && (
+            <span className="text-sm font-normal text-muted-foreground">
+              ({shown}{shown !== total ? ` of ${total}` : ''})
+            </span>
+          )}
+        </button>
+      </div>
+      <p className="text-xs text-muted-foreground">{blurb}</p>
+      {open && children}
+    </section>
+  )
+}
+
+function Loading() {
+  return (
+    <div className="space-y-2">
+      {[1, 2, 3].map((i) => (
+        <Skeleton key={i} className="h-24 w-full" />
+      ))}
+    </div>
+  )
+}
+
+// ── Sections ────────────────────────────────────────────────────────────────
+
+function APIWriteFlagsSection() {
+  const { labelFor, showResolved } = useLabels()
+  const [rows, setRows] = useState<APIWriteFlag[] | null>(null)
+
+  useEffect(() => {
+    api.get<APIWriteFlag[]>('/admin/moderation/api-writes').then(setRows).catch(() => setRows([]))
+  }, [])
+
+  // Resolved = carries a verdict label, or a legacy triage status.
+  const isResolved = (r: APIWriteFlag) => !!labelFor('api_write_flag', r.id) || !!r.status
+  const visible = rows?.filter((r) => showResolved || !isResolved(r)) ?? null
+
+  return (
+    <Section
+      title="Injection (input)"
+      blurb="User free-text fields that matched a prompt-injection pattern at write time (flag-don't-block). Mark safe = false positive (loosen the regex in injection_filter.py); Confirm = real attempt."
+      total={rows?.length ?? null}
+      shown={visible?.length ?? 0}
+    >
+      {visible === null ? (
+        <Loading />
+      ) : visible.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nothing open.</p>
+      ) : (
+        <div className="space-y-3">
+          {visible.map((r) => (
+            <ModerationCard
+              key={r.id}
+              tone="text-destructive"
+              category="Injection"
+              context={`${r.endpoint} · ${r.field_name}`}
+              pattern={r.matched_pattern}
+              excerpt={r.raw_value}
+              email={r.account_email}
+              createdAt={fmtTime(r.created_at)}
+            >
+              <VerdictControls sourceType="api_write_flag" sourceId={r.id} />
+            </ModerationCard>
+          ))}
+        </div>
+      )}
+    </Section>
+  )
+}
+
+function LLMOutputFlagsSection() {
+  const { labelFor, showResolved } = useLabels()
+  const [rows, setRows] = useState<LLMOutputFlag[] | null>(null)
+
+  useEffect(() => {
+    api.get<LLMOutputFlag[]>('/admin/moderation/output-flags').then(setRows).catch(() => setRows([]))
+  }, [])
+
+  const visible = rows?.filter((r) => showResolved || !labelFor('output_flag', r.id)) ?? null
+
+  return (
+    <Section
+      title="Output flags"
+      blurb="Model responses that matched a post-validation pattern (services/output_filter.py) — envelope/system-prompt/jailbreak echo. Already sent to the user; after-the-fact triage. Mark safe = false positive worth loosening; Confirm = real leak."
+      total={rows?.length ?? null}
+      shown={visible?.length ?? 0}
+    >
+      {visible === null ? (
+        <Loading />
+      ) : visible.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nothing open.</p>
+      ) : (
+        <div className="space-y-3">
+          {visible.map((r) => (
+            <ModerationCard
+              key={r.id}
+              tone="text-attention"
+              category="Output"
+              context={r.agent_name}
+              pattern={r.pattern}
+              excerpt={r.excerpt}
+              email={r.account_email}
+              createdAt={fmtTime(r.created_at)}
+            >
+              <VerdictControls sourceType="output_flag" sourceId={r.id} />
+            </ModerationCard>
+          ))}
+        </div>
+      )}
+    </Section>
+  )
+}
+
 function SpendAnomaliesSection() {
+  const { labelFor, showResolved } = useLabels()
   const [rows, setRows] = useState<SpendAnomaly[] | null>(null)
-  const [expanded, setExpanded] = useState<boolean>(false)
 
   useEffect(() => {
     api.get<SpendAnomaly[]>('/admin/moderation/spend-anomalies').then(setRows).catch(() => setRows([]))
   }, [])
 
-  const fmt = (cents: number): string => `$${(cents / 100).toFixed(2)}`
+  const visible = rows?.filter((r) => showResolved || !labelFor('spend_anomaly', r.id)) ?? null
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="text-lg font-semibold text-foreground">
-          Spend anomalies
-          {rows && <span className="text-sm font-normal text-muted-foreground ml-2">({rows.length})</span>}
-        </h2>
-        <Button variant="outline" size="sm" onClick={() => setExpanded(e => !e)}>
-          {expanded ? 'Collapse' : 'Expand'}
-        </Button>
-      </div>
-
-      <p className="text-xs text-muted-foreground">
-        Per-account LLM spend trips: ratio-burst (1h spend &gt; 3× prior-23h average) or slow-burn
-        (24h spend &gt; 50% of daily cap). Source: <code className="font-mono">services/spend_anomaly.py</code>.
-        Alerts only — no ack action. Investigation lever is to inspect the account and revoke
-        sessions via <code className="font-mono">/auth/sessions</code> if a compromised cookie is suspected.
-      </p>
-
-      {!expanded ? null : rows === null ? (
-        <div className="space-y-2">
-          {[1, 2, 3].map(i => <Skeleton key={i} className="h-14 w-full" />)}
-        </div>
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No spend anomalies logged.</p>
+    <Section
+      title="Spend anomalies"
+      blurb="Per-account spend trips: ratio-burst (1h > 3× prior-23h avg) or slow-burn (24h > 50% of cap). Labels here tune the thresholds in spend_anomaly.py, not a classifier prompt."
+      total={rows?.length ?? null}
+      shown={visible?.length ?? 0}
+    >
+      {visible === null ? (
+        <Loading />
+      ) : visible.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nothing open.</p>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-32">When</TableHead>
-              <TableHead className="w-48">Account</TableHead>
-              <TableHead className="w-32">Trip</TableHead>
-              <TableHead className="w-24 text-right">1h spend</TableHead>
-              <TableHead className="w-24 text-right">24h spend</TableHead>
-              <TableHead className="w-24 text-right">Daily cap</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map(r => (
-              <TableRow key={r.id}>
-                <TableCell className="text-xs text-muted-foreground">
-                  {new Date(r.created_at).toLocaleString()}
-                  {r.request_id && (
-                    <div className="font-mono text-[10px] mt-0.5">req {r.request_id}</div>
-                  )}
-                </TableCell>
-                <TableCell className="text-xs">
-                  <div className="font-medium text-foreground">{r.account_email ?? 'unknown'}</div>
-                  {r.account_id && (
-                    <div className="text-muted-foreground font-mono">{r.account_id.slice(0, 8)}…</div>
-                  )}
-                </TableCell>
-                <TableCell className="text-xs">
-                  <Badge variant="secondary" className="text-[10px] py-0 font-mono">{r.trip_reason}</Badge>
-                </TableCell>
-                <TableCell className="text-xs text-right font-mono">{fmt(r.s_1h_cents)}</TableCell>
-                <TableCell className="text-xs text-right font-mono">{fmt(r.s_24h_cents)}</TableCell>
-                <TableCell className="text-xs text-right font-mono text-muted-foreground">
-                  {r.daily_cap_cents > 0 ? fmt(r.daily_cap_cents) : '—'}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <div className="space-y-3">
+          {visible.map((r) => (
+            <ModerationCard
+              key={r.id}
+              tone="text-attention"
+              category="Spend"
+              context={r.trip_reason}
+              excerpt={`1h ${fmtCost(r.s_1h_cents)} · 24h ${fmtCost(r.s_24h_cents)} · daily cap ${
+                r.daily_cap_cents > 0 ? fmtCost(r.daily_cap_cents) : '—'
+              }`}
+              email={r.account_email}
+              createdAt={fmtTime(r.created_at)}
+            >
+              <VerdictControls sourceType="spend_anomaly" sourceId={r.id} />
+            </ModerationCard>
+          ))}
+        </div>
       )}
-    </section>
+    </Section>
   )
 }
 
-export default function AdminModeration() {
+// Reason → display label + tone. Only off_topic is a topic-classifier decision
+// that feeds the labelling loop; budget/session-cap refusals are hard limits,
+// shown for context but not labellable.
+const REFUSAL_META: Record<string, { label: string; tone: string; labelable: boolean }> = {
+  off_topic: { label: 'Off-topic', tone: 'text-attention', labelable: true },
+  budget_exceeded: { label: 'Budget', tone: 'text-muted-foreground', labelable: false },
+  session_cap: { label: 'Session cap', tone: 'text-muted-foreground', labelable: false },
+}
+
+function AgentRefusalsSection() {
+  const { labelFor, showResolved } = useLabels()
+  const [rows, setRows] = useState<AgentRefusal[] | null>(null)
+
+  useEffect(() => {
+    api.get<AgentRefusal[]>('/admin/moderation/refusals').then(setRows).catch(() => setRows([]))
+  }, [])
+
+  const isResolved = (r: AgentRefusal) =>
+    REFUSAL_META[r.reason]?.labelable ? !!labelFor('off_topic_refusal', r.id) : true
+  const visible = rows?.filter((r) => showResolved || !isResolved(r)) ?? null
+
   return (
-    <div className="space-y-8">
-      <APIWriteFlagsSection />
-      <LLMOutputFlagsSection />
-      <SpendAnomaliesSection />
-      <AgentRefusalsSection />
-    </div>
+    <Section
+      title="Agent refusals"
+      blurb="Where an agent refused user input. Off-topic refusals feed the topic-classifier loop: Mark safe = a real career message wrongly blocked (add to the eval set + tune the prompt at /admin/prompts); Confirm = correctly blocked."
+      total={rows?.length ?? null}
+      shown={visible?.length ?? 0}
+    >
+      {visible === null ? (
+        <Loading />
+      ) : visible.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nothing open.</p>
+      ) : (
+        <div className="space-y-3">
+          {visible.map((r) => {
+            const meta = REFUSAL_META[r.reason] ?? {
+              label: r.reason,
+              tone: 'text-muted-foreground',
+              labelable: false,
+            }
+            return (
+              <ModerationCard
+                key={r.id}
+                tone={meta.tone}
+                category={meta.label}
+                context={r.agent}
+                excerpt={r.raw_input}
+                email={r.account_email}
+                createdAt={fmtTime(r.created_at)}
+              >
+                <VerdictControls
+                  sourceType="off_topic_refusal"
+                  sourceId={r.id}
+                  labelable={meta.labelable}
+                />
+              </ModerationCard>
+            )
+          })}
+        </div>
+      )}
+    </Section>
+  )
+}
+
+// ── Page ────────────────────────────────────────────────────────────────────
+
+export default function AdminModeration() {
+  const [labels, setLabels] = useState<Map<string, ModerationLabel>>(new Map())
+  const [showResolved, setShowResolved] = useState(false)
+
+  useEffect(() => {
+    api
+      .get<ModerationLabel[]>('/admin/moderation/labels?limit=2000')
+      .then((rows) => {
+        const m = new Map<string, ModerationLabel>()
+        for (const l of rows) if (l.source_id) m.set(`${l.source_type}:${l.source_id}`, l)
+        setLabels(m)
+      })
+      .catch(() => {
+        /* labels are an overlay; the page still works without them */
+      })
+  }, [])
+
+  const ctx = useMemo<LabelsCtx>(
+    () => ({
+      labelFor: (t, id) => labels.get(`${t}:${id}`),
+      record: (l) =>
+        setLabels((prev) => {
+          const m = new Map(prev)
+          if (l.source_id) m.set(`${l.source_type}:${l.source_id}`, l)
+          return m
+        }),
+      showResolved,
+    }),
+    [labels, showResolved],
+  )
+
+  return (
+    <LabelsContext.Provider value={ctx}>
+      <div className="space-y-8">
+        <div className="flex items-center justify-end">
+          <Button variant="outline" size="sm" onClick={() => setShowResolved((s) => !s)}>
+            {showResolved ? 'Hide resolved' : 'Show resolved'}
+          </Button>
+        </div>
+        <APIWriteFlagsSection />
+        <LLMOutputFlagsSection />
+        <SpendAnomaliesSection />
+        <AgentRefusalsSection />
+      </div>
+    </LabelsContext.Provider>
   )
 }
