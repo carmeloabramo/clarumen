@@ -1081,7 +1081,7 @@
     "submit": "Submit",
     "submitting": "Saving…",
     "saveFailed": "Failed to save results",
-    "deepProfile": "Deep profile (120 items)",
+    "deepProfile": "Deep profile (~15 min)",
     "deepProfileHint": "About 15 minutes — adds 30 working-style facets to your trait profile.",
     "facetHeading": "Working-style facets",
     "completed": "Completed",
