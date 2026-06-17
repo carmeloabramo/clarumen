@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 // `Sparkles` (outline, three) — the pill's `Sparkle` (filled, single) now
 // lives inside the shared CoachProposalsPill component
 // for AI-generated content affordances. Both are intentional.
-import { AlertCircle, ExternalLink, Loader2, Pencil, Plus, Sparkles, Star, Trash2, X } from 'lucide-react'
+import { AlertCircle, ChevronDown, ChevronRight, ExternalLink, Loader2, Pencil, Plus, Sparkles, Star, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError, BASE } from '../api'
@@ -158,6 +158,28 @@ type MasterCVFull = MasterCV & {
 
 type RoleListItem = { id: string; company: string; title: string }
 
+// "empty = all" auto-selection (mirrors the backend default in
+// cv_composer.compose_master_cv). A fresh, never-configured slot auto-selects
+// every role; once the slot carries a stored selection, coach provenance, or
+// composed content, the stored selection is authoritative — an empty stored
+// selection then means the user deliberately cleared it.
+function effectiveRoleSelection(
+  cv: MasterCVFull,
+  roleIds: string[],
+  allRoleIds: string[],
+): string[] {
+  const fresh =
+    (cv.role_ids?.length ?? 0) === 0 && cv.config_source == null && !cv.content_md?.trim()
+  return fresh && roleIds.length === 0 ? allRoleIds : roleIds
+}
+
+// An absent or empty per-role achievement list means "all of this role's
+// achievements" (the auto-select default the composer fills in). An explicit
+// non-empty list is the power-user's subset, honoured verbatim.
+function effectiveAchievementIds(sel: string[] | undefined, allLinkedIds: string[]): string[] {
+  return sel && sel.length > 0 ? sel : allLinkedIds
+}
+
 function MasterCVs() {
   const { t } = useTranslation()
   const [cvs, setCvs] = useState<MasterCVFull[]>([])
@@ -175,6 +197,10 @@ function MasterCVs() {
   const [clearing, setClearing] = useState(false)
   const [clearConfirm, setClearConfirm] = useState(false)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  // The role/achievement editor ("power mode") is collapsed by default — the
+  // composed CV is the primary content. Expanding the panel reveals the
+  // auto-selected roles + achievements for hand-tuning.
+  const [configOpen, setConfigOpen] = useState(false)
   // T1c: lock the markdown editor by default. Only one slot can be in
   // edit-raw mode at a time (per-page state, not per-row).
   const [editingSlot, setEditingSlot] = useState<CVSlot | null>(null)
@@ -227,31 +253,43 @@ function MasterCVs() {
   }
 
   const toggleRole = (id: string) => {
-    setRoleIds(prev => {
-      if (prev.includes(id)) {
-        const next = prev.filter(r => r !== id)
-        setAchievementIdsByRole(ach => {
-          const copy = { ...ach }
-          delete copy[id]
-          return copy
-        })
-        return next
-      }
-      return [...prev, id]
-    })
+    if (!cv) return
+    // Operate on the EFFECTIVE selection so unticking a role on an
+    // auto-selected (implicit-all) fresh slot promotes it to an explicit
+    // list (all-but-this), rather than starting from an empty set.
+    const allRoleIds = roles.map(r => r.id)
+    const eff = effectiveRoleSelection(cv, roleIds, allRoleIds)
+    const set = new Set(eff)
+    const willDeselect = set.has(id)
+    if (willDeselect) set.delete(id)
+    else set.add(id)
+    setRoleIds(allRoleIds.filter(r => set.has(r)))
+    if (willDeselect) {
+      setAchievementIdsByRole(ach => {
+        const copy = { ...ach }
+        delete copy[id]
+        return copy
+      })
+    }
     setExpanded(prev => {
       const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
+      if (willDeselect) next.delete(id)
       else next.add(id)
       return next
     })
   }
 
   const toggleAchievement = (roleId: string, achId: string) => {
+    const allLinkedIds = (achievementsByRole[roleId] ?? []).map(a => a.id)
     setAchievementIdsByRole(prev => {
-      const current = prev[roleId] ?? []
-      const next = current.includes(achId) ? current.filter(a => a !== achId) : [...current, achId]
-      return { ...prev, [roleId]: next }
+      const eff = effectiveAchievementIds(prev[roleId], allLinkedIds)
+      const set = new Set(eff)
+      if (set.has(achId)) set.delete(achId)
+      else set.add(achId)
+      const next = allLinkedIds.filter(x => set.has(x))
+      // Full set → store [] (implicit "all") so a newly-added achievement on
+      // this role auto-includes on the next compose, matching the backend.
+      return { ...prev, [roleId]: next.length === allLinkedIds.length ? [] : next }
     })
   }
 
@@ -263,10 +301,18 @@ function MasterCVs() {
         title: titleDraft,
         target_audience: targetAudience || null,
         positioning_override: positioningOverride || null,
-        role_ids: roleIds,
+        // Persist the effective selection: a fresh slot's auto-selected "all
+        // roles" becomes the stored config the next compose reads.
+        role_ids: effectiveRoleSelection(cv, roleIds, roles.map(r => r.id)),
         achievement_ids_by_role: achievementIdsByRole,
       })
       setCvs(prev => prev.map(c => (c.variant === next.variant ? next : c)))
+      // Sync the draft to what was persisted: a fresh slot's auto-selected
+      // "all roles" is now stored, so the derived "empty = all" no longer
+      // applies (the row is no longer fresh) — without this the panel would
+      // show "0 roles" until a slot switch re-hydrates.
+      setRoleIds(next.role_ids)
+      setAchievementIdsByRole(next.achievement_ids_by_role)
       toast.success(t('strategyLibrary.masterCvs.configSaved'))
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : t('strategyLibrary.common.saveFailed'))
@@ -284,12 +330,19 @@ function MasterCVs() {
         title: titleDraft,
         target_audience: targetAudience || null,
         positioning_override: positioningOverride || null,
-        role_ids: roleIds,
+        // Effective selection: fresh slot composes from all roles even though
+        // the draft roleIds is still empty (auto-select "empty = all").
+        role_ids: effectiveRoleSelection(cv, roleIds, roles.map(r => r.id)),
         achievement_ids_by_role: achievementIdsByRole,
       })
       setCvs(prev => prev.map(c => (c.variant === saved.variant ? saved : c)))
       const composed = await api.post<MasterCVFull>(`/strategy/master-cvs/${cv.variant}/compose`)
       setCvs(prev => prev.map(c => (c.variant === composed.variant ? composed : c)))
+      // Sync the draft to the persisted selection (see saveConfig) — the
+      // slot is no longer fresh after composing, so the derived "empty = all"
+      // would otherwise read as zero roles.
+      setRoleIds(composed.role_ids)
+      setAchievementIdsByRole(composed.achievement_ids_by_role)
       toast.success(t('strategyLibrary.masterCvs.cvComposed'))
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : t('strategyLibrary.masterCvs.composeFailed'))
@@ -376,6 +429,21 @@ function MasterCVs() {
 
   if (!cv) return null
 
+  // Effective ("empty = all") selection drives the summary line, the checkbox
+  // checked-state, and the Compose gate — so a fresh slot reads as fully
+  // selected without any state mutation on load.
+  const allRoleIds = roles.map(r => r.id)
+  const effectiveRoleIds = effectiveRoleSelection(cv, roleIds, allRoleIds)
+  const achievementCount = effectiveRoleIds.reduce((sum, rid) => {
+    const linked = (achievementsByRole[rid] ?? []).map(a => a.id)
+    return sum + effectiveAchievementIds(achievementIdsByRole[rid], linked).length
+  }, 0)
+  const allRolesSelected = allRoleIds.length > 0 && effectiveRoleIds.length === allRoleIds.length
+  const allAchievementsImplicit = effectiveRoleIds.every(
+    rid => (achievementIdsByRole[rid] ?? []).length === 0,
+  )
+  const isAutoSelection = allRolesSelected && allAchievementsImplicit
+
   return (
     <div className="space-y-5">
       <div className="flex gap-2 flex-wrap">
@@ -418,43 +486,10 @@ function MasterCVs() {
         />
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="target-audience">
-          {t('strategyLibrary.masterCvs.targetAudienceLabel')}{' '}
-          <span className="text-xs text-muted-foreground">
-            {t('strategyLibrary.masterCvs.targetAudienceHelp')}
-          </span>
-        </Label>
-        <Input
-          id="target-audience"
-          value={targetAudience}
-          onChange={e => setTargetAudience(e.target.value)}
-          maxLength={500}
-          placeholder={t('strategyLibrary.masterCvs.targetAudiencePlaceholder')}
-        />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="positioning-override">
-          {t('strategyLibrary.masterCvs.positioningOverrideLabel')}{' '}
-          <span className="text-xs text-muted-foreground">
-            {t('strategyLibrary.masterCvs.positioningOverrideHelp')}
-          </span>
-        </Label>
-        <Textarea
-          id="positioning-override"
-          value={positioningOverride}
-          onChange={e => setPositioningOverride(e.target.value)}
-          rows={3}
-          maxLength={4000}
-          placeholder={t('strategyLibrary.masterCvs.positioningOverridePlaceholder')}
-        />
-      </div>
-
       {/* 0138 UX: coach-built provenance banner. Non-null config_source
-          means the role/audience config below came from a coach
-          save-to-library, not from the user. Cleared server-side when the
-          user saves a manual config, so the banner retires itself. */}
+          means the role/audience config came from a coach save-to-library,
+          not the user. Cleared server-side when the user saves a manual
+          config, so the banner retires itself. */}
       {cv.config_source && cv.composed_at && (
         <Alert className="bg-accent/60 border-primary/40">
           <Sparkles className="h-4 w-4" />
@@ -466,141 +501,214 @@ function MasterCVs() {
         </Alert>
       )}
 
-      {/* T3-CoachCV: empty-slot nudge. When the slot has no role_ids yet
-          and the user has roles available to configure with, surface the
-          coach as the natural way to pick which ones belong here. The
-          manual configurator stays available below. */}
-      {roleIds.length === 0 && roles.length > 0 && (
-        <Alert className="bg-accent/60 border-primary/40">
-          <Sparkles className="h-4 w-4" />
-          <AlertDescription className="flex items-center justify-between gap-3">
-            <span>{t('strategyLibrary.masterCvs.askCoachToConfigure')}</span>
-            <Button asChild size="sm">
-              <Link to="/coach?hint=cv_configure">{t('strategyLibrary.masterCvs.askCoachCta')}</Link>
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
-
-      <div className="space-y-2">
-        <Label>
-          {t('strategyLibrary.masterCvs.rolesToInclude')}{' '}
-          {/* 0138 UX: the selection configures the NEXT Recompose; it does
-              not edit the already-composed CV text below. Without this
-              line users read the checkboxes as the current CV's content. */}
-          <span className="text-xs text-muted-foreground font-normal">
-            {t('strategyLibrary.masterCvs.rolesToIncludeHelp')}
+      {/* Configuration ("power mode"): collapsed by default with a one-line
+          summary of the auto-selection. Expanding reveals the role +
+          achievement editor and the audience/positioning overrides — the
+          composed CV below stays the primary content. Mirrors the Tailor
+          page's role-placement disclosure. */}
+      <div className="rounded-md border border-hairline bg-card">
+        <button
+          type="button"
+          onClick={() => setConfigOpen(o => !o)}
+          aria-expanded={configOpen}
+          className="w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-accent/40 transition-colors rounded-md"
+        >
+          {configOpen ? (
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+          ) : (
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+          )}
+          <span className="text-sm font-medium text-foreground">
+            {t('strategyLibrary.masterCvs.configPanelTitle')}
           </span>
-          {cv.config_source === 'coach_fallback' && (
-            <Badge
-              variant="secondary"
-              className="ml-2 align-middle"
-              title={t('strategyLibrary.masterCvs.fallbackBadgeTooltip')}
-            >
-              {t('strategyLibrary.masterCvs.fallbackBadge')}
+          <span className="text-xs text-muted-foreground truncate">
+            {isAutoSelection
+              ? t('strategyLibrary.masterCvs.configSummaryAuto', {
+                  roles: allRoleIds.length,
+                  achievements: achievementCount,
+                })
+              : t('strategyLibrary.masterCvs.configSummaryCustom', {
+                  selected: effectiveRoleIds.length,
+                  total: allRoleIds.length,
+                  achievements: achievementCount,
+                })}
+          </span>
+          {!isAutoSelection && (
+            <Badge variant="secondary" className="ml-auto text-xs shrink-0">
+              {t('strategyLibrary.masterCvs.customizedBadge')}
             </Badge>
           )}
-        </Label>
-        {roles.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            {t('strategyLibrary.masterCvs.noRolesYet')}{' '}
-            <Link to="/career-base" className="underline text-primary">{t('strategyLibrary.masterCvs.addRoleLink')}</Link>
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {roles.map(r => {
-              const selected = roleIds.includes(r.id)
-              const linkedAchievements = achievementsByRole[r.id] ?? []
-              const selectedAchievements = achievementIdsByRole[r.id] ?? []
-              const showPanel = selected && expanded.has(r.id)
-              return (
-                <div key={r.id} className="border border-hairline rounded-md">
-                  <label className="flex items-center gap-2 p-3 cursor-pointer hover:bg-accent/50">
-                    <input
-                      type="checkbox"
-                      checked={selected}
-                      onChange={() => toggleRole(r.id)}
-                      className="h-5 w-5 accent-primary"
-                    />
-                    <span className="font-medium text-sm text-foreground">{r.title}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {t('strategyLibrary.masterCvs.atCompany', { company: r.company })}
-                    </span>
-                    {selected && linkedAchievements.length > 0 && (
-                      <span className="ml-auto text-xs text-muted-foreground">
-                        {t('strategyLibrary.masterCvs.achievementsCount', {
-                          selected: selectedAchievements.length,
-                          total: linkedAchievements.length,
-                        })}
-                      </span>
-                    )}
-                  </label>
-                  {showPanel && (
-                    <div className="border-t border-hairline p-3 bg-muted/30 space-y-1.5">
-                      {linkedAchievements.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">
-                          {t('strategyLibrary.masterCvs.noLinkedAchievements')}{' '}
-                          <Link to="/strategy?tab=achievements" className="underline text-primary">
-                            {t('strategyLibrary.masterCvs.addAchievement')} →
-                          </Link>
-                        </p>
-                      ) : (
-                        linkedAchievements.map(a => (
-                          <label
-                            key={a.id}
-                            className="flex items-start gap-2 cursor-pointer text-sm"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={selectedAchievements.includes(a.id)}
-                              onChange={() => toggleAchievement(r.id, a.id)}
-                              className="h-5 w-5 mt-0.5 accent-primary"
-                            />
-                            <span className="flex-1">
-                              <span className="text-foreground">{a.title}</span>
-                              {a.metric && (
-                                <span className="text-xs text-muted-foreground italic block">
-                                  {a.metric}
-                                </span>
-                              )}
+        </button>
+
+        {configOpen && (
+          <div className="border-t border-hairline p-3 space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="target-audience">
+                {t('strategyLibrary.masterCvs.targetAudienceLabel')}{' '}
+                <span className="text-xs text-muted-foreground">
+                  {t('strategyLibrary.masterCvs.targetAudienceHelp')}
+                </span>
+              </Label>
+              <Input
+                id="target-audience"
+                value={targetAudience}
+                onChange={e => setTargetAudience(e.target.value)}
+                maxLength={500}
+                placeholder={t('strategyLibrary.masterCvs.targetAudiencePlaceholder')}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="positioning-override">
+                {t('strategyLibrary.masterCvs.positioningOverrideLabel')}{' '}
+                <span className="text-xs text-muted-foreground">
+                  {t('strategyLibrary.masterCvs.positioningOverrideHelp')}
+                </span>
+              </Label>
+              <Textarea
+                id="positioning-override"
+                value={positioningOverride}
+                onChange={e => setPositioningOverride(e.target.value)}
+                rows={3}
+                maxLength={4000}
+                placeholder={t('strategyLibrary.masterCvs.positioningOverridePlaceholder')}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>
+                {t('strategyLibrary.masterCvs.rolesToInclude')}{' '}
+                {/* 0138 UX: the selection configures the NEXT Recompose; it
+                    does not edit the already-composed CV text below. */}
+                <span className="text-xs text-muted-foreground font-normal">
+                  {t('strategyLibrary.masterCvs.rolesToIncludeHelp')}
+                </span>
+                {cv.config_source === 'coach_fallback' && (
+                  <Badge
+                    variant="secondary"
+                    className="ml-2 align-middle"
+                    title={t('strategyLibrary.masterCvs.fallbackBadgeTooltip')}
+                  >
+                    {t('strategyLibrary.masterCvs.fallbackBadge')}
+                  </Badge>
+                )}
+              </Label>
+
+              {/* When every role has been deselected there is nothing to
+                  compose — nudge the coach (or re-tick a role above). */}
+              {effectiveRoleIds.length === 0 && roles.length > 0 && (
+                <Alert className="bg-accent/60 border-primary/40">
+                  <Sparkles className="h-4 w-4" />
+                  <AlertDescription className="flex items-center justify-between gap-3">
+                    <span>{t('strategyLibrary.masterCvs.askCoachToConfigure')}</span>
+                    <Button asChild size="sm">
+                      <Link to="/coach?hint=cv_configure">{t('strategyLibrary.masterCvs.askCoachCta')}</Link>
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {roles.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  {t('strategyLibrary.masterCvs.noRolesYet')}{' '}
+                  <Link to="/career-base" className="underline text-primary">{t('strategyLibrary.masterCvs.addRoleLink')}</Link>
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {roles.map(r => {
+                    const selected = effectiveRoleIds.includes(r.id)
+                    const linkedAchievements = achievementsByRole[r.id] ?? []
+                    const selectedAchievements = effectiveAchievementIds(
+                      achievementIdsByRole[r.id],
+                      linkedAchievements.map(a => a.id),
+                    )
+                    const showPanel = selected && expanded.has(r.id)
+                    return (
+                      <div key={r.id} className="border border-hairline rounded-md">
+                        <label className="flex items-center gap-2 p-3 cursor-pointer hover:bg-accent/50">
+                          <input
+                            type="checkbox"
+                            checked={selected}
+                            onChange={() => toggleRole(r.id)}
+                            className="h-5 w-5 accent-primary"
+                          />
+                          <span className="font-medium text-sm text-foreground">{r.title}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {t('strategyLibrary.masterCvs.atCompany', { company: r.company })}
+                          </span>
+                          {selected && linkedAchievements.length > 0 && (
+                            <span className="ml-auto text-xs text-muted-foreground">
+                              {t('strategyLibrary.masterCvs.achievementsCount', {
+                                selected: selectedAchievements.length,
+                                total: linkedAchievements.length,
+                              })}
                             </span>
-                          </label>
-                        ))
-                      )}
-                    </div>
-                  )}
+                          )}
+                        </label>
+                        {showPanel && (
+                          <div className="border-t border-hairline p-3 bg-muted/30 space-y-1.5">
+                            {linkedAchievements.length === 0 ? (
+                              <p className="text-xs text-muted-foreground">
+                                {t('strategyLibrary.masterCvs.noLinkedAchievements')}{' '}
+                                <Link to="/strategy?tab=achievements" className="underline text-primary">
+                                  {t('strategyLibrary.masterCvs.addAchievement')} →
+                                </Link>
+                              </p>
+                            ) : (
+                              linkedAchievements.map(a => (
+                                <label
+                                  key={a.id}
+                                  className="flex items-start gap-2 cursor-pointer text-sm"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedAchievements.includes(a.id)}
+                                    onChange={() => toggleAchievement(r.id, a.id)}
+                                    className="h-5 w-5 mt-0.5 accent-primary"
+                                  />
+                                  <span className="flex-1">
+                                    <span className="text-foreground">{a.title}</span>
+                                    {a.metric && (
+                                      <span className="text-xs text-muted-foreground italic block">
+                                        {a.metric}
+                                      </span>
+                                    )}
+                                  </span>
+                                </label>
+                              ))
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
                 </div>
-              )
-            })}
+              )}
+            </div>
           </div>
         )}
       </div>
 
-      {/* 0138 UX: zero-achievements guard. After a coach save the
-          achievement selection is intentionally cleared — a Recompose from
-          that state silently drops every metric-backed achievement from
-          the regenerated CV. Warn (never block): recomposing without
-          achievements is a legitimate deliberate choice. Hidden when no
-          selected role has linked achievements (nothing to tick) or the
-          slot was never composed (nothing to lose). */}
-      {roleIds.length > 0 &&
-        cv.content_md?.trim() &&
-        Object.values(achievementIdsByRole).every(ids => ids.length === 0) &&
-        roleIds.some(id => (achievementsByRole[id] ?? []).length > 0) && (
-          <Alert className="bg-accent/60 border-primary/40">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>
-              {t('strategyLibrary.masterCvs.noAchievementsWarning')}
-            </AlertDescription>
-          </Alert>
-        )}
-
-      <div className="flex items-center justify-end gap-2 pt-2 flex-wrap">
-        {/* Audit Tier 3 #2: LinkedIn primary toggle. Promote demotes any
-            current primary atomically server-side. Disabled on
-            uncomposed slots — the LinkedIn generator falls back to
-            all-slots when the primary's content_md is empty, which
-            would make the "Generated from <slot>" banner misleading. */}
+      {/* Primary action row — Compose is the prominent action; the rest are
+          quieter. Sits directly above the composed CV (the page's focus). */}
+      <div className="flex items-center justify-end gap-2 pt-1 flex-wrap">
+        {/* Clear slot: full row reset via POST /clear (content + config +
+            provenance + primary demote). Destructive — confirm dialog. */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setClearConfirm(true)}
+          disabled={clearing || savingConfig || composing || savingPrimary}
+          className="mr-auto text-destructive hover:text-destructive"
+        >
+          {clearing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          <Trash2 className="h-3.5 w-3.5" />
+          {t('strategyLibrary.masterCvs.clearSlot')}
+        </Button>
+        {/* LinkedIn primary toggle. Promote demotes any current primary
+            atomically server-side. Disabled on uncomposed slots — the
+            LinkedIn generator falls back to all-slots when content_md is
+            empty, making the "Generated from <slot>" banner misleading. */}
         <Button
           variant={cv.is_linkedin_primary ? 'default' : 'outline'}
           size="sm"
@@ -623,27 +731,14 @@ function MasterCVs() {
             ? t('strategyLibrary.masterCvs.linkedinPrimaryActive')
             : t('strategyLibrary.masterCvs.makeLinkedInPrimary')}
         </Button>
-        {/* Clear slot: full row reset via POST /clear (content + config +
-            provenance + primary demote). Destructive — confirm dialog. */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setClearConfirm(true)}
-          disabled={clearing || savingConfig || composing || savingPrimary}
-          className="mr-auto text-destructive hover:text-destructive"
-        >
-          {clearing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          <Trash2 className="h-3.5 w-3.5" />
-          {t('strategyLibrary.masterCvs.clearSlot')}
-        </Button>
-        <Button variant="outline" onClick={saveConfig} disabled={savingConfig || composing}>
+        <Button variant="outline" size="sm" onClick={saveConfig} disabled={savingConfig || composing}>
           {savingConfig && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           {t('strategyLibrary.masterCvs.saveConfig')}
         </Button>
         <Button
           onClick={compose}
-          disabled={composing || savingConfig || roleIds.length === 0}
-          title={roleIds.length === 0 ? t('strategyLibrary.masterCvs.composeNeedsRoles') : undefined}
+          disabled={composing || savingConfig || effectiveRoleIds.length === 0}
+          title={effectiveRoleIds.length === 0 ? t('strategyLibrary.masterCvs.composeNeedsRoles') : undefined}
         >
           {composing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           {cv.content_md ? t('strategyLibrary.masterCvs.recomposeCv') : t('strategyLibrary.masterCvs.composeCv')}
@@ -667,8 +762,8 @@ function MasterCVs() {
                 size="sm"
                 variant="outline"
                 onClick={compose}
-                disabled={composing || savingConfig || roleIds.length === 0}
-                title={roleIds.length === 0 ? t('strategyLibrary.masterCvs.composeNeedsRoles') : undefined}
+                disabled={composing || savingConfig || effectiveRoleIds.length === 0}
+                title={effectiveRoleIds.length === 0 ? t('strategyLibrary.masterCvs.composeNeedsRoles') : undefined}
               >
                 {composing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {t('strategyLibrary.masterCvs.recompose')}
@@ -690,7 +785,7 @@ function MasterCVs() {
           ) : (
             <div className="space-y-2">
               <div className="flex justify-end gap-2">
-                {roleIds.length > 0 && (
+                {effectiveRoleIds.length > 0 && (
                   <Button
                     variant="ghost"
                     size="sm"
