@@ -239,6 +239,10 @@ function MasterCVs() {
     setRoleIds(cv?.role_ids ?? [])
     setAchievementIdsByRole(cv?.achievement_ids_by_role ?? {})
     setExpanded(new Set(cv?.role_ids ?? []))
+    // Collapse the config panel on slot switch so a never-seen slot leads
+    // with its one-line auto-selection summary (the summary only renders in
+    // the collapsed header), not an already-open editor from the prior slot.
+    setConfigOpen(false)
     // Re-hydrate the form drafts only on slot switch (cv?.id). Listing the
     // individual cv fields would clobber the user's in-progress edits each
     // time the row re-fetches.
