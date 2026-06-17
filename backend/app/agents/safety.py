@@ -226,4 +226,7 @@ def check_distress(text: str, db: Session | None = None) -> bool:
         # at WARNING (not DEBUG) so a rate of classifier failures shows up
         # in normal log levels and ops can spot a silent safety regression.
         log.warning("Distress classifier failed (failing open)", exc_info=True)
+        from app.services import classifier_health
+
+        classifier_health.record_fail_open("safety_distress")
         return False

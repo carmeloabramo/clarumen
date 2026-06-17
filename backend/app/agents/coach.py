@@ -264,6 +264,38 @@ def _build_system(
     return blocks
 
 
+# Distress lookback: how many trailing user turns to feed the classifier.
+# Widened 3 → 8 (pre-launch safety review): a 3-turn window forgot escalation
+# that surfaced earlier in a long session — heavy disclosure in turn 2,
+# logistics through turn 6, "none of it matters" in turn 7, where the old
+# window saw only turns 5-7 and could read the last line as mild.
+# safety.check_distress head+tail samples to ~4000 chars, so a wider window
+# can't be gamed by prepending benign filler.
+_DISTRESS_LOOKBACK_TURNS = 8
+
+
+def _detect_distress(db: Session, messages: list[dict[str, str]]) -> bool:
+    """Run the Haiku distress classifier over the recent user turns.
+
+    Shared by the coach-turn AND synthesis paths so a session that has turned
+    heavy is gated everywhere a user's words reach an LLM — not only on chat
+    turns. Distress trajectory often emerges across turns ("I'm fine" →
+    "actually I haven't slept" → "what's the point"), so the classifier gets
+    the trajectory, not just the latest line.
+
+    `m["content"]` can legitimately be None on tool-result messages (Anthropic
+    SDK contract), so narrow to str before the join — an un-guarded join would
+    raise TypeError before the empty-input short-circuit could fire.
+    """
+    recent_user_turns = [
+        m["content"]
+        for m in messages
+        if m["role"] == "user" and isinstance(m.get("content"), str)
+    ][-_DISTRESS_LOOKBACK_TURNS:]
+    distress_input = "\n\n---\n\n".join(recent_user_turns)
+    return bool(distress_input) and check_distress(distress_input, db=db)
+
+
 def coach_turn(
     db: Session,
     account_id: UUID,
@@ -271,21 +303,7 @@ def coach_turn(
     context: str = "coach",
     tone: str | None = None,
 ) -> tuple[str, str]:
-    # Distress detection: pass the last 3 user turns concatenated, not just
-    # the latest one. Distress trajectory often emerges across turns ("I'm
-    # fine" → "actually I haven't slept" → "what's the point") and the
-    # classifier needs the trajectory, not only the latest line.
-    # `m["content"]` can legitimately be None on tool-result messages per the
-    # Anthropic SDK contract, so narrow to str before the join below — an
-    # un-guarded join would raise TypeError before the `if distress_input`
-    # short-circuit had a chance to fire.
-    recent_user_turns = [
-        m["content"]
-        for m in messages
-        if m["role"] == "user" and isinstance(m.get("content"), str)
-    ][-3:]
-    distress_input = "\n\n---\n\n".join(recent_user_turns)
-    if distress_input and check_distress(distress_input, db=db):
+    if _detect_distress(db, messages):
         # Localize the crisis handoff to the user's interface language. The
         # template body + the helpline list are both in their language;
         # `findahelpline.com` is woven in as the global fallback. The
@@ -348,13 +366,7 @@ async def coach_turn_stream(
     need to distinguish between "single-chunk crisis" and "streamed
     normal turn."
     """
-    recent_user_turns = [
-        m["content"]
-        for m in messages
-        if m["role"] == "user" and isinstance(m.get("content"), str)
-    ][-3:]
-    distress_input = "\n\n---\n\n".join(recent_user_turns)
-    if distress_input and check_distress(distress_input, db=db):
+    if _detect_distress(db, messages):
         # One-shot stream — the crisis handoff is not GROW-paced;
         # frontend renders the same way it would any final tuple.
         yield (
@@ -475,6 +487,15 @@ def coach_synthesize(
     different JSON shape — frontend dispatches on the discriminator
     (coach_sessions.synthesis_kind, set by the API caller).
     """
+    # Safety gate (pre-launch review): the chat turn loop checks distress, but
+    # synthesis replayed the whole transcript to Opus with no gate — a user who
+    # escalated then hit "Synthesize" got a chirpy directions payload instead of
+    # a crisis handoff. Check here too and short-circuit before the Opus call.
+    if _detect_distress(db, messages):
+        return {
+            "error": "distress_detected",
+            "message": crisis_message(language=_account_interface_language(db, account_id)),
+        }
     synthesis_kind = _SYNTHESIS_KIND_BY_CONTEXT.get(context, "coach_synthesis")
     synthesis_messages = messages + [
         {"role": "user", "content": _synthesis_trigger_message(db, account_id, synthesis_kind)}
@@ -547,6 +568,16 @@ async def coach_synthesize_stream(
     timeout-extension cycle: the proxy is no longer in the synthesis
     critical path.
     """
+    # Safety gate — same rationale as the sync path: never synthesize over a
+    # transcript that has turned to acute distress. Runs before call_stream, so
+    # Opus is never invoked. The API translates this into an SSE error frame
+    # carrying the crisis message (mirrors the insufficient_depth path).
+    if _detect_distress(db, messages):
+        yield "", {
+            "error": "distress_detected",
+            "message": crisis_message(language=_account_interface_language(db, account_id)),
+        }
+        return
     synthesis_kind = _SYNTHESIS_KIND_BY_CONTEXT.get(context, "coach_synthesis")
     synthesis_messages = messages + [
         {"role": "user", "content": _synthesis_trigger_message(db, account_id, synthesis_kind)}

@@ -957,10 +957,19 @@ def admin_health(
         or 0
     )
 
+    # Classifier fail-open counters (process-local, since this api process
+    # started). Both safety + topic classifiers fail open on error; a non-zero
+    # count here means a safety layer has been silently degraded — watch this
+    # during the launch window.
+    from app.services import classifier_health
+
+    classifier_fail_open = classifier_health.snapshot()
+
     return {
         "api_key_configured": api_key_set,
         "default_model": model,
         "prompt_kinds_loaded": prompt_count,
+        "classifier_fail_open_since_start": classifier_fail_open,
         "database_ok": database_ok,
         "database_ping_ms": database_ping_ms,
         "queue_pending": queue_pending,

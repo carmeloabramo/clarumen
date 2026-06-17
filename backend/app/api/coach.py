@@ -315,8 +315,10 @@ async def send_message(
                 "code": "off_topic",
                 "reason": verdict.get("reason", "outside career scope"),
                 "message": (
-                    "I can only help with career, work, and professional development topics. "
-                    "Try asking about your CV, a job, your direction, or interview prep."
+                    "That's outside what I can help with here — but if any of this "
+                    "connects to your work, your career, or what you want next, I'm "
+                    "right here for that. Try your CV, a job you're weighing, your "
+                    "direction, or interview prep."
                 ),
             },
         )
@@ -585,6 +587,17 @@ async def synthesize_session(
 
             if result is None:
                 raise LLMError("coach_synthesize_stream exited without final result")
+
+            # Safety first: distress detected over the transcript. Surface the
+            # crisis handoff through the same error channel and persist NO
+            # synthesis. The frontend's coachErrors.ts maps this code to the
+            # crisis banner (server-provided message carries the resources).
+            if isinstance(result, dict) and result.get("error") == "distress_detected":
+                yield _sse_event("error", {
+                    "code": "distress_detected",
+                    "message": result.get("message", ""),
+                })
+                return
 
             # Translate insufficient_depth into a structured SSE error
             # frame. The frontend's coachErrors.ts handles the code.

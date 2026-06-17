@@ -166,4 +166,7 @@ def classify(
         return _extract_json(raw)
     except Exception:
         log.warning("Topic classifier failed (failing open)", exc_info=True)
+        from app.services import classifier_health
+
+        classifier_health.record_fail_open("topic_classifier")
         return {"on_topic": True}
