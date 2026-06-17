@@ -4,7 +4,7 @@ import time
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import Date, case, cast, func, select, text
 from sqlalchemy.orm import Session
@@ -17,6 +17,7 @@ from app.models.assessment_queue import AssessmentQueue
 from app.models.coach_session import CoachSession
 from app.models.event import Event
 from app.models.feedback import Feedback
+from app.models.invite_code import InviteCode
 from app.models.job import Job
 from app.models.moderation_label import ModerationLabel
 from app.models.platform import PlatformConfig
@@ -766,6 +767,131 @@ def update_settings(
     db.refresh(row)
     _budget.bust_cache()
     return _config_out(row)
+
+
+# ── Invite codes (friends-and-family signup gate) ─────────────────────────────
+
+
+class InviteCodeOut(BaseModel):
+    id: UUID
+    label: str
+    max_uses: int
+    uses: int
+    expires_at: datetime | None
+    revoked_at: datetime | None
+    created_at: datetime
+
+
+class InviteListOut(BaseModel):
+    invites_required: bool
+    codes: list[InviteCodeOut]
+
+
+class InviteCreate(BaseModel):
+    label: str = Field(min_length=1, max_length=200)
+    max_uses: int = Field(default=1, ge=1, le=1000)
+    expires_at: datetime | None = None
+
+
+class InviteCreated(BaseModel):
+    invite: InviteCodeOut
+    # The raw code — shown ONCE; only its hash is stored.
+    code: str
+    signup_url: str
+
+
+class InviteToggle(BaseModel):
+    invites_required: bool
+
+
+def _invite_out(row: InviteCode) -> InviteCodeOut:
+    return InviteCodeOut(
+        id=row.id,
+        label=row.label,
+        max_uses=row.max_uses,
+        uses=row.uses,
+        expires_at=row.expires_at,
+        revoked_at=row.revoked_at,
+        created_at=row.created_at,
+    )
+
+
+def _invites_required(db: Session) -> bool:
+    cfg = db.get(PlatformConfig, 1)
+    return bool(cfg.invites_required) if cfg else False
+
+
+def _list_invites(db: Session) -> InviteListOut:
+    rows = (
+        db.execute(select(InviteCode).order_by(InviteCode.created_at.desc()))
+        .scalars()
+        .all()
+    )
+    return InviteListOut(
+        invites_required=_invites_required(db),
+        codes=[_invite_out(r) for r in rows],
+    )
+
+
+@router.get("/invites", response_model=InviteListOut)
+def list_invites(
+    _: UUID = Depends(require_admin), db: Session = Depends(get_db)
+) -> InviteListOut:
+    """List invite codes (metadata only — never the raw code) + the gate state."""
+    return _list_invites(db)
+
+
+@router.put("/invites/settings", response_model=InviteListOut)
+def set_invites_required(
+    body: InviteToggle,
+    # Flipping the gate is a platform-wide access lever — step-up like /settings.
+    _: Account = Depends(require_recent_admin),
+    db: Session = Depends(get_db),
+) -> InviteListOut:
+    cfg = db.get(PlatformConfig, 1)
+    if cfg is None:
+        cfg = PlatformConfig(id=1)
+        db.add(cfg)
+    cfg.invites_required = body.invites_required
+    db.commit()
+    return _list_invites(db)
+
+
+@router.post("/invites", response_model=InviteCreated)
+def create_invite(
+    body: InviteCreate,
+    admin: Account = Depends(require_recent_admin),
+    db: Session = Depends(get_db),
+) -> InviteCreated:
+    """Mint an invite code. Returns the raw code ONCE (+ a ready-to-share link)."""
+    from app.config import settings
+    from app.services import invites
+
+    row, raw = invites.mint(
+        db,
+        label=body.label,
+        max_uses=body.max_uses,
+        expires_at=body.expires_at,
+        created_by=admin.id,
+    )
+    db.commit()
+    db.refresh(row)
+    signup_url = f"{settings.base_url.rstrip('/')}/signup?invite={raw}"
+    return InviteCreated(invite=_invite_out(row), code=raw, signup_url=signup_url)
+
+
+@router.post("/invites/{invite_id}/revoke", status_code=204)
+def revoke_invite(
+    invite_id: UUID,
+    _: Account = Depends(require_recent_admin),
+    db: Session = Depends(get_db),
+) -> Response:
+    from app.services import invites
+
+    if not invites.revoke(db, invite_id):
+        raise HTTPException(status_code=404, detail="Invite not found")
+    db.commit()
+    return Response(status_code=204)
 
 
 # ── Health ────────────────────────────────────────────────────────────────────

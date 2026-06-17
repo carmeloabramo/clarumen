@@ -20,7 +20,8 @@ from app.models.account import (
     hash_token,
 )
 from app.models.auth_session import AuthSession
-from app.services import mailer, rate_limit
+from app.models.platform import PlatformConfig
+from app.services import invites, mailer, rate_limit
 from app.services.mailer import SUPPORTED_LANGUAGES
 from app.services.seed import seed_account_defaults
 from app.services.session import (
@@ -117,6 +118,9 @@ class RequestBody(BaseModel):
     interface_language: str | None = Field(default=None, pattern="^(en|it|es|fr)$")
     # Default language for generated CVs / cover letters. Optional; defaults to 'en'.
     cv_language: str | None = Field(default=None, pattern="^(en|it|es|fr)$")
+    # Friends-and-family signup gate. Only consulted when platform
+    # invites_required is on AND the email is new. Length-capped defensively.
+    invite_code: str | None = Field(default=None, max_length=128)
 
 
 class AccountOut(BaseModel):
@@ -160,6 +164,32 @@ def request_magic_link(
     account = db.query(Account).filter(Account.email == email).first()
     is_new_account = False
     if not account:
+        # Friends-and-family gate (migration 0174): when invites_required is on,
+        # a brand-new email must present a valid invite code. Existing accounts
+        # (re-requests, logins) skip this entirely. invites.claim is atomic and
+        # runs in THIS transaction, so the redemption commits with the account
+        # below — if account creation fails, the use is rolled back too.
+        cfg = db.get(PlatformConfig, 1)
+        claimed_invite = None
+        if cfg is not None and cfg.invites_required:
+            if not (body.invite_code or "").strip():
+                raise HTTPException(
+                    status_code=403,
+                    detail={
+                        "code": "invite_required",
+                        "message": "Sign-ups are invite-only right now — enter your "
+                        "invite code to create an account.",
+                    },
+                )
+            claimed_invite = invites.claim(db, body.invite_code)
+            if claimed_invite is None:
+                raise HTTPException(
+                    status_code=403,
+                    detail={
+                        "code": "invite_invalid",
+                        "message": "This invite code isn't valid or has already been used.",
+                    },
+                )
         # B14: the signup form no longer shows a CV-language picker. If the
         # client sends only interface_language (auto-detected from the
         # browser) we default cv_language to match it — semantically "I see
@@ -171,6 +201,7 @@ def request_magic_link(
             email=email,
             interface_language=new_interface,
             cv_language=new_cv,
+            invite_code_id=claimed_invite.id if claimed_invite else None,
         )
         db.add(account)
         db.flush()

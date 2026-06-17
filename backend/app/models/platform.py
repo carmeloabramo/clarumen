@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Integer, func
+from sqlalchemy import Boolean, Integer, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -12,6 +12,12 @@ class PlatformConfig(Base):
     __tablename__ = "platform_config"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    # Friends-and-family signup gate (migration 0174). When TRUE, creating a
+    # new account at /auth/request requires a valid invite code. Default FALSE
+    # so dev/test and the pre-gate behaviour are unchanged until flipped.
+    invites_required: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     global_daily_budget_cents: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default="0"
     )

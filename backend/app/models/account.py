@@ -83,6 +83,14 @@ class Account(Base):
     )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     last_home_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    # Which invite code (if any) this account redeemed at signup — attribution
+    # for the friends-and-family gate (migration 0174). SET NULL so revoking or
+    # deleting a code never blocks account deletion / GDPR erasure.
+    invite_code_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("invite_codes.id", ondelete="SET NULL"),
+        nullable=True,
+    )
 
 
 class MagicToken(Base):

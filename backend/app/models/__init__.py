@@ -17,6 +17,7 @@ from app.models.coach_memory import CoachMemory  # noqa: F401
 from app.models.coach_session import CoachSession  # noqa: F401
 from app.models.event import Event  # noqa: F401
 from app.models.feedback import Feedback  # noqa: F401
+from app.models.invite_code import InviteCode  # noqa: F401
 from app.models.job import Job, JobEvent  # noqa: F401
 from app.models.linkedin_profile import LinkedInProfile  # noqa: F401
 from app.models.mock_interview import MockInterviewSession, MockInterviewTurn  # noqa: F401
