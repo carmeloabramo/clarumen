@@ -87,7 +87,7 @@ export default function Billing() {
                 <AccordionTrigger className="text-sm font-medium tracking-tight text-foreground hover:no-underline py-4 text-left">
                   {q}
                 </AccordionTrigger>
-                <AccordionContent className="text-sm leading-relaxed text-muted-foreground max-w-prose pb-5">
+                <AccordionContent className="text-sm leading-relaxed text-muted-foreground pb-5">
                   {a}
                 </AccordionContent>
               </AccordionItem>
