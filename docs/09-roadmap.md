@@ -1622,3 +1622,26 @@ Master CV stopped forcing the user to hand-pick every role and achievement befor
 - **i18n:** `strategyLibrary.masterCvs.config*` keys added across en/it/es/fr; `noAchievementsWarning` removed.
 
 Verified: `npm run build` clean (TS strict); backend no-DB suite green (`test_cv_composer`, `test_coach_save_to_library`, `test_master_cv_staleness`). New behavioral tests in `tests/integration/test_cv_composer_pg.py` (empty=all, explicit subset honored, per-role fill) collect but run only in the CI `backend-pg` job — no local Postgres, not executed locally. Runtime eyeball pending.
+
+## June 17, 2026 — chore: pre-launch hardening sprint (six-domain audit) for the friends-and-family launch
+
+Read-only audit across six domains (security, db, coach/prompt, UX, graphic design, IT/ops) ahead of opening to friends and family on the NAS, then implemented everything it surfaced. The bar: data-loss / privacy / basic-trust risks stay high; scale and adversarial risks are low. Two audit findings were verified wrong and recorded so they aren't re-litigated (the `api` container DOES carry `ANTHROPIC_API_KEY`; there is no IDOR — every by-id route filters `account_id`).
+
+- **Coach safety (highest stakes).** Distress gate extended to the synthesis path (was chat-only — a user who escalated then hit Synthesize got a directions payload, not a crisis handoff); lookback widened 3→8 turns; `coach_system` v11 (`0172`) replaces the false "you won't see distress turns" line with a genuine in-band crisis net + an inclusivity/non-assumption section + anti-flattery; `topic_classifier` v5 (`0173`) treats ambiguous existential openers as on-topic; a `services/classifier_health.py` counter surfaces dual-classifier fail-open on `/admin/health`.
+- **Security.** Public `/api/health` no longer runs a DB query; 10 MiB CV-upload cap before `file.read()`; new-device-login email; the documented-but-never-scheduled 90-day retention sweep now runs daily in the worker; consent notice on login.
+- **Resilience / ops (`docker-compose.nas.yml`).** Per-service memory limits, healthchecks (api/web/worker + a worker heartbeat thread), log rotation, web bound to `127.0.0.1`. Explicit DB pool bounds (`db.py`). `.gitignore` anchored against committing a secrets file.
+- **Frontend.** 19 UX + visual fixes (distress banner, RequireAccount skeleton, branded Onboarding/PasswordGate, OG tags, Landing FAQ accordion, nav clarity). Plus a `/admin/prompts` registry fix — five `agent` literals were truncated, showing permanent-zero call stats.
+- **Operator-owned (NAS, not code).** Backups were the loudest cross-domain finding (documented but not wired): confirm ZFS snapshots, install the nightly `pg_dump`, run the restore drill, lock `truenas.env`. A "backup-before-migrate" Step 0 was added to `docs/07-deployment.md`.
+
+Verified: 511→512 backend unit tests green; frontend `npm run build` clean; shipped across focused commits, CI green (incl. the `backend-pg` health-contract test, which caught the new `classifier_fail_open_since_start` key and was updated). Postmortem + ADR in `docs/13-decisions.md`.
+
+## June 17, 2026 — feat: invite-code signup gate (server-enforced) for the friends-and-family launch
+
+Account creation at `/auth/request` was ungated — any email auto-provisioned an account (the `PasswordGate` is baked into the JS bundle and only gates the SPA UI, not the API). Adds a real, server-side invite gate so a public-feeling landing page stays open while only invited people can create an account, with per-person attribution + revocation.
+
+- **Schema (`0174` + `0175`).** `invite_codes` (sha256 `code_hash` only — raw shown once at mint; `max_uses`/`uses`/`expires_at`/`revoked_at`/`created_by`, CHECK `0 ≤ uses ≤ max_uses`), `platform_config.invites_required` flag (default FALSE — flip with no deploy), `accounts.invite_code_id` (`SET NULL`, indexed) for attribution. `max_uses=1` is per-person; higher is a shared family code.
+- **Atomic redemption (`services/invites.py`).** `claim` redeems via one `UPDATE … SET uses = uses + 1 WHERE uses < max_uses … RETURNING`, so two signups racing the last use can't both win — no app-level lock. `mint` / `revoke`.
+- **Gate (`/auth/request`).** Only NEW emails when the flag is on; missing/invalid → 403 `{code, message}`. Existing accounts and flag-off are unchanged; the claim is in the account-creation transaction, so a later failure rolls the redemption back.
+- **Admin + signup UI.** `/admin/invites` page: gate toggle, mint form (reveals the raw code + `/signup?invite=…` link once with copy buttons), code table with status + revoke. Signup form gains an invite field (pre-filled from `?invite=`, inline 403). i18n across en/it/es/fr.
+
+Verified: 520 backend unit tests green (unit + AST gate guard + schema); `pg_integration` lifecycle test (claim/exhaust/revoke/expire/multi-use) green in CI `backend-pg`; frontend `npm run build` clean. Operator: mint codes in `/admin/invites`, flip `invites_required` ON, then retire `VITE_SITE_PASSWORD`. Postmortem + ADR in `docs/13-decisions.md`.
