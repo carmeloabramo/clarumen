@@ -15,10 +15,14 @@ dist/
 *.tsbuildinfo
 
 # Env / secrets
-.env
-.env.local
-.env.verify
-truenas.env
+# Catch-all so a future foo.env / rename can't slip a live secrets file in.
+# *.env covers names ending in .env (truenas.env, foo.env); .env.* covers
+# .env.local / .env.verify; the example file is re-included explicitly.
+*.env
+.env.*
+!.env.example
+# Belt-and-suspenders: the live host secrets file, by its full path.
+deploy/truenas/truenas.env
 truenas-app.ready.yaml
 *.pem
 *.key
