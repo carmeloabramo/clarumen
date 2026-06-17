@@ -36,6 +36,8 @@ EXPECTED_KEYS = {
     "top_model_today",
     "active_users_24h", "active_users_7d", "assessments_24h", "coach_sessions_24h",
     "spend_anomalies_24h", "output_flags_24h", "agent_refusals_24h",
+    # dict {classifier: count} of process-local fail-opens — not an int.
+    "classifier_fail_open_since_start",
 }
 
 
@@ -78,6 +80,9 @@ def test_health_contract_and_types(db, account) -> None:
     # Nullable fields: None or the right type.
     age = h["queue_oldest_pending_age_s"]
     assert age is None or isinstance(age, int)
+    # Classifier fail-open counters: a {classifier_name: int} dict.
+    cfo = h["classifier_fail_open_since_start"]
+    assert isinstance(cfo, dict) and all(isinstance(v, int) for v in cfo.values())
     assert h["llm_p95_latency_ms"] is None or isinstance(h["llm_p95_latency_ms"], int)
     top = h["top_model_today"]
     assert top is None or set(top) == {"model", "cents"}
