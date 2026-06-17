@@ -6958,3 +6958,23 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When a safety gate protects one call path (coach chat turns) but not a second path over the same data (synthesis), add the gate to both in the same commit — divergent protection surfaces are silent regressions that only surface under a specific user flow. Corollary from this review: a best-effort *notification* hung off a critical path (login) must be fully exception-isolated, including its own audit writes and commit, or it inverts into a failure of the thing it was decorating.
 
 **Refs.** Sprint `e2bbf8d`..`97c7e56`; postmortem fixes `deec9e3`. Reviewer: `code-reviewer` subagent. This entry appended by `/postmortem`, left uncommitted for the operator to land alongside the next ship.
+
+## 2026-06-17 — Invite-code signup gate for the friends-and-family launch
+
+**Status.** Accepted — backend + frontend + tests shipped (commits `9348f33` / `11b3427` / `4cfc129`), CI green incl. the new `pg_integration` test.
+
+**Context.** Opening to friends and family. The existing `PasswordGate` (`VITE_SITE_PASSWORD`) is not an access control — Vite bakes it into the JS bundle (visible in the Network tab) and it only gates the SPA UI. The real boundary, **account creation**, was ungated: `/auth/request` auto-creates an account for any email, so anyone hitting the API directly got an account, stored data, and spent LLM budget. Chosen approach (over Cloudflare Access / a shared secret): a server-enforced invite-code gate, keeping a public landing page and giving per-person attribution + revocation.
+
+**What shipped.**
+- `invite_codes` table (migration `0174`): sha256 `code_hash` only (raw shown once at mint), `max_uses`/`uses`/`expires_at`/`revoked_at`/`created_by`, CHECK `0 <= uses <= max_uses`. One model covers single-use (default `max_uses=1`) and capped "family batch" codes. `platform_config.invites_required` flag (default FALSE — flip with no deploy); `accounts.invite_code_id` (`SET NULL`) for attribution.
+- `services/invites.py`: `claim` redeems via one atomic `UPDATE … SET uses = uses + 1 WHERE uses < max_uses … RETURNING`, so two signups racing the last use can't both win (no app-level lock). `mint` / `revoke`.
+- Gate in `/auth/request`: only for NEW emails when the flag is on; missing/invalid → 403 `{code, message}` the frontend maps. Existing accounts and flag-off are unchanged. The claim is in the account-creation transaction, so a later failure rolls the redemption back.
+- Admin: `GET/POST /admin/invites`, `PUT /admin/invites/settings`, `POST /admin/invites/{id}/revoke` (mint returns the raw code + `/signup?invite=…` link once). Frontend: signup invite field (pre-filled from `?invite=`, inline 403), `/admin/invites` page (toggle + mint-with-copy + table + revoke), i18n across en/it/es/fr.
+
+**What surprised us.** The account-FK cascade guard (`test_account_cascade.py`) is self-maintaining — adding `invite_code.py` (which FKs `accounts.id` via `created_by`) failed the test until registered in the pinned inventory. That's the GDPR-erasure guard doing its job, not busywork.
+
+**Lesson.** Put access gates at the real boundary, not a decorative one. A client-side bundle check feels like a gate but protects nothing server-side; the account-creation endpoint was the actual control point all along. And reuse beats invention — the `MagicToken` hash-at-rest pattern + the assessment-queue atomic-claim idiom carried the whole feature with no new infrastructure.
+
+**Operator steps (post-deploy).** Mint codes in `/admin/invites`; flip `invites_required` ON; share links; then retire `VITE_SITE_PASSWORD`. The migration applies via the `migrate` sidecar — back up first.
+
+**Refs.** Migration `0174_invite_codes`. Backend: `models/invite_code.py`, `models/platform.py`, `models/account.py`, `services/invites.py`, `api/auth.py`, `api/admin.py`. Frontend: `pages/Login.tsx`, `pages/admin/AdminInvites.tsx`, `AdminShell.tsx`, `App.tsx`, `api.ts`, `i18n/locales/*`. Tests: `tests/services/test_invites.py`, `tests/api/test_invite_gate.py`, `tests/integration/test_invites_pg.py`. Docs: `02-data-model.md`, `06-auth.md`. Plan `~/.claude/plans/i-m-about-to-open-luminous-sutton.md`.

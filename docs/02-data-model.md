@@ -2,11 +2,17 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0171`.**
+**Current migration head: `0174`.**
+
+> `0172`/`0173` are prompt-template migrations (coach_system v11, topic_classifier v5 —
+> documented in `docs/05-agents.md`); they change no schema. `0174` adds the signup
+> invite gate below.
 
 **Erasure semantics (2026-06-10, migration `0158`):** `api_write_flags.account_id` is now `ON DELETE SET NULL` (was RESTRICT, which 500ed GDPR erasure for flagged accounts); the permanent `account_ref` column (plain UUID, NOT NULL, set at INSERT) carries the audit identifier after the account row is gone. Consumers must outer-join `accounts`. See the 2026-06-10 ADR in `docs/13-decisions.md`.
 
 **Moderation labels (2026-06-16, migration `0171`):** `moderation_labels` is the guardrail feedback corpus — one row per admin `safe`/`unsafe` verdict on a flagged case. Generic across sources: `source_type` ∈ (`off_topic_refusal`, `api_write_flag`, `output_flag`, `spend_anomaly`) → `source_id`; `guardrail` ∈ (`topic_classifier`, `injection_filter`, `output_filter`, `spend_anomaly`); `verdict` ∈ (`safe`, `unsafe`); denormalised `excerpt` (+ `prior_turn`) snapshot. Partial-unique on `(source_type, source_id)` (re-label upserts). Unlike the audit tables, `account_id` is **`ON DELETE CASCADE`** — a label is training fodder, not forensics, so it disappears with the account on Art. 17 erasure. Same migration adds nullable `agent_refusals.prior_assistant_turn` (makes off-topic labels eval-ready) + `coach_session_id` (`SET NULL`, future review linkage). See the 2026-06-16 ADR.
+
+**Signup invite gate (2026-06-17, migration `0174`):** `invite_codes` gates account creation when `platform_config.invites_required` is TRUE. Only the sha256 `code_hash` is stored (raw shown once at mint); a code is valid while `revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now) AND uses < max_uses`, redeemed by an atomic `UPDATE … SET uses = uses + 1 WHERE uses < max_uses … RETURNING` in `services/invites.py` (concurrency-safe, no over-spend). `accounts.invite_code_id` (`SET NULL`) records the redeemed code for attribution. The flag defaults FALSE so dev/test and the pre-gate behaviour are unchanged. See the 2026-06-17 ADR.
 
 **Source of truth (2026-05-30):** the structured profile — `accounts` contact
 fields + `career_roles` + `achievements` + `education` + `credentials` — is
@@ -171,7 +177,10 @@ Audit trail of status changes and LLM calls on a job.
 The structured `career_roles` and `achievements` tables (account-scoped, Phase C) carry the canonical role + achievement library. `achievements` columns: `account_id`, `role_id` (FK → career_roles, `SET NULL` on delete), `title`, `context`, `metric` (nullable — null = no quantified impact yet), `skills[]`, `user_edited_at`, and `metric_dismissed_at` (nullable, migration `0114` — set when the user marks a number-less achievement "not applicable"; drives the derived `needs_metric` UI nudge = `metric` empty AND `metric_dismissed_at IS NULL`).
 
 ### `platform_config`
-Single-row (id=1) admin settings, managed via `/admin/settings`. Columns: `global_daily_budget_cents`, `account_daily_budget_cents` (per-account daily LLM cap), `coach_max_chars_per_message`, `coach_max_turns_per_session`. The budget columns are the **single source of truth** for the spend circuit breaker (`app/services/budget.py`) as of the 2026-05-29 ADR — `0` means no limit. Migration `0115` backfilled the legacy `LLM_*_BUDGET_CENTS` env vars into this row once; those env vars are now bootstrap-only and ignored at runtime.
+Single-row (id=1) admin settings, managed via `/admin/settings`. Columns: `global_daily_budget_cents`, `account_daily_budget_cents` (per-account daily LLM cap), `coach_max_chars_per_message`, `coach_max_turns_per_session`, and `invites_required` (bool, default FALSE — the signup-gate switch, toggled via `/admin/invites/settings`). The budget columns are the **single source of truth** for the spend circuit breaker (`app/services/budget.py`) as of the 2026-05-29 ADR — `0` means no limit. Migration `0115` backfilled the legacy `LLM_*_BUDGET_CENTS` env vars into this row once; those env vars are now bootstrap-only and ignored at runtime.
+
+### `invite_codes`
+Signup gate (migration `0174`). Columns: `id`, `code_hash` (sha256, unique index — the raw code is shown once at mint and never stored), `label` (admin's note: "Aunt Mary", "family batch"), `max_uses` (default 1; >1 = a shared batch code), `uses`, `expires_at` (nullable), `revoked_at` (nullable), `created_by` (FK → accounts, `SET NULL`), `created_at`. CHECKs: `max_uses >= 1`, `0 <= uses <= max_uses`. Redeemed only via `services/invites.py::claim` (atomic `UPDATE … RETURNING`); minted/revoked via `/admin/invites`. Consumed at `/auth/request` when `platform_config.invites_required` is on and the email is new.
 
 ### `llm_usage`
 Per-LLM-call log: agent name, model, input tokens, output tokens, cost cents (computed via `pricing.py`), latency ms, ok flag, request_id, profile_id. Used for admin usage dashboard and per-profile budget enforcement.

@@ -14,9 +14,19 @@ Until 2026-05-14 the model had a second `ja_profile` cookie for switching betwee
 
 ```
 1. User enters email on /
-   → POST /api/auth/request {email, interface_language?, cv_language?}
+   → POST /api/auth/request {email, interface_language?, cv_language?, invite_code?}
 
 2. Backend:
+   - Rate-limit per IP (10/hr) and per email (3/hr).
+   - **Invite gate (migration 0174):** if `platform_config.invites_required` is TRUE
+     AND the email is NEW, a valid `invite_code` is required — redeemed atomically via
+     `services/invites.py::claim`. Missing → 403 `{code: invite_required}`; bad / used /
+     expired / revoked → 403 `{code: invite_invalid}`. The account is created only if the
+     claim succeeds (same transaction; a later failure rolls the redemption back), and the
+     new account's `invite_code_id` records which code was used. Existing emails (re-requests,
+     logins) and the flag-off case skip this entirely. The client-side `PasswordGate`
+     (`VITE_SITE_PASSWORD`) is NOT an access control — it's baked into the JS bundle and only
+     gates the SPA UI; this server-side gate is the real boundary and supersedes it.
    - Find or create Account by email (new accounts get the language prefs from the request)
    - (Strategy-library seeding moved to the verify step, 2026-06-10 — the
      new-email-only seed gave this unauthenticated endpoint a measurable
