@@ -129,6 +129,7 @@ def test_every_account_fk_uses_allowed_ondelete() -> None:
             "coach_session.py",
             "event.py",
             "feedback.py",
+            "invite_code.py",  # InviteCode.created_by SET NULL (signup gate, 0174)
             "job.py",
             "linkedin_profile.py",
             "mock_interview.py",
