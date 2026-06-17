@@ -79,6 +79,21 @@ _GRAPH_PAGE = """
 </head><body></body></html>
 """
 
+# Some ATSs (e.g. Uber) entity-escape their JSON-LD: the title carries "&amp;"
+# and the description is escaped HTML ("&lt;p&gt;…"). A <script> body is raw
+# text to the HTML parser, so these entities reach json.loads intact and must be
+# unescaped during extraction.
+_ESCAPED_JSONLD_PAGE = """
+<html><head>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"JobPosting",
+ "title":"Strategy &amp; Operations Lead",
+ "hiringOrganization":{"@type":"Organization","name":"Uber &amp; Co"},
+ "description":"&lt;p&gt;&lt;strong&gt;About the Role&lt;/strong&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Own X &amp; Y&lt;/li&gt;&lt;li&gt;Drive Z&lt;/li&gt;&lt;/ul&gt;"}
+</script>
+</head><body></body></html>
+"""
+
 _READABILITY_PAGE = """
 <html><head><style>.x{}</style><script>var a=1;</script></head>
 <body><nav>menu</nav>
@@ -217,6 +232,24 @@ def test_jsonld_jobposting_extracted(monkeypatch) -> None:
     assert "Build great things." in r.text
     assert "Python" in r.text and "SQL" in r.text
     assert "<b>" not in r.text  # description HTML rendered to text
+
+
+def test_jsonld_escaped_html_description_and_title(monkeypatch) -> None:
+    # Regression for the bug where a single parse of escaped-HTML JSON-LD
+    # surfaced literal "<p>"/"<strong>" as text and left "&amp;" in the title.
+    _install(monkeypatch, _page_handler(_ESCAPED_JSONLD_PAGE))
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job/esc")
+    assert r.ok is True and r.method == "json-ld"
+    # Entities decoded in title/company — a bare "&", never "&amp;".
+    assert r.title == "Strategy & Operations Lead"
+    assert r.company == "Uber & Co"
+    # No tag text and no leftover entities in the rendered body.
+    assert "<" not in r.text and ">" not in r.text
+    assert "&lt;" not in r.text and "&amp;" not in r.text
+    # Content + block structure preserved: heading and both bullets on own lines.
+    assert "About the Role" in r.text
+    lines = [ln for ln in r.text.splitlines() if ln.strip()]
+    assert "Own X & Y" in lines and "Drive Z" in lines
 
 
 def test_jsonld_graph_wrapper_extracted(monkeypatch) -> None:

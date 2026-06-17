@@ -23,6 +23,7 @@ pure (no DB) so it unit-tests against httpx.MockTransport.
 """
 from __future__ import annotations
 
+import html
 import ipaddress
 import json
 import logging
@@ -354,8 +355,12 @@ def _readability_text(html: str) -> str:
 
 def _html_to_text(fragment: str) -> str:
     # JobPosting.description is usually an HTML string; render it to text.
-    # Plain-text descriptions pass through unchanged.
-    tree = HTMLParser(fragment)
+    # Plain-text descriptions pass through unchanged. Some ATSs (e.g. Uber)
+    # entity-escape the markup inside the JSON-LD string ("&lt;p&gt;…"); a single
+    # parse would surface those as literal "<p>" text, so unescape first to turn
+    # them back into real tags the block-aware walker can strip. Real-HTML
+    # descriptions are unaffected — their entities just decode one step earlier.
+    tree = HTMLParser(html.unescape(fragment))
     root = tree.body or tree.root
     return _node_to_text(root) if root is not None else ""
 
@@ -378,5 +383,8 @@ def _collapse(text: str) -> str:
 def _clean(value: object, limit: int) -> str | None:
     if not isinstance(value, str):
         return None
-    cleaned = " ".join(value.split())[:limit].strip()
+    # Decode HTML entities before whitespace-collapsing: some ATSs entity-escape
+    # even the title/company ("Strategy &amp; Operations"), and unescaping first
+    # lets a decoded &nbsp; collapse with the rest of the run.
+    cleaned = " ".join(html.unescape(value).split())[:limit].strip()
     return cleaned or None
