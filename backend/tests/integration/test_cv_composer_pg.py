@@ -128,6 +128,25 @@ def test_explicit_subset_is_honored(db, account, echo_llm) -> None:
     assert "Dropped achievement" not in out
 
 
+def test_role_with_no_linked_achievements_composes_cleanly(db, account, echo_llm) -> None:
+    """A selected role that has zero achievements linked at all must compose
+    without error: roles_needing_defaults loads nothing for it and the prompt
+    simply omits the achievement section (not a default-fill failure)."""
+    role = _role(db, account, company="Solo Co", title="Founder")
+
+    out = cv_composer.compose_master_cv(
+        db,
+        account.id,
+        role_ids=[role.id],
+        achievement_ids_by_role={},
+        target_audience=None,
+        positioning_override=None,
+    )
+
+    assert "Founder at Solo Co" in out
+    assert "Selected achievements for this role:" not in out
+
+
 def test_default_fill_is_per_role(db, account, echo_llm) -> None:
     """Mixed config: one role with an explicit subset, one role left empty.
     The explicit role keeps its subset; the empty role gets all of its own."""
