@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { SHOW_PRICES } from '@/lib/pricing'
 
 export type PlanTier = 'free' | 'pro_monthly' | 'pro_annual'
 type TierKey = 'free' | 'proMonthly' | 'proAnnual'
@@ -65,17 +66,26 @@ export function PlanCard({ tier, featured = false, currentTier = null, ctaTarget
         {t(k('name'))}
       </p>
 
-      <p className="mt-3 flex items-baseline gap-1 text-foreground">
-        <span className="text-[18px] font-medium">{t('landing.pricing.currencySymbol')}</span>
-        <span className="text-[40px] md:text-[48px] font-medium tracking-tight leading-none">
-          {t(k('price'))}
-        </span>
-        <span className="text-[13px] text-muted-foreground ml-1">{t(k('per'))}</span>
-      </p>
-
-      {showAnnualNote && (
-        <p className="mt-1 text-[12px] text-muted-foreground">
-          {t('landing.pricing.tiers.proAnnual.annualNote')}
+      {/* Prices are hidden during private beta — see @/lib/pricing. The tier
+          structure + feature list stay so the value tiers remain legible. */}
+      {SHOW_PRICES ? (
+        <>
+          <p className="mt-3 flex items-baseline gap-1 text-foreground">
+            <span className="text-[18px] font-medium">{t('landing.pricing.currencySymbol')}</span>
+            <span className="text-[40px] md:text-[48px] font-medium tracking-tight leading-none">
+              {t(k('price'))}
+            </span>
+            <span className="text-[13px] text-muted-foreground ml-1">{t(k('per'))}</span>
+          </p>
+          {showAnnualNote && (
+            <p className="mt-1 text-[12px] text-muted-foreground">
+              {t('landing.pricing.tiers.proAnnual.annualNote')}
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="mt-3 text-[22px] md:text-[24px] font-medium tracking-tight leading-none text-foreground">
+          {t('landing.pricing.betaPriceLabel')}
         </p>
       )}
 

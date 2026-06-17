@@ -7,6 +7,13 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { PlanCard, type PlanTier } from '@/components/marketing/PlanCard'
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion'
+import { SHOW_PRICES } from '@/lib/pricing'
 
 export default function Billing() {
   const { t } = useTranslation()
@@ -56,9 +63,11 @@ export default function Billing() {
         <PlanCard tier="proAnnual" featured currentTier={currentTier} onCtaClick={handleUpgradeClick} />
       </div>
 
-      <p className="text-center text-[13px] text-foreground/85 max-w-[60ch] mx-auto">
-        {t('billing.priceAnchor')}
-      </p>
+      {SHOW_PRICES && (
+        <p className="text-center text-[13px] text-foreground/85 max-w-[60ch] mx-auto">
+          {t('billing.priceAnchor')}
+        </p>
+      )}
 
       <p className="text-center text-xs text-muted-foreground">{t('billing.betaNote')}</p>
 
@@ -67,14 +76,23 @@ export default function Billing() {
           <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
             {t('billing.faqLabel')}
           </h2>
-          <div className="space-y-6 divide-y divide-hairline">
+          <Accordion
+            type="single"
+            collapsible
+            defaultValue="faq-0"
+            className="divide-y divide-hairline border-y border-hairline"
+          >
             {faqItems.map(({ q, a }, i) => (
-              <div key={q} className={i === 0 ? '' : 'pt-6'}>
-                <p className="text-sm font-medium text-foreground mb-1.5 tracking-tight">{q}</p>
-                <p className="text-sm leading-relaxed text-muted-foreground max-w-prose">{a}</p>
-              </div>
+              <AccordionItem key={q} value={`faq-${i}`} className="border-none py-1">
+                <AccordionTrigger className="text-sm font-medium tracking-tight text-foreground hover:no-underline py-4 text-left">
+                  {q}
+                </AccordionTrigger>
+                <AccordionContent className="text-sm leading-relaxed text-muted-foreground max-w-prose pb-5">
+                  {a}
+                </AccordionContent>
+              </AccordionItem>
             ))}
-          </div>
+          </Accordion>
         </div>
       )}
     </PageContainer>

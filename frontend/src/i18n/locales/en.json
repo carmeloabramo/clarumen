@@ -1761,6 +1761,7 @@
       "sub": "Free forever for exploring. Monthly when you're job-hunting. Annual when you're committed.",
       "subEyebrow": "You're not paying for a CV. You're paying to maintain and grow a structured model of your career.",
       "currencySymbol": "€",
+      "betaPriceLabel": "Free in private beta",
       "featuredBadge": "Most popular",
       "currentBadge": "Your plan",
       "currentCta": "Current plan",
@@ -1844,7 +1845,8 @@
       "title": "Start with what's going on.",
       "sub": "One open question. Five minutes. No CV upload required. From here, Clarumen routes the rest.",
       "cta": "Start with what's going on",
-      "microcopy": "Free Explorer plan — no card required. Pro €29/month when you're ready."
+      "microcopy": "Free Explorer plan — no card required. Pro €29/month when you're ready.",
+      "microcopyBeta": "Free Explorer plan — no card required during the private beta."
     },
     "footer": {
       "pitch": "A quiet workbench for the strategic work of changing roles. For people who'd rather think than churn.",

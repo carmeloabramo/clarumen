@@ -1761,6 +1761,7 @@
       "sub": "Gratis per esplorare. Mensile quando sei in cerca. Annuale quando ti impegni.",
       "subEyebrow": "Non stai pagando per un CV. Stai pagando per mantenere e far crescere un modello strutturato della tua carriera.",
       "currencySymbol": "€",
+      "betaPriceLabel": "Gratis nella beta privata",
       "featuredBadge": "Più scelto",
       "currentBadge": "Il tuo piano",
       "currentCta": "Piano attivo",
@@ -1844,7 +1845,8 @@
       "title": "Inizia da quello che sta succedendo.",
       "sub": "Una domanda aperta. Cinque minuti. Nessun CV richiesto. Da qui, Clarumen instrada il resto.",
       "cta": "Inizia da quello che sta succedendo",
-      "microcopy": "Piano Explorer gratuito — nessuna carta richiesta. Pro €29/mese quando vuoi."
+      "microcopy": "Piano Explorer gratuito — nessuna carta richiesta. Pro €29/mese quando vuoi.",
+      "microcopyBeta": "Piano Explorer gratuito — nessuna carta richiesta durante la beta privata."
     },
     "footer": {
       "pitch": "Un tavolo da lavoro silenzioso per il lavoro strategico del cambio di ruolo. Per chi preferisce pensare invece di sgomitare.",

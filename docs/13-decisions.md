@@ -7071,3 +7071,43 @@ Rejected: abstracting/softening the preview, or removing it — both trade a rea
 **Lesson.** "Parse a job URL" is a ToS question wearing an engineering costume. Segment by source: auto-fetch what sites publish for machines (JSON-LD), refuse what the ToS forbids (and say so helpfully), and keep a human in the loop. And when you fetch a user-supplied URL server-side, the feature *is* the SSRF guard — write the redirect-hop re-check and the test for it first.
 
 **Refs.** Backend: `services/url_fetch.py` (new), `api/jobs.py` (`POST /jobs/extract-url`, before `GET /{job_id}`), `config.py` (`url_extract_*`), `pyproject.toml` (+`selectolax`). Frontend: `components/AddJobModal.tsx` (Fetch button + prefill), `i18n/locales/*` (`addJobModal.fetch*`). Tests: `tests/services/test_url_fetch.py`, `tests/api/test_jobs_extract_url.py`. Docs: `09-roadmap.md` (Phase 3 URL-ingestion item ticked). Plan: `~/.claude/plans/elegant-drifting-dijkstra.md`.
+
+## 2026-06-17 — Hide prices during private beta behind a single `SHOW_PRICES` flag
+
+**Status.** Accepted — shipped. `frontend/src/lib/pricing.ts`.
+
+**Context.** We're invite-only, Stripe isn't wired (paid CTAs route to `/signup`), and nothing is
+charged. Showing concrete [amount]/[amount]/[amount] figures risks premature price-anchoring and "am I being
+charged?" confusion during a phase where the goal is product/value feedback, not price validation.
+The same `PlanCard` renders on the public homepage *and* the billing page, so a price shown on one
+is shown on both.
+
+**Decision.** Hide the **numbers**, keep the **tiers + feature lists** (the value story stays
+legible), gated by one boolean `SHOW_PRICES = false`. The real price strings stay in i18n
+(`landing.pricing.tiers.*.price`) — this is a pure show/hide toggle, fully reversible by flipping
+the flag when billing goes live. The flag gates every price render site, not just the cards:
+- `PlanCard` price block + annual note → "Free in private beta" (`landing.pricing.betaPriceLabel`).
+- `Landing` hero microcopy ("[amount] / month.") → hidden; final-CTA microcopy → `microcopyBeta` variant
+  that keeps "no card required" without the [amount]
+- `Billing` price-anchor ("[amount]/month … LinkedIn Premium") → hidden; the "free during private beta"
+  note carries the message.
+
+A code constant (not a `VITE_` env var) because Vite bakes env at build time anyway, and a one-line
+constant flip is the clearest lever.
+
+**Not hidden (deliberate).** `Terms.tsx` keeps its plan price schedule — it's the legal description
+of the plans (and already states "[amount] during the free beta"), not a marketing surface. `subEyebrow` /
+`noCard` carry no € figure and stay.
+
+**Also in this change (unrelated bug).** The billing FAQ rendered as static always-open `<p>` tags
+while the homepage used a working Radix `<Accordion>` for the *same* items. Swapped billing to the
+shared accordion (`@/components/ui/accordion`, `type="single" collapsible defaultValue="faq-0"`) —
+reuse, not new code.
+
+**Lesson.** "Hide the price" is wider than the price tag: the figure also lived in hero microcopy, a
+final-CTA line, and a comparison anchor. Gate them all from one flag, and keep the source strings in
+i18n so revealing prices later is a one-line change, not a copy rewrite.
+
+**Refs.** `frontend/src/lib/pricing.ts` (new), `components/marketing/PlanCard.tsx`, `pages/Landing.tsx`,
+`pages/Billing.tsx`, `i18n/locales/*` (`betaPriceLabel`, `finalCta.microcopyBeta`). it/es/fr strings
+await the standing native-review pass. Plan: `~/.claude/plans/elegant-drifting-dijkstra.md`.

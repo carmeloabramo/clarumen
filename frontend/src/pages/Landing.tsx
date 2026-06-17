@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import CrescentA from '@/components/CrescentA'
 import { PlanCard } from '@/components/marketing/PlanCard'
+import { SHOW_PRICES } from '@/lib/pricing'
 import { cn } from '@/lib/utils'
 
 type FlowStep = { label: string; sub: string }
@@ -155,10 +156,13 @@ export default function Landing() {
             </Button>
           </div>
 
-          <p className="mt-4 text-[13px] text-muted-foreground">
-            <strong className="font-medium text-foreground">{t('landing.hero.microcopyStrong')}</strong>{' '}
-            {t('landing.hero.microcopyRest')}
-          </p>
+          {/* Price reassurance line — hidden during private beta (@/lib/pricing). */}
+          {SHOW_PRICES && (
+            <p className="mt-4 text-[13px] text-muted-foreground">
+              <strong className="font-medium text-foreground">{t('landing.hero.microcopyStrong')}</strong>{' '}
+              {t('landing.hero.microcopyRest')}
+            </p>
+          )}
 
           {/* Process flow infographic */}
           <div
@@ -504,7 +508,7 @@ export default function Landing() {
             </Link>
           </Button>
           <p className="mt-4 text-[12.5px] text-muted-foreground">
-            {t('landing.finalCta.microcopy')}
+            {t(SHOW_PRICES ? 'landing.finalCta.microcopy' : 'landing.finalCta.microcopyBeta')}
           </p>
         </div>
       </section>
