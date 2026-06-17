@@ -28,6 +28,7 @@ import os
 import signal
 import socket
 import threading
+import time
 
 from sqlalchemy import text
 
@@ -39,6 +40,16 @@ from app.services.assessment_runner import run_to_terminal
 log = logging.getLogger(__name__)
 
 _REAP_INTERVAL_SECONDS = 60.0
+_RETENTION_INTERVAL_SECONDS = 24 * 60 * 60  # daily
+
+# Container liveness. The worker has no HTTP server, so the Docker
+# healthcheck reads the mtime of this file. Process *exit* is already
+# covered by `restart: unless-stopped`; this catches the "alive but
+# fully wedged" case (every thread stopped scheduling). A single
+# wedged work-loop among N is not detected here — that is bounded by
+# the per-call LLM timeout, not by this heartbeat.
+_HEARTBEAT_PATH = os.environ.get("WORKER_HEARTBEAT_PATH", "/tmp/worker.heartbeat")
+_HEARTBEAT_INTERVAL_SECONDS = 15.0
 
 _stop = threading.Event()
 
@@ -106,6 +117,35 @@ def _work_loop(worker_id: str) -> None:
     log.info("worker loop %s stopped", worker_id)
 
 
+def _retention_loop() -> None:
+    """Daily time-based retention sweep: anonymise old auth_events and delete
+    long-revoked sessions (services/retention.py). Idempotent; runs once on
+    startup then every 24h."""
+    from app.services import retention
+
+    while not _stop.is_set():
+        db = SessionLocal()
+        try:
+            retention.sweep(db)
+        except Exception:
+            log.exception("worker: retention sweep failed")
+        finally:
+            db.close()
+        _stop.wait(_RETENTION_INTERVAL_SECONDS)
+
+
+def _heartbeat_loop() -> None:
+    """Touch the heartbeat file every interval so the container
+    healthcheck can tell a live process from a deadlocked one."""
+    while not _stop.is_set():
+        try:
+            with open(_HEARTBEAT_PATH, "w") as fh:
+                fh.write(str(time.time()))
+        except OSError:
+            log.exception("worker: failed to write heartbeat file")
+        _stop.wait(_HEARTBEAT_INTERVAL_SECONDS)
+
+
 def _reaper_loop() -> None:
     while not _stop.is_set():
         db = SessionLocal()
@@ -137,6 +177,8 @@ def main() -> None:
         for i in range(settings.assessment_worker_concurrency)
     ]
     threads.append(threading.Thread(target=_reaper_loop, name="reaper"))
+    threads.append(threading.Thread(target=_retention_loop, name="retention"))
+    threads.append(threading.Thread(target=_heartbeat_loop, name="heartbeat"))
     for t in threads:
         t.start()
     log.info(

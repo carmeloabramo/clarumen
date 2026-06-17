@@ -2,6 +2,21 @@
 #   docker compose -f docker-compose.nas.yml --env-file truenas.env up -d
 # Required vars: POSTGRES_PASSWORD, SESSION_SECRET, DATA_ENCRYPTION_KEY,
 # ANTHROPIC_API_KEY, RESEND_API_KEY. See docs/08-environment.md.
+#
+# Resource limits: mem_limit/memswap_limit cap each container so one
+# leak or hang (e.g. a WeasyPrint spike or a wedged LLM call) restarts a
+# single container instead of OOM-killing the whole NAS. Tune the
+# ceilings to the box's RAM — these are conservative starting values.
+#
+# Log rotation: the shared json-file anchor caps each container's logs so
+# the boot pool can't fill.
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   api:
     depends_on:
@@ -22,7 +37,22 @@ services:
       LLM_PROFILE_DAILY_BUDGET_CENTS: "200"
       SENTRY_DSN: ""
       RESEND_API_KEY: ${RESEND_API_KEY}
+    healthcheck:
+      # python (no curl/wget in the slim image); urlopen exits non-zero
+      # on a refused connection or 5xx, so a wedged uvicorn fails the check.
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=4)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     image: ghcr.io/wealthyparrot/clarumen-api:latest
+    logging: *default-logging
+    mem_limit: 1500m
+    memswap_limit: 1500m
     restart: unless-stopped
     volumes:
       - /mnt/tank/appdata/clarumen/pdfs:/data/pdfs
@@ -39,6 +69,9 @@ services:
         - pg_isready -U clarumen -d clarumen
       timeout: 5s
     image: postgres:16-alpine
+    logging: *default-logging
+    mem_limit: 1500m
+    memswap_limit: 1500m
     restart: unless-stopped
     volumes:
       - /mnt/tank/appdata/clarumen/postgres:/var/lib/postgresql/data
@@ -58,6 +91,9 @@ services:
         postgresql+psycopg://clarumen:${POSTGRES_PASSWORD}@db:5432/clarumen
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
     image: ghcr.io/wealthyparrot/clarumen-api:latest
+    logging: *default-logging
+    mem_limit: 1024m
+    memswap_limit: 1024m
     restart: 'no'
   # Assessment worker (Stage 0 throughput design, 2026-06-06). Same
   # image as the api; owns assessment execution. Scale with
@@ -81,12 +117,47 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
       LLM_DAILY_BUDGET_CENTS: "1000"
       LLM_PROFILE_DAILY_BUDGET_CENTS: "200"
+    healthcheck:
+      # No HTTP server — read the heartbeat file the worker touches every
+      # 15s (app/worker.py::_heartbeat_loop). Stale => process wedged.
+      test:
+        - CMD
+        - python
+        - -c
+        - import os,sys,time; sys.exit(0 if time.time()-os.path.getmtime(os.environ.get('WORKER_HEARTBEAT_PATH','/tmp/worker.heartbeat'))<60 else 1)
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     image: ghcr.io/wealthyparrot/clarumen-api:latest
+    logging: *default-logging
+    mem_limit: 1500m
+    memswap_limit: 1500m
     restart: unless-stopped
   web:
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    healthcheck:
+      # nginx:alpine ships busybox wget.
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://localhost/
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     image: ghcr.io/wealthyparrot/clarumen-web:latest
+    logging: *default-logging
+    mem_limit: 256m
+    memswap_limit: 256m
+    # Bind to loopback so LAN clients can't reach the origin directly,
+    # bypassing Cloudflare/NPM (and its long-timeout proxy config). NPM
+    # runs on this host and reaches 127.0.0.1:WEB_PORT.
     ports:
-      - ${WEB_PORT:-38080}:80
+      - 127.0.0.1:${WEB_PORT:-38080}:80
     restart: unless-stopped
