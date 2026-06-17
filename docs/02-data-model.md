@@ -2,11 +2,12 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0175`.**
+**Current migration head: `0176`.**
 
 > `0172`/`0173` are prompt-template migrations (coach_system v11, topic_classifier v5 —
 > documented in `docs/05-agents.md`); they change no schema. `0174` adds the signup
-> invite gate below; `0175` indexes `accounts.invite_code_id`.
+> invite gate below; `0175` indexes `accounts.invite_code_id`; `0176` adds the
+> `access_requests` lead table for the segment smoke-test pages.
 
 **Erasure semantics (2026-06-10, migration `0158`):** `api_write_flags.account_id` is now `ON DELETE SET NULL` (was RESTRICT, which 500ed GDPR erasure for flagged accounts); the permanent `account_ref` column (plain UUID, NOT NULL, set at INSERT) carries the audit identifier after the account row is gone. Consumers must outer-join `accounts`. See the 2026-06-10 ADR in `docs/13-decisions.md`.
 
@@ -181,6 +182,9 @@ Single-row (id=1) admin settings, managed via `/admin/settings`. Columns: `globa
 
 ### `invite_codes`
 Signup gate (migration `0174`). Columns: `id`, `code_hash` (sha256, unique index — the raw code is shown once at mint and never stored), `label` (admin's note: "Aunt Mary", "family batch"), `max_uses` (default 1; >1 = a shared batch code), `uses`, `expires_at` (nullable), `revoked_at` (nullable), `created_by` (FK → accounts, `SET NULL`), `created_at`. CHECKs: `max_uses >= 1`, `0 <= uses <= max_uses`. Redeemed only via `services/invites.py::claim` (atomic `UPDATE … RETURNING`); minted/revoked via `/admin/invites`. Consumed at `/auth/request` when `platform_config.invites_required` is on and the email is new.
+
+### `access_requests`
+Inbound segment leads from the `/for-coaches` and `/for-companies` smoke-test pages (migration `0176`). Columns: `name`, `email` (indexed), `segment` (CHECK in `'coach'`/`'company'`), `message` (nullable), `source_page` (nullable slug), `created_at` (indexed). **No FK to `accounts`** — the submitter is unauthenticated and usually has no account. The public `POST /api/leads/request-access` endpoint writes the row (source of truth) then best-effort emails `FOUNDER_EMAIL`; admins read it at `/admin/leads`. Widen the `segment` CHECK (don't drop it) if a third segment page lands.
 
 ### `llm_usage`
 Per-LLM-call log: agent name, model, input tokens, output tokens, cost cents (computed via `pricing.py`), latency ms, ok flag, request_id, profile_id. Used for admin usage dashboard and per-profile budget enforcement.
