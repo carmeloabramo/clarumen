@@ -14,7 +14,6 @@ from pydantic import ValidationError
 from app.api.leads import RequestAccessBody, request_access
 from app.services import mailer, rate_limit
 
-
 # ── schema ────────────────────────────────────────────────────────────────────
 
 
