@@ -211,7 +211,9 @@ def send_new_device_login(
     """Notify the account owner of a sign-in from an unseen device."""
     lang = language if language in _NEW_DEVICE_LOGIN else "en"
     subject, intro, device_label, when_label, reassure = _NEW_DEVICE_LOGIN[lang]
-    device_str = device or "unknown"
+    # Cap the raw User-Agent so the email shows a readable hint, not a 200-char
+    # token string.
+    device_str = (device or "unknown")[:120]
     html = (
         f"<p>{intro}</p>"
         f"<p><strong>{device_label}:</strong> {device_str}<br>"

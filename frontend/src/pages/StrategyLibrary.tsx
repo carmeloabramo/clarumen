@@ -191,6 +191,9 @@ function MasterCVs() {
   const [roleIds, setRoleIds] = useState<string[]>([])
   const [achievementIdsByRole, setAchievementIdsByRole] = useState<Record<string, string[]>>({})
   const [roles, setRoles] = useState<RoleListItem[]>([])
+  // Distinguishes "roles still loading" from "genuinely no roles" so the
+  // empty state can't flash for a user who has roles on a slow load.
+  const [rolesLoaded, setRolesLoaded] = useState(false)
   const [achievements, setAchievements] = useState<Achievement[]>([])
   const [savingConfig, setSavingConfig] = useState(false)
   const [composing, setComposing] = useState(false)
@@ -226,7 +229,10 @@ function MasterCVs() {
   // don't trigger re-fetches.
   useEffect(() => {
     loadCvs()
-    api.get<RoleListItem[]>('/career-base/roles').then(setRoles).catch(() => setRoles([]))
+    api.get<RoleListItem[]>('/career-base/roles')
+      .then(setRoles)
+      .catch(() => setRoles([]))
+      .finally(() => setRolesLoaded(true))
     api.get<Achievement[]>('/strategy/achievements/items').then(setAchievements).catch(() => setAchievements([]))
   }, [loadCvs])
 
@@ -422,7 +428,9 @@ function MasterCVs() {
     )
   }
 
-  if (cvs.length === 0) {
+  // Skeleton until BOTH the CV slots and the roles fetch have settled, so the
+  // "no roles" empty state below can't flash for a user who actually has roles.
+  if (cvs.length === 0 || !rolesLoaded) {
     return (
       <div className="space-y-4">
         <Skeleton className="h-10 w-64" />
@@ -434,11 +442,8 @@ function MasterCVs() {
 
   if (!cv) return null
 
-  // Item 7: if roles haven't loaded yet (empty array is the initial value
-  // AND the "none added" state), show the EmptyState only once the roles
-  // fetch has settled. We distinguish by checking whether cvs loaded (the
-  // CVs fetch resolves quickly from the DB; if it resolved and roles is
-  // still [] the user genuinely has no roles yet).
+  // Roles fetch has settled (rolesLoaded above); an empty array now means the
+  // user genuinely has no roles in their Career Base yet.
   if (roles.length === 0) {
     return (
       <EmptyState

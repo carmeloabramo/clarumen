@@ -48,6 +48,8 @@ _RETENTION_INTERVAL_SECONDS = 24 * 60 * 60  # daily
 # fully wedged" case (every thread stopped scheduling). A single
 # wedged work-loop among N is not detected here — that is bounded by
 # the per-call LLM timeout, not by this heartbeat.
+# NOTE: /tmp must be writable. If the container is ever run with a read-only
+# root filesystem, mount /tmp as tmpfs or the heartbeat (and healthcheck) fail.
 _HEARTBEAT_PATH = os.environ.get("WORKER_HEARTBEAT_PATH", "/tmp/worker.heartbeat")
 _HEARTBEAT_INTERVAL_SECONDS = 15.0
 

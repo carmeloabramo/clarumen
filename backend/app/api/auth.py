@@ -359,30 +359,38 @@ def verify_magic_link(
     if account is not None and not is_new_account and is_new_device:
         import logging
 
+        log = logging.getLogger(__name__)
         when = now.strftime("%Y-%m-%d %H:%M UTC")
+        # Fully isolated best-effort: the session + cookie are already committed
+        # above, so a notification failure — the mail send, the audit-row write,
+        # OR the commit — must never turn a successful login into a 500. The
+        # outer guard swallows anything the inner paths can raise.
         try:
-            mailer.send_new_device_login(
-                account.email, device=ua, when=when, language=account.interface_language
-            )
+            try:
+                mailer.send_new_device_login(
+                    account.email,
+                    device=ua,
+                    when=when,
+                    language=account.interface_language,
+                )
+                event_type = "new_device_login_notified"
+            except Exception:
+                log.exception(
+                    "Failed to send new-device login notice to account %s",
+                    row.account_id,
+                )
+                event_type = "new_device_login_notify_failed"
             _emit_auth_event(
                 db,
                 account_id=row.account_id,
-                event_type="new_device_login_notified",
+                event_type=event_type,
                 request=request,
                 meta={"session_id": str(auth_session.id)},
             )
+            db.commit()
         except Exception:
-            logging.getLogger(__name__).exception(
-                "Failed to send new-device login notice to account %s", row.account_id
-            )
-            _emit_auth_event(
-                db,
-                account_id=row.account_id,
-                event_type="new_device_login_notify_failed",
-                request=request,
-                meta={"session_id": str(auth_session.id)},
-            )
-        db.commit()
+            log.exception("new-device notice bookkeeping failed for %s", row.account_id)
+            db.rollback()
 
     return {
         "ok": True,
