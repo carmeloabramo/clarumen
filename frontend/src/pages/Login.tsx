@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Mail } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
@@ -29,9 +29,16 @@ function detectDefaultLanguage(): SupportedLanguage {
 
 export default function Login({ mode = 'login' }: Props) {
   const { t, i18n } = useTranslation()
+  const [searchParams] = useSearchParams()
+  // Pre-fill invite code from ?invite=<code> and force signup mode when present
+  const inviteParam = searchParams.get('invite') ?? ''
   const [email, setEmail] = useState('')
+  const [inviteCode, setInviteCode] = useState(inviteParam)
   const [stage, setStage] = useState<Stage>('form')
   const [errorMsg, setErrorMsg] = useState('')
+  // When invite_required is returned as 403, we highlight the invite field
+  const [inviteRequired, setInviteRequired] = useState(false)
+  const inviteInputRef = useRef<HTMLInputElement>(null)
   const initialInterface = useMemo<SupportedLanguage>(() => {
     const current = i18n.language?.split('-')[0]
     return (SUPPORTED_UI_LANGUAGES as readonly string[]).includes(current ?? '')
@@ -53,7 +60,8 @@ export default function Login({ mode = 'login' }: Props) {
   // from stomping state after the user has moved on.
   const requestSeqRef = useRef(0)
 
-  const isSignup = mode === 'signup'
+  // Force signup mode when an invite code is present in the URL
+  const isSignup = mode === 'signup' || inviteParam !== ''
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -65,6 +73,9 @@ export default function Login({ mode = 'login' }: Props) {
     const body: Record<string, string> = { email: email.trim().toLowerCase() }
     if (isSignup) {
       body.interface_language = interfaceLanguage
+      if (inviteCode.trim()) {
+        body.invite_code = inviteCode.trim()
+      }
     }
     await api.post('/auth/request', body)
     // Only flip the UI language AFTER the POST succeeds, so a failed signup
@@ -80,13 +91,27 @@ export default function Login({ mode = 'login' }: Props) {
     setSubmitting(true)
     setStage('form')
     setErrorMsg('')
+    setInviteRequired(false)
     try {
       await sendMagicLink()
       setStage('sent')
       setCooldown(RESEND_COOLDOWN_SECONDS)
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : t('common.error'))
-      setStage('error')
+      if (err instanceof ApiError && err.status === 403) {
+        const detail = err.detail as { code?: string; message?: string } | undefined
+        const code = detail?.code
+        const msg = detail?.message ?? err.message ?? t('auth.signup.inviteInvalidFallback')
+        setErrorMsg(msg)
+        setStage('error')
+        if (code === 'invite_required') {
+          setInviteRequired(true)
+          // Focus the invite field so the user can fill it in
+          window.setTimeout(() => inviteInputRef.current?.focus(), 50)
+        }
+      } else {
+        setErrorMsg(err instanceof ApiError ? err.message : t('common.error'))
+        setStage('error')
+      }
     } finally {
       setSubmitting(false)
     }
@@ -216,6 +241,38 @@ export default function Login({ mode = 'login' }: Props) {
               placeholder="you@example.com"
             />
           </div>
+
+          {isSignup && (
+            <div className="space-y-1.5">
+              <Label htmlFor="invite-code">
+                {t('auth.signup.inviteLabel')}
+                {!inviteRequired && (
+                  <span className="ml-1 text-muted-foreground font-normal text-xs">
+                    {t('auth.signup.inviteOptionalHint')}
+                  </span>
+                )}
+              </Label>
+              <Input
+                ref={inviteInputRef}
+                id="invite-code"
+                type="text"
+                required={inviteRequired}
+                value={inviteCode}
+                onChange={(e) => {
+                  setInviteCode(e.target.value)
+                  if (inviteRequired) setInviteRequired(false)
+                }}
+                placeholder={t('auth.signup.invitePlaceholder')}
+                aria-invalid={inviteRequired ? 'true' : undefined}
+                className={inviteRequired ? 'border-destructive ring-destructive' : ''}
+              />
+              {!inviteRequired && (
+                <p className="text-xs text-muted-foreground">
+                  {t('auth.signup.inviteHelper')}
+                </p>
+              )}
+            </div>
+          )}
 
           {stage === 'error' && (
             <p className="text-sm text-destructive" role="alert">

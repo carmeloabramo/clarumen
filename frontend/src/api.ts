@@ -63,3 +63,35 @@ export const api = {
   upload: <T>(p: string, form: FormData) =>
     request<T>(p, { method: 'POST', body: form }, false),
 }
+
+// --- Invite-code API helpers ---
+
+export type InviteCodeOut = {
+  id: string
+  label: string
+  max_uses: number
+  uses: number
+  expires_at: string | null
+  revoked_at: string | null
+  created_at: string
+}
+
+export type InviteListResponse = {
+  invites_required: boolean
+  codes: InviteCodeOut[]
+}
+
+export type MintInviteResponse = {
+  invite: InviteCodeOut
+  code: string
+  signup_url: string
+}
+
+export const inviteApi = {
+  list: () => api.get<InviteListResponse>('/admin/invites'),
+  updateSettings: (invites_required: boolean) =>
+    api.put<InviteListResponse>('/admin/invites/settings', { invites_required }),
+  mint: (body: { label: string; max_uses?: number; expires_at?: string | null }) =>
+    api.post<MintInviteResponse>('/admin/invites', body),
+  revoke: (id: string) => api.post<void>(`/admin/invites/${id}/revoke`),
+}

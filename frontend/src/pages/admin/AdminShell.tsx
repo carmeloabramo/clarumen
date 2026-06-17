@@ -13,6 +13,7 @@ import {
   LogOut,
   Settings as SettingsIcon,
   ShieldAlert,
+  Ticket,
   Users,
 } from 'lucide-react'
 import { api } from '../../api'
@@ -51,6 +52,7 @@ const SECTIONS = [
     labelKey: 'admin.sidebar.sections.configuration',
     items: [
       { to: '/admin/prompts', labelKey: 'admin.sidebar.prompts', icon: FileCode },
+      { to: '/admin/invites', labelKey: 'admin.sidebar.invites', icon: Ticket },
       { to: '/admin/settings', labelKey: 'admin.sidebar.settings', icon: SettingsIcon },
     ],
   },
@@ -76,6 +78,7 @@ const PAGE_TITLE_KEY = {
   '/admin/feedback': 'admin.sidebar.feedback',
   '/admin/moderation': 'admin.sidebar.moderation',
   '/admin/prompts': 'admin.sidebar.prompts',
+  '/admin/invites': 'admin.sidebar.invites',
   '/admin/settings': 'admin.sidebar.settings',
   '/admin/accounts': 'admin.sidebar.accounts',
   '/admin/analytics': 'admin.sidebar.analytics',
