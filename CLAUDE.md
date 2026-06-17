@@ -125,5 +125,5 @@ Tell me when to switch with `/model` — but as a default, follow this routing. 
 
 - **Cloud migration**: tracked in `docs/12-cloud-migration-checklist.md`. ~12 P0 items must ship before the cutover. Stack lands at Vercel + Fly.io fra + Supabase eu-central-1 + Bedrock eu-central-1.
 - **Anthropic Agent SDK background jobs**: weekly LLM cost report, nightly prompt audit, on-PR review bot. Not implemented; will come after cloud migration.
-- **i18n (EN+IT+ES+FR)**: planned in Phase 1.5, not started. UI language separate from CV language (LLM translates at tailoring time).
+- **i18n (EN+IT+ES+FR)**: implemented — app UI and marketing site are translated in all four languages, auto-served by browser locale (`i18next-browser-languagedetector`, in `frontend/src/i18n/index.ts`) and pinned to `account.interface_language` after login. UI language stays separate from CV language (LLM translates at tailoring time). Still deferred: SEO localization (per-language URLs, `hreflang`, dynamic `<html lang>`/meta), a public language switcher, and a native-review QA pass of the machine-translated IT/ES/FR copy — see the 2026-06-17 i18n ADR in `docs/13-decisions.md`.
 - **Customer support tooling**: deferred decision (Plain.com / HelpScout / Crisp) — triggered at ~50 users.
