@@ -7031,3 +7031,21 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Lesson.** When user-supplied free text is interpolated into an HTML email — even an internal, founder-only notification — `html.escape()` is mandatory; "it's just an admin email" is not an exemption because the mail client is still an HTML renderer. Escape at every new sink that takes untrusted text, not just the obvious web responses.
 
 **Refs.** Feature `e75fcc9`..`b2b1a4e`; postmortem fixes this commit (`mailer.py`, `api/leads.py`, `tests/api/test_leads.py`). Reviewer: `code-reviewer` subagent.
+
+## 2026-06-17 — Keep the homepage product preview as-is (reverse-engineering isn't the threat)
+
+**Status.** Accepted — no code change. `Landing.tsx` untouched.
+
+**Context.** The founder asked whether the homepage "Product preview" mock (`Landing.tsx:169-277`) shows too much of the interface and lets competitors reverse-engineer the idea. The preview is a hand-built, fake-data dashboard that reveals only the information architecture (nav: Home / Applications / Career base / Strategy Library / Coach / Assessments + four stat tiles). It does **not** expose the actual IP: agent prompts (`prompt_templates`), the coaching methodology (ICF/OARS/GROW), assessment scoring, the data model, or any real user data.
+
+**Decision.** Keep the preview. Reverse-engineering from a homepage mock is low-probability + low-impact, and hiding the UI would cost more than it protects:
+- The moat is execution + accumulated user data + the prompts/methodology — none of which is shown.
+- The interface is already public to anyone with an email ([amount] Explorer tier), so a fast-follower just signs up and sees everything; hiding it on the homepage protects nothing.
+- "Show, don't tell" is a reliable conversion lever; going vague depresses signups — the wrong trade at friends-and-family stage where validating the funnel is the priority.
+- A concrete, shipped-looking product is itself a deterrent to fast-followers.
+
+Rejected: abstracting/softening the preview, or removing it — both trade a real conversion lever for negligible protection.
+
+**Revisit trigger.** Reopen only if the preview ever spells out a genuinely novel, copyable *mechanic* (a specific algorithm or workflow that is itself the innovation) in enough detail to clone — at which point trim that one element, not the whole preview. Category-standard tiles (Career base / Coach / Pipeline) are not that.
+
+**Lesson.** Secrecy and conversion pull in opposite directions; for a pre-launch B2C funnel, conversion clarity almost always wins, because the idea was never the moat and the UI is already one signup away. Protect the prompts and the data, not the screenshot.
