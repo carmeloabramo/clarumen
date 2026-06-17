@@ -402,7 +402,7 @@ export default function Landing() {
             title={t('landing.pricing.title')}
             sub={t('landing.pricing.sub')}
           />
-          <p className="mt-6 text-center text-[14.5px] leading-relaxed text-foreground/80 max-w-[64ch] mx-auto">
+          <p className="mt-6 text-[14.5px] leading-relaxed text-foreground/80 max-w-[64ch]">
             {t('landing.pricing.subEyebrow')}
           </p>
           <div className="mt-12 grid gap-6 md:grid-cols-3">
@@ -483,7 +483,7 @@ export default function Landing() {
                 <AccordionTrigger className="text-[15.5px] md:text-[16.5px] font-medium tracking-tight text-foreground hover:no-underline py-4">
                   {item.q}
                 </AccordionTrigger>
-                <AccordionContent className="text-[14.5px] leading-relaxed text-foreground/80 max-w-[64ch] pb-5">
+                <AccordionContent className="text-[14.5px] leading-relaxed text-foreground/80 pb-5">
                   {item.a}
                 </AccordionContent>
               </AccordionItem>
@@ -579,7 +579,7 @@ function SectionHead({
   sub?: string
 }) {
   return (
-    <header className="max-w-[680px]">
+    <header>
       <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
         {eyebrow}
       </p>
@@ -587,7 +587,7 @@ function SectionHead({
         {title}
       </h2>
       {sub && (
-        <p className="mt-4 text-[15.5px] leading-relaxed text-foreground/80 max-w-[58ch]">{sub}</p>
+        <p className="mt-4 text-[15.5px] leading-relaxed text-foreground/80 max-w-[64ch]">{sub}</p>
       )}
     </header>
   )
