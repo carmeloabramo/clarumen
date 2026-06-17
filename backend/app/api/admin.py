@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin, require_admin_account, require_recent_admin
 from app.db import get_db
+from app.models.access_request import AccessRequest
 from app.models.account import Account
 from app.models.api_write_flag import APIWriteFlag
 from app.models.assessment_queue import AssessmentQueue
@@ -892,6 +893,37 @@ def revoke_invite(
         raise HTTPException(status_code=404, detail="Invite not found")
     db.commit()
     return Response(status_code=204)
+
+
+# ── Access requests (segment-page leads) ──────────────────────────────────────
+
+
+class AccessRequestOut(BaseModel):
+    id: UUID
+    name: str
+    email: str
+    segment: str
+    message: str | None
+    source_page: str | None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+@router.get("/leads", response_model=list[AccessRequestOut])
+def list_access_requests(
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+    segment: str | None = Query(default=None, pattern="^(coach|company)$"),
+    limit: int = 200,
+) -> list[AccessRequestOut]:
+    """List inbound segment leads (most recent first), optionally filtered by
+    segment. Mirrors the feedback/invite admin-list pattern."""
+    stmt = select(AccessRequest).order_by(AccessRequest.created_at.desc())
+    if segment:
+        stmt = stmt.where(AccessRequest.segment == segment)
+    rows = db.execute(stmt.limit(min(max(limit, 1), 500))).scalars().all()
+    return [AccessRequestOut.model_validate(r) for r in rows]
 
 
 # ── Health ────────────────────────────────────────────────────────────────────

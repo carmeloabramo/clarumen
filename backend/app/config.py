@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     cookie_domain: str | None = None
     base_url: str = "http://localhost:8080"
     resend_api_key: str = ""
+    # Where segment-lead notifications (/for-coaches, /for-companies "request
+    # access" form) are emailed. Best-effort: unset = the lead is still written
+    # to access_requests, just no email is sent (mailer logs a warning). Set to
+    # the founder inbox in production.
+    founder_email: str | None = None
 
     # Assessment queue (Stage 0 throughput design, 2026-06-06).
     # Global ceiling on in-flight assessments across ALL accounts — the

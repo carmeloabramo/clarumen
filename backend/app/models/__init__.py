@@ -1,3 +1,4 @@
+from app.models.access_request import AccessRequest  # noqa: F401
 from app.models.achievement import Achievement  # noqa: F401
 from app.models.api_write_flag import APIWriteFlag  # noqa: F401
 from app.models.auth_event import AuthEvent  # noqa: F401

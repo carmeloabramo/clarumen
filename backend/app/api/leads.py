@@ -1,0 +1,84 @@
+"""Public segment-lead capture for the /for-coaches + /for-companies pages.
+
+Unauthenticated POST. Same two-bucket (IP + email) rate-limit pattern as
+`/auth/request` to blunt spam, plus a honeypot field. The lead row is the
+source of truth; the founder email is best-effort so a Resend outage can't
+lose a lead.
+"""
+import logging
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy.orm import Session
+
+from app.db import get_db
+from app.services import leads, mailer, rate_limit
+
+log = logging.getLogger(__name__)
+
+router = APIRouter(tags=["leads"])
+
+
+class RequestAccessBody(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    email: EmailStr
+    segment: Literal["coach", "company"]
+    message: str | None = Field(default=None, max_length=2000)
+    source_page: str | None = Field(default=None, max_length=80)
+    # Honeypot: a real user never sees or fills this. A bot that auto-fills
+    # every field will, so a non-empty value is silently dropped as spam.
+    company_website: str = ""
+
+
+@router.post("/leads/request-access", status_code=200)
+def request_access(
+    body: RequestAccessBody,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> dict:
+    # Honeypot — pretend success so a bot gets no signal, but write nothing.
+    if body.company_website.strip():
+        log.info("access-request honeypot tripped (segment=%s)", body.segment)
+        return {"ok": True}
+
+    # Spam guard: cap per-IP and per-email like the magic-link endpoint.
+    rate_limit.check_keyed(
+        "lead_ip",
+        rate_limit.client_ip(request),
+        max_calls=20,
+        window_seconds=3600,
+        detail="Too many requests from your network — please try again in an hour.",
+    )
+    rate_limit.check_keyed(
+        "lead_email",
+        str(body.email).lower(),
+        max_calls=5,
+        window_seconds=3600,
+        detail="We already have your request — we'll be in touch.",
+    )
+
+    row = leads.create_access_request(
+        db,
+        name=body.name,
+        email=str(body.email),
+        segment=body.segment,
+        message=body.message,
+        source_page=body.source_page,
+    )
+    db.commit()
+
+    # Best-effort founder notification — the row above is the source of truth,
+    # so a mail failure must not fail the request or lose the lead.
+    try:
+        mailer.send_access_request_notification(
+            name=row.name,
+            email=row.email,
+            segment=row.segment,
+            message=row.message,
+            source_page=row.source_page,
+        )
+    except Exception:  # pragma: no cover — notification is non-critical
+        log.warning("access-request notification email failed", exc_info=True)
+
+    return {"ok": True}

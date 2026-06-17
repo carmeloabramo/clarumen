@@ -242,3 +242,32 @@ def send_email_change_notice(old_email: str, new_email: str, language: str = "en
     subject, body = _EMAIL_CHANGE_NOTICE[lang]
     body = body.format(new=new_email)
     _send(old_email, subject, f"<p>{body}</p>", body, what="email-change-notice")
+
+
+def send_access_request_notification(
+    *, name: str, email: str, segment: str, message: str | None, source_page: str | None
+) -> None:
+    """Notify the founder of an inbound segment lead. Internal email (always
+    English). No-ops with a warning when FOUNDER_EMAIL is unset — the lead is
+    already persisted in access_requests, so a missing inbox never loses it."""
+    to = settings.founder_email
+    if not to:
+        log.warning("FOUNDER_EMAIL not set — access-request from %s suppressed", email)
+        return
+    subject = f"New {segment} access request — Clarumen"
+    msg_block = f"<p><strong>Message:</strong> {message}</p>" if message else ""
+    html = (
+        f"<p>A visitor requested access from the <strong>{segment}</strong> page"
+        f"{f' ({source_page})' if source_page else ''}.</p>"
+        f"<p><strong>Name:</strong> {name}<br>"
+        f"<strong>Email:</strong> {email}</p>"
+        f"{msg_block}"
+    )
+    text_lines = [
+        f"New {segment} access request" + (f" ({source_page})" if source_page else ""),
+        f"Name: {name}",
+        f"Email: {email}",
+    ]
+    if message:
+        text_lines += ["", f"Message: {message}"]
+    _send(to, subject, html, "\n".join(text_lines), what="access-request")
