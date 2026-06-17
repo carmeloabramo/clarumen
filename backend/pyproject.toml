@@ -25,6 +25,11 @@ dependencies = [
     "structlog>=24.0",
     "httpx>=0.28",
     "email-validator>=2.0",
+    # Fast, dependency-light HTML parser (Lexbor C engine). Used by
+    # services/url_fetch.py to pull JSON-LD JobPosting blocks and fall back
+    # to body-text extraction when fetching a job-ad URL. Chosen over
+    # beautifulsoup4+lxml to keep the new surface to a single wheel.
+    "selectolax>=0.3",
 ]
 
 [project.optional-dependencies]

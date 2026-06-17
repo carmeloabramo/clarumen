@@ -47,6 +47,27 @@ class Settings(BaseSettings):
     # backlog is empty, so 1.5s costs effectively nothing.
     assessment_poll_seconds: float = 1.5
 
+    # Job-ad URL extraction (services/url_fetch.py). The endpoint fetches a
+    # user-supplied URL server-side, so it is an SSRF surface — these knobs
+    # bound the blast radius.
+    # Master switch: False makes POST /jobs/extract-url return ok=False
+    # (reason="disabled") without ever opening a socket. Lets ops kill the
+    # feature without a redeploy if a source starts misbehaving.
+    url_extract_enabled: bool = True
+    # Sources whose ToS forbid automated access (LinkedIn §8.2 names scrapers
+    # AND browser add-ons; Indeed/Glassdoor similar). Matched on the host and
+    # any parent domain, so a sub-domain (e.g. uk.indeed.com) is covered. We
+    # short-circuit to a "paste instead" hint BEFORE fetching — the only
+    # ToS-clean path for these is the user copy/pasting.
+    url_extract_deny_domains: list[str] = ["linkedin.com", "indeed.com", "glassdoor.com"]
+    # Hard cap on bytes read from the response body. A 50k-char JD is ~50 KB;
+    # 2 MB leaves head-room for heavy career-site markup without letting a
+    # hostile/looping endpoint stream us to death.
+    url_extract_max_bytes: int = 2_000_000
+    # Honest, identifiable UA with a contact path — good-citizen crawling and
+    # makes our traffic auditable from the other side.
+    url_extract_user_agent: str = "ClarumenBot/1.0 (+https://clarumen.app/bot)"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

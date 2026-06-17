@@ -148,7 +148,12 @@
       "jobTextPlaceholder": "Incolla qui l'annuncio completo. L'app estrarrà titolo, azienda, requisiti, ecc.",
       "cancel": "Annulla",
       "add": "Aggiungi",
-      "importing": "Importazione…"
+      "importing": "Importazione…",
+      "fetchButton": "Recupera",
+      "fetching": "Recupero…",
+      "fetchUnsupported": "Questo sito non può essere importato automaticamente (es. LinkedIn, Indeed). Incolla l'annuncio qui sotto.",
+      "fetchFailed": "Impossibile leggere quella pagina. Incolla l'annuncio qui sotto.",
+      "fetchTruncated": "L'annuncio era lungo ed è stato accorciato — controllalo prima di aggiungere."
     },
     "passwordGate": {
       "placeholder": "Password di accesso",

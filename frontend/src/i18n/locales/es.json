@@ -148,7 +148,12 @@
       "jobTextPlaceholder": "Pega aquí el anuncio completo. La app extraerá título, empresa, requisitos, etc.",
       "cancel": "Cancelar",
       "add": "Añadir",
-      "importing": "Importando…"
+      "importing": "Importando…",
+      "fetchButton": "Obtener",
+      "fetching": "Obteniendo…",
+      "fetchUnsupported": "Este sitio no se puede importar automáticamente (p. ej. LinkedIn, Indeed). Pega el anuncio abajo.",
+      "fetchFailed": "No se pudo leer esa página. Pega el anuncio abajo.",
+      "fetchTruncated": "El anuncio era largo y se ha recortado — revísalo antes de añadir."
     },
     "passwordGate": {
       "placeholder": "Contraseña de acceso",

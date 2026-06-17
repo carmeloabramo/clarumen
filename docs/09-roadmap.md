@@ -862,7 +862,8 @@ Carry-forwards (Phase 2.1 + 2.2 below):
 - [ ] Chrome extension / bookmarklet for one-click job capture
 - [ ] LinkedIn summary generator
 - [ ] DOCX export
-- [ ] Optional: Playwright-based scraping for URL-only ingestion
+- [x] **URL-only ingestion (server-side fetch)** — **shipped Jun 17, 2026.** `POST /jobs/extract-url` (`services/url_fetch.py`) fetches a pasted job-ad URL behind an SSRF guard, extracts the JD from `schema.org/JobPosting` JSON-LD (readability fallback), and prefills the paste box for review. Compliant sources only: LinkedIn/Indeed/Glassdoor are deny-listed (ToS) with a "paste instead" hint. See the 2026-06-17 ADR in `docs/13-decisions.md`.
+- [ ] Optional: Playwright/headless rendering for JS-only career sites that ship no JSON-LD (the residual the server-fetch path can't read). **Not** for LinkedIn/Indeed — their ToS forbid automated access regardless of method.
 
 ## Phase 4 — Platform (future)
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { api } from '../api'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,12 +19,84 @@ type Props = {
   onCreated: () => void
 }
 
+// Mirror of the backend ExtractUrlResponse (app/api/jobs.py). `ok=false` carries
+// a machine-readable `reason` we map to a hint; the server never returns an
+// error status for a fetch outcome, so this rides on a normal 200.
+type ExtractUrlResponse = {
+  ok: boolean
+  text: string
+  title: string | null
+  company: string | null
+  method: string | null
+  reason: string | null
+  truncated: boolean
+}
+
+// Sources whose ToS forbid automated access — mirror of the backend deny-list
+// (config.url_extract_deny_domains). Frontend copy is a convenience so we can
+// warn the user *before* they click Fetch; the server is still the real gate.
+const UNSUPPORTED_HOSTS = ['linkedin.com', 'indeed.com', 'glassdoor.com']
+
+// Pull the hostname from a possibly scheme-less paste ("linkedin.com/jobs/1").
+function parseHost(raw: string): string | null {
+  const tryParse = (s: string): string | null => {
+    try {
+      return new URL(s).hostname.toLowerCase().replace(/\.$/, '')
+    } catch {
+      return null
+    }
+  }
+  const trimmed = raw.trim()
+  return tryParse(trimmed) ?? tryParse(`https://${trimmed}`)
+}
+
+function isUnsupportedUrl(raw: string): boolean {
+  const host = parseHost(raw)
+  if (!host) return false
+  return UNSUPPORTED_HOSTS.some((d) => host === d || host.endsWith(`.${d}`))
+}
+
 export default function AddJobModal({ onClose, onCreated }: Props) {
   const { t } = useTranslation()
   const [url, setUrl] = useState('')
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const [fetching, setFetching] = useState(false)
+  const [fetchNote, setFetchNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  // Known-unsupported source (LinkedIn/Indeed/Glassdoor): warn up front and
+  // block Fetch so the user goes straight to pasting the text instead of
+  // burning a round-trip we'd reject anyway.
+  const unsupported = isUnsupportedUrl(url)
+
+  // Pull the job ad off a pasted URL and prefill the textarea for review. The
+  // user still submits via the normal create path below — this only fills the
+  // box, it never creates the job. A failed/unsupported fetch leaves manual
+  // paste fully working.
+  const fetchFromUrl = async () => {
+    if (!url.trim() || unsupported) return
+    setFetching(true)
+    setFetchNote(null)
+    setError(null)
+    try {
+      const res = await api.post<ExtractUrlResponse>('/jobs/extract-url', { url })
+      if (res.ok) {
+        setText(res.text)
+        if (res.truncated) toast.info(t('components.addJobModal.fetchTruncated'))
+      } else {
+        setFetchNote(
+          res.reason === 'unsupported_source'
+            ? t('components.addJobModal.fetchUnsupported')
+            : t('components.addJobModal.fetchFailed'),
+        )
+      }
+    } catch {
+      setFetchNote(t('components.addJobModal.fetchFailed'))
+    } finally {
+      setFetching(false)
+    }
+  }
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -47,12 +120,32 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="source-url">{t('components.addJobModal.sourceUrlLabel')}</Label>
-            <Input
-              id="source-url"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder={t('components.addJobModal.sourceUrlPlaceholder')}
-            />
+            <div className="flex gap-2">
+              <Input
+                id="source-url"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder={t('components.addJobModal.sourceUrlPlaceholder')}
+                className="flex-1"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={fetchFromUrl}
+                disabled={fetching || !url.trim() || unsupported}
+              >
+                {fetching
+                  ? t('components.addJobModal.fetching')
+                  : t('components.addJobModal.fetchButton')}
+              </Button>
+            </div>
+            {unsupported ? (
+              <p className="text-sm text-muted-foreground">
+                {t('components.addJobModal.fetchUnsupported')}
+              </p>
+            ) : (
+              fetchNote && <p className="text-sm text-muted-foreground">{fetchNote}</p>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="job-text">{t('components.addJobModal.jobTextLabel')}</Label>

@@ -1,0 +1,284 @@
+"""Unit tests for the job-ad URL fetch + extraction service.
+
+No live network: the HTTP path is driven through httpx.MockTransport and DNS is
+stubbed via socket.getaddrinfo, so the SSRF guard is exercised against simulated
+public/private addresses. The guard trips (deny-list short-circuit, private-IP
+block, redirect-to-private, size cap) are the load-bearing cases here — the
+happy paths just confirm extraction shape.
+"""
+from __future__ import annotations
+
+import socket
+
+import httpx
+import pytest
+
+from app.config import settings
+from app.services import url_fetch
+
+# ── fixtures / helpers ──────────────────────────────────────────────────────
+
+_PUBLIC_IP = "93.184.216.34"  # example.com
+
+
+def _gai(ip_map: dict[str, str]):
+    """Fake getaddrinfo: per-host IP, defaulting to a public address."""
+
+    def _inner(host, *_a, **_k):  # noqa: ANN001
+        ip = ip_map.get(host, _PUBLIC_IP)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 0))]
+
+    return _inner
+
+
+def _install(monkeypatch, handler, ip_map: dict[str, str] | None = None) -> None:
+    """Route every httpx.Client through a MockTransport and stub DNS."""
+    real_client = httpx.Client
+
+    def factory(*args, **kwargs):  # noqa: ANN002, ANN003
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real_client(*args, **kwargs)
+
+    monkeypatch.setattr(url_fetch.httpx, "Client", factory)
+    monkeypatch.setattr(url_fetch.socket, "getaddrinfo", _gai(ip_map or {}))
+
+
+def _page_handler(html: str, content_type: str = "text/html; charset=utf-8"):
+    """Handler that serves `html` for any non-robots path, 404 for robots
+    (== robots allows)."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(200, headers={"content-type": content_type}, text=html)
+
+    return handler
+
+
+_JSONLD_PAGE = """
+<html><head>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"JobPosting",
+ "title":"Staff Engineer",
+ "hiringOrganization":{"@type":"Organization","name":"Acme Corp"},
+ "description":"<p>Build <b>great</b> things.</p><ul><li>Python</li><li>SQL</li></ul>"}
+</script>
+</head><body><div>ignored chrome</div></body></html>
+"""
+
+_GRAPH_PAGE = """
+<html><head>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+  {"@type":"WebSite","name":"Careers"},
+  {"@type":"JobPosting","title":"Data Scientist",
+   "hiringOrganization":{"name":"Globex"},
+   "description":"Own the model lifecycle end to end."}
+]}
+</script>
+</head><body></body></html>
+"""
+
+_READABILITY_PAGE = """
+<html><head><style>.x{}</style><script>var a=1;</script></head>
+<body><nav>menu</nav>
+<main><h1>Backend Engineer</h1><p>We need someone to own our API.</p>
+<p>Requirements: 5y Python, Postgres.</p></main>
+<footer>copyright</footer></body></html>
+"""
+
+
+# ── early-return branches (no network) ──────────────────────────────────────
+
+
+def test_disabled_short_circuits(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "url_extract_enabled", False)
+    # If anything tried to resolve/fetch, these would blow up.
+    monkeypatch.setattr(url_fetch.socket, "getaddrinfo", lambda *a, **k: pytest.fail("resolved"))
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/x")
+    assert r.ok is False and r.reason == "disabled"
+
+
+@pytest.mark.parametrize("url", ["ftp://x/y", "not a url", "https://", "javascript:alert(1)"])
+def test_bad_url(monkeypatch, url: str) -> None:
+    monkeypatch.setattr(url_fetch.socket, "getaddrinfo", lambda *a, **k: pytest.fail("resolved"))
+    r = url_fetch.fetch_job_ad(url)
+    assert r.ok is False and r.reason == "bad_url"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.linkedin.com/jobs/view/123",
+        "https://uk.indeed.com/viewjob?jk=1",
+        "https://glassdoor.com/job/abc",
+    ],
+)
+def test_denylist_short_circuits_without_fetching(monkeypatch, url: str) -> None:
+    # A denied source must never reach DNS resolution or a socket.
+    monkeypatch.setattr(url_fetch.socket, "getaddrinfo", lambda *a, **k: pytest.fail("resolved"))
+    monkeypatch.setattr(url_fetch.httpx, "Client", lambda *a, **k: pytest.fail("opened client"))
+    r = url_fetch.fetch_job_ad(url)
+    assert r.ok is False and r.reason == "unsupported_source"
+
+
+# ── SSRF guard ──────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("ip", ["127.0.0.1", "10.0.0.5", "192.168.1.10", "169.254.169.254", "::1"])
+def test_private_ip_blocked(monkeypatch, ip: str) -> None:
+    # The guard runs before any request leaves the client — a handler that
+    # fires means a socket would have been opened to the private address.
+    def handler(_request: httpx.Request) -> httpx.Response:
+        pytest.fail("a request was made to a private address")
+
+    _install(monkeypatch, handler, ip_map={"jobs.example.test": ip})
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job/1")
+    assert r.ok is False and r.reason == "blocked_private"
+
+
+def test_redirect_to_private_is_blocked(monkeypatch) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        if request.url.host == "jobs.example.test":
+            return httpx.Response(302, headers={"location": "https://internal.example.test/secret"})
+        return httpx.Response(200, headers={"content-type": "text/html"}, text="<html></html>")
+
+    _install(monkeypatch, handler, ip_map={"internal.example.test": "10.0.0.9"})
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job/1")
+    # The first hop resolves public and is fetched; the 302 target resolves
+    # private and is rejected before any connection is made to it.
+    assert r.ok is False and r.reason == "blocked_private"
+
+
+def test_redirect_without_location_fails(monkeypatch) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(302)  # no Location header
+
+    _install(monkeypatch, handler)
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job/1")
+    assert r.ok is False and r.reason == "fetch_failed"
+
+
+# ── fetch guards ────────────────────────────────────────────────────────────
+
+
+def test_non_html_content_type_is_no_content(monkeypatch) -> None:
+    _install(monkeypatch, _page_handler("%PDF-1.7", content_type="application/pdf"))
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job.pdf")
+    assert r.ok is False and r.reason == "no_content"
+
+
+def test_oversize_body_is_too_large(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "url_extract_max_bytes", 100)
+    _install(monkeypatch, _page_handler("<html>" + "x" * 5000 + "</html>"))
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job/1")
+    assert r.ok is False and r.reason == "too_large"
+
+
+def test_http_error_status_is_fetch_failed(monkeypatch) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(503)
+
+    _install(monkeypatch, handler)
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job/1")
+    assert r.ok is False and r.reason == "fetch_failed"
+
+
+def test_robots_disallow_returns_unsupported(monkeypatch) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(
+                200,
+                headers={"content-type": "text/plain"},
+                text="User-agent: *\nDisallow: /",
+            )
+        return httpx.Response(200, headers={"content-type": "text/html"}, text=_JSONLD_PAGE)
+
+    _install(monkeypatch, handler)
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job/1")
+    assert r.ok is False and r.reason == "unsupported_source"
+
+
+# ── extraction ──────────────────────────────────────────────────────────────
+
+
+def test_jsonld_jobposting_extracted(monkeypatch) -> None:
+    _install(monkeypatch, _page_handler(_JSONLD_PAGE))
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job/1")
+    assert r.ok is True and r.method == "json-ld"
+    assert r.title == "Staff Engineer"
+    assert r.company == "Acme Corp"
+    assert "Build great things." in r.text
+    assert "Python" in r.text and "SQL" in r.text
+    assert "<b>" not in r.text  # description HTML rendered to text
+
+
+def test_jsonld_graph_wrapper_extracted(monkeypatch) -> None:
+    _install(monkeypatch, _page_handler(_GRAPH_PAGE))
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job/2")
+    assert r.ok is True and r.method == "json-ld"
+    assert r.title == "Data Scientist" and r.company == "Globex"
+    assert "model lifecycle" in r.text
+
+
+def test_readability_fallback_when_no_jsonld(monkeypatch) -> None:
+    _install(monkeypatch, _page_handler(_READABILITY_PAGE))
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job/3")
+    assert r.ok is True and r.method == "readability"
+    assert "Backend Engineer" in r.text
+    assert "own our API" in r.text
+    assert "menu" not in r.text and "copyright" not in r.text  # nav/footer stripped
+
+
+def test_empty_page_is_no_content(monkeypatch) -> None:
+    _install(monkeypatch, _page_handler("<html><head></head><body></body></html>"))
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job/4")
+    assert r.ok is False and r.reason == "no_content"
+
+
+def test_application_json_jobposting_extracted(monkeypatch) -> None:
+    body = (
+        '{"@type":"JobPosting","title":"SRE","hiringOrganization":{"name":"Initech"},'
+        '"description":"Keep the pagers quiet."}'
+    )
+    _install(monkeypatch, _page_handler(body, content_type="application/json"))
+    r = url_fetch.fetch_job_ad("https://api.example.test/jobs/9")
+    assert r.ok is True and r.method == "json-ld"
+    assert r.title == "SRE" and r.company == "Initech"
+
+
+def test_text_capped_and_truncated_flag(monkeypatch) -> None:
+    monkeypatch.setattr(url_fetch, "_MAX_TEXT_CHARS", 50)
+    long_desc = "word " * 100
+    page = (
+        '<html><head><script type="application/ld+json">'
+        f'{{"@type":"JobPosting","description":"{long_desc.strip()}"}}'
+        "</script></head><body></body></html>"
+    )
+    _install(monkeypatch, _page_handler(page))
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job/5")
+    assert r.ok is True
+    assert len(r.text) == 50 and r.truncated is True
+
+
+# ── pure helpers ────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "host,denied",
+    [
+        ("linkedin.com", True),
+        ("www.linkedin.com", True),
+        ("uk.indeed.com", True),
+        ("notlinkedin.com", False),
+        ("example.com", False),
+    ],
+)
+def test_host_is_denied(host: str, denied: bool) -> None:
+    assert url_fetch._host_is_denied(host) is denied

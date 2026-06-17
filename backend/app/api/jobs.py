@@ -24,7 +24,14 @@ from app.models.job import Job, JobEvent
 
 # Assessment schema imports moved to app/services/assessment_runner.py
 # along with the LLM call. This module just enqueues now.
-from app.services import assessment_queue, cv_header, injection_filter, pdf, rate_limit
+from app.services import (
+    assessment_queue,
+    cv_header,
+    injection_filter,
+    pdf,
+    rate_limit,
+    url_fetch,
+)
 from app.services.match_score import compute_match_score
 
 log = logging.getLogger(__name__)
@@ -152,6 +159,23 @@ class JobCreate(BaseModel):
     raw_text: str = Field(min_length=10, max_length=_MAX_PASTED_JD_CHARS)
 
 
+class ExtractUrlRequest(BaseModel):
+    url: str = Field(min_length=1, max_length=2000)
+
+
+class ExtractUrlResponse(BaseModel):
+    # `ok=False` carries a machine-readable `reason` the frontend maps to a
+    # user hint (e.g. unsupported_source -> "paste the text instead"); it never
+    # carries an internal error string. See services/url_fetch.py.
+    ok: bool
+    text: str = ""
+    title: str | None = None
+    company: str | None = None
+    method: str | None = None
+    reason: str | None = None
+    truncated: bool = False
+
+
 class StatusUpdate(BaseModel):
     status: str
     note: str | None = None
@@ -261,6 +285,36 @@ def create_job(
     # picks the position up there — not worth a second count query in
     # the creation path.
     return JobDetailOut.from_model(job)
+
+
+@router.post("/extract-url", response_model=ExtractUrlResponse)
+def extract_url(
+    body: ExtractUrlRequest,
+    aid: UUID = Depends(current_account_id),
+    _sub: UUID = Depends(require_active_subscription),
+) -> ExtractUrlResponse:
+    """Fetch a pasted job-ad URL server-side and return the extracted JD text
+    so the frontend can prefill the paste box for the user to review.
+
+    Read-only: this never writes a Job — POST /jobs still owns creation, and the
+    extracted text flows back through it (and the normalizer's injection
+    defenses) unchanged. Always returns HTTP 200; the outcome rides in the
+    `ok`/`reason` fields so the endpoint can't be used as an SSRF probe oracle
+    by reading status codes. Fetch guards live in services/url_fetch.py.
+
+    Declared BEFORE GET /{job_id} so the literal path isn't captured as a UUID.
+    """
+    rate_limit.check(aid)
+    r = url_fetch.fetch_job_ad(body.url)
+    return ExtractUrlResponse(
+        ok=r.ok,
+        text=r.text,
+        title=r.title,
+        company=r.company,
+        method=r.method,
+        reason=r.reason,
+        truncated=r.truncated,
+    )
 
 
 @router.get("/{job_id}", response_model=JobDetailOut)

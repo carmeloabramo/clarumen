@@ -148,7 +148,12 @@
       "jobTextPlaceholder": "Paste the full job ad here. The app will extract title, company, requirements, etc.",
       "cancel": "Cancel",
       "add": "Add",
-      "importing": "Importing…"
+      "importing": "Importing…",
+      "fetchButton": "Fetch",
+      "fetching": "Fetching…",
+      "fetchUnsupported": "This site can't be auto-imported (e.g. LinkedIn, Indeed). Paste the description below.",
+      "fetchFailed": "Couldn't read that page. Paste the description below.",
+      "fetchTruncated": "The job ad was long and has been trimmed — review it before adding."
     },
     "passwordGate": {
       "placeholder": "Access password",
