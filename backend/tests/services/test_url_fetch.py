@@ -83,16 +83,17 @@ _GRAPH_PAGE = """
 # and the description is escaped HTML ("&lt;p&gt;…"). A <script> body is raw
 # text to the HTML parser, so these entities reach json.loads intact and must be
 # unescaped during extraction.
-_ESCAPED_JSONLD_PAGE = """
-<html><head>
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"JobPosting",
- "title":"Strategy &amp; Operations Lead",
- "hiringOrganization":{"@type":"Organization","name":"Uber &amp; Co"},
- "description":"&lt;p&gt;&lt;strong&gt;About the Role&lt;/strong&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Own X &amp; Y&lt;/li&gt;&lt;li&gt;Drive Z&lt;/li&gt;&lt;/ul&gt;"}
-</script>
-</head><body></body></html>
-"""
+_ESCAPED_JSONLD_PAGE = (
+    '<html><head>'
+    '<script type="application/ld+json">'
+    '{"@context":"https://schema.org","@type":"JobPosting",'
+    ' "title":"Strategy &amp; Operations Lead",'
+    ' "hiringOrganization":{"@type":"Organization","name":"Uber &amp; Co"},'
+    ' "description":"&lt;p&gt;&lt;strong&gt;About the Role&lt;/strong&gt;&lt;/p&gt;'
+    '&lt;ul&gt;&lt;li&gt;Own X &amp; Y&lt;/li&gt;&lt;li&gt;Drive Z&lt;/li&gt;&lt;/ul&gt;"}'
+    "</script>"
+    "</head><body></body></html>"
+)
 
 _READABILITY_PAGE = """
 <html><head><style>.x{}</style><script>var a=1;</script></head>
