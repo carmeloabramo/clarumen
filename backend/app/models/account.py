@@ -90,6 +90,7 @@ class Account(Base):
         PG_UUID(as_uuid=True),
         ForeignKey("invite_codes.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # ix_accounts_invite_code_id (migration 0175)
     )
 
 

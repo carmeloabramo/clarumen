@@ -41,6 +41,11 @@ Until 2026-05-14 the model had a second `ja_profile` cookie for switching betwee
    - Send email via Resend: link points at the FRONTEND SPA route
      `{BASE_URL}/verify?token=<raw_token>` — NOT the backend endpoint
    - Return 200 {"ok": true} — always, regardless of whether email exists
+     (anti-enumeration). CAVEAT: while `invites_required` is on, a NEW email with a
+     missing/invalid code returns 403 (not 200), so the gate narrows the
+     enumeration guarantee to existing-vs-new for that window. Acceptable for a
+     closed friends-and-family launch (tiny, known pool); revisit before a public
+     launch.
 
 3. User clicks link in email
    → browser loads FRONTEND `/verify?token=<raw_token>` (a static SPA route).

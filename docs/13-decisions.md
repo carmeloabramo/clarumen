@@ -6978,3 +6978,18 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Operator steps (post-deploy).** Mint codes in `/admin/invites`; flip `invites_required` ON; share links; then retire `VITE_SITE_PASSWORD`. The migration applies via the `migrate` sidecar — back up first.
 
 **Refs.** Migration `0174_invite_codes`. Backend: `models/invite_code.py`, `models/platform.py`, `models/account.py`, `services/invites.py`, `api/auth.py`, `api/admin.py`. Frontend: `pages/Login.tsx`, `pages/admin/AdminInvites.tsx`, `AdminShell.tsx`, `App.tsx`, `api.ts`, `i18n/locales/*`. Tests: `tests/services/test_invites.py`, `tests/api/test_invite_gate.py`, `tests/integration/test_invites_pg.py`. Docs: `02-data-model.md`, `06-auth.md`. Plan `~/.claude/plans/i-m-about-to-open-luminous-sutton.md`.
+
+## 2026-06-17 — Postmortem: invite-code gate (code-reviewer over HEAD~4..HEAD)
+
+**Context.** Extensive `/postmortem` over the 4 feature commits. `code-reviewer` returned 🟡 ship-with-notes: the security core is right — the atomic claim is genuinely race-safe, the redemption commits/rolls back inside the account-creation transaction (no leaked use), admin deps are correctly tiered (`require_admin` read / `require_recent_admin` mutate), and the raw code never leaves the mint response.
+
+**Findings actioned (commit pending).**
+- **Dead/mis-wired i18n fallback (real).** `Login.tsx` used `inviteInvalidFallback` for both 403 codes, leaving `inviteRequiredFallback` defined-but-unused and showing the wrong copy if the server message were ever absent. Made the fallback code-aware (server `message` stays primary).
+- **Missing FK index (real).** `accounts.invite_code_id` had no index. Added as a forward-only migration `0175` (NOT an edit to the already-applied `0174` — the path-guard hook correctly blocked editing a committed migration, reinforcing forward-only). Model column gains `index=True` to keep autogenerate clean.
+- **Enumeration narrowing (documented).** While `invites_required` is on, a new email with a bad/missing code returns 403 while an existing email returns 200 — so the deliberate "200-always" anti-enumeration property narrows to existing-vs-new for that window. Acceptable for a closed launch; now called out in `docs/06-auth.md`.
+
+**Not actioned (intentional).** Hardcoded English in the admin page bodies (`AdminInvites.tsx`) is the documented admin-panel convention, not a defect. The `expires_at` date-input timezone rough edge and a couple of clarifying-comment nits are noted but below the launch bar.
+
+**Lesson.** When an endpoint deliberately returns a uniform status to prevent enumeration (200-always from `/auth/request`), document explicitly which new code paths may deviate from that guarantee and why — so a future reviewer can tell intentional narrowing from an accidental oracle. And: the forward-only migration rule is now enforced by a hook, not just discipline — a follow-up index is a new revision, never an edit to a shipped one.
+
+**Refs.** Feature `9348f33`..`2dc2502`; postmortem fixes (this commit) + migration `0175`. Reviewer: `code-reviewer` subagent.

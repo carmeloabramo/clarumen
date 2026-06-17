@@ -100,7 +100,13 @@ export default function Login({ mode = 'login' }: Props) {
       if (err instanceof ApiError && err.status === 403) {
         const detail = err.detail as { code?: string; message?: string } | undefined
         const code = detail?.code
-        const msg = detail?.message ?? err.message ?? t('auth.signup.inviteInvalidFallback')
+        // Server always sends `message`; the per-code fallbacks only matter if it
+        // were ever absent, but they keep the copy correct for each 403 case.
+        const fallback =
+          code === 'invite_required'
+            ? t('auth.signup.inviteRequiredFallback')
+            : t('auth.signup.inviteInvalidFallback')
+        const msg = detail?.message ?? err.message ?? fallback
         setErrorMsg(msg)
         setStage('error')
         if (code === 'invite_required') {
