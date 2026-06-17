@@ -7111,3 +7111,65 @@ i18n so revealing prices later is a one-line change, not a copy rewrite.
 **Refs.** `frontend/src/lib/pricing.ts` (new), `components/marketing/PlanCard.tsx`, `pages/Landing.tsx`,
 `pages/Billing.tsx`, `i18n/locales/*` (`betaPriceLabel`, `finalCta.microcopyBeta`). it/es/fr strings
 await the standing native-review pass. Plan: `~/.claude/plans/elegant-drifting-dijkstra.md`.
+
+## 2026-06-17 — Postmortem: hide prices during private beta + fix FAQ accordion (code-reviewer over `HEAD~1..HEAD`)
+
+**Context.** Commit `1de6a82` — hide every €/month figure behind a single `SHOW_PRICES` flag while
+we're in private beta (Stripe not wired), and fix the billing FAQ that rendered as static
+always-open `<p>` tags instead of a collapsible accordion.
+
+**What shipped.**
+- `SHOW_PRICES` flag (`frontend/src/lib/pricing.ts`) gating the shared `PlanCard` price block, the
+  homepage hero + final-CTA price microcopy, and the billing `[amount]` price-anchor. Real prices stay in
+  i18n so the reveal at launch is a one-line flip.
+- Billing FAQ swapped to the shared Radix `<Accordion>` (`@/components/ui/accordion`), mirroring
+  Landing's `type="single" collapsible defaultValue="faq-0"`.
+- Two new i18n keys (`landing.pricing.betaPriceLabel`, `landing.finalCta.microcopyBeta`) across
+  en/it/es/fr.
+
+**What surprised us.** `code-reviewer` returned 🟢 ship-it, **no blockers**. Highlights: the
+single-source flag is clean and ADR-linked; the FAQ change is a genuine bug fix (not cosmetic) that
+reuses the existing primitive; i18n coverage is complete and typed via the en.json-derived
+`i18next.d.ts` augmentation. Minor notes, none actioned: (1) billing `AccordionItem key={q}` vs
+Landing's `key={i}` — `key={q}` is more stable but would silently drop a duplicate question; (2)
+billing `AccordionTrigger` uses `text-sm` while Landing uses a larger marketing size — left as the
+deliberate app-vs-marketing divergence; (3) the `t(SHOW_PRICES ? a : b)` ternary has a
+compile-time-dead branch under strict narrowing (builds clean; cosmetic vs the `{flag && …}` pattern
+used elsewhere); (4) a flagged "half-staged locale files" concern was a **false positive** — it read
+the stale session-start `git status`; the four locale files are committed and the tree is clean (verified).
+
+**Lesson.** "Hide the price" is wider than one component — audit every surface that carries a
+currency figure (hero microcopy, CTA footnotes, comparison anchors) before shipping, and gate them
+all from a single flag so the reveal at billing launch is one line, not a search-and-replace.
+
+**Refs.** Commit `1de6a82`. Reviewer: `code-reviewer` subagent.
+
+## 2026-06-17 — Landing page is fully translated (EN/IT/ES/FR), auto-served by browser locale; SEO localization deferred until public launch
+
+**Status.** Accepted
+
+**Context.** Triggered by the question "should we translate the landing page?" On
+inspection the landing page is already fully translated: all four locale files
+(`en`/`it`/`es`/`fr`) carry the complete `landing` namespace, and `src/i18n/index.ts`
+wires `i18next-browser-languagedetector` (order: localStorage → navigator.language →
+fallback `en`) so anonymous visitors are auto-served their browser language. After
+login the UI pins to `account.interface_language`. However: there is no public
+language switcher, no SEO localization (single client-rendered URL set, hardcoded
+`<html lang="en">` and English `<title>`/meta/OG in `index.html`, no `hreflang`, no
+head-management lib), and the non-English copy is machine-translated and unreviewed.
+`CLAUDE.md` still described i18n as "planned in Phase 1.5, not started" — stale.
+
+**Decision.** Treat i18n as implemented and the marketing site as translated in all
+four UI languages, maintained across the locale files and auto-served by browser
+locale. Defer full SEO localization (per-language URLs, `hreflang`, dynamic
+`<html lang>` + per-language meta/OG) until public launch — during the invite-only
+private beta there is no public organic traffic to justify the work. Correct the
+stale i18n note in `CLAUDE.md` as a follow-up.
+
+**Consequences.** Future sessions won't re-scope i18n as greenfield. Surfaces that the
+live IT/ES/FR landing copy is unreviewed and should be QA'd (Italian verifiable
+in-house; ES/FR need a native or careful-LLM pass). Until localization ships, search
+engines index only the English version, so non-English organic acquisition is
+unavailable and there is no visitor-facing language switcher. Follow-ups: (1) edit the
+`CLAUDE.md` i18n line; (2) QA the translations; (3) optional public language switcher;
+(4) revisit SEO localization at public launch.
