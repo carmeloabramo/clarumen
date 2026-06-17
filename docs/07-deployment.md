@@ -100,7 +100,18 @@ Map the two datasets to the volume paths shown in the YAML.
 
 ### 5. Upgrades
 
-Images are published to GHCR on every push to `main`. To upgrade:
+Images are published to GHCR on every push to `main`.
+
+> 🛟 **Step 0 — back up before any deploy that includes a migration.** The
+> `migrate` sidecar runs `alembic upgrade head` on every `up -d`, the chain is
+> forward-only, and migration `0033` is destructive with no downgrade — so
+> restore-from-backup is the ONLY rollback for a bad migration. Before `up -d`,
+> take a fresh dump in the same session (`pg_dump` to a second disk, or a ZFS
+> snapshot of the postgres dataset) and note the current image digest so you
+> can roll the containers back too. Skipping this is the difference between "we
+> restored in 10 minutes" and "a tester's data is gone."
+
+To upgrade:
 
 ```bash
 # On the NAS (SSH) or via docker-compose
