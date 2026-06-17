@@ -242,7 +242,7 @@ PROMPT_USAGE: dict[str, PromptUsageMeta] = {
         user_facing=True,
     ),
     "coach_commitment_extract": PromptUsageMeta(
-        agent="coach_commitment",
+        agent="coach_commitment_extract",
         route=INTERNAL,
         backend="app/agents/coach_commitment.py",
         trigger="Coach session closed (background)",
@@ -251,7 +251,7 @@ PROMPT_USAGE: dict[str, PromptUsageMeta] = {
         user_facing=False,
     ),
     "coach_memory_compact": PromptUsageMeta(
-        agent="coach_memory",
+        agent="coach_memory_compact",
         route=INTERNAL,
         backend="app/agents/coach_memory.py",
         trigger="Coach memory compaction (background)",
@@ -270,7 +270,7 @@ PROMPT_USAGE: dict[str, PromptUsageMeta] = {
     ),
     # ── Mock interview ────────────────────────────────────────────────────
     "interview_mock_questions": PromptUsageMeta(
-        agent="interview_mock",
+        agent="interview_mock_questions",
         route="POST /api/mock-interview/sessions",
         backend="app/agents/interview_mock.py",
         trigger="Start a mock interview",
@@ -279,7 +279,7 @@ PROMPT_USAGE: dict[str, PromptUsageMeta] = {
         user_facing=True,
     ),
     "interview_mock_feedback": PromptUsageMeta(
-        agent="interview_mock",
+        agent="interview_mock_feedback",
         route="POST /api/mock-interview/sessions/{id}/turns",
         backend="app/agents/interview_mock.py",
         trigger="Submit a mock-interview answer",
@@ -289,7 +289,9 @@ PROMPT_USAGE: dict[str, PromptUsageMeta] = {
     ),
     # ── Internal guards / classifiers ─────────────────────────────────────
     "intent_classifier": PromptUsageMeta(
-        agent="intent_classifier",
+        # The call() literal is "classifier" (classifier.py), not the kind name —
+        # llm_usage.agent rows land under "classifier", so the panel must key on it.
+        agent="classifier",
         route=INTERNAL,
         backend="app/agents/classifier.py",
         trigger="Pre-classify user intent",
