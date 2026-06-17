@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
+  ChevronDown,
   Home as HomeIcon,
   LayoutDashboard,
   ListChecks,
@@ -17,6 +18,12 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import CrescentA from '@/components/CrescentA'
 import { PlanCard } from '@/components/marketing/PlanCard'
 import { cn } from '@/lib/utils'
@@ -80,6 +87,20 @@ export default function Landing() {
             <a href="#paths" className="hover:text-foreground transition-colors">{t('landing.nav.whoFor')}</a>
             <a href="#pricing" className="hover:text-foreground transition-colors">{t('landing.nav.pricing')}</a>
             <a href="#faq" className="hover:text-foreground transition-colors">{t('landing.nav.faq')}</a>
+            <DropdownMenu>
+              <DropdownMenuTrigger className="inline-flex items-center gap-1 hover:text-foreground transition-colors outline-none data-[state=open]:text-foreground">
+                {t('landing.nav.forTeams')}
+                <ChevronDown className="h-3.5 w-3.5" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="border-hairline shadow-md">
+                <DropdownMenuItem asChild>
+                  <Link to="/for-coaches">{t('landing.nav.forCoaches')}</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/for-companies">{t('landing.nav.forCompanies')}</Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost" size="sm" className="h-9 text-[13.5px]">

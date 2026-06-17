@@ -1559,6 +1559,9 @@
       "whoFor": "Who it's for",
       "pricing": "Pricing",
       "faq": "FAQ",
+      "forTeams": "For teams",
+      "forCoaches": "For coaches",
+      "forCompanies": "For companies",
       "signIn": "Sign in",
       "start": "Start"
     },
@@ -1873,6 +1876,14 @@
         {
           "label": "Contact",
           "href": "mailto:hello@clarumen.com"
+        },
+        {
+          "label": "For coaches",
+          "href": "/for-coaches"
+        },
+        {
+          "label": "For companies",
+          "href": "/for-companies"
         }
       ],
       "legalLinks": [
