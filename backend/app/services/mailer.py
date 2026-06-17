@@ -1,6 +1,7 @@
 """Send magic-link emails via Resend HTTP API."""
 
 import logging
+from html import escape
 
 import httpx
 
@@ -254,13 +255,19 @@ def send_access_request_notification(
     if not to:
         log.warning("FOUNDER_EMAIL not set — access-request from %s suppressed", email)
         return
+    # `segment` is Pydantic-validated (Literal coach/company); the other four are
+    # free-text from an unauthenticated form, so escape them before they hit the
+    # founder's HTML mail client. The plain-text block needs no escaping.
+    e_name, e_email = escape(name), escape(email)
+    e_message = escape(message) if message else None
+    e_source = escape(source_page) if source_page else None
     subject = f"New {segment} access request — Clarumen"
-    msg_block = f"<p><strong>Message:</strong> {message}</p>" if message else ""
-    html = (
+    msg_block = f"<p><strong>Message:</strong> {e_message}</p>" if e_message else ""
+    body_html = (
         f"<p>A visitor requested access from the <strong>{segment}</strong> page"
-        f"{f' ({source_page})' if source_page else ''}.</p>"
-        f"<p><strong>Name:</strong> {name}<br>"
-        f"<strong>Email:</strong> {email}</p>"
+        f"{f' ({e_source})' if e_source else ''}.</p>"
+        f"<p><strong>Name:</strong> {e_name}<br>"
+        f"<strong>Email:</strong> {e_email}</p>"
         f"{msg_block}"
     )
     text_lines = [
@@ -270,4 +277,4 @@ def send_access_request_notification(
     ]
     if message:
         text_lines += ["", f"Message: {message}"]
-    _send(to, subject, html, "\n".join(text_lines), what="access-request")
+    _send(to, subject, body_html, "\n".join(text_lines), what="access-request")

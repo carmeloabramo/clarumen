@@ -122,3 +122,24 @@ def test_rate_limit_raises(monkeypatch) -> None:
     with pytest.raises(HTTPException) as exc:
         request_access(body, _FakeReq(), _RecordingDB())
     assert exc.value.status_code == 429
+
+
+def test_notification_escapes_html_in_free_text(monkeypatch) -> None:
+    # Free-text fields reach the founder's HTML mail client — must be escaped.
+    monkeypatch.setattr(mailer.settings, "founder_email", "founder@example.com")
+    captured: dict = {}
+    monkeypatch.setattr(
+        mailer,
+        "_send",
+        lambda to, subject, html, text, *, what: captured.update(html=html, text=text),
+    )
+    mailer.send_access_request_notification(
+        name="<script>alert(1)</script>",
+        email="a@b.com",
+        segment="coach",
+        message="<img src=x onerror=hack()>",
+        source_page="for-coaches",
+    )
+    assert "<script>" not in captured["html"]
+    assert "&lt;script&gt;" in captured["html"]
+    assert "<img" not in captured["html"]

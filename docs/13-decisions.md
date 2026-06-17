@@ -7014,3 +7014,20 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 **Caveats (fail-loud).** es/fr marketing copy needs a native review pass before it's load-bearing. No pageview analytics in-repo, so the smoke-test metric is qualified lead rows per segment, not a full view→submit funnel. These pages intentionally generate leads we can't self-serve yet — inbound needs a manual founder reply until demand justifies org features.
 
 **Refs.** Migration `0176_access_requests`. Backend: `models/access_request.py`, `services/leads.py`, `api/leads.py`, `api/admin.py`, `services/mailer.py`, `config.py`. Frontend: `pages/ForCoaches.tsx`, `pages/ForCompanies.tsx`, `pages/admin/AdminLeads.tsx`, `components/marketing/{SegmentPage,MarketingHeader,MarketingFooter,RequestAccessForm}.tsx`, `App.tsx`, `AdminShell.tsx`, `api.ts`, `i18n/locales/*`. Tests: `tests/services/test_leads.py`, `tests/api/test_leads.py`, `tests/integration/test_leads_pg.py`. Docs: `02-data-model.md`, `08-environment.md`. Plan `~/.claude/plans/i-need-the-marketing-witty-dragon.md`.
+
+## 2026-06-17 — Postmortem: segment smoke-test pages (code-reviewer over `HEAD~4..HEAD`)
+
+**Context.** `/postmortem` over the four feature commits (`e75fcc9`..`b2b1a4e`). `code-reviewer` returned 🟡 ship-with-notes: the load-bearing pieces are right — best-effort email lands *after* `db.commit()` and is verified to still return success on a mail failure; the migration is single-head/convention-clean; the typed-i18n literal-key split (thin page wrappers → dumb `SegmentPage`) is sound; the CTA correctly avoids self-serve signup.
+
+**Findings actioned (this commit).**
+- **HTML injection in the founder email (real blocker).** `send_access_request_notification` interpolated unauthenticated free-text (`name`/`email`/`message`/`source_page`) straight into the HTML body — a stored-XSS-into-the-mail-client vector. Fixed with `html.escape()` on the four fields (the plain-text part needs none; `segment` is `Literal`-validated). Added a regression test (`test_notification_escapes_html_in_free_text`). This is the first mailer function to put arbitrary user free-text into HTML — the existing `send_new_device_login` is fed a trusted User-Agent, so the gap was new here.
+- **POST returned 200 (minor).** Aligned `/leads/request-access` to `201` to match the `/admin/invites` creation convention.
+
+**Not actioned (intentional).**
+- **S3 "use `@/api`" is a false positive.** The relative `'../../api'` import in `AdminLeads.tsx` matches its siblings `AdminInvites.tsx` and `AdminShell.tsx` exactly — it's the admin-folder convention, not a deviation.
+- **Eager bundling of the two pages (S1).** Kept eager like `Landing` on purpose: they're external-link entry points where a `Suspense` fallback flash would hurt first impression more than the one-time chunk weight helps. Revisit if the marketing component tree grows.
+- **es/fr `admin.sidebar.leads` = "Leads" (S4).** A standard loanword in both languages and an admin-internal label; left as-is.
+
+**Lesson.** When user-supplied free text is interpolated into an HTML email — even an internal, founder-only notification — `html.escape()` is mandatory; "it's just an admin email" is not an exemption because the mail client is still an HTML renderer. Escape at every new sink that takes untrusted text, not just the obvious web responses.
+
+**Refs.** Feature `e75fcc9`..`b2b1a4e`; postmortem fixes this commit (`mailer.py`, `api/leads.py`, `tests/api/test_leads.py`). Reviewer: `code-reviewer` subagent.

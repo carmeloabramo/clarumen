@@ -31,7 +31,7 @@ class RequestAccessBody(BaseModel):
     company_website: str = ""
 
 
-@router.post("/leads/request-access", status_code=200)
+@router.post("/leads/request-access", status_code=201)
 def request_access(
     body: RequestAccessBody,
     request: Request,
