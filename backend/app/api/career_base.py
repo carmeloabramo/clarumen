@@ -27,6 +27,12 @@ from app.services.career_render import sync_achievement_doc, sync_career_base_do
 
 log = logging.getLogger(__name__)
 
+# Cap CV uploads before reading the whole body into memory. A CV PDF/DOCX is
+# well under this; the point is to stop a 500MB upload being read fully into
+# RAM (the per-process mem_limit would then OOM the api container) before the
+# post-extraction 100k-char ceiling ever applies.
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MiB
+
 router = APIRouter(prefix="/career-base", tags=["career-base"])
 
 
@@ -222,7 +228,14 @@ async def import_from_file(
     db: Session = Depends(get_db),
 ) -> ImportResult:
     rate_limit.check(aid)
-    data = await file.read()
+    # Read at most MAX_UPLOAD_BYTES + 1 so an oversized file never lands fully
+    # in memory; the extra byte lets us detect "exceeds the cap".
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="File too large — max 10 MB. Try copy/paste instead.",
+        )
     raw_text = _extract_text_from_file(file.filename or "", data)
     try:
         content_md = enrich_agent.clean_career_base(db, aid, raw_text)

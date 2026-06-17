@@ -159,6 +159,69 @@ _EMAIL_CHANGE_NOTICE: dict[str, tuple[str, str]] = {
 }
 
 
+# (subject, intro, detail-labels, reassure) for the new-device sign-in notice.
+# Sent to the account email on a login from a device/browser we haven't seen
+# before. Turns a silent account takeover into something the owner can catch.
+_NEW_DEVICE_LOGIN: dict[str, tuple[str, str, str, str, str]] = {
+    "en": (
+        "New sign-in to your Clarumen account",
+        "Your Clarumen account was just signed in to from a device we haven't seen before.",
+        "Device",
+        "When",
+        "If this was you, you can ignore this email. If not, open Clarumen, go to "
+        "Settings → Active sessions and choose “Sign out everywhere”, then reply "
+        "to this email so we can help.",
+    ),
+    "it": (
+        "Nuovo accesso al tuo account Clarumen",
+        "Il tuo account Clarumen è stato usato per accedere da un dispositivo che non "
+        "abbiamo mai visto prima.",
+        "Dispositivo",
+        "Quando",
+        "Se sei stato tu, ignora questa email. In caso contrario, apri Clarumen, vai su "
+        "Impostazioni → Sessioni attive e scegli “Esci ovunque”, poi rispondi a "
+        "questa email così possiamo aiutarti.",
+    ),
+    "es": (
+        "Nuevo inicio de sesión en tu cuenta de Clarumen",
+        "Se acaba de iniciar sesión en tu cuenta de Clarumen desde un dispositivo que no "
+        "habíamos visto antes.",
+        "Dispositivo",
+        "Cuándo",
+        "Si fuiste tú, ignora este correo. Si no, abre Clarumen, ve a Ajustes → "
+        "Sesiones activas y elige “Cerrar sesión en todas partes”, luego responde "
+        "a este correo para que podamos ayudarte.",
+    ),
+    "fr": (
+        "Nouvelle connexion à votre compte Clarumen",
+        "Une connexion à votre compte Clarumen vient d'avoir lieu depuis un appareil que "
+        "nous n'avions jamais vu.",
+        "Appareil",
+        "Quand",
+        "Si c'était vous, ignorez cet e-mail. Sinon, ouvrez Clarumen, allez dans "
+        "Paramètres → Sessions actives et choisissez « Se déconnecter "
+        "partout », puis répondez à cet e-mail pour que nous puissions vous aider.",
+    ),
+}
+
+
+def send_new_device_login(
+    email: str, *, device: str | None, when: str, language: str = "en"
+) -> None:
+    """Notify the account owner of a sign-in from an unseen device."""
+    lang = language if language in _NEW_DEVICE_LOGIN else "en"
+    subject, intro, device_label, when_label, reassure = _NEW_DEVICE_LOGIN[lang]
+    device_str = device or "unknown"
+    html = (
+        f"<p>{intro}</p>"
+        f"<p><strong>{device_label}:</strong> {device_str}<br>"
+        f"<strong>{when_label}:</strong> {when}</p>"
+        f"<p>{reassure}</p>"
+    )
+    text = f"{intro}\n\n{device_label}: {device_str}\n{when_label}: {when}\n\n{reassure}"
+    _send(email, subject, html, text, what="new-device-login")
+
+
 def send_email_change_verify(
     new_email: str, token: str, base_url: str, language: str = "en"
 ) -> None:

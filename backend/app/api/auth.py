@@ -85,6 +85,32 @@ def _emit_auth_event(
     )
 
 
+def _is_new_device(
+    db: Session, account_id: UUID, current_session_id: UUID, ua: str | None
+) -> bool:
+    """True when no prior session for this account used this user-agent.
+
+    UA is the stable-ish device fingerprint; IP churns too much (mobile
+    networks) to notify on without crying wolf. Returns False when the UA is
+    unknown — we can't fingerprint, so we don't notify. Revoked sessions still
+    count as "seen": the point is whether the owner has ever used this device.
+    """
+    if not ua:
+        return False
+    from sqlalchemy import exists, select
+
+    seen = db.execute(
+        select(
+            exists().where(
+                AuthSession.account_id == account_id,
+                AuthSession.id != current_session_id,
+                AuthSession.ua == ua,
+            )
+        )
+    ).scalar()
+    return not seen
+
+
 class RequestBody(BaseModel):
     email: EmailStr
     # Mother-tongue / app + coach language. Optional; defaults to 'en'.
@@ -281,10 +307,14 @@ def verify_magic_link(
     from app.services.analytics import track
     account = db.get(Account, row.account_id)
     is_new_account = False
+    is_new_device = False
     if account is not None:
         is_new_account = (now - account.created_at) < _FRESH_SIGNUP_WINDOW
         event = "signup_completed" if is_new_account else "login_completed"
         track(event, account_id=row.account_id)
+        # Computed inside the transaction (the just-created session is excluded
+        # by id). Used after commit to send the new-device notice.
+        is_new_device = _is_new_device(db, row.account_id, auth_session.id, ua)
 
     _emit_auth_event(
         db,
@@ -320,6 +350,39 @@ def verify_magic_link(
             "Failed to seed defaults for account %s — login will still proceed",
             row.account_id,
         )
+
+    # New-device sign-in notice (security-auditor): a login from a device this
+    # account hasn't used before is worth telling the owner about, so a
+    # magic-link interception or shared-device takeover is catchable. Suppressed
+    # on first signup (every device is "new" then). Runs after commit so a mail
+    # failure never blocks login.
+    if account is not None and not is_new_account and is_new_device:
+        import logging
+
+        when = now.strftime("%Y-%m-%d %H:%M UTC")
+        try:
+            mailer.send_new_device_login(
+                account.email, device=ua, when=when, language=account.interface_language
+            )
+            _emit_auth_event(
+                db,
+                account_id=row.account_id,
+                event_type="new_device_login_notified",
+                request=request,
+                meta={"session_id": str(auth_session.id)},
+            )
+        except Exception:
+            logging.getLogger(__name__).exception(
+                "Failed to send new-device login notice to account %s", row.account_id
+            )
+            _emit_auth_event(
+                db,
+                account_id=row.account_id,
+                event_type="new_device_login_notify_failed",
+                request=request,
+                meta={"session_id": str(auth_session.id)},
+            )
+        db.commit()
 
     return {
         "ok": True,
