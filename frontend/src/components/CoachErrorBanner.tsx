@@ -20,14 +20,18 @@ export default function CoachErrorBanner({
 }) {
   const { t } = useTranslation()
   const informational = error.kind === 'budget_exceeded'
-  const Icon = informational ? Info : AlertTriangle
+  const supportive = error.kind === 'distress_detected'
+  const Icon = informational || supportive ? Info : AlertTriangle
   return (
     <Alert
-      variant={informational ? 'default' : 'destructive'}
+      variant={informational || supportive ? 'default' : 'destructive'}
       className={cn(
         className,
         error.kind === 'off_topic' && 'bg-attention/20 border-attention/40 text-foreground',
         error.kind === 'budget_exceeded' && 'bg-muted/40 border-hairline text-foreground',
+        // distress_detected: calm accent surface, never red — the safe-messaging
+        // guidelines require a supportive tone, not an error treatment.
+        error.kind === 'distress_detected' && 'bg-accent/40 border-primary/20 text-foreground',
       )}
     >
       <Icon className="h-4 w-4" />

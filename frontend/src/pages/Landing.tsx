@@ -10,6 +10,12 @@ import {
   MessageCircle,
   Sun,
 } from 'lucide-react'
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import CrescentA from '@/components/CrescentA'
 import { PlanCard } from '@/components/marketing/PlanCard'
@@ -353,7 +359,7 @@ export default function Landing() {
       {/* ── Quote ──────────────────────────────────────────── */}
       <section className="py-20 md:py-28 bg-accent/30 border-y border-hairline">
         <div className="mx-auto max-w-[820px] px-6 md:px-10 text-center">
-          <p aria-hidden className="text-[64px] leading-none text-primary/30 font-serif">&ldquo;</p>
+          <p aria-hidden className="text-[64px] leading-none text-primary/30">&ldquo;</p>
           <p className="mt-2 text-[20px] md:text-[24px] leading-relaxed font-medium tracking-tight text-foreground max-w-[44ch] mx-auto">
             {t('landing.quote.text')}
           </p>
@@ -441,21 +447,23 @@ export default function Landing() {
             eyebrow={t('landing.faq.eyebrow')}
             title={t('landing.faq.title')}
           />
-          <div className="mt-12 divide-y divide-hairline border-y border-hairline">
+          <Accordion
+            type="single"
+            collapsible
+            defaultValue="faq-0"
+            className="mt-12 divide-y divide-hairline border-y border-hairline"
+          >
             {faqItems.map((item, i) => (
-              <details key={i} className="group py-5" open={i === 0}>
-                <summary className="cursor-pointer list-none flex items-center justify-between gap-4 text-[15.5px] md:text-[16.5px] font-medium tracking-tight text-foreground">
-                  <span>{item.q}</span>
-                  <span className="text-muted-foreground transition-transform group-open:rotate-45 select-none">
-                    +
-                  </span>
-                </summary>
-                <p className="mt-3 text-[14.5px] leading-relaxed text-foreground/80 max-w-[64ch]">
+              <AccordionItem key={i} value={`faq-${i}`} className="border-none py-1">
+                <AccordionTrigger className="text-[15.5px] md:text-[16.5px] font-medium tracking-tight text-foreground hover:no-underline py-4">
+                  {item.q}
+                </AccordionTrigger>
+                <AccordionContent className="text-[14.5px] leading-relaxed text-foreground/80 max-w-[64ch] pb-5">
                   {item.a}
-                </p>
-              </details>
+                </AccordionContent>
+              </AccordionItem>
             ))}
-          </div>
+          </Accordion>
         </div>
       </section>
 

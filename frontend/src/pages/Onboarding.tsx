@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Account } from '../types'
+import CrescentA from '@/components/CrescentA'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 
 type Step = 'ask' | 'confirm' | 'saving'
@@ -86,18 +88,42 @@ export default function Onboarding() {
     }
   }
 
-  if (!ready) return null
+  if (!ready) {
+    return (
+      <main className="min-h-[100dvh] bg-background">
+        <div className="px-4 sm:px-8 pt-6">
+          <Skeleton className="h-6 w-28" />
+        </div>
+        <div className="px-4 sm:px-8 mt-6">
+          <Skeleton className="h-[1.5px] w-full max-w-[640px] mx-auto" />
+        </div>
+        <div className="px-4 sm:px-8 pt-12 sm:pt-20 pb-16">
+          <div className="mx-auto w-full max-w-[640px] space-y-4">
+            <Skeleton className="h-10 w-3/4" />
+            <Skeleton className="h-5 w-full max-w-prose" />
+            <Skeleton className="h-40 w-full" />
+            <div className="flex justify-end">
+              <Skeleton className="h-10 w-28" />
+            </div>
+          </div>
+        </div>
+      </main>
+    )
+  }
 
-  const progressPct = step === 'ask' ? 33 : step === 'confirm' ? 66 : 100
+  // Only advance to 100% after the PATCH succeeds (the navigation away from
+  // 'saving' confirms the save landed). While the PATCH is in flight keep the
+  // bar at 66% so a visible snap-back on error doesn't confuse the user.
+  const progressPct = step === 'ask' ? 33 : step === 'confirm' || step === 'saving' ? 66 : 100
 
   return (
-    <div className="min-h-[100dvh] bg-background">
+    <main className="min-h-[100dvh] bg-background">
       <header className="px-4 sm:px-8 pt-6">
         <Link
           to="/"
           className="inline-flex items-center gap-2.5 text-[15px] font-medium tracking-tight text-foreground hover:text-primary transition-colors"
         >
-          <span aria-hidden className="inline-block h-[18px] w-[18px] rounded-[5px] bg-primary" />
+          <CrescentA size={18} />
           Clarumen
         </Link>
       </header>
@@ -257,12 +283,13 @@ export default function Onboarding() {
           )}
 
           {step === 'saving' && (
-            <div className="fade-in text-center text-sm text-muted-foreground pt-8">
+            <div className="fade-in text-center text-sm text-muted-foreground pt-8 flex items-center justify-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin shrink-0" />
               {t('onboarding.settingUp')}
             </div>
           )}
         </div>
       </div>
-    </div>
+    </main>
   )
 }

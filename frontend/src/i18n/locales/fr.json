@@ -99,7 +99,7 @@
     "adminMenu": "Administration",
     "subscriptionInactive": "Votre abonnement n'est pas actif. Les fonctions IA sont en pause.",
     "previewBanner": {
-      "message": "Clarumen est en avant-première : vous pourriez rencontrer des bugs.",
+      "message": "Avant-premiere privee pour amis et famille — vos donnees sont reelles et sauvegardees, attendez-vous a des imperfections.",
       "reportBug": "Signaler un bug"
     }
   },
@@ -595,7 +595,7 @@
     "send": "Envoyer",
     "synthesise": "Synthétiser",
     "synthesiseTitle": "Générer les directions, brouillons de CV, réalisations et positionnement",
-    "synthesisExpectationHint": "Cette conversation se termine par une synthèse que vous pouvez enregistrer dans votre bibliothèque.",
+    "synthesisExpectationHint": "Cette conversation se termine par une synthèse — des brouillons de CV, une liste de réalisations et une déclaration de positionnement — que vous pouvez enregistrer dans votre bibliothèque.",
     "synthesisOffer": {
       "body": "On dirait qu'on a couvert pas mal de choses — voulez-vous que j'en tire une synthèse à enregistrer ?",
       "cta": "Synthétiser cette session",
@@ -1311,6 +1311,9 @@
       "coachBuiltBanner": "Ce CV a été créé par votre session de coaching le {{date}}. La sélection de rôles ci-dessous est la recommandation du coach — vérifiez-la avant de recomposer.",
       "fallbackBadge": "Tous les rôles par défaut",
       "fallbackBadgeTooltip": "Le coach n'a pas précisé de sélection de rôles, donc tous vos rôles ont été inclus. Affinez-la avant de recomposer si nécessaire.",
+      "noRolesTitle": "Aucun role dans votre Career Base pour l'instant",
+      "noRolesBody": "Les CV maitres sont construits a partir de votre historique professionnel. Ajoutez d'abord vos roles, puis revenez ici pour composer.",
+      "noRolesCta": "Ajoutez d'abord vos roles",
       "noRolesYet": "Aucun rôle dans votre Career Base pour l'instant.",
       "addRoleLink": "Ajouter un rôle →",
       "emptySlotTooltip": "Slot vide",

@@ -99,8 +99,8 @@
     "adminMenu": "Admin",
     "subscriptionInactive": "Your subscription is inactive. LLM features are paused.",
     "previewBanner": {
-      "message": "Clarumen is in early preview — you may run into bugs.",
-      "reportBug": "Report a bug"
+      "message": "Private preview for friends and family — your data is real and saved, expect rough edges.",
+      "reportBug": "Report bug"
     }
   },
   "auth": {
@@ -595,7 +595,7 @@
     "send": "Send",
     "synthesise": "Synthesise",
     "synthesiseTitle": "Generate directions, CV drafts, achievements and positioning",
-    "synthesisExpectationHint": "This conversation ends in a synthesis you can save to your library.",
+    "synthesisExpectationHint": "This conversation ends in a synthesis — CV drafts, an achievements list, and a positioning statement — that you can save to your library.",
     "synthesisOffer": {
       "body": "Looks like we've covered a lot — want me to pull this into a synthesis you can save?",
       "cta": "Synthesise this session",
@@ -1311,6 +1311,9 @@
       "coachBuiltBanner": "This CV was built by your coach session on {{date}}. The role selection below is the coach's recommendation — review it before recomposing.",
       "fallbackBadge": "All roles by default",
       "fallbackBadgeTooltip": "The coach didn't specify a role selection, so all your roles were included. Narrow it down before recomposing if needed.",
+      "noRolesTitle": "No roles in your Career Base yet",
+      "noRolesBody": "Master CVs are built from your career history. Add your roles first, then come back here to compose.",
+      "noRolesCta": "Add your roles first",
       "noRolesYet": "No roles in your Career Base yet.",
       "addRoleLink": "Add a role →",
       "emptySlotTooltip": "Empty slot",

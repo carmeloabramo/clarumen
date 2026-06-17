@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import AuthShell from '@/components/auth/AuthShell'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 
 const SITE_PASSWORD = import.meta.env.VITE_SITE_PASSWORD as string | undefined
@@ -36,28 +36,27 @@ export default function PasswordGate({ children }: { children: React.ReactNode }
   }
 
   return (
-    <div className="min-h-[100dvh] bg-background flex items-center justify-center p-8">
-      <div className="max-w-xs w-full">
-        <p className="text-lg font-semibold text-primary mb-6 text-center">Clarumen</p>
-        <Card>
-          <CardContent className="p-6">
-            <form onSubmit={submit} className="space-y-4">
-              <Input
-                type="password"
-                autoFocus
-                value={input}
-                onChange={(e) => { setInput(e.target.value); setError(false) }}
-                placeholder={t('components.passwordGate.placeholder')}
-                className="text-center"
-              />
-              {error && <p className="text-destructive text-xs text-center">{t('components.passwordGate.incorrect')}</p>}
-              <Button type="submit" className="w-full">
-                {t('components.passwordGate.enter')}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+    <AuthShell
+      footer={
+        <p className="text-[11px] text-muted-foreground/70 leading-relaxed">
+          Your inputs are sent to Anthropic (US) to generate results.
+        </p>
+      }
+    >
+      <form onSubmit={submit} className="space-y-4">
+        <Input
+          type="password"
+          autoFocus
+          value={input}
+          onChange={(e) => { setInput(e.target.value); setError(false) }}
+          placeholder={t('components.passwordGate.placeholder')}
+          className="text-center"
+        />
+        {error && <p className="text-destructive text-xs text-center">{t('components.passwordGate.incorrect')}</p>}
+        <Button type="submit" className="w-full">
+          {t('components.passwordGate.enter')}
+        </Button>
+      </form>
+    </AuthShell>
   )
 }

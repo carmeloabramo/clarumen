@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronDown, ChevronRight, MapPin, MessageCircle, Pencil, Plus, Sparkles, Target, Trash2, Upload, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Loader2, MapPin, MessageCircle, Pencil, Plus, Sparkles, Target, Trash2, Upload, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
@@ -791,7 +791,10 @@ function ImportPanel({
             className="hidden"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) processFile(f) }}
           />
-          <Upload className="h-8 w-8 mx-auto mb-3 text-muted-foreground" />
+          {processing
+            ? <Loader2 className="h-8 w-8 mx-auto mb-3 text-primary animate-spin" />
+            : <Upload className="h-8 w-8 mx-auto mb-3 text-muted-foreground" />
+          }
           <p className="text-sm text-foreground mb-1">
             {processing ? t('careerBase.importPanel.processing') : t('careerBase.importPanel.dropPrompt')}
           </p>
@@ -809,6 +812,7 @@ function ImportPanel({
             className="font-mono resize-y mb-3"
           />
           <Button onClick={processPaste} disabled={!pasteText.trim() || processing}>
+            {processing && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             {processing ? t('careerBase.importPanel.processing') : t('careerBase.importPanel.cleanReview')}
           </Button>
         </div>

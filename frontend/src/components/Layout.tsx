@@ -23,6 +23,7 @@ import {
   SheetTrigger,
   SheetClose,
 } from '@/components/ui/sheet'
+import { Separator } from '@/components/ui/separator'
 import { Toaster } from '@/components/ui/sonner'
 import FeedbackDialog from './FeedbackDialog'
 import PreviewBanner from './PreviewBanner'
@@ -116,17 +117,17 @@ export default function Layout() {
               <MessageSquare className="mr-2 h-4 w-4" />
               {t('layout.feedback')}
             </Button>
-            {/* Help gets a persistent header affordance: the nav carries three
-                proprietary nouns, so orientation can't live dropdown-only. */}
+            {/* Help gets a persistent header affordance with a visible text label
+                so first-time users can find orientation without hunting icons. */}
             <Button
               asChild
               variant="ghost"
-              size="icon"
-              aria-label={t('layout.help')}
+              size="sm"
               className="hidden md:inline-flex text-muted-foreground hover:text-foreground"
             >
               <Link to="/help">
-                <CircleHelp className="h-4 w-4" />
+                <CircleHelp className="mr-2 h-4 w-4" />
+                {t('layout.help')}
               </Link>
             </Button>
             <ThemeToggle />
@@ -206,7 +207,8 @@ export default function Layout() {
                   <MobileNavLink to="/board">{t('layout.nav.board')}</MobileNavLink>
                   <MobileNavLink to="/personality">{t('layout.nav.personality')}</MobileNavLink>
                 </nav>
-                <div className="mt-auto border-t border-hairline px-3 py-4 flex flex-col gap-0.5 text-sm">
+                <Separator className="bg-hairline" />
+                <div className="mt-auto px-3 py-4 flex flex-col gap-0.5 text-sm">
                   <MobileNavLink to="/settings">{t('layout.settings')}</MobileNavLink>
                   <MobileNavLink to="/help">{t('layout.help')}</MobileNavLink>
                   <MobileNavLink to="/billing">{t('layout.billing')}</MobileNavLink>

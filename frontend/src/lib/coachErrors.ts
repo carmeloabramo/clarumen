@@ -8,6 +8,7 @@ export type CoachErrorKind =
   | 'too_long'
   | 'insufficient_depth'
   | 'synthesis_truncated'
+  | 'distress_detected'
   | 'generic'
 
 export type CoachError = { kind: CoachErrorKind; message: string }
@@ -82,6 +83,14 @@ export function coachErrorFromStream(ev: { code: string; message: string }): Coa
     // fallback otherwise) — pass through verbatim rather than overriding
     // with a generic i18n string.
     return { kind: 'insufficient_depth', message: ev.message || i18n.t('careerCoach.errors.insufficientDepthDefault') }
+  }
+  if (ev.code === 'distress_detected') {
+    // 2026-06-17: backend distress-detection (Haiku safety classifier) emits
+    // this code when the user's input suggests a crisis. The server-provided
+    // message contains localised crisis resources — render it verbatim rather
+    // than overriding with generic copy (the backend owns the safe-messaging
+    // content). Mirror the insufficient_depth pass-through pattern.
+    return { kind: 'distress_detected', message: ev.message }
   }
   return { kind: 'generic', message: ev.message || i18n.t('careerCoach.errors.genericFallback') }
 }

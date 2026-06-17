@@ -229,6 +229,10 @@ export default function Login({ mode = 'login' }: Props) {
               : isSignup ? t('auth.signup.submit') : t('auth.login.submit')}
           </Button>
 
+          <p className="text-[11px] text-muted-foreground/70 text-center leading-relaxed">
+            Your inputs are sent to Anthropic (US) to generate results.
+          </p>
+
           <p className="text-xs text-muted-foreground text-center pt-1">
             {isSignup ? (
               <>

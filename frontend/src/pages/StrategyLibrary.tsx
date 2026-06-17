@@ -52,6 +52,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
+import { EmptyState } from '@/components/app/EmptyState'
 
 type Tab = 'cvs' | 'achievements' | 'positioning' | 'linkedin' | 'brief'
 
@@ -432,6 +433,25 @@ function MasterCVs() {
   }
 
   if (!cv) return null
+
+  // Item 7: if roles haven't loaded yet (empty array is the initial value
+  // AND the "none added" state), show the EmptyState only once the roles
+  // fetch has settled. We distinguish by checking whether cvs loaded (the
+  // CVs fetch resolves quickly from the DB; if it resolved and roles is
+  // still [] the user genuinely has no roles yet).
+  if (roles.length === 0) {
+    return (
+      <EmptyState
+        title={t('strategyLibrary.masterCvs.noRolesTitle')}
+        description={t('strategyLibrary.masterCvs.noRolesBody')}
+        action={
+          <Button asChild>
+            <Link to="/career-base">{t('strategyLibrary.masterCvs.noRolesCta')}</Link>
+          </Button>
+        }
+      />
+    )
+  }
 
   // Effective ("empty = all") selection drives the summary line, the checkbox
   // checked-state, and the Compose gate — so a fresh slot reads as fully

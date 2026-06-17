@@ -144,6 +144,20 @@
     font-feature-settings: 'ss01', 'cv11';
   }
 
+  /* Section "eyebrow" labels. One primitive for the small uppercase labels
+     that were scattered as text-[10px]/[10.5px]/[11px] with varied tracking.
+     Converges on the cleanest existing variant (11px, wide tracking) and
+     stays at/above the AA-readable floor the 10px variants risked dropping
+     below. Migrate eyebrow call sites onto this incrementally. */
+  .eyebrow {
+    font-size: 0.6875rem; /* 11px */
+    line-height: 1rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 500;
+    color: hsl(var(--muted-foreground));
+  }
+
   /* Editorial classes are kept as Inter fallbacks so pages that still
      reference them (Landing.tsx, marketing/DropCap, MarginalTimeline)
      keep rendering until each is rebuilt in its respective round.

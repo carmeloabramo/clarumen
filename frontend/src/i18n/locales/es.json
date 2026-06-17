@@ -99,8 +99,8 @@
     "adminMenu": "Administración",
     "subscriptionInactive": "Tu suscripción no está activa. Las funciones de IA están en pausa.",
     "previewBanner": {
-      "message": "Clarumen está en versión preliminar: puedes encontrar errores.",
-      "reportBug": "Reportar un error"
+      "message": "Vista previa privada para amigos y familia — tus datos son reales y se guardan, espera algunos errores.",
+      "reportBug": "Reportar error"
     }
   },
   "auth": {
@@ -595,7 +595,7 @@
     "send": "Enviar",
     "synthesise": "Sintetizar",
     "synthesiseTitle": "Genera direcciones, borradores de CV, logros y posicionamiento",
-    "synthesisExpectationHint": "Esta conversación termina en una síntesis que puedes guardar en tu biblioteca.",
+    "synthesisExpectationHint": "Esta conversación termina en una síntesis — borradores de CV, una lista de logros y una declaración de posicionamiento — que puedes guardar en tu biblioteca.",
     "synthesisOffer": {
       "body": "Parece que hemos cubierto bastante — ¿quieres que lo reúna en una síntesis que puedas guardar?",
       "cta": "Sintetizar esta sesión",
@@ -1311,6 +1311,9 @@
       "coachBuiltBanner": "Este CV fue creado por tu sesión de coaching el {{date}}. La selección de puestos de abajo es la recomendación del coach — revísala antes de recomponer.",
       "fallbackBadge": "Todos los puestos por defecto",
       "fallbackBadgeTooltip": "El coach no especificó una selección de puestos, así que se incluyeron todos. Ajústala antes de recomponer si hace falta.",
+      "noRolesTitle": "Aún no hay puestos en tu Career Base",
+      "noRolesBody": "Los CV maestros se construyen a partir de tu historial profesional. Primero agrega tus puestos y luego vuelve aqui para componer.",
+      "noRolesCta": "Agrega tus puestos primero",
       "noRolesYet": "Aún no hay puestos en tu Career Base.",
       "addRoleLink": "Añadir un puesto →",
       "emptySlotTooltip": "Slot vacío",

@@ -99,8 +99,8 @@
     "adminMenu": "Amministrazione",
     "subscriptionInactive": "Il tuo abbonamento non è attivo. Le funzioni AI sono sospese.",
     "previewBanner": {
-      "message": "Clarumen è in anteprima: potresti incontrare dei bug.",
-      "reportBug": "Segnala un bug"
+      "message": "Anteprima privata per amici e familiari — i tuoi dati sono reali e salvati, aspettati qualche imperfezione.",
+      "reportBug": "Segnala bug"
     }
   },
   "auth": {
@@ -595,7 +595,7 @@
     "send": "Invia",
     "synthesise": "Sintetizza",
     "synthesiseTitle": "Genera direzioni, bozze di CV, risultati e posizionamento",
-    "synthesisExpectationHint": "Questa conversazione si conclude con una sintesi che puoi salvare nella tua libreria.",
+    "synthesisExpectationHint": "Questa conversazione si conclude con una sintesi — bozze di CV, un elenco di risultati e una dichiarazione di posizionamento — che puoi salvare nella tua libreria.",
     "synthesisOffer": {
       "body": "Mi sembra che abbiamo trattato parecchio — vuoi che ne ricavi una sintesi da salvare?",
       "cta": "Sintetizza questa sessione",
@@ -1311,6 +1311,9 @@
       "coachBuiltBanner": "Questo CV è stato creato dalla sessione con il coach il {{date}}. La selezione dei ruoli qui sotto è la raccomandazione del coach — verificala prima di ricomporre.",
       "fallbackBadge": "Tutti i ruoli di default",
       "fallbackBadgeTooltip": "Il coach non ha specificato una selezione di ruoli, quindi sono stati inclusi tutti. Restringila prima di ricomporre se serve.",
+      "noRolesTitle": "Nessun ruolo nella tua Career Base",
+      "noRolesBody": "I Master CV vengono costruiti dalla tua storia professionale. Aggiungi prima i tuoi ruoli, poi torna qui per comporre.",
+      "noRolesCta": "Aggiungi prima i tuoi ruoli",
       "noRolesYet": "Nessun ruolo ancora nella tua Career Base.",
       "addRoleLink": "Aggiungi un ruolo →",
       "emptySlotTooltip": "Slot vuoto",
