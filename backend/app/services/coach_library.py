@@ -153,6 +153,10 @@ def save_synthesis_to_library(
         # per-slot configuration existed before this session. The account
         # positioning doc is rewritten by this same save, so a stale
         # per-slot override would silently skew the next Recompose.
+        # Empty ({}) now means "include ALL achievements of the selected
+        # roles" — compose_master_cv fills the default per role (cv_composer
+        # "empty = all"), so a coach Recompose ships full achievement evidence
+        # rather than the old zero-achievements CV.
         row.achievement_ids_by_role = {}
         row.positioning_override = None
         # 500 is the column cap (matches MasterCVUpdate's max_length), NOT

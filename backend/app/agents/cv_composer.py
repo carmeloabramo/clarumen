@@ -162,6 +162,28 @@ def compose_master_cv(
             if ordered:
                 achievements_by_role[role_id] = ordered
 
+    # Auto-select default: a selected role with no explicit (non-empty)
+    # achievement list means "include ALL of that role's achievements". This
+    # is the single chokepoint every compose path flows through (manual UI,
+    # coach save-to-library, future API), so the default lives here instead of
+    # being duplicated per caller — it also fixes coach CVs, which set
+    # achievement_ids_by_role={} and previously shipped with no achievement
+    # evidence. Power-user subsetting/ordering is preserved above: a role only
+    # falls through to "all" when its list was left empty or absent.
+    roles_needing_defaults = [r.id for r in selected_roles if r.id not in achievements_by_role]
+    if roles_needing_defaults:
+        default_rows = db.execute(
+            select(Achievement)
+            .where(
+                Achievement.account_id == account_id,
+                Achievement.role_id.in_(roles_needing_defaults),
+            )
+            .order_by(Achievement.role_id, Achievement.created_at.desc())
+        ).scalars().all()
+        for a in default_rows:
+            if a.role_id is not None:
+                achievements_by_role.setdefault(a.role_id, []).append(a)
+
     # Resolve positioning: explicit override first, then the user's default
     # PositioningDoc content_md, then empty (the prompt handles that fallback).
     if positioning_override and positioning_override.strip():
