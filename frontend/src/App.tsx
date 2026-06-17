@@ -2,6 +2,8 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import Landing from './pages/Landing'
+import ForCoaches from './pages/ForCoaches'
+import ForCompanies from './pages/ForCompanies'
 import Login from './pages/Login'
 import Privacy from './pages/Privacy'
 import Terms from './pages/Terms'
@@ -46,6 +48,7 @@ const AdminAccounts = lazy(() => import('./pages/admin/AdminAccounts'))
 const AdminHealth = lazy(() => import('./pages/admin/AdminHealth'))
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'))
 const AdminInvites = lazy(() => import('./pages/admin/AdminInvites'))
+const AdminLeads = lazy(() => import('./pages/admin/AdminLeads'))
 const AdminFeedback = lazy(() => import('./pages/admin/AdminFeedback'))
 const AdminModeration = lazy(() => import('./pages/admin/AdminModeration'))
 const AdminAnalytics = lazy(() => import('./pages/admin/AdminAnalytics'))
@@ -67,6 +70,8 @@ export default function App() {
       <Routes>
         {/* Public */}
         <Route path="/" element={<Landing />} />
+        <Route path="/for-coaches" element={<ForCoaches />} />
+        <Route path="/for-companies" element={<ForCompanies />} />
         <Route path="/login" element={<Login mode="login" />} />
         <Route path="/signup" element={<Login mode="signup" />} />
         <Route path="/verify" element={<VerifyMagicLink />} />
@@ -111,6 +116,7 @@ export default function App() {
             <Route path="prompts" element={<AdminPrompts />} />
             <Route path="accounts" element={<AdminAccounts />} />
             <Route path="invites" element={<AdminInvites />} />
+            <Route path="leads" element={<AdminLeads />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="health" element={<AdminHealth />} />
             <Route path="feedback" element={<AdminFeedback />} />

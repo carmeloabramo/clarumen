@@ -11,6 +11,7 @@ import {
   Inbox,
   LineChart,
   LogOut,
+  Mail,
   Settings as SettingsIcon,
   ShieldAlert,
   Ticket,
@@ -60,6 +61,7 @@ const SECTIONS = [
     labelKey: 'admin.sidebar.sections.peopleActivity',
     items: [
       { to: '/admin/accounts', labelKey: 'admin.sidebar.accounts', icon: Users },
+      { to: '/admin/leads', labelKey: 'admin.sidebar.leads', icon: Mail },
       { to: '/admin/analytics', labelKey: 'admin.sidebar.analytics', icon: LineChart },
     ],
   },
@@ -81,6 +83,7 @@ const PAGE_TITLE_KEY = {
   '/admin/invites': 'admin.sidebar.invites',
   '/admin/settings': 'admin.sidebar.settings',
   '/admin/accounts': 'admin.sidebar.accounts',
+  '/admin/leads': 'admin.sidebar.leads',
   '/admin/analytics': 'admin.sidebar.analytics',
 } as const satisfies Record<string, string>
 

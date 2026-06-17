@@ -95,3 +95,35 @@ export const inviteApi = {
     api.post<MintInviteResponse>('/admin/invites', body),
   revoke: (id: string) => api.post<void>(`/admin/invites/${id}/revoke`),
 }
+
+// --- Segment-lead ("request access") API helpers ---
+
+export type LeadSegment = 'coach' | 'company'
+
+export type RequestAccessPayload = {
+  name: string
+  email: string
+  segment: LeadSegment
+  message?: string
+  source_page?: string
+  // Honeypot — real users leave it empty; bots that auto-fill every field
+  // get silently dropped server-side. Always sent (usually "").
+  company_website?: string
+}
+
+export type AccessRequestOut = {
+  id: string
+  name: string
+  email: string
+  segment: LeadSegment
+  message: string | null
+  source_page: string | null
+  created_at: string
+}
+
+export const leadApi = {
+  requestAccess: (body: RequestAccessPayload) =>
+    api.post<{ ok: true }>('/leads/request-access', body),
+  list: (segment?: LeadSegment) =>
+    api.get<AccessRequestOut[]>(`/admin/leads${segment ? `?segment=${segment}` : ''}`),
+}

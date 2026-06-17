@@ -1,4 +1,82 @@
 {
+  "requestAccess": {
+    "nameLabel": "Votre nom",
+    "namePlaceholder": "Jane Rossi",
+    "emailLabel": "E-mail professionnel",
+    "emailPlaceholder": "vous@exemple.com",
+    "messageLabel": "Quelque chose à nous dire",
+    "messageOptional": "(facultatif)",
+    "messagePlaceholder": "Dites-nous en quelques mots ce que vous cherchez.",
+    "submit": "Demander l'accès",
+    "sending": "Envoi…",
+    "successTitle": "Merci — nous vous recontacterons.",
+    "successBody": "Votre demande est bien reçue. Nous vous écrirons à l'adresse indiquée.",
+    "error": "Une erreur s'est produite. Veuillez réessayer."
+  },
+  "forCoaches": {
+    "docTitle": "Clarumen pour les coachs de carrière",
+    "hero": {
+      "eyebrow": "Pour les coachs de carrière",
+      "title": "Donnez une longueur d'avance à chaque client.",
+      "sub": "Vos clients construisent leur Career Base, leur positionnement et un Career Brief partageable dans Clarumen — pour que vos séances aillent à l'essentiel, pas à la collecte d'informations.",
+      "cta": "Devenez partenaire"
+    },
+    "value": {
+      "eyebrow": "Pourquoi les coachs l'utilisent",
+      "title": "Moins de collecte. Plus de coaching.",
+      "items": [
+        { "title": "Les clients arrivent préparés", "body": "Parcours, réalisations et un premier jet de positionnement sont prêts avant la première séance. Vous partez du fond, pas d'une page blanche." },
+        { "title": "Un contexte qui se poursuit d'une séance à l'autre", "body": "Un coach doté de mémoire garde le fil : le client ne repart pas de zéro chaque semaine et votre temps se capitalise." },
+        { "title": "Un Career Brief partageable", "body": "Un PDF de positionnement de deux pages que votre client peut présenter sur le marché — et que vous pouvez commenter, affiner et valider." }
+      ]
+    },
+    "how": {
+      "eyebrow": "Comment ça marche",
+      "title": "Cela s'intègre à votre pratique.",
+      "steps": [
+        { "num": "01", "title": "Invitez votre client", "body": "Envoyez-lui un lien. Il construit sa Career Base et son positionnement à son rythme." },
+        { "num": "02", "title": "Coachez à partir du brief", "body": "Vous arrivez avec sa base structurée en main. Vous consacrez la séance à la direction, pas à la saisie." },
+        { "num": "03", "title": "Il passe ensuite à l'action", "body": "CV sur mesure, analyses d'adéquation et préparation aux entretiens entretiennent l'élan entre et après les séances." }
+      ]
+    },
+    "form": {
+      "eyebrow": "Devenez partenaire",
+      "title": "Parlez-nous de votre pratique.",
+      "sub": "Nous accueillons un premier groupe de coachs. Laissez vos coordonnées et nous vous recontacterons."
+    }
+  },
+  "forCompanies": {
+    "docTitle": "Clarumen pour les entreprises",
+    "hero": {
+      "eyebrow": "Pour les entreprises et les RH",
+      "title": "Un accompagnement de reclassement, sans le prix du reclassement.",
+      "sub": "Offrez à vos collaborateurs qui partent ou changent de poste de vrais outils de stratégie de carrière — coaching, positionnement et candidatures sur mesure — pour une fraction du coût d'un outplacement classique.",
+      "cta": "Parlons-en"
+    },
+    "value": {
+      "eyebrow": "Pourquoi les entreprises l'utilisent",
+      "title": "Une transition plus juste, à un coût raisonnable.",
+      "items": [
+        { "title": "Une fraction du coût", "body": "L'outplacement classique coûte des milliers d'euros par personne. Clarumen donne à chacun un outil continu, pas quelques heures de séances de groupe." },
+        { "title": "Un vrai soutien, pas un séminaire", "body": "Chaque personne dispose d'un coach doté de mémoire, d'une Career Base structurée, d'un positionnement et de candidatures sur mesure — un travail qu'elle conserve." },
+        { "title": "EU-first, privé par conception", "body": "Hébergé dans l'UE. Nous n'entraînons pas de modèles sur les données de vos collaborateurs, et l'export et la suppression complets sont toujours actifs." }
+      ]
+    },
+    "how": {
+      "eyebrow": "Comment ça marche",
+      "title": "Simple à déployer.",
+      "steps": [
+        { "num": "01", "title": "Dites-nous votre besoin", "body": "Une réorganisation, quelques départs ou un avantage permanent — nous le dimensionnons avec vous." },
+        { "num": "02", "title": "Nous ouvrons les accès", "body": "Vos collaborateurs reçoivent des comptes Clarumen avec tous les outils, prêts à l'emploi." },
+        { "num": "03", "title": "Ils rebondissent bien", "body": "Direction, positionnement et candidatures sur mesure les aident à avancer avec dignité — et plus vite." }
+      ]
+    },
+    "form": {
+      "eyebrow": "Parlons-en",
+      "title": "Parlez-nous de votre équipe.",
+      "sub": "Laissez vos coordonnées et nous vous contacterons pour évaluer si cela correspond."
+    }
+  },
   "common": {
     "save": "Enregistrer",
     "cancel": "Annuler",
@@ -1850,6 +1928,7 @@
       "settings": "Paramètres",
       "accounts": "Comptes",
       "analytics": "Analytique",
+      "leads": "Leads",
       "backToApp": "Retour à l'app"
     }
   },

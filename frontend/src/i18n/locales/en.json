@@ -1,4 +1,82 @@
 {
+  "requestAccess": {
+    "nameLabel": "Your name",
+    "namePlaceholder": "Jane Rossi",
+    "emailLabel": "Work email",
+    "emailPlaceholder": "you@example.com",
+    "messageLabel": "Anything you'd like us to know",
+    "messageOptional": "(optional)",
+    "messagePlaceholder": "Tell us a little about what you're looking for.",
+    "submit": "Request access",
+    "sending": "Sending…",
+    "successTitle": "Thanks — we'll be in touch.",
+    "successBody": "Your request is in. We'll reach out at the email you gave us.",
+    "error": "Something went wrong. Please try again."
+  },
+  "forCoaches": {
+    "docTitle": "Clarumen for career coaches",
+    "hero": {
+      "eyebrow": "For career coaches",
+      "title": "Give every client a head start.",
+      "sub": "Your clients build their Career Base, positioning, and a shareable Career Brief in Clarumen — so your sessions go to the high-value work, not intake.",
+      "cta": "Partner with us"
+    },
+    "value": {
+      "eyebrow": "Why coaches use it",
+      "title": "Less intake. More coaching.",
+      "items": [
+        { "title": "Clients arrive prepared", "body": "Career history, achievements, and a first-draft positioning are done before session one. You start from substance, not a blank page." },
+        { "title": "Context that carries between sessions", "body": "A coach with memory holds the thread, so the client doesn't reset every week and your time compounds." },
+        { "title": "A shareable Career Brief", "body": "A two-page positioning PDF your client can take into the market — and that you can react to, refine, and sign off on." }
+      ]
+    },
+    "how": {
+      "eyebrow": "How it works",
+      "title": "It fits around your practice.",
+      "steps": [
+        { "num": "01", "title": "Refer your client", "body": "Send them a link. They build their Career Base and positioning in their own time." },
+        { "num": "02", "title": "Coach against the brief", "body": "Walk in with their structured base in hand. Spend the session on direction, not data entry." },
+        { "num": "03", "title": "They execute after", "body": "Tailored CVs, fit checks, and interview prep keep the momentum going between and after sessions." }
+      ]
+    },
+    "form": {
+      "eyebrow": "Partner with us",
+      "title": "Tell us about your practice.",
+      "sub": "We're onboarding a first group of coaches. Leave your details and we'll be in touch."
+    }
+  },
+  "forCompanies": {
+    "docTitle": "Clarumen for companies",
+    "hero": {
+      "eyebrow": "For companies & HR",
+      "title": "Outplacement support, without the outplacement price.",
+      "sub": "Give departing or transitioning employees real career-strategy tooling — coaching, positioning, and tailored applications — for a fraction of what traditional outplacement costs.",
+      "cta": "Talk to us"
+    },
+    "value": {
+      "eyebrow": "Why companies use it",
+      "title": "A fairer transition, at a sane cost.",
+      "items": [
+        { "title": "A fraction of the cost", "body": "Traditional outplacement charges thousands per head. Clarumen gives each person an ongoing tool, not a few hours of group sessions." },
+        { "title": "Real support, not a seminar", "body": "Each employee gets a coach with memory, a structured Career Base, positioning, and tailored applications — work they keep." },
+        { "title": "EU-first, private by design", "body": "Hosted in the EU. We don't train models on your people's data, and full export and deletion are always on." }
+      ]
+    },
+    "how": {
+      "eyebrow": "How it works",
+      "title": "Simple to roll out.",
+      "steps": [
+        { "num": "01", "title": "Tell us your need", "body": "A restructuring, a few departures, or a standing benefit — we'll size it with you." },
+        { "num": "02", "title": "We provision access", "body": "Your people get Clarumen accounts with the full toolkit, ready to use." },
+        { "num": "03", "title": "They land well", "body": "Direction, positioning, and tailored applications help them move on with dignity — and faster." }
+      ]
+    },
+    "form": {
+      "eyebrow": "Talk to us",
+      "title": "Tell us about your team.",
+      "sub": "Leave your details and we'll reach out to scope a fit."
+    }
+  },
   "common": {
     "save": "Save",
     "cancel": "Cancel",
@@ -1850,6 +1928,7 @@
       "settings": "Settings",
       "accounts": "Accounts",
       "analytics": "Analytics",
+      "leads": "Leads",
       "backToApp": "Back to app"
     }
   },

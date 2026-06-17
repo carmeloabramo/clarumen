@@ -1,4 +1,82 @@
 {
+  "requestAccess": {
+    "nameLabel": "Il tuo nome",
+    "namePlaceholder": "Jane Rossi",
+    "emailLabel": "Email di lavoro",
+    "emailPlaceholder": "tu@esempio.com",
+    "messageLabel": "Qualcosa che vuoi dirci",
+    "messageOptional": "(facoltativo)",
+    "messagePlaceholder": "Raccontaci brevemente cosa stai cercando.",
+    "submit": "Richiedi l'accesso",
+    "sending": "Invio…",
+    "successTitle": "Grazie — ti ricontatteremo.",
+    "successBody": "Abbiamo ricevuto la tua richiesta. Ti scriveremo all'indirizzo che ci hai lasciato.",
+    "error": "Qualcosa è andato storto. Riprova."
+  },
+  "forCoaches": {
+    "docTitle": "Clarumen per career coach",
+    "hero": {
+      "eyebrow": "Per career coach",
+      "title": "Fai partire ogni cliente avvantaggiato.",
+      "sub": "I tuoi clienti costruiscono la loro Career Base, il posizionamento e un Career Brief condivisibile su Clarumen — così le sessioni vanno al lavoro che conta, non alla raccolta dati.",
+      "cta": "Collabora con noi"
+    },
+    "value": {
+      "eyebrow": "Perché i coach lo usano",
+      "title": "Meno raccolta dati. Più coaching.",
+      "items": [
+        { "title": "I clienti arrivano preparati", "body": "Storia professionale, risultati e una prima bozza di posizionamento sono pronti prima della prima sessione. Parti dalla sostanza, non da una pagina bianca." },
+        { "title": "Un contesto che resta tra una sessione e l'altra", "body": "Un coach con memoria mantiene il filo: il cliente non riparte da zero ogni settimana e il tuo tempo si accumula." },
+        { "title": "Un Career Brief condivisibile", "body": "Un PDF di posizionamento di due pagine che il cliente può portare sul mercato — e che tu puoi commentare, affinare e approvare." }
+      ]
+    },
+    "how": {
+      "eyebrow": "Come funziona",
+      "title": "Si adatta alla tua pratica.",
+      "steps": [
+        { "num": "01", "title": "Invita il cliente", "body": "Mandagli un link. Costruisce la sua Career Base e il posizionamento con i suoi tempi." },
+        { "num": "02", "title": "Fai coaching sul brief", "body": "Arrivi con la sua base strutturata in mano. Dedichi la sessione alla direzione, non all'inserimento dati." },
+        { "num": "03", "title": "Poi passa all'azione", "body": "CV su misura, analisi di compatibilità e preparazione ai colloqui mantengono lo slancio tra una sessione e l'altra." }
+      ]
+    },
+    "form": {
+      "eyebrow": "Collabora con noi",
+      "title": "Parlaci della tua pratica.",
+      "sub": "Stiamo accogliendo un primo gruppo di coach. Lasciaci i tuoi dati e ti ricontatteremo."
+    }
+  },
+  "forCompanies": {
+    "docTitle": "Clarumen per le aziende",
+    "hero": {
+      "eyebrow": "Per aziende e HR",
+      "title": "Supporto outplacement, senza il prezzo dell'outplacement.",
+      "sub": "Dai a chi lascia l'azienda o cambia ruolo strumenti veri di strategia di carriera — coaching, posizionamento e candidature su misura — a una frazione del costo dell'outplacement tradizionale.",
+      "cta": "Parla con noi"
+    },
+    "value": {
+      "eyebrow": "Perché le aziende lo usano",
+      "title": "Una transizione più giusta, a un costo sensato.",
+      "items": [
+        { "title": "Una frazione del costo", "body": "L'outplacement tradizionale costa migliaia di euro a persona. Clarumen dà a ognuno uno strumento continuativo, non poche ore di sessioni di gruppo." },
+        { "title": "Supporto vero, non un seminario", "body": "Ogni persona ottiene un coach con memoria, una Career Base strutturata, il posizionamento e candidature su misura — un lavoro che resta suo." },
+        { "title": "EU-first, privato by design", "body": "Ospitato nell'UE. Non addestriamo modelli sui dati delle tue persone, ed export e cancellazione completi sono sempre attivi." }
+      ]
+    },
+    "how": {
+      "eyebrow": "Come funziona",
+      "title": "Semplice da attivare.",
+      "steps": [
+        { "num": "01", "title": "Raccontaci l'esigenza", "body": "Una ristrutturazione, qualche uscita o un benefit continuativo — lo dimensioniamo insieme." },
+        { "num": "02", "title": "Attiviamo gli accessi", "body": "Le tue persone ricevono account Clarumen con tutti gli strumenti, pronti all'uso." },
+        { "num": "03", "title": "Atterrano bene", "body": "Direzione, posizionamento e candidature su misura le aiutano ad andare avanti con dignità — e più in fretta." }
+      ]
+    },
+    "form": {
+      "eyebrow": "Parla con noi",
+      "title": "Parlaci del tuo team.",
+      "sub": "Lasciaci i tuoi dati e ti ricontatteremo per valutare insieme."
+    }
+  },
   "common": {
     "save": "Salva",
     "cancel": "Annulla",
@@ -1850,6 +1928,7 @@
       "settings": "Impostazioni",
       "accounts": "Account",
       "analytics": "Analitiche",
+      "leads": "Lead",
       "backToApp": "Torna all'app"
     }
   },
