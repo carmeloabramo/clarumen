@@ -12,7 +12,7 @@ import MarkdownView from '../components/MarkdownView'
 const DRAFT_TERMS_BODY = `
 ## What Clarumen is
 
-Clarumen is a career-coaching software service. It provides a structured Career Base, an LLM-powered coach with persistent memory, tailored CV and cover-letter generation, interview preparation, personality assessments, and a job tracker.
+Clarumen is a career-coaching software service operated by **Carmelo Abramo**. It provides a structured Career Base, an LLM-powered coach with persistent memory, tailored CV and cover-letter generation, interview preparation, personality assessments, and a job tracker.
 
 Clarumen is **a tool, not a recruiter**. We do not place candidates, contact employers on your behalf, or guarantee job outcomes.
 
@@ -23,6 +23,8 @@ You must be 16 years old or older to use Clarumen. By creating an account you co
 You are responsible for the email address linked to your account; magic-link sign-in means anyone with access to that mailbox can sign in as you. Keep it secure.
 
 One account per person. You may not share your account or sell access.
+
+Clarumen is currently **invite-only**: creating a new account requires a valid invite code during the private beta.
 
 ## Acceptable use
 
@@ -74,7 +76,7 @@ We are not liable for: lost job offers, missed deadlines, hiring decisions, or a
 
 ## Governing law
 
-These terms are governed by the laws of the European Union and the country where Clarumen is established. Disputes go to the competent court of that jurisdiction.
+These terms are governed by the law of **the Netherlands**, without prejudice to any mandatory consumer-protection rights you have where you live. Disputes fall to the competent courts of that jurisdiction.
 
 ## Changes to these terms
 
@@ -86,7 +88,7 @@ Reach us through [our contact form](/contact).
 
 ---
 
-_Last updated: 2026-05-27. **This document is a DRAFT skeleton** intended to make Bucket A pre-UAT readiness criteria. It must be replaced with legally-reviewed copy before public launch._
+_Last updated: 2026-06-18. **This is a working draft, not legally-reviewed copy.** It must be reviewed by a qualified lawyer before public launch._
 `.trim()
 
 

@@ -4,84 +4,93 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { AlertCircle, ArrowLeft } from 'lucide-react'
 import MarkdownView from '../components/MarkdownView'
 
-// DRAFT skeleton content. Generic EU SaaS template covering GDPR Art. 13
-// requirements (controller, processors, data categories, retention, rights,
-// contact). Must be replaced with legally-reviewed copy before public launch.
-// Bedrock + Stripe sections are TODO because both are pre-cloud-migration.
+// Working draft (not legally-reviewed). Describes the product's CURRENT
+// private-beta data practices for GDPR Art. 13/14: controller, data categories,
+// legal basis (Art. 6), sub-processors, transfers, retention, rights, cookies.
+// The amber banner + footer flag that a qualified legal review is still required
+// before public launch. Tables are intentionally avoided — MarkdownView renders
+// plain react-markdown (no remark-gfm), so GFM pipe tables would not render.
 const DRAFT_PRIVACY_BODY = `
 ## Who we are
 
-Clarumen is operated by **Wealthy Parrot** (founder: Carmelo). For any privacy question, reach us through [our contact form](/contact).
+Clarumen is operated by **Carmelo Abramo** ("we", "us"), based in Amsterdam, the Netherlands — an individual, not a company — who is the **data controller** for the personal data you provide while using Clarumen. For any privacy question, or to exercise your rights, reach us through [our contact form](/contact).
 
-We are the *data controller* for all personal data you provide while using Clarumen.
+Clarumen is in invite-only **private beta**. This policy describes our current practices and will be reviewed by a lawyer before public launch.
 
 ## What data we hold
 
-Categories of personal data we process:
+- **Account data** — your email address, account name, language preferences, signup date, last sign-in time, and session metadata (session id, timestamps, plus the IP address and browser user-agent recorded for each sign-in).
+- **Career data** — everything you write into the product: Career Base (roles, achievements, positioning), Strategy Library (master CVs, LinkedIn variants), coach conversations and syntheses, the job tracker (job ads you paste, your notes, applications), personality-test answers, mood check-ins, and weekly reflections.
+- **Usage data** — pseudonymous product-analytics events (for example signup, login, job-added), per-LLM-call cost and token counts, and error logs.
 
-- **Account data** — email address, account name, language preferences, signup date, last login time, magic-link session metadata.
-- **Career data** — anything you write into Career Base (roles, achievements, positioning), Strategy Library (master CVs, LinkedIn variants), the coach (chat history, syntheses), job tracker (job ads, your notes, applications), personality test answers, mood check-ins, weekly reflections.
-- **Usage data** — pseudonymous analytics events (signup, login, job-added, etc.), per-call LLM cost + token counts, error logs.
+Some of what you choose to enter — for example mood check-ins, weekly reflections, or details in your career history — may reveal sensitive information such as health or wellbeing. You decide what to share; we process it only to provide the features you use, and you can delete it at any time.
 
-We do not collect device fingerprints, browser-history beacons, or third-party advertising cookies.
+We do not use device fingerprinting, cross-site tracking, or third-party advertising cookies.
 
-## Why we process it
+## Why we process it, and our legal basis
 
-- **To provide the service.** Career data feeds the LLM context that produces coaching, tailored CVs, assessments, etc. Account data authenticates you.
-- **To improve the service.** Aggregated usage events guide prioritisation. Individual content is never inspected manually without your consent.
-- **To comply with the law.** Audit logs of authentication events kept for breach-notification readiness (GDPR Art. 33).
+- **To provide the service** — your career data is sent to our LLM provider to generate coaching, tailored CVs, assessments, and similar; account data signs you in. Legal basis: performance of a contract (Art. 6(1)(b)).
+- **To keep the service secure** — authentication audit logs, rate-limiting, and abuse / prompt-injection detection. Legal basis: our legitimate interests (Art. 6(1)(f)).
+- **To understand and improve the service** — aggregated, pseudonymous usage analytics. Legal basis: our legitimate interests (Art. 6(1)(f)).
+- **To send service email** — magic-link sign-in and account notices. Legal basis: performance of a contract (Art. 6(1)(b)).
 
-We **never** sell your data. We **never** use your career content to train any model.
+We do **not** sell your data. We do **not** use your career content to train our own models. We send it to Anthropic's API only to generate your results, and under Anthropic's API commercial terms Anthropic does not use data submitted through the API to train its models.
 
 ## Sub-processors
 
-When you use Clarumen, your data may transit through:
+To run the service we share data with:
 
-| Sub-processor | Purpose | Location |
-|---|---|---|
-| **Anthropic** | LLM inference (Claude Opus / Sonnet / Haiku) | United States (DRAFT — migrating to AWS Bedrock eu-central-1 before public launch) |
-| **Resend** | Magic-link transactional email | European Union |
-| **Cloudflare** | DNS, WAF, edge cache | Global; EU egress for EU-domiciled requests |
-| **Sentry** | Error tracking (PII-scrubbed before send) | DRAFT — migrating to Sentry EU before public launch |
-| **TrueNAS host** | Database + object storage | European Union (operator-controlled NAS during private beta) |
+- **Anthropic** — LLM inference (Claude) that generates coaching, CVs, and assessments. **United States today**; we plan to move inference to AWS Bedrock in the EU (eu-central-1) before public launch.
+- **Resend** — sends magic-link and account email. European Union.
+- **Cloudflare** — DNS, TLS, and edge protection in front of the app. Global edge network.
+- **Self-hosted infrastructure** — the application database and file storage, on operator-controlled hardware in the European Union.
+- **Sentry** (optional) — error diagnostics with identifiers scrubbed before sending; enabled only if configured (currently off).
 
-A signed Data Processing Agreement (DPA) under GDPR Art. 28 is in place with each sub-processor before any EU user data reaches them.
-
-## How long we keep it
-
-- **Account data** — until you delete your account.
-- **Career data** — until you delete it via the app (Settings → Delete account, or per-row via the relevant page).
-- **Magic-link tokens** — 15 minutes (then invalidated whether used or not).
-- **Authentication audit log** — 90 days, then anonymised.
-- **Usage events** — 24 months for funnel + cohort analysis.
-
-## Your rights
-
-Under GDPR you can:
-
-- **Access** your data (Art. 15) — full JSON export at any time via Settings → Data export.
-- **Correct** your data (Art. 16) — edit any field directly in the app.
-- **Delete** your data (Art. 17) — Settings → Delete account. Cascade is complete; the only retention is the anonymised audit log for breach-notification readiness.
-- **Object** to processing (Art. 21) — via [our contact form](/contact).
-- **Lodge a complaint** with your national supervisory authority.
+We aim to have a data-processing agreement (GDPR Art. 28) in place with each sub-processor; DPA status for our current beta sub-processors is being confirmed before public launch.
 
 ## International transfers
 
-Pre-cloud-migration (during private beta), Anthropic API calls cross to the United States under Standard Contractual Clauses. This will change before public launch: all LLM inference moves to AWS Bedrock eu-central-1 (Frankfurt) and never leaves the EU.
+During the private beta, your career data is sent to Anthropic's LLM API in the **United States** to generate your results. Where required, this transfer relies on the European Commission's Standard Contractual Clauses. Before public launch we intend to move all LLM inference to AWS Bedrock in the EU (eu-central-1) so this processing stays within the EU.
+
+## How long we keep it
+
+- **Account and career data** — until you delete it. You can delete individual items in the app, or your whole account (Settings → Delete account).
+- **Magic-link sign-in tokens** — 15 minutes, then they expire whether used or not.
+- **Authentication audit log** — the link to your account is removed (anonymised) about 90 days after each event; de-identified rows may be kept for security analysis.
+- **Pseudonymous usage analytics** — kept to understand product usage; the link to your account is removed when you delete your account.
+
+## Your rights
+
+Under the GDPR you can:
+
+- **Access** (Art. 15) — download a full copy of your data as JSON at any time (Settings → Data export).
+- **Rectify** (Art. 16) — edit any field directly in the app.
+- **Erase** (Art. 17) — delete your account (Settings → Delete account). This removes your personal data; we keep only the de-identified security and usage records described above.
+- **Restrict or object** (Art. 18 and 21) — ask us to pause or stop a particular processing.
+- **Portability** (Art. 20) — your JSON export is machine-readable and portable.
+- **Complain** — you can lodge a complaint with your national data-protection supervisory authority (in the Netherlands, the Autoriteit Persoonsgegevens).
+
+To exercise any right that is not self-served in the app, contact us through [our contact form](/contact). We aim to respond within one month (GDPR Art. 12).
+
+## Automated processing
+
+Clarumen uses automated processing to generate your results — for example job-fit assessments and match scores, CV and cover-letter tailoring, and personality and coaching insights drawn from your inputs. These outputs are **advisory only**: they support your decisions, they do not make decisions about you, and you review everything before acting on it. We do not carry out automated decision-making that produces legal or similarly significant effects within the meaning of GDPR Art. 22.
 
 ## Cookies
 
-We use a single first-party session cookie (signed; carries the account session id). No analytics cookies. No marketing cookies.
+We set a single first-party, signed session cookie to keep you signed in. No analytics cookies, no advertising cookies, no third-party trackers.
+
+## Changes
+
+We may update this policy as the product and our infrastructure change (for example, when LLM inference moves to the EU). Material changes will be shown here with a new date.
 
 ## Contact
 
-For any request related to your personal data, use [our contact form](/contact).
-
-We respond within 30 days as required by GDPR Art. 12.
+Questions or requests about your personal data: [our contact form](/contact).
 
 ---
 
-_Last updated: 2026-05-27. **This document is a DRAFT skeleton** intended to make Bucket A pre-UAT readiness criteria. It must be replaced with legally-reviewed copy before public launch._
+_Last updated: 2026-06-18. **This is a working draft, not legally-reviewed copy.** It describes Clarumen's current private-beta data practices and must be reviewed by a qualified lawyer before public launch._
 `.trim()
 
 
