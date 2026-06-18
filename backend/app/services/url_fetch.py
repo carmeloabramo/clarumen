@@ -27,6 +27,7 @@ import html
 import ipaddress
 import json
 import logging
+import re
 import socket
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlparse
@@ -60,7 +61,7 @@ class FetchResult:
     text: str = ""
     title: str | None = None
     company: str | None = None
-    method: str | None = None  # "json-ld" | "readability"
+    method: str | None = None  # "json-ld"|"readability"|"workday"|"greenhouse"|"lever"|"ashby"
     reason: str | None = None  # "disabled"|"bad_url"|"unsupported_source"|...
     truncated: bool = False
 
@@ -86,6 +87,14 @@ def fetch_job_ad(url: str) -> FetchResult:
         return FetchResult(ok=False, reason="bad_url")
     if _host_is_denied(parsed.hostname):
         return FetchResult(ok=False, reason="unsupported_source")
+
+    # Known JS-rendered / API-first ATSs (Workday, Greenhouse, Lever, Ashby):
+    # route to their JSON API. Returns None on no-match OR any adapter failure,
+    # so we always fall through to the generic HTML path below — adapters only
+    # ever add reach, never regress a site that also server-renders.
+    adapted = _try_ats(parsed)
+    if adapted is not None:
+        return adapted
 
     try:
         body, content_type = _fetch(url)
@@ -140,10 +149,12 @@ def _assert_public_host(host: str) -> None:
 # ── fetch (manual redirect loop, guard re-checked per hop) ───────────────────
 
 
-def _fetch(url: str) -> tuple[str, str]:
+def _fetch(url: str, *, check_robots: bool = True) -> tuple[str, str]:
     """Return (body_text, content_type_subtype). Manual redirect handling so
     the deny-list + private-IP guard run again on every hop — auto-follow would
-    let a public URL 302 us straight at an internal address."""
+    let a public URL 302 us straight at an internal address. `check_robots` is
+    disabled for ATS JSON-API calls (a documented endpoint the site's own SPA
+    hits, not a crawlable page)."""
     headers = {
         "User-Agent": settings.url_extract_user_agent,
         "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.1",
@@ -159,7 +170,7 @@ def _fetch(url: str) -> tuple[str, str]:
             if _host_is_denied(host):
                 raise _Blocked("unsupported_source")
             _assert_public_host(host)
-            if not _robots_allows(client, parsed):
+            if check_robots and not _robots_allows(client, parsed):
                 raise _Blocked("unsupported_source")
 
             with client.stream("GET", current) as resp:
@@ -242,6 +253,169 @@ def _from_job_posting(obj: dict) -> FetchResult:
     desc_text = _html_to_text(desc) if isinstance(desc, str) else ""
     parts = [p for p in (title, company, desc_text) if p]
     return _finalize("\n\n".join(parts), title, company, "json-ld")
+
+
+# ── ATS adapters (JS-rendered / API-first job boards) ────────────────────────
+#
+# Some major ATSs render the JD client-side (Workday, Ashby) or throttle bots on
+# their HTML pages, so the generic HTML path returns nothing. Each adapter maps a
+# known host to the JSON API the site's own front-end calls, fetches it with the
+# same SSRF/size/redirect guards (robots skipped — it's an API, not a crawl), and
+# maps the response to a FetchResult. Any miss or failure returns None so
+# fetch_job_ad falls through to the generic path — adapters only ever add reach.
+
+_LOCALE_SEG = re.compile(r"^[a-z]{2}-[A-Z]{2}$")
+
+
+def _path_segments(path: str) -> list[str]:
+    return [s for s in path.split("/") if s]
+
+
+def _fetch_api_json(url: str) -> object | None:
+    body, ctype = _fetch(url, check_robots=False)
+    if ctype not in _JSON_TYPES:
+        return None
+    try:
+        return json.loads(body)
+    except (ValueError, TypeError):
+        return None
+
+
+def _try_ats(parsed) -> FetchResult | None:  # noqa: ANN001
+    """Route a known ATS host to its JSON API. None = no match or any failure
+    (→ caller falls through to the generic HTML path)."""
+    host = (parsed.hostname or "").lower()
+    try:
+        if host.endswith(".myworkdayjobs.com"):
+            url = _workday_api_url(host, parsed.path)
+            data = _fetch_api_json(url) if url else None
+            return _parse_workday(data) if isinstance(data, dict) else None
+        if host in ("boards.greenhouse.io", "job-boards.greenhouse.io"):
+            url = _greenhouse_api_url(parsed.path)
+            data = _fetch_api_json(url) if url else None
+            return _parse_greenhouse(data) if isinstance(data, dict) else None
+        if host == "jobs.lever.co":
+            url = _lever_api_url(parsed.path)
+            data = _fetch_api_json(url) if url else None
+            return _parse_lever(data) if isinstance(data, dict) else None
+        if host == "jobs.ashbyhq.com":
+            built = _ashby_board_url(parsed.path)
+            if built:
+                board_url, job_id = built
+                data = _fetch_api_json(board_url)
+                return _parse_ashby(data, job_id) if isinstance(data, dict) else None
+    except _Blocked:
+        return None  # SSRF / size / etc. on the API host → fall through
+    except Exception:  # noqa: BLE001 — an adapter must never break extraction
+        log.warning("ATS adapter failed for host=%s", host, exc_info=True)
+        return None
+    return None
+
+
+def _workday_api_url(host: str, path: str) -> str | None:
+    # Public: https://{tenant}.{wdN}.myworkdayjobs.com/[{locale}/]{site}/job/.../{slug}
+    # API:    https://{host}/wday/cxs/{tenant}/{site}/job/{slug}
+    tenant = host.split(".")[0]
+    segs = _path_segments(path)
+    if segs and _LOCALE_SEG.match(segs[0]):
+        segs = segs[1:]
+    if len(segs) < 2 or "job" not in segs:
+        return None
+    return f"https://{host}/wday/cxs/{tenant}/{segs[0]}/job/{segs[-1]}"
+
+
+def _parse_workday(data: dict) -> FetchResult | None:
+    info = data.get("jobPostingInfo")
+    if not isinstance(info, dict):
+        return None
+    title = _clean(info.get("title"), 300)
+    desc = info.get("jobDescription")
+    desc_text = _html_to_text(desc) if isinstance(desc, str) else ""
+    if not desc_text:
+        return None
+    loc = _clean(info.get("location") or info.get("locationsText"), 200)
+    parts = [p for p in (title, loc, desc_text) if p]
+    return _finalize("\n\n".join(parts), title, None, "workday")
+
+
+def _greenhouse_api_url(path: str) -> str | None:
+    # Public: https://boards.greenhouse.io/{board}/jobs/{id}
+    # API:    https://boards-api.greenhouse.io/v1/boards/{board}/jobs/{id}
+    segs = _path_segments(path)
+    if len(segs) >= 3 and segs[1] == "jobs" and segs[2].isdigit():
+        return f"https://boards-api.greenhouse.io/v1/boards/{segs[0]}/jobs/{segs[2]}"
+    return None
+
+
+def _parse_greenhouse(data: dict) -> FetchResult | None:
+    title = _clean(data.get("title"), 300)
+    content = data.get("content")
+    desc_text = _html_to_text(content) if isinstance(content, str) else ""
+    if not desc_text:
+        return None
+    company = _clean(data.get("company_name"), 200)
+    loc_obj = data.get("location")
+    loc = _clean(loc_obj.get("name") if isinstance(loc_obj, dict) else None, 200)
+    parts = [p for p in (title, company, loc, desc_text) if p]
+    return _finalize("\n\n".join(parts), title, company, "greenhouse")
+
+
+def _lever_api_url(path: str) -> str | None:
+    # Public: https://jobs.lever.co/{site}/{id}
+    # API:    https://api.lever.co/v0/postings/{site}/{id}?mode=json
+    segs = _path_segments(path)
+    if len(segs) < 2:
+        return None
+    return f"https://api.lever.co/v0/postings/{segs[0]}/{segs[1]}?mode=json"
+
+
+def _parse_lever(data: dict) -> FetchResult | None:
+    title = _clean(data.get("text"), 300)
+    chunks: list[str] = []
+    if isinstance(data.get("description"), str):
+        chunks.append(_html_to_text(data["description"]))
+    for lst in data.get("lists") or []:
+        if isinstance(lst, dict):
+            heading = _clean(lst.get("text"), 300)
+            if heading:
+                chunks.append(heading)
+            if isinstance(lst.get("content"), str):
+                chunks.append(_html_to_text(lst["content"]))
+    if isinstance(data.get("additional"), str) and data["additional"].strip():
+        chunks.append(_html_to_text(data["additional"]))
+    body = "\n\n".join(c for c in chunks if c)
+    if not body:
+        return None
+    cats = data.get("categories")
+    loc = _clean(cats.get("location") if isinstance(cats, dict) else None, 200)
+    parts = [p for p in (title, loc, body) if p]
+    return _finalize("\n\n".join(parts), title, None, "lever")
+
+
+def _ashby_board_url(path: str) -> tuple[str, str] | None:
+    # Public: https://jobs.ashbyhq.com/{org}/{jobId}
+    # API:    https://api.ashbyhq.com/posting-api/job-board/{org}  (whole board)
+    segs = _path_segments(path)
+    if len(segs) < 2:
+        return None
+    return (f"https://api.ashbyhq.com/posting-api/job-board/{segs[0]}", segs[1])
+
+
+def _parse_ashby(data: dict, job_id: str) -> FetchResult | None:
+    jobs = data.get("jobs")
+    if not isinstance(jobs, list):
+        return None
+    match = next((j for j in jobs if isinstance(j, dict) and j.get("id") == job_id), None)
+    if match is None:
+        return None
+    title = _clean(match.get("title"), 300)
+    desc = match.get("descriptionHtml")
+    desc_text = _html_to_text(desc) if isinstance(desc, str) else ""
+    if not desc_text:
+        return None
+    loc = _clean(match.get("location"), 200)
+    parts = [p for p in (title, loc, desc_text) if p]
+    return _finalize("\n\n".join(parts), title, None, "ashby")
 
 
 # ── JSON-LD helpers ─────────────────────────────────────────────────────────

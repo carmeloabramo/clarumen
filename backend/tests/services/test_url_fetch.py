@@ -316,3 +316,116 @@ def test_text_capped_and_truncated_flag(monkeypatch) -> None:
 )
 def test_host_is_denied(host: str, denied: bool) -> None:
     assert url_fetch._host_is_denied(host) is denied
+
+
+# ── ATS adapters (JSON API) ──────────────────────────────────────────────────
+
+
+def _route_handler(routes: dict[str, tuple[int, str, str]]):
+    """Serve by request path: routes maps path -> (status, body, content_type).
+    Unknown paths (incl. robots.txt) 404."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        spec = routes.get(request.url.path)
+        if spec is None:
+            return httpx.Response(404)
+        status, body, ctype = spec
+        return httpx.Response(status, headers={"content-type": ctype}, text=body)
+
+    return handler
+
+
+def test_workday_adapter_extracts_via_cxs(monkeypatch) -> None:
+    api = (
+        '{"jobPostingInfo":{"title":"Staff Engineer",'
+        '"jobDescription":"&lt;p&gt;Build &amp; ship&lt;/p&gt;'
+        '&lt;ul&gt;&lt;li&gt;Python&lt;/li&gt;&lt;li&gt;SQL&lt;/li&gt;&lt;/ul&gt;",'
+        '"location":"Amsterdam"}}'
+    )
+    routes = {"/wday/cxs/acme/careers/job/Staff-Engineer_R9": (200, api, "application/json")}
+    _install(monkeypatch, _route_handler(routes))
+    # Leading locale segment + location segment in the public URL must be handled.
+    r = url_fetch.fetch_job_ad(
+        "https://acme.wd1.myworkdayjobs.com/en-US/careers/job/Amsterdam/Staff-Engineer_R9"
+    )
+    assert r.ok is True and r.method == "workday"
+    assert r.title == "Staff Engineer"
+    assert "Build & ship" in r.text  # entity-escaped HTML decoded + tags stripped
+    assert "Python" in r.text and "SQL" in r.text
+    assert "<" not in r.text and "&lt;" not in r.text
+
+
+def test_greenhouse_adapter_extracts(monkeypatch) -> None:
+    api = (
+        '{"title":"Data Engineer","company_name":"Acme",'
+        '"content":"&lt;p&gt;Own the pipeline&lt;/p&gt;","location":{"name":"Berlin"}}'
+    )
+    routes = {"/v1/boards/acme/jobs/4567": (200, api, "application/json")}
+    _install(monkeypatch, _route_handler(routes))
+    r = url_fetch.fetch_job_ad("https://boards.greenhouse.io/acme/jobs/4567")
+    assert r.ok is True and r.method == "greenhouse"
+    assert r.title == "Data Engineer" and r.company == "Acme"
+    assert "Own the pipeline" in r.text and "<" not in r.text
+
+
+def test_lever_adapter_extracts(monkeypatch) -> None:
+    api = (
+        '{"text":"Product Manager","description":"<p>Lead the roadmap</p>",'
+        '"lists":[{"text":"Requirements","content":"<ul><li>5y PM</li></ul>"}],'
+        '"categories":{"location":"Remote"}}'
+    )
+    routes = {"/v0/postings/acme/abc-123": (200, api, "application/json")}
+    _install(monkeypatch, _route_handler(routes))
+    r = url_fetch.fetch_job_ad("https://jobs.lever.co/acme/abc-123")
+    assert r.ok is True and r.method == "lever"
+    assert r.title == "Product Manager"
+    assert "Lead the roadmap" in r.text
+    assert "Requirements" in r.text and "5y PM" in r.text
+
+
+def test_ashby_adapter_extracts(monkeypatch) -> None:
+    api = (
+        '{"jobs":['
+        '{"id":"job-1","title":"Designer","descriptionHtml":"<p>Make it delightful</p>",'
+        '"location":"NYC"},'
+        '{"id":"job-2","title":"Other Role","descriptionHtml":"<p>nope</p>","location":"LA"}'
+        "]}"
+    )
+    routes = {"/posting-api/job-board/acme": (200, api, "application/json")}
+    _install(monkeypatch, _route_handler(routes))
+    r = url_fetch.fetch_job_ad("https://jobs.ashbyhq.com/acme/job-1")
+    assert r.ok is True and r.method == "ashby"
+    assert r.title == "Designer"
+    assert "Make it delightful" in r.text
+    assert "Other Role" not in r.text and "nope" not in r.text  # matched by id
+
+
+def test_ats_adapter_falls_through_to_generic(monkeypatch) -> None:
+    # Workday host but the CXS API returns garbage → adapter returns None and we
+    # fall through to the generic HTML path, which extracts the JSON-LD shell.
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.startswith("/wday/cxs/"):
+            return httpx.Response(
+                200, headers={"content-type": "application/json"}, text="not json{"
+            )
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(200, headers={"content-type": "text/html"}, text=_JSONLD_PAGE)
+
+    _install(monkeypatch, handler)
+    r = url_fetch.fetch_job_ad("https://acme.wd1.myworkdayjobs.com/careers/job/Eng_R1")
+    assert r.ok is True and r.method == "json-ld"  # generic fallback won
+    assert r.title == "Staff Engineer"
+
+
+def test_workday_api_url_derivation() -> None:
+    # locale stripped; site = first segment; slug = last segment.
+    assert (
+        url_fetch._workday_api_url("acme.wd3.myworkdayjobs.com", "/en-US/careers/job/NYC/Eng_R1")
+        == "https://acme.wd3.myworkdayjobs.com/wday/cxs/acme/careers/job/Eng_R1"
+    )
+    # no locale, no location segment.
+    assert (
+        url_fetch._workday_api_url("philips.wd3.myworkdayjobs.com", "/jobs-and-careers/job/Lead_42")
+        == "https://philips.wd3.myworkdayjobs.com/wday/cxs/philips/jobs-and-careers/job/Lead_42"
+    )
