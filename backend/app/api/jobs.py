@@ -791,6 +791,7 @@ def _letter_chrome(account: Account, j: Job) -> dict[str, Any]:
         "company": (j.company or "").strip() or None,
         "job_title": (j.title or "").strip() or None,
         "job_location": (j.location or "").strip() or None,
+        "salutation": pdf.letter_salutation(lang),
         "signoff": pdf.letter_signoff(lang),
         "lang": lang,
     }

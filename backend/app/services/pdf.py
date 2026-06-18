@@ -30,13 +30,24 @@ LETTER_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates" / "l
 
 VALID_TEMPLATES = {"executive_bold", "plex_ledger", "slate_accent"}
 
-# Deterministic sign-off appended by the letter renderer, localized to the
-# letter's generation language (jobs.cover_letter_language). The salutation
-# stays user-typed — only the user knows the hiring manager's name.
-# Scope: the seven target_language codes the generator accepts. Any other
-# code (a detected_language outside the set, regional variants like pt-BR)
-# silently degrades to the English sign-off — extend the dict before
-# extending the language pattern.
+# Deterministic salutation + sign-off injected by the letter renderer, both
+# localized to the letter's generation language (jobs.cover_letter_language).
+# The salutation is a generic greeting (no hiring-manager name — the renderer
+# never has it); a candidate who wants a named greeting edits the rendered
+# document. Scope: the seven target_language codes the generator accepts. Any
+# other code (a detected_language outside the set, regional variants like
+# pt-BR) silently degrades to English — extend both dicts before extending
+# the language pattern.
+LETTER_SALUTATIONS = {
+    "en": "Dear Hiring Manager,",
+    "it": "Gentile Responsabile delle Assunzioni,",
+    "es": "Estimado/a responsable de selección,",
+    "fr": "Madame, Monsieur,",
+    "de": "Sehr geehrte Damen und Herren,",
+    "pt": "Prezado(a) Responsável pela Contratação,",
+    "nl": "Geachte heer/mevrouw,",
+}
+
 LETTER_SIGNOFFS = {
     "en": "Best regards,",
     "it": "Cordiali saluti,",
@@ -46,6 +57,10 @@ LETTER_SIGNOFFS = {
     "pt": "Atenciosamente,",
     "nl": "Met vriendelijke groet,",
 }
+
+
+def letter_salutation(language: str | None) -> str:
+    return LETTER_SALUTATIONS.get((language or "en").lower(), LETTER_SALUTATIONS["en"])
 
 
 def letter_signoff(language: str | None) -> str:
@@ -202,13 +217,14 @@ def letter_chrome_html(
     company: str | None = None,
     job_title: str | None = None,
     job_location: str | None = None,
+    salutation: str | None = None,
     signoff: str | None = None,
 ) -> str:
     """Assemble the letter's inner HTML: letterhead (name, contact band,
-    right-aligned job reference) + body + localized sign-off. Every
-    interpolated value is escaped — company names and profile fields are
-    user/JD data. Missing fields degrade by omission, never by emitting an
-    empty element the CSS would still space out."""
+    right-aligned job reference) + localized salutation + body + localized
+    sign-off. Every interpolated value is escaped — company names and profile
+    fields are user/JD data. Missing fields degrade by omission, never by
+    emitting an empty element the CSS would still space out."""
     e = html_mod.escape
     children: list[str] = []
     if name:
@@ -228,11 +244,12 @@ def letter_chrome_html(
         # would draw an empty ruled block, so a ref-only letter renders the
         # ref bare (`.letter .ref` styling applies either way).
         header = ref
+    sal = f'<p class="salutation">{e(salutation)}</p>' if salutation else ""
     footer = ""
     if signoff and name:
         footer = f'<p class="signoff">{e(signoff)}<br>{e(name)}</p>'
     body = f'<section class="body">\n{body_html}</section>'
-    return "\n".join(x for x in (header, body, footer) if x)
+    return "\n".join(x for x in (header, sal, body, footer) if x)
 
 
 def _wrap_letter_html(inner_html: str, css: str, lang: str = "en") -> str:
@@ -270,6 +287,7 @@ def render_cover_letter_pdf(
     company: str | None = None,
     job_title: str | None = None,
     job_location: str | None = None,
+    salutation: str | None = None,
     signoff: str | None = None,
     lang: str = "en",
 ) -> str:
@@ -283,7 +301,7 @@ def render_cover_letter_pdf(
         _md.render(markdown),
         name=name, contact_bits=contact_bits,
         company=company, job_title=job_title, job_location=job_location,
-        signoff=signoff,
+        salutation=salutation, signoff=signoff,
     )
     html = _wrap_letter_html(inner, css, lang)
 
@@ -339,11 +357,12 @@ def letter_chrome_markdown(
     company: str | None = None,
     job_title: str | None = None,
     job_location: str | None = None,
+    salutation: str | None = None,
     signoff: str | None = None,
 ) -> str:
-    """DOCX-parity chrome: plain markdown letterhead + sign-off around the
-    body. Unstyled (pandoc's default reference doc), but complete — the DOCX
-    is what candidates actually edit/send when a portal demands Word.
+    """DOCX-parity chrome: plain markdown letterhead + salutation + sign-off
+    around the body. Unstyled (pandoc's default reference doc), but complete —
+    the DOCX is what candidates actually edit/send when a portal demands Word.
     Deliberate divergence from the HTML chrome: the job ref flattens to one
     italic line (company — title — location) instead of the PDF's two-row
     right-aligned block — markdown has no alignment to offer."""
@@ -356,6 +375,8 @@ def letter_chrome_markdown(
     if ref:
         parts.append(f"*{ref}*")
     parts.append("")
+    if salutation:
+        parts.append(salutation)
     parts.append(markdown.strip())
     if signoff and name:
         parts.append(f"\n{signoff}\\\n{name}")
@@ -369,6 +390,7 @@ def render_cover_letter_docx(
     company: str | None = None,
     job_title: str | None = None,
     job_location: str | None = None,
+    salutation: str | None = None,
     signoff: str | None = None,
     lang: str = "en",  # noqa: ARG001 — chrome-kwargs parity; pandoc styling ignores it
 ) -> str:
@@ -377,7 +399,7 @@ def render_cover_letter_docx(
         markdown,
         name=name, contact_bits=contact_bits,
         company=company, job_title=job_title, job_location=job_location,
-        signoff=signoff,
+        salutation=salutation, signoff=signoff,
     )
     _render_docx(markdown=full, out_path=out_path)
     return str(out_path)

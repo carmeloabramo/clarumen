@@ -11,6 +11,7 @@ from __future__ import annotations
 from app.services.pdf import (
     letter_chrome_html,
     letter_chrome_markdown,
+    letter_salutation,
     letter_signoff,
 )
 
@@ -75,21 +76,55 @@ def test_letterhead_degrades_field_by_field() -> None:
     assert '<div class="ref">' in ref_only
 
 
+def test_salutation_precedes_body() -> None:
+    out = letter_chrome_html(
+        "<p>body</p>",
+        name="Carmelo Abramo",
+        contact_bits=["Milan", "c@x.io"],
+        company="Adyen",
+        job_title="AI Director",
+        salutation="Dear Hiring Manager,",
+        signoff="Best regards,",
+    )
+    assert '<p class="salutation">Dear Hiring Manager,</p>' in out
+    # Greeting sits below the letterhead but above the body section.
+    assert out.index("<h1>") < out.index('class="salutation"')
+    assert out.index('class="salutation"') < out.index('<section class="body">')
+
+
+def test_salutation_degrades_by_omission() -> None:
+    # No salutation passed: no empty greeting element emitted.
+    none = letter_chrome_html("<p>b</p>", name="N", signoff="Best regards,")
+    assert "salutation" not in none
+
+
 def test_docx_chrome_markdown_shape() -> None:
     out = letter_chrome_markdown(
-        "Dear team,\n\nBody.",
+        "Body.",
         name="Carmelo Abramo",
         contact_bits=["Milan", "c@x.io"],
         company="Adyen",
         job_title="AI Director",
         job_location="Amsterdam",
+        salutation="Gentile Responsabile delle Assunzioni,",
         signoff="Cordiali saluti,",
     )
     assert out.startswith("# Carmelo Abramo\n")
     assert "Milan · c@x.io" in out
     assert "*Adyen — AI Director — Amsterdam*" in out
-    assert "Dear team," in out
+    # Salutation sits between the job ref and the body, above the sign-off.
+    assert out.index("*Adyen") < out.index("Gentile Responsabile")
+    assert out.index("Gentile Responsabile") < out.index("Body.")
     assert out.rstrip().endswith("Cordiali saluti,\\\nCarmelo Abramo")
+
+
+def test_salutation_localization_and_fallback() -> None:
+    assert letter_salutation("it") == "Gentile Responsabile delle Assunzioni,"
+    assert letter_salutation("fr") == "Madame, Monsieur,"
+    assert letter_salutation("EN") == "Dear Hiring Manager,"
+    # Unknown / missing language degrades to English, never raises.
+    assert letter_salutation("xx") == "Dear Hiring Manager,"
+    assert letter_salutation(None) == "Dear Hiring Manager,"
 
 
 def test_signoff_localization_and_fallback() -> None:
