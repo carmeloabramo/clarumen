@@ -7272,3 +7272,33 @@ narrow constraint (local-dev only). Legal copy is still DRAFT pending review —
 contact at a form is an improvement over a dead mailbox, not a substitute for that review.
 
 **Refs.** Migration 0178; `/contact` page + footer/legal updates, 2026-06-18.
+
+## 2026-06-18 — Postmortem: public contact form (/contact) reusing access_requests
+
+**Context.** Shipped the DB-stored `/contact` form that replaced the dead footer mailto
+(commit d6554d0). Reviewed via `/postmortem`.
+
+**What shipped.**
+- Backend: `segment='contact'` added — migration `0178` widens `ck_access_requests_segment`
+  (drop+recreate; downgrade deletes contact rows first), `leads.py` Literal, model constraint,
+  admin `/leads` filter regex; `mailer.py` comment only.
+- Frontend: `Contact.tsx` + `/contact` route; `RequestAccessForm` generalized to take resolved
+  copy strings; `LeadSegment` widened; `AdminLeads` shows/filters "Contact"; footer href →
+  `/contact` + `contact.*` strings across en/it/es/fr.
+- Legal: Privacy (3×) / Terms (1×) point to the form; no `hello@clarumen.com` left in app UI.
+- Docs: data-model head 0178, env note, roadmap default, ADR.
+
+**What surprised us.** Reviewer verdict 🟢 ship, no blockers. The typed-i18n constraint
+(`i18next.d.ts: resources.translation = typeof en`) is the load-bearing detail — the first
+build failed because dynamic key strings can't be passed to `t()`; the fix (pass *resolved*
+strings, defaulting to `t('requestAccess.*')`) is exactly the `SegmentPage` convention, and
+existing segment-page callers are untouched. Migration round-trip and the leads API test ran
+only in CI (no local `DATABASE_URL`; `email-validator` absent).
+
+**Lesson.** When existing infrastructure already fits a new surface, widening its CHECK +
+Pydantic Literal is the right incremental move — the rate-limit, honeypot, admin UI, and
+mailer come for free, leaving only a migration and a page as net-new. Minor open suggestions
+(not fixed): the per-email rate-limit copy ("we already have your request") reads oddly for a
+general contact form; the Privacy DRAFT "last updated" date wasn't bumped.
+
+**Refs.** Commit d6554d0.
