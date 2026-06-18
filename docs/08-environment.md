@@ -29,7 +29,7 @@ All variables are set in `.env` (local dev) or in the docker-compose env block (
 | `WEB_PORT` | `8080` | Host port the `web` container binds to. Change if 8080 is taken. |
 | `CORS_ORIGINS` | `http://localhost:5173,http://localhost:8080` | Comma-separated list of allowed CORS origins. Add your production domain. |
 | `COOKIE_DOMAIN` | _(unset, host-only)_ | `Domain` attribute on the `ja_session` cookie. Leave unset for the single-host NAS deploy and local dev. Set to `.clarumen.io` at the Vercel/Fly cutover so the apex frontend and the `api.` subdomain share the session — the split fails auth without it (improvement-report P2). |
-| `FOUNDER_EMAIL` | _(unset)_ | Where segment-lead notifications from the `/for-coaches` + `/for-companies` "request access" form are emailed. Best-effort: when unset, the lead is still written to `access_requests` (and shown at `/admin/leads`), only the email is skipped (mailer logs a warning). |
+| `FOUNDER_EMAIL` | _(unset)_ | Where lead notifications from the `/for-coaches` + `/for-companies` "request access" forms and the `/contact` form are emailed. Best-effort: when unset, the lead is still written to `access_requests` (and shown at `/admin/leads`), only the email is skipped (mailer logs a warning). |
 | `SENTRY_DSN` | _(unset)_ | If set and `sentry-sdk[fastapi]` is installed, enables Sentry error tracking. |
 | `LOG_FORMAT` | _(unset, pretty)_ | Set to `json` in production. Switches `structlog` from human-readable ConsoleRenderer to JSON output (Loki / Grafana ready). |
 | `LOG_LEVEL` | `INFO` | Standard Python logging level. Set to `DEBUG` for verbose tracing. |

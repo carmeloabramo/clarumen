@@ -255,7 +255,7 @@ def send_access_request_notification(
     if not to:
         log.warning("FOUNDER_EMAIL not set — access-request from %s suppressed", email)
         return
-    # `segment` is Pydantic-validated (Literal coach/company); the other four are
+    # `segment` is Pydantic-validated (Literal coach/company/contact); the other four are
     # free-text from an unauthenticated form, so escape them before they hit the
     # founder's HTML mail client. The plain-text block needs no escaping.
     e_name, e_email = escape(name), escape(email)

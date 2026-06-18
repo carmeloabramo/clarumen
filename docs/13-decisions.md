@@ -7245,3 +7245,30 @@ platform budget caps — see `docs/06-auth.md`). No DB/schema change, no migrati
 step-up route list in `docs/06-auth.md` already excluded invites, so it stays accurate.
 
 **Refs.** AdminInvites step-up relaxation, 2026-06-18.
+
+## 2026-06-18 — Public contact form reuses access_requests (no email inbox needed)
+
+**Status.** Accepted
+
+**Context.** The marketing footer's "Contact" link was `mailto:hello@clarumen.com`, but no
+inbox is connected — it reached nobody. The Privacy and Terms pages listed the same dead
+address as the data-subject contact. We needed a working contact channel without standing up
+email first.
+
+**Decision.** Add a public contact form at `/contact` that **reuses the existing lead-capture
+path** rather than email: it POSTs to `/leads/request-access` with a new `segment='contact'`,
+persisting to `access_requests` (the source of truth) and surfacing in Admin → Leads. The
+founder email is best-effort and already no-ops when `FOUNDER_EMAIL` is unset, so no inbox is
+required. Migration `0178` widens `ck_access_requests_segment` to `('coach','company','contact')`
+(widen, not drop — per the 0176 docstring). The footer link and the Privacy/Terms contact
+references now point at `/contact`. The shared `RequestAccessForm` grew optional copy-key props
+so the same component serves the segment "request access" pages and the general contact form.
+
+**Consequences.** Visitors get a working contact channel; submissions land in Admin → Leads
+(filterable as "Contact"); the privacy policy keeps a usable data-subject contact method for
+GDPR. Spam surface is the same as the segment forms (honeypot + per-IP/per-email rate limits),
+no new exposure. `0178` is forward-only; its downgrade deletes `contact` rows to restore the
+narrow constraint (local-dev only). Legal copy is still DRAFT pending review — pointing the
+contact at a form is an improvement over a dead mailbox, not a substitute for that review.
+
+**Refs.** Migration 0178; `/contact` page + footer/legal updates, 2026-06-18.

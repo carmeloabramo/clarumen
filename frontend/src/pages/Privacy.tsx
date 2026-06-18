@@ -11,7 +11,7 @@ import MarkdownView from '../components/MarkdownView'
 const DRAFT_PRIVACY_BODY = `
 ## Who we are
 
-Clarumen is operated by **Wealthy Parrot** (founder: Carmelo). For any privacy question, write to **hello@clarumen.com**.
+Clarumen is operated by **Wealthy Parrot** (founder: Carmelo). For any privacy question, reach us through [our contact form](/contact).
 
 We are the *data controller* for all personal data you provide while using Clarumen.
 
@@ -62,7 +62,7 @@ Under GDPR you can:
 - **Access** your data (Art. 15) — full JSON export at any time via Settings → Data export.
 - **Correct** your data (Art. 16) — edit any field directly in the app.
 - **Delete** your data (Art. 17) — Settings → Delete account. Cascade is complete; the only retention is the anonymised audit log for breach-notification readiness.
-- **Object** to processing (Art. 21) — write to hello@clarumen.com.
+- **Object** to processing (Art. 21) — via [our contact form](/contact).
 - **Lodge a complaint** with your national supervisory authority.
 
 ## International transfers
@@ -75,7 +75,7 @@ We use a single first-party session cookie (signed; carries the account session 
 
 ## Contact
 
-For any request related to your personal data: **hello@clarumen.com**.
+For any request related to your personal data, use [our contact form](/contact).
 
 We respond within 30 days as required by GDPR Art. 12.
 

@@ -20,6 +20,8 @@ from app.services import mailer, rate_limit
 def test_body_accepts_valid_segments() -> None:
     assert RequestAccessBody(name="A", email="a@b.com", segment="coach").segment == "coach"
     assert RequestAccessBody(name="A", email="a@b.com", segment="company").segment == "company"
+    # 'contact' added with the public /contact form (migration 0178).
+    assert RequestAccessBody(name="A", email="a@b.com", segment="contact").segment == "contact"
 
 
 def test_body_rejects_unknown_segment() -> None:

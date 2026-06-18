@@ -22,7 +22,9 @@ class AccessRequest(Base):
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
-    # Which segment page the lead came from. CHECK keeps it to the two we ship.
+    # Which segment the lead came from. CHECK keeps it to the values we ship:
+    # the two segment pages ('coach'/'company') plus the general contact form
+    # ('contact', migration 0178).
     segment: Mapped[str] = mapped_column(String(50), nullable=False)
     message: Mapped[str | None] = mapped_column(Text, nullable=True)
     # The page slug ("for-coaches" / "for-companies") for funnel attribution —
@@ -34,6 +36,7 @@ class AccessRequest(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "segment IN ('coach', 'company')", name="ck_access_requests_segment"
+            "segment IN ('coach', 'company', 'contact')",
+            name="ck_access_requests_segment",
         ),
     )

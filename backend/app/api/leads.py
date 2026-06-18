@@ -23,7 +23,7 @@ router = APIRouter(tags=["leads"])
 class RequestAccessBody(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     email: EmailStr
-    segment: Literal["coach", "company"]
+    segment: Literal["coach", "company", "contact"]
     message: str | None = Field(default=None, max_length=2000)
     source_page: str | None = Field(default=None, max_length=80)
     # Honeypot: a real user never sees or fills this. A bot that auto-fills

@@ -11,11 +11,13 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'coach', label: 'Coaches' },
   { key: 'company', label: 'Companies' },
+  { key: 'contact', label: 'Contact' },
 ]
 
 const SEGMENT_LABEL: Record<LeadSegment, string> = {
   coach: 'Coach',
   company: 'Company',
+  contact: 'Contact',
 }
 
 export default function AdminLeads() {
@@ -45,8 +47,8 @@ export default function AdminLeads() {
       <div>
         <h2 className="text-sm font-semibold text-foreground">Access requests</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Inbound leads from the <code>/for-coaches</code> and <code>/for-companies</code> pages.
-          These segments aren't self-serve yet — follow up by email.
+          Inbound leads from the <code>/for-coaches</code> and <code>/for-companies</code> pages
+          and the <code>/contact</code> form. Follow up by email (the submitter's address is shown).
         </p>
       </div>
 

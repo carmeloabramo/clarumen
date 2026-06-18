@@ -13,6 +13,16 @@
     "successBody": "Abbiamo ricevuto la tua richiesta. Ti scriveremo all'indirizzo che ci hai lasciato.",
     "error": "Qualcosa è andato storto. Riprova."
   },
+  "contact": {
+    "docTitle": "Contatti",
+    "eyebrow": "Mettiti in contatto",
+    "title": "Contattaci",
+    "sub": "Domande, feedback o idee di collaborazione? Scrivici e ti risponderemo.",
+    "submit": "Invia messaggio",
+    "sending": "Invio…",
+    "successTitle": "Grazie — messaggio ricevuto.",
+    "successBody": "Abbiamo ricevuto il tuo messaggio e ti risponderemo all'indirizzo che ci hai lasciato."
+  },
   "forCoaches": {
     "docTitle": "Clarumen per career coach",
     "hero": {
@@ -1887,7 +1897,7 @@
         },
         {
           "label": "Contatti",
-          "href": "mailto:hello@clarumen.com"
+          "href": "/contact"
         },
         {
           "label": "Per i coach",

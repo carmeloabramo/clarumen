@@ -17,11 +17,27 @@ import { Textarea } from '@/components/ui/textarea'
 export function RequestAccessForm({
   segment,
   sourcePage,
+  submitLabel,
+  sendingLabel,
+  successTitle,
+  successBody,
 }: {
   segment: LeadSegment
   sourcePage: string
+  // Already-resolved action/success copy — overridable so the same form serves
+  // the segment "request access" pages and the general "/contact" form. Callers
+  // pass literal-keyed strings (typed-i18n convention; see SegmentPage). Field
+  // labels stay on requestAccess.* (name/email/message are identical for both).
+  submitLabel?: string
+  sendingLabel?: string
+  successTitle?: string
+  successBody?: string
 }) {
   const { t } = useTranslation()
+  const cta = submitLabel ?? t('requestAccess.submit')
+  const sendingCopy = sendingLabel ?? t('requestAccess.sending')
+  const successTitleCopy = successTitle ?? t('requestAccess.successTitle')
+  const successBodyCopy = successBody ?? t('requestAccess.successBody')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
@@ -59,10 +75,10 @@ export function RequestAccessForm({
           <Check className="h-5 w-5" />
         </span>
         <p className="mt-4 text-[17px] font-medium tracking-tight text-foreground">
-          {t('requestAccess.successTitle')}
+          {successTitleCopy}
         </p>
         <p className="mt-2 text-[14px] leading-relaxed text-foreground/80 max-w-[44ch] mx-auto">
-          {t('requestAccess.successBody')}
+          {successBodyCopy}
         </p>
       </div>
     )
@@ -134,7 +150,7 @@ export function RequestAccessForm({
       )}
 
       <Button type="submit" className="w-full" disabled={submitting}>
-        {submitting ? t('requestAccess.sending') : t('requestAccess.submit')}
+        {submitting ? sendingCopy : cta}
         {!submitting && <ArrowRight className="ml-2 h-4 w-4" />}
       </Button>
     </form>

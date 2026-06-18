@@ -13,6 +13,16 @@
     "successBody": "Your request is in. We'll reach out at the email you gave us.",
     "error": "Something went wrong. Please try again."
   },
+  "contact": {
+    "docTitle": "Contact us",
+    "eyebrow": "Get in touch",
+    "title": "Contact us",
+    "sub": "Questions, feedback, or partnership ideas? Send us a message and we'll get back to you.",
+    "submit": "Send message",
+    "sending": "Sending…",
+    "successTitle": "Thanks — message received.",
+    "successBody": "We've got your message and will reply at the email you gave us."
+  },
   "forCoaches": {
     "docTitle": "Clarumen for career coaches",
     "hero": {
@@ -1887,7 +1897,7 @@
         },
         {
           "label": "Contact",
-          "href": "mailto:hello@clarumen.com"
+          "href": "/contact"
         },
         {
           "label": "For coaches",

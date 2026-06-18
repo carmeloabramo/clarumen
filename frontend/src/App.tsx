@@ -7,6 +7,7 @@ import ForCompanies from './pages/ForCompanies'
 import Login from './pages/Login'
 import Privacy from './pages/Privacy'
 import Terms from './pages/Terms'
+import Contact from './pages/Contact'
 import VerifyMagicLink from './pages/VerifyMagicLink'
 import VerifyEmailChange from './pages/VerifyEmailChange'
 import Home from './pages/Home'
@@ -80,6 +81,7 @@ export default function App() {
         <Route path="/verify-email-change" element={<VerifyEmailChange />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/contact" element={<Contact />} />
 
         {/* Requires account session */}
         <Route element={<RequireAccount />}>

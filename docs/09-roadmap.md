@@ -760,7 +760,7 @@ All seven prompt kinds (`normalize_ad`, `assessment`, `tailoring`, `interview_pr
 
 **Shortlist** (all EU-hosted): **Plain.com** (modern, dev-friendly API, free tier), **HelpScout** (mature, shared inbox + KB + CSAT), **Crisp** (more SMB-focused, chat-style).
 
-**Default until then.** `hello@clarumen.com` mailto on Billing/Landing for unauthenticated visitors + the admin Feedback tab for authenticated users. Captured in `docs/11-cloud-architecture.md`.
+**Default until then.** The `/contact` form for unauthenticated visitors (DB-stored in `access_requests`, read at `/admin/leads` — no inbox required; replaced the old `hello@clarumen.com` mailto, 2026-06-18) + the admin Feedback tab for authenticated users. Captured in `docs/11-cloud-architecture.md`.
 
 ---
 

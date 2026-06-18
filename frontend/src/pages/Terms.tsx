@@ -82,7 +82,7 @@ We may update these terms. Material changes will be notified by email at least 3
 
 ## Contact
 
-**hello@clarumen.com**.
+Reach us through [our contact form](/contact).
 
 ---
 

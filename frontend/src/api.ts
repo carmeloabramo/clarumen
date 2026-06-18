@@ -98,7 +98,7 @@ export const inviteApi = {
 
 // --- Segment-lead ("request access") API helpers ---
 
-export type LeadSegment = 'coach' | 'company'
+export type LeadSegment = 'coach' | 'company' | 'contact'
 
 export type RequestAccessPayload = {
   name: string
