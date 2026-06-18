@@ -25,7 +25,7 @@ frontend/
 ├── components.json        # shadcn/ui config (path aliases, baseColor=slate, css vars)
 ├── src/
 │   ├── main.tsx           # React root + ThemeProvider mount
-│   ├── App.tsx            # Router and route tree (wrapped in PasswordGate)
+│   ├── App.tsx            # Router and route tree (PasswordGate unwired 2026-06-18 — public)
 │   ├── api.ts             # All fetch calls to the backend
 │   ├── types.ts           # Shared TypeScript types (Profile, Job, TestKind, etc.)
 │   ├── index.css          # Tailwind directives + light/dark CSS variables
@@ -68,7 +68,7 @@ frontend/
 │       ├── Layout.tsx              # Nav shell, theme toggle, user dropdown, Sonner Toaster
 │       ├── ThemeProvider.tsx       # next-themes wrapper
 │       ├── ThemeToggle.tsx         # Light/Dark/System dropdown
-│       ├── PasswordGate.tsx        # Pre-launch access gate
+│       ├── PasswordGate.tsx        # Pre-launch access gate (disabled 2026-06-18; kept for re-enable)
 │       ├── RequireAccount.tsx      # Route guard
 │       ├── AddJobModal.tsx         # shadcn Dialog
 │       ├── DeleteAccountModal.tsx  # shadcn Dialog (was DeleteProfileModal)
@@ -306,4 +306,4 @@ Vite env vars must be prefixed `VITE_` to be exposed to the bundle. They're bake
 
 | Variable | Purpose |
 |---|---|
-| `VITE_SITE_PASSWORD` | If set, gates the entire app behind a password screen (`PasswordGate`). Used during pre-launch private testing. Removed via GitHub Actions secret deletion when going public. |
+| `VITE_SITE_PASSWORD` | Pre-launch password screen (`PasswordGate`). **Currently inactive** — `<PasswordGate>` was unwired from `App.tsx` on 2026-06-18 (invite codes gate signup now), so this var is ignored even if set. Re-enable by re-wrapping `<BrowserRouter>` in `<PasswordGate>`. |

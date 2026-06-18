@@ -25,8 +25,9 @@ Until 2026-05-14 the model had a second `ja_profile` cookie for switching betwee
      claim succeeds (same transaction; a later failure rolls the redemption back), and the
      new account's `invite_code_id` records which code was used. Existing emails (re-requests,
      logins) and the flag-off case skip this entirely. The client-side `PasswordGate`
-     (`VITE_SITE_PASSWORD`) is NOT an access control — it's baked into the JS bundle and only
-     gates the SPA UI; this server-side gate is the real boundary and supersedes it.
+     (`VITE_SITE_PASSWORD`) was never an access control — it's baked into the JS bundle and only
+     gated the SPA UI; this server-side invite gate is the real boundary and superseded it, so
+     `PasswordGate` was unwired from `App.tsx` on 2026-06-18 (kept in the tree for re-enable).
    - Find or create Account by email (new accounts get the language prefs from the request)
    - (Strategy-library seeding moved to the verify step, 2026-06-10 — the
      new-email-only seed gave this unauthenticated endpoint a measurable

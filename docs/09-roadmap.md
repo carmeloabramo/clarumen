@@ -813,7 +813,7 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 | 5 | ✅ Cover letters | 2 | shipped | Explicit user-expected artefact; small build on the tailoring pattern |
 | 6 | ~~Admin Impersonate~~ | 2 | deferred | Workaround: founder uses their own admin account directly to test billing. Re-evaluate if a true non-admin perspective ever becomes necessary. |
 | 7 | Pre-launch smoke tests | checklist | ~half day | Walk signup → onboarding → home → coach → tailor on a clean browser |
-| 8 | Remove `VITE_SITE_PASSWORD` | checklist | minutes | Public access opens |
+| 8 | ✅ Disable `VITE_SITE_PASSWORD` gate (unwired in `App.tsx`; secret kept) | checklist | shipped | Public access opens |
 | 9 | Phase 2 — career decision log, biweekly review, model audit | 2 | weeks | Compounding intelligence layer |
 | 10 | Cloud migration | separate doc | 1–2 weeks | Per `docs/12-cloud-migration-checklist.md` |
 
@@ -827,7 +827,7 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 - [ ] Confirm `/billing` mailto CTA goes to the right address
 - [ ] **Trust + Privacy — vendor terms validation.** Confirm via current contractual clauses (and archive the relevant excerpts in `docs/13-decisions.md`) that user data is not used to train models across every vendor in the data path: Anthropic API (today), AWS Bedrock with Claude (planned per `docs/11-cloud-architecture.md`), Resend, Supabase eu-central-1 (planned), Cloudflare. Derive the exact wording we can credibly use on a `/data-handling` page; link it from Landing + Billing. False claims under EU consumer law are unrecoverable, so the page wording must follow the contracts, not the slogan.
 - [ ] Publish the `/data-handling` page derived from the trust validation above (route + content + Landing/Billing links)
-- [ ] Remove `VITE_SITE_PASSWORD` GitHub Actions secret and push → public access open _(deferred until after a closed friends-and-family testing round)_
+- [x] Open public access — `<PasswordGate>` unwired in `App.tsx` (2026-06-18); the landing page is now public. The `VITE_SITE_PASSWORD` GitHub secret is **retained** as a one-line kill-switch rather than deleted, so re-gating needs no GitHub changes.
 
 ## Phase 2 — Career Intelligence (planned)
 

@@ -47,7 +47,7 @@ These are passed as Docker build args during CI and baked into the compiled JS b
 
 | Secret name | Default | Description |
 |-------------|---------|-------------|
-| `VITE_SITE_PASSWORD` | _(unset — gate disabled)_ | If set, the entire frontend is gated behind a password screen. Correct entry is stored in `localStorage` so the user is not prompted on every visit. Delete the secret and push to open public access. |
+| `VITE_SITE_PASSWORD` | _(retained; gate unwired)_ | Was the pre-launch password screen. **No longer active** — `<PasswordGate>` was removed from `App.tsx` on 2026-06-18 (invite codes gate signup now), so this secret is ignored even when set. Kept as a fast kill-switch: re-wrap `<BrowserRouter>` in `<PasswordGate>` to use it again. |
 
 To add or update: **GitHub repo → Settings → Secrets and variables → Actions → New repository secret**. A push to `main` triggers a rebuild with the new value baked in.
 
