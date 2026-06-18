@@ -21,14 +21,13 @@ import CareerCoach from './pages/CareerCoach'
 import Settings from './pages/Settings'
 import Layout from './components/Layout'
 import RequireAccount from './components/RequireAccount'
-import PasswordGate from './components/PasswordGate'
 import { Skeleton } from '@/components/ui/skeleton'
 
 // Eager imports above are pages every authenticated user hits on the main
 // paths — lazy-loading those just shifts cost to first navigation without
 // saving anything for the typical visit. Public auth pages (Landing, Login,
 // VerifyMagicLink) stay eager so the unauthenticated shell renders without
-// a loader flash. Layout/RequireAccount/PasswordGate are framework chrome.
+// a loader flash. Layout/RequireAccount are framework chrome.
 //
 // Lazy below: rarely visited routes (admin tools, onboarding-once, billing,
 // help, personality assessments). Splits ~250-300 kB out of the initial
@@ -65,7 +64,10 @@ function RouteFallback() {
 
 export default function App() {
   return (
-    <PasswordGate>
+    // Site-wide password gate disabled 2026-06-18 — invite codes now gate
+    // signup (see /admin/invites + the invites_required flag), so the landing
+    // page is public. To re-enable: wrap <BrowserRouter> below in <PasswordGate>
+    // (kept at components/PasswordGate.tsx) and set VITE_SITE_PASSWORD at build.
     <BrowserRouter>
       <Routes>
         {/* Public */}
@@ -128,6 +130,5 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
-    </PasswordGate>
   )
 }
