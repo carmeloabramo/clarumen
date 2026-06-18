@@ -7174,6 +7174,48 @@ unavailable and there is no visitor-facing language switcher. Follow-ups: (1) ed
 `CLAUDE.md` i18n line; (2) QA the translations; (3) optional public language switcher;
 (4) revisit SEO localization at public launch.
 
+## 2026-06-18 — Postmortem: cover-letter localized salutation, readability spacing, prompt v3
+
+**Context.** Generated cover letters had no greeting (the renderer deliberately left the
+salutation to the user, per a `pdf.py` comment), dense justified paragraphs, and never
+surfaced the candidate's interests even when one genuinely fit the role. The fix spans
+two lanes: the PDF chrome/CSS and the `cover_letter` LLM prompt.
+
+**What shipped.**
+- `pdf.py`: `LETTER_SALUTATIONS` dict + `letter_salutation()`, mirroring the existing
+  localized sign-off; a keyword-only `salutation` kwarg threaded through
+  `letter_chrome_html` / `render_cover_letter_pdf` / `letter_chrome_markdown` /
+  `render_cover_letter_docx`. `jobs.py:_letter_chrome()` wires it (one dict key).
+- Letter CSS: `.salutation` rule on all three templates; `executive_bold` line-height
+  1.4→1.5 + paragraph gap 2.8→3.5mm (justify kept per the hand-made reference);
+  `slate_accent`/`plex_ledger` paragraph gap →3.5mm.
+- Migration `0177` (cover_letter v3): four short paragraphs (optional 5th), Fit 3-4
+  sentences, new "no wall of text" block, cap 350→300, a conditional one-interest weave
+  in Motivation. Derived from v2 by asserted `.replace()` edits; every anti-fabrication
+  guardrail preserved verbatim.
+- Tests: salutation localization + placement; a `0177`↔`0073` content-parity guard that
+  loads both migration modules (stubbing `alembic.op`) and asserts
+  `0177._PRIOR_CONTENT == 0073._NEW_CONTENT`. Provenance pointers bumped 0073→0177 in
+  `seed.py` comments, `docs/02`, `docs/05`, `CLAUDE.md`.
+
+**What surprised us.** Reviewer verdict 🟢 ship, no blockers. The salutation
+propagation is complete because every call path goes through the `**_letter_chrome()`
+splat — no manual-kwargs call site could silently drop the new key; CSS isolation is
+correct (justify lives only on `.body p`, the greeting defaults to left-aligned). Two
+prior *deliberate* decisions had to be respected rather than "fixed": the omitted
+salutation and the executive_bold justified body (matches the user's hand-made letter)
+— both confirmed with the user before changing. Live alembic upgrade/downgrade and a
+real WeasyPrint render were NOT run locally (no `DATABASE_URL`; native libs absent);
+that risk is covered by the parity test (guard string is byte-exact) and the
+HTML-assembly test.
+
+**Lesson.** When a renderer takes over a piece of output the prompt previously delegated
+to the user (here, the salutation), update the prompt's output-contract rationale in the
+*same* commit — otherwise prompt and renderer contradict each other in a way that reads
+as a bug to the next person.
+
+**Refs.** Commit 7f298b3.
+
 ## 2026-06-18 — Invite management relaxed from step-up re-auth to plain admin
 
 **Status.** Accepted
