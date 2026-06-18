@@ -93,8 +93,8 @@ export default function AdminInvites() {
       setCodes(data.codes)
       toast.success(checked ? 'Invite gate enabled' : 'Invite gate disabled')
     } catch (e) {
-      if (e instanceof ApiError && e.status === 403) {
-        toast.error('Session expired — sign in again to change this setting')
+      if (e instanceof ApiError && e.status === 403 && e.message === 'reauth_required') {
+        toast.error('For your security, sign in again, then retry.')
       } else {
         toast.error(e instanceof Error ? e.message : 'Failed to update setting')
       }
@@ -122,8 +122,8 @@ export default function AdminInvites() {
       setMintExpiresAt('')
       toast.success('Invite code created')
     } catch (e) {
-      if (e instanceof ApiError && e.status === 403) {
-        toast.error('Session expired — sign in again')
+      if (e instanceof ApiError && e.status === 403 && e.message === 'reauth_required') {
+        toast.error('For your security, sign in again, then retry.')
       } else {
         toast.error(e instanceof Error ? e.message : 'Failed to create invite code')
       }
@@ -141,7 +141,11 @@ export default function AdminInvites() {
       )
       toast.success('Invite code revoked')
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Failed to revoke')
+      if (e instanceof ApiError && e.status === 403 && e.message === 'reauth_required') {
+        toast.error('For your security, sign in again, then retry.')
+      } else {
+        toast.error(e instanceof Error ? e.message : 'Failed to revoke')
+      }
     } finally {
       setRevoking(null)
       setRevokeConfirm(null)

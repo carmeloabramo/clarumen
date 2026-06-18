@@ -845,8 +845,10 @@ def list_invites(
 @router.put("/invites/settings", response_model=InviteListOut)
 def set_invites_required(
     body: InviteToggle,
-    # Flipping the gate is a platform-wide access lever — step-up like /settings.
-    _: Account = Depends(require_recent_admin),
+    # Invite management is plain-admin, not step-up: the beta admin flips the
+    # gate / mints codes often enough that a 1h re-auth made the page unusable.
+    # Lower-stakes than account deletion / prompt edits, which keep step-up.
+    _: UUID = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> InviteListOut:
     cfg = db.get(PlatformConfig, 1)
@@ -861,7 +863,7 @@ def set_invites_required(
 @router.post("/invites", response_model=InviteCreated)
 def create_invite(
     body: InviteCreate,
-    admin: Account = Depends(require_recent_admin),
+    admin: Account = Depends(require_admin_account),
     db: Session = Depends(get_db),
 ) -> InviteCreated:
     """Mint an invite code. Returns the raw code ONCE (+ a ready-to-share link)."""
@@ -884,7 +886,7 @@ def create_invite(
 @router.post("/invites/{invite_id}/revoke", status_code=204)
 def revoke_invite(
     invite_id: UUID,
-    _: Account = Depends(require_recent_admin),
+    _: UUID = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> Response:
     from app.services import invites

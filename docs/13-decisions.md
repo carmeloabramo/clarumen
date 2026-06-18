@@ -7173,3 +7173,33 @@ engines index only the English version, so non-English organic acquisition is
 unavailable and there is no visitor-facing language switcher. Follow-ups: (1) edit the
 `CLAUDE.md` i18n line; (2) QA the translations; (3) optional public language switcher;
 (4) revisit SEO localization at public launch.
+
+## 2026-06-18 — Invite management relaxed from step-up re-auth to plain admin
+
+**Status.** Accepted
+
+**Context.** `/admin/invites` was unusable: every write (toggle gate, mint, revoke)
+returned 403 `reauth_required` because the three write endpoints used
+`require_recent_admin` (session must have been *created* within the last hour, per the
+P1-1 step-up control). The read endpoint `GET /invites` uses plain `require_admin`, so the
+page loaded but every click failed — and `AdminInvites.tsx` mislabeled the 403 as "session
+expired — sign in again", which is doubly wrong (the 30-day session isn't expired; the real
+signal is a step-up challenge). During the friends-and-family beta the admin mints/revokes
+codes and flips the gate often, so a 1h re-auth (a full magic-link login) made the page
+unworkable.
+
+**Decision.** Drop the step-up on the three invite write endpoints
+(`PUT /admin/invites/settings`, `POST /admin/invites`, `POST /admin/invites/{id}/revoke`):
+`require_recent_admin` → `require_admin` / `require_admin_account`. The frontend 403 handler
+now matches the email-change pattern (`status === 403 && message === 'reauth_required'`) and
+shows an accurate message rather than "session expired" — defensive, since invite writes no
+longer trigger step-up.
+
+**Consequences.** An admin on a normal 30-day session can manage invites without
+re-authenticating. Risk accepted: a stolen / long-lived admin cookie can now mint invite
+codes and flip the signup gate without a fresh login — judged lower-stakes than the routes
+that KEEP step-up (prompt-template edits/reverts, account deletion, `is_admin` promotion,
+platform budget caps — see `docs/06-auth.md`). No DB/schema change, no migration. The
+step-up route list in `docs/06-auth.md` already excluded invites, so it stays accurate.
+
+**Refs.** AdminInvites step-up relaxation, 2026-06-18.
