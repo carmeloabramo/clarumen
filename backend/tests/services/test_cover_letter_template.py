@@ -60,8 +60,9 @@ def test_unknown_template_key_raises() -> None:
 def test_v3_migration_derives_cleanly_from_v2() -> None:
     """0177's content-based guard (_PRIOR_CONTENT) must byte-match what 0073
     actually wrote (its _NEW_CONTENT), or upgrade() would abort on a live DB.
-    Importing 0177 also executes its asserted _edit() chain, so a drift in the
-    copied v2 body fails here rather than during a migration run."""
+    test_chain_drift.py enforces that boundary statically; this test adds the
+    semantic check that v3's intended edits (readability block, optional fifth
+    paragraph, 300-word cap, interests) are present and the v2 phrasings gone."""
     v2 = _load_migration("0073_cover_letter_v2_audit")
     v3 = _load_migration("0177_cover_letter_v3_readability_interests")
 
