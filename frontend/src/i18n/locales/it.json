@@ -1955,12 +1955,6 @@
       "backToApp": "Torna all'app"
     }
   },
-  "landingFounder": {
-    "eyebrow": "Dal fondatore",
-    "title": "Perché ho creato Clarumen",
-    "body": "Sono Carmelo. Quindici anni tra consulenza, pharma, telco e HR tech, un paio di startup, più lavoro Go-to-Market in Indeed. Ho creato Clarumen perché ogni strumento per la ricerca del lavoro che ho provato seguiva la stessa strada cieca — candidature di massa, CV più corti, meno contesto — e nessuno mi aiutava a tenere il quadro più grande di dove volevo andare. La mia carriera non è stata una linea retta, e ho incontrato molte persone le cui carriere non lo sono; il formato CV standard che LinkedIn e la maggior parte delle aziende si aspettano punisce silenziosamente questo. Clarumen è quello che volevo esistesse: un coach che tiene insieme la tua storia e ti aiuta a decidere cosa farne.",
-    "signature": "— Carmelo, fondatore"
-  },
   "landingTrust": {
     "eyebrow": "Fiducia",
     "title": "Costruito prima per l'UE, nessun addestramento sui tuoi dati.",

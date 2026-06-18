@@ -1955,12 +1955,6 @@
       "backToApp": "Volver a la app"
     }
   },
-  "landingFounder": {
-    "eyebrow": "Del fundador",
-    "title": "Por qué construí Clarumen",
-    "body": "Soy Carmelo. Quince años entre consultoría, pharma, telco y HR tech, un par de startups, más trabajo Go-to-Market en Indeed. Construí Clarumen porque cada herramienta de búsqueda de empleo que probé perseguía el mismo callejón sin salida — candidaturas masivas, CVs más cortos, menos contexto — y ninguna me ayudaba a sostener la imagen más grande de hacia dónde quería ir. Mi carrera no ha sido una línea recta, y he conocido a mucha gente cuyas carreras tampoco lo son; el formato de CV estándar que LinkedIn y la mayoría de las empresas esperan castiga silenciosamente eso. Clarumen es lo que quería que existiera: un coach que sostiene toda tu historia y te ayuda a decidir qué hacer con ella.",
-    "signature": "— Carmelo, fundador"
-  },
   "landingTrust": {
     "eyebrow": "Confianza",
     "title": "Construido primero para la UE, sin entrenamiento con tus datos.",
