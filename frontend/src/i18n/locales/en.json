@@ -613,6 +613,11 @@
       "downloadDocx": "Download DOCX",
       "addNameForFilenames": "Add your name in Settings → downloads will be named with your name (e.g. John_Smith_CV_Acme.pdf) so recruiters can spot your file at a glance."
     },
+    "autoRender": {
+      "updating": "Updating preview…",
+      "updated": "Preview up to date",
+      "error": "Couldn't update preview — use Prepare PDF"
+    },
     "tailoring": {
       "templates": {
         "executiveBold": "Executive Bold",

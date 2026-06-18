@@ -613,6 +613,11 @@
       "downloadDocx": "Télécharger DOCX",
       "addNameForFilenames": "Ajoutez votre nom dans Paramètres → les téléchargements porteront votre nom (ex. Marie_Durand_CV_Acme.pdf) pour que les recruteurs reconnaissent votre fichier au premier coup d'œil."
     },
+    "autoRender": {
+      "updating": "Mise à jour de l'aperçu…",
+      "updated": "Aperçu à jour",
+      "error": "Impossible de mettre à jour l'aperçu — utilisez Préparer PDF"
+    },
     "tailoring": {
       "templates": {
         "executiveBold": "Exécutif Bold",

@@ -613,6 +613,11 @@
       "downloadDocx": "Scarica DOCX",
       "addNameForFilenames": "Aggiungi il tuo nome in Impostazioni → i download avranno il tuo nome (es. Mario_Rossi_CV_Acme.pdf) così i recruiter riconoscono subito il tuo file."
     },
+    "autoRender": {
+      "updating": "Aggiornamento anteprima…",
+      "updated": "Anteprima aggiornata",
+      "error": "Impossibile aggiornare l'anteprima — usa Prepara PDF"
+    },
     "tailoring": {
       "templates": {
         "executiveBold": "Esecutivo Bold",

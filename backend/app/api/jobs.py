@@ -586,10 +586,16 @@ def update_tailored_cv(
 class CvRenderBody(BaseModel):
     format: Literal["pdf", "docx"]
     template_key: str = "executive_bold"  # ignored for docx; kept for pdf
+    # Set by the editor's debounced auto-render. Suppresses the per-render
+    # JobEvent so background re-renders don't flood the activity log.
+    auto: bool = False
 
 
 class CoverLetterRenderBody(BaseModel):
     format: Literal["pdf", "docx"]
+    # Set by the editor's debounced auto-render (PDF only). Suppresses the
+    # per-render JobEvent so background re-renders don't flood the activity log.
+    auto: bool = False
 
 
 @router.post("/{job_id}/cv/render")
@@ -614,10 +620,11 @@ def render_cv_unified(
             j.tailored_cv_pdf_path = path
             j.tailored_cv_pages = pages
             j.cv_template_used = body.template_key
-            db.add(JobEvent(
-                job_id=j.id, event_type="pdf_rendered",
-                payload_json={"template": body.template_key, "kind": "cv", "pages": pages},
-            ))
+            if not body.auto:
+                db.add(JobEvent(
+                    job_id=j.id, event_type="pdf_rendered",
+                    payload_json={"template": body.template_key, "kind": "cv", "pages": pages},
+                ))
         else:
             path = pdf.render_cv_docx(
                 account_id=aid, job_id=j.id, markdown=j.tailored_cv_md,
@@ -818,11 +825,12 @@ def render_cover_letter_doc(
     except pdf.PDFError as e:
         log.warning("%s render failed: %s", body.format.upper(), e, exc_info=True)
         raise HTTPException(status_code=500, detail=PDF_USER_FACING_ERROR) from e
-    db.add(JobEvent(
-        job_id=j.id,
-        event_type=f"cover_letter_{body.format}_rendered",
-        payload_json=None,
-    ))
+    if not body.auto:
+        db.add(JobEvent(
+            job_id=j.id,
+            event_type=f"cover_letter_{body.format}_rendered",
+            payload_json=None,
+        ))
     db.commit()
     return {"ok": True, "format": body.format, "path": path}
 

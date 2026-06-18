@@ -15,6 +15,7 @@ import {
 import TipTapField from './TipTapField'
 import LanguageConfirmDialog from './LanguageConfirmDialog'
 import { useAccount } from '../hooks/useAccount'
+import { useAutoRender } from '../hooks/useAutoRender'
 
 type Props = { job: JobDetail; onChange: () => void }
 
@@ -100,6 +101,22 @@ export default function CoverLetterView({ job, onChange }: Props) {
     }
   }
 
+  // Debounced auto-render: mirror TailoringView so editing the cover letter
+  // refreshes the PDF preview without pressing "Prepare PDF". Render is free +
+  // local; `auto: true` keeps it out of the activity log.
+  const { state: autoState } = useAutoRender(md, {
+    initial: job.cover_letter_md ?? '',
+    ready: busy === null && !!md.trim(),
+    render: async (snapshot) => {
+      await api.put(`/jobs/${job.id}/cover-letter`, { markdown: snapshot })
+      await api.post(`/jobs/${job.id}/cover-letter/render`, { format: 'pdf', auto: true })
+    },
+    apply: () => {
+      setPdfUrl(`/api/jobs/${job.id}/cover-letter.pdf?t=${Date.now()}`)
+      onChange()
+    },
+  })
+
   const run = async () => {
     const detected = job.detected_language
     const defaultLang = account?.cv_language ?? 'en'
@@ -164,6 +181,17 @@ export default function CoverLetterView({ job, onChange }: Props) {
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
 
       {/* ── Editor + PDF preview ── */}
+      <div className="flex items-center justify-end h-4 mb-1">
+        {autoState === 'rendering' && (
+          <span className="text-xs text-muted-foreground animate-pulse">{t('jobs.autoRender.updating')}</span>
+        )}
+        {autoState === 'done' && (
+          <span className="text-xs text-muted-foreground/70">{t('jobs.autoRender.updated')}</span>
+        )}
+        {autoState === 'error' && (
+          <span className="text-xs text-amber-600 dark:text-amber-400">{t('jobs.autoRender.error')}</span>
+        )}
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <TipTapField
           value={md}

@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label'
 import TipTapField from './TipTapField'
 import LanguageConfirmDialog from './LanguageConfirmDialog'
 import { useAccount } from '../hooks/useAccount'
+import { useAutoRender } from '../hooks/useAutoRender'
 
 type Template = 'executive_bold' | 'plex_ledger' | 'slate_accent'
 type OlderRoles = 'fold' | 'drop'
@@ -340,6 +341,27 @@ export default function TailoringView({ job, onChange }: Props) {
     setStillTooLong(false)
   }
 
+  // Debounced auto-render: after the user stops typing, save + re-render the
+  // PDF preview so they never have to remember to press "Prepare PDF". Render
+  // is free + local (WeasyPrint, no LLM), and `auto: true` keeps it out of the
+  // activity log. Paused while a manual op is in flight.
+  const { state: autoState } = useAutoRender(md, {
+    initial: job.tailored_cv_md,
+    ready: busy === null && !!md.trim(),
+    render: async (snapshot) => {
+      await api.put(`/jobs/${job.id}/tailored-cv`, { markdown: snapshot })
+      return api.post<{ pages: number | null }>(
+        `/jobs/${job.id}/cv/render`,
+        { format: 'pdf', template_key: template, auto: true },
+      )
+    },
+    apply: (res) => {
+      setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
+      setPages(res.pages ?? null)
+      onChange()
+    },
+  })
+
   return (
     <div>
       {/* ── Toolbar row 1: slot + template + action buttons ── */}
@@ -577,6 +599,17 @@ export default function TailoringView({ job, onChange }: Props) {
       )}
 
       {/* ── Editor + PDF preview ── */}
+      <div className="flex items-center justify-end h-4 mb-1">
+        {autoState === 'rendering' && (
+          <span className="text-xs text-muted-foreground animate-pulse">{t('jobs.autoRender.updating')}</span>
+        )}
+        {autoState === 'done' && (
+          <span className="text-xs text-muted-foreground/70">{t('jobs.autoRender.updated')}</span>
+        )}
+        {autoState === 'error' && (
+          <span className="text-xs text-amber-600 dark:text-amber-400">{t('jobs.autoRender.error')}</span>
+        )}
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <TipTapField
           value={md}

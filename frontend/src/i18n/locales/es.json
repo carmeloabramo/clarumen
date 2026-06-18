@@ -613,6 +613,11 @@
       "downloadDocx": "Descargar DOCX",
       "addNameForFilenames": "Añade tu nombre en Ajustes → las descargas llevarán tu nombre (p. ej. Maria_Lopez_CV_Acme.pdf) para que los reclutadores reconozcan tu archivo al instante."
     },
+    "autoRender": {
+      "updating": "Actualizando vista previa…",
+      "updated": "Vista previa actualizada",
+      "error": "No se pudo actualizar la vista previa — usa Preparar PDF"
+    },
     "tailoring": {
       "templates": {
         "executiveBold": "Ejecutivo Bold",
