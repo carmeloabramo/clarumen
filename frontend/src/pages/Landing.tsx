@@ -416,24 +416,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── Founder section (Bucket A A8 — restored from ADR 2026-05-17) ─── */}
-      <section id="founder" className="py-20 md:py-28 border-t border-hairline">
-        <div className="mx-auto max-w-[820px] px-6 md:px-10">
-          <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground font-medium">
-            {t('landingFounder.eyebrow')}
-          </p>
-          <h2 className="mt-3 text-[28px] md:text-[36px] font-medium tracking-display leading-[1.15] text-foreground">
-            {t('landingFounder.title')}
-          </h2>
-          <p className="mt-6 text-[15.5px] leading-relaxed text-foreground/85 max-w-[64ch]">
-            {t('landingFounder.body')}
-          </p>
-          <p className="mt-6 text-[13.5px] text-muted-foreground italic">
-            {t('landingFounder.signature')}
-          </p>
-        </div>
-      </section>
-
       {/* ── Trust (Bucket B B16 — EU residency + data-policy stance) ─── */}
       <section id="trust" className="py-20 md:py-28 border-t border-hairline">
         <div className="mx-auto max-w-[820px] px-6 md:px-10">
