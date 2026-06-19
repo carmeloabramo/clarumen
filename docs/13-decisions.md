@@ -7302,3 +7302,15 @@ mailer come for free, leaving only a migration and a page as net-new. Minor open
 general contact form; the Privacy DRAFT "last updated" date wasn't bumped.
 
 **Refs.** Commit d6554d0.
+
+---
+
+## 2026-06-19 — Model-routing cost review: coach core stays on Opus, remaining mechanical agents move to Sonnet/Haiku
+
+**Status.** Accepted.
+
+**Context.** Cost-reduction pass before the friends-and-family launch — confirm no agent is over-provisioned on Opus 4.7 and find any remaining savings. The review also corrected a stale routing inventory from an earlier session (which claimed ~14 Opus-default agents). Re-grounding in the migration history showed the codebase is already ~75% cost-optimized: `0053` moved seven prompts to Sonnet (`normalize_ad`, `assessment`, `cv_splitter`, `tailoring`, `cover_letter`, `linkedin`, `interview_prep`), `0066` pinned `career_brief_compose` to Sonnet, `0098` pinned `interview_mock_*` to Sonnet, `0067`/`0161` pinned `coach_memory_compact`/`coach_commitment_extract` to Haiku, and the four hardcoded bypass agents (`safety`, `topic_classifier`, `role_summary_restructurer` → Haiku; `coach_extractor` → Sonnet) were already cheap.
+
+**Decision.** Keep the coaching core on Opus 4.7 — `coach_system` plus the three synthesis kinds (`coach_synthesis`, `coach_offer_decision_synthesis`, `coach_promotion_synthesis`) — as the product's reasoning differentiators. Downgrade the five mechanical prompts still on the Opus default, implemented as migration `0179`: `intent_classifier` → Haiku (pure classification on a hot path, every coach turn; twin of `topic_classifier`), and `enrich_clean` / `linkedin_extract` / `achievements_extract` / `career_base_extract` → Sonnet (structured extraction/cleanup). `0179` follows the `0066` idempotent pattern (`UPDATE … WHERE kind = … AND model IS NULL`), so it never clobbers a runtime `/admin/prompts` override. `cv_composer` is held as a test-then-switch candidate to Sonnet — quality-bearing (it composes the master CV), but `tailoring` (same output shape) already runs on Sonnet as precedent.
+
+**Consequences.** Locks the coach core on Opus and reframes the remaining work as a narrow, low-risk set rather than a broad "downgrade everything" sweep — closing off re-downgrading prompts already moved (the original error this review caught). `cv_composer` stays gated on a quality spot-check before switching. Savings are ordered by call frequency, not measured: quantifying them needs the `LLMUsage` table. Routing stays a DB-only change (migration or `/admin/prompts`), so each downgrade is independently reversible if output quality regresses.
