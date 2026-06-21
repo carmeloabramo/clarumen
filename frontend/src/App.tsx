@@ -22,6 +22,7 @@ import CareerCoach from './pages/CareerCoach'
 import Settings from './pages/Settings'
 import Layout from './components/Layout'
 import RequireAccount from './components/RequireAccount'
+import RedirectIfAuthenticated from './components/RedirectIfAuthenticated'
 import { Skeleton } from '@/components/ui/skeleton'
 
 // Eager imports above are pages every authenticated user hits on the main
@@ -71,12 +72,20 @@ export default function App() {
     // (kept at components/PasswordGate.tsx) and set VITE_SITE_PASSWORD at build.
     <BrowserRouter>
       <Routes>
-        {/* Public */}
-        <Route path="/" element={<Landing />} />
+        {/* Public, but bounce an already-authenticated user into the app
+            instead of showing the marketing / login page (the bare domain
+            otherwise reads as "logged out" — see RedirectIfAuthenticated). */}
+        <Route element={<RedirectIfAuthenticated />}>
+          <Route path="/" element={<Landing />} />
+          <Route path="/login" element={<Login mode="login" />} />
+          <Route path="/signup" element={<Login mode="signup" />} />
+        </Route>
+
+        {/* Public, always accessible (marketing, legal, and the magic-link
+            handlers — a logged-in user clicking a verify link must still hit
+            the token handler, not get redirected away). */}
         <Route path="/for-coaches" element={<ForCoaches />} />
         <Route path="/for-companies" element={<ForCompanies />} />
-        <Route path="/login" element={<Login mode="login" />} />
-        <Route path="/signup" element={<Login mode="signup" />} />
         <Route path="/verify" element={<VerifyMagicLink />} />
         <Route path="/verify-email-change" element={<VerifyEmailChange />} />
         <Route path="/privacy" element={<Privacy />} />
