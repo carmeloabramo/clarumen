@@ -52,12 +52,19 @@ def _resolve_session(token: str, db: Session) -> AuthSession | None:
     if (now - row.last_seen_at) > _IDLE_TIMEOUT:
         return None
 
-    # Debounced last_seen_at touch. Cheap; no commit() — the request
-    # transaction commits at the end of the request anyway. If the
-    # request raises, the touch rolls back with it; acceptable.
+    # Debounced last_seen_at touch. Committed on its own — NOT left to the
+    # end of the request. get_db() never commits (it only yields + closes),
+    # so a bare flush() here was rolled back on session close for every
+    # read-only endpoint. That silently froze the idle window at the
+    # session's last *write*, turning the documented sliding 14-day idle
+    # timeout into "14 days since your last write action". Committing the
+    # bump in isolation is correct: "this session was seen at <now>" is true
+    # regardless of whether the rest of the request later fails. Debounced to
+    # once per minute per session, so this is ~1 commit/min/session, not
+    # per-request churn.
     if (now - row.last_seen_at) > _LAST_SEEN_DEBOUNCE:
         row.last_seen_at = now
-        db.flush()
+        db.commit()
 
     return row
 
