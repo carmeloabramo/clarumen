@@ -7314,3 +7314,41 @@ general contact form; the Privacy DRAFT "last updated" date wasn't bumped.
 **Decision.** Keep the coaching core on Opus 4.7 — `coach_system` plus the three synthesis kinds (`coach_synthesis`, `coach_offer_decision_synthesis`, `coach_promotion_synthesis`) — as the product's reasoning differentiators. Downgrade the five mechanical prompts still on the Opus default, implemented as migration `0179`: `intent_classifier` → Haiku (pure classification on a hot path, every coach turn; twin of `topic_classifier`), and `enrich_clean` / `linkedin_extract` / `achievements_extract` / `career_base_extract` → Sonnet (structured extraction/cleanup). `0179` follows the `0066` idempotent pattern (`UPDATE … WHERE kind = … AND model IS NULL`), so it never clobbers a runtime `/admin/prompts` override. `cv_composer` is held as a test-then-switch candidate to Sonnet — quality-bearing (it composes the master CV), but `tailoring` (same output shape) already runs on Sonnet as precedent.
 
 **Consequences.** Locks the coach core on Opus and reframes the remaining work as a narrow, low-risk set rather than a broad "downgrade everything" sweep — closing off re-downgrading prompts already moved (the original error this review caught). `cv_composer` stays gated on a quality spot-check before switching. Savings are ordered by call frequency, not measured: quantifying them needs the `LLMUsage` table. Routing stays a DB-only change (migration or `/admin/prompts`), so each downgrade is independently reversible if output quality regresses.
+
+---
+
+## 2026-06-21 — Corrected LLM per-token rates in `pricing.py` (Opus 3× over, Haiku 4× under)
+
+**Status.** Accepted.
+
+**Context.** Pre-launch cost verification found `backend/app/agents/pricing.py` carried wrong
+per-token rates. Checked against the canonical `claude-api` reference: Opus 4.x is **[amount]/[amount]** per 1M
+(the table had [amount]/[amount] — 3× too high), Haiku 4.5 is **[amount]/[amount]** (table had [amount]/[amount] — 4× too low);
+Sonnet 4.6 at [amount]/[amount] was already correct. `pricing.cost_cents()` feeds every `llm_usage.cost_cents`
+write, the `/admin` cost dashboards, the per-profile budget gate (`services/budget.py` sums
+`cost_cents` against `platform_config`), and the figures in `docs/14-pricing.md` — so the error
+propagated everywhere cost is shown or enforced.
+
+**Decision.** Corrected `_PRICES` (Opus 4.x → 500/2500, Haiku 4.5 → 100/500), added current/forward
+IDs (`claude-opus-4-8`, `claude-opus-4-6`, bare `claude-haiku-4-5`), and set `_DEFAULT` to the
+current Opus rate (500/2500) rather than an arbitrarily high figure — an unknown model should cost
+what the default model costs. Made `cost_cents()` strip a leading `anthropic.` prefix so rates resolve
+identically before and after the Bedrock cutover (Bedrock IDs are prefixed; without this, every
+lookup would silently fall to `_DEFAULT` post-migration — the same bug, reintroduced). Added
+`backend/tests/agents/test_pricing.py` (11 cases, with regression guards on the two corrected rows).
+Recomputed `docs/14-pricing.md`: Opus-based per-action rows down ~3×, free-tier ceiling revised from
+~[amount] to ~[amount]/user/month.
+
+**Consequences.** The budget gate now counts Opus calls at their true (3× lower) cost, so each
+profile gets roughly **3× more effective Opus headroom** before gating. The real Anthropic bill was
+always [amount]/[amount] — the gate had been over-counting and cutting users off ~3× too early — so this is a
+correctness fix, but it means real per-profile spend can now rise toward the *actual* configured
+budget. **Action: review the `platform_config` daily-budget value** to confirm it still reflects the
+intended real-euro ceiling; not changed here. Historical `llm_usage.cost_cents` rows keep their old
+(wrong) values — only forward rows are correct — so dashboards spanning 2026-06-21 mix two scales and
+should be read with that in mind. The recomputed `docs/14` figures remain estimates until validated
+against real `llm_usage` traffic.
+
+**Refs.** `backend/app/agents/pricing.py`, `backend/tests/agents/test_pricing.py`,
+`docs/14-pricing.md`, `docs/12-cloud-migration-checklist.md` (2026-06-21 audit banner); rates per the
+`claude-api` reference, 2026-06-21.
