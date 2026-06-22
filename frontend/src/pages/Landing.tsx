@@ -31,7 +31,6 @@ import { cn } from '@/lib/utils'
 
 type FlowStep = { label: string; sub: string }
 type AntiPair = { not: string; is: string }
-type FocusAlt = { title: string; sub: string }
 type StateItem = { label: string; value: string; unit?: string; foot: string }
 type PathListItem = string
 type ProcessStep = { num: string; title: string; body: string }
@@ -56,8 +55,7 @@ export default function Landing() {
 
   const flowSteps = arr<FlowStep>(t('landing.flow.steps', { returnObjects: true }))
   const antiPairs = arr<AntiPair>(t('landing.antiPitch.items', { returnObjects: true }))
-  const previewAlts = arr<FocusAlt>(t('landing.preview.alts', { returnObjects: true }))
-  const previewState = arr<StateItem>(t('landing.preview.state', { returnObjects: true }))
+  const previewProgress = arr<StateItem>(t('landing.preview.progress', { returnObjects: true }))
   const searcherList = arr<PathListItem>(t('landing.paths.searcher.list', { returnObjects: true }))
   const optimizerList = arr<PathListItem>(t('landing.paths.optimizer.list', { returnObjects: true }))
   const processSteps = arr<ProcessStep>(t('landing.process.steps', { returnObjects: true }))
@@ -207,10 +205,10 @@ export default function Landing() {
                 </div>
                 <nav className="mt-4 flex flex-col gap-0.5 text-[13.5px]">
                   <NavLinkMock active label={t('landing.preview.navLabels.home')} icon={<HomeIcon className="h-3.5 w-3.5 opacity-70" />} />
-                  <NavLinkMock label={t('landing.preview.navLabels.board')} icon={<LayoutDashboard className="h-3.5 w-3.5 opacity-70" />} />
+                  <NavLinkMock label={t('landing.preview.navLabels.coach')} icon={<MessageCircle className="h-3.5 w-3.5 opacity-70" />} />
                   <NavLinkMock label={t('landing.preview.navLabels.careerBase')} icon={<ListChecks className="h-3.5 w-3.5 opacity-70" />} />
                   <NavLinkMock label={t('landing.preview.navLabels.strategy')} icon={<Layers className="h-3.5 w-3.5 opacity-70" />} />
-                  <NavLinkMock label={t('landing.preview.navLabels.coach')} icon={<MessageCircle className="h-3.5 w-3.5 opacity-70" />} />
+                  <NavLinkMock label={t('landing.preview.navLabels.board')} icon={<LayoutDashboard className="h-3.5 w-3.5 opacity-70" />} />
                   <NavLinkMock label={t('landing.preview.navLabels.personality')} icon={<Sun className="h-3.5 w-3.5 opacity-70" />} />
                 </nav>
               </aside>
@@ -232,51 +230,37 @@ export default function Landing() {
                 </div>
 
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono mb-2.5">
-                    {t('landing.preview.sectionOneThing')}
+                  <p className="text-[11px] uppercase tracking-wider text-primary/70 font-mono mb-2.5">
+                    {t('landing.preview.coachHero.eyebrow')}
                   </p>
-                  <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-3">
-                    <div className="rounded-xl border border-hairline bg-surface-1 p-4">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-primary font-mono">
-                        <span className="h-[5px] w-[5px] rounded-full bg-primary" />
-                        {t('landing.preview.focusTag')}
+                  <div className="rounded-xl border border-primary/30 bg-primary/5 p-5">
+                    <p className="text-[16px] md:text-[17px] font-medium tracking-tight text-foreground leading-snug">
+                      {t('landing.preview.coachHero.label')}
+                    </p>
+                    <p className="mt-1.5 text-[13px] text-muted-foreground">
+                      {t('landing.preview.coachHero.sub')}
+                    </p>
+                    <div className="mt-4">
+                      <span className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground">
+                        {t('landing.preview.coachHero.cta')}
+                        <ArrowRight className="h-3.5 w-3.5" />
                       </span>
-                      <p className="mt-2 text-[16px] font-medium tracking-tight text-foreground">
-                        {t('landing.preview.focusLabel')}
-                      </p>
-                      <p className="mt-1.5 text-[13px] text-muted-foreground">
-                        {t('landing.preview.focusSub')}
-                      </p>
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      {previewAlts.map((alt, i) => (
-                        <div
-                          key={i}
-                          className="rounded-lg border border-hairline bg-card px-3 py-2 flex items-center justify-between gap-2"
-                        >
-                          <div>
-                            <p className="text-[13px] text-foreground">{alt.title}</p>
-                            <p className="text-[11px] text-muted-foreground mt-px">{alt.sub}</p>
-                          </div>
-                          <ArrowRight className="h-3 w-3 text-muted-foreground/60 flex-shrink-0" />
-                        </div>
-                      ))}
                     </div>
                   </div>
                 </div>
 
                 <div>
                   <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono mb-2.5">
-                    {t('landing.preview.sectionYourSearch')}
+                    {t('landing.preview.progressTitle')}
                   </p>
                   <div className="grid grid-cols-2 md:grid-cols-4 rounded-xl border border-hairline bg-surface-1 overflow-hidden">
-                    {previewState.map((item, i) => (
+                    {previewProgress.map((item, i) => (
                       <div
                         key={i}
                         className={cn(
                           'p-4 flex flex-col gap-1',
-                          i < previewState.length - 1 && 'md:border-r border-hairline',
-                          i < previewState.length - 2 && 'border-b md:border-b-0 border-hairline',
+                          i < previewProgress.length - 1 && 'md:border-r border-hairline',
+                          i < previewProgress.length - 2 && 'border-b md:border-b-0 border-hairline',
                         )}
                       >
                         <span className="text-[10.5px] uppercase tracking-wider text-muted-foreground font-mono">

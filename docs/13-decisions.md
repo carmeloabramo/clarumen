@@ -7410,3 +7410,34 @@ reuses the existing assessor. Reviewed `main..HEAD` (7 commits). Verdict: 🟡 s
 rediscover via `current` races and can silently orphan the seeded `focus_notes` context.
 
 **Refs.** Commits `508c31d`, `85f96f2`, `04e19c1`, `ebe53e1`, `0b72f10`, `08e8f5f`, `caac25a`.
+
+---
+
+## 2026-06-22 — Landing page realigned to coaching-first product
+
+**Context.** The coaching-first redesign + `role_fit` coach (entry above) reordered the in-app nav
+(Coach 2nd, Home→Today, Career base→Your Career, Personality→Assessments) and rebuilt Home as a calm,
+coach-led page. The public landing page (`frontend/src/pages/Landing.tsx`, route `/`) still depicted the
+pre-redesign product — its hand-built preview mockup showed the old nav order and the retired inventory
+Home, and the newest feature (role-fit discernment) was invisible. Page and app had drifted apart.
+
+**What shipped.**
+- **Preview mockup** rebuilt to match the shipped app: nav reordered to `Today · Coach · Your Career ·
+  Strategy · Applications · Assessments` (Coach 2nd); main pane swapped from the retired "Your search"
+  inventory grid (Pipeline / Top-fit roles) to a dominant coach hero card + a coaching-progress strip
+  (Sessions / Achievements / Assessments / Career foundation), mirroring `Home.tsx`.
+- **Role-fit coaching surfaced**: the Optimizer path card now names the pursue / stretch / pass
+  discernment coach, and the Process section was reframed from "Person → resume artifact" to
+  coach-as-centre — the CV is one output, not the finish line; the coach stays for offers, promotion,
+  negotiation, and role-fit.
+- **Terminology**: surface-label references aligned with the in-app renames (Career base → Your Career,
+  personality → assessments); descriptive/metaphorical usage left intact.
+- i18n: `landing.preview.*` reshaped (removed `sectionOneThing`/`focus*`/`alts`/`sectionYourSearch`/
+  `state`; added `coachHero.*` + `progressTitle`/`progress`). Mirrored across all four locales; old keys
+  0 across locales, new keys balanced, `tsc -b && vite build` green twice.
+
+**Deferred — native-language QA.** The new IT / ES / FR landing strings are machine-translated and join
+the already-deferred native-review QA pass (2026-06-17 i18n ADR). Not native-reviewed yet — flagged, not
+silently shipped as final.
+
+**Refs.** `frontend/src/pages/Landing.tsx`, `frontend/src/i18n/locales/{en,es,fr,it}.json`.

@@ -1600,8 +1600,8 @@
           "sub": "Direction before targeting, every time"
         },
         {
-          "label": "Apply with strategy",
-          "sub": "Tailored CVs, fit assessments, prep"
+          "label": "Decide, then apply",
+          "sub": "Pursue or pass, offers, prep — then CVs"
         }
       ]
     },
@@ -1623,57 +1623,46 @@
       ]
     },
     "preview": {
-      "aria": "Clarumen Home — product preview",
+      "aria": "Clarumen — product preview",
       "navLabels": {
-        "home": "Home",
-        "board": "Applications",
-        "careerBase": "Career base",
-        "strategy": "Strategy",
+        "home": "Today",
         "coach": "Coach",
+        "careerBase": "Your Career",
+        "strategy": "Strategy",
+        "board": "Applications",
         "personality": "Assessments"
       },
       "metaDate": "Tuesday, 20 May",
       "metaStatus": "Searcher · week 6",
       "greetingTitle": "Good afternoon, Marco.",
-      "greetingContext": "Five things happened since you were last here on Tuesday. Nothing below needs you right now.",
-      "sectionOneThing": "If you have ten quiet minutes",
-      "sectionYourSearch": "Your search",
-      "focusTag": "The one thing",
-      "focusLabel": "Resume the coach session you left on Friday.",
-      "focusSub": "You stopped mid-prompt — \"what would I miss about this job?\"",
-      "alts": [
+      "greetingContext": "Nothing here is urgent. When you have a quiet moment, pick up where you and your coach left off.",
+      "coachHero": {
+        "eyebrow": "Your next step",
+        "label": "Resume the coaching session you left on Friday.",
+        "sub": "You stopped mid-thought — \"what would I actually miss about this job?\"",
+        "cta": "Open coach"
+      },
+      "progressTitle": "Your progress",
+      "progress": [
         {
-          "title": "Log an achievement",
-          "sub": "Notion offsite, Thursday."
+          "label": "Sessions",
+          "value": "6",
+          "foot": "Last one Friday"
         },
         {
-          "title": "Review your pipeline",
-          "sub": "11 open · 4 worth a second look."
-        }
-      ],
-      "state": [
+          "label": "Achievements",
+          "value": "14",
+          "foot": "Notion offsite added"
+        },
         {
-          "label": "Career base",
+          "label": "Assessments",
+          "value": "4",
+          "foot": "All complete"
+        },
+        {
+          "label": "Career foundation",
           "value": "Ready",
           "foot": "Edited 4 days ago"
-        },
-        {
-          "label": "Positioning",
-          "value": "3",
-          "unit": "variants",
-          "foot": "PM · Lead · IC"
-        },
-        {
-          "label": "Pipeline",
-          "value": "11",
-          "unit": "open",
-          "foot": "2 in interview"
-        },
-        {
-          "label": "Top-fit roles",
-          "value": "4",
-          "unit": "tier A",
-          "foot": "Linear · Notion · …"
         }
       ]
     },
@@ -1702,6 +1691,7 @@
         "list": [
           "Tailored CVs grounded in your achievement library",
           "Brutal-honest fit assessments for specific ads",
+          "A coach to decide whether to pursue, stretch, or pass on a role",
           "Interview prep that reads what you've already written",
           "A kanban that survives a long search"
         ],
@@ -1710,8 +1700,8 @@
     },
     "process": {
       "eyebrow": "How it works",
-      "title": "Person, then resume — not the other way around.",
-      "sub": "The CV is the final artifact of a strategic process. Most tools start with it. Clarumen starts upstream.",
+      "title": "The coach is the centre. The CV is one thing it helps you make.",
+      "sub": "Most tools start with the document and stop when you have it. Clarumen starts with you — and the coach stays for every decision that follows.",
       "steps": [
         {
           "num": "Step 01",
@@ -1721,7 +1711,7 @@
         {
           "num": "Step 02",
           "title": "Build understanding",
-          "body": "Career base, achievements, positioning, and personality. The model of you that everything downstream draws from."
+          "body": "Your Career, achievements, positioning, and assessments. The model of you that everything downstream draws from."
         },
         {
           "num": "Step 03",
@@ -1730,8 +1720,8 @@
         },
         {
           "num": "Step 04",
-          "title": "Apply with strategy",
-          "body": "Tailored CVs, fit assessments, interview prep — all reading the same base. Fewer applications, better-fit."
+          "title": "Keep the coach for every decision",
+          "body": "The same coach helps you decide which roles to pursue, weigh competing offers, prep interviews, and negotiate. Tailored CVs are one output — not the finish line."
         }
       ]
     },
@@ -1742,7 +1732,7 @@
       "items": [
         {
           "title": "A base, not a session",
-          "body": "Your history, strategy, achievements, and personality all live in one structured model — yours, exportable, kept across job searches."
+          "body": "Your history, strategy, achievements, and assessments all live in one structured model — yours, exportable, kept across job searches."
         },
         {
           "title": "A coach that remembers",

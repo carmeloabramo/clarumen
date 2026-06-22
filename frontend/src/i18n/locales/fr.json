@@ -1600,8 +1600,8 @@
           "sub": "Direction avant cible, à chaque fois"
         },
         {
-          "label": "Postulez avec stratégie",
-          "sub": "CV sur mesure, évaluations d'adéquation, préparation"
+          "label": "Décidez, puis postulez",
+          "sub": "Poursuivre ou passer, offres, préparation — puis les CV"
         }
       ]
     },
@@ -1624,56 +1624,45 @@
     },
     "preview": {
       "navLabels": {
-        "home": "Accueil",
-        "board": "Candidatures",
-        "careerBase": "Career base",
-        "strategy": "Bibliothèque Stratégique",
+        "home": "Aujourd'hui",
         "coach": "Coach",
+        "careerBase": "Votre carrière",
+        "strategy": "Stratégie",
+        "board": "Candidatures",
         "personality": "Évaluations"
       },
-      "aria": "Clarumen Home — aperçu produit",
+      "aria": "Clarumen — aperçu produit",
       "metaDate": "Mardi 20 mai",
       "metaStatus": "Searcher · semaine 6",
       "greetingTitle": "Bon après-midi, Marco.",
-      "greetingContext": "Cinq choses se sont passées depuis votre dernière visite mardi. Rien ci-dessous ne demande votre attention immédiate.",
-      "sectionOneThing": "Si vous avez dix minutes au calme",
-      "sectionYourSearch": "Votre recherche",
-      "focusTag": "L'unique chose",
-      "focusLabel": "Reprenez la session du coach laissée vendredi.",
-      "focusSub": "Vous vous êtes arrêté en plein milieu — \"qu'est-ce qui me manquerait de ce poste ?\"",
-      "alts": [
+      "greetingContext": "Rien ici n'est urgent. Quand vous aurez un moment de calme, reprenez là où vous et votre coach vous êtes arrêtés.",
+      "coachHero": {
+        "eyebrow": "Votre prochaine étape",
+        "label": "Reprenez la session de coaching laissée vendredi.",
+        "sub": "Vous vous êtes arrêté en pleine réflexion — \"qu'est-ce qui me manquerait vraiment de ce poste ?\"",
+        "cta": "Ouvrir le coach"
+      },
+      "progressTitle": "Votre progression",
+      "progress": [
         {
-          "title": "Notez une réussite",
-          "sub": "Offsite Notion, jeudi."
+          "label": "Sessions",
+          "value": "6",
+          "foot": "La dernière, vendredi"
         },
         {
-          "title": "Revoyez votre pipeline",
-          "sub": "11 ouverts · 4 méritent un second regard."
-        }
-      ],
-      "state": [
+          "label": "Réussites",
+          "value": "14",
+          "foot": "Offsite Notion ajouté"
+        },
         {
-          "label": "Career base",
+          "label": "Évaluations",
+          "value": "4",
+          "foot": "Toutes complètes"
+        },
+        {
+          "label": "Base de carrière",
           "value": "Prête",
           "foot": "Modifiée il y a 4 jours"
-        },
-        {
-          "label": "Positionnement",
-          "value": "3",
-          "unit": "variantes",
-          "foot": "PM · Lead · IC"
-        },
-        {
-          "label": "Pipeline",
-          "value": "11",
-          "unit": "ouverts",
-          "foot": "2 en entretien"
-        },
-        {
-          "label": "Rôles top-fit",
-          "value": "4",
-          "unit": "tier A",
-          "foot": "Linear · Notion · …"
         }
       ]
     },
@@ -1702,6 +1691,7 @@
         "list": [
           "CV sur mesure basés sur votre bibliothèque de réussites",
           "Évaluations d'adéquation brutalement honnêtes pour des annonces précises",
+          "Un coach pour décider de poursuivre, de tenter ou de passer sur un poste",
           "Préparation d'entretien qui lit ce que vous avez déjà écrit",
           "Un kanban qui tient sur une longue recherche"
         ],
@@ -1710,8 +1700,8 @@
     },
     "process": {
       "eyebrow": "Comment ça marche",
-      "title": "La personne d'abord, le CV ensuite — pas l'inverse.",
-      "sub": "Le CV est l'artefact final d'un processus stratégique. La plupart des outils partent de là. Clarumen part en amont.",
+      "title": "Le coach est le centre. Le CV est une chose qu'il vous aide à produire.",
+      "sub": "La plupart des outils partent du document et s'arrêtent quand vous l'avez. Clarumen part de vous — et le coach reste pour chaque décision qui suit.",
       "steps": [
         {
           "num": "Étape 01",
@@ -1721,7 +1711,7 @@
         {
           "num": "Étape 02",
           "title": "Construisez la compréhension",
-          "body": "Career base, réussites, positionnement et personnalité. Le modèle de vous dont tout le reste se nourrit."
+          "body": "Votre carrière, réussites, positionnement et évaluations. Le modèle de vous dont tout le reste se nourrit."
         },
         {
           "num": "Étape 03",
@@ -1730,8 +1720,8 @@
         },
         {
           "num": "Étape 04",
-          "title": "Postulez avec stratégie",
-          "body": "CV sur mesure, évaluations d'adéquation, préparation d'entretien — tous lisent la même base. Moins de candidatures, meilleure adéquation."
+          "title": "Gardez le coach pour chaque décision",
+          "body": "Le même coach vous aide à décider quels postes poursuivre, à peser des offres concurrentes, à préparer les entretiens et à négocier. Les CV sur mesure sont une sortie — pas la ligne d'arrivée."
         }
       ]
     },
@@ -1742,7 +1732,7 @@
       "items": [
         {
           "title": "Une base, pas une session",
-          "body": "Histoire, stratégie, réussites et personnalité vivent toutes dans un modèle structuré — le vôtre, exportable, conservé d'une recherche à l'autre."
+          "body": "Histoire, stratégie, réussites et évaluations vivent toutes dans un modèle structuré — le vôtre, exportable, conservé d'une recherche à l'autre."
         },
         {
           "title": "Un coach qui se souvient",
