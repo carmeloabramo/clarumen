@@ -45,7 +45,7 @@ frontend/
 │   │   ├── Login.tsx            # Dual-mode (login | signup), magic-link request
 │   │   ├── VerifyMagicLink.tsx
 │   │   ├── Onboarding.tsx       # Optimizer/Searcher classification
-│   │   ├── Home.tsx             # Adaptive dashboard (next action + status grid + recent activity)
+│   │   ├── Home.tsx             # Coach-led landing (coach hero + progress strip + "This week" collapsible)
 │   │   ├── KanbanBoard.tsx
 │   │   ├── JobDetail.tsx
 │   │   ├── CareerBase.tsx       # Tabs: Edit (timeline) / Import / Enrich + floating coach
@@ -123,7 +123,7 @@ frontend/
   /onboarding          Onboarding
 
   <Layout>             ← nav shell; checks for active profile_session cookie
-    /home              Home (adaptive dashboard, post-auth landing)
+    /home              Home (coach-led landing — coach hero + single progress strip + "This week" collapsible)
     /board             KanbanBoard
     /jobs/:id          JobDetail
     /career-base       CareerBase
@@ -135,6 +135,7 @@ frontend/
     /decide-offer      OfferDecisionView   (situational: multi-offer banner on Board)
     /grow-here         PromotionCoachView  (situational: promotion nudge on Career Base)
     /negotiate-salary  NegotiationCoachView (situational: Negotiate button on offer-status JobDetail)
+    /role-fit          RoleFitView         (situational: "Discuss with coach" on a job assessment)
     /admin             AdminShell — sibling of Layout, NOT nested under it
                        (is_admin only, redirects to /board otherwise)
                        Own sidebar chrome via shadcn Sidebar primitive
