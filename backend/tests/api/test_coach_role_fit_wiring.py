@@ -124,3 +124,57 @@ def test_role_fit_excluded_from_extraction() -> None:
         "extraction — a role-fit session would try to apply field "
         "edits it never produces."
     )
+
+
+def _literal_members(tree: ast.Module, name: str) -> set[object]:
+    value = _module_assign_value(tree, name)
+    assert isinstance(value, ast.Subscript), f"`{name}` must be a Literal[...] subscript"
+    sl = value.slice
+    elts = sl.elts if isinstance(sl, ast.Tuple) else [sl]
+    return {e.value for e in elts if isinstance(e, ast.Constant)}
+
+
+def _has_router_route(tree: ast.Module, method: str, path: str) -> bool:
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for dec in node.decorator_list:
+            func = dec.func if isinstance(dec, ast.Call) else None
+            is_router_method = (
+                isinstance(func, ast.Attribute)
+                and func.attr == method
+                and isinstance(func.value, ast.Name)
+                and func.value.id == "router"
+            )
+            if not is_router_method:
+                continue
+            first = dec.args[0] if dec.args else None
+            if isinstance(first, ast.Constant) and first.value == path:
+                return True
+    return False
+
+
+def test_role_fit_in_synthesis_kind_literal() -> None:
+    """The CoachSessionOut/LatestSynthesisOut response models type
+    synthesis_kind as the SynthesisKind Literal. A synthesized role_fit
+    session stores synthesis_kind='role_fit' (via _SYNTHESIS_KIND_FALLBACK),
+    so the Literal must include it or model_validate raises and the
+    synthesize done-frame (and GET by id) 500s. Kept in sync with
+    _ALLOWED_SYNTHESIS_KINDS, which the static guard above does not enforce."""
+    members = _literal_members(_COACH_API_TREE, "SynthesisKind")
+    assert "role_fit" in members, (
+        "api/coach.py::SynthesisKind Literal missing 'role_fit' — a "
+        "synthesized role_fit session fails CoachSessionOut validation "
+        "and the synthesize/GET response 500s."
+    )
+
+
+def test_get_session_by_id_route_registered() -> None:
+    """The role_fit handoff pre-creates a session then loads it by id
+    (RoleFitView.tsx, CoachChat initialSessionId). Without GET
+    /sessions/{session_id} the load 404s and the user sees a raw
+    'HTTP 404' error instead of the coach."""
+    assert _has_router_route(_COACH_API_TREE, "get", "/sessions/{session_id}"), (
+        "api/coach.py missing GET /sessions/{session_id} — the role_fit "
+        "'Discuss with coach' handoff cannot load its seeded session."
+    )

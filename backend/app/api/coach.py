@@ -74,7 +74,7 @@ _ALLOWED_SYNTHESIS_KINDS = {"directions", "offer_decision", "promotion", "negoti
 # blocker). Keep in sync with _ALLOWED_SYNTHESIS_KINDS above (pinned by
 # the negotiation wiring test) and the SynthesisKind union in
 # frontend/src/types.ts.
-SynthesisKind = Literal["directions", "offer_decision", "promotion", "negotiation"]
+SynthesisKind = Literal["directions", "offer_decision", "promotion", "negotiation", "role_fit"]
 
 
 class LatestSynthesisOut(BaseModel):
@@ -187,6 +187,22 @@ def latest_closed_synthesis(
         synthesis=row.synthesis or {},
         closed_at=row.updated_at,
     )
+
+
+@router.get("/sessions/{session_id}", response_model=CoachSessionOut)
+def get_session(
+    session_id: UUID,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> CoachSession:
+    """Fetch a single session by id. Powers the role_fit handoff: the
+    "Discuss with coach" button pre-creates a session, then RoleFitView /
+    CoachChat adopt it by id rather than discovering/creating a second one.
+    Declared after the static GET routes (/sessions/current,
+    /sessions/latest-closed-synthesis) so those are matched before this
+    catch-all UUID path. Read-only — ownership-gated, no subscription gate
+    (mirrors /sessions/current)."""
+    return _get_open_session(db, session_id, aid)
 
 
 @router.post("/sessions", response_model=CoachSessionOut)
