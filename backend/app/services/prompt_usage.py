@@ -205,6 +205,15 @@ PROMPT_USAGE: dict[str, PromptUsageMeta] = {
         description="Salary-negotiation addendum to the coach prompt",
         user_facing=True,
     ),
+    "coach_role_fit_addendum": PromptUsageMeta(
+        agent="coach",
+        route="POST /api/coach/sessions/{id}/messages",
+        backend="app/agents/coach.py",
+        trigger="Coach turn in the role-fit context",
+        frontend="pages/RoleFitView.tsx",
+        description="Role-fit discernment addendum to the coach prompt",
+        user_facing=True,
+    ),
     "coach_synthesis": PromptUsageMeta(
         agent="coach",
         route="POST /api/coach/sessions/{id}/synthesize",
@@ -239,6 +248,15 @@ PROMPT_USAGE: dict[str, PromptUsageMeta] = {
         trigger="Synthesise a negotiation session",
         frontend="pages/NegotiationCoachView.tsx",
         description="Salary-negotiation synthesis",
+        user_facing=True,
+    ),
+    "coach_role_fit_synthesis": PromptUsageMeta(
+        agent="coach",
+        route="POST /api/coach/sessions/{id}/synthesize",
+        backend="app/agents/coach.py",
+        trigger="Synthesise a role-fit session",
+        frontend="pages/RoleFitView.tsx",
+        description="Role-fit recommendation synthesis",
         user_facing=True,
     ),
     "coach_commitment_extract": PromptUsageMeta(
