@@ -122,13 +122,33 @@ class MessageIn(BaseModel):
     content: str = Field(..., min_length=1, max_length=4000)
 
 
-def _get_open_session(db: Session, session_id: UUID, account_id: UUID) -> CoachSession:
+def _get_session_owned_by(db: Session, session_id: UUID, account_id: UUID) -> CoachSession:
+    """Ownership-checked session lookup, status-agnostic by design.
+
+    Returns the session in any state — 404 if it doesn't exist, 403 if it
+    belongs to another account. The read endpoint (GET /sessions/{id}) and
+    the deliberately-idempotent /close both need closed sessions to
+    resolve, so this never filters on status. Write paths that must reject
+    a closed session call `_require_open` on the result.
+    """
     session = db.get(CoachSession, session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
     if session.account_id != account_id:
         raise HTTPException(status_code=403, detail="Forbidden")
     return session
+
+
+def _require_open(session: CoachSession) -> None:
+    """Write-path guard: a closed session must not accept new messages,
+    syntheses, or library saves. Paired with the status-agnostic
+    `_get_session_owned_by` so reads and the idempotent /close still
+    resolve closed sessions, while writes fail loud with a 409."""
+    if session.status != "open":
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "session_closed", "message": "This coaching session is closed."},
+        )
 
 
 @router.get("/sessions/current", response_model=CoachSessionOut)
@@ -200,9 +220,11 @@ def get_session(
     CoachChat adopt it by id rather than discovering/creating a second one.
     Declared after the static GET routes (/sessions/current,
     /sessions/latest-closed-synthesis) so those are matched before this
-    catch-all UUID path. Read-only — ownership-gated, no subscription gate
-    (mirrors /sessions/current)."""
-    return _get_open_session(db, session_id, aid)
+    catch-all UUID path. Read-only and ownership-gated; returns the
+    caller's own session in any state (open or closed) — unlike
+    /sessions/current it does not filter on status, so a synthesized or
+    closed session resolves too. No subscription gate."""
+    return _get_session_owned_by(db, session_id, aid)
 
 
 @router.post("/sessions", response_model=CoachSessionOut)
@@ -281,7 +303,8 @@ async def send_message(
     HTTPException before opening the stream — content-type stays JSON
     for those, matching the pre-streaming contract.
     """
-    session = _get_open_session(db, session_id, aid)
+    session = _get_session_owned_by(db, session_id, aid)
+    _require_open(session)
 
     # Bucket B B6 — per-account hour cap. Sits before the topic classifier
     # so an attacker can't burn Haiku budget on a tight loop of off-topic
@@ -569,7 +592,8 @@ async def synthesize_session(
     Pre-stream guards (auth, session existence) raise HTTPException before
     opening the stream — content-type stays JSON for those.
     """
-    session = _get_open_session(db, session_id, aid)
+    session = _get_session_owned_by(db, session_id, aid)
+    _require_open(session)
 
     # Same per-account hour cap as send_message — synthesize is the most
     # expensive call in the product (Opus, thinking, 16k max_tokens) and
@@ -710,7 +734,7 @@ def close_session(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> dict:
-    session = _get_open_session(db, session_id, aid)
+    session = _get_session_owned_by(db, session_id, aid)
     session.status = "closed"
     session.updated_at = datetime.now(UTC)
     db.commit()
@@ -791,7 +815,8 @@ def save_session_to_library(
     this route keeps the transport concerns: session lookup, analytics,
     memory compaction.
     """
-    session = _get_open_session(db, session_id, aid)
+    session = _get_session_owned_by(db, session_id, aid)
+    _require_open(session)
     slots_saved = save_synthesis_to_library(
         db,
         aid,

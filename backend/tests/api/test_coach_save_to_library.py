@@ -284,3 +284,20 @@ def test_trigger_message_references_role_manifest() -> None:
         "_role_manifest_block — the v4 prompt's role_ids contract has no "
         "manifest to resolve against."
     )
+
+
+def test_coach_write_endpoints_require_open_session() -> None:
+    """Postmortem 2026-06-22 (a4d003c follow-up): `_get_session_owned_by`
+    is status-agnostic so the read endpoint (GET /sessions/{id}) and the
+    idempotent /close can both resolve a closed session. The write paths
+    must therefore assert openness explicitly via `_require_open`, or a
+    closed session could accept a new message / synthesis / library save.
+    /close is intentionally NOT in this list — it must stay idempotent
+    (double-close is relied on by commitment-capture dedup)."""
+    for fn_name in ("send_message", "synthesize_session", "save_session_to_library"):
+        fn = _find_function(_COACH_API_TREE, fn_name)
+        assert _calls_function(fn, "_require_open"), (
+            f"api/coach.py::{fn_name} no longer calls _require_open — a "
+            "closed coach session could accept a write because "
+            "_get_session_owned_by does not filter on status."
+        )

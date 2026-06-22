@@ -103,7 +103,7 @@ def capture_commitment(
         return None
 
     # Idempotency vs double-close: `/close` can run twice on the same
-    # session (`_get_open_session` does not check status). One capture
+    # session (`_get_session_owned_by` does not check status). One capture
     # per session, ever.
     existing = db.execute(
         select(CoachCommitment.id).where(

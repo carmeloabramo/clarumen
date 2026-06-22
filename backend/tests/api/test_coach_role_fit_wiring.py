@@ -130,6 +130,8 @@ def _literal_members(tree: ast.Module, name: str) -> set[object]:
     value = _module_assign_value(tree, name)
     assert isinstance(value, ast.Subscript), f"`{name}` must be a Literal[...] subscript"
     sl = value.slice
+    # Literal["x"] (single arg) → slice is the Constant directly; with two or
+    # more args → slice is a Tuple. Handle both so a one-element Literal works.
     elts = sl.elts if isinstance(sl, ast.Tuple) else [sl]
     return {e.value for e in elts if isinstance(e, ast.Constant)}
 

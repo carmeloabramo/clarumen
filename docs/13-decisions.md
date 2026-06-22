@@ -7441,3 +7441,62 @@ the already-deferred native-review QA pass (2026-06-17 i18n ADR). Not native-rev
 silently shipped as final.
 
 **Refs.** `frontend/src/pages/Landing.tsx`, `frontend/src/i18n/locales/{en,es,fr,it}.json`.
+
+---
+
+## 2026-06-22 — role_fit "Discuss with coach" handoff: missing GET-by-id route + SynthesisKind drift
+
+**Status.** Accepted.
+
+**Context.** A user added a job, clicked "Discuss with coach", and got a red "HTTP 404" instead of the
+coach. Two backend gaps in `backend/app/api/coach.py`, both born with this morning's `role_fit` ship:
+- **Missing route.** The handoff pre-creates a session (`POST /coach/sessions`) then loads it by id —
+  `RoleFitView.tsx` and `CoachChat`'s new `initialSessionId` adopt path both call `GET /coach/sessions/{id}`.
+  That route never existed; every prior context only used `GET /sessions/current`, so the hole was latent
+  until `role_fit` became the first context to fetch a pre-created session by id. FastAPI 404'd, the
+  `current`-fallback also 404'd for a brand-new session, and the raw `e.message` ("HTTP 404") rendered.
+- **Type drift.** `synthesis_kind="role_fit"` is written on synthesis (`_SYNTHESIS_KIND_FALLBACK`,
+  `_ALLOWED_SYNTHESIS_KINDS` both carried it) but the parallel `SynthesisKind` `Literal` did not — so
+  `CoachSessionOut.model_validate` would have 500'd the moment a `role_fit` session was synthesized.
+  `frontend/src/types.ts` already listed `role_fit`; only the backend `Literal` lagged.
+
+**Decision.** Add `GET /coach/sessions/{session_id}` (delegates to the existing `_get_open_session`
+ownership/404 helper), declared *after* the static GET routes so `/sessions/current` is matched before
+the `{session_id}` UUID path. Add `role_fit` to the `SynthesisKind` `Literal`.
+
+**Consequences / lesson.** The existing `test_coach_role_fit_wiring.py` AST guards checked the five
+wiring dicts/sets but not (a) that the GET-by-id route exists or (b) that the `Literal` stays in sync
+with the `_ALLOWED_SYNTHESIS_KINDS` set — so both bugs passed CI on the original ship. Added two AST
+guards pinning exactly those. **A `Literal` and a runtime `set` encoding the same vocabulary drift
+silently unless one test asserts membership in both.** No TestClient round-trip was added: the suite has
+no app/DB/boot harness by design (`anthropic` isn't even installed in the dev env), so coverage stays
+AST/pure-logic — a deliberate deviation from the original fix plan.
+
+**Refs.** Commit `a4d003c`. `backend/app/api/coach.py`, `backend/tests/api/test_coach_role_fit_wiring.py`.
+
+---
+
+## 2026-06-22 — Postmortem: role_fit handoff fix (a4d003c)
+
+**Context.** Post-ship `code-reviewer` pass on `HEAD~1..HEAD` for the fix in the ADR directly above.
+
+**Verdict.** 🟡 ship with notes. Route ordering (static GETs before the `{session_id}` UUID path), the
+403/404 ownership split in `_get_open_session`, and the two new AST guards all check out.
+
+**Open items the review surfaced (recorded, not yet actioned):**
+- **`_get_open_session` has no `status` filter** (`coach.py:125`) — it returns a session in any state.
+  Correct for the new read endpoint, but the name is misleading and the *write* callers
+  (`message` / `synthesize` / `close`) lean on it with no separate open-only guard, so a closed session
+  could in principle accept a new message. Pre-existing; this commit just makes it visible. Follow-up:
+  rename to `_get_session_owned_by` + add an explicit open-only guard in the write paths (or an
+  `open_only=True` param).
+- **`GET /sessions/{id}` returns closed sessions too**, while its docstring says it "mirrors
+  /sessions/current" — but `current` filters `status=="open"`. Scoped to the caller's own account
+  (403 on others), so not a data leak, but the intent should be pinned: either restrict to open-only
+  for consistency, or document allow-closed as the read path for a future session-history view.
+
+**Lesson.** When a `Literal` and a runtime `set` encode the same closed vocabulary, one test should
+assert membership in both from a shared source list — `SynthesisKind` vs `_ALLOWED_SYNTHESIS_KINDS`
+drifted silently through CI exactly because nothing did.
+
+**Refs.** Review range `HEAD~1..HEAD`, commit `a4d003c`.
