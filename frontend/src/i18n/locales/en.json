@@ -579,6 +579,7 @@
       "hiddenSignalsHeading": "Signals to probe",
       "copyTalkingPoints": "Copy talking points",
       "talkingPointsCopied": "Talking points copied",
+      "discussWithCoach": "Discuss with coach",
       "talkingPointsHeader": "Talking points (strong matches)",
       "matchesHeading": "Where you fit cleanly",
       "gapsHeading": "Where to be honest",
@@ -2033,5 +2034,39 @@
     "ageMinutesAgo": "{{count}}m ago",
     "ageHoursAgo": "{{count}}h ago",
     "ageDaysAgo": "{{count}}d ago"
+  },
+  "roleFit": {
+    "title": "Should you pursue this role?",
+    "subtitle": "Work through the discernment with your coach — your energy, the gaps, what you'd gain and give up.",
+    "roleUnderDiscussion": "Role under discussion",
+    "assessorRecommendation": "Assessor recommendation",
+    "coachHeader": "Talk through the decision",
+    "synthesisHeader": "Your role-fit recommendation",
+    "synthesizeCta": "Get my recommendation",
+    "noSessionYet": "Send the coach a message first to start a session.",
+    "backToJob": "Back to assessment",
+    "backToBoard": "Back to applications",
+    "coach": {
+      "openingHint": "You've looked at the numbers — now let's get to the real question: do you actually want this? Tell me what's pulling you toward it, and what's making you hesitate.",
+      "placeholder": "Talk through whether to pursue this role…"
+    },
+    "synthesis": {
+      "recommendation": {
+        "pursue": "Pursue it",
+        "stretch": "Stretch move",
+        "pass": "Pass"
+      },
+      "positioningAngleTitle": "How to position yourself",
+      "gapsTitle": "Gaps to address",
+      "whatToClarifyTitle": "Things to clarify before deciding",
+      "tradeoffsTitle": "The tradeoffs",
+      "gain": "Gain",
+      "cost": "Cost",
+      "error": {
+        "insufficientDepthTitle": "Keep the conversation going",
+        "insufficientDepthBody": "There isn't enough depth yet for a useful recommendation. Keep talking through the role with the coach — what excites you, what worries you, what would make you say no.",
+        "distressTitle": "A note before continuing"
+      }
+    }
   }
 }

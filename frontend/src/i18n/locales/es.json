@@ -579,6 +579,7 @@
       "hiddenSignalsHeading": "Señales a indagar",
       "copyTalkingPoints": "Copiar puntos clave",
       "talkingPointsCopied": "Puntos clave copiados",
+      "discussWithCoach": "Hablar con el coach",
       "talkingPointsHeader": "Puntos clave (coincidencias fuertes)",
       "matchesHeading": "Dónde encajas bien",
       "gapsHeading": "Dónde ser honesto",
@@ -2033,5 +2034,39 @@
     "ageMinutesAgo": "hace {{count}}m",
     "ageHoursAgo": "hace {{count}}h",
     "ageDaysAgo": "hace {{count}}d"
+  },
+  "roleFit": {
+    "title": "¿Deberías postularte a este puesto?",
+    "subtitle": "Reflexiona la decisión con el coach — tu energía, las brechas, lo que ganarías y lo que darías a cambio.",
+    "roleUnderDiscussion": "Puesto en discusión",
+    "assessorRecommendation": "Recomendación del evaluador",
+    "coachHeader": "Habla sobre la decisión",
+    "synthesisHeader": "Tu recomendación sobre el puesto",
+    "synthesizeCta": "Obtener mi recomendación",
+    "noSessionYet": "Envía primero un mensaje al coach para iniciar una sesión.",
+    "backToJob": "Volver a la evaluación",
+    "backToBoard": "Volver a las candidaturas",
+    "coach": {
+      "openingHint": "Ya viste los números — ahora llegamos a la verdadera pregunta: ¿lo quieres de verdad? Dime qué te atrae hacia este puesto y qué te hace dudar.",
+      "placeholder": "Reflexiona sobre si postularte a este puesto…"
+    },
+    "synthesis": {
+      "recommendation": {
+        "pursue": "Postúlate",
+        "stretch": "Movimiento ambicioso",
+        "pass": "Descártalo"
+      },
+      "positioningAngleTitle": "Cómo posicionarte",
+      "gapsTitle": "Brechas a abordar",
+      "whatToClarifyTitle": "Cosas a aclarar antes de decidir",
+      "tradeoffsTitle": "Los compromisos",
+      "gain": "Ganancia",
+      "cost": "Coste",
+      "error": {
+        "insufficientDepthTitle": "Continúa la conversación",
+        "insufficientDepthBody": "Aún no hay suficiente profundidad para una recomendación útil. Sigue hablando del puesto con el coach — qué te entusiasma, qué te preocupa, qué te haría decir no.",
+        "distressTitle": "Una nota antes de continuar"
+      }
+    }
   }
 }

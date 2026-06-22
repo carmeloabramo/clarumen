@@ -579,6 +579,7 @@
       "hiddenSignalsHeading": "Signaux à creuser",
       "copyTalkingPoints": "Copier les points clés",
       "talkingPointsCopied": "Points clés copiés",
+      "discussWithCoach": "En discuter avec le coach",
       "talkingPointsHeader": "Points clés (correspondances fortes)",
       "matchesHeading": "Là où vous correspondez",
       "gapsHeading": "Où être honnête",
@@ -2033,5 +2034,39 @@
     "ageMinutesAgo": "il y a {{count}}m",
     "ageHoursAgo": "il y a {{count}}h",
     "ageDaysAgo": "il y a {{count}}j"
+  },
+  "roleFit": {
+    "title": "Devriez-vous postuler à ce poste ?",
+    "subtitle": "Réfléchissez à la décision avec le coach — votre énergie, les lacunes, ce que vous gagneriez et ce que vous donneriez en échange.",
+    "roleUnderDiscussion": "Poste en discussion",
+    "assessorRecommendation": "Recommandation de l'évaluateur",
+    "coachHeader": "Parlez de la décision",
+    "synthesisHeader": "Votre recommandation sur le poste",
+    "synthesizeCta": "Obtenir ma recommandation",
+    "noSessionYet": "Envoyez d'abord un message au coach pour démarrer une session.",
+    "backToJob": "Retour à l'évaluation",
+    "backToBoard": "Retour aux candidatures",
+    "coach": {
+      "openingHint": "Vous avez vu les chiffres — passons maintenant à la vraie question : le voulez-vous vraiment ? Dites-moi ce qui vous attire vers ce poste et ce qui vous fait hésiter.",
+      "placeholder": "Réfléchissez à la candidature pour ce poste…"
+    },
+    "synthesis": {
+      "recommendation": {
+        "pursue": "Postulez",
+        "stretch": "Défi ambitieux",
+        "pass": "Passez votre chemin"
+      },
+      "positioningAngleTitle": "Comment vous positionner",
+      "gapsTitle": "Lacunes à combler",
+      "whatToClarifyTitle": "Points à clarifier avant de décider",
+      "tradeoffsTitle": "Les compromis",
+      "gain": "Gain",
+      "cost": "Coût",
+      "error": {
+        "insufficientDepthTitle": "Continuez la conversation",
+        "insufficientDepthBody": "Il n'y a pas encore assez de profondeur pour une recommandation utile. Continuez à parler du poste avec le coach — ce qui vous enthousiasme, ce qui vous préoccupe, ce qui vous ferait dire non.",
+        "distressTitle": "Une note avant de continuer"
+      }
+    }
   }
 }

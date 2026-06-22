@@ -16,6 +16,7 @@ import JobDetail from './pages/JobDetail'
 import OfferDecisionView from './pages/OfferDecisionView'
 import PromotionCoachView from './pages/PromotionCoachView'
 import NegotiationCoachView from './pages/NegotiationCoachView'
+import RoleFitView from './pages/RoleFitView'
 import CareerBase from './pages/CareerBase'
 import StrategyLibrary from './pages/StrategyLibrary'
 import CareerCoach from './pages/CareerCoach'
@@ -110,6 +111,7 @@ export default function App() {
             <Route path="/decide-offer" element={<OfferDecisionView />} />
             <Route path="/grow-here" element={<PromotionCoachView />} />
             <Route path="/negotiate-salary" element={<NegotiationCoachView />} />
+            <Route path="/role-fit" element={<RoleFitView />} />
             <Route path="/career-base" element={<CareerBase />} />
             <Route path="/strategy" element={<StrategyLibrary />} />
             <Route path="/coach" element={<CareerCoach />} />

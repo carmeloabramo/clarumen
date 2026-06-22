@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { AlertCircle, Copy, Flag, Info, Loader2, RefreshCw } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { AlertCircle, Copy, Flag, Info, Loader2, MessageCircle, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
@@ -114,7 +114,9 @@ function NoAssessmentYet({
 
 export default function AssessmentView({ job, onChange }: Props) {
   const { t } = useTranslation()
+  const nav = useNavigate()
   const [busy, setBusy] = useState(false)
+  const [discussBusy, setDiscussBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Master CVs resolve the recommended slot key to its user-given title
   // (same slot→title pattern as the Overview tab). Fetched only once the
@@ -136,6 +138,49 @@ export default function AssessmentView({ job, onChange }: Props) {
       setError((e as Error).message)
     } finally {
       setBusy(false)
+    }
+  }
+
+  const discussWithCoach = async () => {
+    const a = job.assessment_json
+    if (!a) return
+    setDiscussBusy(true)
+    try {
+      // Build a concise seed from the assessment so the coach opens
+      // with context rather than a blank slate.
+      const topGaps = a.gaps
+        .filter((g) => g.severity === 'blocker' || g.severity === 'soft')
+        .slice(0, 3)
+        .map((g) => `- ${g.requirement} (${g.severity}): ${g.what_is_missing}`)
+        .join('\n')
+      const roleLabel = [job.title, job.company].filter(Boolean).join(' at ')
+      const focusNotes = [
+        `Role: ${roleLabel}`,
+        `Assessment: ${a.overall.apply_recommendation.toUpperCase()} · Tier ${a.overall.tier} · Fit score ${a.overall.fit_score}/10`,
+        topGaps ? `Top gaps:\n${topGaps}` : null,
+        `Energy alignment: ${a.energy_alignment}`,
+        `Help me think through whether I should actually pursue this role.`,
+      ]
+        .filter(Boolean)
+        .join('\n')
+
+      type CreatedSession = { id: string }
+      const session = await api.post<CreatedSession>('/coach/sessions', {
+        context: 'role_fit',
+        focus_notes: focusNotes,
+      })
+      nav('/role-fit', {
+        state: {
+          sessionId: session.id,
+          jobId: job.id,
+          roleLabel,
+          recommendation: a.overall.apply_recommendation,
+        },
+      })
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setDiscussBusy(false)
     }
   }
 
@@ -290,10 +335,14 @@ export default function AssessmentView({ job, onChange }: Props) {
             </p>
           </div>
         </div>
-        <div className="flex gap-2 shrink-0">
+        <div className="flex gap-2 shrink-0 flex-wrap">
           <Button variant="outline" size="sm" onClick={copyTalkingPoints}>
             <Copy className="h-3.5 w-3.5" />
             {t('jobs.assessment.copyTalkingPoints')}
+          </Button>
+          <Button variant="outline" size="sm" onClick={discussWithCoach} disabled={discussBusy}>
+            <MessageCircle className="h-3.5 w-3.5" />
+            {discussBusy ? t('common.generating') : t('jobs.assessment.discussWithCoach')}
           </Button>
           <Button size="sm" onClick={run} disabled={busy}>
             {busy ? t('jobs.assessment.rerunning') : t('jobs.assessment.rerun')}

@@ -579,6 +579,7 @@
       "hiddenSignalsHeading": "Segnali da approfondire",
       "copyTalkingPoints": "Copia punti chiave",
       "talkingPointsCopied": "Punti chiave copiati",
+      "discussWithCoach": "Discuti con il coach",
       "talkingPointsHeader": "Punti chiave (match forti)",
       "matchesHeading": "Dove combaci bene",
       "gapsHeading": "Dove essere onesti",
@@ -2033,5 +2034,39 @@
     "ageMinutesAgo": "{{count}}m fa",
     "ageHoursAgo": "{{count}}h fa",
     "ageDaysAgo": "{{count}}g fa"
+  },
+  "roleFit": {
+    "title": "Dovresti candidarti per questo ruolo?",
+    "subtitle": "Ragiona la decisione con il coach — l'energia, i gap, cosa guadagneresti e cosa daresti in cambio.",
+    "roleUnderDiscussion": "Ruolo in discussione",
+    "assessorRecommendation": "Raccomandazione dell'assessor",
+    "coachHeader": "Discuti la decisione",
+    "synthesisHeader": "La tua raccomandazione sul ruolo",
+    "synthesizeCta": "Ottieni la mia raccomandazione",
+    "noSessionYet": "Manda prima un messaggio al coach per avviare una sessione.",
+    "backToJob": "Torna alla valutazione",
+    "backToBoard": "Torna alle candidature",
+    "coach": {
+      "openingHint": "Hai visto i numeri — ora arriviamo alla vera domanda: lo vuoi davvero? Dimmi cosa ti attira verso questo ruolo e cosa ti fa esitare.",
+      "placeholder": "Discuti se candidarti per questo ruolo…"
+    },
+    "synthesis": {
+      "recommendation": {
+        "pursue": "Candidati",
+        "stretch": "Mossa ambiziosa",
+        "pass": "Lascia perdere"
+      },
+      "positioningAngleTitle": "Come posizionarti",
+      "gapsTitle": "Gap da colmare",
+      "whatToClarifyTitle": "Cose da chiarire prima di decidere",
+      "tradeoffsTitle": "I compromessi",
+      "gain": "Guadagno",
+      "cost": "Costo",
+      "error": {
+        "insufficientDepthTitle": "Continua la conversazione",
+        "insufficientDepthBody": "Non c'è ancora abbastanza profondità per una raccomandazione utile. Continua a parlare del ruolo con il coach — cosa ti entusiasma, cosa ti preoccupa, cosa ti farebbe dire no.",
+        "distressTitle": "Una nota prima di continuare"
+      }
+    }
   }
 }
