@@ -173,11 +173,11 @@
   },
   "layout": {
     "nav": {
-      "home": "Home",
+      "home": "Oggi",
       "board": "Candidature",
-      "careerBase": "Base di Carriera",
-      "strategy": "Libreria Strategica",
-      "coach": "Career Coach",
+      "careerBase": "La tua carriera",
+      "strategy": "Strategia",
+      "coach": "Coach",
       "personality": "Valutazioni",
       "admin": "Admin"
     },
@@ -365,7 +365,7 @@
       "also": "Da considerare anche"
     },
     "model": {
-      "title": "Il tuo modello di carriera",
+      "title": "I tuoi progressi",
       "roles": "Ruoli documentati",
       "achievements": "Risultati registrati",
       "assessments": "Valutazioni completate",
@@ -412,6 +412,9 @@
       "body": "Abbiamo preparato una breve guida a ogni sezione — Base di Carriera, Coach, Candidature e tutto il resto.",
       "cta": "Vedi la guida",
       "dismiss": "Chiudi"
+    },
+    "reflect": {
+      "title": "Questa settimana"
     }
   },
   "help": {
@@ -429,11 +432,11 @@
     "situationalLabel": "Programmi situazionali",
     "sections": {
       "careerBase": {
-        "title": "Base di Carriera",
+        "title": "La tua carriera",
         "body": "La tua storia professionale strutturata — ruoli, date, risultati. Tutto il resto dell'app legge da qui, quindi vale la pena farlo bene una volta."
       },
       "strategy": {
-        "title": "Libreria Strategica",
+        "title": "Strategia",
         "body": "Asset riutilizzabili sopra la Base di Carriera: fino a tre CV Master, una libreria di risultati, il posizionamento e un profilo LinkedIn."
       },
       "coach": {
@@ -758,7 +761,7 @@
     }
   },
   "careerBase": {
-    "title": "Career Base",
+    "title": "La tua carriera",
     "subtitle": "La tua storia di carriera completa — la fonte di verità per coaching, CV e strategia.",
     "profile": {
       "title": "I tuoi dati",
@@ -1372,7 +1375,7 @@
     }
   },
   "strategyLibrary": {
-    "title": "Libreria Strategica",
+    "title": "Strategia",
     "subtitle": "Gli asset che comunicano il tuo valore — CV master, risultati, posizionamento e LinkedIn — costruiti sulla tua Base di Carriera e usati per personalizzare ogni candidatura.",
     "tabs": {
       "cvs": "CV master",

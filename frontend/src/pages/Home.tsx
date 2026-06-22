@@ -2,18 +2,18 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Link } from 'react-router-dom'
+import { ChevronDown } from 'lucide-react'
 import { api } from '../api'
 import { Account } from '../types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { getLocalFlag, isFlagSet, setLocalFlag } from '@/lib/localFlags'
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible'
+import { getLocalFlag, setLocalFlag } from '@/lib/localFlags'
 import MoodCheckIn from '../components/home/MoodCheckIn'
 import MoodSparkline from '../components/home/MoodSparkline'
 import ActivityFeed from '../components/home/ActivityFeed'
 import WeeklyReflection from '../components/home/WeeklyReflection'
-import TodayFocusCard, { FocusTile } from '../components/home/TodayFocusCard'
-import WelcomeBanner from '../components/home/WelcomeBanner'
 import OnboardingChecklist, { shouldShowChecklist } from '../components/home/OnboardingChecklist'
 import { PageContainer } from '@/components/app/PageContainer'
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
@@ -64,7 +64,6 @@ function greetingKey(): 'home.greetingMorning' | 'home.greetingAfternoon' | 'hom
 }
 
 const MOOD_SKIP_KEY = 'clarumen_mood_skipped_at'
-const COACH_NUDGE_DISMISS_KEY = 'clarumen_coach_nudge_dismissed'
 
 function todayUtcKey(): string {
   return new Date().toISOString().slice(0, 10)
@@ -98,46 +97,61 @@ function computeMoodTrend(history: Array<{ date: string; score: number }>): Mood
   }
 }
 
-function buildFocusTiles(account: Account, summary: HomeSummary, t: TFunction): FocusTile[] {
-  const tiles: FocusTile[] = []
+type SecondaryTile = { label: string; sub: string; href: string }
+
+type CoachHeroData = {
+  label: string
+  sub: string
+  secondaryTiles: SecondaryTile[]
+}
+
+/**
+ * Splits tiles into a coach hero (always /coach) and the remaining secondary
+ * tiles. If no coach tile exists in the pre-ranked list, falls back to the
+ * first tile as hero so the section is never empty.
+ */
+function buildCoachHero(account: Account, summary: HomeSummary, t: TFunction): CoachHeroData {
+  const allTiles: SecondaryTile[] = []
+
   if (!summary.career_base_filled) {
-    tiles.push({
+    allTiles.push({
       label: t('home.actions.buildCareerBase'),
       sub: t('home.actions.buildCareerBaseSub'),
       href: '/career-base',
     })
   }
-  if (summary.open_coach_session_id) {
-    tiles.push({
-      label: t('home.actions.resumeCoach'),
-      sub: t('home.actions.resumeCoachSub'),
-      href: '/coach',
-    })
-  } else if (account.intent_path === 'searcher' || summary.career_base_filled) {
-    tiles.push({
-      label: t('home.actions.startCoach'),
-      sub: t('home.actions.startCoachSub'),
-      href: '/coach',
-    })
-  }
+
+  // Coach tile — always included so the hero always has a coach CTA.
+  const coachTile: SecondaryTile = summary.open_coach_session_id
+    ? {
+        label: t('home.actions.resumeCoach'),
+        sub: t('home.actions.resumeCoachSub'),
+        href: '/coach',
+      }
+    : {
+        label: t('home.actions.startCoach'),
+        sub: t('home.actions.startCoachSub'),
+        href: '/coach',
+      }
+
   if (summary.career_base_filled) {
-    tiles.push({
+    allTiles.push({
       label: t('home.actions.logAchievement'),
       sub: t('home.actions.logAchievementSub'),
       href: '/strategy',
     })
   }
-  // Pillar 1 (self-understanding) had zero inbound paths — once the base
-  // is documented, an untouched assessments page earns a tile.
+
   if (summary.career_base_filled && summary.career_model.assessments === 0) {
-    tiles.push({
+    allTiles.push({
       label: t('home.actions.takeAssessment'),
       sub: t('home.actions.takeAssessmentSub'),
       href: '/personality',
     })
   }
+
   const jobsTotal = summary.jobs_by_tier.a + summary.jobs_by_tier.b + summary.jobs_by_tier.c
-  tiles.push(
+  allTiles.push(
     jobsTotal === 0
       ? {
           label: t('home.actions.addFirstJob'),
@@ -150,7 +164,34 @@ function buildFocusTiles(account: Account, summary: HomeSummary, t: TFunction): 
           href: '/board',
         }
   )
-  return tiles.slice(0, 3)
+
+  // Coach is always hero — secondary tiles are the non-coach actions, capped at 2
+  const secondary = allTiles.slice(0, 2)
+
+  // Suppress coach tile from secondary (it's the hero)
+  const secondaryFiltered = secondary.filter((tile) => tile.href !== '/coach')
+
+  // For accounts that are pre-onboarding (no intent_path), only show coach
+  // if the career base is filled or they're a searcher.
+  const showCoach =
+    account.intent_path === 'searcher' ||
+    summary.career_base_filled ||
+    summary.coach_sessions_count > 0
+
+  if (!showCoach) {
+    // No coach CTA yet; fall back to first tile as hero
+    const [hero, ...rest] = allTiles
+    if (!hero) {
+      return { label: coachTile.label, sub: coachTile.sub, secondaryTiles: [] }
+    }
+    return { label: hero.label, sub: hero.sub, secondaryTiles: rest.slice(0, 2) }
+  }
+
+  return {
+    label: coachTile.label,
+    sub: coachTile.sub,
+    secondaryTiles: secondaryFiltered,
+  }
 }
 
 function isWeekendUtc(d: Date): boolean {
@@ -158,8 +199,6 @@ function isWeekendUtc(d: Date): boolean {
   return day === 6 || day === 0
 }
 
-// Day-bucketed relative "edited N days ago" — avoids "ago" suffix
-// proliferation in i18n; matches the bundle mock copy "Edited 4 days ago".
 function daysAgo(iso: string | null): number | null {
   if (!iso) return null
   const t = new Date(iso).getTime()
@@ -173,16 +212,9 @@ export default function Home() {
   const [account, setAccount] = useState<Account | null>(null)
   const [summary, setSummary] = useState<HomeSummary | null>(null)
   // ALL hooks in this component must be declared above the
-  // skeleton-loading early-return below (Rules of Hooks). Render 1
-  // returns the skeleton; render 2 continues past it after the
-  // fetches resolve. Any hook placed below the early-return runs on
-  // render 2 but not render 1, causing React error #310.
+  // skeleton-loading early-return below (Rules of Hooks).
   const [moodSkipped, setMoodSkipped] = useState<boolean>(() => moodIsSkippedToday())
-  // Legacy values stored as '1' read as truthy via isFlagSet, so the
-  // migration to localFlags is forward-compatible for already-dismissed users.
-  const [coachNudgeDismissed, setCoachNudgeDismissed] = useState<boolean>(
-    () => isFlagSet(COACH_NUDGE_DISMISS_KEY),
-  )
+  const [reflectOpen, setReflectOpen] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
   const reduce = useReducedMotion()
 
@@ -197,8 +229,6 @@ export default function Home() {
   }, [fetchHome])
 
   if (!account || !summary) {
-    // Without the failure branch a network error left the skeleton up
-    // forever — the first post-login page silently dead on arrival.
     if (loadFailed) {
       return (
         <PageContainer size="md" className="space-y-4">
@@ -240,16 +270,12 @@ export default function Home() {
     setSummary({ ...summary, weekly_reflection: { ...summary.weekly_reflection, current_content: content } })
   }
 
-  const tiles = buildFocusTiles(account, summary, t)
   const jobsTotal = summary.jobs_by_tier.a + summary.jobs_by_tier.b + summary.jobs_by_tier.c
   const hasAnyData =
     summary.career_base_filled ||
     jobsTotal > 0 ||
     summary.strategy_counts.cvs > 0 ||
     summary.strategy_counts.achievements > 0
-  // The career-model strip gates on its OWN data, not hasAnyData — that
-  // predicate predates the strip and excludes the coach-only Searcher
-  // (sessions held, nothing else yet), exactly who the strip serves.
   const hasModelData = Object.values(summary.career_model).some((v) => v > 0)
 
   const moodTrend = computeMoodTrend(summary.mood.history_14d)
@@ -261,7 +287,7 @@ export default function Home() {
       : 'home.mood.weeklyTrendDown'
     : null
 
-  // ── Stats foot lines ─────────────────────────────────────────────────
+  // ── Stats strip (single compact 4-stat grid) ─────────────────────────────
   const careerBaseAge = daysAgo(summary.career_base_last_edited_at)
   const careerBaseFoot =
     careerBaseAge === null
@@ -269,201 +295,119 @@ export default function Home() {
       : careerBaseAge === 0
       ? t('home.stats.foot.editedToday')
       : t('home.stats.foot.editedDaysAgo', { count: careerBaseAge })
-  const positioningFoot =
-    summary.positioning_variant_names.length > 0
-      ? summary.positioning_variant_names.join(' · ')
-      : null
-  const pipelineFoot =
-    summary.pipeline_breakdown.interview > 0 || summary.pipeline_breakdown.applied > 0
-      ? t('home.stats.foot.pipelineBreakdown', {
-          interview: summary.pipeline_breakdown.interview,
-          applied: summary.pipeline_breakdown.applied,
-        })
-      : null
-  const topFitFoot =
-    summary.top_fit_role_names.length > 0 ? summary.top_fit_role_names.join(' · ') : null
-
+  // Coaching/strategy progress — the compounding-coaching story, not job-search
+  // volume. Each number deep-links to where the user builds it.
   const stats: Array<{ label: string; value: React.ReactNode; foot: string | null; href: string }> = [
+    {
+      label: t('home.model.sessions'),
+      value: summary.career_model.coach_sessions,
+      foot: null,
+      href: '/coach',
+    },
+    {
+      label: t('home.model.achievements'),
+      value: summary.career_model.achievements,
+      foot: null,
+      href: '/strategy',
+    },
+    {
+      label: t('home.model.assessments'),
+      value: summary.career_model.assessments,
+      foot: null,
+      href: '/personality',
+    },
     {
       label: t('home.stats.careerFoundation'),
       value: summary.career_base_filled ? t('home.stats.careerBaseReady') : t('home.stats.careerBaseEmpty'),
       foot: careerBaseFoot,
       href: '/career-base',
     },
-    {
-      label: t('home.stats.positioningVariants'),
-      value: summary.strategy_counts.cvs,
-      foot: positioningFoot,
-      href: '/strategy',
-    },
-    {
-      label: t('home.stats.pipeline'),
-      value: jobsTotal,
-      foot: pipelineFoot,
-      href: '/board',
-    },
-    {
-      label: t('home.stats.topFitRoles'),
-      value: summary.jobs_by_tier.a,
-      foot: topFitFoot,
-      href: '/board',
-    },
   ]
 
   const showReflection =
     summary.weekly_reflection.current_content === null && isWeekendUtc(new Date())
 
-  // The coach focus tile and the first-session nudge card both point at
-  // /coach; showing both stacks two near-identical CTAs on a cold start.
-  // The tile wins when present — the nudge survives only for the path
-  // where no coach tile is built (optimizer with an empty career base).
-  const coachTileShown = tiles.some((tile) => tile.href === '/coach')
-  // The onboarding checklist already carries a "meet your coach" step, so
-  // suppress the standalone coach nudge while the checklist is visible.
   const checklistVisible = shouldShowChecklist(account, summary)
+  const coachHero = buildCoachHero(account, summary, t)
+
+  // Determine whether MoodCheckIn should show inside the collapsible
+  const showMoodCheckIn = summary.mood.today === null && !moodSkipped
+  // The reflect section has something to show if any reflective widget is active
+  const hasReflectContent =
+    showMoodCheckIn ||
+    hasAnyData ||
+    (hasAnyData && showReflection) ||
+    summary.mood.history_14d.length >= 2
 
   return (
     <PageContainer size="md" className="space-y-8">
-      <WelcomeBanner />
-
-      <header className="flex items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground font-medium mb-2">
-            {t('home.greetingMeta')}
-          </p>
-          <h1 className="text-2xl md:text-[28px] font-medium tracking-tight text-foreground">
-            {(() => {
-              // First name only ("Good morning, Jane"); fall back to the first
-              // token of the full name, then a name-less greeting.
-              const greetName =
-                account.first_name?.trim() || account.name?.trim().split(' ')[0] || ''
-              return greetName
-                ? t('home.greetingWith', { greeting: t(greetingKey()), name: greetName })
-                : `${t(greetingKey())}.`
-            })()}
-          </h1>
-        </div>
-        {summary.mood.history_14d.length >= 2 && (
-          <div className="flex flex-col items-end gap-1 shrink-0">
-            <MoodSparkline points={summary.mood.history_14d} />
-            {moodTrendKey && (
-              <p
-                className="text-[10px] text-muted-foreground/70 tabular-nums"
-                aria-live="polite"
-              >
-                {t(moodTrendKey)}
-              </p>
-            )}
-          </div>
-        )}
+      {/* 1. Slim greeting */}
+      <header>
+        <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground font-medium mb-2">
+          {t('home.greetingMeta')}
+        </p>
+        <h1 className="text-2xl md:text-[28px] font-medium tracking-tight text-foreground">
+          {(() => {
+            const greetName =
+              account.first_name?.trim() || account.name?.trim().split(' ')[0] || ''
+            return greetName
+              ? t('home.greetingWith', { greeting: t(greetingKey()), name: greetName })
+              : `${t(greetingKey())}.`
+          })()}
+        </h1>
       </header>
 
-      <TodayFocusCard tiles={tiles} />
-
-      {/* Getting-started checklist: resumable, intent-aware scaffolding that
-          sits below the single next-action card. Self-hides when complete or
-          dismissed. */}
-      <OnboardingChecklist account={account} summary={summary} />
-
-      {/* Work first, telemetry second: the mood prompt sits below the
-          recommended action so it's never the page's first interactive
-          element (Linear/Stripe ordering, per the calm brief). */}
-      {summary.mood.today === null && !moodSkipped && (
-        <MoodCheckIn onLogged={onMoodLogged} onSkip={onMoodSkip} />
-      )}
-
-      {/* Bucket A A22 — first-coach-session nudge. Shows for users who
-          completed onboarding (intent_path set) but never opened the coach.
-          Dismissible per device via localStorage. */}
-      {account.intent_path !== '' && summary.coach_sessions_count === 0 && !coachNudgeDismissed && !coachTileShown && !checklistVisible && (
-        <Card className="border-primary/30 bg-primary/5">
-          <CardContent className="p-5 md:p-6 flex flex-col md:flex-row md:items-center gap-4">
-            <div className="flex-1 min-w-0">
-              <p className="text-[15px] font-medium text-foreground">
-                {t('homeCoachNudge.title')}
-              </p>
-              <p className="mt-1 text-[13.5px] text-foreground/80 leading-relaxed">
-                {t('homeCoachNudge.body')}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <Button asChild size="sm">
-                <Link to="/coach">{t('homeCoachNudge.cta')}</Link>
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setLocalFlag(COACH_NUDGE_DISMISS_KEY)
-                  setCoachNudgeDismissed(true)
-                }}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                {t('homeCoachNudge.dismiss')}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {hasAnyData && (
-        <ActivityFeed items={summary.wins_this_week} />
-      )}
-
-      {hasAnyData && showReflection && (
-        <WeeklyReflection
-          initialContent={summary.weekly_reflection.current_content}
-          lastWeekContent={summary.weekly_reflection.last_week_content}
-          onSaved={onReflectionSaved}
-        />
-      )}
-
-      {/* The compounding story: the career model growing over time is the
-          product's stated moat (PRODUCT.md) — without this strip a 6-month
-          user's Home looked identical to a 6-week user's. */}
-      {hasModelData && (
-        <section>
-          <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-3">
-            {t('home.model.title')}
-          </h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {(
-              [
-                { label: t('home.model.roles'), value: summary.career_model.roles, href: '/career-base' },
-                { label: t('home.model.achievements'), value: summary.career_model.achievements, href: '/strategy?tab=achievements' },
-                { label: t('home.model.assessments'), value: summary.career_model.assessments, href: '/personality' },
-                { label: t('home.model.sessions'), value: summary.career_model.coach_sessions, href: '/coach' },
-              ] as const
-            ).map((item) => (
-              <Link key={item.label} to={item.href} className="block h-full">
-                <Card className="border-hairline shadow-xs hover:border-border-strong transition-colors h-full">
-                  <CardContent className="p-4">
-                    <p className="text-[11px] uppercase tracking-[0.1em] text-muted-foreground mb-1.5">
-                      {item.label}
-                    </p>
-                    <p className="text-lg font-medium tracking-tight text-foreground tabular-nums">
-                      {item.value}
-                    </p>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
+      {/* 2. Coach hero — the dominant next-step element */}
+      <section>
+        <Link
+          to="/coach"
+          className="group block rounded-xl border border-primary/30 bg-primary/5 p-6 hover:border-primary hover:bg-primary/10 transition-colors"
+          aria-label={coachHero.label}
+        >
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-primary/70 mb-3">
+            {t('home.todayFocus.title')}
+          </p>
+          <p className="text-[17px] font-medium text-foreground leading-snug">{coachHero.label}</p>
+          <p className="mt-1 text-[13.5px] text-muted-foreground">{coachHero.sub}</p>
+          <div className="mt-4">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground group-hover:bg-primary/90 transition-colors">
+              {coachHero.label}
+            </span>
           </div>
-        </section>
+        </Link>
+
+        {coachHero.secondaryTiles.length > 0 && (
+          <p className="mt-3 text-[13px] leading-relaxed">
+            <span className="text-muted-foreground">{t('home.todayFocus.also')}</span>{' '}
+            {coachHero.secondaryTiles.map((tile, i) => (
+              <span key={tile.href + tile.label}>
+                <Link
+                  to={tile.href}
+                  className="text-foreground/80 underline underline-offset-2 decoration-muted-foreground/40 hover:text-primary hover:decoration-primary transition-colors"
+                >
+                  {tile.label}
+                </Link>
+                {i < coachHero.secondaryTiles.length - 1 && (
+                  <span className="text-muted-foreground"> · </span>
+                )}
+              </span>
+            ))}
+          </p>
+        )}
+      </section>
+
+      {/* 3. First-run only: onboarding checklist */}
+      {checklistVisible && (
+        <OnboardingChecklist account={account} summary={summary} />
       )}
 
-      {hasAnyData && (
+      {/* 4. Single compact progress strip (replaces both stat grids) */}
+      {(hasAnyData || hasModelData) && (
         <section>
-          <header className="flex items-baseline justify-between gap-3 mb-3">
+          <header className="mb-3">
             <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              {t('home.stats.title')}
+              {t('home.model.title')}
             </h2>
-            <Link
-              to="/board"
-              className="text-xs text-muted-foreground hover:text-primary transition-colors"
-            >
-              {t('home.stats.openBoard')}
-            </Link>
           </header>
           <motion.div
             className="grid grid-cols-2 md:grid-cols-4 gap-4"
@@ -493,6 +437,56 @@ export default function Home() {
             ))}
           </motion.div>
         </section>
+      )}
+
+      {/* 5. Reflect section — mood, activity, reflection collapsed by default */}
+      {hasReflectContent && (
+        <Collapsible open={reflectOpen} onOpenChange={setReflectOpen}>
+          <CollapsibleTrigger asChild>
+            <button
+              type="button"
+              className="flex w-full items-center justify-between gap-3 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground transition-colors"
+              aria-expanded={reflectOpen}
+            >
+              <span>{t('home.reflect.title')}</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${reflectOpen ? 'rotate-180' : ''}`}
+                aria-hidden
+              />
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="space-y-6 mt-4">
+            {summary.mood.history_14d.length >= 2 && (
+              <div className="flex items-center gap-3">
+                <MoodSparkline points={summary.mood.history_14d} />
+                {moodTrendKey && (
+                  <p
+                    className="text-[11px] text-muted-foreground/70 tabular-nums"
+                    aria-live="polite"
+                  >
+                    {t(moodTrendKey)}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {showMoodCheckIn && (
+              <MoodCheckIn onLogged={onMoodLogged} onSkip={onMoodSkip} />
+            )}
+
+            {hasAnyData && (
+              <ActivityFeed items={summary.wins_this_week} />
+            )}
+
+            {hasAnyData && showReflection && (
+              <WeeklyReflection
+                initialContent={summary.weekly_reflection.current_content}
+                lastWeekContent={summary.weekly_reflection.last_week_content}
+                onSaved={onReflectionSaved}
+              />
+            )}
+          </CollapsibleContent>
+        </Collapsible>
       )}
     </PageContainer>
   )

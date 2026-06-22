@@ -173,11 +173,11 @@
   },
   "layout": {
     "nav": {
-      "home": "Accueil",
+      "home": "Aujourd'hui",
       "board": "Candidatures",
-      "careerBase": "Socle Carrière",
-      "strategy": "Bibliothèque Stratégique",
-      "coach": "Coach Carrière",
+      "careerBase": "Votre carrière",
+      "strategy": "Stratégie",
+      "coach": "Coach",
       "personality": "Évaluations",
       "admin": "Admin"
     },
@@ -365,7 +365,7 @@
       "also": "À considérer aussi"
     },
     "model": {
-      "title": "Votre modèle de carrière",
+      "title": "Votre progression",
       "roles": "Postes documentés",
       "achievements": "Réussites enregistrées",
       "assessments": "Évaluations terminées",
@@ -412,6 +412,9 @@
       "body": "Nous avons préparé un court guide pour chaque section — Socle de Carrière, Coach, Candidatures et tout le reste.",
       "cta": "Voir le guide",
       "dismiss": "Fermer"
+    },
+    "reflect": {
+      "title": "Cette semaine"
     }
   },
   "help": {
@@ -429,11 +432,11 @@
     "situationalLabel": "Programmes situationnels",
     "sections": {
       "careerBase": {
-        "title": "Socle de Carrière",
+        "title": "Votre carrière",
         "body": "Votre historique professionnel structuré — postes, dates, réussites. Tout le reste lit ici, donc il vaut la peine de bien le faire une fois."
       },
       "strategy": {
-        "title": "Bibliothèque Stratégique",
+        "title": "Stratégie",
         "body": "Actifs réutilisables sur le Socle de Carrière : jusqu'à trois CV maîtres, une bibliothèque de réussites, le positionnement et un profil LinkedIn."
       },
       "coach": {
@@ -758,7 +761,7 @@
     }
   },
   "careerBase": {
-    "title": "Career Base",
+    "title": "Votre carrière",
     "subtitle": "Votre historique de carrière complet — la source de vérité pour le coaching, les CV et la stratégie.",
     "profile": {
       "title": "Vos coordonnées",
@@ -1372,7 +1375,7 @@
     }
   },
   "strategyLibrary": {
-    "title": "Bibliothèque Stratégique",
+    "title": "Stratégie",
     "subtitle": "Les actifs qui communiquent votre valeur — CV maîtres, réussites, positionnement et LinkedIn — construits sur votre Socle de Carrière et utilisés pour adapter chaque candidature.",
     "tabs": {
       "cvs": "CV maîtres",

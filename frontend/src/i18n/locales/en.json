@@ -173,11 +173,11 @@
   },
   "layout": {
     "nav": {
-      "home": "Home",
+      "home": "Today",
       "board": "Applications",
-      "careerBase": "Career Base",
-      "strategy": "Strategy Library",
-      "coach": "Career Coach",
+      "careerBase": "Your Career",
+      "strategy": "Strategy",
+      "coach": "Coach",
       "personality": "Assessments",
       "admin": "Admin"
     },
@@ -365,7 +365,7 @@
       "also": "Also worth doing"
     },
     "model": {
-      "title": "Your career model",
+      "title": "Your progress",
       "roles": "Roles documented",
       "achievements": "Achievements logged",
       "assessments": "Assessments completed",
@@ -412,6 +412,9 @@
       "body": "We've put together a short guide to each surface — Career Base, Coach, Applications, and the rest.",
       "cta": "See the guide",
       "dismiss": "Dismiss"
+    },
+    "reflect": {
+      "title": "This week"
     }
   },
   "help": {
@@ -429,11 +432,11 @@
     "situationalLabel": "Situational programs",
     "sections": {
       "careerBase": {
-        "title": "Career Base",
+        "title": "Your Career",
         "body": "Your structured career history — roles, dates, achievements. Everything downstream reads from here, so get it right once."
       },
       "strategy": {
-        "title": "Strategy Library",
+        "title": "Strategy",
         "body": "Reusable assets on top of Career Base: up to three Master CVs, an achievement library, positioning, and a LinkedIn profile."
       },
       "coach": {
@@ -758,7 +761,7 @@
     }
   },
   "careerBase": {
-    "title": "Career Base",
+    "title": "Your Career",
     "subtitle": "Your complete career history — the source of truth for all coaching, CVs, and strategy.",
     "profile": {
       "title": "Your details",
@@ -1372,7 +1375,7 @@
     }
   },
   "strategyLibrary": {
-    "title": "Strategy Library",
+    "title": "Strategy",
     "subtitle": "The assets that communicate your value — master CVs, achievements, positioning, and LinkedIn — built on your Career Base and used to tailor every application.",
     "tabs": {
       "cvs": "Master CVs",

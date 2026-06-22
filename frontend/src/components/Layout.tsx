@@ -96,12 +96,14 @@ export default function Layout() {
             <CrescentA size={20} />
             Clarumen
           </Link>
-          {/* Journey order, not execution order: self-understanding →
-              direction → positioning → execution (PRODUCT.md pillar order). */}
+          {/* Coach-first order: the coaching surface is the product's
+              differentiator, so it leads. Today (home) → Coach → the material
+              the coach works from (Your Career, Strategy) → execution
+              (Applications, Assessments). */}
           <nav className="hidden md:flex items-center gap-0 text-sm">
             <NavTab to="/home">{t('layout.nav.home')}</NavTab>
-            <NavTab to="/career-base">{t('layout.nav.careerBase')}</NavTab>
             <NavTab to="/coach">{t('layout.nav.coach')}</NavTab>
+            <NavTab to="/career-base">{t('layout.nav.careerBase')}</NavTab>
             <NavTab to="/strategy">{t('layout.nav.strategy')}</NavTab>
             <NavTab to="/board">{t('layout.nav.board')}</NavTab>
             <NavTab to="/personality">{t('layout.nav.personality')}</NavTab>
@@ -201,8 +203,8 @@ export default function Layout() {
                 </SheetHeader>
                 <nav className="flex flex-col px-3 py-4 gap-0.5 text-[15px]">
                   <MobileNavLink to="/home">{t('layout.nav.home')}</MobileNavLink>
-                  <MobileNavLink to="/career-base">{t('layout.nav.careerBase')}</MobileNavLink>
                   <MobileNavLink to="/coach">{t('layout.nav.coach')}</MobileNavLink>
+                  <MobileNavLink to="/career-base">{t('layout.nav.careerBase')}</MobileNavLink>
                   <MobileNavLink to="/strategy">{t('layout.nav.strategy')}</MobileNavLink>
                   <MobileNavLink to="/board">{t('layout.nav.board')}</MobileNavLink>
                   <MobileNavLink to="/personality">{t('layout.nav.personality')}</MobileNavLink>

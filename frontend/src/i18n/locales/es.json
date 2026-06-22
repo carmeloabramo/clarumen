@@ -173,11 +173,11 @@
   },
   "layout": {
     "nav": {
-      "home": "Inicio",
+      "home": "Hoy",
       "board": "Candidaturas",
-      "careerBase": "Base de Carrera",
-      "strategy": "Biblioteca de Estrategia",
-      "coach": "Coach Profesional",
+      "careerBase": "Tu carrera",
+      "strategy": "Estrategia",
+      "coach": "Coach",
       "personality": "Evaluaciones",
       "admin": "Admin"
     },
@@ -365,7 +365,7 @@
       "also": "También a considerar"
     },
     "model": {
-      "title": "Tu modelo de carrera",
+      "title": "Tu progreso",
       "roles": "Puestos documentados",
       "achievements": "Logros registrados",
       "assessments": "Evaluaciones completadas",
@@ -412,6 +412,9 @@
       "body": "Hemos preparado una guía breve para cada sección — Base de Carrera, Coach, Candidaturas y todo lo demás.",
       "cta": "Ver la guía",
       "dismiss": "Cerrar"
+    },
+    "reflect": {
+      "title": "Esta semana"
     }
   },
   "help": {
@@ -429,11 +432,11 @@
     "situationalLabel": "Programas situacionales",
     "sections": {
       "careerBase": {
-        "title": "Base de Carrera",
+        "title": "Tu carrera",
         "body": "Tu historial profesional estructurado — puestos, fechas, logros. Todo lo demás lee desde aquí, así que vale la pena hacerlo bien una vez."
       },
       "strategy": {
-        "title": "Biblioteca de Estrategia",
+        "title": "Estrategia",
         "body": "Activos reutilizables sobre la Base de Carrera: hasta tres CV maestros, una biblioteca de logros, posicionamiento y un perfil de LinkedIn."
       },
       "coach": {
@@ -758,7 +761,7 @@
     }
   },
   "careerBase": {
-    "title": "Career Base",
+    "title": "Tu carrera",
     "subtitle": "Tu historia profesional completa — la fuente de verdad para coaching, CVs y estrategia.",
     "profile": {
       "title": "Tus datos",
@@ -1372,7 +1375,7 @@
     }
   },
   "strategyLibrary": {
-    "title": "Biblioteca de Estrategia",
+    "title": "Estrategia",
     "subtitle": "Los activos que comunican tu valor — CV maestros, logros, posicionamiento y LinkedIn — construidos sobre tu Base de Carrera y usados para adaptar cada candidatura.",
     "tabs": {
       "cvs": "CVs maestros",
