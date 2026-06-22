@@ -60,7 +60,9 @@ router = APIRouter(prefix="/coach", tags=["coach"])
 # its addendum + synthesis + /grow-here entry point + frontend renderer
 # in migration 0047. Negotiation (B22) added with migration 0104 + the
 # /negotiate-salary entry point. The DB is the floor; the API is the contract.
-_ALLOWED_CONTEXTS = {"coach", "career_base", "offer_decision", "promotion", "negotiation", "role_fit"}
+_ALLOWED_CONTEXTS = {
+    "coach", "career_base", "offer_decision", "promotion", "negotiation", "role_fit",
+}
 # Synthesis kinds the latest-closed-synthesis endpoint will surface.
 # Mirrors the values written by /sessions/{id}/synthesize via the
 # context→kind fallback table. Same allowlist discipline as
