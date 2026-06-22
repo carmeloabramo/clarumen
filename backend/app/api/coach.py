@@ -47,6 +47,7 @@ _SYNTHESIS_KIND_FALLBACK = {
     "offer_decision": "offer_decision",
     "promotion": "promotion",
     "negotiation": "negotiation",
+    "role_fit": "role_fit",
 }
 
 router = APIRouter(prefix="/coach", tags=["coach"])
@@ -59,12 +60,12 @@ router = APIRouter(prefix="/coach", tags=["coach"])
 # its addendum + synthesis + /grow-here entry point + frontend renderer
 # in migration 0047. Negotiation (B22) added with migration 0104 + the
 # /negotiate-salary entry point. The DB is the floor; the API is the contract.
-_ALLOWED_CONTEXTS = {"coach", "career_base", "offer_decision", "promotion", "negotiation"}
+_ALLOWED_CONTEXTS = {"coach", "career_base", "offer_decision", "promotion", "negotiation", "role_fit"}
 # Synthesis kinds the latest-closed-synthesis endpoint will surface.
 # Mirrors the values written by /sessions/{id}/synthesize via the
 # context→kind fallback table. Same allowlist discipline as
 # _ALLOWED_CONTEXTS — keeps the GET filter from being an open string.
-_ALLOWED_SYNTHESIS_KINDS = {"directions", "offer_decision", "promotion", "negotiation"}
+_ALLOWED_SYNTHESIS_KINDS = {"directions", "offer_decision", "promotion", "negotiation", "role_fit"}
 # Closed vocabulary for synthesis_kind on response models (Batch 6 P2).
 # Serialization fails loudly if the DB ever carries a kind outside the
 # shipped set — same precedent as MasterCVOut.config_source (0138 review
@@ -1205,7 +1206,7 @@ def extract_proposals(
     # not the artefact of an offer-comparison or salary-negotiation
     # conversation). Early-return [] so the frontend's drawer-close trigger
     # silently no-ops.
-    if session.context in ("offer_decision", "negotiation"):
+    if session.context in ("offer_decision", "negotiation", "role_fit"):
         return []
 
     proposals = run_extractor(db, aid, session_id)

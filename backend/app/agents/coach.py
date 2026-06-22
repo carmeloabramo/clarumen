@@ -35,6 +35,7 @@ _CONTEXT_ADDENDUM_KIND = {
     "offer_decision": "coach_offer_decision_addendum",
     "promotion": "coach_promotion_addendum",
     "negotiation": "coach_negotiation_addendum",
+    "role_fit": "coach_role_fit_addendum",
 }
 
 # Per-session tone modifiers (Bucket B B25, migration 0103). Three frozen
@@ -132,6 +133,7 @@ _SYNTHESIS_KIND_BY_CONTEXT = {
     "offer_decision": "coach_offer_decision_synthesis",
     "promotion": "coach_promotion_synthesis",
     "negotiation": "coach_negotiation_synthesis",
+    "role_fit": "coach_role_fit_synthesis",
 }
 
 
