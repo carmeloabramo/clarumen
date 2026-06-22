@@ -7352,3 +7352,61 @@ against real `llm_usage` traffic.
 **Refs.** `backend/app/agents/pricing.py`, `backend/tests/agents/test_pricing.py`,
 `docs/14-pricing.md`, `docs/12-cloud-migration-checklist.md` (2026-06-21 audit banner); rates per the
 `claude-api` reference, 2026-06-21.
+
+---
+
+## 2026-06-22 — Review `platform_config` daily LLM budget after the pricing-rate fix
+
+**Status.** Accepted.
+
+**Context.** A pre-launch cost-accuracy pass changed how per-call LLM costs are recorded (the
+2026-06-21 `pricing.py` rate fix, now on `main`), which changes how the budget gate enforces spend.
+Concretely, Opus `cost_cents` now records ~3× lower than before; the per-profile/daily budget gate
+sums `cost_cents` against `platform_config`, so the same configured ceiling now permits ~3× more
+Opus usage before gating. This entry tracks the resulting operational action as its own item rather
+than leaving it buried in the rate-fix ADR.
+
+**Decision.** Review the `platform_config` daily-budget value before the broad launch and re-set it
+intentionally for the corrected cost scale. The rate fix itself made no budget change; the ceiling is
+unchanged from when it was sized against the old (inflated) numbers, so it must be confirmed or
+lowered deliberately rather than left implicitly ~3× looser for Opus.
+
+**Consequences.** Enables the real Opus headroom the inflated rates were denying users (the gate had
+been cutting them off ~3× too early). Risk: if the ceiling was sized to the old inflated numbers, real
+spend can now run toward ~3× higher than intended. Action: review and possibly lower the
+`platform_config` daily budget before broad launch; until then the gate is effectively ~3× looser for
+Opus.
+
+---
+
+## 2026-06-22 — Coaching-first redesign + role_fit coach (postmortem)
+
+**Context.** Pre-launch redesign re-centring the app on the coach: coach-first nav + plainer
+labels, a calm coach-led Home, orphan/dead-code cleanup, and a new `role_fit` discernment coach that
+reuses the existing assessor. Reviewed `main..HEAD` (7 commits). Verdict: 🟡 ship with notes.
+
+**What shipped.**
+- Coach-first nav (`Today · Coach · Your Career · Strategy · Applications · Assessments`) + relabel, 4 locales.
+- Home cut from ~10 always-on blocks to a coach hero + single "Your progress" strip + "This week"
+  collapsible; orphan i18n keys + dead `TodayFocusCard`/`WelcomeBanner` removed.
+- `role_fit` coach context: migration 0180 (two prompts + CHECK widen), five dispatch-table sync
+  points + extractor exclusion + AST wiring test + `PROMPT_USAGE` entries; frontend handoff button,
+  `RoleFitView`, `RoleFitSynthesisView`.
+
+**What surprised us (review highlights + blockers).**
+- Strong: all five dispatch-table sync points covered and AST-guarded; migration 0180 well-formed
+  (idempotent seed, precise downgrade); i18n complete across all four locales.
+- Blocker: `CoachChat` rediscovers the session via `GET /coach/sessions/current` on mount with no way
+  to receive the pre-created `sessionId` — a race that can silently orphan the `focus_notes`-seeded
+  session, leaving the coach without the assessment context. Needs an `initialSessionId` prop.
+- Blocker: the `stretch` badge used `bg-attention/20 text-foreground` — off the `bg-X/10 text-X`
+  badge convention with unverified dark-mode contrast.
+- Notes: `synthesis as RoleFitSynthesis` cast is unsafe against a malformed/truncated payload (guard
+  with `Array.isArray` before `.map`); `energy_alignment` injected unbounded into the seed (cap it like
+  the gaps); `/extract` still fired for role_fit (backend already no-ops it).
+
+**Lesson.** When a situational coach page creates a session server-side before mounting the reusable
+`CoachChat`, the component needs an `initialSessionId` prop to adopt that pre-seeded session; letting it
+rediscover via `current` races and can silently orphan the seeded `focus_notes` context.
+
+**Refs.** Commits `508c31d`, `85f96f2`, `04e19c1`, `ebe53e1`, `0b72f10`, `08e8f5f`, `caac25a`.
