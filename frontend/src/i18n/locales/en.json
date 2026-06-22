@@ -341,23 +341,14 @@
       "takeAssessmentSub": "Sharper coaching — the coach reads your results"
     },
     "stats": {
-      "title": "Your search",
-      "openBoard": "Open applications",
       "careerBase": "Career Base",
       "careerBaseReady": "Ready",
       "careerBaseEmpty": "Empty",
-      "masterCvs": "Master CVs",
-      "jobsTracked": "Jobs tracked",
-      "tierARoles": "Tier A roles",
       "careerFoundation": "Career foundation",
-      "positioningVariants": "Master CVs",
-      "pipeline": "Pipeline",
-      "topFitRoles": "Top-fit roles",
       "foot": {
         "editedToday": "Edited today",
         "editedDaysAgo_one": "Edited {{count}} day ago",
-        "editedDaysAgo_other": "Edited {{count}} days ago",
-        "pipelineBreakdown": "{{interview}} in interview · {{applied}} in review"
+        "editedDaysAgo_other": "Edited {{count}} days ago"
       }
     },
     "todayFocus": {
@@ -366,7 +357,6 @@
     },
     "model": {
       "title": "Your progress",
-      "roles": "Roles documented",
       "achievements": "Achievements logged",
       "assessments": "Assessments completed",
       "sessions": "Coach sessions"
@@ -407,12 +397,6 @@
       "placeholder": "What surprised you, what worked, what you'd try differently…",
       "lastWeek": "Last week"
     },
-    "welcome": {
-      "headline": "New here? Take 2 minutes to see how Clarumen fits together.",
-      "body": "We've put together a short guide to each surface — Career Base, Coach, Applications, and the rest.",
-      "cta": "See the guide",
-      "dismiss": "Dismiss"
-    },
     "reflect": {
       "title": "This week"
     }
@@ -437,7 +421,7 @@
       },
       "strategy": {
         "title": "Strategy",
-        "body": "Reusable assets on top of Career Base: up to three Master CVs, an achievement library, positioning, and a LinkedIn profile."
+        "body": "Reusable assets on top of Your Career: up to three Master CVs, an achievement library, positioning, and a LinkedIn profile."
       },
       "coach": {
         "title": "Career Coach",
@@ -1376,7 +1360,7 @@
   },
   "strategyLibrary": {
     "title": "Strategy",
-    "subtitle": "The assets that communicate your value — master CVs, achievements, positioning, and LinkedIn — built on your Career Base and used to tailor every application.",
+    "subtitle": "The assets that communicate your value — master CVs, achievements, positioning, and LinkedIn — built on Your Career and used to tailor every application.",
     "tabs": {
       "cvs": "Master CVs",
       "achievements": "Achievements",
@@ -1643,7 +1627,7 @@
         "home": "Home",
         "board": "Applications",
         "careerBase": "Career base",
-        "strategy": "Strategy Library",
+        "strategy": "Strategy",
         "coach": "Coach",
         "personality": "Assessments"
       },
@@ -1978,7 +1962,7 @@
   },
   "homeCoachNudge": {
     "title": "You haven't met the coach yet",
-    "body": "Start a free session — the coach grounds itself in your Career Base and helps you name a direction.",
+    "body": "Start a free session — the coach grounds itself in Your Career and helps you name a direction.",
     "cta": "Start your free session",
     "dismiss": "Not now"
   },
@@ -1991,12 +1975,12 @@
       "accountCreated": "Account created",
       "searcher": {
         "session": "Have your first coaching session",
-        "careerBase": "Capture your Career Base",
-        "direction": "Save a direction to your Strategy Library",
+        "careerBase": "Capture Your Career",
+        "direction": "Save a direction to your Strategy",
         "target": "Add your first target role"
       },
       "optimizer": {
-        "careerBase": "Import your Career Base",
+        "careerBase": "Import Your Career",
         "tailor": "Create your first tailored CV",
         "target": "Add your first target role",
         "coach": "Meet your coach"

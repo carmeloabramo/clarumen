@@ -341,23 +341,14 @@
       "takeAssessmentSub": "Un coaching plus précis — le coach lit vos résultats"
     },
     "stats": {
-      "title": "Votre recherche",
-      "openBoard": "Ouvrir les candidatures",
       "careerBase": "Socle Carrière",
       "careerBaseReady": "Prêt",
       "careerBaseEmpty": "Vide",
-      "masterCvs": "CV maîtres",
-      "jobsTracked": "Offres suivies",
-      "tierARoles": "Postes tier A",
       "careerFoundation": "Socle de carrière",
-      "positioningVariants": "CV maîtres",
-      "pipeline": "Pipeline",
-      "topFitRoles": "Postes les plus adaptés",
       "foot": {
         "editedToday": "Modifié aujourd'hui",
         "editedDaysAgo_one": "Modifié il y a {{count}} jour",
-        "editedDaysAgo_other": "Modifié il y a {{count}} jours",
-        "pipelineBreakdown": "{{interview}} en entretien · {{applied}} en attente"
+        "editedDaysAgo_other": "Modifié il y a {{count}} jours"
       }
     },
     "todayFocus": {
@@ -366,7 +357,6 @@
     },
     "model": {
       "title": "Votre progression",
-      "roles": "Postes documentés",
       "achievements": "Réussites enregistrées",
       "assessments": "Évaluations terminées",
       "sessions": "Séances de coaching"
@@ -406,12 +396,6 @@
       "hint": "Reste entre vous et votre coach.",
       "placeholder": "Ce qui vous a surpris, ce qui a marché, ce que vous tenteriez autrement…",
       "lastWeek": "Semaine dernière"
-    },
-    "welcome": {
-      "headline": "Nouveau ici ? Prenez 2 minutes pour voir comment s'articule Clarumen.",
-      "body": "Nous avons préparé un court guide pour chaque section — Socle de Carrière, Coach, Candidatures et tout le reste.",
-      "cta": "Voir le guide",
-      "dismiss": "Fermer"
     },
     "reflect": {
       "title": "Cette semaine"

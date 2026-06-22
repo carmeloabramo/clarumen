@@ -341,23 +341,14 @@
       "takeAssessmentSub": "Coaching più preciso — il coach legge i tuoi risultati"
     },
     "stats": {
-      "title": "La tua ricerca",
-      "openBoard": "Apri le candidature",
       "careerBase": "Base di Carriera",
       "careerBaseReady": "Pronta",
       "careerBaseEmpty": "Vuota",
-      "masterCvs": "CV master",
-      "jobsTracked": "Lavori monitorati",
-      "tierARoles": "Ruoli di tier A",
       "careerFoundation": "Base di carriera",
-      "positioningVariants": "CV master",
-      "pipeline": "Pipeline",
-      "topFitRoles": "Ruoli più adatti",
       "foot": {
         "editedToday": "Modificata oggi",
         "editedDaysAgo_one": "Modificata {{count}} giorno fa",
-        "editedDaysAgo_other": "Modificata {{count}} giorni fa",
-        "pipelineBreakdown": "{{interview}} in colloquio · {{applied}} in attesa"
+        "editedDaysAgo_other": "Modificata {{count}} giorni fa"
       }
     },
     "todayFocus": {
@@ -366,7 +357,6 @@
     },
     "model": {
       "title": "I tuoi progressi",
-      "roles": "Ruoli documentati",
       "achievements": "Risultati registrati",
       "assessments": "Valutazioni completate",
       "sessions": "Sessioni di coaching"
@@ -406,12 +396,6 @@
       "hint": "Resta tra te e il tuo coach.",
       "placeholder": "Cosa ti ha sorpreso, cosa ha funzionato, cosa proveresti diversamente…",
       "lastWeek": "Settimana scorsa"
-    },
-    "welcome": {
-      "headline": "Sei nuovo? Prenditi 2 minuti per vedere come funziona Clarumen.",
-      "body": "Abbiamo preparato una breve guida a ogni sezione — Base di Carriera, Coach, Candidature e tutto il resto.",
-      "cta": "Vedi la guida",
-      "dismiss": "Chiudi"
     },
     "reflect": {
       "title": "Questa settimana"
