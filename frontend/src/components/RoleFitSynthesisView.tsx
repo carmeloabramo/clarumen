@@ -30,7 +30,7 @@ function RecommendationBadge({ rec }: { rec: RoleFitSynthesis['recommendation'] 
   const classes = cn(
     'inline-flex items-center rounded-full px-3 py-1 text-sm font-medium',
     rec === 'pursue' && 'bg-primary/10 text-primary',
-    rec === 'stretch' && 'bg-attention/20 text-foreground',
+    rec === 'stretch' && 'bg-attention/10 text-attention',
     rec === 'pass' && 'bg-muted text-muted-foreground',
   )
   return <span className={classes}>{label}</span>
@@ -63,6 +63,13 @@ export default function RoleFitSynthesisView({ synthesis }: Props) {
 
   const s = synthesis as RoleFitSynthesis
 
+  // Guard each list field: a truncated/partially-salvaged LLM payload may
+  // return a non-array for these fields, which would crash .map(). Degrade
+  // gracefully to an empty list rather than throwing.
+  const gaps = Array.isArray(s.gaps_to_address) ? s.gaps_to_address : []
+  const clarify = Array.isArray(s.what_to_clarify) ? s.what_to_clarify : []
+  const tradeoffs = Array.isArray(s.tradeoffs) ? s.tradeoffs : []
+
   return (
     <div className="space-y-4">
       {/* Recommendation + headline — top anchor */}
@@ -90,14 +97,14 @@ export default function RoleFitSynthesisView({ synthesis }: Props) {
       )}
 
       {/* Gaps to address */}
-      {s.gaps_to_address.length > 0 && (
+      {gaps.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">{t('roleFit.synthesis.gapsTitle')}</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-3">
-              {s.gaps_to_address.map((g, i) => (
+              {gaps.map((g, i) => (
                 <li key={i} className="space-y-0.5">
                   <p className="text-sm font-medium text-foreground">{g.gap}</p>
                   <p className="text-xs text-muted-foreground">{g.why_it_matters}</p>
@@ -109,7 +116,7 @@ export default function RoleFitSynthesisView({ synthesis }: Props) {
       )}
 
       {/* What to clarify */}
-      {s.what_to_clarify.length > 0 && (
+      {clarify.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-base">
@@ -119,7 +126,7 @@ export default function RoleFitSynthesisView({ synthesis }: Props) {
           </CardHeader>
           <CardContent>
             <ul className="space-y-1.5">
-              {s.what_to_clarify.map((item, i) => (
+              {clarify.map((item, i) => (
                 <li key={i} className="flex items-start gap-2 text-sm text-foreground">
                   <span className="text-muted-foreground select-none mt-0.5" aria-hidden>
                     ☐
@@ -133,7 +140,7 @@ export default function RoleFitSynthesisView({ synthesis }: Props) {
       )}
 
       {/* Tradeoffs */}
-      {s.tradeoffs.length > 0 && (
+      {tradeoffs.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-base">
@@ -143,7 +150,7 @@ export default function RoleFitSynthesisView({ synthesis }: Props) {
           </CardHeader>
           <CardContent>
             <ul className="space-y-3">
-              {s.tradeoffs.map((tr, i) => (
+              {tradeoffs.map((tr, i) => (
                 <li key={i} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div className="flex items-start gap-2">
                     <TrendingUp className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" aria-hidden />

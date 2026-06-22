@@ -158,7 +158,7 @@ export default function AssessmentView({ job, onChange }: Props) {
         `Role: ${roleLabel}`,
         `Assessment: ${a.overall.apply_recommendation.toUpperCase()} · Tier ${a.overall.tier} · Fit score ${a.overall.fit_score}/10`,
         topGaps ? `Top gaps:\n${topGaps}` : null,
-        `Energy alignment: ${a.energy_alignment}`,
+        `Energy alignment: ${(a.energy_alignment ?? '').slice(0, 200)}`,
         `Help me think through whether I should actually pursue this role.`,
       ]
         .filter(Boolean)

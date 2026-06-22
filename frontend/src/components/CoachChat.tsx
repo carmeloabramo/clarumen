@@ -33,6 +33,12 @@ type CoachSession = {
 type Props = {
   /** Backend context — drives prompt addendum + session isolation. */
   context: 'coach' | 'career_base' | 'offer_decision' | 'promotion' | 'negotiation' | 'role_fit'
+  /** When supplied, CoachChat adopts this session directly — loads it via
+   * GET /coach/sessions/{id} and skips the GET …/current rediscovery poll
+   * and the lazy-create path entirely. Used by RoleFitView to hand off the
+   * pre-seeded session created in AssessmentView before navigation. When
+   * absent, behaviour is unchanged (current-poll + lazy-create). */
+  initialSessionId?: string
   /** Optional placeholder when chat is empty. Defaults to "Ask the coach…". */
   placeholder?: string
   /** Optional opening assistant message shown before the user has sent anything.
@@ -48,7 +54,7 @@ type Props = {
 const MAX_CHARS = 4000
 
 const CoachChat = forwardRef<CoachChatHandle, Props>(function CoachChat(
-  { context, placeholder, openingHint, className, onSessionChange },
+  { context, initialSessionId, placeholder, openingHint, className, onSessionChange },
   ref,
 ) {
   const { t } = useTranslation()
@@ -93,23 +99,42 @@ const CoachChat = forwardRef<CoachChatHandle, Props>(function CoachChat(
     }
   }, [])
 
-  // Resume any open session for this context; otherwise lazy-create on first send
+  // Session bootstrap:
+  //   - initialSessionId supplied → load that session directly and skip the
+  //     current-poll entirely. The session was pre-created by the caller
+  //     (e.g. AssessmentView seeding a role_fit session with focus_notes)
+  //     so we must adopt it rather than discovering/creating a second one.
+  //   - No initialSessionId → resume any open session for this context via
+  //     GET …/current; if 404, lazy-create on first send (existing behaviour
+  //     relied on by offer_decision / promotion / negotiation).
   useEffect(() => {
-    api
-      .get<CoachSession>(`/coach/sessions/current?context=${context}`)
-      .then(s => {
-        setSessionId(s.id)
-        setMessages(s.messages)
-      })
-      .catch(e => {
-        // 404 = no open session yet, that's fine. Anything else is a real
-        // problem (auth expired, server down) and shouldn't be silenced —
-        // surface it as a generic error so the user knows the panel isn't
-        // healthy before they start typing.
-        if (e instanceof ApiError && e.status === 404) return
-        setError(parseCoachError(e))
-      })
-  }, [context])
+    if (initialSessionId) {
+      api
+        .get<CoachSession>(`/coach/sessions/${initialSessionId}`)
+        .then(s => {
+          setSessionId(s.id)
+          setMessages(s.messages)
+        })
+        .catch(e => {
+          setError(parseCoachError(e))
+        })
+    } else {
+      api
+        .get<CoachSession>(`/coach/sessions/current?context=${context}`)
+        .then(s => {
+          setSessionId(s.id)
+          setMessages(s.messages)
+        })
+        .catch(e => {
+          // 404 = no open session yet, that's fine. Anything else is a real
+          // problem (auth expired, server down) and shouldn't be silenced —
+          // surface it as a generic error so the user knows the panel isn't
+          // healthy before they start typing.
+          if (e instanceof ApiError && e.status === 404) return
+          setError(parseCoachError(e))
+        })
+    }
+  }, [context, initialSessionId])
 
   // Only auto-scroll if the user is already near the bottom — otherwise an
   // incoming message would yank them away from older content they're reading.

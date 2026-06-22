@@ -226,14 +226,27 @@ export default function RoleFitView() {
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
           <div className="border border-hairline rounded-lg overflow-hidden h-[60vh]">
+            {/* initialSessionId hands off the pre-seeded session created by
+                AssessmentView so CoachChat adopts it directly instead of
+                polling GET /current (which could race or create a second empty
+                session, orphaning the focus_notes seed). When no sessionId is
+                in router state (e.g. direct navigation to /role-fit), the prop
+                is undefined and CoachChat falls back to the current-poll path. */}
             <CoachChat
               context="role_fit"
+              initialSessionId={routerState.sessionId}
               openingHint={t('roleFit.coach.openingHint')}
               placeholder={t('roleFit.coach.placeholder')}
               onSessionChange={(id) => {
+                // Keep the parent session state in sync for the synthesize()
+                // call. When initialSessionId was supplied the session is
+                // already loaded on mount; this fires once with the same id —
+                // a no-op thanks to the id guard. For the fallback (no router
+                // state, lazy-create on first send) we fetch the newly created
+                // session so synthesize() has its id.
                 if (id && id !== session?.id) {
                   api
-                    .get<CoachSession>('/coach/sessions/current?context=role_fit')
+                    .get<CoachSession>(`/coach/sessions/${id}`)
                     .then(setSession)
                     .catch(() => null)
                 }
