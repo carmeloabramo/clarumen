@@ -7500,3 +7500,29 @@ assert membership in both from a shared source list — `SynthesisKind` vs `_ALL
 drifted silently through CI exactly because nothing did.
 
 **Refs.** Review range `HEAD~1..HEAD`, commit `a4d003c`.
+
+## 2026-06-26 — LinkedIn About brevity target (linkedin prompt v5, migration 0181)
+
+**Status.** Accepted
+
+**Context.** A user reported the generated LinkedIn **About** (Strategy → LinkedIn tab) reads as a
+wall of text. Root cause: the v4 `linkedin` prompt only stated `max 2600 chars` for the `about`
+field — LinkedIn's *hard maximum* — with no brevity target, so the model wrote to the ceiling. The
+`about` length is prompt-only; the code never truncates it (`agents/linkedin.py:73`), so brevity is
+entirely the prompt's responsibility. There is no code knob.
+
+**Decision.** Bump the `linkedin` prompt to v5 via `0181_linkedin_v5_about_brevity.py`, adding an
+explicit brevity **target** of 600–900 chars (~100–150 words, 2–3 short paragraphs) in the three
+places the prompt already mentions 2600 (the JSON shape line, the paragraph after the AUTHORITY
+table, and a new Rules bullet next to "First-person for About"). 2600 stays as the **hard ceiling**
+(LinkedIn's real max and the textarea cap). Prompt-only: no schema, no code, no frontend change
+(textarea `maxLength`/counter stay at 2600), `max_tokens=4000` unchanged. Built with the byte-identity
+splice approach (AST-extract 0139's `_NEW_CONTENT`, splice at unique anchors, hash) so
+`tests/migrations/test_chain_drift.py` stays green — `_PRIOR_SHA256` = 0139's `_NEW_SHA256`
+(`6cdbf869…`), `_NEW_SHA256` = `82b30a63…`.
+
+**Consequences.** Generated Abouts become brief and recruiter-scannable; manual editing still allowed
+up to 2600 (cap unchanged). All v4 truthfulness invariants (metric fidelity, cross-field consistency,
+tenure discipline, MIRROR-form recall bias, render safety) preserved verbatim — the change is purely
+additive. Reversible: `downgrade()` restores v4 from `prompt_template_versions`. The 600–900 window is
+live-tunable via `/admin/prompts` if it proves too tight or too loose in practice.

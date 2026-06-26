@@ -2,7 +2,7 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0180`.**
+**Current migration head: `0181`.**
 
 > `0172`/`0173` are prompt-template migrations (coach_system v11, topic_classifier v5 —
 > documented in `docs/05-agents.md`); they change no schema. `0174` adds the signup
@@ -15,6 +15,9 @@ Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 > per the 2026-06-19 cost-review ADR in `docs/13-decisions.md`.
 > `0180` seeds the `coach_role_fit_addendum` + `coach_role_fit_synthesis` prompts and widens the
 > `ck_coach_sessions_context` CHECK to accept `'role_fit'` (the role-fit discernment coach — see `docs/05-agents.md`).
+> `0181` is a prompt-template migration (linkedin v5 — no schema change): adds an explicit `about`
+> brevity target (600–900 chars; 2600 kept as the hard ceiling) so the generated LinkedIn About is a
+> brief, not a wall of text. See the 2026-06-26 ADR in `docs/13-decisions.md`.
 
 **Erasure semantics (2026-06-10, migration `0158`):** `api_write_flags.account_id` is now `ON DELETE SET NULL` (was RESTRICT, which 500ed GDPR erasure for flagged accounts); the permanent `account_ref` column (plain UUID, NOT NULL, set at INSERT) carries the audit identifier after the account row is gone. Consumers must outer-join `accounts`. See the 2026-06-10 ADR in `docs/13-decisions.md`.
 
