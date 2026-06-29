@@ -1,3 +1,4 @@
+import logging
 import re
 from collections.abc import AsyncIterator
 from uuid import UUID
@@ -19,6 +20,8 @@ from app.agents.safety import check_distress, crisis_message
 from app.models.career_role import CareerRole
 from app.models.coach_commitment import CoachCommitment
 from app.models.coach_memory import CoachMemory
+
+log = logging.getLogger(__name__)
 
 
 class SynthesisTruncated(LLMError):
@@ -617,5 +620,33 @@ async def coach_synthesize_stream(
     # window-around-pos failure dump (`96ff1aa` / `6f90fb3`). On parse
     # failure this raises `LLMError`, which the API generator catches
     # and translates into an SSE `error` frame.
-    result = _extract_json(accumulated)
+    #
+    # One automatic retry on LLMError: the model occasionally returns
+    # plain text (no JSON at all) on the first attempt — non-deterministic
+    # prompt-adherence failure. A single retry recovers silently in the
+    # common case. Second failure propagates to the caller.
+    try:
+        result = _extract_json(accumulated)
+    except LLMError:
+        log.warning("coach_synthesize_stream: no JSON on first attempt, retrying once")
+        accumulated = ""
+        stream_meta_retry: dict = {}
+        async for delta in call_stream(
+            "coach_synthesize", db, account_id,
+            system_blocks=system,
+            messages=synthesis_messages,
+            max_tokens=24000,
+            prompt_kind=synthesis_kind,
+            meta=stream_meta_retry,
+        ):
+            if not delta:
+                continue
+            accumulated += delta
+            yield delta, None
+        if stream_meta_retry.get("truncated"):
+            raise SynthesisTruncated(
+                f"synthesis truncated at max_tokens (retry) "
+                f"(out_tokens={stream_meta_retry.get('out_tokens')})"
+            )
+        result = _extract_json(accumulated)
     yield "", result

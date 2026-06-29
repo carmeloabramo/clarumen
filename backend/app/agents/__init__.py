@@ -1069,6 +1069,10 @@ def _extract_json(text: str) -> dict:
     start = t.find("{")
     end = t.rfind("}")
     if start == -1 or end == -1:
+        log.warning(
+            "_extract_json no JSON object head=%r tail=%r",
+            t[:200], t[-200:],
+        )
         raise LLMError("No JSON object in response")
     try:
         # `strict=False` allows literal control characters (\n, \t, etc.)
