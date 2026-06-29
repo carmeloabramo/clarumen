@@ -176,7 +176,7 @@
       "home": "Hoy",
       "board": "Candidaturas",
       "careerBase": "Tu carrera",
-      "strategy": "Estrategia",
+      "strategy": "Biblioteca de estrategia",
       "coach": "Coach",
       "personality": "Evaluaciones",
       "admin": "Admin"
@@ -609,6 +609,7 @@
       "prepareDocx": "Preparar DOCX",
       "downloadPdf": "Descargar PDF",
       "downloadDocx": "Descargar DOCX",
+      "tailoredNote": "Este CV ha sido adaptado para este puesto — descárgalo para usarlo en tu solicitud.",
       "addNameForFilenames": "Añade tu nombre en Ajustes → las descargas llevarán tu nombre (p. ej. Maria_Lopez_CV_Acme.pdf) para que los reclutadores reconozcan tu archivo al instante."
     },
     "autoRender": {
@@ -628,6 +629,7 @@
       "saveMarkdown": "Guardar markdown",
       "renderPdf": "Generar PDF",
       "downloadPdf": "Descargar PDF",
+      "masterCvTooltip": "Tu CV maestro es tu modelo base — la IA crea una copia adaptada para cada empleo. El maestro nunca se modifica.",
       "pageCount_one": "Genera {{count}} página.",
       "pageCount_other": "Genera {{count}} páginas.",
       "tooLong": "Este CV genera {{count}} páginas. Los reclutadores esperan 2 o menos: condensa para mantener todos los puestos sin excederte.",
@@ -1630,7 +1632,7 @@
         "home": "Hoy",
         "coach": "Coach",
         "careerBase": "Tu carrera",
-        "strategy": "Estrategia",
+        "strategy": "Biblioteca de estrategia",
         "board": "Candidaturas",
         "personality": "Evaluaciones"
       },

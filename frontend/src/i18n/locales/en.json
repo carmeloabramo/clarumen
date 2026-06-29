@@ -176,7 +176,7 @@
       "home": "Today",
       "board": "Applications",
       "careerBase": "Your Career",
-      "strategy": "Strategy",
+      "strategy": "Strategy Library",
       "coach": "Coach",
       "personality": "Assessments",
       "admin": "Admin"
@@ -609,6 +609,7 @@
       "prepareDocx": "Prepare DOCX",
       "downloadPdf": "Download PDF",
       "downloadDocx": "Download DOCX",
+      "tailoredNote": "This CV has been tailored for this role — download it to use in your application.",
       "addNameForFilenames": "Add your name in Settings → downloads will be named with your name (e.g. John_Smith_CV_Acme.pdf) so recruiters can spot your file at a glance."
     },
     "autoRender": {
@@ -628,6 +629,7 @@
       "saveMarkdown": "Save markdown",
       "renderPdf": "Render PDF",
       "downloadPdf": "Download PDF",
+      "masterCvTooltip": "Your master CV is your baseline — the AI tailors a copy for each job. The master is never changed.",
       "pageCount_one": "Renders to {{count}} page.",
       "pageCount_other": "Renders to {{count}} pages.",
       "tooLong": "This CV renders to {{count}} pages. Recruiters expect 2 or fewer — condense to keep every role without the overflow.",
@@ -1631,7 +1633,7 @@
         "home": "Today",
         "coach": "Coach",
         "careerBase": "Your Career",
-        "strategy": "Strategy",
+        "strategy": "Strategy Library",
         "board": "Applications",
         "personality": "Assessments"
       },

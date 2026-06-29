@@ -176,7 +176,7 @@
       "home": "Aujourd'hui",
       "board": "Candidatures",
       "careerBase": "Votre carrière",
-      "strategy": "Stratégie",
+      "strategy": "Bibliothèque de stratégie",
       "coach": "Coach",
       "personality": "Évaluations",
       "admin": "Admin"
@@ -609,6 +609,7 @@
       "prepareDocx": "Préparer DOCX",
       "downloadPdf": "Télécharger PDF",
       "downloadDocx": "Télécharger DOCX",
+      "tailoredNote": "Ce CV a été adapté pour ce poste — téléchargez-le pour l'utiliser dans votre candidature.",
       "addNameForFilenames": "Ajoutez votre nom dans Paramètres → les téléchargements porteront votre nom (ex. Marie_Durand_CV_Acme.pdf) pour que les recruteurs reconnaissent votre fichier au premier coup d'œil."
     },
     "autoRender": {
@@ -628,6 +629,7 @@
       "saveMarkdown": "Sauvegarder le markdown",
       "renderPdf": "Générer le PDF",
       "downloadPdf": "Télécharger le PDF",
+      "masterCvTooltip": "Votre CV maître est votre modèle de base — l'IA en crée une copie adaptée pour chaque poste. Le maître n'est jamais modifié.",
       "pageCount_one": "Génère {{count}} page.",
       "pageCount_other": "Génère {{count}} pages.",
       "tooLong": "Ce CV génère {{count}} pages. Les recruteurs en attendent 2 ou moins : condensez pour conserver tous les postes sans déborder.",
@@ -1630,7 +1632,7 @@
         "home": "Aujourd'hui",
         "coach": "Coach",
         "careerBase": "Votre carrière",
-        "strategy": "Stratégie",
+        "strategy": "Bibliothèque de stratégie",
         "board": "Candidatures",
         "personality": "Évaluations"
       },

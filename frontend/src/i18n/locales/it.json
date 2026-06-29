@@ -176,7 +176,7 @@
       "home": "Oggi",
       "board": "Candidature",
       "careerBase": "La tua carriera",
-      "strategy": "Strategia",
+      "strategy": "Libreria strategica",
       "coach": "Coach",
       "personality": "Valutazioni",
       "admin": "Admin"
@@ -609,6 +609,7 @@
       "prepareDocx": "Prepara DOCX",
       "downloadPdf": "Scarica PDF",
       "downloadDocx": "Scarica DOCX",
+      "tailoredNote": "Questo CV è stato personalizzato per questo ruolo — scaricalo per usarlo nella tua candidatura.",
       "addNameForFilenames": "Aggiungi il tuo nome in Impostazioni → i download avranno il tuo nome (es. Mario_Rossi_CV_Acme.pdf) così i recruiter riconoscono subito il tuo file."
     },
     "autoRender": {
@@ -628,6 +629,7 @@
       "saveMarkdown": "Salva markdown",
       "renderPdf": "Genera PDF",
       "downloadPdf": "Scarica PDF",
+      "masterCvTooltip": "Il tuo CV master è il tuo modello di base — l'IA ne crea una copia adattata per ogni lavoro. Il master non viene mai modificato.",
       "pageCount_one": "Genera {{count}} pagina.",
       "pageCount_other": "Genera {{count}} pagine.",
       "tooLong": "Questo CV genera {{count}} pagine. I selezionatori si aspettano 2 o meno: condensa per mantenere tutti i ruoli senza eccedere.",
@@ -1630,7 +1632,7 @@
         "home": "Oggi",
         "coach": "Coach",
         "careerBase": "La tua carriera",
-        "strategy": "Strategia",
+        "strategy": "Libreria strategica",
         "board": "Candidature",
         "personality": "Valutazioni"
       },

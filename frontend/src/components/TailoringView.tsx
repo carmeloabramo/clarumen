@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronDown, ChevronRight, Download } from 'lucide-react'
+import { ChevronDown, ChevronRight, Download, Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api } from '../api'
@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import TipTapField from './TipTapField'
 import LanguageConfirmDialog from './LanguageConfirmDialog'
 import { useAccount } from '../hooks/useAccount'
@@ -378,6 +379,16 @@ export default function TailoringView({ job, onChange }: Props) {
             })}
           </SelectContent>
         </Select>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Info className="h-4 w-4 text-muted-foreground cursor-default shrink-0" />
+            </TooltipTrigger>
+            <TooltipContent className="max-w-xs">
+              <p>{t('jobs.tailoring.masterCvTooltip')}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
 
         <Select value={template} onValueChange={(v) => setTemplate(v as Template)}>
           <SelectTrigger className="w-52">
@@ -534,6 +545,9 @@ export default function TailoringView({ job, onChange }: Props) {
       {/* ── Downloads row ── */}
       {(pdfUrl || docxReady) && (
         <div className="mb-3 flex flex-wrap items-center gap-2 justify-end">
+          <p className="w-full text-right text-xs text-muted-foreground">
+            {t('jobs.downloads.tailoredNote')}
+          </p>
           {pdfUrl && (
             <Button asChild variant="ghost" size="sm">
               {/* download=1 → attachment disposition; the iframe preview uses
