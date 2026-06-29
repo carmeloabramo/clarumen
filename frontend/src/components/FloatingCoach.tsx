@@ -79,6 +79,9 @@ export default function FloatingCoach({
         ref={fabRef}
         onClick={() => handleOpenChange(true)}
         className={cn(
+          // On sm+ the button is ~110px wide at right-6 (24px) = ~134px footprint from the
+          // viewport right. Right-aligned page content compensates with sm:pr-40 2xl:pr-0
+          // (see CareerBase.tsx roles header). Update both if right-N or label width changes.
           'fixed right-4 sm:right-6 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 rounded-full h-12 w-12 sm:w-auto sm:px-5 shadow-lg z-30 sm:gap-2 shrink-0',
           // Hidden while the Sheet is open — on narrow viewports the FAB
           // otherwise floats on top of the drawer it just opened.

@@ -7737,3 +7737,20 @@ A user can satisfy the coach gate entirely in abstract language and immediately 
 **Lesson.** When a prompt migration changes session-opening behaviour, the right atomic unit is: migration + matching i18n key for the UI correlate + updated deliverable copy — all in one commit. This diff models that correctly. Secondary lesson: migration docstrings are the audit trail; word them as "Replace X from v_prior with Y in v_new" not "Splice in X of v_prior" to avoid the ambiguity between "what I'm splicing" and "what version I'm splicing into."
 
 **Refs.** Commits `8dc5c49`, `5f6ee15`.
+
+---
+
+## 2026-06-29 — Career Base: Import tab discoverability + Coach FAB overlap
+
+**Context.** Two UX issues from the same real-user test session on PC/Chrome. Both were found by a user exploring the app for the first time with no guidance.
+
+**What shipped.**
+- `editOrAskCoach` hint text (all 4 locales): now reads "Edit roles directly below, use the Import tab to paste your CV, or ask the coach for help." Previously only mentioned the coach with a spatial cue ("bottom right") — the Import tab was never named, so users had to notice the underline tab strip themselves.
+- `CareerBase.tsx` roles section header: `sm:pr-40 2xl:pr-0` added to the `justify-between` flex row. The fixed `FloatingCoach` FAB (`right-6`, ~110px wide on desktop) was overlapping the right-aligned "Add role" button, truncating its text to "Ad." `sm:pr-40` (160px) clears the ~134px FAB footprint; `2xl:pr-0` removes it at 1536px+ where `max-w-6xl` centering already provides >200px clearance.
+- `FloatingCoach.tsx`: comment added alongside the FAB's position/width classes documenting the content-side `sm:pr-40 2xl:pr-0` compensation, so future changes to `right-N` or the label know to update both sites.
+
+**What surprised us.** Verdict 🟢 ship it, no blockers. The `sm:` prefix on `pr-40` was noted as correctly scoped — it activates at the same breakpoint the FAB gains its text label (`sm:inline`). One follow-up acted on immediately: `2xl:pr-0` added to avoid unnecessary right-indent asymmetry on wide monitors (≥1536px). Mobile coach discoverability noted as a non-regression: the old "(bottom right)" spatial cue was also always rendered identically across viewports, so removing it for the import-tab copy is not a step backward for mobile.
+
+**Lesson.** When a `fixed`-position FAB overlaps scrollable content, the magic-number padding on the content side should be documented alongside the FAB's own position/width classes — not just as an unexplained Tailwind class on the content element. If the FAB's `right-N` offset or label width changes, the compensation value needs to change too; a cross-reference comment makes this findable without a bug report.
+
+**Refs.** Commits `fbc0b3c`, follow-up in this commit.
