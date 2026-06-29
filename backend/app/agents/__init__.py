@@ -233,6 +233,23 @@ def _language_directive(language: str | None) -> str | None:
     )
 
 
+def _coach_language_directive(language: str | None) -> str | None:
+    """Soft language directive for the coach — mirrors the user's input language
+    per turn rather than forcing a fixed language. Returns ``None`` for English
+    (the prompt's default voice). Used only by ``_build_system()`` in coach.py;
+    all document-producing agents (tailor, cover letter, interview prep) use the
+    strict ``_language_directive()`` instead."""
+    if not language or language == "en":
+        return None
+    name = _LANGUAGE_NAMES.get(language, language)
+    return (
+        f"Preferred language: {name}. Mirror the language the user writes in "
+        f"for each turn — if they write in English, reply in English; if they "
+        f"write in {name}, reply in {name}. When the user's language is "
+        f"ambiguous or mixed, default to {name}."
+    )
+
+
 # Tag-defang regex: matches any case-variant of the closing tag plus
 # whitespace between `<` and `/`, between `/` and the tag name, and between
 # the tag name and `>`. Closes the "</USER_DATA>" / "</user_data >" /

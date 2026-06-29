@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 from app.agents import (
     LLMError,
     _account_interface_language,
+    _coach_language_directive,
     _extract_json,
-    _language_directive,
     _strategy_context,
     call,
     call_stream,
@@ -263,7 +263,7 @@ def _build_system(
     # pre-B25 behaviour.
     if tone is not None and tone in _TONE_DIRECTIVES:
         blocks.append({"type": "text", "text": _TONE_DIRECTIVES[tone]})
-    directive = _language_directive(_account_interface_language(db, account_id))
+    directive = _coach_language_directive(_account_interface_language(db, account_id))
     if directive:
         blocks.append({"type": "text", "text": directive})
     return blocks
