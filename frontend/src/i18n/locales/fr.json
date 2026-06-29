@@ -666,6 +666,7 @@
     "careerBaseEmptyPrefix": "Votre Socle Carrière est vide — vous pouvez commencer quand même : le coach vous interrogera sur votre parcours au fil de la conversation. Remplir ",
     "careerBaseEmptyLink": "votre Socle Carrière",
     "careerBaseEmptySuffix": " plus tard donnera ce contexte à chaque séance dès le départ.",
+    "contextOnFile": "Votre historique de carrière est en dossier — votre coach s'y référera tout au long de cette séance.",
     "focusNotesLabel": "Quelque chose de précis sur lequel vous voulez vous concentrer ? (optionnel)",
     "focusNotesPlaceholder": "Ex. Je déménage à Berlin, je veux m'éloigner du travail de stratégie centré sur les slides…",
     "hint": {
@@ -689,7 +690,7 @@
     "synthesiseTitle": "Générer les directions, brouillons de CV, réalisations et positionnement",
     "synthesisExpectationHint": "Cette conversation se termine par une synthèse — des brouillons de CV, une liste de réalisations et une déclaration de positionnement — que vous pouvez enregistrer dans votre bibliothèque.",
     "synthesisOffer": {
-      "body": "On dirait qu'on a couvert pas mal de choses — voulez-vous que j'en tire une synthèse à enregistrer ?",
+      "body": "On dirait qu'on a couvert assez de choses pour construire quelque chose de concret — voulez-vous que j'en tire un document de career positioning avec des CV personnalisés, une bibliothèque de réalisations et une déclaration de positionnement ?",
       "cta": "Synthétiser cette session",
       "dismiss": "Pas encore"
     },

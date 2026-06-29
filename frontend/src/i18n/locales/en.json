@@ -666,6 +666,7 @@
     "careerBaseEmptyPrefix": "Your Career Base is empty — you can start anyway, and the coach will ask about your background as you go. Filling in ",
     "careerBaseEmptyLink": "your Career Base",
     "careerBaseEmptySuffix": " later gives every session this context from the start.",
+    "contextOnFile": "Your career history is on file — your coach will reference it throughout this session.",
     "focusNotesLabel": "Anything specific you want to focus on? (optional)",
     "focusNotesPlaceholder": "E.g. I am relocating to Berlin, I want to move away from slide-heavy strategy work…",
     "hint": {
@@ -689,7 +690,7 @@
     "synthesiseTitle": "Generate directions, CV drafts, achievements and positioning",
     "synthesisExpectationHint": "This conversation ends in a synthesis — CV drafts, an achievements list, and a positioning statement — that you can save to your library.",
     "synthesisOffer": {
-      "body": "Looks like we've covered a lot — want me to pull this into a synthesis you can save?",
+      "body": "Looks like we've covered enough to build something concrete — want me to pull this into a career positioning document with tailored CVs, an achievement library, and a positioning statement?",
       "cta": "Synthesise this session",
       "dismiss": "Not yet"
     },

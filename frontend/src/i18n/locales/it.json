@@ -666,6 +666,7 @@
     "careerBaseEmptyPrefix": "La tua Base di Carriera è vuota — puoi iniziare comunque: il coach ti chiederà del tuo percorso durante la conversazione. Compilare ",
     "careerBaseEmptyLink": "la tua Base di Carriera",
     "careerBaseEmptySuffix": " in seguito darà a ogni sessione questo contesto fin dall'inizio.",
+    "contextOnFile": "La tua storia professionale è in archivio — il tuo coach la utilizzerà durante tutta la sessione.",
     "focusNotesLabel": "Qualcosa di specifico su cui vuoi concentrarti? (opzionale)",
     "focusNotesPlaceholder": "Es. Mi sto trasferendo a Berlino, voglio allontanarmi dal lavoro di strategia su slide…",
     "hint": {
@@ -689,7 +690,7 @@
     "synthesiseTitle": "Genera direzioni, bozze di CV, risultati e posizionamento",
     "synthesisExpectationHint": "Questa conversazione si conclude con una sintesi — bozze di CV, un elenco di risultati e una dichiarazione di posizionamento — che puoi salvare nella tua libreria.",
     "synthesisOffer": {
-      "body": "Mi sembra che abbiamo trattato parecchio — vuoi che ne ricavi una sintesi da salvare?",
+      "body": "Mi sembra che abbiamo trattato abbastanza da costruire qualcosa di concreto — vuoi che ne ricavi un documento di career positioning con CV personalizzati, una libreria di risultati e una dichiarazione di posizionamento?",
       "cta": "Sintetizza questa sessione",
       "dismiss": "Non ancora"
     },

@@ -2,8 +2,14 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0182`.**
+**Current migration head: `0183`.**
 
+> `0183` is a prompt-template migration (coach_system v13 — no schema change): makes the
+> session opening context-aware. When strategy context is present (Career Base, personality
+> results, positioning), the coach opens by naming one or two specifics it knows about the
+> user before asking the session question. Falls back to the standard cold contracting
+> question when no context is available (new user, empty Career Base).
+>
 > `0172`/`0173` are prompt-template migrations (coach_system v11, topic_classifier v5 —
 > documented in `docs/05-agents.md`); they change no schema. `0174` adds the signup
 > invite gate below; `0175` indexes `accounts.invite_code_id`; `0176` adds the

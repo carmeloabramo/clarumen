@@ -666,6 +666,7 @@
     "careerBaseEmptyPrefix": "Tu Base de Carrera está vacía — puedes empezar igualmente: el coach te preguntará por tu trayectoria sobre la marcha. Completar ",
     "careerBaseEmptyLink": "tu Base de Carrera",
     "careerBaseEmptySuffix": " más adelante dará a cada sesión este contexto desde el principio.",
+    "contextOnFile": "Tu historial profesional está archivado — tu coach lo consultará durante toda la sesión.",
     "focusNotesLabel": "¿Algo específico en lo que quieras enfocarte? (opcional)",
     "focusNotesPlaceholder": "P. ej. Me mudo a Berlín, quiero alejarme del trabajo de estrategia centrado en slides…",
     "hint": {
@@ -689,7 +690,7 @@
     "synthesiseTitle": "Genera direcciones, borradores de CV, logros y posicionamiento",
     "synthesisExpectationHint": "Esta conversación termina en una síntesis — borradores de CV, una lista de logros y una declaración de posicionamiento — que puedes guardar en tu biblioteca.",
     "synthesisOffer": {
-      "body": "Parece que hemos cubierto bastante — ¿quieres que lo reúna en una síntesis que puedas guardar?",
+      "body": "Parece que hemos cubierto lo suficiente para construir algo concreto — ¿quieres que lo convierta en un documento de career positioning con CVs personalizados, una biblioteca de logros y una declaración de posicionamiento?",
       "cta": "Sintetizar esta sesión",
       "dismiss": "Todavía no"
     },
