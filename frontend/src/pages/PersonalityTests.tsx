@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import type { PersonalityResult, TestKind } from '../types'
@@ -527,6 +527,11 @@ function Quiz({
   const [error, setError] = useState<string | null>(null)
 
   const [activeQ, setActiveQ] = useState(0)
+  const activeQRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    activeQRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [activeQ])
 
   const pageStart = page * PAGE_SIZE
   const pageEnd = Math.min(pageStart + PAGE_SIZE, total)
@@ -616,6 +621,7 @@ function Quiz({
           return (
             <div
               key={gi}
+              ref={isActive ? (el) => { activeQRef.current = el } : undefined}
               onClick={() => setActiveQ(idx)}
               className={`border rounded-md p-4 cursor-pointer transition-colors shadow-xs ${
                 isActive ? 'border-primary bg-accent/30 ring-2 ring-primary/40' : 'border-hairline bg-card'
