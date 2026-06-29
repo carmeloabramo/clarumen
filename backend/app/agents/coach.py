@@ -651,6 +651,6 @@ async def coach_synthesize_stream(
             raise SynthesisTruncated(
                 f"synthesis truncated at max_tokens (retry) "
                 f"(out_tokens={stream_meta_retry.get('out_tokens')})"
-            )
+            ) from None
         result = _extract_json(accumulated)
     yield "", result
