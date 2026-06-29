@@ -628,6 +628,10 @@ async def coach_synthesize_stream(
     try:
         result = _extract_json(accumulated)
     except LLMError:
+        # The SSE consumer discards all deltas (CareerCoach.tsx:397 — "synthesis
+        # output is JSON, not user-facing prose"), so the failed plain-text
+        # stream from attempt 1 is already gone. The retry stream is invisible
+        # to the user; only the terminal `yield "", result` matters.
         log.warning("coach_synthesize_stream: no JSON on first attempt, retrying once")
         accumulated = ""
         stream_meta_retry: dict = {}
