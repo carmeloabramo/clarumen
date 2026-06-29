@@ -7501,6 +7501,86 @@ drifted silently through CI exactly because nothing did.
 
 **Refs.** Review range `HEAD~1..HEAD`, commit `a4d003c`.
 
+---
+
+## 2026-06-23 — Job sourcing: buy a licensed feed vs build our own crawler
+
+**Status.** Proposed — recommendation recorded; not committed. Job sourcing is a *new product
+surface* (Clarumen today is coaching + tailoring, it does not source jobs), so this gates on a
+product-shape decision before any spend. No vendor selected, no contract.
+
+**Context.** Looked at how mass-application platforms (Rezi, Jobright, Sonara, AIApply, LazyApply,
+Simplify) source the jobs they show/apply to. Two layers exist and only the first is "sourcing":
+(A) where the job *data* comes from, (B) how the application is *submitted*. On layer A there are
+four real sources, plus a non-source:
+
+1. **Public ATS APIs (no-auth)** — Greenhouse `/v1/boards/{client}/jobs`, Lever
+   `/v0/postings/{client}`, Ashby `/posting-api/job-board/{client}`, plus Workable / Recruitee /
+   Personio. Structured, employer-published, free. Most expose **no search/filter**, so you crawl
+   per-company and dedupe downstream yourself. This is the quiet backbone of the category.
+2. **Licensed aggregator / data-vendor feeds** — Coresignal (boards + company sites + ATS,
+   real-time, from [amount]/mo entry tier), Adzuna, fantastic.jobs, Techmap, Bright Data. Pre-aggregated,
+   normalized, deduplicated. You pay to skip crawling + most of the legal exposure.
+3. **Official board APIs / partnerships** — narrower than expected. Indeed's free publisher feed was
+   sunset (2022); its Sponsored Jobs API is now gated to paying advertisers (US since 2024-12-01, EU
+   since 2026-02-01). LinkedIn has **no public jobs API** (partner-only). Google for Jobs is a
+   structured-data index, not a queryable API.
+4. **Scraping the big boards** — JobSpy-style. LinkedIn rate-limits ~10th page/IP, needs proxies,
+   fights anti-bot (DataDome/PerimeterX). Legal grey zone (see below).
+5. **Client-side auto-apply (LazyApply, Simplify)** — *not a source*: a browser extension rides the
+   user's own logged-in session on boards they're already browsing.
+
+**Legal reality.** *hiQ v. LinkedIn* — ToS can't manufacture a CFAA claim over public data. *Meta v.
+Bright Data* (2024-01-23) — ToS does **not** bar logged-*off* scraping of public data, but logged-*in*
+scraping **is** bound by ToS (this is why LazyApply-style automation gets LinkedIn accounts banned).
+Separately, **GDPR/CCPA** restricts collecting personal data in postings (recruiter names/contacts)
+regardless of ToS — the binding constraint for an EU-targeted product on `eu-central-1`.
+
+**Decision (recommended).** If Clarumen ships a **broad searchable index**, **buy a licensed feed**
+rather than build a crawler. Rationale:
+- **Dedup is the actual hard part and is exactly what we'd be buying.** The same role appears across
+  Greenhouse + LinkedIn + several aggregators; collapsing that cleanly is ongoing data engineering,
+  not a one-time build.
+- Small team; our differentiator is coaching + tailoring, not running an anti-bot crawler fleet.
+- A licensed feed shifts most of the GDPR *collection* burden to the vendor.
+
+Avoid scraping LinkedIn/Indeed as a core dependency (worst risk/effort ratio for an EU product). If we
+add an "apply" feature, copy **Simplify's** client-side autofill-where-the-user-submits model, not
+LazyApply's auto-submit (account-ban risk + reputational; LazyApply sits at 2.4/5 on Trustpilot).
+Common middle path: **buy the broad feed for coverage AND hit ATS APIs directly for priority
+employers** (freshest, free, no license risk on those).
+
+**Counter-case (when NOT to buy).** If Clarumen stays **coaching-first and curated** ("15 great-fit
+roles at companies we track" rather than "search 8M jobs"), free **ATS-API ingestion** of a
+target-company list may be enough, fresher, and more on-brand — and with a single curated source there
+is barely any dedup, which removes the main reason to buy. *Tentative inference: given the product is
+coaching, depth-over-volume may suit us better than a giant index — but that is a product call, not an
+engineering one.*
+
+**Open questions (must resolve before any spend).**
+1. **Product shape first** — broad index (→ buy) vs curated fit-list (→ ATS APIs, maybe no purchase).
+   Everything below only matters if we go broad.
+2. **License must permit consumer-facing display/redistribution**, not just internal analytics. Many
+   B2B-data vendors license for the buyer's own analysis, not for showing data to the buyer's end
+   users. *I am inferring this is a risk for Coresignal-type vendors from how that market typically
+   licenses; not verified against their terms.* Adzuna explicitly allows displaying ads on your site —
+   the right shape. **Shortlist vendors on this question, not on features.**
+3. **Real cost + DPA.** The [amount]/mo entry tier is a small credit bucket, not production coverage; the
+   real number is a sales quote (*the provided research does not contain it*). Buying does not remove
+   our GDPR controller role for what we display — a Data Processing Agreement with the vendor is
+   required.
+4. **Vendor lock-in / single-source dependency** — mitigated by the hybrid (ATS APIs as a
+   vendor-independent baseline).
+
+**Fit with current stack.** Sourcing lands as a normalized `job_postings` table + a dedup key + a
+scheduled ingestion job — clean fit for the existing FastAPI + SQLAlchemy + Alembic + Postgres stack.
+The cheap part is ingestion; the existing tailoring/coaching is the differentiator the jobs feed into.
+
+**Refs.** Session research 2026-06-23 (competitive teardown). Sources: fantastic.jobs (ATS public
+APIs), JobSpy (scraping), Indeed Partner Docs (API gating), Meta v. Bright Data coverage (Goldman /
+Quinn Emanuel), Coresignal + Adzuna (licensed feeds), Simplify / LazyApply (client-side apply).
+Deferred-surface; not on the cloud-migration critical path (`docs/12-cloud-migration-checklist.md`).
+
 ## 2026-06-26 — LinkedIn About brevity target (linkedin prompt v5, migration 0181)
 
 **Status.** Accepted
@@ -7526,3 +7606,116 @@ up to 2600 (cap unchanged). All v4 truthfulness invariants (metric fidelity, cro
 tenure discipline, MIRROR-form recall bias, render safety) preserved verbatim — the change is purely
 additive. Reversible: `downgrade()` restores v4 from `prompt_template_versions`. The 600–900 window is
 live-tunable via `/admin/prompts` if it proves too tight or too loose in practice.
+
+## 2026-06-26 — Postmortem: fix(linkedin) shorten generated About — v5 brevity target (0181)
+
+**Context.** Postmortem review (`code-reviewer`, range `488b8df..3dd5d6d`) of the linkedin v5 prompt
+bump that adds a 600–900 char brevity target to the generated About.
+
+**What shipped.** Migration `0181_linkedin_v5_about_brevity.py` (linkedin prompt v4 → v5, three
+additive splices); `docs/02-data-model.md` head `0180` → `0181`; the 2026-06-26 brevity ADR.
+
+**What surprised us.** Verdict 🟢 ship it, no blockers. Byte-identity chain airtight
+(`0139._NEW_SHA256` = `0181._PRIOR_SHA256`, both declared hashes agree with the content, all three
+`test_chain_drift.py` checks pass); the `_PRIOR`/`_NEW` diff is exactly the three documented splices
+and every v4 truthfulness invariant is preserved character-for-character; `seed.py` DEFAULT_PROMPTS
+untouched. Two non-blocking notes: (1) the docstring shows 8-char truncated hashes (`6cdbf869…` /
+`82b30a63…`) while the constants carry the full 64-char hex — the test reads the constants, so no bug;
+(2) sharp edge for operators — an `/admin/prompts` edit that moves live content away from `_NEW_CONTENT`
+will make the *next* prompt bump's `upgrade()` hard-raise on the content-mismatch guard (intended, but
+non-obvious).
+
+**Lesson.** When a prompt-only migration is the right fix for a behavioral issue (model fills to a
+ceiling with no target), the byte-identity splice pattern + dual SHA guards + the chain-drift static
+test is sufficient enforcement — no code or schema change needed, and the admin-editable DB row stays
+the live source of truth.
+
+**Refs.** Commit `3dd5d6d` (range `488b8df..3dd5d6d`).
+
+---
+
+## 2026-06-29 — Synthesis "No JSON object" logging + auto-retry (commit `7e9aa8d`)
+
+**Status.** Accepted and deployed.
+
+**Context.** A user triggered synthesis twice within 45 seconds and got the generic "Our AI service is temporarily unavailable" banner both times. On the third attempt (4 minutes later) synthesis succeeded and returned `insufficient_depth`. Logs showed `LLMError("No JSON object in response")` on both failures — `_extract_json` found no `{` in the accumulated stream output — but the payload itself was never logged, leaving the root cause invisible.
+
+**Root cause.** Non-deterministic model prompt-adherence: the synthesis prompt asks for a JSON object, but on those two calls the model returned plain text with no `{` at all. The third call complied. There is no reliable way to prevent this on the prompt side; the right mitigation is an automatic retry and better observability.
+
+**What shipped.**
+
+1. **`_extract_json` now logs `head=/tail=` before raising "No JSON object in response"** (`backend/app/agents/__init__.py`). The existing parse-failure path already logged a window around the error position; this "no JSON at all" path was the only failure mode with no payload trace. Two lines added; same pattern as the existing fallback logger.
+
+2. **`coach_synthesize_stream` wraps `_extract_json` in a one-shot retry** (`backend/app/agents/coach.py`). On `LLMError`, it re-runs `call_stream` with identical arguments, re-checks truncation (`SynthesisTruncated` check on the retry leg as well), and retries the parse. If the second attempt also fails, the error propagates to the API layer as before. The retry yields deltas from the second stream so the SSE connection stays alive during the retry — transparent to the frontend.
+
+**What the logs revealed.** The third attempt's successful log line was `synthesis.insufficient_depth` — the session was legitimately too shallow to synthesize. The user was seeing an error banner when they should have been seeing coaching guidance to continue the conversation. That deeper issue is addressed separately (see next ADR).
+
+**Lesson.** A "No JSON" failure from `_extract_json` is structurally different from a malformed-JSON failure: there is nothing to log at a position, so the existing position-aware logger never fires. When adding a new failure code path in a parsing helper, check whether the existing observability hooks cover it — they often don't, because they were written for the happy-path failure and not for "no content at all."
+
+**Refs.** Commit `7e9aa8d`. Files: `backend/app/agents/__init__.py` (+4 lines), `backend/app/agents/coach.py` (+29 lines, `logging` import added).
+
+---
+
+## 2026-06-29 — Coach synthesis offer gate tightened; `insufficient_depth` restyled (commit `a5c03af`)
+
+**Status.** Accepted and deployed.
+
+**Context.** Same session as the above. After the retry fix landed, the root UX bug remained: the coach offered "Sintetizza questa sessione" (the synthesis banner), the user clicked it, and received a red error banner reading "Prima di sintetizzare: nessuna sintesi ora..." — coaching guidance displayed as an error, immediately after the coach had signalled readiness.
+
+**Root cause: two misaligned gates.**
+
+- **Coach gate (v11)**: offer synthesis when the user has named all four signals (energiser, drain, constraint, values trade-off) and the felt-sense check is positive. Abstract language counts ("I want to learn", "I like challenge").
+- **Synthesis gate (v5)**: accept synthesis only when ≥2 verbatim quotes (≥4 consecutive exact words) per direction + a named strategy-context signal + strategic distinctness can be found in the transcript. Abstract themes without quotable anecdotes fail this gate.
+
+A user can satisfy the coach gate entirely in abstract language and immediately hit `insufficient_depth` from the synthesis agent.
+
+**What shipped.**
+
+1. **Migration `0182` (coach_system v12)** — one splice to the "Depth signal for synthesis" section of the coach system prompt, inserted after the felt-sense check: a "Verbatim-examples check" paragraph requiring at least two concrete, quotable anecdotes (real situations described in the user's own words, ≥4 consecutive words quotable) before the synthesis offer is made. Abstract declarations ("I want to learn") explicitly do not count. Chain-drift test passes: `_PRIOR_SHA256` = `0172._NEW_SHA256` = `fc5ae8db…`, `_NEW_SHA256` = `acaecc79…`.
+
+2. **`CoachErrorBanner.tsx` — `insufficient_depth` restyled from destructive/red to muted/informational** (`frontend/src/components/CoachErrorBanner.tsx`). Added `coaching` flag alongside the existing `informational` (budget_exceeded) and `supportive` (distress_detected) flags. `insufficient_depth` now renders with `variant="default"`, `Info` icon, and `bg-muted/40 border-hairline` — the same visual language as the budget-exceeded banner. The message content (the synthesis agent's `user_hint`, already a specific coaching instruction) is unchanged.
+
+**Design decision: prompt gate, not code gate.** The fix is a prompt instruction, not a structural check in `coach_synthesize_stream`. A code-level check would duplicate logic from the synthesis prompt and create a third gate. The prompt is the right place for behavioural depth requirements; the synthesis agent's `user_hint` is the right place for recovery messaging.
+
+**Lesson.** When two system components define "readiness" for the same action with different evidence standards, a contradiction is inevitable for any input that satisfies the looser standard. The fix is always to align the gates, not to soften the error display — though restyling the error is still right because `insufficient_depth` is guidance, not a failure. Both fixes are needed; neither alone is sufficient.
+
+**Refs.** Commit `a5c03af`. Files: `backend/alembic/versions/0182_coach_system_v12_synthesis_gate.py` (new), `docs/02-data-model.md` (head bumped to `0182`), `frontend/src/components/CoachErrorBanner.tsx` (+4 lines).
+
+---
+
+## 2026-06-29 — Postmortem: fix(coach) synthesis no-JSON retry + gate alignment (`7e9aa8d`..`a5c03af`)
+
+**Context.** Postmortem review (`code-reviewer`, range `7e9aa8d..a5c03af`) of two coach synthesis fixes: auto-retry on "No JSON object" failures and the coach_system v12 synthesis offer gate tightening.
+
+**What shipped.** `_extract_json` head/tail logging on "No JSON" path; one-shot `call_stream` retry in `coach_synthesize_stream`; migration 0182 (coach_system v12 verbatim-examples check); `CoachErrorBanner` `insufficient_depth` restyled to muted/informational.
+
+**What surprised us.** Verdict 🟡 ship with notes, no blockers. Three suggestions surfaced:
+
+1. **Retry yields into the open SSE channel** — the first (failed) attempt already streamed its plain-text deltas to the client before `_extract_json` raised. The retry then streams a second batch into the same channel. Whether this is invisible to users depends entirely on whether the synthesis SSE consumer buffers silently behind a spinner or renders deltas live. If buffering is confirmed, the retry is transparent; if not, users see the failed dump followed by the retry output. Needs a one-line confirmation in the consumer; a comment in the retry block if confirmed safe.
+
+2. **`downgrade()` in 0182 has no admin-edit guard** — `upgrade()` hard-raises if live content is neither `_PRIOR_CONTENT` nor `_NEW_CONTENT`, but `downgrade()` only checks the return-early case and silently overwrites anything else. Low risk given forward-only production policy, but asymmetric with the upgrade guard. A matching `if old_content != _NEW_CONTENT: raise RuntimeError(...)` would close the inconsistency.
+
+3. **The "Verbatim-examples check" paragraph has no INCORRECT example** — every other significant gate in the prompt has a paired CORRECT/INCORRECT block. The new paragraph gives a good positive example but no explicit "does not clear the bar" counterexample. Low risk given the adjacent depth-signal gate already has one, but a paired bad example would reduce model interpretation variability.
+
+**Lesson.** When a streaming generator yields partial tokens to an open client channel before a parse step can fail, any retry must either confirm the consumer buffers rather than renders, or implement a client-side reset sentinel before the retry output begins — otherwise the retry is correct at the server but silent garbage from the user's perspective.
+
+**Refs.** Commits `7e9aa8d`, `a5c03af`.
+
+---
+
+## 2026-06-29 — Assessment scroll + coach language mirroring
+
+**Context.** Two bugs surfaced during first real user test: keyboard-navigation in the assessment didn't scroll the next question into view; the coach language setting was documented as forcing a fixed language but the model ignored it when the user wrote in a different language.
+
+**What shipped.**
+- `PersonalityTests.tsx` — `useRef` + `useEffect([activeQ])` so keyboard answers scroll the next question to center. Ref attached as `ref={isActive ? activeQRef : null}` (idiomatic, avoids inline-callback ref-thrash on every render).
+- `backend/app/agents/__init__.py` — `_coach_language_directive()` added alongside the strict `_language_directive()`. Soft variant tells the model to mirror the user's input language per turn, defaulting to the account setting when ambiguous or for any third language. Strict variant unchanged — still used by all document-producing agents.
+- `backend/app/agents/coach.py` — `_build_system()` switched to `_coach_language_directive`; strict import removed.
+- All four locale files — Settings label changed from "App and coach language" → "App language"; hint updated to describe actual mirror behaviour.
+- `docs/05-agents.md` — language flow section updated to document the two-variant system.
+
+**What surprised us.** Verdict 🟢 ship it, no blockers. The directive split was flagged as clean. One suggestion acted on immediately: the third-language gap ("if they write in any other language, reply in that language" added to the directive). Mount-scroll on quiz open (effect fires at `activeQ=0` on first render) noted as something to watch in practice — deferred unless users report an unwanted jump.
+
+**Lesson.** Conversational agents and document-producing agents need separate language directive functions. A single shared strict directive forces a fixed language in contexts where input-mirroring is the right UX. The split (`_coach_language_directive` vs `_language_directive`) should be the standing pattern: any new conversational agent gets the soft variant; any new document agent gets the strict one.
+
+**Refs.** Commits `2986d14`, `8d00d80`.

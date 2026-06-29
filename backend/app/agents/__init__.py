@@ -245,8 +245,9 @@ def _coach_language_directive(language: str | None) -> str | None:
     return (
         f"Preferred language: {name}. Mirror the language the user writes in "
         f"for each turn — if they write in English, reply in English; if they "
-        f"write in {name}, reply in {name}. When the user's language is "
-        f"ambiguous or mixed, default to {name}."
+        f"write in {name}, reply in {name}; if they write in any other language, "
+        f"reply in that language. When the user's language is ambiguous or mixed, "
+        f"default to {name}."
     )
 
 

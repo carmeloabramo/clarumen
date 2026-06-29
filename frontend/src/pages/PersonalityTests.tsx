@@ -621,7 +621,7 @@ function Quiz({
           return (
             <div
               key={gi}
-              ref={isActive ? (el) => { activeQRef.current = el } : undefined}
+              ref={isActive ? activeQRef : null}
               onClick={() => setActiveQ(idx)}
               className={`border rounded-md p-4 cursor-pointer transition-colors shadow-xs ${
                 isActive ? 'border-primary bg-accent/30 ring-2 ring-primary/40' : 'border-hairline bg-card'
