@@ -385,7 +385,7 @@ function RolesPanel({
         </Alert>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between sm:pr-40">
         <p className="text-sm text-muted-foreground">
           {roles.length === 0
             ? t('careerBase.timeline.noRolesYet')

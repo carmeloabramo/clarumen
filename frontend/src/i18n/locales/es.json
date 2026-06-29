@@ -858,7 +858,7 @@
       "addOne": "Añade uno"
     },
     "discovery": {
-      "editOrAskCoach": "Edita los puestos aquí abajo, o abre el coach (abajo a la derecha) y pídele ayuda para refinarlos."
+      "editOrAskCoach": "Edita los puestos aquí abajo, usa la pestaña Importar para pegar tu CV, o pídele ayuda al coach."
     },
     "firstImportNudge": {
       "title": "Career base importada.",

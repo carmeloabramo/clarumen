@@ -858,7 +858,7 @@
       "addOne": "Add one"
     },
     "discovery": {
-      "editOrAskCoach": "Edit roles directly below, or open the coach (bottom right) and ask for help refining them."
+      "editOrAskCoach": "Edit roles directly below, use the Import tab to paste your CV, or ask the coach for help."
     },
     "firstImportNudge": {
       "title": "Career base imported.",
