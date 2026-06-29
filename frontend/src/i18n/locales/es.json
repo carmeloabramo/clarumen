@@ -889,6 +889,8 @@
       "cleanReview": "Limpiar y revisar",
       "processingFailed": "Procesamiento fallido",
       "noRolesDetected": "Importado, pero no se detectaron puestos. Usa \"Reformatear mi career base\" para intentarlo de nuevo, o añade un puesto manualmente.",
+      "contactUpdated_one": "{{count}} campo de contacto actualizado desde tu CV.",
+      "contactUpdated_other": "{{count}} campos de contacto actualizados desde tu CV.",
       "disclaimer": "La IA solo reestructura y reformatea — nunca añade hechos ni embellece. Las secciones ambiguas se marcan con [?] para que tú las completes."
     },
     "timeline": {

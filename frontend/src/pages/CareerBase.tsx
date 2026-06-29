@@ -49,6 +49,7 @@ type ImportResponse = {
   achievements_created: number
   extract_attempted: boolean
   extract_failed: boolean
+  contact_updated: number
 }
 
 const NUDGE_KEY = 'clarumen_career_enrich_nudge_dismissed_at'
@@ -74,6 +75,7 @@ export default function CareerBase() {
   const [proposalsLoading, setProposalsLoading] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [rolesRefreshKey, setRolesRefreshKey] = useState(0)
+  const [profileRefreshKey, setProfileRefreshKey] = useState(0)
 
   const refreshProposals = useCallback(async () => {
     setProposalsLoading(true)
@@ -164,7 +166,7 @@ export default function CareerBase() {
           <p className="text-sm text-muted-foreground">
             {t('careerBase.discovery.editOrAskCoach')}
           </p>
-          <ProfileCard />
+          <ProfileCard key={profileRefreshKey} />
           {showImportNudge && (
             <Alert className="bg-accent/60 border-primary/40 pr-2 flex items-start gap-3">
               <MessageCircle className="h-4 w-4 mt-0.5" />
@@ -208,7 +210,7 @@ export default function CareerBase() {
         </TabsContent>
 
         <TabsContent value="import" className="mt-5">
-          <ImportPanel onLoad={handleNewContent} showOnboardingIntro={fromOnboarding} />
+          <ImportPanel onLoad={handleNewContent} showOnboardingIntro={fromOnboarding} onProfileRefresh={() => setProfileRefreshKey(k => k + 1)} />
         </TabsContent>
       </Tabs>
 
@@ -660,9 +662,11 @@ function RoleCard({
 function ImportPanel({
   onLoad,
   showOnboardingIntro = false,
+  onProfileRefresh,
 }: {
   onLoad: (md: string) => void
   showOnboardingIntro?: boolean
+  onProfileRefresh?: () => void
 }) {
   const { t } = useTranslation()
   const [mode, setMode] = useState<'file' | 'paste'>('file')
@@ -677,11 +681,15 @@ function ImportPanel({
   // Auto-extract ran but yielded nothing (LLM error or no parseable roles) →
   // guide them to Reformat / manual entry instead of a silent empty list.
   // extract_attempted false ⇒ roles already existed; say nothing.
-  const announceImport = (data: ImportResponse) => {
+  const announceImport = (data: ImportResponse, onProfileRefresh?: () => void) => {
     if (data.roles_created > 0) {
       toast.success(t('careerBase.timeline.reformatSuccess', { count: data.roles_created }))
     } else if (data.extract_attempted) {
       toast.warning(t('careerBase.importPanel.noRolesDetected'))
+    }
+    if (data.contact_updated > 0) {
+      toast.success(t('careerBase.importPanel.contactUpdated', { count: data.contact_updated }))
+      onProfileRefresh?.()
     }
   }
 
@@ -693,7 +701,7 @@ function ImportPanel({
       form.append('file', file)
       const data = await api.upload<ImportResponse>('/career-base/import/file', form)
       onLoad(data.content_md)
-      announceImport(data)
+      announceImport(data, onProfileRefresh)
     } catch (e) {
       setError(e instanceof Error ? e.message : t('careerBase.importPanel.processingFailed'))
     } finally {
@@ -708,7 +716,7 @@ function ImportPanel({
     try {
       const data = await api.post<ImportResponse>('/career-base/import/text', { raw_text: pasteText })
       onLoad(data.content_md)
-      announceImport(data)
+      announceImport(data, onProfileRefresh)
     } catch (e) {
       setError(e instanceof Error ? e.message : t('careerBase.importPanel.processingFailed'))
     } finally {

@@ -889,6 +889,8 @@
       "cleanReview": "Pulisci e rivedi",
       "processingFailed": "Elaborazione fallita",
       "noRolesDetected": "Importato, ma nessun ruolo è stato rilevato. Usa \"Riformatta la mia career base\" per riprovare, o aggiungi un ruolo manualmente.",
+      "contactUpdated_one": "{{count}} campo contatto aggiornato dal tuo CV.",
+      "contactUpdated_other": "{{count}} campi contatto aggiornati dal tuo CV.",
       "disclaimer": "L'IA solo ristruttura e riformatta — non aggiunge mai fatti né abbellisce. Le sezioni ambigue sono contrassegnate con [?] da completare."
     },
     "timeline": {

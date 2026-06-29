@@ -889,6 +889,8 @@
       "cleanReview": "Clean and review",
       "processingFailed": "Processing failed",
       "noRolesDetected": "Imported, but no roles were detected. Use \"Reformat my career base\" to try again, or add a role manually.",
+      "contactUpdated_one": "{{count}} contact field updated from your CV.",
+      "contactUpdated_other": "{{count}} contact fields updated from your CV.",
       "disclaimer": "The AI restructures and reformats only — it never adds facts or embellishes. Ambiguous sections are flagged with [?] for you to fill in."
     },
     "timeline": {

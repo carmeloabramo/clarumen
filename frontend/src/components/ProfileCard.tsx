@@ -95,12 +95,12 @@ export default function ProfileCard() {
 
   if (!account) return <Skeleton className="h-28 w-full" />
 
-  const contactEmpty =
-    !account.first_name?.trim() &&
-    !account.last_name?.trim() &&
-    !account.phone?.trim() &&
-    !account.location?.trim() &&
-    !account.linkedin_url?.trim() &&
+  const hasMissingContactFields =
+    !account.first_name?.trim() ||
+    !account.last_name?.trim() ||
+    !account.phone?.trim() ||
+    !account.location?.trim() ||
+    !account.linkedin_url?.trim() ||
     !account.website?.trim()
 
   const row = (label: string, value: string | null) => (
@@ -121,7 +121,7 @@ export default function ProfileCard() {
         </h3>
         {!editing && (
           <div className="flex gap-2">
-            {contactEmpty && (
+            {hasMissingContactFields && (
               <Button variant="outline" size="sm" onClick={pullFromCv} disabled={pulling}>
                 <Sparkles className="h-3.5 w-3.5 text-primary" />
                 {t('careerBase.profile.fillFromCv')}

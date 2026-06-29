@@ -889,6 +889,8 @@
       "cleanReview": "Nettoyer et relire",
       "processingFailed": "Échec du traitement",
       "noRolesDetected": "Importé, mais aucun rôle détecté. Utilisez « Reformater ma career base » pour réessayer, ou ajoutez un rôle manuellement.",
+      "contactUpdated_one": "{{count}} champ de contact mis à jour depuis votre CV.",
+      "contactUpdated_other": "{{count}} champs de contact mis à jour depuis votre CV.",
       "disclaimer": "L'IA restructure et reformate uniquement — elle n'ajoute jamais de faits ni n'embellit. Les sections ambiguës sont marquées [?] pour que vous les complétiez."
     },
     "timeline": {
