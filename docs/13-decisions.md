@@ -7719,3 +7719,21 @@ A user can satisfy the coach gate entirely in abstract language and immediately 
 **Lesson.** Conversational agents and document-producing agents need separate language directive functions. A single shared strict directive forces a fixed language in contexts where input-mirroring is the right UX. The split (`_coach_language_directive` vs `_language_directive`) should be the standing pattern: any new conversational agent gets the soft variant; any new document agent gets the strict one.
 
 **Refs.** Commits `2986d14`, `8d00d80`.
+
+---
+
+## 2026-06-29 — Coach surfaces Career Base context in first session turn
+
+**Context.** User feedback from first real test session: "after 3 questions I felt like I was talking to ChatGPT." Root cause: the coach opened with a cold session-contracting question identical to what any generic AI coach would say; the Career Base, assessments, and strategic context were completely invisible to the user before and during the first turn. Nothing in the first session signalled that Clarumen was different.
+
+**What shipped.**
+- Migration `0183` (coach_system v13): SESSION CONTRACTING instruction split into two paths. When strategy context is present, the coach opens by naming one or two specifics it can see (role, work value, trait pattern) before asking the session question. When Career Base is empty, falls back to the standard cold contracting question.
+- `synthesisOffer.body` copy in all four locales: now names the concrete deliverable ("career positioning document with tailored CVs, an achievement library, and a positioning statement") instead of the opaque "synthesis you can save".
+- Ready-phase context banner in `CareerCoach.tsx`: `<Alert>` shown when Career Base has content ("Your career history is on file — your coach will reference it throughout this session."); hidden for new/empty users.
+- `docs/05-agents.md`: "Context-aware session opening" paragraph added to the Coach prompt architecture section.
+
+**What surprised us.** Verdict 🟡 ship with notes, no blockers. Two suggestions acted on immediately: (1) the context banner was a raw `<div>` rather than the `<Alert>` / `<AlertDescription>` primitives already in scope — swapped for consistency with the empty-base notice that sits in the same branch. (2) Migration docstring said "Splice in the SESSION CONTRACTING section of coach_system v12" which reads ambiguously; the correction ("Replace the SESSION CONTRACTING section from v12…") was blocked by the path-guard hook on committed migration files — correct behaviour, noted as a future convention. One open point: "career positioning" left in English inside the non-English `synthesisOffer.body` strings. Treated as intentional (same standing as "Career Base" in some locales) pending the deferred native-review QA pass.
+
+**Lesson.** When a prompt migration changes session-opening behaviour, the right atomic unit is: migration + matching i18n key for the UI correlate + updated deliverable copy — all in one commit. This diff models that correctly. Secondary lesson: migration docstrings are the audit trail; word them as "Replace X from v_prior with Y in v_new" not "Splice in X of v_prior" to avoid the ambiguity between "what I'm splicing" and "what version I'm splicing into."
+
+**Refs.** Commits `8dc5c49`, `5f6ee15`.

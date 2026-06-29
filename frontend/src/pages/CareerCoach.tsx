@@ -599,10 +599,10 @@ export default function CareerCoach() {
         )}
 
         {!careerBaseEmpty && (
-          <div className="mb-5 flex items-start gap-2 rounded-md bg-muted/40 border border-hairline px-4 py-3 text-sm text-foreground">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            <span>{t('careerCoach.contextOnFile')}</span>
-          </div>
+          <Alert className="mb-5 bg-muted/40 border-hairline text-foreground">
+            <Info className="h-4 w-4 text-muted-foreground" />
+            <AlertDescription>{t('careerCoach.contextOnFile')}</AlertDescription>
+          </Alert>
         )}
 
         <Card className="border-hairline shadow-xs">

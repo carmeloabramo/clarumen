@@ -223,6 +223,8 @@ The frontend dispatches its synthesis-rendering component on `synthesis_kind`, n
 
 The SCOPE block (career-related topics only, polite refusal otherwise) is unchanged from Phase 1.6 #1 — the Haiku topic classifier in `agents/topic_classifier.py` is tuned to match it exactly.
 
+**Context-aware session opening (coach_system v13, migration `0183`, 2026-06-29).** The SESSION CONTRACTING instruction now has two paths. When the strategy context block contains career history, personality results, or a positioning block, the coach opens by briefly naming one or two specifics it can see (a role, a top work value, a trait pattern) before asking the session question. When the context block is empty (new user, unfilled Career Base), it falls back to the standard cold contracting question ("Before we dig in — what would make this session worth your time today?"). This makes the memory/context layer visible to the user in the first coach turn — the key differentiation from a generic AI coach — without inventing specifics when none exist.
+
 ## The `call()` wrapper as LLM safety harness
 
 Every LLM call routes through `backend/app/agents/__init__.py::call()`. That function is the single chokepoint where pre-call guards, observability, and failure handling live, so agent modules don't reimplement these per-call.
