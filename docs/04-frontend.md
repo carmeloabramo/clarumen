@@ -170,10 +170,10 @@ For non-shadcn third-party components that need explicit theme attributes (MDEdi
 
 **Tokens (in `src/index.css`):**
 
-- Light mode: warm off-white `--background: 60 12% 98%`, sage `--primary: 150 19% 45%` (≈ `#5C8770` / `oklch(0.55 0.058 155)`), sage-tinted `--accent: 150 18% 92%`, `--radius: 0.625rem`.
-- Dark mode: warm-dark canvas `--background: 30 6% 9%`, sage lifted to `--primary: 150 17% 60%` for AA on dark, matching `--accent: 150 14% 22%`.
+- Light mode: warm off-white `--background: 60 12% 98%`, card at pure white `--card: 60 0% 100%`, sage `--primary: 150 19% 45%` (≈ `#5C8770` / `oklch(0.55 0.058 155)`), sage-tinted `--accent: 150 18% 92%`, `--radius: 0.625rem`.
+- Dark mode: warm-dark canvas `--background: 30 6% 9%`, surface hierarchy at `--card: 30 6% 15%` / `--muted: 30 5% 18%` / `--hairline: 30 5% 21%` / `--border: 30 5% 26%`. All dark surfaces share hue 30° and are distinguished by lightness only — the monochromatic palette is intentional (calm, not clinical); maintain ~4–6% lightness steps between levels when editing tokens. Sage lifted to `--primary: 150 17% 60%` for AA on dark, `--accent: 150 14% 22%`.
 - Tailwind `brand.50→950` is the sage scale (`#f1f5f2` → `#16221a`). Use `brand-*` only for one-off accents; primary actions go through `bg-primary` / `text-primary`.
-- Surface helpers (`--hairline`, `--border-strong`, `--surface-1`, `--surface-2`, `--shadow-xs/sm/md/lg`) carried over with warmer hue base.
+- Surface helpers: `--hairline` for card outlines and table rules; `--border` for section dividers; `--border-strong` for strong separators. Never use raw HSL values in components — consume via `border-hairline`, `border-border`, `bg-card`, `bg-muted` etc.
 
 **Utilities (in `src/index.css`):**
 

@@ -7754,3 +7754,20 @@ A user can satisfy the coach gate entirely in abstract language and immediately 
 **Lesson.** When a `fixed`-position FAB overlaps scrollable content, the magic-number padding on the content side should be documented alongside the FAB's own position/width classes — not just as an unexplained Tailwind class on the content element. If the FAB's `right-N` offset or label width changes, the compensation value needs to change too; a cross-reference comment makes this findable without a bug report.
 
 **Refs.** Commits `fbc0b3c`, follow-up in this commit.
+
+---
+
+## 2026-06-29 — Dark and light mode surface contrast improvement
+
+**Context.** User testing (PC/Chrome, dark mode) flagged that the app felt "basically one color across the entire interface" — assistant message bubbles blended into the background, section dividers were invisible, and the coach input area wasn't obviously a place to type. Root cause: dark mode CSS tokens used hue 30° throughout with lightness steps too small to perceive: `--background` 9%, `--card` 11% (2% delta), `--border` 20%. Light mode had the same issue: `--card` at 99% vs `--background` at 98% (1% delta, cards invisible as elevated surfaces).
+
+**What shipped.**
+- `frontend/src/index.css` dark mode: 8 token lightness bumps within the same 30° warm-brown hue family. Key deltas: card 11% → 15%, muted 14% → 18%, border 20% → 26%, hairline 16% → 21%, secondary 16% → 20%, border-strong 28% → 34%. Surface hierarchy is now ~4–6% steps between levels.
+- `frontend/src/index.css` light mode: card/popover bumped to pure white (100%) from warm 99%, creating a 2% + hue-neutrality delta against the 98% warm-cream background.
+- `frontend/src/components/CoachChat.tsx`: added `bg-card` to the input bar container. The scroll area stays `bg-background` (9%), the bar is now `bg-card` (15%), and the `<Textarea>` inside stays `bg-background` — appearing as a recessed inset within the lighter bar, a natural "type here" affordance.
+
+**What surprised us.** The warm-brown monochromatism is a deliberate brand decision (calm, not clinical). The fix preserved the hue entirely — only lightness values changed. This was the right call: the palette still reads as "sage and warm dark" in dark mode, not grey. The `bg-card` on the input bar created an unexpected bonus: the textarea now reads as a dark well in a slightly lighter container, which is a better affordance than a border alone.
+
+**Lesson.** When building a monochromatic palette, the minimum perceptible lightness delta in dark mode is ~4–5% (not 2%). Document the intended surface hierarchy with explicit L-values so future token edits maintain the steps rather than accidentally collapsing them again. The CoachChat fix is a reminder: a container with no background class inherits the page background, silently collapsing any section separation you intended.
+
+**Refs.** Commit `d3e8a4e`.
