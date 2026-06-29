@@ -21,10 +21,13 @@ export default function CoachErrorBanner({
   const { t } = useTranslation()
   const informational = error.kind === 'budget_exceeded'
   const supportive = error.kind === 'distress_detected'
-  const Icon = informational || supportive ? Info : AlertTriangle
+  // insufficient_depth is coaching guidance ("keep talking"), not an error.
+  // Neutral muted style so it doesn't contradict the coach's synthesis offer.
+  const coaching = error.kind === 'insufficient_depth'
+  const Icon = informational || supportive || coaching ? Info : AlertTriangle
   return (
     <Alert
-      variant={informational || supportive ? 'default' : 'destructive'}
+      variant={informational || supportive || coaching ? 'default' : 'destructive'}
       className={cn(
         className,
         error.kind === 'off_topic' && 'bg-attention/20 border-attention/40 text-foreground',
@@ -32,6 +35,7 @@ export default function CoachErrorBanner({
         // distress_detected: calm accent surface, never red — the safe-messaging
         // guidelines require a supportive tone, not an error treatment.
         error.kind === 'distress_detected' && 'bg-accent/40 border-primary/20 text-foreground',
+        error.kind === 'insufficient_depth' && 'bg-muted/40 border-hairline text-foreground',
       )}
     >
       <Icon className="h-4 w-4" />
