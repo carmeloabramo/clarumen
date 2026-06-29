@@ -309,7 +309,7 @@ const CoachChat = forwardRef<CoachChatHandle, Props>(function CoachChat(
         <div ref={bottomRef} />
       </div>
 
-      <div className="border-t border-border p-3 flex flex-col sm:flex-row gap-2">
+      <div className="border-t border-border p-3 flex flex-col sm:flex-row gap-2 bg-card">
         <div className="relative flex-1">
           <Textarea
             value={input}
