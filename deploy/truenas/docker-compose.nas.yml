@@ -49,7 +49,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
-    image: ghcr.io/wealthyparrot/clarumen-api:latest
+    image: ghcr.io/carmeloabramo/clarumen-api:latest
     logging: *default-logging
     mem_limit: 1500m
     memswap_limit: 1500m
@@ -90,7 +90,7 @@ services:
       DB_URL: >-
         postgresql+psycopg://clarumen:${POSTGRES_PASSWORD}@db:5432/clarumen
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
-    image: ghcr.io/wealthyparrot/clarumen-api:latest
+    image: ghcr.io/carmeloabramo/clarumen-api:latest
     logging: *default-logging
     mem_limit: 1024m
     memswap_limit: 1024m
@@ -129,7 +129,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
-    image: ghcr.io/wealthyparrot/clarumen-api:latest
+    image: ghcr.io/carmeloabramo/clarumen-api:latest
     logging: *default-logging
     mem_limit: 1500m
     memswap_limit: 1500m
@@ -151,7 +151,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
-    image: ghcr.io/wealthyparrot/clarumen-web:latest
+    image: ghcr.io/carmeloabramo/clarumen-web:latest
     logging: *default-logging
     mem_limit: 256m
     memswap_limit: 256m
