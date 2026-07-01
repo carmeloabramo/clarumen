@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useState } from 'react'
-import { ChevronDown, ChevronRight, Trash2, AlertTriangle } from 'lucide-react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
+import { ChevronDown, ChevronRight, Trash2, AlertTriangle, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '../../api'
+import { sortAccounts, type SortKey, type SortDir } from '@/lib/sortAccounts'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -28,7 +29,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
-type AdminAccount = {
+export type AdminAccount = {
   id: string
   email: string
   name: string
@@ -206,6 +207,42 @@ function MetricsPanel({ accountId }: { accountId: string }) {
   )
 }
 
+function SortableHead({
+  label,
+  sortKey: key,
+  currentKey,
+  currentDir,
+  onSort,
+}: {
+  label: string
+  sortKey: SortKey
+  currentKey: SortKey | null
+  currentDir: SortDir
+  onSort: (key: SortKey) => void
+}) {
+  const active = currentKey === key
+  return (
+    <TableHead className="p-0" aria-sort={active ? (currentDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button
+        type="button"
+        onClick={() => onSort(key)}
+        className="flex h-12 w-full items-center gap-1 px-4 text-left font-medium text-muted-foreground hover:text-foreground"
+      >
+        {label}
+        {active ? (
+          currentDir === 'asc' ? (
+            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+          )
+        ) : (
+          <ArrowUpDown className="h-3.5 w-3.5 opacity-40" aria-hidden="true" />
+        )}
+      </button>
+    </TableHead>
+  )
+}
+
 export default function AdminAccounts() {
   const [accounts, setAccounts] = useState<AdminAccount[]>([])
   const [loading, setLoading] = useState(true)
@@ -214,10 +251,23 @@ export default function AdminAccounts() {
   const [preview, setPreview] = useState<DeletePreview | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [confirmText, setConfirmText] = useState('')
+  const [sortKey, setSortKey] = useState<SortKey | null>(null)
+  const [sortDir, setSortDir] = useState<SortDir>('asc')
 
   useEffect(() => {
     api.get<AdminAccount[]>('/admin/accounts').then(setAccounts).finally(() => setLoading(false))
   }, [])
+
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setSortKey(key)
+      setSortDir('asc')
+    }
+  }
+
+  const sortedAccounts = useMemo(() => sortAccounts(accounts, sortKey, sortDir), [accounts, sortKey, sortDir])
 
   const patch = async (id: string, body: Partial<{ is_admin: boolean; subscription_status: string }>) => {
     try {
@@ -284,20 +334,20 @@ export default function AdminAccounts() {
       <TableHeader>
         <TableRow>
           <TableHead className="w-6"></TableHead>
-          <TableHead>Account</TableHead>
-          <TableHead>Email</TableHead>
-          <TableHead>Created</TableHead>
-          <TableHead>Calls (30d)</TableHead>
-          <TableHead>Cost (30d)</TableHead>
-          <TableHead>Jobs</TableHead>
-          <TableHead>Last active</TableHead>
-          <TableHead>Subscription</TableHead>
-          <TableHead>Admin</TableHead>
+          <SortableHead label="Account" sortKey="name" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
+          <SortableHead label="Email" sortKey="email" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
+          <SortableHead label="Created" sortKey="created_at" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
+          <SortableHead label="Calls (30d)" sortKey="llm_calls_30d" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
+          <SortableHead label="Cost (30d)" sortKey="llm_cost_cents_30d" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
+          <SortableHead label="Jobs" sortKey="jobs_total" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
+          <SortableHead label="Last active" sortKey="last_active_at" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
+          <SortableHead label="Subscription" sortKey="subscription_status" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
+          <SortableHead label="Admin" sortKey="is_admin" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
           <TableHead className="w-12"></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {accounts.map((a) => (
+        {sortedAccounts.map((a) => (
           <Fragment key={a.id}>
             <TableRow className="cursor-pointer" onClick={() => toggle(a.id)}>
               <TableCell className="text-muted-foreground">
