@@ -22,7 +22,7 @@ See [`docs/01-architecture.md`](docs/01-architecture.md) for the full system dia
 ## Quick start (local dev)
 
 ```bash
-git clone https://github.com/wealthyparrot/clarumen.git
+git clone https://github.com/carmeloabramo/clarumen.git
 cd clarumen
 cp .env.example .env
 # Edit .env: set SESSION_SECRET + DATA_ENCRYPTION_KEY (openssl rand -hex 32 each), POSTGRES_PASSWORD, RESEND_API_KEY, BASE_URL

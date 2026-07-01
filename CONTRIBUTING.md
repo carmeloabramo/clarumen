@@ -9,7 +9,7 @@
 ## First-time setup
 
 ```bash
-git clone https://github.com/wealthyparrot/clarumen.git
+git clone https://github.com/carmeloabramo/clarumen.git
 cd clarumen
 cp .env.example .env
 # Fill in SESSION_SECRET, DATA_ENCRYPTION_KEY, RESEND_API_KEY, BASE_URL (see docs/08-environment.md)
