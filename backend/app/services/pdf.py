@@ -320,7 +320,7 @@ def render_cover_letter_pdf(
     return str(out_path)
 
 
-def _render_docx(*, markdown: str, out_path: Path) -> None:
+def _render_docx(*, markdown: str, out_path: Path, reference_doc: Path | None = None) -> None:
     """Convert Markdown to DOCX via pandoc (pypandoc shells out to the
     system pandoc binary). Raises PDFError if pandoc is missing or fails
     so callers get a uniform error type alongside the PDF path."""
@@ -328,13 +328,16 @@ def _render_docx(*, markdown: str, out_path: Path) -> None:
         import pypandoc  # noqa: PLC0415 — keep heavyweight import lazy
     except ImportError as e:
         raise PDFError("DOCX export requires pypandoc — pip install pypandoc") from e
+    extra_args = ["--standalone"]
+    if reference_doc is not None:
+        extra_args.append(f"--reference-doc={reference_doc}")
     try:
         pypandoc.convert_text(
             markdown,
             "docx",
             format="markdown",
             outputfile=str(out_path),
-            extra_args=["--standalone"],
+            extra_args=extra_args,
         )
     except (OSError, RuntimeError, subprocess.SubprocessError) as e:
         raise PDFError(
@@ -343,9 +346,16 @@ def _render_docx(*, markdown: str, out_path: Path) -> None:
         ) from e
 
 
-def render_cv_docx(*, account_id: UUID, job_id: UUID, markdown: str) -> str:
+def render_cv_docx(
+    *, account_id: UUID, job_id: UUID, markdown: str, template_key: str = "executive_bold"
+) -> str:
+    if template_key not in VALID_TEMPLATES:
+        raise PDFError(f"Unknown template '{template_key}'")
+    ref_path = TEMPLATES_DIR / f"{template_key}.docx"
+    if not ref_path.exists():
+        raise PDFError(f"DOCX reference template missing: {ref_path}")
     out_path = _out_dir(account_id) / f"{job_id}.docx"
-    _render_docx(markdown=markdown, out_path=out_path)
+    _render_docx(markdown=markdown, out_path=out_path, reference_doc=ref_path)
     return str(out_path)
 
 
@@ -385,6 +395,7 @@ def letter_chrome_markdown(
 
 def render_cover_letter_docx(
     *, account_id: UUID, job_id: UUID, markdown: str,
+    template_key: str = "executive_bold",
     name: str | None = None,
     contact_bits: list[str] | None = None,
     company: str | None = None,
@@ -394,6 +405,11 @@ def render_cover_letter_docx(
     signoff: str | None = None,
     lang: str = "en",  # noqa: ARG001 — chrome-kwargs parity; pandoc styling ignores it
 ) -> str:
+    if template_key not in VALID_TEMPLATES:
+        raise PDFError(f"Unknown template '{template_key}'")
+    ref_path = LETTER_TEMPLATES_DIR / f"{template_key}.docx"
+    if not ref_path.exists():
+        raise PDFError(f"DOCX reference template missing: {ref_path}")
     out_path = _out_dir(account_id) / f"{job_id}_cover.docx"
     full = letter_chrome_markdown(
         markdown,
@@ -401,7 +417,7 @@ def render_cover_letter_docx(
         company=company, job_title=job_title, job_location=job_location,
         salutation=salutation, signoff=signoff,
     )
-    _render_docx(markdown=full, out_path=out_path)
+    _render_docx(markdown=full, out_path=out_path, reference_doc=ref_path)
     return str(out_path)
 
 

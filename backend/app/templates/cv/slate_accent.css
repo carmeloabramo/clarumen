@@ -49,6 +49,8 @@ body {
   letter-spacing: 1pt;
   color: #0f4c5c;
   margin: 5.5mm 0 1.8mm 0;
+  break-after: avoid;
+  page-break-after: avoid;
 }
 
 .cv h3 {
@@ -56,6 +58,8 @@ body {
   font-weight: 700;
   margin: 3.5mm 0 0.5mm 0;
   color: #0f172a;
+  break-after: avoid;
+  page-break-after: avoid;
 }
 
 /* Date / location meta line directly under a role heading. */
@@ -63,6 +67,8 @@ body {
   font-size: 9pt;
   color: #6b7280;
   margin: 0 0 1mm 0;
+  break-after: avoid;
+  page-break-after: avoid;
 }
 
 .cv h4 {

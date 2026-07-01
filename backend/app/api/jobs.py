@@ -585,7 +585,7 @@ def update_tailored_cv(
 
 class CvRenderBody(BaseModel):
     format: Literal["pdf", "docx"]
-    template_key: str = "executive_bold"  # ignored for docx; kept for pdf
+    template_key: str = "executive_bold"
     # Set by the editor's debounced auto-render. Suppresses the per-render
     # JobEvent so background re-renders don't flood the activity log.
     auto: bool = False
@@ -628,11 +628,12 @@ def render_cv_unified(
         else:
             path = pdf.render_cv_docx(
                 account_id=aid, job_id=j.id, markdown=j.tailored_cv_md,
+                template_key=body.template_key,
             )
             j.tailored_cv_docx_path = path
             db.add(JobEvent(
                 job_id=j.id, event_type="docx_rendered",
-                payload_json={"kind": "cv"},
+                payload_json={"kind": "cv", "template": body.template_key},
             ))
     except pdf.PDFError as e:
         log.warning("%s render failed: %s", body.format.upper(), e, exc_info=True)
@@ -820,6 +821,7 @@ def render_cover_letter_doc(
         else:
             path = pdf.render_cover_letter_docx(
                 account_id=aid, job_id=j.id, markdown=md,
+                template_key=j.cv_template_used or "executive_bold",
                 **_letter_chrome(account, j),
             )
             j.cover_letter_docx_path = path
