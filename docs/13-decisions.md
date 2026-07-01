@@ -7771,3 +7771,22 @@ A user can satisfy the coach gate entirely in abstract language and immediately 
 **Lesson.** When building a monochromatic palette, the minimum perceptible lightness delta in dark mode is ~4–5% (not 2%). Document the intended surface hierarchy with explicit L-values so future token edits maintain the steps rather than accidentally collapsing them again. The CoachChat fix is a reminder: a container with no background class inherits the page background, silently collapsing any section separation you intended.
 
 **Refs.** Commit `d3e8a4e`.
+
+---
+
+## 2026-07-01 — Apply template styling to DOCX exports; prevent role header orphans in PDF
+
+**Context.** Two rendering bugs in CV tailoring: DOCX exports were always unstyled (pandoc default) regardless of which visual template the user selected; PDF exports could leave a role's title + meta line alone at the bottom of a page with the description starting on the next.
+
+**What shipped.**
+- `backend/scripts/gen_docx_refs.py` (new): one-time python-docx generator that builds three pandoc reference `.docx` files — one per template — encoding font family, heading sizes, and accent colours.
+- Six reference docs committed to `backend/app/templates/cv/` and `backend/app/templates/letter/`.
+- `pdf.py`: `_render_docx` gains `reference_doc: Path | None` and passes `--reference-doc` to pandoc; `render_cv_docx` and `render_cover_letter_docx` both validate and apply `template_key`.
+- `jobs.py`: CV and cover-letter DOCX render paths now forward `template_key`; removed the now-false comment "ignored for docx; kept for pdf".
+- All three CSS templates: `break-after: avoid; page-break-after: avoid` added to `.cv h2`, `.cv h3`, and `.cv h3 + p`, keeping role headers glued to at least one line of following content.
+
+**What surprised us.** No blockers. The validation-before-import pattern (set check → file-exists check before the `pypandoc` lazy import) was highlighted as correct. The CSS fix applying both the modern and legacy `break-after` property was noted as the right call for WeasyPrint version compatibility. Suggestions raised: fix the `dict[str, callable]` annotation to `Callable[[Document], None]`; add test cases for `render_cv_docx` and `render_cover_letter_docx` with an unknown template key; extract the three-site `j.cv_template_used or "executive_bold"` fallback into a module-level constant.
+
+**Lesson.** When a parameter threads through multiple render paths (PDF and DOCX), write the validation test at the service-layer function — a missing wire-up at any call site then stays caught regardless of which caller adds it.
+
+**Refs.** Commit `61c2439`.
