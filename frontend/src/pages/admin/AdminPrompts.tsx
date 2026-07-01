@@ -16,13 +16,13 @@ import { cn } from '@/lib/utils'
 // Sentinel for the "System default" option in the Select. Maps to NULL
 // on save. Radix Select disallows empty-string values, hence the sentinel.
 const DEFAULT_SENTINEL = '__default__'
-// Mirrors backend _default_model() (LLM_MODEL env, default Opus 4.7).
-const DEFAULT_MODEL = 'claude-opus-4-7'
+// Mirrors backend _default_model() (LLM_MODEL env, default Opus 4.8).
+const DEFAULT_MODEL = 'claude-opus-4-8'
 
 const MODEL_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: DEFAULT_SENTINEL, label: 'System default (Opus 4.7)' },
-  { value: 'claude-opus-4-7', label: 'Opus 4.7 (highest reasoning)' },
-  { value: 'claude-sonnet-4-6', label: 'Sonnet 4.6 (balanced)' },
+  { value: DEFAULT_SENTINEL, label: 'System default (Opus 4.8)' },
+  { value: 'claude-opus-4-8', label: 'Opus 4.8 (highest reasoning)' },
+  { value: 'claude-sonnet-5', label: 'Sonnet 5 (balanced)' },
   { value: 'claude-haiku-4-5-20251001', label: 'Haiku 4.5 (cheapest)' },
 ]
 
@@ -295,7 +295,7 @@ export default function AdminPrompts() {
               </Select>
             </div>
             <p className="text-xs text-muted-foreground italic max-w-md">
-              System default = Opus 4.7 with no thinking. Effort enables adaptive
+              System default = Opus 4.8 with no thinking. Effort enables adaptive
               thinking and hints depth; the model decides on its own.
             </p>
           </div>

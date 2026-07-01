@@ -24,6 +24,9 @@ class TestPerModelRates:
     def test_opus_46(self) -> None:
         assert cost_cents("claude-opus-4-6", ONE_M, ONE_M) == 3000
 
+    def test_sonnet_5(self) -> None:
+        assert cost_cents("claude-sonnet-5", ONE_M, ONE_M) == 1800  # 300 + 1500
+
     def test_sonnet_46(self) -> None:
         assert cost_cents("claude-sonnet-4-6", ONE_M, ONE_M) == 1800  # 300 + 1500
 

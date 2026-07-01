@@ -2,7 +2,7 @@
 career role bullets, achievements library, and the positioning doc.
 
 Reads the session's messages + the user's current data on each surface,
-asks Sonnet 4.6 to propose Add / Refine / Remove changes, and returns
+asks Sonnet 5 to propose Add / Refine / Remove changes, and returns
 a flat list of proposal dicts ready for the caller to persist to
 ``coach_extraction_proposals``. The user reviews each one in the
 ``CoachProposalsReview`` UI per-item — there is intentionally no
@@ -11,7 +11,7 @@ automatic write to the underlying tables.
 Bypasses ``agents.__init__.call()`` for the same reason
 ``role_summary_restructurer`` does: this can run from a background trigger
 where account-level budget gating + Opus default model are wrong. Uses
-Sonnet 4.6 directly. Fails silently to ``[]`` on every error path.
+Sonnet 5 directly. Fails silently to ``[]`` on every error path.
 """
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ from app.models.strategy import MasterCV, PositioningDoc
 
 log = logging.getLogger(__name__)
 
-EXTRACTOR_MODEL = "claude-sonnet-4-6"
+EXTRACTOR_MODEL = "claude-sonnet-5"
 
 # Cooldown after a manual edit during which Refine and Remove proposals
 # are demoted to soft suggestions ("FYI" rather than "recommended"). The

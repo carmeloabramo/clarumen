@@ -49,8 +49,8 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 # no output_config.effort for thinking_effort). The frontend renders
 # these as Select options with "System default" mapping to NULL on save.
 ALLOWED_PROMPT_MODELS: set[str] = {
-    "claude-opus-4-7",
-    "claude-sonnet-4-6",
+    "claude-opus-4-8",
+    "claude-sonnet-5",
     "claude-haiku-4-5-20251001",
 }
 ALLOWED_THINKING_EFFORTS: set[str] = {"low", "medium", "high"}
@@ -952,7 +952,7 @@ def admin_health(
 
     # ── Connectivity ──────────────────────────────────────────────────────
     api_key_set = bool(os.environ.get("ANTHROPIC_API_KEY"))
-    model = os.environ.get("LLM_MODEL", "claude-opus-4-7")
+    model = os.environ.get("LLM_MODEL", "claude-opus-4-8")
     prompt_count = db.execute(select(func.count()).select_from(PromptTemplate)).scalar()
 
     t0 = time.perf_counter()

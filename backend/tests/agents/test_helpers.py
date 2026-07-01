@@ -78,9 +78,9 @@ class TestApiKey:
 
 class TestDefaultModel:
     def test_uses_env_when_set(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("LLM_MODEL", "claude-sonnet-4-6")
-        assert _default_model() == "claude-sonnet-4-6"
+        monkeypatch.setenv("LLM_MODEL", "claude-sonnet-5")
+        assert _default_model() == "claude-sonnet-5"
 
     def test_default_when_unset(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("LLM_MODEL", raising=False)
-        assert _default_model() == "claude-opus-4-7"
+        assert _default_model() == "claude-opus-4-8"

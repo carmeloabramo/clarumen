@@ -138,7 +138,7 @@ HAIKU_MODEL = "claude-haiku-4-5-20251001"
 
 
 def _default_model() -> str:
-    return os.environ.get("LLM_MODEL", "claude-opus-4-7")
+    return os.environ.get("LLM_MODEL", "claude-opus-4-8")
 
 
 def _load_prompt_row(db: Session, kind: str) -> tuple[str, str | None, str | None]:
@@ -1259,8 +1259,8 @@ def call(
 
     Routing details:
       - model: NULL in DB → ``_default_model()`` (LLM_MODEL env var,
-        claude-opus-4-7). Set in DB → use that model verbatim.
-      - thinking_effort: NULL → no thinking config sent (Opus 4.7 does
+        claude-opus-4-8). Set in DB → use that model verbatim.
+      - thinking_effort: NULL → no thinking config sent (Opus 4.8 does
         not think by default). Set → ``thinking={"type": "adaptive"}``
         plus ``output_config={"effort": <value>}``. ``low`` / ``medium``
         / ``high`` are the only allowed values; the API layer
