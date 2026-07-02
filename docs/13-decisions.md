@@ -7790,3 +7790,15 @@ A user can satisfy the coach gate entirely in abstract language and immediately 
 **Lesson.** When a parameter threads through multiple render paths (PDF and DOCX), write the validation test at the service-layer function — a missing wire-up at any call site then stays caught regardless of which caller adds it.
 
 **Refs.** Commit `61c2439`.
+
+---
+
+## 2026-07-01 — Hermes Agent git access: separate bot account + tags-only image builds (branch protection unavailable on Free plan)
+
+**Status.** Accepted.
+
+**Context.** While setting up multi-device access ahead of installing Hermes Agent (a self-hosted autonomous coding agent) on a separate server, we needed a safe way for it to push code to clarumen without risking an unreviewed change reaching the NAS deployment.
+
+**Decision.** Hermes gets its own separate GitHub account (not `carmeloabramo`), added as a Write collaborator on `clarumen`, rather than sharing the owner's credentials — this lets branch protection meaningfully constrain the bot without also constraining the owner's own direct pushes. GitHub branch protection/rulesets are confirmed NOT available for private repos on the Free plan (API returns 403: "Upgrade to GitHub Pro or make this repository public"), and we're not paying for Pro. The real technical safety gate instead: restrict `.github/workflows/build-images.yml` to trigger only on version tags (`v*`) rather than every push to `main`, decoupling "code lands on main" from "a deployable image reaches GHCR." This change is deliberately deferred until Hermes is actually installed, since it also changes the owner's own current fast push-to-main-triggers-build workflow. Until then, Hermes should be configured to only push feature branches and open PRs, never push `main` directly — a behavioral safeguard, not a technical one. The bot account's PAT should be fine-grained, scoped only to `clarumen`, minimal permissions, created when Hermes is actually set up (not in advance, to avoid an expiring unused credential). Full new-device/bootstrap context lives in the separate `carmeloabramo/dotfiles` repo README.
+
+**Consequences.** Enables: Hermes gets scoped, revocable, auditable access via its own account; branch protection (once the bot account exists) constrains only the bot, not the owner. Closes off: no GitHub-enforced block on direct `main` pushes until the tags-only build change ships (deferred); until then this is a documented gap requiring behavioral discipline (Hermes configured to PR, not push main), not a technical guarantee.
