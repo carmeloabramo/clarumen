@@ -1260,11 +1260,13 @@ def call(
     Routing details:
       - model: NULL in DB → ``_default_model()`` (LLM_MODEL env var,
         claude-opus-4-8). Set in DB → use that model verbatim.
-      - thinking_effort: NULL → no thinking config sent (Opus 4.8 does
-        not think by default). Set → ``thinking={"type": "adaptive"}``
-        plus ``output_config={"effort": <value>}``. ``low`` / ``medium``
-        / ``high`` are the only allowed values; the API layer
-        validates before write.
+      - thinking_effort: NULL → ``thinking={"type": "disabled"}`` sent
+        explicitly (some models — e.g. Sonnet 5 — run adaptive thinking by
+        default when ``thinking`` is omitted, so silence is not enough).
+        Set → ``thinking={"type": "adaptive"}`` plus
+        ``output_config={"effort": <value>}``. ``low`` / ``medium`` /
+        ``high`` are the only allowed values; the API layer validates
+        before write.
 
     ``agent_name`` and ``prompt_kind`` are intentionally separate: most
     agents (linkedin, cv_composer, tailoring, etc.) use the same string
@@ -1341,6 +1343,17 @@ def call(
         # commit 26c71de.
         kwargs["thinking"] = {"type": "adaptive"}
         kwargs["output_config"] = {"effort": effort}
+    else:
+        # No configured thinking_effort ⇒ thinking explicitly OFF. Do NOT rely
+        # on omission: Sonnet 5 runs adaptive thinking by DEFAULT when
+        # `thinking` is unset, which silently consumes the whole max_tokens
+        # budget on reasoning — the 0184 sonnet-5 pins on tailoring /
+        # normalize_ad came back empty / truncated because of exactly this.
+        # `{"type": "disabled"}` is accepted on Sonnet 5 and Opus 4.8 (a no-op
+        # on Opus, which already doesn't think by default). NOTE: Fable 5
+        # rejects `disabled` with a 400 — if this platform ever routes Fable
+        # through call(), make this branch model-aware. See 2026-07-12 ADR.
+        kwargs["thinking"] = {"type": "disabled"}
 
     log.info("llm.call agent=%s account=%s request_id=%s", agent_name, account_id, request_id)
     t0 = time.monotonic()
@@ -1517,6 +1530,11 @@ async def call_stream(
     if effort:
         kwargs["thinking"] = {"type": "adaptive"}
         kwargs["output_config"] = {"effort": effort}
+    else:
+        # See call(): NULL effort must send `disabled` explicitly, or Sonnet 5
+        # thinks by default and burns the budget. `disabled` is a no-op on
+        # Opus 4.8; rejected (400) on Fable 5 (unused here). See 2026-07-12 ADR.
+        kwargs["thinking"] = {"type": "disabled"}
 
     log.info(
         "llm.call_stream agent=%s account=%s request_id=%s", agent_name, account_id, request_id
