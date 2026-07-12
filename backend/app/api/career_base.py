@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.agents import LLM_USER_FACING_ERROR, LLMError
+from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError
 from app.agents import enrich as enrich_agent
 from app.agents.role_summary_restructurer import restructure_role_summary
 from app.api.deps import current_account_id, require_active_subscription
@@ -239,6 +239,8 @@ async def import_from_file(
     raw_text = _extract_text_from_file(file.filename or "", data)
     try:
         content_md = enrich_agent.clean_career_base(db, aid, raw_text)
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
@@ -257,6 +259,8 @@ def import_from_text(
     rate_limit.check(aid)
     try:
         content_md = enrich_agent.clean_career_base(db, aid, body.raw_text)
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
@@ -547,6 +551,8 @@ def _extract_roles_into_db(db: Session, aid: UUID, source_md: str) -> ExtractRes
     extract-from-markdown endpoint and the auto-extract-on-import path."""
     try:
         payload = enrich_agent.extract_career_base_from_md(db, aid, source_md)
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import (
     LLM_USER_FACING_ERROR,
+    BudgetExceeded,
     LLMError,
     cover_letter,
     interview,
@@ -238,6 +239,8 @@ def create_job(
     rate_limit.check(aid)
     try:
         normalized = normalizer.normalize_ad(db, aid, body.raw_text)
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
     except LLMError as e:
         log.warning("LLM normalize failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
@@ -511,6 +514,8 @@ def tailor(
             target_title=(j.title or "").strip() or None,
             role_placements=j.role_placements,
         )
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
     except LLMError as e:
         log.warning("Tailor failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
@@ -730,6 +735,8 @@ def condense_tailored_cv(
             target_title=(j.title or "").strip() or None,
             role_placements=j.role_placements,
         )
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
     except LLMError as e:
         log.warning("Condense failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
@@ -962,6 +969,8 @@ def gen_interview_prep(
     j = _job_for_account(db, job_id, aid)
     try:
         md = interview.interview_prep(db, aid, j.raw_text, j.assessment_md or "")
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
     except LLMError as e:
         log.warning("Interview prep failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
@@ -987,6 +996,8 @@ def gen_cover_letter(
         md = cover_letter.write_cover_letter(
             db, aid, j.raw_text, body.variant, target_language=body.target_language
         )
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
     except LLMError as e:
         log.warning("Cover letter failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e

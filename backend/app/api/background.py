@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.agents import LLM_USER_FACING_ERROR, LLMError
+from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError
 from app.agents import enrich as enrich_agent
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
@@ -556,6 +556,8 @@ def extract_background_from_career_base(
         return BackgroundExtractResult()
     try:
         payload = enrich_agent.extract_career_base_from_md(db, aid, source_md)
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
     except LLMError as e:
         log.warning("background extract LLM failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e

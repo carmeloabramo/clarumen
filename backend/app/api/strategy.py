@@ -222,6 +222,8 @@ def generate_linkedin_profile(
     rate_limit.check(aid)
     try:
         generated = linkedin_agent.generate_linkedin(db, aid)
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
@@ -284,6 +286,8 @@ def extract_linkedin_from_markdown(
 
     try:
         raw = enrich_agent.extract_linkedin_from_md(db, aid, source_md)
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
@@ -419,6 +423,8 @@ def compose_master_cv(
             target_audience=row.target_audience,
             positioning_override=row.positioning_override,
         )
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
@@ -808,6 +814,8 @@ def extract_achievements_from_markdown(
 
     try:
         raw_items = enrich_agent.extract_achievements_from_md(db, aid, source_md)
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
