@@ -17,7 +17,10 @@ def normalize_ad(db: Session, account_id: UUID, raw_text: str) -> dict:
         "normalizer", db, account_id,
         system_blocks=system,
         user_text=user,
-        max_tokens=2000,
+        # Opus 4.8 (default since 0184) is more verbose and uses the newer
+        # tokenizer; 2000 truncated the ad JSON mid-array → _extract_json
+        # "No JSON object". 8000 gives ample headroom. See 2026-07-12 ADR.
+        max_tokens=8000,
         prompt_kind="normalize_ad",
     )
     return _extract_json(out)

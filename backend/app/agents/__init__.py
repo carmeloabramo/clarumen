@@ -1355,7 +1355,21 @@ def call(
                 block.text for block in msg.content if getattr(block, "type", None) == "text"
             ]
             if not out_parts:
-                raise LLMError("Empty response from model")
+                # No text block. On Opus 4.8, adaptive thinking can consume the
+                # whole max_tokens budget before any text is emitted, so this
+                # path is hit with stop_reason="max_tokens" — the truncation
+                # log below is never reached (it sits after this raise). Capture
+                # stop_reason + output_tokens here so an empty-because-truncated
+                # reply isn't misdiagnosed as a generic empty response.
+                # See the 2026-07-12 ADR (job-add / tailoring 502 postmortem).
+                stop_reason = getattr(msg, "stop_reason", None)
+                out_toks = getattr(getattr(msg, "usage", None), "output_tokens", None)
+                log.warning(
+                    "llm.call empty-response agent=%s account=%s request_id=%s "
+                    "stop_reason=%s out_tokens=%s max_tokens=%d",
+                    agent_name, account_id, request_id, stop_reason, out_toks, max_tokens,
+                )
+                raise LLMError(f"Empty response from model (stop_reason={stop_reason})")
             text = "".join(out_parts)
             # Mirror the call_stream stop_reason observability hook
             # (commit 65dc47b). Synthesis goes through this sync `call`

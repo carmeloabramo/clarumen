@@ -75,7 +75,7 @@ def tailor_cv(
         "tailoring", db, account_id,
         system_blocks=system,
         user_text=user,
-        max_tokens=6000,
+        max_tokens=12000,
         prompt_kind="tailoring",
     )
     # Authoritative header from the structured profile — supersedes whatever
@@ -457,7 +457,7 @@ def condense_cv(
         "tailoring", db, account_id,
         system_blocks=system,
         user_text=user,
-        max_tokens=6000,
+        max_tokens=12000,
         prompt_kind="tailoring",
     )
     return apply_profile_header(
