@@ -9,10 +9,13 @@ was not.
 
 > **This is not legal advice.** I am not a lawyer. This document applies my
 > understanding of the Act's structure to how this codebase actually behaves,
-> with confidence levels marked throughout. The two classification calls in
-> §2 are the ones that matter most — get qualified EU AI-Act counsel to
-> confirm them before treating either conclusion as final. The cost of
-> confirming is trivial next to the cost of guessing wrong in either
+> with confidence levels marked throughout. §2's two classification calls
+> have already been through one internal adversarial pass (a second review
+> instructed to argue against the conclusions as hard as legitimately
+> possible, using verbatim text pulled from the Act rather than memory) —
+> both conclusions survived, at 70% and 78% confidence respectively, not
+> higher. That is not a substitute for qualified EU AI-Act counsel. The cost
+> of confirming is trivial next to the cost of guessing wrong in either
 > direction (over-caution paralyzes the product for no reason; under-caution
 > creates real regulatory exposure).
 
@@ -61,13 +64,49 @@ reasoning extends to the promotion and negotiation coaching features — they
 help an individual navigate *their own* promotion/negotiation, not an
 employer's decision about that person.
 
-**Working conclusion: likely outside Annex III(4)**, because the Act's
-high-risk framework keys off intended purpose/deployment direction, not
-subject matter alone — and here the direction is candidate-side, advisory,
+**Working conclusion: likely outside Annex III(4), ~70% confidence** —
+survived an adversarial pass but not comfortably. The Act's high-risk
+framework keys off intended purpose/deployment direction, not subject
+matter alone, and here the direction is candidate-side, advisory,
 self-directed. This is the single highest-stakes call in this document
 precisely because the subject matter (jobs, promotion, negotiation) sits
 right next to the regulated category even though the direction of use
 differs. 🔴 **Confirm with counsel before relying on this.**
+
+**Two things the adversarial pass surfaced that sharpen this call:**
+
+- **The "employer-side only" reading is an inference, not stated text.**
+  Annex III(4)(b)'s actual wording — "AI systems intended to be used to make
+  decisions affecting terms of work-related relationships, the promotion or
+  termination of work-related contractual relationships..." — doesn't say
+  "by the employer." Recital 57's framing ("work-related contractual
+  relationships should... involve employees and persons providing services
+  through platforms") is the textual anchor for reading this as
+  employer-direction, but it's contextual reasoning bridging a gap, not an
+  express exemption for worker-side tools. **Neither this document nor the
+  adversarial review found any place in the Act that expressly carves out
+  voluntary, self-directed, worker-side use** — that gap is the real thing
+  to put in front of counsel (see §2d).
+- **Article 6(3) removes the fallback if the primary argument is wrong.**
+  Even a narrow/preparatory-looking Annex III system is "always... considered
+  high-risk where the AI system performs profiling of natural persons"
+  (Art. 6(3)). GDPR Art. 4(4) defines profiling to include evaluating
+  "performance at work" by name — squarely what the assessor does. This
+  doesn't change the primary conclusion (it only matters if Annex III(4) is
+  found to apply in the first place), but it means there's no narrow-task
+  consolation prize if the employer-direction reading doesn't hold — the
+  stakes of the primary call are higher than "high-risk vs. not," it's
+  "high-risk vs. not, with no partial credit."
+
+**Concrete weak point: the promotion/negotiation coaching feature.** Its
+subject matter maps almost word-for-word onto Annex III(4)(b) ("terms of
+work-related relationships," "promotion... of work-related contractual
+relationships") — closer than the assessor does. Worth considering,
+independent of and before any counsel conversation: reframing this feature's
+copy/positioning as explicit rehearsal/practice-conversation coaching, with
+no outcome-guarantee language ("get promoted," "win the negotiation"), to
+widen the gap between what the feature visibly does and Annex III(4)(b)'s
+language. See §4 P0.
 
 ### 2b. Article 5(1)(f) — prohibited emotion recognition
 
@@ -80,21 +119,39 @@ crisis-handoff message with hotline resources (`safety.py:128-157`) when it
 trips. `MoodLog` (1-5 self-reported score + optional note) separately feeds
 the coach's system-prompt context (`backend/app/agents/__init__.py:765-807`).
 
-Two facts point toward **likely not triggered**:
-- The Act's "emotion recognition" definition is tied to processing of
-  **biometric data** — inferring distress from what someone *types* is a
-  materially different technical category from, say, facial- or voice-based
-  emotion recognition. Text-sentiment classification over chat content does
-  not obviously fall under the biometric-data-anchored definition.
-- Even if it did, the prohibition targets workplace-*deployment* (an
+**Working conclusion: likely not triggered, ~78% confidence** — the
+strongest of the two calls in this document, but still not settled:
+- The Act's "emotion recognition **system**" *defined term* (Article 3(39))
+  is tied to processing of **biometric data** — inferring distress from what
+  someone *types* is a materially different technical category from, say,
+  facial- or voice-based emotion recognition, because biometric data
+  requires signal used for identification, not semantic content
+  classification. Recital 44 explicitly derives the Article 5(1)(f)
+  prohibition from that same biometric-data framing ("AI systems
+  identifying or inferring emotions... on the basis of their biometric
+  data... **Therefore**, the placing on the market... should be
+  prohibited") — a clean interpretive chain, though notably **Article
+  5(1)(f)'s own operative text doesn't repeat the word "biometric"** — it
+  prohibits systems "to infer emotions... in the areas of workplace and
+  education institutions" without naming the defined term. The biometric
+  limitation is imported from the recital plus the unreferenced Art. 3(39)
+  definition, not restated where the actual prohibition lives. That's a
+  real (if narrow) drafting gap a hostile reading could exploit.
+- Even if it did apply, the prohibition targets workplace-*deployment* (an
   employer imposing emotion recognition on workers), not a voluntary
-  personal coaching tool an individual uses on themselves.
+  personal coaching tool an individual uses on themselves — same
+  unstated-carve-out issue as §2a (see §2d).
 
-Same "confirm with counsel" flag applies — this deserves real scrutiny
-precisely because the product does touch workplace-adjacent topics
-(promotion, negotiation coaching sit right next to "workplace" as a
-keyword, even though the deployment relationship is personal/voluntary, not
-employer-over-worker).
+Confirm with counsel — this deserves real scrutiny precisely because the
+product does touch workplace-adjacent topics (promotion, negotiation
+coaching sit right next to "workplace" as a keyword, even though the
+deployment relationship is personal/voluntary, not employer-over-worker).
+
+**Not yet checked**: Article 5(1)(c) (manipulation/exploitation of
+vulnerabilities) hasn't been verified against the Act's actual text the way
+5(1)(f) and Annex III(4) have. The distress-detection net is protective by
+design (redirects to crisis resources, never exploits), so exposure is
+expected to be low — but this is an open item, not a cleared one.
 
 ### 2c. Article 50 — transparency obligations (limited-risk tier)
 
@@ -128,6 +185,36 @@ independent of the high-risk/prohibited analysis above.
   anyway (see §4 P1) — it's cheap, and it's good practice independent of
   whether the strict legal trigger applies.
 
+### 2d. The single open question underneath both §2a and §2b
+
+Both classification calls above ultimately rest on the same unstated
+assumption: that a **voluntary, self-directed-use carve-out** exists for
+Annex III(4) and Article 5(1)(f) — i.e. that a system's "intended purpose"
+being personal/self-directed rather than employer-deployed takes it outside
+scope. That reading is well-supported by context (Recital 57's framing of
+"work-related contractual relationships," Recital 44's "imbalance of power"
+rationale), but **it is not written anywhere in the Act's operative text as
+an express exemption**. This is the single most important thing to put in
+front of counsel — not "is §2a right" or "is §2b right" independently, but:
+**does EU AI Act practice (official guidance, AI Office FAQs, any early
+enforcement pattern) actually recognize a self-directed/personal-use
+carve-out, or is Clarumen relying on an inference nobody has tested yet.**
+If that carve-out doesn't hold up, both conclusions weaken together, not
+independently — which is also why it's worth confirming once rather than
+litigating §2a and §2b as unrelated questions.
+
+### 2e. Product-scoping guardrail: personality testing
+
+Currently self-directed like the assessor (same low-exposure profile as
+interview prep) — no separate concern *today*. But this is a hard boundary
+to hold, not a settled conclusion: any future feature that lets a
+personality/psychometric result be shared with, exported to, or viewed by
+an employer would immediately convert it into Annex III(4)(a) territory
+(candidate evaluation) and should trigger a full re-classification before
+shipping, not an incremental review. Worth a one-line note in
+`docs/09-roadmap.md` or wherever employer-facing features get scoped, so
+this isn't rediscovered under deadline pressure later.
+
 ## 3. GPAI supply-chain note
 
 Anthropic carries GPAI-model-provider obligations under the Act's Chapter V
@@ -141,14 +228,22 @@ action needed today beyond a watch item (§4 P2).
 ## 4. Remediation checklist
 
 🔴 **P0**
-- [ ] Get qualified EU AI-Act counsel to confirm the two pivotal calls in
-      §2a/§2b before treating either conclusion as final.
-- [ ] Add an explicit, persistent, plain-language AI-interaction disclosure
+- [x] Add an explicit, persistent, plain-language AI-interaction disclosure
       inside the coach chat UI itself (Article 50(1)) — not just in the
       privacy policy. Small frontend copy change (composer footer or
       first-turn system line, e.g. "You're chatting with Clarumen's AI
       coach, not a human"), similar effort to a typical i18n copy pass
       (4 locale files).
+- [ ] Get qualified EU AI-Act counsel to confirm §2d's question — does a
+      voluntary/self-directed-use carve-out actually exist in AI Act
+      practice, or is Clarumen relying on an untested inference — before
+      treating §2a or §2b as final. This is the one question that matters
+      more than litigating either conclusion independently.
+- [ ] Decide whether to reframe the promotion/negotiation coaching feature's
+      copy/positioning (explicit rehearsal/practice framing, no outcome-
+      guarantee language) as a product-level de-risking move independent of
+      the counsel conversation — it's the concrete weak point flagged in
+      §2a, and narrowing it doesn't require waiting on legal input.
 - [ ] Get `Privacy.tsx`/`Terms.tsx` out of "working draft, not
       legally-reviewed" status before public launch — they carry the
       load-bearing automated-processing/advisory-only language (Privacy.tsx's
@@ -168,9 +263,11 @@ action needed today beyond a watch item (§4 P2).
       `AssessmentView.tsx`'s tooltip, the Help page's fit-score section, and
       the `0170_assessment_v4_headline.py` prompt body) with Privacy.tsx's
       "advisory only... does not make decisions about you" framing. A
-      handful of UI strings. Also strengthens the §2a "not employer-facing"
-      argument rhetorically, not just legally — the felt experience should
-      match the legal position.
+      handful of UI strings. **Flagged by the adversarial review as directly
+      load-bearing for §2a, not just a UX nit** — if Clarumen's own product
+      copy reads as decisional ("verdict"), that's the kind of evidence a
+      regulator would point to against the "self-directed, advisory"
+      characterization the whole Annex III argument depends on.
 - [ ] Add a persisted audit record for distress-detection trips. Currently
       zero rows are written anywhere when `check_distress` trips (cross-
       references the deferred item already noted in `docs/13-decisions.md`:
