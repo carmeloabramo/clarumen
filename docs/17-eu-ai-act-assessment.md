@@ -239,11 +239,13 @@ action needed today beyond a watch item (§4 P2).
       practice, or is Clarumen relying on an untested inference — before
       treating §2a or §2b as final. This is the one question that matters
       more than litigating either conclusion independently.
-- [ ] Decide whether to reframe the promotion/negotiation coaching feature's
-      copy/positioning (explicit rehearsal/practice framing, no outcome-
-      guarantee language) as a product-level de-risking move independent of
-      the counsel conversation — it's the concrete weak point flagged in
-      §2a, and narrowing it doesn't require waiting on legal input.
+- [x] Reframe the promotion coaching feature's copy — dropped the causal
+      "plan that get[s] you to the next level" framing (all 4 locales,
+      `promotion.subtitle` + `careerBase.promotionNudge.body`) in favor of
+      "a plan for the next level... to bring into the conversations with
+      your manager, not a promise about how those conversations go."
+      Negotiation copy was already framed as preparation ("your range, the
+      levers worth pulling, a script you can use") — no change needed there.
 - [ ] Get `Privacy.tsx`/`Terms.tsx` out of "working draft, not
       legally-reviewed" status before public launch — they carry the
       load-bearing automated-processing/advisory-only language (Privacy.tsx's
@@ -255,7 +257,10 @@ action needed today beyond a watch item (§4 P2).
       tracked as a pre-launch blocker in `docs/12-cloud-migration-
       checklist.md` §Compliance documentation, rather than running a
       separate workstream — it's the same underlying processing, same
-      analysis, one document.
+      analysis, one document. Scope outline for the DPIA is drafted (§6);
+      the DPIA itself still needs to actually be written, which — like the
+      Privacy.tsx/Terms.tsx item above — needs real legal review, not just
+      engineering work.
 
 🟠 **P1**
 - [ ] Reconcile in-product assessment copy ("the assessor's **verdict**",
@@ -313,6 +318,61 @@ products (Annex I) get until 2 Aug 2027.
 publicly discussed since this assessment was written — verify against the
 current consolidated text (or counsel) before treating any date here as
 final.
+
+## 6. DPIA scope note
+
+This is a **scope outline**, not the DPIA itself — the actual DPIA (GDPR
+Art. 35) is a formal document that should go through the same legal review
+as Privacy.tsx/Terms.tsx (§4 P0), not ship as engineering-only work. This
+exists so whoever drafts it (counsel, a DPO, or the `privacy-legal`
+plugin's PIA generator once its onboarding is run) starts from a concrete
+list of what to cover instead of reverse-engineering it from the codebase.
+
+**Processing activities in scope:**
+1. **Distress/crisis detection** (`safety.py`) — text-based inference over
+   chat messages to detect crisis signal. The DPIA needs an explicit Art. 9
+   analysis (special-category health/mental-state data), not just the
+   Art. 6(1)(b) contract-performance basis Privacy.tsx currently cites for
+   career data generally — Art. 9 processing needs its own legal basis
+   (most likely explicit consent). Flag the zero-audit-trail gap (§4 P1) as
+   a live accountability risk to document, not something to note as
+   already mitigated.
+2. **Mood logging** (`MoodLog`) — self-reported wellbeing score + optional
+   note, feeding coach context. Already has an existing user-facing
+   disclosure (collapsed "why are we asking" panel) and a documented
+   guardrail that mood never solely drives the assessor's `energy_alignment`
+   tier — both are real mitigations worth citing.
+3. **Automated advisory scoring** (assessor `fit_score`/`tier`/
+   `apply_recommendation`) — this is GDPR Art. 4(4) profiling (evaluates
+   job-fit, adjacent to "performance" per the defined term). Document the
+   existing Art. 22 disclaimer and the human-review/no-auto-action
+   mitigation from Privacy.tsx's "Automated processing" section as the
+   necessity/proportionality answer — but note §4 P1's copy-reconciliation
+   item ("verdict" language) as something that should land *before* or
+   *alongside* the DPIA, since the DPIA's own accuracy depends on the
+   product actually matching the advisory-only description.
+4. **Personality/psychometric testing** — Big5, RIASEC, WIP, work-agency
+   results feed coaching and document generation. Currently self-directed,
+   never employer-visible (§2e's hard boundary — worth restating in the
+   DPIA explicitly as a documented constraint, not an incidental fact).
+5. **CV/cover-letter/LinkedIn content generation** — processing career
+   history + the above to produce documents. Human-reviewed before any use
+   (see "What's already in reasonably good shape" below) — cite this as a
+   mitigation, not an assumption.
+
+**Cross-cutting risks the DPIA should assess, already flagged elsewhere in
+this document:**
+- Third-country transfer to Anthropic (US) — SCCs already relied upon per
+  Privacy.tsx; note the planned Bedrock EU move (`docs/11-cloud-
+  architecture.md`) as a risk-reducing roadmap item, not a completed
+  mitigation.
+- Fail-open guardrail behavior (`safety.py`/`topic_classifier.py`) — a
+  residual risk with a documented mitigation (the coach's in-band crisis
+  net); the DPIA should state both the risk and the mitigation, not just
+  the mitigation.
+- The `auth_events` retention inconsistency (§4 P1) should be resolved
+  *before* the DPIA is finalized, so the DPIA states one retention period,
+  not two conflicting ones pulled from different docs.
 
 ## What's already in reasonably good shape
 

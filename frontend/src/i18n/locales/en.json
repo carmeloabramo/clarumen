@@ -870,7 +870,7 @@
     },
     "promotionNudge": {
       "title": "Want to grow as {{title}} at {{company}}?",
-      "body": "Start a coaching conversation to map your capability gaps, key stakeholders, and a 90-day plan to the next level.",
+      "body": "Start a coaching conversation to map your capability gaps, key stakeholders, and a 90-day plan for the next level.",
       "cta": "Start a development conversation",
       "dismiss": "Dismiss"
     },
@@ -1074,7 +1074,7 @@
   },
   "promotion": {
     "title": "Grow in your current role",
-    "subtitle": "Map the capability gaps, key stakeholders, and 90-day plan that get you to the next level — without leaving.",
+    "subtitle": "Map the capability gaps, key stakeholders, and a 90-day plan for the next level — without leaving. A working plan to bring into the conversations with your manager, not a promise about how those conversations go.",
     "currentRole": "What you're growing in",
     "coachHeader": "Talk through your growth",
     "synthesisHeader": "Your development plan",

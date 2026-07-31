@@ -870,7 +870,7 @@
     },
     "promotionNudge": {
       "title": "Vuoi crescere come {{title}} in {{company}}?",
-      "body": "Avvia una conversazione di coaching per mappare le tue lacune di competenze, gli stakeholder chiave e un piano a 90 giorni verso il livello successivo.",
+      "body": "Avvia una conversazione di coaching per mappare le tue lacune di competenze, gli stakeholder chiave e un piano a 90 giorni per il livello successivo.",
       "cta": "Avvia una conversazione di sviluppo",
       "dismiss": "Chiudi"
     },
@@ -1074,7 +1074,7 @@
   },
   "promotion": {
     "title": "Cresci nel tuo ruolo attuale",
-    "subtitle": "Mappa le lacune di competenze, gli stakeholder chiave e un piano a 90 giorni che ti porti al livello successivo — senza cambiare lavoro.",
+    "subtitle": "Mappa le lacune di competenze, gli stakeholder chiave e un piano a 90 giorni per il livello successivo — senza cambiare lavoro. Un piano di lavoro da portare nelle conversazioni con il tuo responsabile, non una promessa su come andranno quelle conversazioni.",
     "currentRole": "Il ruolo in cui stai crescendo",
     "coachHeader": "Discuti la tua crescita",
     "synthesisHeader": "Il tuo piano di sviluppo",
