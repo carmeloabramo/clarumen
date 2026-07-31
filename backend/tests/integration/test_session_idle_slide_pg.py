@@ -9,11 +9,14 @@ window at the session's last *write*, turning "14-day idle (sliding)" into
 "14 days since your last write action". ``_resolve_session`` now commits the
 bump on its own.
 
-These tests pin the two invariants:
+These tests pin three invariants:
   - a resolve past the debounce window advances ``last_seen_at`` *durably*
     (a subsequent rollback — what get_db effectively does for a read-only
     request — must NOT revert it). Pre-fix this fails; post-fix it passes.
   - a resolve inside the debounce window does not write at all.
+  - a resolve past the 14-day idle window marks the row `revoked_at`
+    durably (not just an in-memory rejection) — see
+    `test_idle_session_is_marked_revoked_on_resolve`.
 
 Runs ONLY in the CI ``backend-pg`` job (marker ``pg_integration``): AuthSession
 uses Postgres-only types (UUID, INET) that SQLite can't reproduce. Assumes
@@ -81,6 +84,48 @@ def test_last_seen_bump_survives_request_rollback(db) -> None:
     )
 
     # Cleanup (Account CASCADE wipes the session row).
+    db.delete(db.get(Account, aid))
+    db.commit()
+
+
+def test_idle_session_is_marked_revoked_on_resolve(db) -> None:
+    """A session idle past the 14-day window gets `revoked_at` set durably,
+    not just rejected in-memory.
+
+    Before this fix, `_resolve_session` returned None on idle timeout
+    without touching the row — functionally rejected, but the row sat
+    forever with `revoked_at IS NULL`, so it kept showing up as "active"
+    in `GET /auth/sessions` (Settings) despite being unusable. This pins
+    the write actually lands and survives a request-teardown rollback,
+    same durability contract as the last_seen_at bump above.
+    """
+    from app.api.deps import _IDLE_TIMEOUT
+
+    now = datetime.now(UTC)
+    idle = now - _IDLE_TIMEOUT - timedelta(days=1)
+
+    acct = Account(email=f"idle-expire-it-{uuid4().hex[:10]}@example.test")
+    db.add(acct)
+    db.commit()
+    aid = acct.id
+
+    session = AuthSession(account_id=aid, created_at=idle, last_seen_at=idle)
+    db.add(session)
+    db.commit()
+    sid = session.id
+
+    token = encode_session(str(sid))
+    row = _resolve_session(token, db)
+    assert row is None, "an idle-expired session must not resolve"
+
+    db.rollback()
+    db.expire_all()
+    after = db.get(AuthSession, sid)
+    assert after.revoked_at is not None, (
+        "idle-expired session was rejected but never marked revoked — "
+        "it would still show as active in the Settings sessions list"
+    )
+
     db.delete(db.get(Account, aid))
     db.commit()
 

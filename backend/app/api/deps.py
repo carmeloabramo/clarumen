@@ -30,10 +30,21 @@ def _resolve_session(token: str, db: Session) -> AuthSession | None:
     is revoked, or the session has been idle past ``_IDLE_TIMEOUT``.
     Callers raise 401 on None.
 
-    Side effect: bumps ``last_seen_at = now()`` on every resolve that
-    crosses the ``_LAST_SEEN_DEBOUNCE`` window. The bump is debounced to
-    once per minute per session so the auth_sessions row doesn't churn
-    on every read endpoint.
+    Side effects:
+      - Bumps ``last_seen_at = now()`` on every resolve that crosses the
+        ``_LAST_SEEN_DEBOUNCE`` window. Debounced to once per minute per
+        session so the auth_sessions row doesn't churn on every read
+        endpoint.
+      - Marks an idle-timed-out row ``revoked_at = now()`` before
+        rejecting it. Without this the row just sat there forever with
+        ``revoked_at IS NULL`` — functionally unusable (this function
+        already 401s it) but still showing up as "active" in
+        `GET /auth/sessions` (Settings → Active sessions), which only
+        filters on ``revoked_at IS NULL``. A session idle past 14 days
+        only gets swept here if someone tries to use its cookie again;
+        `api/auth.py::list_sessions` does a proactive bulk sweep on every
+        listing so genuinely abandoned sessions (nobody ever retries
+        them) don't linger in the UI either.
     """
     sid_raw = decode_session(token)
     if not sid_raw:
@@ -50,6 +61,8 @@ def _resolve_session(token: str, db: Session) -> AuthSession | None:
 
     now = datetime.now(UTC)
     if (now - row.last_seen_at) > _IDLE_TIMEOUT:
+        row.revoked_at = now
+        db.commit()
         return None
 
     # Debounced last_seen_at touch. Committed on its own — NOT left to the
