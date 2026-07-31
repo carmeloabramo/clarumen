@@ -9,7 +9,7 @@ from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.deps import current_account_id, current_session
+from app.api.deps import _IDLE_TIMEOUT, current_account_id, current_session
 from app.config import settings
 from app.db import get_db
 from app.models.account import (
@@ -491,11 +491,45 @@ class AuthSessionOut(BaseModel):
 
 @router.get("/sessions", response_model=list[AuthSessionOut])
 def list_sessions(
+    request: Request,
     current: AuthSession = Depends(current_session),
     db: Session = Depends(get_db),
 ) -> list[AuthSessionOut]:
-    """List the current account's non-revoked sessions, newest first."""
+    """List the current account's non-revoked, non-idle-expired sessions,
+    newest first.
+
+    Proactive sweep: a session idle past ``_IDLE_TIMEOUT`` only gets its
+    ``revoked_at`` set lazily, when someone actually tries to reuse its
+    cookie (`deps.py::_resolve_session`). A genuinely abandoned session
+    (old device, closed tab — nobody ever retries it) would otherwise sit
+    forever with ``revoked_at IS NULL``, showing up here as "active" with
+    a `last_seen_at` far past the documented 14-day idle cutoff. Sweep
+    the current account's own stale rows on every listing so the page
+    people actually check this on is where staleness gets cleaned up.
+    """
     from sqlalchemy import select
+    from sqlalchemy import update as sa_update
+
+    now = datetime.now(UTC)
+    idle_cutoff = now - _IDLE_TIMEOUT
+    swept = db.execute(
+        sa_update(AuthSession)
+        .where(
+            AuthSession.account_id == current.account_id,
+            AuthSession.revoked_at.is_(None),
+            AuthSession.last_seen_at < idle_cutoff,
+        )
+        .values(revoked_at=now)
+    )
+    if swept.rowcount:
+        _emit_auth_event(
+            db,
+            account_id=current.account_id,
+            event_type="session_idle_expired",
+            request=request,
+            meta={"count": swept.rowcount},
+        )
+    db.commit()
 
     rows = db.execute(
         select(AuthSession)
