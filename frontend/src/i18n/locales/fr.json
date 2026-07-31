@@ -870,7 +870,7 @@
     },
     "promotionNudge": {
       "title": "Envie de grandir comme {{title}} chez {{company}} ?",
-      "body": "Lancez une conversation de coaching pour cartographier vos lacunes de compétences, vos parties prenantes clés et un plan à 90 jours vers le niveau supérieur.",
+      "body": "Lancez une conversation de coaching pour cartographier vos lacunes de compétences, vos parties prenantes clés et un plan à 90 jours pour le niveau supérieur.",
       "cta": "Lancer une conversation de développement",
       "dismiss": "Fermer"
     },
@@ -1025,6 +1025,7 @@
   },
   "coachChat": {
     "placeholderDefault": "Demander au coach…",
+    "aiDisclosure": "Vous discutez avec le coach IA de Clarumen, pas avec un être humain.",
     "helplineFooterPrefix": "Besoin de parler à un être humain ? Lignes d'écoute gratuites dans le monde sur",
     "privacyNote": "Vos messages sont stockés chiffrés en UE. Envoyés à Anthropic (États-Unis) pour traitement — jamais utilisés pour entraîner des modèles.",
     "send": "Envoyer",
@@ -1073,7 +1074,7 @@
   },
   "promotion": {
     "title": "Grandissez dans votre poste actuel",
-    "subtitle": "Cartographiez les lacunes de compétences, les parties prenantes clés et un plan à 90 jours qui vous mène au niveau supérieur — sans changer d'employeur.",
+    "subtitle": "Cartographiez les lacunes de compétences, les parties prenantes clés et un plan à 90 jours pour le niveau supérieur — sans changer d'employeur. Un plan de travail à apporter dans vos conversations avec votre manager, pas une promesse sur la façon dont elles se dérouleront.",
     "currentRole": "Le poste où vous grandissez",
     "coachHeader": "Discutez votre croissance",
     "synthesisHeader": "Votre plan de développement",

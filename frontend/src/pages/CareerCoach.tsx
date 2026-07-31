@@ -856,6 +856,13 @@ export default function CareerCoach() {
               </Button>
             </div>
           </div>
+          {/* Article 50(1) EU AI Act — persistent AI-interaction disclosure.
+              This page renders its own composer (doesn't reuse CoachChat.tsx),
+              so it needs its own copy of the same line; see CoachChat.tsx for
+              the embedded-coach counterpart. */}
+          <p className="mt-2 text-[10px] text-muted-foreground/70 text-center">
+            {t('coachChat.aiDisclosure')}
+          </p>
         </div>
         <AlertDialog open={confirmFreshOpen} onOpenChange={setConfirmFreshOpen}>
           <AlertDialogContent>

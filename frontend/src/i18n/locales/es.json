@@ -870,7 +870,7 @@
     },
     "promotionNudge": {
       "title": "¿Quieres crecer como {{title}} en {{company}}?",
-      "body": "Inicia una conversación de coaching para mapear tus brechas de capacidades, los stakeholders clave y un plan de 90 días hacia el siguiente nivel.",
+      "body": "Inicia una conversación de coaching para mapear tus brechas de capacidades, los stakeholders clave y un plan de 90 días para el siguiente nivel.",
       "cta": "Iniciar una conversación de desarrollo",
       "dismiss": "Cerrar"
     },
@@ -1025,6 +1025,7 @@
   },
   "coachChat": {
     "placeholderDefault": "Pregunta al coach…",
+    "aiDisclosure": "Estás hablando con el coach de IA de Clarumen, no con una persona.",
     "helplineFooterPrefix": "¿Necesitas hablar con una persona? Líneas de ayuda gratuitas en el mundo en",
     "privacyNote": "Tus mensajes se almacenan cifrados en la UE. Enviados a Anthropic (EE. UU.) para procesamiento — nunca se usan para entrenar modelos.",
     "send": "Enviar",
@@ -1073,7 +1074,7 @@
   },
   "promotion": {
     "title": "Crece en tu puesto actual",
-    "subtitle": "Mapea las brechas de capacidades, los stakeholders clave y un plan de 90 días que te lleve al siguiente nivel — sin cambiar de empresa.",
+    "subtitle": "Mapea las brechas de capacidades, los stakeholders clave y un plan de 90 días para el siguiente nivel — sin cambiar de empresa. Un plan de trabajo para llevar a las conversaciones con tu manager, no una promesa sobre cómo irán esas conversaciones.",
     "currentRole": "El puesto en el que estás creciendo",
     "coachHeader": "Habla sobre tu crecimiento",
     "synthesisHeader": "Tu plan de desarrollo",
