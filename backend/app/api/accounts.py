@@ -71,6 +71,15 @@ def _utc_day_window(d: date) -> tuple[datetime, datetime]:
 def _json_serial(obj: object) -> object:
     if isinstance(obj, datetime):
         return obj.isoformat()
+    # Check after `datetime` — `datetime` is a subclass of `date`, so the
+    # order matters only in that the more specific branch must come first.
+    # Plain `date` (not `datetime`) is what education/credential/
+    # volunteering/patent Date columns actually hold (docs/02-data-model.md's
+    # month-precision Date columns) and was previously unhandled here,
+    # raising a TypeError json.dumps surfaced as an uncaught 500 on
+    # GET /accounts/me/export for any account with one of those fields set.
+    if isinstance(obj, date):
+        return obj.isoformat()
     if isinstance(obj, UUID):
         return str(obj)
     if isinstance(obj, Decimal):
