@@ -1576,7 +1576,7 @@
       "forCoaches": "Para coaches",
       "forCompanies": "Para empresas",
       "signIn": "Iniciar sesión",
-      "start": "Empezar"
+      "start": "Unirse a la lista"
     },
     "hero": {
       "tagPre": "Pre-lanzamiento · ",
@@ -1584,7 +1584,7 @@
       "titleLine1": "Un estratega de carrera.",
       "titleLine2": "No una herramienta de CV.",
       "sub": "CVs a medida, un coach con memoria, próximos pasos claros. Para quienes prefieren pensar antes que pelear — en cualquier etapa de su trayectoria.",
-      "primaryCta": "Empieza por lo que está pasando",
+      "primaryCta": "Únete a la lista de espera",
       "secondaryCta": "Ver cómo funciona",
       "microcopyStrong": "€29 / mes.",
       "microcopyRest": "Cancela cuando quieras. Sin trampas de prueba, sin compromisos anuales."
@@ -1686,7 +1686,7 @@
           "Variantes de posicionamiento construidas sobre energía y encaje, no estatus",
           "Dirección estratégica antes de apuntar a roles"
         ],
-        "cta": "Empieza aquí"
+        "cta": "Únete a la lista de espera"
       },
       "optimizer": {
         "name": "El Optimizer",
@@ -1700,7 +1700,7 @@
           "Preparación de entrevista que lee lo que ya has escrito",
           "Un kanban que aguanta una búsqueda larga"
         ],
-        "cta": "Empieza aquí"
+        "cta": "Únete a la lista de espera"
       }
     },
     "process": {
@@ -1840,11 +1840,19 @@
       ]
     },
     "finalCta": {
-      "title": "Empieza por lo que está pasando.",
-      "sub": "Una pregunta abierta. Cinco minutos. Sin subir el CV. Desde aquí, Clarumen encamina el resto.",
-      "cta": "Empieza por lo que está pasando",
+      "title": "Únete a la lista de espera.",
+      "sub": "Estamos dejando entrar a la gente poco a poco durante la beta privada. Deja tu email y te invitaremos en cuanto haya un hueco.",
       "microcopy": "Plan Explorer gratuito — sin tarjeta. Pro €29/mes cuando quieras.",
       "microcopyBeta": "Plan Explorer gratuito — sin tarjeta durante la beta privada."
+    },
+    "waitlist": {
+      "emailLabel": "Email",
+      "emailPlaceholder": "tu@ejemplo.com",
+      "submit": "Únete a la lista de espera",
+      "sending": "Uniéndote…",
+      "successTitle": "Ya estás en la lista.",
+      "successBody": "Te escribiremos en cuanto haya un hueco.",
+      "error": "Algo salió mal. Inténtalo de nuevo."
     },
     "footer": {
       "pitch": "Un taller tranquilo para el trabajo estratégico del cambio de rol. Para quienes prefieren pensar antes que pelear.",

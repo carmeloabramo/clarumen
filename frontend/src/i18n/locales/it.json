@@ -1576,7 +1576,7 @@
       "forCoaches": "Per i coach",
       "forCompanies": "Per le aziende",
       "signIn": "Accedi",
-      "start": "Inizia"
+      "start": "Iscriviti alla lista"
     },
     "hero": {
       "tagPre": "Pre-lancio · ",
@@ -1584,7 +1584,7 @@
       "titleLine1": "Uno stratega di carriera.",
       "titleLine2": "Non uno strumento per CV.",
       "sub": "CV su misura, un coach con memoria, prossimi passi chiari. Pensato per chi preferisce pensare invece di sgomitare — in qualsiasi fase del percorso.",
-      "primaryCta": "Inizia da quello che sta succedendo",
+      "primaryCta": "Iscriviti alla lista d'attesa",
       "secondaryCta": "Vedi come funziona",
       "microcopyStrong": "€29 / mese.",
       "microcopyRest": "Disdici quando vuoi. Niente trappole di trial, niente vincoli annuali."
@@ -1686,7 +1686,7 @@
           "Varianti di posizionamento costruite su energia e fit, non sullo status",
           "Direzione strategica prima di mirare a ruoli specifici"
         ],
-        "cta": "Inizia da qui"
+        "cta": "Iscriviti alla lista d'attesa"
       },
       "optimizer": {
         "name": "L'Optimizer",
@@ -1700,7 +1700,7 @@
           "Preparazione al colloquio che legge ciò che hai già scritto",
           "Una kanban che regge una ricerca lunga"
         ],
-        "cta": "Inizia da qui"
+        "cta": "Iscriviti alla lista d'attesa"
       }
     },
     "process": {
@@ -1840,11 +1840,19 @@
       ]
     },
     "finalCta": {
-      "title": "Inizia da quello che sta succedendo.",
-      "sub": "Una domanda aperta. Cinque minuti. Nessun CV richiesto. Da qui, Clarumen instrada il resto.",
-      "cta": "Inizia da quello che sta succedendo",
+      "title": "Iscriviti alla lista d'attesa.",
+      "sub": "Stiamo facendo entrare le persone gradualmente durante la beta privata. Lascia la tua email e ti inviteremo appena si libera un posto.",
       "microcopy": "Piano Explorer gratuito — nessuna carta richiesta. Pro €29/mese quando vuoi.",
       "microcopyBeta": "Piano Explorer gratuito — nessuna carta richiesta durante la beta privata."
+    },
+    "waitlist": {
+      "emailLabel": "Email",
+      "emailPlaceholder": "tu@esempio.com",
+      "submit": "Iscriviti alla lista d'attesa",
+      "sending": "Iscrizione in corso…",
+      "successTitle": "Sei in lista.",
+      "successBody": "Ti scriveremo appena si libera un posto.",
+      "error": "Qualcosa è andato storto. Riprova."
     },
     "footer": {
       "pitch": "Un tavolo da lavoro silenzioso per il lavoro strategico del cambio di ruolo. Per chi preferisce pensare invece di sgomitare.",

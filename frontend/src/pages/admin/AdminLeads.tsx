@@ -12,12 +12,14 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'coach', label: 'Coaches' },
   { key: 'company', label: 'Companies' },
   { key: 'contact', label: 'Contact' },
+  { key: 'waitlist', label: 'Waitlist' },
 ]
 
 const SEGMENT_LABEL: Record<LeadSegment, string> = {
   coach: 'Coach',
   company: 'Company',
   contact: 'Contact',
+  waitlist: 'Waitlist',
 }
 
 export default function AdminLeads() {
@@ -47,8 +49,9 @@ export default function AdminLeads() {
       <div>
         <h2 className="text-sm font-semibold text-foreground">Access requests</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Inbound leads from the <code>/for-coaches</code> and <code>/for-companies</code> pages
-          and the <code>/contact</code> form. Follow up by email (the submitter's address is shown).
+          Inbound leads from the <code>/for-coaches</code> and <code>/for-companies</code> pages,
+          the <code>/contact</code> form, and the homepage waitlist. Follow up by email (the
+          submitter's address is shown).
         </p>
       </div>
 
@@ -89,7 +92,7 @@ export default function AdminLeads() {
             <tbody>
               {leads.map((l) => (
                 <tr key={l.id} className="border-b border-border last:border-0 align-top">
-                  <td className="px-3 py-2 text-xs text-foreground">{l.name}</td>
+                  <td className="px-3 py-2 text-xs text-foreground">{l.name || '—'}</td>
                   <td className="px-3 py-2 text-xs">
                     <a href={`mailto:${l.email}`} className="text-primary hover:underline">
                       {l.email}

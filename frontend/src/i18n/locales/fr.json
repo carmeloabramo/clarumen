@@ -1576,7 +1576,7 @@
       "forCoaches": "Pour les coachs",
       "forCompanies": "Pour les entreprises",
       "signIn": "Se connecter",
-      "start": "Commencer"
+      "start": "Rejoindre la liste"
     },
     "hero": {
       "tagPre": "Pré-lancement · ",
@@ -1584,7 +1584,7 @@
       "titleLine1": "Un stratège de carrière.",
       "titleLine2": "Pas un outil de CV.",
       "sub": "Des CV sur mesure, un coach avec mémoire, des prochaines étapes claires. Pour ceux qui préfèrent réfléchir plutôt que se débattre — à n'importe quelle étape du parcours.",
-      "primaryCta": "Commencez par ce qui se passe",
+      "primaryCta": "Rejoindre la liste d'attente",
       "secondaryCta": "Voir comment ça marche",
       "microcopyStrong": "29 € / mois.",
       "microcopyRest": "Annulez à tout moment. Pas de piège d'essai, pas d'engagement annuel."
@@ -1686,7 +1686,7 @@
           "Variantes de positionnement bâties sur l'énergie et l'adéquation, pas le statut",
           "Direction stratégique avant de viser des rôles spécifiques"
         ],
-        "cta": "Commencer ici"
+        "cta": "Rejoindre la liste d'attente"
       },
       "optimizer": {
         "name": "L'Optimizer",
@@ -1700,7 +1700,7 @@
           "Préparation d'entretien qui lit ce que vous avez déjà écrit",
           "Un kanban qui tient sur une longue recherche"
         ],
-        "cta": "Commencer ici"
+        "cta": "Rejoindre la liste d'attente"
       }
     },
     "process": {
@@ -1840,11 +1840,19 @@
       ]
     },
     "finalCta": {
-      "title": "Commencez par ce qui se passe.",
-      "sub": "Une question ouverte. Cinq minutes. Pas besoin de téléverser un CV. À partir de là, Clarumen aiguille le reste.",
-      "cta": "Commencez par ce qui se passe",
+      "title": "Rejoignez la liste d'attente.",
+      "sub": "Nous faisons entrer les gens progressivement pendant la bêta privée. Laissez votre email, nous vous inviterons dès qu'une place se libère.",
       "microcopy": "Plan Explorer gratuit — pas de carte requise. Pro 29 €/mois quand vous voulez.",
       "microcopyBeta": "Plan Explorer gratuit — pas de carte requise pendant la bêta privée."
+    },
+    "waitlist": {
+      "emailLabel": "Email",
+      "emailPlaceholder": "vous@exemple.com",
+      "submit": "Rejoindre la liste d'attente",
+      "sending": "Inscription…",
+      "successTitle": "Vous êtes sur la liste.",
+      "successBody": "Nous vous écrirons dès qu'une place se libère.",
+      "error": "Une erreur est survenue. Veuillez réessayer."
     },
     "footer": {
       "pitch": "Un atelier tranquille pour le travail stratégique du changement de rôle. Pour ceux qui préfèrent réfléchir plutôt que se débattre.",

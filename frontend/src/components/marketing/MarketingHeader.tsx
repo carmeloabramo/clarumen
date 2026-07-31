@@ -10,7 +10,11 @@ import { cn } from '@/lib/utils'
  * Slim fixed header for the standalone segment pages (/for-coaches,
  * /for-companies). Mirrors Landing's nav chrome but drops the in-page anchor
  * links — these are separate pages, so the only nav is brand → home plus the
- * sign-in / start CTAs. Reuses the existing landing.nav.* i18n keys.
+ * sign-in / start CTAs. Reuses the existing landing.nav.* i18n keys. The
+ * "start" CTA routes to the homepage waitlist section (`/#waitlist`, see
+ * Landing.tsx's hash-scroll effect) rather than `/signup` directly — the
+ * product is invite-gated pre-launch, so the label and destination must
+ * agree everywhere this header appears.
  */
 export function MarketingHeader() {
   const { t } = useTranslation()
@@ -42,7 +46,7 @@ export function MarketingHeader() {
             <Link to="/login">{t('landing.nav.signIn')}</Link>
           </Button>
           <Button asChild size="sm" className="h-9 text-[13.5px]">
-            <Link to="/signup">
+            <Link to="/#waitlist">
               {t('landing.nav.start')}
               <ArrowRight className="ml-1 h-3.5 w-3.5" />
             </Link>

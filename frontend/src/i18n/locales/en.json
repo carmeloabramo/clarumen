@@ -1576,7 +1576,7 @@
       "forCoaches": "For coaches",
       "forCompanies": "For companies",
       "signIn": "Sign in",
-      "start": "Start"
+      "start": "Join waitlist"
     },
     "hero": {
       "tagPre": "Pre-launch · ",
@@ -1584,7 +1584,7 @@
       "titleLine1": "A career strategist.",
       "titleLine2": "Not a CV tool.",
       "sub": "Tailored CVs, a coach with memory, clear next steps. Built for people who'd rather think than churn — at any stage of the climb.",
-      "primaryCta": "Start with what's going on",
+      "primaryCta": "Join the waitlist",
       "secondaryCta": "See how it works",
       "microcopyStrong": "€29 / month.",
       "microcopyRest": "Cancel anytime. No trial gates, no annual lock-in."
@@ -1686,7 +1686,7 @@
           "Positioning variants built around energy and fit, not status",
           "Strategic direction before targeting roles"
         ],
-        "cta": "Start here"
+        "cta": "Join the waitlist"
       },
       "optimizer": {
         "name": "The Optimizer",
@@ -1700,7 +1700,7 @@
           "Interview prep that reads what you've already written",
           "A kanban that survives a long search"
         ],
-        "cta": "Start here"
+        "cta": "Join the waitlist"
       }
     },
     "process": {
@@ -1840,11 +1840,19 @@
       ]
     },
     "finalCta": {
-      "title": "Start with what's going on.",
-      "sub": "One open question. Five minutes. No CV upload required. From here, Clarumen routes the rest.",
-      "cta": "Start with what's going on",
+      "title": "Join the waitlist.",
+      "sub": "We're letting people in gradually during the private beta. Leave your email and we'll invite you as soon as there's a spot.",
       "microcopy": "Free Explorer plan — no card required. Pro €29/month when you're ready.",
       "microcopyBeta": "Free Explorer plan — no card required during the private beta."
+    },
+    "waitlist": {
+      "emailLabel": "Email",
+      "emailPlaceholder": "you@example.com",
+      "submit": "Join the waitlist",
+      "sending": "Joining…",
+      "successTitle": "You're on the list.",
+      "successBody": "We'll email you as soon as there's a spot.",
+      "error": "Something went wrong. Please try again."
     },
     "footer": {
       "pitch": "A quiet workbench for the strategic work of changing roles. For people who'd rather think than churn.",

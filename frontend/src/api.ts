@@ -98,10 +98,12 @@ export const inviteApi = {
 
 // --- Segment-lead ("request access") API helpers ---
 
-export type LeadSegment = 'coach' | 'company' | 'contact'
+export type LeadSegment = 'coach' | 'company' | 'contact' | 'waitlist'
 
 export type RequestAccessPayload = {
-  name: string
+  // Required for every segment except 'waitlist' (email-only homepage form) —
+  // the backend model validator enforces this; see api/leads.py.
+  name?: string
   email: string
   segment: LeadSegment
   message?: string
@@ -113,7 +115,7 @@ export type RequestAccessPayload = {
 
 export type AccessRequestOut = {
   id: string
-  name: string
+  name: string | null
   email: string
   segment: LeadSegment
   message: string | null

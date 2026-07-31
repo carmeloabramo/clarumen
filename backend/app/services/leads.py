@@ -12,22 +12,26 @@ from sqlalchemy.orm import Session
 
 from app.models.access_request import AccessRequest
 
-VALID_SEGMENTS = ("coach", "company")
+VALID_SEGMENTS = ("coach", "company", "contact", "waitlist")
 
 
 def create_access_request(
     db: Session,
     *,
-    name: str,
     email: str,
     segment: str,
+    name: str | None = None,
     message: str | None = None,
     source_page: str | None = None,
 ) -> AccessRequest:
     """Persist a segment lead. Returns the flushed row (id assigned). The caller
-    commits so the row lands in the same transaction it controls."""
+    commits so the row lands in the same transaction it controls.
+
+    ``name`` is optional — the homepage waitlist segment is email-only; the
+    other segments still require one, enforced by the API layer's model
+    validator (backend/app/api/leads.py), not here."""
     row = AccessRequest(
-        name=name.strip(),
+        name=(name or "").strip() or None,
         email=email.strip(),
         segment=segment,
         message=(message or "").strip() or None,

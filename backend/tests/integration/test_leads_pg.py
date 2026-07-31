@@ -2,7 +2,7 @@
 
 The `segment` CHECK constraint and the gen_random_uuid() default don't reproduce
 on SQLite, so these are CI-only (marker `pg_integration`). Assumes migrations
-applied (head 0176).
+applied (head 0185).
 """
 from __future__ import annotations
 
@@ -50,3 +50,15 @@ def test_invalid_segment_is_rejected_by_check(db) -> None:
     with pytest.raises(IntegrityError):
         db.flush()
     db.rollback()
+
+
+def test_waitlist_segment_persists_without_name(db) -> None:
+    # Migration 0185: 'waitlist' is a valid CHECK value and `name` is nullable.
+    row = leads.create_access_request(
+        db, email="waitlist@example.com", segment="waitlist", source_page="landing",
+    )
+    db.commit()
+    assert row.id is not None
+    fetched = db.get(AccessRequest, row.id)
+    assert fetched is not None and fetched.segment == "waitlist" and fetched.name is None
+    _cleanup(db, row.id)

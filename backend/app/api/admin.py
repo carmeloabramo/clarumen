@@ -902,7 +902,7 @@ def revoke_invite(
 
 class AccessRequestOut(BaseModel):
     id: UUID
-    name: str
+    name: str | None
     email: str
     segment: str
     message: str | None
@@ -916,7 +916,7 @@ class AccessRequestOut(BaseModel):
 def list_access_requests(
     _: UUID = Depends(require_admin),
     db: Session = Depends(get_db),
-    segment: str | None = Query(default=None, pattern="^(coach|company|contact)$"),
+    segment: str | None = Query(default=None, pattern="^(coach|company|contact|waitlist)$"),
     limit: int = 200,
 ) -> list[AccessRequestOut]:
     """List inbound segment leads (most recent first), optionally filtered by

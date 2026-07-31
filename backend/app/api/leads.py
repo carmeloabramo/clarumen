@@ -9,7 +9,7 @@ import logging
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -21,14 +21,24 @@ router = APIRouter(tags=["leads"])
 
 
 class RequestAccessBody(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+    # Required for every segment except 'waitlist' — see the validator below.
+    # The homepage waitlist form is deliberately email-only (lowest friction
+    # for a hero/nav CTA); the other three segments keep the existing
+    # name-required behaviour.
+    name: str | None = Field(default=None, max_length=200)
     email: EmailStr
-    segment: Literal["coach", "company", "contact"]
+    segment: Literal["coach", "company", "contact", "waitlist"]
     message: str | None = Field(default=None, max_length=2000)
     source_page: str | None = Field(default=None, max_length=80)
     # Honeypot: a real user never sees or fills this. A bot that auto-fills
     # every field will, so a non-empty value is silently dropped as spam.
     company_website: str = ""
+
+    @model_validator(mode="after")
+    def _name_required_unless_waitlist(self) -> "RequestAccessBody":
+        if self.segment != "waitlist" and not (self.name or "").strip():
+            raise ValueError("name is required for this segment")
+        return self
 
 
 @router.post("/leads/request-access", status_code=201)

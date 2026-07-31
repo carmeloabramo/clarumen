@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import CrescentA from '@/components/CrescentA'
 import { PlanCard } from '@/components/marketing/PlanCard'
+import { WaitlistForm } from '@/components/marketing/WaitlistForm'
 import { SHOW_PRICES } from '@/lib/pricing'
 import { cn } from '@/lib/utils'
 
@@ -51,6 +52,16 @@ export default function Landing() {
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  // React Router client-side navigation doesn't auto-scroll to a URL hash
+  // (unlike a full page load). Needed for the "join waitlist" CTA on other
+  // marketing pages (MarketingHeader → `/#waitlist`) to actually land on
+  // the waitlist section instead of the page top.
+  useEffect(() => {
+    if (window.location.hash === '#waitlist') {
+      document.getElementById('waitlist')?.scrollIntoView({ block: 'start' })
+    }
   }, [])
 
   const flowSteps = arr<FlowStep>(t('landing.flow.steps', { returnObjects: true }))
@@ -106,10 +117,10 @@ export default function Landing() {
               <Link to="/login">{t('landing.nav.signIn')}</Link>
             </Button>
             <Button asChild size="sm" className="h-9 text-[13.5px]">
-              <Link to="/signup">
+              <a href="#waitlist">
                 {t('landing.nav.start')}
                 <ArrowRight className="ml-1 h-3.5 w-3.5" />
-              </Link>
+              </a>
             </Button>
           </div>
         </div>
@@ -144,10 +155,10 @@ export default function Landing() {
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Button asChild size="lg" className="h-12 px-6 text-[15px]">
-              <Link to="/signup">
+              <a href="#waitlist">
                 {t('landing.hero.primaryCta')}
                 <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
+              </a>
             </Button>
             <Button asChild size="lg" variant="secondary" className="h-12 px-6 text-[15px]">
               <a href="#how">{t('landing.hero.secondaryCta')}</a>
@@ -458,21 +469,18 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── Final CTA ──────────────────────────────────────── */}
-      <section className="py-20 md:py-28">
-        <div className="mx-auto max-w-[820px] px-6 md:px-10 text-center">
+      {/* ── Final CTA / waitlist ───────────────────────────── */}
+      <section id="waitlist" className="py-20 md:py-28 scroll-mt-16">
+        <div className="mx-auto max-w-[540px] px-6 md:px-10 text-center">
           <h2 className="text-[36px] md:text-[44px] font-medium tracking-display leading-[1.1] text-foreground max-w-[18ch] mx-auto">
             {t('landing.finalCta.title')}
           </h2>
           <p className="mt-4 text-[16px] text-foreground/80 max-w-[52ch] mx-auto">
             {t('landing.finalCta.sub')}
           </p>
-          <Button asChild size="lg" className="mt-8 h-12 px-6 text-[15px]">
-            <Link to="/signup">
-              {t('landing.finalCta.cta')}
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
-          </Button>
+          <div className="mt-8 text-left">
+            <WaitlistForm sourcePage="landing" />
+          </div>
           <p className="mt-4 text-[12.5px] text-muted-foreground">
             {t(SHOW_PRICES ? 'landing.finalCta.microcopy' : 'landing.finalCta.microcopyBeta')}
           </p>
@@ -596,10 +604,10 @@ function PathCard({
         ))}
       </ul>
       <Button asChild size="sm" variant="secondary" className="mt-7 h-10 self-start">
-        <Link to="/signup">
+        <a href="#waitlist">
           {cta}
           <ArrowRight className="ml-2 h-3.5 w-3.5" />
-        </Link>
+        </a>
       </Button>
     </article>
   )

@@ -246,7 +246,7 @@ def send_email_change_notice(old_email: str, new_email: str, language: str = "en
 
 
 def send_access_request_notification(
-    *, name: str, email: str, segment: str, message: str | None, source_page: str | None
+    *, name: str | None, email: str, segment: str, message: str | None, source_page: str | None
 ) -> None:
     """Notify the founder of an inbound segment lead. Internal email (always
     English). No-ops with a warning when FOUNDER_EMAIL is unset — the lead is
@@ -255,10 +255,13 @@ def send_access_request_notification(
     if not to:
         log.warning("FOUNDER_EMAIL not set — access-request from %s suppressed", email)
         return
-    # `segment` is Pydantic-validated (Literal coach/company/contact); the other four are
-    # free-text from an unauthenticated form, so escape them before they hit the
-    # founder's HTML mail client. The plain-text block needs no escaping.
-    e_name, e_email = escape(name), escape(email)
+    # `segment` is Pydantic-validated (Literal coach/company/contact/waitlist);
+    # the other four are free-text from an unauthenticated form (`name` is
+    # optional — the waitlist segment is email-only), so escape them before
+    # they hit the founder's HTML mail client. The plain-text block needs no
+    # escaping.
+    display_name = name or "(no name given)"
+    e_name, e_email = escape(display_name), escape(email)
     e_message = escape(message) if message else None
     e_source = escape(source_page) if source_page else None
     subject = f"New {segment} access request — Clarumen"
@@ -272,7 +275,7 @@ def send_access_request_notification(
     )
     text_lines = [
         f"New {segment} access request" + (f" ({source_page})" if source_page else ""),
-        f"Name: {name}",
+        f"Name: {display_name}",
         f"Email: {email}",
     ]
     if message:

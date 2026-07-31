@@ -22,11 +22,24 @@ def test_body_accepts_valid_segments() -> None:
     assert RequestAccessBody(name="A", email="a@b.com", segment="company").segment == "company"
     # 'contact' added with the public /contact form (migration 0178).
     assert RequestAccessBody(name="A", email="a@b.com", segment="contact").segment == "contact"
+    # 'waitlist' added with the homepage waitlist form (migration 0185) — the
+    # only segment where `name` is not required.
+    assert RequestAccessBody(email="a@b.com", segment="waitlist").segment == "waitlist"
 
 
 def test_body_rejects_unknown_segment() -> None:
     with pytest.raises(ValidationError):
         RequestAccessBody(name="A", email="a@b.com", segment="recruiter")
+
+
+def test_body_requires_name_unless_waitlist() -> None:
+    with pytest.raises(ValidationError):
+        RequestAccessBody(email="a@b.com", segment="coach")
+    with pytest.raises(ValidationError):
+        RequestAccessBody(name="   ", email="a@b.com", segment="company")
+    # Waitlist is exempt — omitted or blank name is fine.
+    assert RequestAccessBody(email="a@b.com", segment="waitlist").name is None
+    assert RequestAccessBody(name="  ", email="a@b.com", segment="waitlist").name == "  "
 
 
 def test_body_rejects_bad_email_and_overlong_fields() -> None:
@@ -82,6 +95,20 @@ def test_honeypot_returns_ok_without_writing(monkeypatch) -> None:
         name="Bot", email="bot@spam.com", segment="coach", company_website="http://spam"
     )
     assert request_access(body, _FakeReq(), _ExplodingDB()) == {"ok": True}
+
+
+def test_waitlist_happy_path_persists_without_name(monkeypatch) -> None:
+    monkeypatch.setattr(rate_limit, "check_keyed", lambda *a, **k: None)
+    sent: list = []
+    monkeypatch.setattr(
+        mailer, "send_access_request_notification", lambda **kw: sent.append(kw)
+    )
+    db = _RecordingDB()
+    body = RequestAccessBody(email="visitor@example.com", segment="waitlist", source_page="landing")
+    assert request_access(body, _FakeReq(), db) == {"ok": True}
+    assert db.committed and len(db.added) == 1
+    assert db.added[0].segment == "waitlist"
+    assert sent and sent[0]["segment"] == "waitlist" and sent[0]["name"] is None
 
 
 def test_happy_path_persists_and_notifies(monkeypatch) -> None:
