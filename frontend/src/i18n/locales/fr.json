@@ -1025,6 +1025,7 @@
   },
   "coachChat": {
     "placeholderDefault": "Demander au coach…",
+    "aiDisclosure": "Vous discutez avec le coach IA de Clarumen, pas avec un être humain.",
     "helplineFooterPrefix": "Besoin de parler à un être humain ? Lignes d'écoute gratuites dans le monde sur",
     "privacyNote": "Vos messages sont stockés chiffrés en UE. Envoyés à Anthropic (États-Unis) pour traitement — jamais utilisés pour entraîner des modèles.",
     "send": "Envoyer",
