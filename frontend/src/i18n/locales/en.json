@@ -574,7 +574,7 @@
       "failedFallback": "Unexpected error. Click Retry to try again.",
       "retry": "Retry",
       "tierLine": "Tier {{tier}} · {{recommendation}}",
-      "scoreTooltip": "One assessment, shown two ways — the 1-10 fit score is the assessor's verdict; the 0-100 match rescales it so jobs sort cleanly. Full breakdown in Help.",
+      "scoreTooltip": "One assessment, shown two ways — the 1-10 fit score is the assessor's read; the 0-100 match rescales it so jobs sort cleanly. Full breakdown in Help.",
       "scoreInfoLabel": "How the fit score is calculated",
       "hiddenSignalsHeading": "Signals to probe",
       "copyTalkingPoints": "Copy talking points",
@@ -1025,7 +1025,7 @@
   },
   "coachChat": {
     "placeholderDefault": "Ask the coach…",
-    "aiDisclosure": "You're chatting with Clarumen's AI coach, not a human.",
+    "aiDisclosure": "You're chatting with Clarumen's AI coach, not a human. If the conversation suggests you're in crisis, an automated check may pause it and share support resources.",
     "helplineFooterPrefix": "Need to talk to a human? Free crisis lines worldwide at",
     "privacyNote": "Your messages are stored encrypted in the EU. Sent to Anthropic (US) for processing — never used to train models.",
     "send": "Send",

@@ -140,7 +140,7 @@ Each row carries `account_id` (nullable; SET NULL on account delete so the trail
 
 Primary use: GDPR Art. 33 forensics. Secondary: anomaly alerts on per-account spend or repeated `verify_failure` from one IP.
 
-Retention: 90 days post-launch. A scheduled cleanup task will null the `account_id` after the window so personal identifiers age out while the event-rate timeline remains for ops analysis. Not yet scheduled.
+Retention: two-stage. A scheduled cleanup task will null the `account_id` at 90 days so personal identifiers age out while the event-rate timeline remains for ops analysis, then purge the anonymised row entirely at 12 months (`docs/11-cloud-architecture.md`'s compliance-table figure). Neither stage is scheduled yet — see `backend/app/models/auth_event.py` for the authoritative policy statement.
 
 ## Cascade verification (Bucket A A4)
 

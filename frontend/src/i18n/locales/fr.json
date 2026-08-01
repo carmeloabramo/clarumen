@@ -574,7 +574,7 @@
       "failedFallback": "Erreur inattendue. Cliquez sur Réessayer pour recommencer.",
       "retry": "Réessayer",
       "tierLine": "Tier {{tier}} · {{recommendation}}",
-      "scoreTooltip": "Une seule évaluation, présentée de deux façons — le score d'adéquation (1-10) est le verdict de l'évaluateur ; le match (0-100) le remet à l'échelle pour trier les emplois d'un coup d'œil. Explication complète dans la section Aide.",
+      "scoreTooltip": "Une seule évaluation, présentée de deux façons — le score d'adéquation (1-10) est la lecture de l'évaluateur ; le match (0-100) le remet à l'échelle pour trier les emplois d'un coup d'œil. Explication complète dans la section Aide.",
       "scoreInfoLabel": "Comment le score d'adéquation est calculé",
       "hiddenSignalsHeading": "Signaux à creuser",
       "copyTalkingPoints": "Copier les points clés",
@@ -1025,7 +1025,7 @@
   },
   "coachChat": {
     "placeholderDefault": "Demander au coach…",
-    "aiDisclosure": "Vous discutez avec le coach IA de Clarumen, pas avec un être humain.",
+    "aiDisclosure": "Vous discutez avec le coach IA de Clarumen, pas avec un être humain. Si la conversation laisse penser que vous traversez une crise, une vérification automatique peut la mettre en pause et afficher des ressources d'aide.",
     "helplineFooterPrefix": "Besoin de parler à un être humain ? Lignes d'écoute gratuites dans le monde sur",
     "privacyNote": "Vos messages sont stockés chiffrés en UE. Envoyés à Anthropic (États-Unis) pour traitement — jamais utilisés pour entraîner des modèles.",
     "send": "Envoyer",

@@ -9,8 +9,18 @@ account-level timeline. Pairs with structlog request-id correlation
 (Bucket A A13) so individual log lines can be tied back to a single
 request.
 
-Rows never UPDATE'd. Retention policy is 90 days post-launch — anonymise
-the account_id via FK SET NULL after that. Today, full rows are kept.
+Rows never UPDATE'd. Two-stage retention policy, neither stage automated
+yet — today every row is kept indefinitely with account_id intact:
+  1. **90 days**: anonymise by nulling `account_id` (SET NULL) — the row
+     stops being linkable to an account, but the event itself (type, ip,
+     ua, timestamp) survives for aggregate security analysis.
+  2. **12 months**: purge the anonymised row entirely — matches
+     `docs/11-cloud-architecture.md`'s compliance-table retention figure,
+     which describes stage 2, not stage 1 (previously read as conflicting
+     with the 90-day figure here; they describe different stages of the
+     same policy). Both stages need a scheduled cleanup job before this
+     policy is actually enforced — tracked in `docs/12-cloud-migration-
+     checklist.md`.
 """
 
 from datetime import datetime
