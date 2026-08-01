@@ -16,6 +16,9 @@ export type Account = {
   intent_path: 'optimizer' | 'searcher' | ''
   interface_language: string
   cv_language: string
+  // GDPR Art. 9(2)(a) explicit consent for mood-tracking (migration 0186,
+  // docs/18-dpia-draft.md risk 2). Gates whether MoodCheckIn can submit.
+  mood_tracking_consent: boolean
 }
 
 /** Subset returned by GET /auth/me — auth identity + language prefs only.

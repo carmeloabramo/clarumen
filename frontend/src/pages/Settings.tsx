@@ -34,7 +34,7 @@ import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { cn } from '@/lib/utils'
 
-type SectionId = 'profile' | 'language' | 'danger'
+type SectionId = 'profile' | 'language' | 'privacy' | 'danger'
 
 export default function Settings() {
   const { t, i18n } = useTranslation()
@@ -51,6 +51,20 @@ export default function Settings() {
   const [emailSubmitting, setEmailSubmitting] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
   const [emailError, setEmailError] = useState<string | null>(null)
+  const [revokingMoodConsent, setRevokingMoodConsent] = useState(false)
+
+  const revokeMoodConsent = async () => {
+    setRevokingMoodConsent(true)
+    try {
+      await api.delete('/accounts/me/mood-consent')
+      setAccount((prev) => (prev ? { ...prev, mood_tracking_consent: false } : prev))
+      toast.success(t('settingsPrivacy.moodConsentRevoked'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('common.error'))
+    } finally {
+      setRevokingMoodConsent(false)
+    }
+  }
 
   const requestEmailChange = async () => {
     setEmailSubmitting(true)
@@ -169,6 +183,7 @@ export default function Settings() {
   const sections: Array<{ id: SectionId; label: string }> = [
     { id: 'profile', label: t('settings.profileSection') },
     { id: 'language', label: t('settings.languageSection') },
+    { id: 'privacy', label: t('settingsPrivacy.heading') },
     { id: 'danger', label: t('settings.dangerSection') },
   ]
 
@@ -290,6 +305,40 @@ export default function Settings() {
               {t('settingsSessions.heading')}
             </h2>
             <ActiveSessionsPanel />
+          </section>
+
+          <div className="border-t border-hairline" />
+
+          {/* Privacy — GDPR Art. 9(2)(a) consent management (migration 0186,
+              docs/18-dpia-draft.md risk 2). Withdrawal must be as easy as
+              granting (Art. 7(3)) — a single button, no confirmation modal. */}
+          <section id="settings-privacy" className="scroll-mt-20">
+            <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
+              {t('settingsPrivacy.heading')}
+            </h2>
+            <div className="space-y-1.5">
+              <Label>{t('settingsPrivacy.moodConsentLabel')}</Label>
+              <p className="text-xs text-muted-foreground">{t('settingsPrivacy.moodConsentHint')}</p>
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <span className="text-sm text-foreground">
+                  {account?.mood_tracking_consent
+                    ? t('settingsPrivacy.moodConsentOn')
+                    : t('settingsPrivacy.moodConsentOff')}
+                </span>
+                {account?.mood_tracking_consent && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
+                    onClick={revokeMoodConsent}
+                    disabled={revokingMoodConsent}
+                  >
+                    {revokingMoodConsent && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {t('settingsPrivacy.moodConsentRevokeCta')}
+                  </Button>
+                )}
+              </div>
+            </div>
           </section>
 
           <div className="border-t border-hairline" />

@@ -369,6 +369,8 @@
       "notToday": "Hoy no",
       "whyAsk": "¿Por qué lo preguntamos?",
       "disclosure": "Almacenado cifrado; nunca compartido. Se usa para detectar patrones a lo largo del tiempo para que el coach pueda apoyarse en la validación cuando una temporada es pesada. Salta los días que quieras — sin rachas, sin presión.",
+      "consentLabel": "Acepto que mis registros de estado de ánimo se almacenen y usen de esta forma. Puedes retirar el consentimiento cuando quieras en Ajustes.",
+      "consentRequiredHint": "Marca la casilla de arriba para empezar a registrar tu estado de ánimo.",
       "scale": {
         "heavy": "Pesado",
         "mixed": "Mixto",
@@ -2038,6 +2040,15 @@
     "ageMinutesAgo": "hace {{count}}m",
     "ageHoursAgo": "hace {{count}}h",
     "ageDaysAgo": "hace {{count}}d"
+  },
+  "settingsPrivacy": {
+    "heading": "Privacidad",
+    "moodConsentLabel": "Seguimiento del estado de ánimo",
+    "moodConsentHint": "Si Clarumen puede almacenar tus registros diarios de estado de ánimo y usarlos para el coaching. Aceptas esto la primera vez que registras un estado de ánimo en la página Inicio.",
+    "moodConsentOn": "Activado",
+    "moodConsentOff": "Desactivado — aún no aceptado",
+    "moodConsentRevokeCta": "Desactivar",
+    "moodConsentRevoked": "Seguimiento del estado de ánimo desactivado. Los registros anteriores se conservan; no se registrará nada nuevo hasta que vuelvas a aceptar."
   },
   "roleFit": {
     "title": "¿Deberías postularte a este puesto?",
