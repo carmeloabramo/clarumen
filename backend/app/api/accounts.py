@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.auth import _emit_auth_event
 from app.api.deps import current_account_id
 from app.config import settings
 from app.db import get_db
@@ -114,6 +115,7 @@ class AccountMeOut(BaseModel):
     intent_path: str
     interface_language: str
     cv_language: str
+    mood_tracking_consent: bool
 
     @classmethod
     def from_model(cls, a: Account) -> "AccountMeOut":
@@ -133,6 +135,7 @@ class AccountMeOut(BaseModel):
             intent_path=a.intent_path or "",
             interface_language=a.interface_language,
             cv_language=a.cv_language,
+            mood_tracking_consent=a.mood_tracking_consent_at is not None,
         )
 
 
@@ -482,6 +485,46 @@ class MoodLogIn(BaseModel):
     note: str | None = Field(default=None, max_length=200)
 
 
+@router.post("/me/mood-consent", response_model=AccountMeOut)
+def grant_mood_consent(
+    request: Request,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> AccountMeOut:
+    """GDPR Art. 9(2)(a) explicit consent for mood-tracking (docs/18-dpia-draft.md
+    risk 2) — distinct from the informational disclosure panel in MoodCheckIn.tsx.
+    Idempotent: re-granting when already consented just refreshes the timestamp."""
+    a = db.get(Account, aid)
+    if not a:
+        raise HTTPException(status_code=404, detail="Account not found")
+    a.mood_tracking_consent_at = datetime.now(UTC)
+    _emit_auth_event(db, account_id=aid, event_type="mood_consent_granted", request=request)
+    db.commit()
+    db.refresh(a)
+    return AccountMeOut.from_model(a)
+
+
+@router.delete("/me/mood-consent", status_code=204)
+def revoke_mood_consent(
+    request: Request,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Withdrawal must be as easy as granting (GDPR Art. 7(3)) — a plain DELETE,
+    no confirmation dialog required beyond the Settings toggle itself. Existing
+    mood_logs rows are NOT deleted (that's a separate retention/deletion
+    question, not part of consent withdrawal) — only future logging is blocked
+    until consent is granted again."""
+    a = db.get(Account, aid)
+    if not a:
+        raise HTTPException(status_code=404, detail="Account not found")
+    if a.mood_tracking_consent_at is not None:
+        a.mood_tracking_consent_at = None
+        _emit_auth_event(db, account_id=aid, event_type="mood_consent_revoked", request=request)
+        db.commit()
+    return Response(status_code=204)
+
+
 @router.post("/me/mood")
 def post_mood(
     body: MoodLogIn,
@@ -491,6 +534,8 @@ def post_mood(
     a = db.get(Account, aid)
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
+    if a.mood_tracking_consent_at is None:
+        raise HTTPException(status_code=403, detail="mood_consent_required")
     today = datetime.now(UTC).date()
     today_start, tomorrow_start = _utc_day_window(today)
     existing = db.execute(
