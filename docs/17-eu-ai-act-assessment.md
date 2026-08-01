@@ -263,33 +263,30 @@ action needed today beyond a watch item (§4 P2).
       engineering work.
 
 🟠 **P1**
-- [ ] Reconcile in-product assessment copy ("the assessor's **verdict**",
-      "**brutally honest**", no hedging anywhere in the prompt or UI — see
-      `AssessmentView.tsx`'s tooltip, the Help page's fit-score section, and
-      the `0170_assessment_v4_headline.py` prompt body) with Privacy.tsx's
-      "advisory only... does not make decisions about you" framing. A
-      handful of UI strings. **Flagged by the adversarial review as directly
-      load-bearing for §2a, not just a UX nit** — if Clarumen's own product
-      copy reads as decisional ("verdict"), that's the kind of evidence a
-      regulator would point to against the "self-directed, advisory"
-      characterization the whole Annex III argument depends on.
-- [ ] Add a persisted audit record for distress-detection trips. Currently
-      zero rows are written anywhere when `check_distress` trips (cross-
-      references the deferred item already noted in `docs/13-decisions.md`:
-      *"persisting distress detections + a 'review session' transcript
-      viewer — needs a DPIA"*). This is a GDPR special-category
-      accountability gap regardless of the AI Act angle, but relevant here
-      too — no audit trail means no way to demonstrate how the safety net
-      actually performs in production.
-- [ ] Reconcile the `auth_events` retention inconsistency: the model
-      docstring (`backend/app/models/auth_event.py`) says 90 days, but
-      `docs/11-cloud-architecture.md`'s compliance table says 12 months.
-      Pick one, document the decision, flag the stale reference — per this
-      project's own convention (surface conflicts, don't average them).
-- [ ] Add a one-line plain-language note (in product copy near the mood/
-      coach features, or in Privacy.tsx) that an automated check may pause
-      a conversation and surface crisis resources — cheap, and defensible
-      regardless of how §2b resolves.
+- [x] Reconcile in-product assessment copy — "the assessor's **verdict**"
+      → "the assessor's **read**" in the fit-score tooltip (the Help page
+      and empty-state copy already used the softer framing; only the
+      tooltip still had the decisional word). **Flagged by the adversarial
+      review as directly load-bearing for §2a, not just a UX nit.**
+- [ ] Add a persisted audit record for distress-detection trips. Deferred,
+      not dropped — sequenced into `docs/12-cloud-migration-checklist.md`'s
+      new "Recommended sequencing" §Bucket B: build it once, encrypted with
+      the KMS-wrapped key landing as part of the Supabase/AWS cutover,
+      rather than logging special-category-adjacent data with the current
+      plaintext-env-var-derived key. Resolves the real conflict this item
+      had with `docs/13-decisions.md`'s "deferred pending DPIA" note on the
+      same processing.
+- [x] Reconcile the `auth_events` retention inconsistency — turned out not
+      to be a clean contradiction to arbitrate: the two numbers describe
+      different stages of one two-stage policy (90 days = anonymise via
+      `account_id` SET NULL, 12 months = purge the anonymised row). Fixed
+      the model docstring + `docs/11` + `docs/06-auth.md` to state this
+      precisely, and flagged the real gap — neither stage has a scheduled
+      job yet, so today every row persists indefinitely.
+- [x] Add a one-line plain-language note that an automated check may pause
+      a conversation and surface crisis resources — folded into the
+      persistent coach-chat AI-disclosure line shipped earlier (all 4
+      locales), rather than a separate UI element.
 
 🟡 **P2**
 - [ ] Version `model`/`thinking_effort` prompt-config changes in
@@ -403,7 +400,11 @@ counsel review:
 
 - `docs/12-cloud-migration-checklist.md` — the pre-existing GDPR DPIA
   blocker this document's P0 items should be folded into, not run alongside.
+  Its "Recommended sequencing" section (added 2026-08-01) sorts this
+  document's remaining P1/P0 items alongside every other open compliance
+  and migration item into one bucketed roadmap.
 - `docs/13-decisions.md` — the deferred distress-detection-logging item
-  referenced in §4 P1.
+  referenced in §4 P1; the 2026-08-01 entry recording the Bedrock vs.
+  Vertex/direct-Anthropic/OpenRouter re-evaluation.
 - `docs/05-agents.md` — the guardrail architecture (`call()` wrapper,
   bypass roster, fail-open observability) referenced throughout §2/§4.
