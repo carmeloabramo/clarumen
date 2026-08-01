@@ -369,6 +369,8 @@
       "notToday": "Non oggi",
       "whyAsk": "Perché lo chiediamo?",
       "disclosure": "Conservato cifrato; mai condiviso. Usato per individuare pattern nel tempo, così il coach può puntare alla validazione quando un periodo è pesante. Salta pure i giorni che vuoi — niente streak, niente pressione.",
+      "consentLabel": "Acconsento a che i miei check-in sull'umore vengano conservati e usati in questo modo. Puoi revocare il consenso in qualsiasi momento nelle Impostazioni.",
+      "consentRequiredHint": "Seleziona la casella sopra per iniziare a registrare il tuo umore.",
       "scale": {
         "heavy": "Pesante",
         "mixed": "Misto",
@@ -2038,6 +2040,15 @@
     "ageMinutesAgo": "{{count}}m fa",
     "ageHoursAgo": "{{count}}h fa",
     "ageDaysAgo": "{{count}}g fa"
+  },
+  "settingsPrivacy": {
+    "heading": "Privacy",
+    "moodConsentLabel": "Monitoraggio dell'umore",
+    "moodConsentHint": "Se Clarumen può conservare i tuoi check-in giornalieri sull'umore e usarli per il coaching. Acconsenti la prima volta che registri un umore nella pagina Home.",
+    "moodConsentOn": "Attivo",
+    "moodConsentOff": "Disattivato — non ancora accettato",
+    "moodConsentRevokeCta": "Disattiva",
+    "moodConsentRevoked": "Monitoraggio dell'umore disattivato. Le voci passate vengono conservate; non verrà registrato nulla di nuovo finché non acconsenti di nuovo."
   },
   "roleFit": {
     "title": "Dovresti candidarti per questo ruolo?",

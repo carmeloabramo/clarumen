@@ -471,7 +471,14 @@ export default function Home() {
             )}
 
             {showMoodCheckIn && (
-              <MoodCheckIn onLogged={onMoodLogged} onSkip={onMoodSkip} />
+              <MoodCheckIn
+                onLogged={onMoodLogged}
+                onSkip={onMoodSkip}
+                consented={account.mood_tracking_consent}
+                onConsentGranted={() =>
+                  setAccount((prev) => (prev ? { ...prev, mood_tracking_consent: true } : prev))
+                }
+              />
             )}
 
             {hasAnyData && (

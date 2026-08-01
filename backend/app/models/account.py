@@ -83,6 +83,15 @@ class Account(Base):
     )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     last_home_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    # GDPR Art. 9(2)(a) explicit consent for mood-tracking (migration 0186,
+    # docs/18-dpia-draft.md risk 2). NULL = not consented (or withdrawn) —
+    # POST /accounts/me/mood is gated on this being set. Distinct from the
+    # existing informational "why are we asking?" disclosure panel
+    # (MoodCheckIn.tsx) — that panel explains the processing; this column is
+    # the actual consent record. Granting/revoking both emit an AuthEvent row
+    # so consent history survives a later withdrawal (the column itself only
+    # holds current state).
+    mood_tracking_consent_at: Mapped[datetime | None] = mapped_column(nullable=True)
     # Which invite code (if any) this account redeemed at signup — attribution
     # for the friends-and-family gate (migration 0174). SET NULL so revoking or
     # deleting a code never blocks account deletion / GDPR erasure.

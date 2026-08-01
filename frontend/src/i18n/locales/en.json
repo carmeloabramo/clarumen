@@ -369,6 +369,8 @@
       "notToday": "Not today",
       "whyAsk": "Why are we asking?",
       "disclosure": "Stored encrypted; never shared. Used to spot patterns over time so the coach can lean into validation when a stretch is heavy. Skip any day you want — no streaks, no pressure.",
+      "consentLabel": "I agree to my mood check-ins being stored and used this way. You can withdraw this anytime in Settings.",
+      "consentRequiredHint": "Check the box above to start logging your mood.",
       "scale": {
         "heavy": "Heavy",
         "mixed": "Mixed",
@@ -2038,6 +2040,15 @@
     "ageMinutesAgo": "{{count}}m ago",
     "ageHoursAgo": "{{count}}h ago",
     "ageDaysAgo": "{{count}}d ago"
+  },
+  "settingsPrivacy": {
+    "heading": "Privacy",
+    "moodConsentLabel": "Mood tracking",
+    "moodConsentHint": "Whether Clarumen can store your daily mood check-ins and use them to inform coaching. You agree to this the first time you log a mood on the Home page.",
+    "moodConsentOn": "On",
+    "moodConsentOff": "Off — not yet agreed to",
+    "moodConsentRevokeCta": "Turn off",
+    "moodConsentRevoked": "Mood tracking turned off. Past entries are kept; nothing new will be logged until you agree again."
   },
   "roleFit": {
     "title": "Should you pursue this role?",

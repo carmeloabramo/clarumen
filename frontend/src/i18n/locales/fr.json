@@ -369,6 +369,8 @@
       "notToday": "Pas aujourd'hui",
       "whyAsk": "Pourquoi posons-nous cette question ?",
       "disclosure": "Stocké chiffré ; jamais partagé. Utilisé pour repérer des tendances dans le temps afin que le coach puisse s'appuyer sur la validation quand une période est lourde. Sautez les jours que vous voulez — pas de séries, pas de pression.",
+      "consentLabel": "J'accepte que mes suivis d'humeur soient stockés et utilisés de cette façon. Vous pouvez retirer ce consentement à tout moment dans les Paramètres.",
+      "consentRequiredHint": "Cochez la case ci-dessus pour commencer à suivre votre humeur.",
       "scale": {
         "heavy": "Lourd",
         "mixed": "Mitigé",
@@ -2038,6 +2040,15 @@
     "ageMinutesAgo": "il y a {{count}}m",
     "ageHoursAgo": "il y a {{count}}h",
     "ageDaysAgo": "il y a {{count}}j"
+  },
+  "settingsPrivacy": {
+    "heading": "Confidentialité",
+    "moodConsentLabel": "Suivi de l'humeur",
+    "moodConsentHint": "Indique si Clarumen peut stocker vos suivis d'humeur quotidiens et les utiliser pour le coaching. Vous y consentez la première fois que vous enregistrez une humeur sur la page d'accueil.",
+    "moodConsentOn": "Activé",
+    "moodConsentOff": "Désactivé — pas encore accepté",
+    "moodConsentRevokeCta": "Désactiver",
+    "moodConsentRevoked": "Suivi de l'humeur désactivé. Les entrées passées sont conservées ; rien de nouveau ne sera enregistré tant que vous n'aurez pas de nouveau consenti."
   },
   "roleFit": {
     "title": "Devriez-vous postuler à ce poste ?",
