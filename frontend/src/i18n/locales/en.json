@@ -1025,7 +1025,7 @@
   },
   "coachChat": {
     "placeholderDefault": "Ask the coach…",
-    "aiDisclosure": "You're chatting with Clarumen's AI coach, not a human.",
+    "aiDisclosure": "You're chatting with Clarumen's AI coach, not a human. If the conversation suggests you're in crisis, an automated check may pause it and share support resources.",
     "helplineFooterPrefix": "Need to talk to a human? Free crisis lines worldwide at",
     "privacyNote": "Your messages are stored encrypted in the EU. Sent to Anthropic (US) for processing — never used to train models.",
     "send": "Send",
