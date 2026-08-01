@@ -574,7 +574,7 @@
       "failedFallback": "Error inesperado. Pulsa Reintentar para volver a intentarlo.",
       "retry": "Reintentar",
       "tierLine": "Tier {{tier}} · {{recommendation}}",
-      "scoreTooltip": "Una sola evaluación, mostrada de dos formas — la puntuación de encaje (1-10) es el veredicto del evaluador; el match (0-100) la reescala para ordenar los empleos de un vistazo. Explicación completa en la sección Ayuda.",
+      "scoreTooltip": "Una sola evaluación, mostrada de dos formas — la puntuación de encaje (1-10) es la lectura del evaluador; el match (0-100) la reescala para ordenar los empleos de un vistazo. Explicación completa en la sección Ayuda.",
       "scoreInfoLabel": "Cómo se calcula la puntuación de encaje",
       "hiddenSignalsHeading": "Señales a indagar",
       "copyTalkingPoints": "Copiar puntos clave",

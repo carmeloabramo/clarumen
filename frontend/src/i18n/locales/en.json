@@ -574,7 +574,7 @@
       "failedFallback": "Unexpected error. Click Retry to try again.",
       "retry": "Retry",
       "tierLine": "Tier {{tier}} · {{recommendation}}",
-      "scoreTooltip": "One assessment, shown two ways — the 1-10 fit score is the assessor's verdict; the 0-100 match rescales it so jobs sort cleanly. Full breakdown in Help.",
+      "scoreTooltip": "One assessment, shown two ways — the 1-10 fit score is the assessor's read; the 0-100 match rescales it so jobs sort cleanly. Full breakdown in Help.",
       "scoreInfoLabel": "How the fit score is calculated",
       "hiddenSignalsHeading": "Signals to probe",
       "copyTalkingPoints": "Copy talking points",
