@@ -73,12 +73,24 @@ class PDFError(Exception):
 
 _md = MarkdownIt("commonmark", {"breaks": False, "html": False}).enable("table")
 
+# EU AI Act Art. 50(2) — machine-readable marking of AI-generated output.
+# WeasyPrint maps <meta name="generator"> into the PDF info dictionary's
+# Creator field, so every exported PDF carries this marking in metadata
+# without altering the visible document (the PDF Title stays unset on
+# purpose — the artifact is recruiter-facing and the marking belongs in
+# machine-readable metadata, not the viewer's title bar). Shipped as
+# belt-and-braces alongside the human-review carve-out position in
+# docs/17-eu-ai-act-assessment.md §2c, which remains a counsel item.
+AI_MARKING = "Clarumen — AI-assisted draft, reviewed by the user"
+_GENERATOR_META = f'<meta name="generator" content="{AI_MARKING}">'
+
 
 def _wrap_html(body_html: str, css: str) -> str:
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+{_GENERATOR_META}
 <style>{css}</style>
 </head>
 <body>
@@ -259,6 +271,7 @@ def _wrap_letter_html(inner_html: str, css: str, lang: str = "en") -> str:
 <html lang="{html_mod.escape(lang, quote=True)}">
 <head>
 <meta charset="utf-8">
+{_GENERATOR_META}
 <style>{css}</style>
 </head>
 <body>
@@ -328,7 +341,10 @@ def _render_docx(*, markdown: str, out_path: Path, reference_doc: Path | None = 
         import pypandoc  # noqa: PLC0415 — keep heavyweight import lazy
     except ImportError as e:
         raise PDFError("DOCX export requires pypandoc — pip install pypandoc") from e
-    extra_args = ["--standalone"]
+    # Art. 50(2) marking for DOCX: pandoc maps `subject` metadata into the
+    # docx core properties (docProps/core.xml), the DOCX counterpart of the
+    # PDF Creator-field marking in _GENERATOR_META above.
+    extra_args = ["--standalone", "--metadata", f"subject:{AI_MARKING}"]
     if reference_doc is not None:
         extra_args.append(f"--reference-doc={reference_doc}")
     try:
