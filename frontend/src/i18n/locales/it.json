@@ -133,7 +133,7 @@
       "descriptionPrefix": "Questo rimuove permanentemente tutto ciò che è associato a ",
       "descriptionSuffix": ":",
       "items": [
-        "Career Base e storia di carriera completa",
+        "La tua carriera e la storia professionale completa",
         "CV master e bozze di CV su misura",
         "Lavori, valutazioni e preparazione ai colloqui",
         "Risultati professionali, posizionamento e documento LinkedIn",
@@ -197,6 +197,7 @@
     }
   },
   "auth": {
+    "processingDisclosure": "I tuoi contenuti vengono inviati ad Anthropic (USA) per generare i risultati.",
     "signup": {
       "title": "Crea il tuo account",
       "subtitle": "Inserisci la tua email per ricevere un link di accesso.",
@@ -279,7 +280,7 @@
     "changeEmailSentTitle": "Controlla la nuova casella",
     "changeEmailSentBody": "Abbiamo inviato un link di conferma a {{email}}. Cliccalo per completare il cambio — verrai disconnesso ovunque e potrai accedere con il nuovo indirizzo.",
     "reauthRequired": "Per sicurezza, accedi di nuovo prima di cambiare l'email, poi riprova.",
-    "contactMovedHint": "Nome e contatti ora si trovano in Career Base, sotto \"I tuoi dati\".",
+    "contactMovedHint": "Nome e contatti ora si trovano nella pagina La tua carriera, sotto \"I tuoi dati\".",
     "languageSection": "Preferenze linguistiche",
     "languageSaved": "Preferenze linguistiche salvate",
     "interfaceLanguageLabel": "Lingua dell'app",
@@ -312,10 +313,10 @@
     "searcherSummary": "Sembra che tu sia a un bivio — non ancora sicuro di dove puntare, e con bisogno di riflettere prima di agire.",
     "optimizerChoice": "Ho un obiettivo chiaro — affina il mio CV e il posizionamento",
     "searcherChoice": "Devo prima capire la mia direzione",
-    "startCareerBase": "Inizia dalla Base di Carriera",
+    "startCareerBase": "Inizia dalla tua carriera",
     "startCoach": "Inizia una sessione di coaching",
     "startCoachInstead": "Inizia invece una sessione di coaching",
-    "startCareerBaseInstead": "Inizia invece dalla Base di Carriera",
+    "startCareerBaseInstead": "Inizia invece dalla tua carriera",
     "settingUp": "Sto preparando il tuo spazio di lavoro…"
   },
   "home": {
@@ -327,7 +328,7 @@
     "actions": {
       "choosePath": "Scegli il tuo punto di partenza",
       "choosePathSub": "Una domanda — ti indichiamo il primo passo giusto",
-      "buildCareerBase": "Costruisci la tua Base di Carriera",
+      "buildCareerBase": "Compila la tua carriera",
       "buildCareerBaseSub": "Inizia documentando la tua storia professionale",
       "resumeCoach": "Riprendi la tua sessione di coaching",
       "resumeCoachSub": "Continua da dove avevi lasciato",
@@ -344,10 +345,9 @@
       "takeAssessmentSub": "Coaching più preciso — il coach legge i tuoi risultati"
     },
     "stats": {
-      "careerBase": "Base di Carriera",
       "careerBaseReady": "Pronta",
       "careerBaseEmpty": "Vuota",
-      "careerFoundation": "Base di carriera",
+      "careerFoundation": "Storia professionale",
       "foot": {
         "editedToday": "Modificata oggi",
         "editedDaysAgo_one": "Modificata {{count}} giorno fa",
@@ -426,8 +426,8 @@
         "body": "La tua storia professionale strutturata — ruoli, date, risultati. Tutto il resto dell'app legge da qui, quindi vale la pena farlo bene una volta."
       },
       "strategy": {
-        "title": "Strategia",
-        "body": "Asset riutilizzabili sopra la Base di Carriera: fino a tre CV Master, una libreria di risultati, il posizionamento e un profilo LinkedIn."
+        "title": "Libreria strategica",
+        "body": "Asset riutilizzabili sopra la tua carriera: fino a tre CV Master, una libreria di risultati, il posizionamento e un profilo LinkedIn."
       },
       "coach": {
         "title": "Career Coach",
@@ -518,7 +518,7 @@
       "openOriginalAd": "Annuncio originale",
       "tabs": {
         "overview": "Panoramica",
-        "assessment": "Valutazione",
+        "assessment": "Report di idoneità",
         "tailor": "Adatta CV",
         "cover": "Lettera di presentazione",
         "prep": "Preparazione colloquio",
@@ -577,7 +577,7 @@
       "rerunning": "In esecuzione…",
       "pendingQueued": "Valutazione in coda",
       "queuePosition": "Posizione in coda: {{position}}",
-      "runningAuto": "Valutazione in corso rispetto alla tua libreria di strategia…",
+      "runningAuto": "Valutazione in corso rispetto alla tua Libreria strategica…",
       "runningHint": "Di solito richiede circa un minuto. Puoi chiudere questa scheda e tornare più tardi.",
       "requeue": "Bloccato? Rimetti in coda",
       "failedTitle": "Valutazione non riuscita",
@@ -674,9 +674,9 @@
   },
   "careerCoach": {
     "title": "Career Coach",
-    "subtitle": "Una sessione di coaching guidata per capire cosa vuoi dalla tua carriera e costruire la tua libreria di strategia. Il coach legge automaticamente la tua Career Base.",
-    "careerBaseEmptyPrefix": "La tua Base di Carriera è vuota — puoi iniziare comunque: il coach ti chiederà del tuo percorso durante la conversazione. Compilare ",
-    "careerBaseEmptyLink": "la tua Base di Carriera",
+    "subtitle": "Una sessione di coaching guidata per capire cosa vuoi dalla tua carriera e costruire la tua Libreria strategica. Il coach legge automaticamente la tua storia professionale.",
+    "careerBaseEmptyPrefix": "La tua carriera è ancora vuota — puoi iniziare comunque: il coach ti chiederà del tuo percorso durante la conversazione. Compilare ",
+    "careerBaseEmptyLink": "la tua carriera",
     "careerBaseEmptySuffix": " in seguito darà a ogni sessione questo contesto fin dall'inizio.",
     "contextOnFile": "La tua storia professionale è in archivio — il tuo coach la utilizzerà durante tutta la sessione.",
     "focusNotesLabel": "Qualcosa di specifico su cui vuoi concentrarti? (opzionale)",
@@ -723,20 +723,20 @@
     },
     "synthesis": {
       "title": "La tua strategia — rivedi e salva",
-      "subtitle": "Modifica le bozze qui sotto, poi salva nella tua libreria di strategia.",
-      "save": "Salva nella libreria di strategia",
+      "subtitle": "Modifica le bozze qui sotto, poi salva nella tua Libreria strategica.",
+      "save": "Salva nella Libreria strategica",
       "saving": "Salvataggio…",
       "masterCvs": "CV master",
       "achievementLibrary": "Libreria dei risultati",
       "positioning": "Posizionamento",
-      "savesToCareerBase": "Salva nella Career Base",
-      "savesToStrategy": "Salva nella Strategy Library",
-      "savedToast": "Salvato nella tua libreria di strategia. Controlla la configurazione dei ruoli di ogni CV.",
+      "savesToCareerBase": "Salva nella tua carriera",
+      "savesToStrategy": "Salva nella Libreria strategica",
+      "savedToast": "Salvato nella tua Libreria strategica. Controlla la configurazione dei ruoli di ogni CV.",
       "replacesCurrent": "Sostituisce la {{section}} attuale",
       "viewCurrent": "Vedi attuale",
       "confirmReplaceTitle": "Sostituire i contenuti esistenti nella libreria?",
       "confirmReplaceBody": "Questo sostituisce: {{sections}}. Le tue modifiche qui diventano il nuovo contenuto.",
-      "confirmReplaceGeneric": "Questo potrebbe sostituire contenuti esistenti nella tua libreria di strategia. Le tue modifiche qui diventano il nuovo contenuto.",
+      "confirmReplaceGeneric": "Questo potrebbe sostituire contenuti esistenti nella tua Libreria strategica. Le tue modifiche qui diventano il nuovo contenuto.",
       "confirmReplaceCta": "Sostituisci"
     },
     "untitledSession": "Sessione senza titolo",
@@ -780,7 +780,7 @@
       "saved": "Dati salvati",
       "fillFromCv": "Compila dal mio CV",
       "pulled": "Dati compilati dal tuo CV importato.",
-      "pulledNone": "Niente da compilare — nessun recapito trovato nella tua Career Base."
+      "pulledNone": "Niente da compilare — nessun recapito trovato nella tua carriera."
     },
     "background": {
       "educationTitle": "Istruzione",
@@ -818,7 +818,7 @@
       "extractHint": "Hai importato un CV? Estrai istruzione e certificazioni da lì.",
       "extractFromCv": "Estrai dal CV",
       "extractDone": "Aggiunti {{education}} titoli di studio e {{credentials}} certificazioni/corsi.",
-      "extractNone": "Nessun nuovo elemento da estrarre dalla tua Career Base.",
+      "extractNone": "Nessun nuovo elemento da estrarre dalla tua carriera.",
       "volunteeringTitle": "Volontariato",
       "volunteeringEmpty": "Nessun volontariato aggiunto.",
       "addVolunteering": "Aggiungi volontariato",
@@ -860,7 +860,7 @@
       "grantedOn": "Concesso {{date}}",
       "filedOn": "Depositato {{date}}"
     },
-    "emptyAlertPrefix": "La Career Base è vuota. Usa ",
+    "emptyAlertPrefix": "La tua carriera è ancora vuota. Usa ",
     "emptyAlertLink": "Importa",
     "emptyAlertSuffix": " per caricare il tuo CV o incollare la tua storia di carriera, poi modificala e affinala qui.",
     "tabs": {
@@ -877,7 +877,7 @@
       "editOrAskCoach": "Modifica i ruoli direttamente qui sotto, usa la scheda Importa per incollare il tuo CV, oppure chiedi aiuto al coach."
     },
     "firstImportNudge": {
-      "title": "Career base importata.",
+      "title": "Storia professionale importata.",
       "body": "Vuoi aiuto per arricchire ruoli specifici con metriche e contesto? Il coach può guidarti passo passo.",
       "askCoach": "Chiedi al coach",
       "dismiss": "Chiudi"
@@ -904,15 +904,15 @@
       "pastePlaceholder": "Incolla il tuo CV o la storia di carriera qui…",
       "cleanReview": "Importa e ristruttura",
       "processingFailed": "Elaborazione fallita",
-      "noRolesDetected": "Importato, ma nessun ruolo è stato rilevato. Usa \"Riformatta la mia career base\" per riprovare, o aggiungi un ruolo manualmente.",
+      "noRolesDetected": "Importato, ma nessun ruolo è stato rilevato. Usa \"Riformatta la mia storia professionale\" per riprovare, o aggiungi un ruolo manualmente.",
       "contactUpdated_one": "{{count}} campo contatto aggiornato dal tuo CV.",
       "contactUpdated_other": "{{count}} campi contatto aggiornati dal tuo CV.",
       "reviewImportedHint": "Controllali nella scheda Modifica. Se la suddivisione è sbagliata, elimina i ruoli — Riformatta li estrae di nuovo dal CV importato.",
       "disclaimer": "L'IA solo ristruttura e riformatta — non aggiunge mai fatti né abbellisce. Le sezioni ambigue sono contrassegnate con [?] da completare."
     },
     "timeline": {
-      "migrationBanner": "Abbiamo migliorato la Career Base. Riformatta i contenuti esistenti in ruoli che puoi modificare uno alla volta — ci vogliono pochi secondi.",
-      "reformatButton": "Riformatta la mia career base",
+      "migrationBanner": "Abbiamo migliorato la pagina La tua carriera. Riformatta i contenuti esistenti in ruoli che puoi modificare uno alla volta — ci vogliono pochi secondi.",
+      "reformatButton": "Riformatta la mia storia professionale",
       "reformatting": "Riformattazione…",
       "reformatSuccess_one": "Riformattato {{count}} ruolo",
       "reformatSuccess_other": "Riformattati {{count}} ruoli",
@@ -1034,7 +1034,7 @@
     "title": "Coach",
     "subtitle": "Chiedi aiuto mentre modifichi. Chiudi quando vuoi — la conversazione viene conservata.",
     "openingHintCareerBase": "Ciao — posso aiutarti a rifinire la descrizione di un ruolo, far emergere metriche mancanti, o scegliere il risultato giusto da aggiungere. A cosa stai lavorando?",
-    "openingHintCareerBaseFirstImport": "Benvenuto — la tua career base è caricata. Vuoi ripercorrerla ruolo per ruolo per tirare fuori metriche, scope e impatto che i recruiter leggono davvero? Dimmi da quale ruolo iniziare.",
+    "openingHintCareerBaseFirstImport": "Benvenuto — la tua storia professionale è caricata. Vuoi ripercorrerla ruolo per ruolo per tirare fuori metriche, scope e impatto che i recruiter leggono davvero? Dimmi da quale ruolo iniziare.",
     "openingHintCareerBaseDeeperRole": "Approfondiamo {{title}} in {{company}}. Qual è stato il risultato più concreto in questo ruolo — un numero, un lancio, un problema risolto? Ti aiuto a trasformarlo in un punto più forte.",
     "placeholderCareerBase": "Chiedi di un ruolo che stai modificando…"
   },
@@ -1108,11 +1108,11 @@
     "startedAt": "Iniziato {{date}}",
     "editRole": "Modifica ruolo",
     "noCurrentRoleTitle": "Aggiungi prima il tuo ruolo attuale.",
-    "noCurrentRoleBody": "Questa pagina ti coachifica sulla crescita nel ruolo che ricopri ora. Aggiungi (o togli la data di fine al) tuo ruolo attuale in Career Base per iniziare.",
-    "addCurrentRoleCta": "Apri Career Base",
-    "backToCareerBase": "Torna a Career Base",
+    "noCurrentRoleBody": "Questa pagina ti coachifica sulla crescita nel ruolo che ricopri ora. Aggiungi (o togli la data di fine al) tuo ruolo attuale nella pagina La tua carriera per iniziare.",
+    "addCurrentRoleCta": "Apri la tua carriera",
+    "backToCareerBase": "Torna alla tua carriera",
     "noSessionYet": "Manda prima un messaggio al coach per avviare una sessione.",
-    "extractFailedNote": "Non siamo riusciti a estrarre automaticamente i suggerimenti da questa conversazione — il piano di sviluppo è comunque qui. Apri Career Base o Strategy per aggiungere insight manualmente.",
+    "extractFailedNote": "Non siamo riusciti a estrarre automaticamente i suggerimenti da questa conversazione — il piano di sviluppo è comunque qui. Apri la tua carriera o la Libreria strategica per aggiungere insight manualmente.",
     "priority": {
       "high": "Alta",
       "medium": "Media",
@@ -1384,8 +1384,8 @@
     }
   },
   "strategyLibrary": {
-    "title": "Strategia",
-    "subtitle": "Gli asset che comunicano il tuo valore — CV master, risultati, posizionamento e LinkedIn — costruiti sulla tua Base di Carriera e usati per personalizzare ogni candidatura.",
+    "title": "Libreria strategica",
+    "subtitle": "Gli asset che comunicano il tuo valore — CV master, risultati, posizionamento e LinkedIn — costruiti sulla tua carriera e usati per personalizzare ogni candidatura.",
     "tabs": {
       "cvs": "CV master",
       "achievements": "Risultati",
@@ -1427,10 +1427,10 @@
       "coachBuiltBanner": "Questo CV è stato creato dalla sessione con il coach il {{date}}. La selezione dei ruoli qui sotto è la raccomandazione del coach — verificala prima di ricomporre.",
       "fallbackBadge": "Tutti i ruoli di default",
       "fallbackBadgeTooltip": "Il coach non ha specificato una selezione di ruoli, quindi sono stati inclusi tutti. Restringila prima di ricomporre se serve.",
-      "noRolesTitle": "Nessun ruolo nella tua Career Base",
+      "noRolesTitle": "Nessun ruolo ancora nella tua carriera",
       "noRolesBody": "I Master CV vengono costruiti dalla tua storia professionale. Aggiungi prima i tuoi ruoli, poi torna qui per comporre.",
       "noRolesCta": "Aggiungi prima i tuoi ruoli",
-      "noRolesYet": "Nessun ruolo ancora nella tua Career Base.",
+      "noRolesYet": "Nessun ruolo ancora nella tua carriera.",
       "addRoleLink": "Aggiungi un ruolo →",
       "emptySlotTooltip": "Slot vuoto",
       "slotTitleLabel": "Titolo slot",
@@ -1439,7 +1439,7 @@
       "coachLink": "Career Coach",
       "emptySuffix": " per generare una bozza, oppure scrivi il tuo CV qui sotto.",
       "generatedCvLabel": "CV generato — affina manualmente qui sotto se serve",
-      "staleBanner": "La libreria di strategia è cambiata da quando hai composto questo CV.",
+      "staleBanner": "La tua Libreria strategica è cambiata da quando hai composto questo CV.",
       "recompose": "Ricomponi",
       "olderFormatNudge": "Questo CV è stato creato con un formato precedente. Ricomponilo per ottenere il nuovo layout.",
       "editAdvanced": "Modifica grezzo (avanzato)",
@@ -1459,7 +1459,7 @@
     "achievements": {
       "emptyPrefix": "La tua libreria dei risultati è vuota. Avvia il ",
       "coachLink": "Career Coach",
-      "emptySuffix": " per estrarre i risultati dalla tua Career Base.",
+      "emptySuffix": " per estrarre i risultati dalla tua carriera.",
       "filteredBy": "Filtrato per ruolo: {{role}}",
       "clearFilter": "Rimuovi filtro",
       "viewInRole": "Vedi nel ruolo",
@@ -1490,7 +1490,7 @@
     "positioning": {
       "emptyPrefix": "Il tuo statement di posizionamento è vuoto. Avvia il ",
       "coachLink": "Career Coach",
-      "emptySuffix": " per generarne uno dalla tua Career Base e dalla strategia.",
+      "emptySuffix": " per generarne uno dalla tua carriera e dalla strategia.",
       "edit": "Modifica",
       "doneEditing": "Modifica completata",
       "draftFromCoach": "Ottieni bozza dal coach",
@@ -1521,7 +1521,7 @@
       }
     },
     "linkedin": {
-      "intro": "Genera headline, about, descrizioni delle esperienze e competenze dalla tua libreria di strategia. Modifica liberamente dopo la generazione.",
+      "intro": "Genera headline, about, descrizioni delle esperienze e competenze dalla tua Libreria strategica. Modifica liberamente dopo la generazione.",
       "generationFailed": "Generazione fallita",
       "generatedFromSlot": "Generato dal tuo CV {{slot}} — la direzione primaria.",
       "changePrimaryLink": "Cambia primaria",
@@ -1531,7 +1531,7 @@
       "loadLegacyFailed": "Impossibile verificare i contenuti LinkedIn legacy: {{error}}",
       "loadPrimaryFailed": "Impossibile caricare la direzione CV primaria: {{error}}",
       "saved": "Profilo LinkedIn salvato.",
-      "generated": "Generato dalla tua libreria di strategia.",
+      "generated": "Generato dalla tua Libreria strategica.",
       "reformatToastExtracted": "Riformattato nei campi.",
       "reformatToastNothing": "Nulla da riformattare.",
       "reformatFailed": "Riformattazione non riuscita.",
@@ -1546,21 +1546,21 @@
       "topSkillsPlaceholder": "system design, leadership, platform engineering",
       "featuredLabel": "In evidenza (markdown opzionale — link, riconoscimenti, talk)",
       "featuredPlaceholder": "- [Talk a conferenza 2024](https://example.com/talk)",
-      "experienceNote": "L'esperienza su LinkedIn viene generata automaticamente dai ruoli della tua Career Base.",
+      "experienceNote": "L'esperienza su LinkedIn viene generata automaticamente dai ruoli della tua carriera.",
       "editRolesLink": "Modifica i ruoli →",
       "save": "Salva",
       "saving": "Salvataggio…"
     },
     "brief": {
       "emptyTitle": "Brief sulla direzione di carriera",
-      "emptyDescription": "Un documento di posizionamento di due pagine sintetizzato dalla tua Career Base, dai risultati della personalità e dall'ultima sessione di coaching. Componilo una volta e condividilo con un mentor o un recruiter.",
+      "emptyDescription": "Un documento di posizionamento di due pagine sintetizzato dalla tua carriera, dai risultati della personalità e dall'ultima sessione di coaching. Componilo una volta e condividilo con un mentor o un recruiter.",
       "composeCta": "Componi il brief",
       "composing": "Composizione in corso…",
       "recompose": "Ricomponi",
       "recomposing": "Ricomposizione in corso…",
       "composedAt": "Composto il {{when}}",
       "downloadPdf": "Scarica PDF",
-      "staleBanner": "La tua strategy library è cambiata dopo la composizione del brief. Ricomponi per aggiornarlo.",
+      "staleBanner": "La tua Libreria strategica è cambiata dopo la composizione del brief. Ricomponi per aggiornarlo.",
       "composeSuccess": "Brief composto.",
       "composeFailed": "Impossibile comporre il brief — riprova.",
       "loadError": "Impossibile caricare il brief.",
@@ -1993,14 +1993,14 @@
       "choosePath": "Scegli il tuo punto di partenza",
       "searcher": {
         "session": "Fai la tua prima sessione di coaching",
-        "careerBase": "Compila la tua Base di Carriera",
-        "direction": "Salva una direzione nella Libreria Strategica",
-        "target": "Aggiungi il tuo primo ruolo target"
+        "careerBase": "Compila la tua carriera",
+        "direction": "Salva una direzione nella Libreria strategica",
+        "target": "Aggiungi il tuo primo lavoro"
       },
       "optimizer": {
-        "careerBase": "Importa la tua Base di Carriera",
+        "careerBase": "Importa la tua carriera",
         "tailor": "Crea il tuo primo CV su misura",
-        "target": "Aggiungi il tuo primo ruolo target",
+        "target": "Aggiungi il tuo primo lavoro",
         "coach": "Incontra il tuo coach"
       }
     }
