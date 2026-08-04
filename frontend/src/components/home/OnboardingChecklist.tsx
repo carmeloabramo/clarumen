@@ -38,6 +38,7 @@ export type ChecklistSummary = {
  * key (the codebase pattern — cf. `greetingKey()` in Home.tsx). */
 type StepLabelKey =
   | 'homeChecklist.steps.accountCreated'
+  | 'homeChecklist.steps.choosePath'
   | 'homeChecklist.steps.searcher.session'
   | 'homeChecklist.steps.searcher.careerBase'
   | 'homeChecklist.steps.searcher.direction'
@@ -56,8 +57,8 @@ export type ChecklistStep = {
 
 /** Step list, ordered by what matters first to each new-user type. Step 0
  * ("Account created") is always done so progress opens at 1/5, never 0% —
- * the one well-evidenced onboarding trick. Optimizer order is also the
- * fallback if intent_path is somehow unset. */
+ * the one well-evidenced onboarding trick. An unset intent_path gets a
+ * two-item "choose your starting path" list pointing at /onboarding. */
 export function buildOnboardingSteps(
   account: Account,
   summary: ChecklistSummary,
@@ -69,6 +70,24 @@ export function buildOnboardingSteps(
     labelKey: 'homeChecklist.steps.accountCreated',
     href: '/home',
     done: true,
+  }
+
+  // Un-onboarded account (magic link opened >15 min after signup skips the
+  // is_new_account routing in VerifyMagicLink, and legacy accounts predate
+  // onboarding entirely). Invite them into /onboarding as the one open step —
+  // deliberately NOT a forced redirect, which Phase 1.8 removed for legacy
+  // accounts (see the comment in VerifyMagicLink.tsx). Once intent_path is
+  // set, the full intent-aware list below takes over.
+  if (account.intent_path === '') {
+    return [
+      accountCreated,
+      {
+        id: 'choosePath',
+        labelKey: 'homeChecklist.steps.choosePath',
+        href: '/onboarding',
+        done: false,
+      },
+    ]
   }
 
   if (account.intent_path === 'searcher') {
@@ -137,7 +156,10 @@ export function shouldShowChecklist(
   account: Account,
   summary: ChecklistSummary,
 ): boolean {
-  if (account.intent_path === '') return false
+  // Previously this suppressed the checklist for intent_path === '' — which
+  // hid the one affordance that could route an un-onboarded user into
+  // /onboarding. buildOnboardingSteps now returns a "choose your path" list
+  // for that state instead, so the checklist is the rescue path.
   if (isFlagSet(CHECKLIST_KEY)) return false
   return buildOnboardingSteps(account, summary).some((s) => !s.done)
 }

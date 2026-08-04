@@ -296,11 +296,13 @@
   "onboarding": {
     "askTitle": "¿Qué está pasando con tu carrera ahora mismo?",
     "askSubtitle": "Una o dos frases son suficientes. No hay respuestas incorrectas.",
-    "askPlaceholder": "p. ej. Quiero pasar a product management y necesito un CV más fuerte para esa dirección…",
+    "askPlaceholder": "p. ej. Quiero pasar a product management — o: no tengo claro cuál debería ser mi próximo paso…",
     "privacyNote": "Almacenado cifrado en la UE. Enviado a Anthropic (EE. UU.) para procesamiento — nunca se usa para entrenar modelos.",
+    "minLengthHint": "Unas palabras más ayudan — basta una frase corta.",
     "continue": "Continuar",
     "classifying": "Leyendo lo que has escrito…",
     "classifyFailure": "No hemos podido leer tu respuesta automáticamente — elige un punto de partida abajo.",
+    "classifyError": "No hemos podido conectar con el servidor para leer tu respuesta. Elige un punto de partida abajo — o vuelve atrás e inténtalo de nuevo.",
     "whereStart": "¿Por dónde quieres empezar?",
     "soundsRight": "¿Te suena bien?",
     "yesRight": "Sí, eso es",
@@ -324,6 +326,8 @@
     "greetingMeta": "Bienvenido de vuelta",
     "nextStep": "Siguiente paso",
     "actions": {
+      "choosePath": "Elige tu punto de partida",
+      "choosePathSub": "Una pregunta — te indicamos el primer paso adecuado",
       "buildCareerBase": "Construye tu Base de Carrera",
       "buildCareerBaseSub": "Empieza documentando tu historial profesional",
       "resumeCoach": "Reanuda tu sesión de coaching",
@@ -1980,6 +1984,7 @@
     "done": "Completado",
     "steps": {
       "accountCreated": "Cuenta creada",
+      "choosePath": "Elige tu punto de partida",
       "searcher": {
         "session": "Ten tu primera sesión de coaching",
         "careerBase": "Completa tu Base de Carrera",

@@ -102,6 +102,10 @@ type SecondaryTile = { label: string; sub: string; href: string }
 type CoachHeroData = {
   label: string
   sub: string
+  /** Where the hero card links. Previously hardcoded to /coach in the JSX,
+   * which sent fallback heroes (e.g. "Build your Career Base") to the wrong
+   * page. */
+  href: string
   secondaryTiles: SecondaryTile[]
 }
 
@@ -171,6 +175,24 @@ function buildCoachHero(account: Account, summary: HomeSummary, t: TFunction): C
   // Suppress coach tile from secondary (it's the hero)
   const secondaryFiltered = secondary.filter((tile) => tile.href !== '/coach')
 
+  // Un-onboarded account with no activity yet: the honest next step is
+  // choosing a starting path, not the optimizer's first move. An invitation
+  // here (plus the checklist's matching step) rescues users who fell through
+  // the 15-minute is_new_account window in VerifyMagicLink — without the
+  // forced-redirect-on-login behavior Phase 1.8 deliberately removed.
+  if (
+    account.intent_path === '' &&
+    !summary.career_base_filled &&
+    summary.coach_sessions_count === 0
+  ) {
+    return {
+      label: t('home.actions.choosePath'),
+      sub: t('home.actions.choosePathSub'),
+      href: '/onboarding',
+      secondaryTiles: [],
+    }
+  }
+
   // For accounts that are pre-onboarding (no intent_path), only show coach
   // if the career base is filled or they're a searcher.
   const showCoach =
@@ -182,14 +204,15 @@ function buildCoachHero(account: Account, summary: HomeSummary, t: TFunction): C
     // No coach CTA yet; fall back to first tile as hero
     const [hero, ...rest] = allTiles
     if (!hero) {
-      return { label: coachTile.label, sub: coachTile.sub, secondaryTiles: [] }
+      return { label: coachTile.label, sub: coachTile.sub, href: '/coach', secondaryTiles: [] }
     }
-    return { label: hero.label, sub: hero.sub, secondaryTiles: rest.slice(0, 2) }
+    return { label: hero.label, sub: hero.sub, href: hero.href, secondaryTiles: rest.slice(0, 2) }
   }
 
   return {
     label: coachTile.label,
     sub: coachTile.sub,
+    href: '/coach',
     secondaryTiles: secondaryFiltered,
   }
 }
@@ -360,7 +383,7 @@ export default function Home() {
       {/* 2. Coach hero — the dominant next-step element */}
       <section>
         <Link
-          to="/coach"
+          to={coachHero.href}
           className="group block rounded-xl border border-primary/30 bg-primary/5 p-6 hover:border-primary hover:bg-primary/10 transition-colors"
           aria-label={coachHero.label}
         >

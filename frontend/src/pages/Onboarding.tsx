@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 
-type Step = 'ask' | 'confirm' | 'saving'
+type Step = 'ask' | 'confirm' | 'saving' | 'done'
 type Path = 'optimizer' | 'searcher'
 
 export default function Onboarding() {
@@ -19,17 +19,25 @@ export default function Onboarding() {
   const [answer, setAnswer] = useState('')
   const [suggestedPath, setSuggestedPath] = useState<Path | null>(null)
   const [classifyFailed, setClassifyFailed] = useState(false)
+  // Distinct from classifyFailed: the POST itself failed (network/server).
+  // Telling the user "we couldn't read your answer" when the server was down
+  // blames their writing for our outage — keep the two messages separate.
+  const [classifyErrored, setClassifyErrored] = useState(false)
   const [classifying, setClassifying] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const continueButtonRef = useRef<HTMLButtonElement>(null)
   const focusScrollTimerRef = useRef<number | null>(null)
+  const doneNavTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     return () => {
       if (focusScrollTimerRef.current !== null) {
         window.clearTimeout(focusScrollTimerRef.current)
+      }
+      if (doneNavTimerRef.current !== null) {
+        window.clearTimeout(doneNavTimerRef.current)
       }
     }
   }, [])
@@ -50,6 +58,7 @@ export default function Onboarding() {
     setClassifying(true)
     setError(null)
     setClassifyFailed(false)
+    setClassifyErrored(false)
     try {
       const res = await api.post<{ path: string; rationale: string }>(
         '/accounts/me/classify-intent',
@@ -61,7 +70,7 @@ export default function Onboarding() {
       setStep('confirm')
     } catch {
       setSuggestedPath(null)
-      setClassifyFailed(true)
+      setClassifyErrored(true)
       setStep('confirm')
     } finally {
       setClassifying(false)
@@ -74,14 +83,22 @@ export default function Onboarding() {
     setError(null)
     try {
       await api.patch('/accounts/me/intent', { answer, path })
-      if (path === 'optimizer') {
-        nav('/career-base?tab=import&from=onboarding', { replace: true })
-      } else {
-        // Carry the user's own words into the first session via router
-        // state (not a query param — the answer is private free text and
-        // doesn't belong in a URL). CareerCoach seeds focus_notes from it.
-        nav('/coach', { replace: true, state: { focusSeed: answer } })
-      }
+      // Let the progress bar visibly reach 100% before navigating — the bar's
+      // transition is 320ms, so a ~400ms hold reads as completion rather than
+      // a flash. Without this the flow ends at 66% forever (the nav unmounts
+      // the page before the 100% state can render).
+      setStep('done')
+      doneNavTimerRef.current = window.setTimeout(() => {
+        doneNavTimerRef.current = null
+        if (path === 'optimizer') {
+          nav('/career-base?tab=import&from=onboarding', { replace: true })
+        } else {
+          // Carry the user's own words into the first session via router
+          // state (not a query param — the answer is private free text and
+          // doesn't belong in a URL). CareerCoach seeds focus_notes from it.
+          nav('/coach', { replace: true, state: { focusSeed: answer } })
+        }
+      }, 400)
     } catch (e) {
       setError(e instanceof Error ? e.message : t('common.error'))
       setStep('confirm')
@@ -111,9 +128,9 @@ export default function Onboarding() {
     )
   }
 
-  // Only advance to 100% after the PATCH succeeds (the navigation away from
-  // 'saving' confirms the save landed). While the PATCH is in flight keep the
-  // bar at 66% so a visible snap-back on error doesn't confuse the user.
+  // Only advance to 100% after the PATCH succeeds ('done'). While the PATCH
+  // is in flight ('saving') keep the bar at 66% so a visible snap-back on
+  // error doesn't confuse the user.
   const progressPct = step === 'ask' ? 33 : step === 'confirm' || step === 'saving' ? 66 : 100
 
   return (
@@ -174,6 +191,14 @@ export default function Onboarding() {
               <p className="mt-3 text-xs text-muted-foreground/80">
                 {t('onboarding.privacyNote')}
               </p>
+              {/* Explain the disabled Continue button instead of leaving the
+                  user with a dead control ("I'm stuck" is 8 chars). aria-live
+                  so screen readers hear it appear. */}
+              {answer.trim().length > 0 && answer.trim().length < 10 && (
+                <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
+                  {t('onboarding.minLengthHint')}
+                </p>
+              )}
               <div className="mt-6 flex justify-end">
                 <Button
                   ref={continueButtonRef}
@@ -241,25 +266,20 @@ export default function Onboarding() {
                 </>
               ) : (
                 <>
-                  {classifyFailed && (
+                  {(classifyFailed || classifyErrored) && (
                     <p className="text-sm text-muted-foreground mb-6">
-                      {t('onboarding.classifyFailure')}
+                      {classifyErrored
+                        ? t('onboarding.classifyError')
+                        : t('onboarding.classifyFailure')}
                     </p>
                   )}
                   <p className="text-base text-foreground mb-8 leading-relaxed text-balance">
                     {t('onboarding.whereStart')}
                   </p>
+                  {/* Searcher option first: users reach this screen precisely
+                      because their answer resisted classification — "not sure
+                      yet" is the likelier match, so it leads. */}
                   <div className="flex flex-col gap-3">
-                    <Button
-                      variant="outline"
-                      onClick={() => confirm('optimizer')}
-                      className="w-full h-auto flex-col items-start px-5 py-3.5 text-left"
-                    >
-                      <span className="font-medium">{t('onboarding.optimizerChoice')}</span>
-                      <span className="block text-xs text-muted-foreground mt-0.5 font-normal">
-                        {t('onboarding.startCareerBase')}
-                      </span>
-                    </Button>
                     <Button
                       variant="outline"
                       onClick={() => confirm('searcher')}
@@ -268,6 +288,16 @@ export default function Onboarding() {
                       <span className="font-medium">{t('onboarding.searcherChoice')}</span>
                       <span className="block text-xs text-muted-foreground mt-0.5 font-normal">
                         {t('onboarding.startCoach')}
+                      </span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => confirm('optimizer')}
+                      className="w-full h-auto flex-col items-start px-5 py-3.5 text-left"
+                    >
+                      <span className="font-medium">{t('onboarding.optimizerChoice')}</span>
+                      <span className="block text-xs text-muted-foreground mt-0.5 font-normal">
+                        {t('onboarding.startCareerBase')}
                       </span>
                     </Button>
                   </div>
@@ -282,7 +312,7 @@ export default function Onboarding() {
             </div>
           )}
 
-          {step === 'saving' && (
+          {(step === 'saving' || step === 'done') && (
             <div className="fade-in text-center text-sm text-muted-foreground pt-8 flex items-center justify-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin shrink-0" />
               {t('onboarding.settingUp')}

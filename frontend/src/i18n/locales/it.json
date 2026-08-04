@@ -296,11 +296,13 @@
   "onboarding": {
     "askTitle": "Cosa sta succedendo con la tua carriera in questo momento?",
     "askSubtitle": "Una o due frasi bastano. Non ci sono risposte sbagliate.",
-    "askPlaceholder": "es. Voglio passare al product management e mi serve un CV più forte in quella direzione…",
+    "askPlaceholder": "es. Voglio passare al product management — oppure: non so ancora quale dovrebbe essere il mio prossimo passo…",
     "privacyNote": "Conservato cifrato in UE. Inviato ad Anthropic (USA) per l'elaborazione — mai usato per addestrare modelli.",
+    "minLengthHint": "Qualche parola in più aiuta — basta una frase breve.",
     "continue": "Continua",
     "classifying": "Sto leggendo quello che hai scritto…",
     "classifyFailure": "Non siamo riusciti a leggere la tua risposta automaticamente — scegli un punto di partenza qui sotto.",
+    "classifyError": "Non siamo riusciti a contattare il server per leggere la tua risposta. Scegli un punto di partenza qui sotto — oppure torna indietro e riprova.",
     "whereStart": "Da dove vorresti iniziare?",
     "soundsRight": "Ti suona corretto?",
     "yesRight": "Sì, è proprio così",
@@ -324,6 +326,8 @@
     "greetingMeta": "Bentornato",
     "nextStep": "Prossimo passo",
     "actions": {
+      "choosePath": "Scegli il tuo punto di partenza",
+      "choosePathSub": "Una domanda — ti indichiamo il primo passo giusto",
       "buildCareerBase": "Costruisci la tua Base di Carriera",
       "buildCareerBaseSub": "Inizia documentando la tua storia professionale",
       "resumeCoach": "Riprendi la tua sessione di coaching",
@@ -1980,6 +1984,7 @@
     "done": "Completato",
     "steps": {
       "accountCreated": "Account creato",
+      "choosePath": "Scegli il tuo punto di partenza",
       "searcher": {
         "session": "Fai la tua prima sessione di coaching",
         "careerBase": "Compila la tua Base di Carriera",

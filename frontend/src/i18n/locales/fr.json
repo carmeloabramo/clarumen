@@ -296,11 +296,13 @@
   "onboarding": {
     "askTitle": "Que se passe-t-il avec votre carrière en ce moment ?",
     "askSubtitle": "Une ou deux phrases suffisent. Il n'y a pas de mauvaise réponse.",
-    "askPlaceholder": "par ex. Je veux passer au product management et il me faut un CV plus solide pour cette direction…",
+    "askPlaceholder": "par ex. Je veux passer au product management — ou : je ne sais pas encore quelle devrait être ma prochaine étape…",
     "privacyNote": "Stocké chiffré en UE. Envoyé à Anthropic (États-Unis) pour traitement — jamais utilisé pour entraîner des modèles.",
+    "minLengthHint": "Quelques mots de plus aident — une courte phrase suffit.",
     "continue": "Continuer",
     "classifying": "Lecture de votre réponse…",
     "classifyFailure": "Nous n'avons pas pu lire votre réponse automatiquement — choisissez un point de départ ci-dessous.",
+    "classifyError": "Impossible de joindre le serveur pour lire votre réponse. Choisissez un point de départ ci-dessous — ou revenez en arrière et réessayez.",
     "whereStart": "Par où voulez-vous commencer ?",
     "soundsRight": "Ça vous parle ?",
     "yesRight": "Oui, c'est ça",
@@ -324,6 +326,8 @@
     "greetingMeta": "Bon retour",
     "nextStep": "Prochaine étape",
     "actions": {
+      "choosePath": "Choisissez votre point de départ",
+      "choosePathSub": "Une question — nous vous indiquons la première étape adaptée",
       "buildCareerBase": "Construisez votre Socle Carrière",
       "buildCareerBaseSub": "Commencez en documentant votre parcours",
       "resumeCoach": "Reprenez votre séance de coaching",
@@ -1980,6 +1984,7 @@
     "done": "Terminé",
     "steps": {
       "accountCreated": "Compte créé",
+      "choosePath": "Choisissez votre point de départ",
       "searcher": {
         "session": "Faites votre première session de coaching",
         "careerBase": "Constituez votre Socle Carrière",

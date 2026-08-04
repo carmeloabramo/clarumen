@@ -296,11 +296,13 @@
   "onboarding": {
     "askTitle": "What's going on with your career right now?",
     "askSubtitle": "A sentence or two is enough. There are no wrong answers.",
-    "askPlaceholder": "e.g. I want to move into product management and need a stronger CV for that direction…",
+    "askPlaceholder": "e.g. I want to move into product management — or: I'm not sure what my next step should be…",
     "privacyNote": "Stored encrypted in the EU. Sent to Anthropic (US) for processing — never used to train models.",
+    "minLengthHint": "A few more words help — a short sentence is enough.",
     "continue": "Continue",
     "classifying": "Reading what you wrote…",
     "classifyFailure": "We couldn't read your answer automatically — pick a starting path below.",
+    "classifyError": "We couldn't reach the server to read your answer. Pick a starting path below — or go back and try again.",
     "whereStart": "Where would you like to start?",
     "soundsRight": "Does that sound right?",
     "yesRight": "Yes, that's right",
@@ -324,6 +326,8 @@
     "greetingMeta": "Welcome back",
     "nextStep": "Next step",
     "actions": {
+      "choosePath": "Choose your starting path",
+      "choosePathSub": "One question — we'll point you at the right first step",
       "buildCareerBase": "Build your Career Base",
       "buildCareerBaseSub": "Start by documenting your career history",
       "resumeCoach": "Resume your coaching session",
@@ -1980,6 +1984,7 @@
     "done": "Done",
     "steps": {
       "accountCreated": "Account created",
+      "choosePath": "Choose your starting path",
       "searcher": {
         "session": "Have your first coaching session",
         "careerBase": "Capture Your Career",
