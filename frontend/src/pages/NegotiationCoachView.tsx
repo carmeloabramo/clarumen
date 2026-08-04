@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
@@ -181,6 +181,10 @@ export default function NegotiationCoachView() {
           <AlertTitle>{t('negotiation.notReadyTitle')}</AlertTitle>
           <AlertDescription>{t('negotiation.notReadyBody')}</AlertDescription>
         </Alert>
+        {/* P2 — a locked door now shows the map. */}
+        <Button asChild variant="ghost" size="sm" className="-ml-3">
+          <Link to="/programs">{t('programs.seeAll')}</Link>
+        </Button>
       </PageContainer>
     )
   }

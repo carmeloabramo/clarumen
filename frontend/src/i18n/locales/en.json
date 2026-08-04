@@ -1983,6 +1983,33 @@
     "body3": "Full export and full deletion are first-class controls. Always.",
     "anthropicLink": "Anthropic's data policy →"
   },
+  "programs": {
+    "title": "Programs",
+    "subtitle": "Focused coaching for specific moments. Each program opens when its moment arrives — the locked ones tell you what unlocks them.",
+    "ready": "Ready",
+    "open": "Open",
+    "openFitReport": "Open the latest fit report",
+    "seeAll": "See all programs",
+    "fromCoach": "Situational programs — offers, growth, negotiation, role fit",
+    "unlock": {
+      "decideOffer": "Unlocks once 2 jobs reach Offer — open Applications",
+      "growHere": "Unlocks once your current role is on Your Career — open Your Career",
+      "negotiate": "Unlocks once a job reaches Offer — open Applications",
+      "roleFit": "Unlocks once a job has a fit report — open Applications"
+    }
+  },
+  "journey": {
+    "title": "The path",
+    "stages": {
+      "person": "Person",
+      "selfUnderstanding": "Self-understanding",
+      "direction": "Direction",
+      "positioning": "Positioning",
+      "narrative": "Narrative",
+      "cv": "CV",
+      "job": "Job"
+    }
+  },
   "coachHistory": {
     "title": "Past sessions",
     "synthesisBadge": "Synthesis",

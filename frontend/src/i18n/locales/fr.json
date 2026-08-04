@@ -1983,6 +1983,33 @@
     "body3": "L'export complet et la suppression complète sont des contrôles de premier ordre. Toujours.",
     "anthropicLink": "Politique de données d'Anthropic →"
   },
+  "programs": {
+    "title": "Programmes",
+    "subtitle": "Un coaching ciblé pour des moments précis. Chaque programme s'ouvre quand son moment arrive — les programmes verrouillés indiquent ce qui les débloque.",
+    "ready": "Prêt",
+    "open": "Ouvrir",
+    "openFitReport": "Ouvrir le dernier rapport d'adéquation",
+    "seeAll": "Voir tous les programmes",
+    "fromCoach": "Programmes situationnels — offres, développement, négociation, adéquation au poste",
+    "unlock": {
+      "decideOffer": "Se débloque quand 2 candidatures atteignent la colonne Offre — ouvrez Candidatures",
+      "growHere": "Se débloque quand votre poste actuel figure dans Votre carrière — ouvrez Votre carrière",
+      "negotiate": "Se débloque quand une candidature atteint la colonne Offre — ouvrez Candidatures",
+      "roleFit": "Se débloque quand une candidature a un rapport d'adéquation — ouvrez Candidatures"
+    }
+  },
+  "journey": {
+    "title": "Le parcours",
+    "stages": {
+      "person": "Personne",
+      "selfUnderstanding": "Connaissance de soi",
+      "direction": "Direction",
+      "positioning": "Positionnement",
+      "narrative": "Récit",
+      "cv": "CV",
+      "job": "Poste"
+    }
+  },
   "coachHistory": {
     "title": "Sessions passées",
     "synthesisBadge": "Synthèse",

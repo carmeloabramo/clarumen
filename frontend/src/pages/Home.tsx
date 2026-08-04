@@ -15,6 +15,7 @@ import MoodSparkline from '../components/home/MoodSparkline'
 import ActivityFeed from '../components/home/ActivityFeed'
 import WeeklyReflection from '../components/home/WeeklyReflection'
 import OnboardingChecklist, { shouldShowChecklist } from '../components/home/OnboardingChecklist'
+import JourneyStrip from '../components/home/JourneyStrip'
 import { PageContainer } from '@/components/app/PageContainer'
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
 
@@ -430,9 +431,16 @@ export default function Home() {
         )}
       </section>
 
-      {/* 3. First-run only: onboarding checklist */}
+      {/* 3. First-run only: onboarding checklist + the 7-stage map.
+          The JourneyStrip is deliberately gated to first-run (P2): it's
+          orientation for users still forming a mental model; a permanent
+          7-link row would work against Home's calm for everyone else.
+          The /programs page carries it permanently. */}
       {checklistVisible && (
-        <OnboardingChecklist account={account} summary={summary} />
+        <>
+          <OnboardingChecklist account={account} summary={summary} />
+          <JourneyStrip />
+        </>
       )}
 
       {/* 4. Single compact progress strip (replaces both stat grids) */}

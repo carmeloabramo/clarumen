@@ -1983,6 +1983,33 @@
     "body3": "La exportación completa y la eliminación completa son controles de primera clase. Siempre.",
     "anthropicLink": "Política de datos de Anthropic →"
   },
+  "programs": {
+    "title": "Programas",
+    "subtitle": "Coaching enfocado para momentos concretos. Cada programa se abre cuando llega su momento — los bloqueados te dicen qué los desbloquea.",
+    "ready": "Listo",
+    "open": "Abrir",
+    "openFitReport": "Abrir el último informe de encaje",
+    "seeAll": "Ver todos los programas",
+    "fromCoach": "Programas situacionales — ofertas, crecimiento, negociación, encaje del puesto",
+    "unlock": {
+      "decideOffer": "Se desbloquea cuando 2 empleos llegan a Oferta — abre Candidaturas",
+      "growHere": "Se desbloquea cuando tu puesto actual está en Tu carrera — abre Tu carrera",
+      "negotiate": "Se desbloquea cuando un empleo llega a Oferta — abre Candidaturas",
+      "roleFit": "Se desbloquea cuando un empleo tiene informe de encaje — abre Candidaturas"
+    }
+  },
+  "journey": {
+    "title": "El camino",
+    "stages": {
+      "person": "Persona",
+      "selfUnderstanding": "Autoconocimiento",
+      "direction": "Dirección",
+      "positioning": "Posicionamiento",
+      "narrative": "Narrativa",
+      "cv": "CV",
+      "job": "Empleo"
+    }
+  },
   "coachHistory": {
     "title": "Sesiones anteriores",
     "synthesisBadge": "Síntesis",

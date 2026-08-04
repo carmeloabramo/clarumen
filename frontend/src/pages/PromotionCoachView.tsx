@@ -148,6 +148,11 @@ export default function PromotionCoachView() {
             </Button>
           </AlertDescription>
         </Alert>
+        {/* P2 — a locked door now shows the map: every not-ready guard
+            links to the standing programs index. */}
+        <Button asChild variant="ghost" size="sm" className="-ml-3">
+          <Link to="/programs">{t('programs.seeAll')}</Link>
+        </Button>
       </PageContainer>
     )
   }

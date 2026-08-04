@@ -1983,6 +1983,33 @@
     "body3": "Esportazione completa e cancellazione completa sono controlli di prima classe. Sempre.",
     "anthropicLink": "Politica dati di Anthropic →"
   },
+  "programs": {
+    "title": "Programmi",
+    "subtitle": "Coaching mirato per momenti specifici. Ogni programma si apre quando arriva il suo momento — quelli bloccati ti dicono cosa li sblocca.",
+    "ready": "Pronto",
+    "open": "Apri",
+    "openFitReport": "Apri l'ultimo report di idoneità",
+    "seeAll": "Vedi tutti i programmi",
+    "fromCoach": "Programmi situazionali — offerte, crescita, negoziazione, idoneità al ruolo",
+    "unlock": {
+      "decideOffer": "Si sblocca quando 2 lavori arrivano a Offerta — apri Candidature",
+      "growHere": "Si sblocca quando il tuo ruolo attuale è nella tua carriera — apri La tua carriera",
+      "negotiate": "Si sblocca quando un lavoro arriva a Offerta — apri Candidature",
+      "roleFit": "Si sblocca quando un lavoro ha un report di idoneità — apri Candidature"
+    }
+  },
+  "journey": {
+    "title": "Il percorso",
+    "stages": {
+      "person": "Persona",
+      "selfUnderstanding": "Conoscenza di sé",
+      "direction": "Direzione",
+      "positioning": "Posizionamento",
+      "narrative": "Narrazione",
+      "cv": "CV",
+      "job": "Lavoro"
+    }
+  },
   "coachHistory": {
     "title": "Sessioni passate",
     "synthesisBadge": "Sintesi",

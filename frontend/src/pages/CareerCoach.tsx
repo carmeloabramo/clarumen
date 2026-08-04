@@ -726,6 +726,17 @@ export default function CareerCoach() {
             syntheses included) were previously unreachable after close. */}
         <CoachSessionHistory className="mt-5" />
 
+        {/* P2 — deliberate path to the situational programs (the coach is
+            their shared advisor; this page is their natural index entry). */}
+        <p className="mt-5 text-[13px]">
+          <Link
+            to="/programs"
+            className="text-foreground/80 underline underline-offset-2 decoration-muted-foreground/40 hover:text-primary hover:decoration-primary transition-colors"
+          >
+            {t('programs.fromCoach')} <span aria-hidden>→</span>
+          </Link>
+        </p>
+
         <CoachPageFooter className="mt-6" />
         {proposalsReview}
       </PageContainer>

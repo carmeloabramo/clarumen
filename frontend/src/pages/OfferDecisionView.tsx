@@ -122,6 +122,10 @@ export default function OfferDecisionView() {
           <AlertTitle>{t('offerDecision.notReadyTitle')}</AlertTitle>
           <AlertDescription>{t('offerDecision.notReadyBody')}</AlertDescription>
         </Alert>
+        {/* P2 — a locked door now shows the map. */}
+        <Button asChild variant="ghost" size="sm" className="-ml-3">
+          <Link to="/programs">{t('programs.seeAll')}</Link>
+        </Button>
       </PageContainer>
     )
   }
