@@ -44,7 +44,7 @@ export default function AiDisclosureFooter({
   return (
     <div className={cn('text-center', className)}>
       <p className="text-[11px] text-muted-foreground">{t(disclosureKey)}</p>
-      <p className="text-[10px] text-muted-foreground/70">
+      <p className="text-[10px] text-muted-foreground">
         {t('coachChat.helplineFooterPrefix')}{' '}
         <a
           href="https://findahelpline.com"

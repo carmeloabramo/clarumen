@@ -97,7 +97,7 @@ function DocRow({ label, iso }: { label: string; iso: string | null }) {
   return (
     <div className="flex justify-between text-xs py-0.5">
       <span className="text-muted-foreground">{label}</span>
-      <span className={iso ? 'text-foreground' : 'text-muted-foreground/50'}>
+      <span className={iso ? 'text-foreground' : 'text-faint'}>
         {iso ? new Date(iso).toLocaleDateString() : 'never'}
       </span>
     </div>
@@ -193,7 +193,7 @@ function MetricsPanel({ accountId }: { accountId: string }) {
         <div>
           <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Personality tests</div>
           {data.personality.length === 0
-            ? <div className="text-xs text-muted-foreground/50">None completed</div>
+            ? <div className="text-xs text-faint">None completed</div>
             : data.personality.map((t) => (
               <div key={t.kind} className="flex justify-between text-xs py-0.5">
                 <span className="text-muted-foreground">{t.kind}</span>

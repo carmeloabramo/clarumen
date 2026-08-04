@@ -194,7 +194,7 @@ export default function Login({ mode = 'login' }: Props) {
           <p className="text-muted-foreground text-sm leading-relaxed">
             {t(sentKeys.checkInboxBody, { email })}
           </p>
-          <p className="text-muted-foreground/70 text-xs">
+          <p className="text-muted-foreground text-xs">
             {t(sentKeys.sameBrowserHint)}
           </p>
           {errorMsg && (
@@ -295,7 +295,7 @@ export default function Login({ mode = 'login' }: Props) {
           {/* Was a hardcoded English literal — the only AI-processing
               disclosure a user sees before their first coach message, and it
               rendered untranslated in it/es/fr. */}
-          <p className="text-[11px] text-muted-foreground/70 text-center leading-relaxed">
+          <p className="text-[11px] text-muted-foreground text-center leading-relaxed">
             {t('auth.processingDisclosure')}
           </p>
 

@@ -51,7 +51,7 @@ export default function CoachStageStrip({ currentStage, className }: Props) {
             {idx < STAGES.length - 1 && (
               <span
                 className={cn(
-                  'text-muted-foreground/40 text-xs select-none',
+                  'text-faint text-xs select-none',
                   muted && 'opacity-50',
                 )}
                 aria-hidden

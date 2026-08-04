@@ -315,7 +315,7 @@ function StarRating({ value, onChange }: { value: number | ''; onChange: (v: num
             'p-0.5 transition-colors',
             value !== '' && n <= value
               ? 'text-amber-400'
-              : 'text-muted-foreground/40 hover:text-amber-300'
+              : 'text-faint hover:text-amber-300'
           )}
         >
           <Star className="h-6 w-6 fill-current" />
@@ -417,7 +417,7 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
                       <button
                         type="button"
                         aria-label={t('jobs.assessment.scoreInfoLabel')}
-                        className="inline-flex self-center rounded-sm text-muted-foreground/70 transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        className="inline-flex self-center rounded-sm text-faint transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       >
                         <Info className="h-3.5 w-3.5" />
                       </button>

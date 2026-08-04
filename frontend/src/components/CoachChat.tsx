@@ -303,7 +303,7 @@ const CoachChat = forwardRef<CoachChatHandle, Props>(function CoachChat(
           </div>
         )}
         {empty && (
-          <p className="text-[11px] text-muted-foreground/70 px-1">
+          <p className="text-[11px] text-muted-foreground px-1">
             {t('coachChat.privacyNote')}
           </p>
         )}
@@ -341,7 +341,7 @@ const CoachChat = forwardRef<CoachChatHandle, Props>(function CoachChat(
                 'pointer-events-none absolute bottom-1.5 right-2 text-[10px] tabular-nums',
                 input.length > MAX_CHARS * 0.9
                   ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-muted-foreground/60',
+                  : 'text-faint',
               )}
             >
               {input.length} / {MAX_CHARS}

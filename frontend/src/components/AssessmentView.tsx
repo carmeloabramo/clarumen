@@ -306,7 +306,7 @@ export default function AssessmentView({ job, onChange }: Props) {
                   <button
                     type="button"
                     aria-label={t('jobs.assessment.scoreInfoLabel')}
-                    className="ml-1.5 inline-flex align-middle rounded-sm text-muted-foreground/70 transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="ml-1.5 inline-flex align-middle rounded-sm text-faint transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     <Info className="h-4 w-4" />
                   </button>
@@ -377,7 +377,7 @@ export default function AssessmentView({ job, onChange }: Props) {
                           {e.quote && (
                             <div className="text-xs text-muted-foreground mt-1 italic">"{e.quote}"</div>
                           )}
-                          <div className="text-xs text-muted-foreground/70 mt-0.5">— {e.source}</div>
+                          <div className="text-xs text-faint mt-0.5">— {e.source}</div>
                         </div>
                       ))}
                     </div>

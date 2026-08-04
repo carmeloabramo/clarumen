@@ -188,7 +188,7 @@ export default function Onboarding() {
                 placeholder={t('onboarding.askPlaceholder')}
                 className="resize-none min-h-[160px] text-base p-4 leading-relaxed"
               />
-              <p className="mt-3 text-xs text-muted-foreground/80">
+              <p className="mt-3 text-xs text-muted-foreground">
                 {t('onboarding.privacyNote')}
               </p>
               {/* Explain the disabled Continue button instead of leaving the

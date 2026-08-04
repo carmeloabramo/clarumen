@@ -164,7 +164,7 @@ function SurfaceUsageBars({ rows }: { rows: SurfaceView[] }) {
               {r.views}
             </div>
             <div
-              className="w-20 text-right text-xs tabular-nums text-muted-foreground/70"
+              className="w-20 text-right text-xs tabular-nums text-faint"
               title="Distinct accounts"
             >
               {r.accounts} acct{r.accounts === 1 ? '' : 's'}

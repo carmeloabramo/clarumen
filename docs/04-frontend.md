@@ -13,10 +13,10 @@ React 18 SPA. Built with Vite, typed with TypeScript, styled with Tailwind CSS +
 - **lucide-react** icons
 - **sonner** for toast notifications
 - **next-themes** for light/dark/system theme management
-- **@uiw/react-md-editor** markdown editor (Strategy library, Coach synthesis, Cover letter, Interview prep, Offer decision recommended-lean, Promotion development plan)
+- **TipTap** rich-text editing (`TipTapField` — Strategy Library, Coach synthesis review; replaced @uiw/react-md-editor, docs drift fixed 2026-08-04)
 - **react-markdown** read-only markdown renderer for LLM output (coach chat assistant turns, CV preview, strategy/synthesis displays). Wrapped by `MarkdownView` — see "Rendering LLM markdown" below.
 - **@dnd-kit** drag-and-drop (Kanban board)
-- **@tremor/react** charts (installed, not yet adopted broadly)
+- (No chart library is installed — @tremor/react was documented but never in `package.json`; drift fixed 2026-08-04)
 
 ## Directory layout
 
@@ -152,7 +152,7 @@ frontend/
 
 ## Theming
 
-CSS variables in `src/index.css` define both light and dark palettes (`:root` and `.dark`). Tailwind config maps semantic colour names (`background`, `foreground`, `primary`, `secondary`, `muted`, `accent`, `destructive`, `border`, `card`, `popover`) to `hsl(var(--token))`. Brand sage lives at `--primary` (`150 19% 45%` light, `150 17% 60%` dark — lifted in dark mode for AA contrast on the dark canvas).
+CSS variables in `src/index.css` define both light and dark palettes (`:root` and `.dark`). Tailwind config maps semantic colour names (`background`, `foreground`, `primary`, `secondary`, `muted`, `accent`, `destructive`, `border`, `card`, `popover`, `ok`, `attention`, `faint`) to `hsl(var(--token))`. Brand sage lives at `--primary` (`150 26% 33%` light, `148 20% 63%` dark — deepened in light for AA at small sizes, lifted in dark for AA on the dark canvas).
 
 `ThemeProvider` (wraps `<App />` in `main.tsx`) is a thin shell over `next-themes` with `attribute="class"`, `defaultTheme="system"`, `enableSystem`. The toggle is `<ThemeToggle />` mounted in the Layout header.
 
@@ -166,14 +166,17 @@ For non-shadcn third-party components that need explicit theme attributes (MDEdi
 
 ## Design system
 
-**One register, calm system.** The May 2026 sage redesign collapses the prior two-register (product-calm + marketing-editorial) split into a single Inter-only system. Tone vocabulary: calm > exciting, reassuring > urgent, considered > playful. No countdown timers, no streaks, no shimmer, no confetti. Generous whitespace, soft or no shadows, restrained motion. Warm neutrals, single accent (sage) used sparingly. References: Linear (calm density), Things 3 (warmth), Stripe Dashboard (quiet information), Apple Health (gentle treatment of sensitive subjects). Source-of-truth design bundle: `clarumen-redesign-may-2026` (18 page mocks + `clarumen-system.css`).
+**One register, calm system — with hierarchy (v2, Aug 2026).** The May 2026 sage redesign collapsed the two-register split into a single Inter-only system; the Aug 2026 revision (approved via the redesign mock, see the 2026-08-04 visual assessment) keeps every brand decision — sage, Inter, calm > exciting, reassuring > urgent, no countdown timers/streaks/shimmer/confetti — and switches structure back on. v1's failure mode: all depth mechanisms below the perceptual floor simultaneously (card 1.04:1 vs canvas, 1.16:1 hairlines, 4%-alpha shadows), zero bold, 67% of type at 12–14px, 62% of text muted. v2 principle: **calm quiets everything except the structure.** References unchanged: Linear (which itself raised text contrast and cut separators in its latest refresh), Things 3, Stripe Dashboard, Apple Health.
 
 **Tokens (in `src/index.css`):**
 
-- Light mode: warm off-white `--background: 60 12% 98%`, card at pure white `--card: 60 0% 100%`, sage `--primary: 150 19% 45%` (≈ `#5C8770` / `oklch(0.55 0.058 155)`), sage-tinted `--accent: 150 18% 92%`, `--radius: 0.625rem`.
-- Dark mode: warm-dark canvas `--background: 30 6% 9%`, surface hierarchy at `--card: 30 6% 15%` / `--muted: 30 5% 18%` / `--hairline: 30 5% 21%` / `--border: 30 5% 26%`. All dark surfaces share hue 30° and are distinguished by lightness only — the monochromatic palette is intentional (calm, not clinical); maintain ~4–6% lightness steps between levels when editing tokens. Sage lifted to `--primary: 150 17% 60%` for AA on dark, `--accent: 150 14% 22%`.
-- Tailwind `brand.50→950` is the sage scale (`#f1f5f2` → `#16221a`). Use `brand-*` only for one-off accents; primary actions go through `bg-primary` / `text-primary`.
-- Surface helpers: `--hairline` for card outlines and table rules; `--border` for section dividers; `--border-strong` for strong separators. Never use raw HSL values in components — consume via `border-hairline`, `border-border`, `bg-card`, `bg-muted` etc.
+- Light mode: warm stone canvas `--background: 45 17% 93%` (≈ `#f1efe9`) with cards at pure white — this one-step canvas/card separation is the depth mechanism; real paired shadows (`--shadow-xs` = contact + ambient, no longer 4% alpha); sage deepened to `--primary: 150 26% 33%` (≈ `#3f6b54`, AA at small text sizes); `--muted-foreground: 30 6% 34%` (~5.9:1); `--faint: 34 6% 51%` for captions/timestamps ONLY (the one sanctioned sub-AA tier — never for content someone must read); `--radius: 0.75rem`.
+- Status vocabulary: `--ok` (+`-tint`), `--attention` (+`-tint`), `--destructive` (+`-tint`) — ok = progress/done, attention = needs a look, destructive = risk. Chips are DEFAULT-on-tint. Color means status; sage means action — never both jobs from one hue.
+- Dark mode: canvas `26 8% 8%`, card `26 9% 12%`, borders visible (`38 11% 21%`); depth is **border-carried by design** — the elevation tokens become a 1px surface ring + soft ambient, because a black shadow on a dark card over a darker canvas is invisible (v1's exact failure). Sage lifts to `148 20% 63%`.
+- Type scale: Tailwind `text-sm` = **15px** (body), `text-xs` = **13px** (metadata) — redefined in `tailwind.config.js` so all existing call sites ride the new scale. Heading tiers are the `.t-display` (42/700) / `.t-title` (30/600) / `.t-cardhead` (21/600) / `.t-section` (17/600) utilities. `.eyebrow` (11px uppercase) has exactly one job: meta/date lines — never section headings.
+- Tailwind `brand.50→950` is the sage scale. Use `brand-*` only for one-off accents; primary actions go through `bg-primary` / `text-primary`.
+- Surface helpers: `--hairline` for table rules and quiet inner dividers; `--border` for outlines and section dividers; `--border-strong` for strong separators. Never use raw HSL values in components.
+- Text de-emphasis rule: `text-muted-foreground` is the only secondary text colour; `text-faint` the only caption colour. **Alpha modifiers on text colours are banned** (`text-muted-foreground/70` etc. composited to 1.7–3.4:1 in v1 — all removed 2026-08-04).
 
 **Utilities (in `src/index.css`):**
 
@@ -186,8 +189,8 @@ For non-shadcn third-party components that need explicit theme attributes (MDEdi
 
 **Primitive layout (under `src/components/`):**
 
-- `motion/index.tsx` — `<FadeIn>`, `<Reveal>`, `<Stagger>`, `<StaggerItem>`, `<HoverLift>`, `<TextBalance>`. Each short-circuits to a plain `<div>` via `useReducedMotion()`. Also re-exports `motion`, `AnimatePresence`, `useScroll`, `useSpring`, `useTransform` so consumers don't import from `framer-motion` directly.
-- `marketing/` — landing-only: `<Section>`, `<Eyebrow>`, `<DisplayHeading>`, `<FeatureCard>`, `<Hairline>`, `<SquigglyUnderline>` (SVG `pathLength` draw-in), `<DropCap>` (founder essay), `<MarginalTimeline>` (fixed left-margin spine that tracks scroll progress via `useScroll`; `lg+` only).
+- ~~`motion/index.tsx`~~ — **removed in the Landing rebuild** (docs drift fixed 2026-08-04). Stagger variants are currently declared inline where used (`Home.tsx`, `Help.tsx`, `PersonalityTests.tsx`) — re-extraction is fair game if a fourth consumer appears.
+- `marketing/` — landing-only, current contents: `MarketingFooter`, `MarketingHeader`, `PlanCard`, `RequestAccessForm`, `SegmentPage`, `WaitlistForm`. (The previously-documented `<Section>/<Eyebrow>/<DisplayHeading>/…` family never survived the Landing rebuild — drift fixed 2026-08-04.)
 - `app/` — product-only: `<PageContainer>`, `<PageHeader>`, `<SectionCard>`, `<EmptyState>`. New pages should start with `<PageContainer>` + `<PageHeader>` for consistent rhythm.
 
 **Layout shell.** `src/components/Layout.tsx` uses a sticky `backdrop-blur` header with a hairline bottom, text-only nav tabs, and a sliding 2px primary underline via Framer Motion `layoutId="nav-underline"` (the underline element is the *same* React component shared across tabs, so Framer animates position+width between previous and new active tab). Subscription alert bar is wrapped in `<AnimatePresence>` (height-collapse on dismiss). Route transitions are intentionally NOT wrapped in `<AnimatePresence>` — would remount streaming routes like `CareerCoach`.

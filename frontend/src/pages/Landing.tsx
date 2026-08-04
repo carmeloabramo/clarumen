@@ -241,7 +241,7 @@ export default function Landing() {
                 </div>
 
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider text-primary/70 font-mono mb-2.5">
+                  <p className="text-[11px] uppercase tracking-wider text-primary font-mono mb-2.5">
                     {t('landing.preview.coachHero.eyebrow')}
                   </p>
                   <div className="rounded-xl border border-primary/30 bg-primary/5 p-5">
@@ -535,7 +535,7 @@ function FlowStep({
         <span className="text-[12.5px] text-muted-foreground leading-snug">{sub}</span>
       </div>
       {!isLast && (
-        <span aria-hidden className="hidden md:flex items-center justify-center text-muted-foreground/50">
+        <span aria-hidden className="hidden md:flex items-center justify-center text-faint">
           <ArrowRight className="h-3.5 w-3.5" />
         </span>
       )}

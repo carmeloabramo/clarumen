@@ -618,7 +618,7 @@ export default function TailoringView({ job, onChange }: Props) {
           <span className="text-xs text-muted-foreground animate-pulse">{t('jobs.autoRender.updating')}</span>
         )}
         {autoState === 'done' && (
-          <span className="text-xs text-muted-foreground/70">{t('jobs.autoRender.updated')}</span>
+          <span className="text-xs text-faint">{t('jobs.autoRender.updated')}</span>
         )}
         {autoState === 'error' && (
           <span className="text-xs text-amber-600 dark:text-amber-400">{t('jobs.autoRender.error')}</span>

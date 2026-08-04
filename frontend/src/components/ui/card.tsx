@@ -36,7 +36,10 @@ const CardTitle = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "text-2xl font-semibold leading-none tracking-tight",
+      // Aug 2026 redesign: the previous text-2xl default was overridden by
+      // every single consumer (22 sites, all to text-base). The default is
+      // now the t-cardhead tier — consumers that want smaller still override.
+      "text-[1.3125rem] font-semibold leading-[1.3] tracking-[-0.015em]",
       className
     )}
     {...props}
