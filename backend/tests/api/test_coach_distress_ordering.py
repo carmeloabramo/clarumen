@@ -246,3 +246,19 @@ def test_coach_turn_stream_call_passes_distress_kwarg() -> None:
         "`distress=` keyword argument — the precomputed verdict must be "
         "threaded through instead of letting the stream path re-classify."
     )
+
+    # Tighten: the kwarg value must be an ast.Name (a variable) whose id
+    # is one of the precomputed verdict names — e.g., distress=distressed
+    # (good) not distress=_detect_distress(...) (bad, re-classifies).
+    distress_kw = next(kw for kw in call.keywords if kw.arg == "distress")
+    verdict_names = _distress_verdict_names(fn)
+    assert isinstance(distress_kw.value, ast.Name), (
+        "the distress= kwarg value must be a variable name, not a "
+        "function call or expression — passing a fresh _detect_distress(...) "
+        "call would resurrect the doubled-classification bug."
+    )
+    assert distress_kw.value.id in verdict_names, (
+        f"the distress= kwarg value ({distress_kw.value.id}) must be one of "
+        f"the precomputed verdict names {verdict_names} — anything else "
+        "means the verdict was computed elsewhere, not threaded from send_message."
+    )
