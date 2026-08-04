@@ -739,8 +739,10 @@ export default function CareerCoach() {
     const synthesisEarned =
       messages.length >= 4 && (currentStage === 'will' || turnCount >= FALLBACK_TURNS)
     const synthesisOfferReady = !loading && synthesisEarned
+    // --topbar-h is Layout's one layout contract: 57px below md (slim
+    // top bar), 0 at md+ (sidebar shell, no top bar).
     return (
-      <div className="flex flex-col h-[calc(100dvh-57px)] bg-background">
+      <div className="flex flex-col h-[calc(100dvh-var(--topbar-h))] bg-background">
         {resumedAt && (
           <div className="text-xs text-muted-foreground text-center py-1.5 border-b border-hairline bg-muted/30">
             {t('careerCoach.resumedFrom', { time: relativeTime(resumedAt) })}
