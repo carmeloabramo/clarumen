@@ -683,7 +683,14 @@ function ImportPanel({
   // extract_attempted false ⇒ roles already existed; say nothing.
   const announceImport = (data: ImportResponse, onProfileRefresh?: () => void) => {
     if (data.roles_created > 0) {
-      toast.success(t('careerBase.timeline.reformatSuccess', { count: data.roles_created }))
+      // The description names the recovery path for a bad extraction. The
+      // server's extract endpoint 409s while roles exist (deliberate
+      // double-extract guard), so "delete the roles, then Reformat" is the
+      // sanctioned re-run flow — previously undocumented anywhere in the UI,
+      // leaving users with badly-split roles stuck.
+      toast.success(t('careerBase.timeline.reformatSuccess', { count: data.roles_created }), {
+        description: t('careerBase.importPanel.reviewImportedHint'),
+      })
     } else if (data.extract_attempted) {
       toast.warning(t('careerBase.importPanel.noRolesDetected'))
     }

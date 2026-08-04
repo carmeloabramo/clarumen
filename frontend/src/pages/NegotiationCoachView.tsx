@@ -45,6 +45,11 @@ export default function NegotiationCoachView() {
   const [params] = useSearchParams()
   const jobParam = params.get('job')
   const [offer, setOffer] = useState<Job | null | undefined>(undefined)
+  // Full offer list, kept so the unresolved states below can distinguish
+  // "no offers at all" (not-ready guard) from "several offers, none picked"
+  // (offer picker). Previously both collapsed to "No offer to negotiate
+  // yet." — factually wrong for a user with two offers on the board.
+  const [allOffers, setAllOffers] = useState<Job[]>([])
   const [session, setSession] = useState<CoachSession | null>(null)
   const [synthesizing, setSynthesizing] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -56,12 +61,14 @@ export default function NegotiationCoachView() {
     api
       .get<Job[]>('/jobs?status=offer')
       .then((offers) => {
+        setAllOffers(offers)
         // A negotiation is always about one specific offer. When a ?job=
         // param is present, resolve it strictly: if that job has left
-        // 'offer' status it's gone, so null out and show the not-ready
-        // guard — never fall through to the single-offer auto-detect,
-        // which would silently substitute a different offer's data. The
-        // auto-detect path applies only when no param was given.
+        // 'offer' status it's gone, so null out — never fall through to
+        // the single-offer auto-detect, which would silently substitute a
+        // different offer's data. The auto-detect path applies only when
+        // no param was given. With >=2 offers and no resolution, the
+        // picker below lets the user choose explicitly.
         const picked = jobParam
           ? (offers.find((j) => j.id === jobParam) ?? null)
           : offers.length === 1
@@ -127,6 +134,43 @@ export default function NegotiationCoachView() {
   }
 
   if (offer === null) {
+    // Several offers in play but none resolved (no ?job= param, or the
+    // param's job left offer status): let the user pick which offer this
+    // negotiation is about instead of claiming there's nothing to negotiate.
+    if (allOffers.length >= 2) {
+      return (
+        <PageContainer size="sm" className="space-y-4">
+          <Button variant="ghost" size="sm" onClick={() => nav('/board')} className="-ml-3">
+            <ArrowLeft className="h-4 w-4" /> {t('negotiation.backToBoard')}
+          </Button>
+          <div>
+            <h1 className="text-lg font-medium text-foreground">
+              {t('negotiation.pickOfferTitle')}
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t('negotiation.pickOfferBody', { count: allOffers.length })}
+            </p>
+          </div>
+          <div className="space-y-2">
+            {allOffers.map((j) => (
+              <button
+                key={j.id}
+                type="button"
+                onClick={() => nav(`/negotiate-salary?job=${j.id}`)}
+                className="w-full text-left rounded-lg border border-hairline bg-card px-4 py-3 hover:border-primary transition-colors"
+              >
+                <p className="text-sm font-medium text-foreground">
+                  {j.title || t('jobs.detail.untitled')}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {j.company} · {j.location}
+                </p>
+              </button>
+            ))}
+          </div>
+        </PageContainer>
+      )
+    }
     return (
       <PageContainer size="sm" className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => nav('/board')} className="-ml-3">

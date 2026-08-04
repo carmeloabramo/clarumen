@@ -14,6 +14,7 @@ import {
   Scale,
   Sprout,
   Handshake,
+  Compass,
   type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -44,6 +45,7 @@ type SectionKey =
   | 'decideOffer'
   | 'growHere'
   | 'negotiate'
+  | 'roleFit'
 
 // Explicit translation-key map instead of template-literal lookups so the
 // project's i18next.d.ts augmentation can validate every leaf at build
@@ -60,6 +62,7 @@ type SectionStrings = {
     | 'help.sections.decideOffer.title'
     | 'help.sections.growHere.title'
     | 'help.sections.negotiate.title'
+    | 'help.sections.roleFit.title'
   body:
     | 'help.sections.careerBase.body'
     | 'help.sections.strategy.body'
@@ -71,12 +74,14 @@ type SectionStrings = {
     | 'help.sections.decideOffer.body'
     | 'help.sections.growHere.body'
     | 'help.sections.negotiate.body'
+    | 'help.sections.roleFit.body'
 }
 
-// The three situational programs are surfaced contextually (offer banner,
-// promotion nudge, Negotiate button) — this is their only standing index,
-// for users who dismissed the nudge or want to prepare ahead. They render
-// under a "situational" label, after the seven core sections.
+// The four situational programs are surfaced contextually (offer banner,
+// promotion nudge, Negotiate button, "Discuss with coach" on a fit report)
+// — this is their only standing index, for users who dismissed the nudge or
+// want to prepare ahead. They render under a "situational" label, after the
+// seven core sections.
 const SITUATIONAL_HEAD: SectionKey = 'decideOffer'
 
 const SECTIONS: ReadonlyArray<{ key: SectionKey; href: string; Icon: LucideIcon; i18n: SectionStrings }> = [
@@ -90,6 +95,7 @@ const SECTIONS: ReadonlyArray<{ key: SectionKey; href: string; Icon: LucideIcon;
   { key: 'decideOffer', href: '/decide-offer', Icon: Scale, i18n: { title: 'help.sections.decideOffer.title', body: 'help.sections.decideOffer.body' } },
   { key: 'growHere', href: '/grow-here', Icon: Sprout, i18n: { title: 'help.sections.growHere.title', body: 'help.sections.growHere.body' } },
   { key: 'negotiate', href: '/negotiate-salary', Icon: Handshake, i18n: { title: 'help.sections.negotiate.title', body: 'help.sections.negotiate.body' } },
+  { key: 'roleFit', href: '/role-fit', Icon: Compass, i18n: { title: 'help.sections.roleFit.title', body: 'help.sections.roleFit.body' } },
 ]
 
 export default function Help() {

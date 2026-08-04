@@ -460,6 +460,10 @@
       "negotiate": {
         "title": "Negotiating an offer",
         "body": "Prepare your range, the levers worth pulling, and a script with the coach before the call."
+      },
+      "roleFit": {
+        "title": "Weighing a specific role",
+        "body": "After a job's fit report, think through with the coach whether you actually want it — energy, gaps, what you'd gain and give up."
       }
     },
     "footer": {
@@ -891,18 +895,19 @@
       "dismiss": "Got it, hide this"
     },
     "importPanel": {
-      "description": "Upload your existing CV or paste raw career text. The AI will restructure and clean it — without adding any information. You'll review the result in the editor before saving.",
+      "description": "Upload your existing CV or paste raw career text. The AI restructures and cleans it — without adding any information — and saves the result directly as structured roles you can edit.",
       "uploadFile": "Upload file",
       "pasteText": "Paste text",
       "dropPrompt": "Drop your CV here or click to browse",
       "processing": "Processing…",
       "fileTypes": "PDF or DOCX",
       "pastePlaceholder": "Paste your CV or career history here…",
-      "cleanReview": "Clean and review",
+      "cleanReview": "Import and restructure",
       "processingFailed": "Processing failed",
       "noRolesDetected": "Imported, but no roles were detected. Use \"Reformat my career base\" to try again, or add a role manually.",
       "contactUpdated_one": "{{count}} contact field updated from your CV.",
       "contactUpdated_other": "{{count}} contact fields updated from your CV.",
+      "reviewImportedHint": "Check them on the Edit tab. If the split looks wrong, delete the roles — Reformat then re-extracts from your imported CV.",
       "disclaimer": "The AI restructures and reformats only — it never adds facts or embellishes. Ambiguous sections are flagged with [?] for you to fill in."
     },
     "timeline": {
@@ -1052,7 +1057,7 @@
       "will": "Will"
     },
     "bookmarkTooltip": "Save this as an insight",
-    "bookmarkSavedToast": "Saved — review in proposals",
+    "bookmarkSavedToast": "Saved — a suggestion is waiting for review",
     "bookmarkErrorToast": "Could not save this insight"
   },
   "offerDecision": {
@@ -1154,6 +1159,9 @@
     "noSessionYet": "Send the coach a message first to start a session.",
     "notReadyTitle": "No offer to negotiate yet.",
     "notReadyBody": "This page opens from a job in your Offer column. Move a job to Offer on the board, then start the negotiation from its detail page.",
+    "pickOfferTitle": "Which offer are you negotiating?",
+    "pickOfferBody_one": "You have {{count}} offer in play — pick the one to prepare for.",
+    "pickOfferBody_other": "You have {{count}} offers in play — pick the one to prepare for.",
     "backToBoard": "Back to applications",
     "backToJob": "Back to job",
     "strength": {
@@ -2068,6 +2076,8 @@
     "synthesisHeader": "Your role-fit recommendation",
     "synthesizeCta": "Get my recommendation",
     "noSessionYet": "Send the coach a message first to start a session.",
+    "notReadyTitle": "No role discussion in progress.",
+    "notReadyBody": "This page opens from a job's fit report. Assess a job on the board, then choose 'Discuss with coach'.",
     "backToJob": "Back to assessment",
     "backToBoard": "Back to applications",
     "coach": {

@@ -10,6 +10,7 @@ import CoachChat from '../components/CoachChat'
 import RoleFitSynthesisView, {
   type RoleFitSynthesis,
 } from '../components/RoleFitSynthesisView'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -141,6 +142,24 @@ export default function RoleFitView() {
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-24 w-full" />
         <Skeleton className="h-64 w-full" />
+      </PageContainer>
+    )
+  }
+
+  // Direct navigation with no context: no pre-seeded session in router state
+  // and no open role_fit session to resume. Previously this rendered a blank
+  // chat with a synthesise button that could only error — the one surface in
+  // the app reachable by URL yet unusable and unexplained on arrival.
+  if (!session && !routerState.sessionId && !routerState.jobId) {
+    return (
+      <PageContainer size="sm" className="space-y-4">
+        <Button variant="ghost" size="sm" onClick={() => nav('/board')} className="-ml-3">
+          <ArrowLeft className="h-4 w-4" /> {t('roleFit.backToBoard')}
+        </Button>
+        <Alert>
+          <AlertTitle>{t('roleFit.notReadyTitle')}</AlertTitle>
+          <AlertDescription>{t('roleFit.notReadyBody')}</AlertDescription>
+        </Alert>
       </PageContainer>
     )
   }

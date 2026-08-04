@@ -460,6 +460,10 @@
       "negotiate": {
         "title": "Négocier une offre",
         "body": "Préparez avec le coach votre fourchette, les leviers à actionner et un script avant l'appel."
+      },
+      "roleFit": {
+        "title": "Peser un poste précis",
+        "body": "Après le rapport d'adéquation d'une offre, réfléchissez avec le coach pour savoir si vous la voulez vraiment — énergie, lacunes, ce que vous gagneriez et ce que vous abandonneriez."
       }
     },
     "footer": {
@@ -891,18 +895,19 @@
       "dismiss": "Compris, masquer"
     },
     "importPanel": {
-      "description": "Téléversez votre CV existant ou collez du texte de carrière brut. L'IA le restructurera et nettoiera — sans ajouter d'informations. Vous reverrez le résultat dans l'éditeur avant de sauvegarder.",
+      "description": "Téléversez votre CV existant ou collez du texte de carrière brut. L'IA le restructure et le nettoie — sans ajouter d'informations — et enregistre le résultat directement sous forme de rôles structurés que vous pouvez modifier.",
       "uploadFile": "Téléverser un fichier",
       "pasteText": "Coller du texte",
       "dropPrompt": "Déposez votre CV ici ou cliquez pour parcourir",
       "processing": "Traitement…",
       "fileTypes": "PDF ou DOCX",
       "pastePlaceholder": "Collez votre CV ou historique de carrière ici…",
-      "cleanReview": "Nettoyer et relire",
+      "cleanReview": "Importer et restructurer",
       "processingFailed": "Échec du traitement",
       "noRolesDetected": "Importé, mais aucun rôle détecté. Utilisez « Reformater ma career base » pour réessayer, ou ajoutez un rôle manuellement.",
       "contactUpdated_one": "{{count}} champ de contact mis à jour depuis votre CV.",
       "contactUpdated_other": "{{count}} champs de contact mis à jour depuis votre CV.",
+      "reviewImportedHint": "Vérifiez-les dans l'onglet Modifier. Si le découpage est incorrect, supprimez les rôles — Reformater les extrait à nouveau du CV importé.",
       "disclaimer": "L'IA restructure et reformate uniquement — elle n'ajoute jamais de faits ni n'embellit. Les sections ambiguës sont marquées [?] pour que vous les complétiez."
     },
     "timeline": {
@@ -1052,7 +1057,7 @@
       "will": "Action"
     },
     "bookmarkTooltip": "Enregistrer comme intuition",
-    "bookmarkSavedToast": "Enregistré — à revoir dans les propositions",
+    "bookmarkSavedToast": "Enregistré — une suggestion attend votre relecture",
     "bookmarkErrorToast": "Impossible d'enregistrer cette intuition"
   },
   "offerDecision": {
@@ -1154,6 +1159,9 @@
     "noSessionYet": "Envoyez d'abord un message au coach pour démarrer une session.",
     "notReadyTitle": "Aucune offre à négocier pour l'instant.",
     "notReadyBody": "Cette page s'ouvre depuis une offre dans votre colonne Offre. Déplacez une offre vers Offre sur le tableau, puis démarrez la négociation depuis sa page de détail.",
+    "pickOfferTitle": "Quelle offre négociez-vous ?",
+    "pickOfferBody_one": "Vous avez {{count}} offre en jeu — choisissez celle à préparer.",
+    "pickOfferBody_other": "Vous avez {{count}} offres en jeu — choisissez celle à préparer.",
     "backToBoard": "Retour aux candidatures",
     "backToJob": "Retour à l'offre",
     "strength": {
@@ -2068,6 +2076,8 @@
     "synthesisHeader": "Votre recommandation sur le poste",
     "synthesizeCta": "Obtenir ma recommandation",
     "noSessionYet": "Envoyez d'abord un message au coach pour démarrer une session.",
+    "notReadyTitle": "Aucune discussion de poste en cours.",
+    "notReadyBody": "Cette page s'ouvre depuis le rapport d'adéquation d'une offre. Évaluez une offre sur le tableau, puis choisissez 'En discuter avec le coach'.",
     "backToJob": "Retour à l'évaluation",
     "backToBoard": "Retour aux candidatures",
     "coach": {

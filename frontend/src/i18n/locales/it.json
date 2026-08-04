@@ -460,6 +460,10 @@
       "negotiate": {
         "title": "Negoziare un'offerta",
         "body": "Prepara con il coach la tua forbice, le leve su cui puntare e uno script prima della chiamata."
+      },
+      "roleFit": {
+        "title": "Valutare un ruolo specifico",
+        "body": "Dopo il report di idoneità di un lavoro, rifletti con il coach se lo vuoi davvero — energia, lacune, cosa guadagneresti e a cosa rinunceresti."
       }
     },
     "footer": {
@@ -891,18 +895,19 @@
       "dismiss": "Ho capito, nascondi"
     },
     "importPanel": {
-      "description": "Carica il tuo CV esistente o incolla del testo grezzo di carriera. L'IA lo ristrutturerà e ripulirà — senza aggiungere informazioni. Rivedrai il risultato nell'editor prima di salvare.",
+      "description": "Carica il tuo CV esistente o incolla del testo grezzo di carriera. L'IA lo ristruttura e lo ripulisce — senza aggiungere informazioni — e salva il risultato direttamente come ruoli strutturati che puoi modificare.",
       "uploadFile": "Carica file",
       "pasteText": "Incolla testo",
       "dropPrompt": "Trascina il tuo CV qui o clicca per sfogliare",
       "processing": "Elaborazione…",
       "fileTypes": "PDF o DOCX",
       "pastePlaceholder": "Incolla il tuo CV o la storia di carriera qui…",
-      "cleanReview": "Pulisci e rivedi",
+      "cleanReview": "Importa e ristruttura",
       "processingFailed": "Elaborazione fallita",
       "noRolesDetected": "Importato, ma nessun ruolo è stato rilevato. Usa \"Riformatta la mia career base\" per riprovare, o aggiungi un ruolo manualmente.",
       "contactUpdated_one": "{{count}} campo contatto aggiornato dal tuo CV.",
       "contactUpdated_other": "{{count}} campi contatto aggiornati dal tuo CV.",
+      "reviewImportedHint": "Controllali nella scheda Modifica. Se la suddivisione è sbagliata, elimina i ruoli — Riformatta li estrae di nuovo dal CV importato.",
       "disclaimer": "L'IA solo ristruttura e riformatta — non aggiunge mai fatti né abbellisce. Le sezioni ambigue sono contrassegnate con [?] da completare."
     },
     "timeline": {
@@ -1052,7 +1057,7 @@
       "will": "Azione"
     },
     "bookmarkTooltip": "Salva come spunto",
-    "bookmarkSavedToast": "Salvato — rivedi nelle proposte",
+    "bookmarkSavedToast": "Salvato — un suggerimento è in attesa di revisione",
     "bookmarkErrorToast": "Impossibile salvare lo spunto"
   },
   "offerDecision": {
@@ -1154,6 +1159,9 @@
     "noSessionYet": "Invia prima un messaggio al coach per avviare una sessione.",
     "notReadyTitle": "Nessuna offerta da negoziare per ora.",
     "notReadyBody": "Questa pagina si apre da un lavoro nella colonna Offerta. Sposta un lavoro su Offerta nella board, poi avvia la negoziazione dalla sua pagina di dettaglio.",
+    "pickOfferTitle": "Quale offerta stai negoziando?",
+    "pickOfferBody_one": "Hai {{count}} offerta in gioco — scegli quella per cui prepararti.",
+    "pickOfferBody_other": "Hai {{count}} offerte in gioco — scegli quella per cui prepararti.",
     "backToBoard": "Torna alla board",
     "backToJob": "Torna al lavoro",
     "strength": {
@@ -2068,6 +2076,8 @@
     "synthesisHeader": "La tua raccomandazione sul ruolo",
     "synthesizeCta": "Ottieni la mia raccomandazione",
     "noSessionYet": "Manda prima un messaggio al coach per avviare una sessione.",
+    "notReadyTitle": "Nessuna discussione sul ruolo in corso.",
+    "notReadyBody": "Questa pagina si apre dal report di idoneità di un lavoro. Valuta un lavoro sulla board, poi scegli 'Discuti con il coach'.",
     "backToJob": "Torna alla valutazione",
     "backToBoard": "Torna alle candidature",
     "coach": {
