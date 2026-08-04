@@ -641,9 +641,12 @@ export default function CareerCoach() {
             actually sees. Previously mounted only inside the chat phase, so
             the compounding-memory story was invisible until AFTER the user
             committed to a brand-new session — the empty-state card was the
-            only memory copy most users ever read. */}
+            only memory copy most users ever read.
+            `_core` = the account-wide digest written on every close from ANY
+            context (P1) — the ready screen shows what the coach knows about
+            you overall; the in-chat card below stays context-scoped. */}
         <div className="mb-5">
-          <CoachMemoryCard context="coach" />
+          <CoachMemoryCard context="_core" />
         </div>
 
         <Card className="border-hairline shadow-xs">

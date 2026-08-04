@@ -6,6 +6,7 @@ import { streamCoachMessage } from '../lib/coachStream'
 import { lastAssistantStage } from '../lib/coachStage'
 import CoachStageStrip from './CoachStageStrip'
 import CoachErrorBanner from './CoachErrorBanner'
+import CoachMemoryCard from './CoachMemoryCard'
 import CoachMessageList, { type CoachChatMessage } from './CoachMessageList'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -288,6 +289,13 @@ const CoachChat = forwardRef<CoachChatHandle, Props>(function CoachChat(
         </div>
       )}
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3">
+        {/* P1 "one coach": memory was previously visible only on /coach —
+            the other five surfaces accumulated digests the user could never
+            see. First child of the scroll area so it scrolls away naturally
+            and never eats fixed chat height in the h-[60vh] embedded hosts
+            or the 28rem drawer. Renders null on error, a dashed empty card
+            before the first close. */}
+        <CoachMemoryCard context={context} />
         {empty && openingHint && (
           <div className="bg-muted/40 border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground">
             {openingHint}

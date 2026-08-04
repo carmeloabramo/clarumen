@@ -1032,7 +1032,7 @@
     "openAria": "Ask the coach",
     "buttonLabel": "Coach",
     "title": "Coach",
-    "subtitle": "Ask for help while you edit. Closes anytime — the conversation is kept.",
+    "subtitle": "Ask for help while you edit. Closes anytime — this conversation resumes right here.",
     "openingHintCareerBase": "Hi — I can help you tighten a role description, pull out missing metrics, or pick the right achievement to add. What are you working on?",
     "openingHintCareerBaseFirstImport": "Welcome — your career history is in. Want to walk through it role by role and pull out the metrics, scope, and impact that recruiters actually read for? Tell me which role to start with.",
     "openingHintCareerBaseDeeperRole": "Let's go deeper on {{title}} at {{company}}. What was the most concrete win in this role — a number, a launch, a problem you solved? I'll help you turn it into a stronger bullet.",

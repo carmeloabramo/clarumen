@@ -1032,7 +1032,7 @@
     "openAria": "Demander au coach",
     "buttonLabel": "Coach",
     "title": "Coach",
-    "subtitle": "Demandez de l'aide pendant que vous modifiez. Refermez quand vous voulez — la conversation est conservée.",
+    "subtitle": "Demandez de l'aide pendant que vous modifiez. Refermez quand vous voulez — cette conversation reprend ici même.",
     "openingHintCareerBase": "Bonjour — je peux vous aider à resserrer la description d'un rôle, faire ressortir les métriques manquantes, ou choisir la bonne réalisation à ajouter. Sur quoi travaillez-vous ?",
     "openingHintCareerBaseFirstImport": "Bienvenue — votre historique de carrière est en place. On le parcourt rôle par rôle pour extraire les métriques, le périmètre et l'impact que les recruteurs lisent vraiment ? Dites-moi par quel rôle commencer.",
     "openingHintCareerBaseDeeperRole": "Approfondissons {{title}} chez {{company}}. Quelle a été la victoire la plus concrète dans ce rôle — un chiffre, un lancement, un problème résolu ? Je vous aide à en faire une puce plus percutante.",
