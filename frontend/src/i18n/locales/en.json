@@ -1983,6 +1983,32 @@
     "body3": "Full export and full deletion are first-class controls. Always.",
     "anthropicLink": "Anthropic's data policy →"
   },
+  "coachHistory": {
+    "title": "Past sessions",
+    "synthesisBadge": "Synthesis",
+    "savedInHistory": "Saved in your session history",
+    "contexts": {
+      "coach": "Career coaching",
+      "career_base": "Your Career chat",
+      "offer_decision": "Offer decision",
+      "promotion": "Growth plan",
+      "negotiation": "Negotiation",
+      "role_fit": "Role fit"
+    },
+    "view": {
+      "backToCoach": "Back to Coach",
+      "closedOn": "Closed {{date}}",
+      "openBannerTitle": "This session is still open.",
+      "openBannerLink": "Continue the conversation on its page",
+      "transcriptLabel": "Transcript",
+      "messages_one": "{{count}} message",
+      "messages_other": "{{count}} messages",
+      "noSynthesis": "This session ended without a synthesis.",
+      "notFoundTitle": "Session not found.",
+      "notFoundBody": "It may have been deleted, or the link is wrong.",
+      "cvDraftFor": "CV draft — {{title}}"
+    }
+  },
   "homeChecklist": {
     "title": "Getting started",
     "progress": "{{done}} of {{total}} done",

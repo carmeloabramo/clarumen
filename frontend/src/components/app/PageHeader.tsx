@@ -1,7 +1,11 @@
 import { HTMLAttributes, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-type PageHeaderProps = HTMLAttributes<HTMLDivElement> & {
+// Omit the native `title` attribute: HTMLAttributes<HTMLDivElement>
+// types it as `string`, and the intersection silently narrowed our
+// declared `title: ReactNode` to string-only — surfaced when the P1
+// session view passed a JSX title (inline rename control).
+type PageHeaderProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
   title: ReactNode
   description?: ReactNode
   eyebrow?: ReactNode

@@ -10,6 +10,7 @@ import CoachChat from '../components/CoachChat'
 import RoleFitSynthesisView, {
   type RoleFitSynthesis,
 } from '../components/RoleFitSynthesisView'
+import SessionHistoryLink from '../components/SessionHistoryLink'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -231,6 +232,7 @@ export default function RoleFitView() {
               </Button>
             </div>
           )}
+          <SessionHistoryLink sessionId={session!.id} className="mt-3" />
         </section>
       ) : (
         <section className="space-y-3">

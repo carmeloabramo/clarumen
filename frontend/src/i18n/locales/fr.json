@@ -1983,6 +1983,32 @@
     "body3": "L'export complet et la suppression complète sont des contrôles de premier ordre. Toujours.",
     "anthropicLink": "Politique de données d'Anthropic →"
   },
+  "coachHistory": {
+    "title": "Sessions passées",
+    "synthesisBadge": "Synthèse",
+    "savedInHistory": "Enregistrée dans votre historique de sessions",
+    "contexts": {
+      "coach": "Coaching de carrière",
+      "career_base": "Chat sur votre carrière",
+      "offer_decision": "Décision entre offres",
+      "promotion": "Plan de développement",
+      "negotiation": "Négociation",
+      "role_fit": "Adéquation au poste"
+    },
+    "view": {
+      "backToCoach": "Retour au Coach",
+      "closedOn": "Clôturée le {{date}}",
+      "openBannerTitle": "Cette session est encore ouverte.",
+      "openBannerLink": "Poursuivez la conversation sur sa page",
+      "transcriptLabel": "Transcription",
+      "messages_one": "{{count}} message",
+      "messages_other": "{{count}} messages",
+      "noSynthesis": "Cette session s'est terminée sans synthèse.",
+      "notFoundTitle": "Session introuvable.",
+      "notFoundBody": "Elle a peut-être été supprimée, ou le lien est incorrect.",
+      "cvDraftFor": "Brouillon de CV — {{title}}"
+    }
+  },
   "homeChecklist": {
     "title": "Pour commencer",
     "progress": "{{done}} sur {{total}} terminés",

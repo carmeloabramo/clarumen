@@ -3,14 +3,15 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { Check, Info, Loader2, Pencil, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import i18n from '../i18n'
 import { api } from '../api'
+import { relativeTime } from '../lib/relativeTime'
 import TipTapField from '../components/TipTapField'
 import CoachErrorBanner from '../components/CoachErrorBanner'
 import CoachMessageList, { type CoachChatMessage } from '../components/CoachMessageList'
 import CoachMemoryCard from '../components/CoachMemoryCard'
 import CoachProposalsPill from '../components/CoachProposalsPill'
 import CoachProposalsReview from '../components/CoachProposalsReview'
+import CoachSessionHistory from '../components/CoachSessionHistory'
 import CoachStageStrip from '../components/CoachStageStrip'
 import CoachSynthesisOffer from '../components/CoachSynthesisOffer'
 import { useCoachProposals } from '../hooks/useCoachProposals'
@@ -128,18 +129,8 @@ function CoachPageFooter({ className }: { className?: string }) {
   )
 }
 
-// relativeTime lives outside React, so it uses the module-level `i18n`
-// import rather than useTranslation(). Safe because i18n.init() resolves
-// synchronously with bundled resources (see i18n/index.ts).
-function relativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 2) return i18n.t('careerCoach.relativeTime.justNow')
-  if (mins < 60) return i18n.t('careerCoach.relativeTime.minutesAgo', { count: mins })
-  const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return i18n.t('careerCoach.relativeTime.hoursAgo', { count: hrs })
-  return i18n.t('careerCoach.relativeTime.daysAgo', { count: Math.floor(hrs / 24) })
-}
+// relativeTime moved to lib/relativeTime.ts (P1) — the session-history
+// surfaces share it now.
 
 export default function CareerCoach() {
   const { t } = useTranslation()
@@ -730,6 +721,10 @@ export default function CareerCoach() {
             {error && <CoachErrorBanner error={error} className="mx-auto max-w-2xl" />}
           </CardContent>
         </Card>
+
+        {/* P1 — session history: closed sessions (all contexts, program
+            syntheses included) were previously unreachable after close. */}
+        <CoachSessionHistory className="mt-5" />
 
         <CoachPageFooter className="mt-6" />
         {proposalsReview}

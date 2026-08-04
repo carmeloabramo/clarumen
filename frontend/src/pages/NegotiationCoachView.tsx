@@ -10,6 +10,7 @@ import CoachChat from '../components/CoachChat'
 import NegotiationSynthesisView, {
   type NegotiationSynthesis,
 } from '../components/NegotiationSynthesisView'
+import SessionHistoryLink from '../components/SessionHistoryLink'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -242,6 +243,7 @@ export default function NegotiationCoachView() {
           <NegotiationSynthesisView
             synthesis={session!.synthesis as NegotiationSynthesis}
           />
+          <SessionHistoryLink sessionId={session!.id} className="mt-3" />
         </section>
       ) : (
         <section className="space-y-3">
