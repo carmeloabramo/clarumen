@@ -96,7 +96,9 @@ export default function CoachMemoryCard({ context = 'coach', className }: Props)
   if (!memory) return null
   const updated = new Date(memory.updated_at)
   return (
-    <Card className={cn('border-hairline bg-muted/20 shadow-xs', className)}>
+    // Slice C: the sage spine marks the compounding-memory surface — the
+    // one card on a coach screen that represents the coach itself.
+    <Card className={cn('border-0 border-l-[3px] border-l-primary shadow-xs', className)}>
       <CardContent className="p-0">
         <button
           type="button"

@@ -347,6 +347,7 @@
     "stats": {
       "careerBaseReady": "Prêt",
       "careerBaseEmpty": "Vide",
+      "allComplete": "Toutes terminées",
       "careerFoundation": "Historique de carrière",
       "foot": {
         "editedToday": "Modifié aujourd'hui",

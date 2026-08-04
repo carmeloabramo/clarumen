@@ -30,11 +30,14 @@ export function PageHeader({
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
           {eyebrow && (
-            <div className="mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            <div className="mb-2 eyebrow">
               {eyebrow}
             </div>
           )}
-          <h1 className="text-display text-2xl md:text-3xl font-medium tracking-tight text-foreground">
+          {/* Slice C: page titles ride the t-title tier (30/600) — v1's
+              24-30px font-medium was the largest type in the app and only
+              ~1.3x body, inside a single type-scale step. */}
+          <h1 className="t-title text-foreground">
             {title}
           </h1>
           {description && (

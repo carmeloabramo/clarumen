@@ -913,7 +913,7 @@ export default function BackgroundSections() {
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-foreground">
                     {c.name}
-                    <span className="ml-2 text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <span className="ml-2 eyebrow">
                       {c.kind === 'course'
                         ? t('careerBase.background.course')
                         : t('careerBase.background.certification')}
@@ -1071,7 +1071,7 @@ export default function BackgroundSections() {
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-foreground">
                     {p.title}
-                    <span className="ml-2 text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <span className="ml-2 eyebrow">
                       {p.status === 'granted'
                         ? t('careerBase.background.statusGranted')
                         : t('careerBase.background.statusPending')}

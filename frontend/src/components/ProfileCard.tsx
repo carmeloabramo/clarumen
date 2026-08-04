@@ -105,7 +105,7 @@ export default function ProfileCard() {
 
   const row = (label: string, value: string | null) => (
     <div className="min-w-0">
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="eyebrow">{label}</p>
       <p className="truncate text-sm text-foreground">
         {value?.trim() ? value : <span className="text-muted-foreground">—</span>}
       </p>
@@ -140,7 +140,7 @@ export default function ProfileCard() {
           {row(t('careerBase.profile.firstName'), account.first_name)}
           {row(t('careerBase.profile.surname'), account.last_name)}
           <div className="min-w-0">
-            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+            <p className="eyebrow">
               {t('careerBase.profile.email')}
             </p>
             <p className="truncate text-sm text-foreground">

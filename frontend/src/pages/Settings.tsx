@@ -222,7 +222,7 @@ export default function Settings() {
         <div className="lg:col-span-9 space-y-12">
           {/* Profile */}
           <section id="settings-profile" className="scroll-mt-20">
-            <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
+            <h2 className="t-section text-foreground mb-4">
               {t('settings.profileSection')}
             </h2>
             <div className="space-y-5">
@@ -250,7 +250,7 @@ export default function Settings() {
 
           {/* Language */}
           <section id="settings-language" className="scroll-mt-20">
-            <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
+            <h2 className="t-section text-foreground mb-4">
               {t('settings.languageSection')}
             </h2>
             <div className="space-y-5">
@@ -301,7 +301,7 @@ export default function Settings() {
 
           {/* Active sessions (Bucket B B4) */}
           <section id="settings-sessions" className="scroll-mt-20">
-            <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
+            <h2 className="t-section text-foreground mb-4">
               {t('settingsSessions.heading')}
             </h2>
             <ActiveSessionsPanel />
@@ -313,7 +313,7 @@ export default function Settings() {
               docs/18-dpia-draft.md risk 2). Withdrawal must be as easy as
               granting (Art. 7(3)) — a single button, no confirmation modal. */}
           <section id="settings-privacy" className="scroll-mt-20">
-            <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
+            <h2 className="t-section text-foreground mb-4">
               {t('settingsPrivacy.heading')}
             </h2>
             <div className="space-y-1.5">
@@ -345,7 +345,7 @@ export default function Settings() {
 
           {/* Danger zone */}
           <section id="settings-danger" className="scroll-mt-20">
-            <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
+            <h2 className="t-section text-foreground mb-4">
               {t('settings.dangerSection')}
             </h2>
             <div className="space-y-6">

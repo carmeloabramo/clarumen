@@ -77,12 +77,25 @@ const STATUS_KEYS = {
 // exhaustiveness at the call site — if a future tier value is added,
 // every consumer trips a type error here rather than silently rendering
 // as the C variant.
+// Slice C — tiers speak the status vocabulary: A = ok (strong fit),
+// B = attention (workable with gaps), C = neutral. Sage stays reserved
+// for actions; v1 spent it on the A-tier badge, which made the brand
+// color mean two things at once.
 function tierBadgeClasses(tier: 'A' | 'B' | 'C'): string {
-  if (tier === 'A') return 'bg-primary text-primary-foreground'
-  if (tier === 'B') return 'bg-accent text-accent-foreground'
+  if (tier === 'A') return 'bg-ok-tint text-ok font-semibold'
+  if (tier === 'B') return 'bg-attention-tint text-attention font-semibold'
   // C — the explicit final branch (not a fallthrough default). The union
   // type above guarantees no unknown values reach this line.
   return 'border border-border-strong text-muted-foreground'
+}
+
+/** Stage dot per column — the pipeline's own status read at a glance. */
+function columnDotClass(id: string): string {
+  if (id === 'offer') return 'bg-ok'
+  if (id === 'interview') return 'bg-primary'
+  if (id === 'applied') return 'bg-attention'
+  if (id === 'rejected') return 'bg-border-strong'
+  return 'bg-faint'
 }
 
 export default function KanbanBoard() {
@@ -314,7 +327,8 @@ function Column({ id, label, jobs }: { id: JobStatus; label: string; jobs: Job[]
       )}
     >
       <div className="flex justify-between items-center mb-4 px-1">
-        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <span className="eyebrow flex items-center gap-1.5">
+          <span className={cn('h-2 w-2 rounded-full shrink-0', columnDotClass(id))} aria-hidden />
           {label}
         </span>
         <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-background border border-hairline text-[10px] font-medium tabular-nums text-muted-foreground">
@@ -487,6 +501,18 @@ function JobCard({ job }: { job: Job }) {
           </span>
         )}
       </div>
+      {/* Slice C — fit bar: state legible at a squint, colored by tier. */}
+      {job.fit_score !== null && (
+        <div className="mt-2.5 h-1 rounded-full bg-secondary overflow-hidden" aria-hidden>
+          <div
+            className={cn(
+              'h-full rounded-full',
+              job.tier === 'A' ? 'bg-ok' : job.tier === 'B' ? 'bg-attention' : 'bg-border-strong',
+            )}
+            style={{ width: `${Math.min(100, Math.max(0, job.fit_score * 10))}%` }}
+          />
+        </div>
+      )}
     </div>
   )
 }

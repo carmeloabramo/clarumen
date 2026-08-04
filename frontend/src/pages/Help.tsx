@@ -131,7 +131,7 @@ export default function Help() {
             {key === SITUATIONAL_HEAD && (
               <motion.p
                 variants={reduce ? undefined : STAGGER_ITEM}
-                className="px-1 pt-3 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground"
+                className="px-1 pt-3 eyebrow"
               >
                 {t('help.situationalLabel')}
               </motion.p>

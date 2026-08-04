@@ -1052,7 +1052,7 @@ export default function CareerCoach() {
         {synthesis.directions.map((d) => (
           <Card key={d.slot} className="border-hairline shadow-xs">
             <CardHeader className="pb-3">
-              <CardDescription className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
+              <CardDescription className="eyebrow">
                 {d.slot.replace('_', ' ')}
               </CardDescription>
               <CardTitle className="text-base font-medium tracking-tight">{d.title}</CardTitle>

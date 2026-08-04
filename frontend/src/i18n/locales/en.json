@@ -347,6 +347,7 @@
     "stats": {
       "careerBaseReady": "Ready",
       "careerBaseEmpty": "Empty",
+      "allComplete": "All complete",
       "careerFoundation": "Career foundation",
       "foot": {
         "editedToday": "Edited today",

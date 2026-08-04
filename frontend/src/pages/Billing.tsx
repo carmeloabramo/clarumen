@@ -73,7 +73,7 @@ export default function Billing() {
 
       {faqItems.length > 0 && (
         <div>
-          <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground mb-5">
+          <h2 className="t-section text-foreground mb-4">
             {t('billing.faqLabel')}
           </h2>
           <Accordion

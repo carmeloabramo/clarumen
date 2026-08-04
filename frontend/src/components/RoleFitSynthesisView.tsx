@@ -155,7 +155,7 @@ export default function RoleFitSynthesisView({ synthesis }: Props) {
                   <div className="flex items-start gap-2">
                     <TrendingUp className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" aria-hidden />
                     <div>
-                      <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium mb-0.5">
+                      <p className="eyebrow mb-0.5">
                         {t('roleFit.synthesis.gain')}
                       </p>
                       <p className="text-sm text-foreground">{tr.gain}</p>
@@ -164,7 +164,7 @@ export default function RoleFitSynthesisView({ synthesis }: Props) {
                   <div className="flex items-start gap-2">
                     <TrendingDown className="h-3.5 w-3.5 text-muted-foreground shrink-0 mt-0.5" aria-hidden />
                     <div>
-                      <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium mb-0.5">
+                      <p className="eyebrow mb-0.5">
                         {t('roleFit.synthesis.cost')}
                       </p>
                       <p className="text-sm text-foreground">{tr.cost}</p>
