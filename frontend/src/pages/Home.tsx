@@ -146,7 +146,12 @@ function buildCoachHero(account: Account, summary: HomeSummary, t: TFunction): C
     })
   }
 
-  if (summary.career_base_filled && summary.career_model.assessments === 0) {
+  // No career_base_filled gate: assessments are standalone quizzes that
+  // sharpen the coach regardless of base state. The old gate made this tile
+  // mathematically unreachable for the empty-base Searcher (the state
+  // onboarding creates) — [buildCareerBase, addFirstJob] filled both
+  // secondary slots before this tile could ever exist.
+  if (summary.career_model.assessments === 0) {
     allTiles.push({
       label: t('home.actions.takeAssessment'),
       sub: t('home.actions.takeAssessmentSub'),
@@ -393,13 +398,19 @@ export default function Home() {
           <p className="text-[17px] font-medium text-foreground leading-snug">{coachHero.label}</p>
           <p className="mt-1 text-[13.5px] text-muted-foreground">{coachHero.sub}</p>
           <div className="mt-4">
+            {/* Short CTA — the pill previously repeated coachHero.label,
+                rendering the same sentence twice inside one link. */}
             <span className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground group-hover:bg-primary/90 transition-colors">
-              {coachHero.label}
+              {t('home.todayFocus.cta')}
             </span>
           </div>
         </Link>
 
-        {coachHero.secondaryTiles.length > 0 && (
+        {/* One next-step authority: while the checklist is on screen it IS the
+            "also worth doing" list (data-derived, ordered), so the inline
+            secondary links are suppressed — previously the two widgets gave
+            different answers to "what's next" stacked one above the other. */}
+        {coachHero.secondaryTiles.length > 0 && !checklistVisible && (
           <p className="mt-3 text-[13px] leading-relaxed">
             <span className="text-muted-foreground">{t('home.todayFocus.also')}</span>{' '}
             {coachHero.secondaryTiles.map((tile, i) => (

@@ -324,7 +324,6 @@
     "greetingEvening": "Bonsoir",
     "greetingWith": "{{greeting}}, {{name}}.",
     "greetingMeta": "Bon retour",
-    "nextStep": "Prochaine étape",
     "actions": {
       "choosePath": "Choisissez votre point de départ",
       "choosePathSub": "Une question — nous vous indiquons la première étape adaptée",
@@ -357,7 +356,8 @@
     },
     "todayFocus": {
       "title": "Prochaine étape recommandée",
-      "also": "À considérer aussi"
+      "also": "À considérer aussi",
+      "cta": "Ouvrir"
     },
     "model": {
       "title": "Votre progression",
@@ -1982,12 +1982,6 @@
     "body2": "Anthropic, le fournisseur du modèle derrière le coach, n'entraîne pas ses modèles sur les messages que vous envoyez via l'API. Nous ne vendons ni ne partageons jamais vos données avec des tiers.",
     "body3": "L'export complet et la suppression complète sont des contrôles de premier ordre. Toujours.",
     "anthropicLink": "Politique de données d'Anthropic →"
-  },
-  "homeCoachNudge": {
-    "title": "Vous n'avez pas encore rencontré le coach",
-    "body": "Commencez une session gratuite — le coach s'ancre dans votre Base de Carrière et vous aide à nommer une direction.",
-    "cta": "Commencez votre session gratuite",
-    "dismiss": "Pas maintenant"
   },
   "homeChecklist": {
     "title": "Pour commencer",
