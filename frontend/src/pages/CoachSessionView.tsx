@@ -26,6 +26,7 @@ import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { cn } from '@/lib/utils'
 import { useSurfaceView } from '../hooks/useSurfaceView'
+import AiDisclosureFooter from '../components/AiDisclosureFooter'
 
 /**
  * Read-only view of a single (typically closed) coach session — the
@@ -320,6 +321,11 @@ export default function CoachSessionView() {
           </CollapsibleContent>
         </Collapsible>
       )}
+
+      {/* Art. 50 — this page replays an AI conversation and renders stored
+          AI syntheses; it post-dates the original disclosure pass and
+          carried no marking at all. */}
+      <AiDisclosureFooter disclosureKey="coachChat.aiGeneratedNote" />
     </PageContainer>
   )
 }

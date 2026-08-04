@@ -4,6 +4,7 @@ import { api, ApiError } from '../api'
 import { coachErrorFromStream, parseCoachError, type CoachError } from '../lib/coachErrors'
 import { streamCoachMessage } from '../lib/coachStream'
 import { lastAssistantStage } from '../lib/coachStage'
+import AiDisclosureFooter from './AiDisclosureFooter'
 import CoachStageStrip from './CoachStageStrip'
 import CoachErrorBanner from './CoachErrorBanner'
 import CoachMemoryCard from './CoachMemoryCard'
@@ -357,21 +358,11 @@ const CoachChat = forwardRef<CoachChatHandle, Props>(function CoachChat(
         </Button>
       </div>
 
-      <div className="px-3 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[10px] text-muted-foreground/70 text-center">
-        {/* Article 50(1) EU AI Act — persistent (not just empty-state, unlike
-            privacyNote above), so it's visible throughout the conversation,
-            not only before the first message. */}
-        <p>{t('coachChat.aiDisclosure')}</p>
-        {t('coachChat.helplineFooterPrefix')}{' '}
-        <a
-          href="https://findahelpline.com"
-          target="_blank"
-          rel="noreferrer noopener"
-          className="underline hover:text-foreground"
-        >
-          findahelpline.com
-        </a>
-      </div>
+      {/* Article 50(1) EU AI Act — persistent (not just empty-state, unlike
+          privacyNote above), so it's visible throughout the conversation,
+          not only before the first message. Shared component since the
+          Art. 50 remediation pass. */}
+      <AiDisclosureFooter className="px-3 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))]" />
     </div>
   )
 })

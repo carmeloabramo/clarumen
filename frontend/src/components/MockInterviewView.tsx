@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
 import { JobDetail } from '../types'
+import AiDisclosureFooter from './AiDisclosureFooter'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
@@ -126,22 +127,32 @@ export default function MockInterviewView({ job }: Props) {
   }
 
   // ─── Empty state ────────────────────────────────────────────────────
+  // Art. 50 remediation: every state of this view renders the disclosure
+  // footer. The mock interview is an interactive AI conversation (50(1))
+  // and was the one interactive surface the original disclosure pass
+  // missed — it also had no helpline, despite being the product's most
+  // emotionally loaded interactive surface. Uses the mockInterview
+  // disclosure variant: the coach line's "automated check" sentence would
+  // be false here (the distress classifier runs on coach turns only).
   if (!session) {
     return (
-      <Card className="border-hairline shadow-xs">
-        <CardContent className="p-5 space-y-3">
-          <h3 className="text-base font-medium text-foreground">
-            {t('jobsMockInterview.title')}
-          </h3>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            {t('jobsMockInterview.intro')}
-          </p>
-          {error && <p className="text-destructive text-sm">{error}</p>}
-          <Button onClick={startSession} disabled={busy} size="sm">
-            {busy ? t('common.generating') : t('jobsMockInterview.start')}
-          </Button>
-        </CardContent>
-      </Card>
+      <>
+        <Card className="border-hairline shadow-xs">
+          <CardContent className="p-5 space-y-3">
+            <h3 className="text-base font-medium text-foreground">
+              {t('jobsMockInterview.title')}
+            </h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {t('jobsMockInterview.intro')}
+            </p>
+            {error && <p className="text-destructive text-sm">{error}</p>}
+            <Button onClick={startSession} disabled={busy} size="sm">
+              {busy ? t('common.generating') : t('jobsMockInterview.start')}
+            </Button>
+          </CardContent>
+        </Card>
+        <AiDisclosureFooter disclosureKey="jobsMockInterview.aiDisclosure" className="mt-4" />
+      </>
     )
   }
 
@@ -208,6 +219,7 @@ export default function MockInterviewView({ job }: Props) {
             {error && <p className="text-destructive text-sm">{error}</p>}
           </CardContent>
         </Card>
+        <AiDisclosureFooter disclosureKey="jobsMockInterview.aiDisclosure" />
       </div>
     )
   }
@@ -219,7 +231,8 @@ export default function MockInterviewView({ job }: Props) {
   // silently render as a confusing all-null completed view.
   if (session.status === 'abandoned') {
     return (
-      <Card className="border-hairline shadow-xs">
+      <>
+        <Card className="border-hairline shadow-xs">
         <CardContent className="p-5 space-y-3">
           <h3 className="text-base font-medium text-foreground">
             {t('jobsMockInterview.abandonedTitle')}
@@ -232,6 +245,8 @@ export default function MockInterviewView({ job }: Props) {
           </Button>
         </CardContent>
       </Card>
+        <AiDisclosureFooter disclosureKey="jobsMockInterview.aiDisclosure" className="mt-4" />
+      </>
     )
   }
 
@@ -313,6 +328,7 @@ export default function MockInterviewView({ job }: Props) {
           </CardContent>
         </Card>
       ))}
+      <AiDisclosureFooter disclosureKey="jobsMockInterview.aiDisclosure" />
     </div>
   )
 }
