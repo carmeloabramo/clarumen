@@ -102,6 +102,10 @@ type SecondaryTile = { label: string; sub: string; href: string }
 type CoachHeroData = {
   label: string
   sub: string
+  /** Where the hero card links. Previously hardcoded to /coach in the JSX,
+   * which sent fallback heroes (e.g. "Build your Career Base") to the wrong
+   * page. */
+  href: string
   secondaryTiles: SecondaryTile[]
 }
 
@@ -142,7 +146,12 @@ function buildCoachHero(account: Account, summary: HomeSummary, t: TFunction): C
     })
   }
 
-  if (summary.career_base_filled && summary.career_model.assessments === 0) {
+  // No career_base_filled gate: assessments are standalone quizzes that
+  // sharpen the coach regardless of base state. The old gate made this tile
+  // mathematically unreachable for the empty-base Searcher (the state
+  // onboarding creates) — [buildCareerBase, addFirstJob] filled both
+  // secondary slots before this tile could ever exist.
+  if (summary.career_model.assessments === 0) {
     allTiles.push({
       label: t('home.actions.takeAssessment'),
       sub: t('home.actions.takeAssessmentSub'),
@@ -171,6 +180,24 @@ function buildCoachHero(account: Account, summary: HomeSummary, t: TFunction): C
   // Suppress coach tile from secondary (it's the hero)
   const secondaryFiltered = secondary.filter((tile) => tile.href !== '/coach')
 
+  // Un-onboarded account with no activity yet: the honest next step is
+  // choosing a starting path, not the optimizer's first move. An invitation
+  // here (plus the checklist's matching step) rescues users who fell through
+  // the 15-minute is_new_account window in VerifyMagicLink — without the
+  // forced-redirect-on-login behavior Phase 1.8 deliberately removed.
+  if (
+    account.intent_path === '' &&
+    !summary.career_base_filled &&
+    summary.coach_sessions_count === 0
+  ) {
+    return {
+      label: t('home.actions.choosePath'),
+      sub: t('home.actions.choosePathSub'),
+      href: '/onboarding',
+      secondaryTiles: [],
+    }
+  }
+
   // For accounts that are pre-onboarding (no intent_path), only show coach
   // if the career base is filled or they're a searcher.
   const showCoach =
@@ -182,14 +209,15 @@ function buildCoachHero(account: Account, summary: HomeSummary, t: TFunction): C
     // No coach CTA yet; fall back to first tile as hero
     const [hero, ...rest] = allTiles
     if (!hero) {
-      return { label: coachTile.label, sub: coachTile.sub, secondaryTiles: [] }
+      return { label: coachTile.label, sub: coachTile.sub, href: '/coach', secondaryTiles: [] }
     }
-    return { label: hero.label, sub: hero.sub, secondaryTiles: rest.slice(0, 2) }
+    return { label: hero.label, sub: hero.sub, href: hero.href, secondaryTiles: rest.slice(0, 2) }
   }
 
   return {
     label: coachTile.label,
     sub: coachTile.sub,
+    href: '/coach',
     secondaryTiles: secondaryFiltered,
   }
 }
@@ -360,7 +388,7 @@ export default function Home() {
       {/* 2. Coach hero — the dominant next-step element */}
       <section>
         <Link
-          to="/coach"
+          to={coachHero.href}
           className="group block rounded-xl border border-primary/30 bg-primary/5 p-6 hover:border-primary hover:bg-primary/10 transition-colors"
           aria-label={coachHero.label}
         >
@@ -370,13 +398,19 @@ export default function Home() {
           <p className="text-[17px] font-medium text-foreground leading-snug">{coachHero.label}</p>
           <p className="mt-1 text-[13.5px] text-muted-foreground">{coachHero.sub}</p>
           <div className="mt-4">
+            {/* Short CTA — the pill previously repeated coachHero.label,
+                rendering the same sentence twice inside one link. */}
             <span className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground group-hover:bg-primary/90 transition-colors">
-              {coachHero.label}
+              {t('home.todayFocus.cta')}
             </span>
           </div>
         </Link>
 
-        {coachHero.secondaryTiles.length > 0 && (
+        {/* One next-step authority: while the checklist is on screen it IS the
+            "also worth doing" list (data-derived, ordered), so the inline
+            secondary links are suppressed — previously the two widgets gave
+            different answers to "what's next" stacked one above the other. */}
+        {coachHero.secondaryTiles.length > 0 && !checklistVisible && (
           <p className="mt-3 text-[13px] leading-relaxed">
             <span className="text-muted-foreground">{t('home.todayFocus.also')}</span>{' '}
             {coachHero.secondaryTiles.map((tile, i) => (

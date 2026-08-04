@@ -292,8 +292,11 @@ export default function Login({ mode = 'login' }: Props) {
               : isSignup ? t('auth.signup.submit') : t('auth.login.submit')}
           </Button>
 
+          {/* Was a hardcoded English literal — the only AI-processing
+              disclosure a user sees before their first coach message, and it
+              rendered untranslated in it/es/fr. */}
           <p className="text-[11px] text-muted-foreground/70 text-center leading-relaxed">
-            Your inputs are sent to Anthropic (US) to generate results.
+            {t('auth.processingDisclosure')}
           </p>
 
           <p className="text-xs text-muted-foreground text-center pt-1">

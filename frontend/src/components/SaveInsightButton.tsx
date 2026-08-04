@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Bookmark } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -19,6 +20,7 @@ type Props = {
 
 export default function SaveInsightButton({ sessionId, messageIdx, className }: Props) {
   const { t } = useTranslation()
+  const nav = useNavigate()
   const [busy, setBusy] = useState(false)
 
   const save = async () => {
@@ -29,8 +31,18 @@ export default function SaveInsightButton({ sessionId, messageIdx, className }: 
       // pending proposal rather than 409-ing. Same toast either way —
       // the UX shouldn't distinguish "just saved" from "already saved"
       // and the partial UNIQUE index is the correctness backstop.
+      //
+      // The toast carries a Review action: the proposals review UI is
+      // mounted on /career-base (and /strategy), not on this page — a
+      // bare "review in proposals" toast named a destination the user
+      // had no path to (P0 dead-end fix).
       await api.post(`/coach/sessions/${sessionId}/messages/${messageIdx}/save-insight`, {})
-      toast.success(t('coachChat.bookmarkSavedToast'))
+      toast.success(t('coachChat.bookmarkSavedToast'), {
+        action: {
+          label: t('coachProposals.review'),
+          onClick: () => nav('/career-base'),
+        },
+      })
     } catch {
       toast.error(t('coachChat.bookmarkErrorToast'))
     } finally {
