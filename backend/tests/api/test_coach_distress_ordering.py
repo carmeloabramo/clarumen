@@ -4,10 +4,12 @@ outranks scope in `send_message` (`POST /coach/sessions/{id}/message`).
 Before this fix, the topic classifier ran unconditionally and could raise
 the 422 `off_topic` refusal for a message that was ALSO distressed — the
 crisis handoff in `coach_turn_stream` never got a chance to run. The fix
-gates the topic gate behind `not coach_agent._detect_distress(...)`: a
-distressed message skips scope-checking entirely and falls through to the
-stream path, whose own `_detect_distress` call emits the localized crisis
-message.
+classifies distress once — `distressed = coach_agent._detect_distress(db,
+msgs)` — and gates the topic gate behind `not distressed`: a distressed
+message skips scope-checking entirely and falls through to the stream
+path. Fix round 1 (2026-08-04 review) threads that same verdict into
+`coach_turn_stream(..., distress=distressed)` so the stream path no
+longer re-runs `_detect_distress` on the same messages a second time.
 
 AST wiring test, shape of `test_coach_tone_wiring.py` / the second layer of
 `test_coach_commitments.py` / `test_coach_session_list.py` — this suite's
@@ -67,15 +69,49 @@ def _is_classify_call(node: ast.AST) -> bool:
     )
 
 
+def _is_coach_turn_stream_call(node: ast.AST) -> bool:
+    """True for a Call node matching `coach_agent.coach_turn_stream(...)`
+    (or any other module-qualified access to `coach_turn_stream`)."""
+    if not isinstance(node, ast.Call):
+        return False
+    func = node.func
+    if isinstance(func, ast.Name):
+        return func.id == "coach_turn_stream"
+    if isinstance(func, ast.Attribute):
+        return func.attr == "coach_turn_stream"
+    return False
+
+
+def _distress_verdict_names(fn: ast.AST) -> set[str]:
+    """Names of local variables assigned directly from a `_detect_distress(...)`
+    call, e.g. `distressed = coach_agent._detect_distress(db, msgs)`. The
+    single-classification-per-turn fix (Fix round 1) computes the verdict
+    once into a variable and threads it into the guard + `coach_turn_stream`,
+    rather than calling `_detect_distress` again inside the guard test."""
+    names: set[str] = set()
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Assign) and _is_detect_distress_call(node.value):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    names.add(target.id)
+    return names
+
+
 def _distress_guard_ifs(fn: ast.AST) -> list[ast.If]:
-    """Every `If` node in `fn` whose test is `not <...>_detect_distress(...)`."""
+    """Every `If` node in `fn` whose test is `not <...>_detect_distress(...)`,
+    or `not <name>` where `<name>` is a local variable assigned directly from
+    such a call (see `_distress_verdict_names`)."""
+    verdict_names = _distress_verdict_names(fn)
     guards = []
     for node in ast.walk(fn):
         if not isinstance(node, ast.If):
             continue
         test = node.test
         if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
-            if _is_detect_distress_call(test.operand):
+            operand = test.operand
+            if _is_detect_distress_call(operand):
+                guards.append(node)
+            elif isinstance(operand, ast.Name) and operand.id in verdict_names:
                 guards.append(node)
     return guards
 
@@ -189,4 +225,24 @@ def test_offtopic_refusal_is_unreachable_when_distressed() -> None:
         "`not _detect_distress(...)` guard — a distressed message would "
         "still get an off-topic refusal logged even though it never "
         "reaches the topic gate's raise."
+    )
+
+
+def test_coach_turn_stream_call_passes_distress_kwarg() -> None:
+    """Fix round 1 (2026-08-04 review): `send_message` must classify distress
+    exactly once and thread the verdict into `coach_turn_stream` via a
+    `distress=` keyword argument — otherwise the stream path silently
+    re-runs `_detect_distress` on the same messages, doubling the Haiku
+    call on every turn."""
+    fn = _find_function(_COACH_API_TREE, "send_message")
+    call = next(
+        (node for node in ast.walk(fn) if _is_coach_turn_stream_call(node)), None
+    )
+    assert call is not None, "send_message no longer calls coach_turn_stream"
+
+    kwarg_names = {kw.arg for kw in call.keywords}
+    assert "distress" in kwarg_names, (
+        "the coach_turn_stream(...) call in send_message is missing a "
+        "`distress=` keyword argument — the precomputed verdict must be "
+        "threaded through instead of letting the stream path re-classify."
     )
