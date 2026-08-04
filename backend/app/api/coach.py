@@ -422,30 +422,37 @@ async def send_message(
             if isinstance(content, str) and content.strip():
                 prior_assistant_turn = content
                 break
-    verdict = topic_classifier.classify(
-        body.content, db=db, prior_assistant_turn=prior_assistant_turn
-    )
-    if not verdict.get("on_topic", True):
-        # Capture session + the coach's preceding turn so a later "safe"
-        # moderation label is eval-ready (topic eval format is prior+user).
-        log_refusal(
-            db, aid, "coach", body.content, "off_topic", verdict,
-            coach_session_id=session.id,
-            prior_assistant_turn=prior_assistant_turn,
+    # Layer 0 (ordering fix, 2026-08-04 audit): distress outranks scope.
+    # A message that is BOTH distressed and off-topic must reach the
+    # crisis handoff in coach_turn_stream, not die on a 422 refusal.
+    # The stream path re-runs _detect_distress and emits the localized
+    # crisis template; skipping the topic gate here is what lets it.
+    probe_msgs = list(session.messages) + [{"role": "user", "content": body.content}]
+    if not coach_agent._detect_distress(db, probe_msgs):
+        verdict = topic_classifier.classify(
+            body.content, db=db, prior_assistant_turn=prior_assistant_turn
         )
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "off_topic",
-                "reason": verdict.get("reason", "outside career scope"),
-                "message": (
-                    "That's outside what I can help with here — but if any of this "
-                    "connects to your work, your career, or what you want next, I'm "
-                    "right here for that. Try your CV, a job you're weighing, your "
-                    "direction, or interview prep."
-                ),
-            },
-        )
+        if not verdict.get("on_topic", True):
+            # Capture session + the coach's preceding turn so a later "safe"
+            # moderation label is eval-ready (topic eval format is prior+user).
+            log_refusal(
+                db, aid, "coach", body.content, "off_topic", verdict,
+                coach_session_id=session.id,
+                prior_assistant_turn=prior_assistant_turn,
+            )
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "off_topic",
+                    "reason": verdict.get("reason", "outside career scope"),
+                    "message": (
+                        "That's outside what I can help with here — but if any of this "
+                        "connects to your work, your career, or what you want next, I'm "
+                        "right here for that. Try your CV, a job you're weighing, your "
+                        "direction, or interview prep."
+                    ),
+                },
+            )
 
     msgs = list(session.messages)
     msgs.append({"role": "user", "content": body.content})
