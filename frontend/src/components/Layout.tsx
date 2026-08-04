@@ -1,20 +1,28 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useOutletContext } from 'react-router-dom'
 import { Skeleton } from '@/components/ui/skeleton'
-import { LogOut, AlertTriangle, MessageSquare, Shield, User, Menu, CircleHelp } from 'lucide-react'
+import {
+  LogOut,
+  AlertTriangle,
+  MessageSquare,
+  Shield,
+  Menu,
+  CircleHelp,
+  Home,
+  MessageCircle,
+  Briefcase,
+  Library,
+  KanbanSquare,
+  Brain,
+  Compass,
+  Settings as SettingsIcon,
+  CreditCard,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Account } from '../types'
 import CrescentA from '@/components/CrescentA'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import {
   Sheet,
   SheetContent,
@@ -29,10 +37,33 @@ import FeedbackDialog from './FeedbackDialog'
 import PreviewBanner from './PreviewBanner'
 import { ThemeToggle } from './ThemeToggle'
 import { cn } from '@/lib/utils'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
+import type { LucideIcon } from 'lucide-react'
 
 type AccountCtx = { account?: { id: string; email: string } }
 
+/** The six primary destinations — same set and order as the previous top
+ * nav (coach-first, per the P0 IA decision). Icons match Help.tsx's
+ * per-surface choices so the vocabulary stays consistent. */
+const NAV: Array<{ to: string; labelKey: 'layout.nav.home' | 'layout.nav.coach' | 'layout.nav.careerBase' | 'layout.nav.strategy' | 'layout.nav.board' | 'layout.nav.personality'; Icon: LucideIcon }> = [
+  { to: '/home', labelKey: 'layout.nav.home', Icon: Home },
+  { to: '/coach', labelKey: 'layout.nav.coach', Icon: MessageCircle },
+  { to: '/career-base', labelKey: 'layout.nav.careerBase', Icon: Briefcase },
+  { to: '/strategy', labelKey: 'layout.nav.strategy', Icon: Library },
+  { to: '/board', labelKey: 'layout.nav.board', Icon: KanbanSquare },
+  { to: '/personality', labelKey: 'layout.nav.personality', Icon: Brain },
+]
+
+/**
+ * App shell (Aug 2026 redesign, slice B): md+ renders a 240px sidebar rail
+ * with the content column beside it — the contained-work-surface layout the
+ * marketing product preview always promised. Below md a slim top bar keeps
+ * the existing Sheet drawer unchanged.
+ *
+ * `--topbar-h` is the one layout contract pages may depend on: 57px below
+ * md (slim bar + hairline), 0 at md+ (no top bar). CareerCoach's chat
+ * height math consumes it.
+ */
 export default function Layout() {
   const nav = useNavigate()
   const { t } = useTranslation()
@@ -54,7 +85,7 @@ export default function Layout() {
   const showAlert = !!me && me.subscription_status !== 'active'
 
   return (
-    <div className="min-h-full flex flex-col bg-background text-foreground">
+    <div className="min-h-full flex flex-col bg-background text-foreground [--topbar-h:57px] md:[--topbar-h:0px]">
       <PreviewBanner
         onReportBug={() => {
           setFeedbackKind('bug')
@@ -69,7 +100,7 @@ export default function Layout() {
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="overflow-hidden border-b border-attention/40 bg-attention/10"
+            className="overflow-hidden border-b border-attention/40 bg-attention-tint"
           >
             <div className="mx-auto max-w-6xl px-4 md:px-6 h-9 flex items-center justify-between gap-3 text-xs md:text-sm text-foreground/85">
               <div className="flex items-center gap-2 min-w-0">
@@ -87,170 +118,148 @@ export default function Layout() {
         )}
       </AnimatePresence>
 
-      <header className="sticky top-0 z-30 border-b border-hairline bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="mx-auto max-w-6xl px-3 sm:px-6 h-14 flex items-center gap-3 sm:gap-6">
+      {/* ── Mobile top bar (<md): logo + hamburger; the Sheet is unchanged ── */}
+      <header className="md:hidden sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+        <div className="px-3 h-14 flex items-center justify-between">
           <Link
             to="/home"
-            className="inline-flex items-center gap-2 text-[15px] font-medium tracking-tight text-foreground"
+            className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-tight text-foreground"
           >
             <CrescentA size={20} />
             Clarumen
           </Link>
-          {/* Coach-first order: the coaching surface is the product's
-              differentiator, so it leads. Today (home) → Coach → the material
-              the coach works from (Your Career, Strategy) → execution
-              (Applications, Assessments). */}
-          <nav className="hidden md:flex items-center gap-0 text-sm">
-            <NavTab to="/home">{t('layout.nav.home')}</NavTab>
-            <NavTab to="/coach">{t('layout.nav.coach')}</NavTab>
-            <NavTab to="/career-base">{t('layout.nav.careerBase')}</NavTab>
-            <NavTab to="/strategy">{t('layout.nav.strategy')}</NavTab>
-            <NavTab to="/board">{t('layout.nav.board')}</NavTab>
-            <NavTab to="/personality">{t('layout.nav.personality')}</NavTab>
-          </nav>
-          <div className="ml-auto flex items-center gap-1.5">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setFeedbackOpen(true)}
-              aria-label={t('layout.sendFeedback')}
-              className="hidden md:inline-flex text-muted-foreground hover:text-foreground"
-            >
-              <MessageSquare className="mr-2 h-4 w-4" />
-              {t('layout.feedback')}
-            </Button>
-            {/* Help gets a persistent header affordance with a visible text label
-                so first-time users can find orientation without hunting icons. */}
-            <Button
-              asChild
-              variant="ghost"
-              size="sm"
-              className="hidden md:inline-flex text-muted-foreground hover:text-foreground"
-            >
-              <Link to="/help">
-                <CircleHelp className="mr-2 h-4 w-4" />
-                {t('layout.help')}
-              </Link>
-            </Button>
-            <ThemeToggle />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t('layout.accountMenu')}
-                  className="hidden md:inline-flex text-muted-foreground hover:text-foreground"
-                >
-                  <User className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 border-hairline shadow-md">
-                {me && (
-                  <>
-                    <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-                      {me.name}
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator className="bg-hairline" />
-                  </>
-                )}
-                <DropdownMenuItem asChild>
-                  <Link to="/settings">{t('layout.settings')}</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/help">{t('layout.help')}</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/billing">{t('layout.billing')}</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setFeedbackOpen(true)}>
-                  <MessageSquare className="mr-2 h-4 w-4" />
-                  {t('layout.sendFeedback')}
-                </DropdownMenuItem>
+          <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+            <SheetTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t('layout.openMenu')}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-72 flex flex-col gap-0 p-0 border-l-border">
+              <SheetHeader className="px-5 py-5 border-b border-border text-left">
+                <SheetTitle className="text-sm font-medium tracking-tight">
+                  {me?.name ?? 'Clarumen'}
+                </SheetTitle>
+              </SheetHeader>
+              <nav className="flex flex-col px-3 py-4 gap-0.5 text-[15px]">
+                {NAV.map(({ to, labelKey }) => (
+                  <MobileNavLink key={to} to={to}>{t(labelKey)}</MobileNavLink>
+                ))}
+              </nav>
+              <Separator className="bg-border" />
+              <div className="mt-auto px-3 py-4 flex flex-col gap-0.5 text-sm">
+                <MobileNavLink to="/programs">{t('programs.title')}</MobileNavLink>
+                <MobileNavLink to="/settings">{t('layout.settings')}</MobileNavLink>
+                <MobileNavLink to="/help">{t('layout.help')}</MobileNavLink>
+                <MobileNavLink to="/billing">{t('layout.billing')}</MobileNavLink>
+                <SheetClose asChild>
+                  <button
+                    type="button"
+                    onClick={() => setFeedbackOpen(true)}
+                    className="flex items-center gap-2 px-3 py-2.5 rounded-md text-left text-muted-foreground hover:text-foreground hover:bg-accent"
+                  >
+                    <MessageSquare className="h-4 w-4" />
+                    {t('layout.sendFeedback')}
+                  </button>
+                </SheetClose>
                 {me?.is_admin && (
-                  <>
-                    <DropdownMenuSeparator className="bg-hairline" />
-                    <DropdownMenuItem asChild>
-                      <Link to="/admin">
-                        <Shield className="mr-2 h-4 w-4" />
-                        {t('layout.adminMenu')}
-                      </Link>
-                    </DropdownMenuItem>
-                  </>
+                  <MobileNavLink to="/admin">
+                    <Shield className="mr-2 h-4 w-4 inline" />
+                    {t('layout.adminMenu')}
+                  </MobileNavLink>
                 )}
-                <DropdownMenuSeparator className="bg-hairline" />
-                <DropdownMenuItem onClick={logout}>
-                  <LogOut className="mr-2 h-4 w-4" />
-                  {t('layout.signOut')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-              <SheetTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t('layout.openMenu')}
-                  className="md:hidden text-muted-foreground hover:text-foreground"
-                >
-                  <Menu className="h-5 w-5" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="w-72 flex flex-col gap-0 p-0 border-l-hairline">
-                <SheetHeader className="px-5 py-5 border-b border-hairline text-left">
-                  <SheetTitle className="text-sm font-medium tracking-tight">
-                    {me?.name ?? 'Clarumen'}
-                  </SheetTitle>
-                </SheetHeader>
-                <nav className="flex flex-col px-3 py-4 gap-0.5 text-[15px]">
-                  <MobileNavLink to="/home">{t('layout.nav.home')}</MobileNavLink>
-                  <MobileNavLink to="/coach">{t('layout.nav.coach')}</MobileNavLink>
-                  <MobileNavLink to="/career-base">{t('layout.nav.careerBase')}</MobileNavLink>
-                  <MobileNavLink to="/strategy">{t('layout.nav.strategy')}</MobileNavLink>
-                  <MobileNavLink to="/board">{t('layout.nav.board')}</MobileNavLink>
-                  <MobileNavLink to="/personality">{t('layout.nav.personality')}</MobileNavLink>
-                </nav>
-                <Separator className="bg-hairline" />
-                <div className="mt-auto px-3 py-4 flex flex-col gap-0.5 text-sm">
-                  <MobileNavLink to="/settings">{t('layout.settings')}</MobileNavLink>
-                  <MobileNavLink to="/help">{t('layout.help')}</MobileNavLink>
-                  <MobileNavLink to="/billing">{t('layout.billing')}</MobileNavLink>
-                  <SheetClose asChild>
-                    <button
-                      type="button"
-                      onClick={() => setFeedbackOpen(true)}
-                      className="flex items-center gap-2 px-3 py-2.5 rounded-md text-left text-muted-foreground hover:text-foreground hover:bg-accent"
-                    >
-                      <MessageSquare className="h-4 w-4" />
-                      {t('layout.sendFeedback')}
-                    </button>
-                  </SheetClose>
-                  {me?.is_admin && (
-                    <MobileNavLink to="/admin">
-                      <Shield className="mr-2 h-4 w-4 inline" />
-                      {t('layout.adminMenu')}
-                    </MobileNavLink>
-                  )}
-                  <SheetClose asChild>
-                    <button
-                      type="button"
-                      onClick={() => void logout()}
-                      className="flex items-center gap-2 px-3 py-2.5 rounded-md text-left text-muted-foreground hover:text-foreground hover:bg-accent"
-                    >
-                      <LogOut className="h-4 w-4" />
-                      {t('layout.signOut')}
-                    </button>
-                  </SheetClose>
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
+                <SheetClose asChild>
+                  <button
+                    type="button"
+                    onClick={() => void logout()}
+                    className="flex items-center gap-2 px-3 py-2.5 rounded-md text-left text-muted-foreground hover:text-foreground hover:bg-accent"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    {t('layout.signOut')}
+                  </button>
+                </SheetClose>
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </header>
-      <main className="flex-1 overflow-auto">
-        <Suspense fallback={<LayoutContentFallback />}>
-          <Outlet context={ctx} />
-        </Suspense>
-      </main>
+
+      {/* ── md+: sidebar rail + content column ─────────────────────────── */}
+      <div className="flex-1 flex min-h-0">
+        <aside className="hidden md:flex w-60 shrink-0 flex-col gap-0.5 px-4 py-6 border-r border-border sticky top-0 h-dvh overflow-y-auto">
+          <Link
+            to="/home"
+            className="inline-flex items-center gap-2.5 px-2.5 pb-6 text-[15px] font-semibold tracking-tight text-foreground"
+          >
+            <CrescentA size={22} />
+            Clarumen
+          </Link>
+          {NAV.map(({ to, labelKey, Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-colors',
+                  isActive
+                    ? 'bg-accent text-accent-foreground font-semibold'
+                    : 'text-muted-foreground font-medium hover:text-foreground hover:bg-secondary',
+                )
+              }
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden />
+              {t(labelKey)}
+            </NavLink>
+          ))}
+
+          <div className="flex-1" />
+
+          {/* Quiet bottom group — secondary destinations + session controls */}
+          <nav className="flex flex-col gap-0.5 text-sm">
+            <RailLink to="/programs" Icon={Compass}>{t('programs.title')}</RailLink>
+            <RailLink to="/help" Icon={CircleHelp}>{t('layout.help')}</RailLink>
+            <RailLink to="/settings" Icon={SettingsIcon}>{t('layout.settings')}</RailLink>
+            <RailLink to="/billing" Icon={CreditCard}>{t('layout.billing')}</RailLink>
+            {me?.is_admin && (
+              <RailLink to="/admin" Icon={Shield}>{t('layout.adminMenu')}</RailLink>
+            )}
+            <button
+              type="button"
+              onClick={() => setFeedbackOpen(true)}
+              className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+            >
+              <MessageSquare className="h-4 w-4 shrink-0" aria-hidden />
+              {t('layout.feedback')}
+            </button>
+          </nav>
+
+          <Separator className="my-3 bg-border" />
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-foreground truncate">{me?.name}</p>
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+              >
+                <LogOut className="h-3 w-3" aria-hidden />
+                {t('layout.signOut')}
+              </button>
+            </div>
+            <ThemeToggle />
+          </div>
+        </aside>
+
+        <main className="flex-1 min-w-0 overflow-auto">
+          <Suspense fallback={<LayoutContentFallback />}>
+            <Outlet context={ctx} />
+          </Suspense>
+        </main>
+      </div>
 
       <FeedbackDialog
         open={feedbackOpen}
@@ -277,35 +286,29 @@ function LayoutContentFallback() {
   )
 }
 
-function NavTab({ to, children }: { to: string; children: React.ReactNode }) {
-  const reduce = useReducedMotion()
+function RailLink({
+  to,
+  Icon,
+  children,
+}: {
+  to: string
+  Icon: LucideIcon
+  children: React.ReactNode
+}) {
   return (
     <NavLink
       to={to}
       className={({ isActive }) =>
         cn(
-          'relative px-3 py-4 -my-px transition-colors',
+          'flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg transition-colors',
           isActive
-            ? 'text-foreground font-medium'
-            : 'text-muted-foreground hover:text-foreground'
+            ? 'bg-accent text-accent-foreground font-semibold'
+            : 'text-muted-foreground hover:text-foreground hover:bg-secondary',
         )
       }
     >
-      {({ isActive }) => (
-        <>
-          <span className="relative z-10">{children}</span>
-          {isActive &&
-            (reduce ? (
-              <span className="absolute left-2 right-2 -bottom-px h-[2px] bg-primary" />
-            ) : (
-              <motion.span
-                layoutId="nav-underline"
-                className="absolute left-2 right-2 -bottom-px h-[2px] bg-primary"
-                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              />
-            ))}
-        </>
-      )}
+      <Icon className="h-4 w-4 shrink-0" aria-hidden />
+      {children}
     </NavLink>
   )
 }

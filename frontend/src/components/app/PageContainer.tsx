@@ -14,7 +14,9 @@ const MAX = {
 
 export function PageContainer({ children, className, size = 'lg', ...rest }: PageContainerProps) {
   return (
-    <div className={cn('mx-auto w-full px-4 md:px-6 py-8 md:py-10', MAX[size], className)} {...rest}>
+    // Slice B: roomier rhythm inside the sidebar shell's content column
+    // (the rail replaced the top bar, so pages own their vertical air).
+    <div className={cn('mx-auto w-full px-4 md:px-10 py-8 md:py-12', MAX[size], className)} {...rest}>
       {children}
     </div>
   )
