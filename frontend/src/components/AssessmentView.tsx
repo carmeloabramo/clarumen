@@ -355,7 +355,7 @@ export default function AssessmentView({ job, onChange }: Props) {
           Per-item details/summary preserves the evidence + quote disclosure. */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <section className="rounded-lg border border-hairline bg-card p-5">
-          <h3 className="flex items-center gap-2 text-[11px] uppercase tracking-[0.06em] font-medium text-muted-foreground mb-4">
+          <h3 className="t-section text-foreground flex items-center gap-2 mb-3">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
             {t('jobs.assessment.matchesHeading')}
           </h3>
@@ -389,7 +389,7 @@ export default function AssessmentView({ job, onChange }: Props) {
         </section>
 
         <section className="rounded-lg border border-hairline bg-card p-5">
-          <h3 className="flex items-center gap-2 text-[11px] uppercase tracking-[0.06em] font-medium text-muted-foreground mb-4">
+          <h3 className="t-section text-foreground flex items-center gap-2 mb-3">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-attention" aria-hidden />
             {t('jobs.assessment.gapsHeading')}
           </h3>
@@ -423,7 +423,7 @@ export default function AssessmentView({ job, onChange }: Props) {
           GOV.UK callout guidance). Only rendered when the JD surfaced any. */}
       {a.hidden_signals.length > 0 && (
         <div className="rounded-lg border border-attention/40 bg-attention/10 p-5">
-          <h3 className="flex items-center gap-2 text-[11px] uppercase tracking-[0.06em] font-medium text-foreground mb-3">
+          <h3 className="t-section text-foreground flex items-center gap-2 mb-3">
             <Flag className="h-3.5 w-3.5 text-attention" aria-hidden />
             {t('jobs.assessment.hiddenSignalsHeading')}
           </h3>
@@ -442,7 +442,7 @@ export default function AssessmentView({ job, onChange }: Props) {
           titled section. The rationale is split on blank lines (assessor v4
           emits paragraph breaks); a single block falls through unchanged. */}
       <div className="rounded-lg border border-hairline bg-card p-6">
-        <h3 className="text-[11px] uppercase tracking-[0.06em] font-medium text-muted-foreground mb-3">
+        <h3 className="t-section text-foreground mb-3">
           {t('jobs.assessment.meaningHeading')}
         </h3>
         <div className="space-y-3">

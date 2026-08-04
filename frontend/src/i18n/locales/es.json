@@ -347,6 +347,7 @@
     "stats": {
       "careerBaseReady": "Listo",
       "careerBaseEmpty": "Vacío",
+      "allComplete": "Todas completadas",
       "careerFoundation": "Historial profesional",
       "foot": {
         "editedToday": "Editada hoy",

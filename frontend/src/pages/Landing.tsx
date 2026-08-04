@@ -232,7 +232,7 @@ export default function Landing() {
                     <span className="h-[3px] w-[3px] rounded-full bg-muted-foreground/50" />
                     <span>{t('landing.preview.metaStatus')}</span>
                   </p>
-                  <h3 className="mt-1 text-[22px] md:text-[24px] font-medium tracking-tight text-foreground">
+                  <h3 className="mt-1 text-[26px] md:text-[30px] font-bold tracking-[-0.025em] text-foreground">
                     {t('landing.preview.greetingTitle')}
                   </h3>
                   <p className="mt-2 text-[14px] text-foreground/80 max-w-[58ch]">

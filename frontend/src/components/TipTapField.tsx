@@ -178,7 +178,7 @@ export default function TipTapField(props: Props) {
     <div className={cn('rounded-md border border-hairline bg-card overflow-hidden', className)}>
       <div className="flex items-center gap-0.5 border-b border-hairline bg-surface-1 px-2 py-1.5">
         {label && (
-          <span className="text-[11px] uppercase tracking-[0.06em] font-medium text-muted-foreground mr-2 pl-1">
+          <span className="eyebrow mr-2 pl-1">
             {label}
           </span>
         )}

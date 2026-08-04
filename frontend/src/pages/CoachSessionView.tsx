@@ -293,7 +293,7 @@ export default function CoachSessionView() {
           <CollapsibleTrigger asChild>
             <button
               type="button"
-              className="flex w-full items-center justify-between gap-3 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground transition-colors"
+              className="flex w-full items-center justify-between gap-3 eyebrow hover:text-foreground transition-colors"
               aria-expanded={transcriptOpen}
             >
               <span>
@@ -370,7 +370,7 @@ function SynthesisSection({
           {directions.map((d) => (
             <Card key={d.slot} className="border-hairline shadow-xs">
               <CardHeader className="pb-3">
-                <CardDescription className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
+                <CardDescription className="eyebrow">
                   {d.slot.replace('_', ' ')}
                 </CardDescription>
                 <CardTitle className="text-base font-medium tracking-tight">{d.title}</CardTitle>

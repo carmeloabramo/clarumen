@@ -33,7 +33,7 @@ export default function JourneyStrip({ className }: { className?: string }) {
   const { t } = useTranslation()
   return (
     <nav className={cn('min-w-0', className)} aria-label={t('journey.title')}>
-      <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+      <p className="eyebrow mb-2">
         {t('journey.title')}
       </p>
       <ol className="flex flex-wrap items-center gap-y-1.5">

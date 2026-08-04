@@ -10,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible'
 import { getLocalFlag, setLocalFlag } from '@/lib/localFlags'
+import { cn } from '@/lib/utils'
 import MoodCheckIn from '../components/home/MoodCheckIn'
 import MoodSparkline from '../components/home/MoodSparkline'
 import ActivityFeed from '../components/home/ActivityFeed'
@@ -327,8 +328,17 @@ export default function Home() {
       ? t('home.stats.foot.editedToday')
       : t('home.stats.foot.editedDaysAgo', { count: careerBaseAge })
   // Coaching/strategy progress — the compounding-coaching story, not job-search
-  // volume. Each number deep-links to where the user builds it.
-  const stats: Array<{ label: string; value: React.ReactNode; foot: string | null; href: string }> = [
+  // volume. Each number deep-links to where the user builds it. Slice C:
+  // `ok` marks genuinely completed states (the status vocabulary) — claimed
+  // only where the data honestly supports it.
+  const ASSESSMENT_KINDS_TOTAL = 4
+  const stats: Array<{
+    label: string
+    value: React.ReactNode
+    foot: string | null
+    href: string
+    ok?: boolean
+  }> = [
     {
       label: t('home.model.sessions'),
       value: summary.career_model.coach_sessions,
@@ -344,14 +354,19 @@ export default function Home() {
     {
       label: t('home.model.assessments'),
       value: summary.career_model.assessments,
-      foot: null,
+      foot:
+        summary.career_model.assessments >= ASSESSMENT_KINDS_TOTAL
+          ? t('home.stats.allComplete')
+          : null,
       href: '/personality',
+      ok: summary.career_model.assessments >= ASSESSMENT_KINDS_TOTAL,
     },
     {
       label: t('home.stats.careerFoundation'),
       value: summary.career_base_filled ? t('home.stats.careerBaseReady') : t('home.stats.careerBaseEmpty'),
       foot: careerBaseFoot,
       href: '/career-base',
+      ok: summary.career_base_filled,
     },
   ]
 
@@ -372,12 +387,14 @@ export default function Home() {
 
   return (
     <PageContainer size="md" className="space-y-8">
-      {/* 1. Slim greeting */}
+      {/* 1. The greeting — the app's one display moment (Slice C). Set
+          directly on the canvas, no box: the single anchor that lets
+          everything around it stay quiet. */}
       <header>
-        <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground font-medium mb-2">
+        <p className="eyebrow mb-2">
           {t('home.greetingMeta')}
         </p>
-        <h1 className="text-2xl md:text-[28px] font-medium tracking-tight text-foreground">
+        <h1 className="t-display text-foreground">
           {(() => {
             const greetName =
               account.first_name?.trim() || account.name?.trim().split(' ')[0] || ''
@@ -388,23 +405,25 @@ export default function Home() {
         </h1>
       </header>
 
-      {/* 2. Coach hero — the dominant next-step element */}
+      {/* 2. The next step — one dominant white sheet on the canvas (Slice C:
+          replaces the bordered sage-wash whisper; the sheet's elevation is
+          the emphasis, sage is spent only on the action). */}
       <section>
         <Link
           to={coachHero.href}
-          className="group block rounded-xl border border-primary/30 bg-primary/5 p-6 hover:border-primary hover:bg-primary/10 transition-colors"
+          className="group block rounded-lg bg-card shadow-xs p-6 md:p-7 hover:shadow-sm transition-shadow"
           aria-label={coachHero.label}
         >
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-primary mb-3">
+          <span className="inline-flex items-center rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground">
             {t('home.todayFocus.title')}
-          </p>
-          <p className="text-[17px] font-medium text-foreground leading-snug">{coachHero.label}</p>
-          <p className="mt-1 text-[13.5px] text-muted-foreground">{coachHero.sub}</p>
-          <div className="mt-4">
+          </span>
+          <p className="t-cardhead text-foreground mt-3">{coachHero.label}</p>
+          <p className="mt-1.5 text-sm text-muted-foreground max-w-[58ch]">{coachHero.sub}</p>
+          <div className="mt-5">
             {/* Short CTA — the pill previously repeated coachHero.label,
                 rendering the same sentence twice inside one link. */}
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground group-hover:bg-primary/90 transition-colors">
-              {t('home.todayFocus.cta')}
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground group-hover:bg-primary/90 transition-colors">
+              {t('home.todayFocus.cta')} <span aria-hidden>→</span>
             </span>
           </div>
         </Link>
@@ -445,11 +464,13 @@ export default function Home() {
         </>
       )}
 
-      {/* 4. Single compact progress strip (replaces both stat grids) */}
+      {/* 4. Single compact progress strip. Slice C: real section title
+          (17/600, not an 11px eyebrow), display numerals, ok-status
+          footers where a state is genuinely complete. */}
       {(hasAnyData || hasModelData) && (
         <section>
-          <header className="mb-3">
-            <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+          <header className="mb-4">
+            <h2 className="t-section text-foreground">
               {t('home.model.title')}
             </h2>
           </header>
@@ -465,12 +486,22 @@ export default function Home() {
             {stats.map(stat => (
               <motion.div key={stat.label} variants={reduce ? undefined : STAGGER_ITEM}>
                 <Link to={stat.href} className="block h-full">
-                  <Card className="border-hairline shadow-xs hover:border-border-strong transition-colors h-full">
+                  <Card className="shadow-xs border-0 hover:shadow-sm transition-shadow h-full">
                     <CardContent className="p-4">
-                      <p className="text-[11px] uppercase tracking-[0.1em] text-muted-foreground mb-1.5">{stat.label}</p>
-                      <p className="text-lg font-medium tracking-tight text-foreground">{stat.value}</p>
+                      <p className="eyebrow mb-2">{stat.label}</p>
+                      <p className="text-[26px] font-bold tracking-tight tabular-nums leading-none text-foreground">
+                        {stat.value}
+                      </p>
                       {stat.foot && (
-                        <p className="mt-1 text-[11px] text-faint truncate" title={stat.foot}>
+                        <p
+                          className={cn(
+                            'mt-2 text-xs truncate',
+                            stat.ok
+                              ? 'inline-flex items-center rounded-full bg-ok-tint px-2 py-0.5 font-semibold text-ok'
+                              : 'text-faint',
+                          )}
+                          title={stat.foot}
+                        >
                           {stat.foot}
                         </p>
                       )}
@@ -489,7 +520,7 @@ export default function Home() {
           <CollapsibleTrigger asChild>
             <button
               type="button"
-              className="flex w-full items-center justify-between gap-3 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground transition-colors"
+              className="eyebrow flex w-full items-center justify-between gap-3 hover:text-foreground transition-colors"
               aria-expanded={reflectOpen}
             >
               <span>{t('home.reflect.title')}</span>

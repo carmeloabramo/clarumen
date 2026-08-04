@@ -34,7 +34,7 @@ export default function ActivityFeed({ items }: Props) {
   return (
     <section className="rounded-lg border border-hairline bg-card shadow-xs">
       <header className="flex items-baseline justify-between gap-3 px-5 pt-5 pb-3">
-        <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+        <h2 className="eyebrow">
           {t('home.activity.title')}
         </h2>
         <Link
