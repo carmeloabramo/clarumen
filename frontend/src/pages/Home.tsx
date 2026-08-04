@@ -395,7 +395,7 @@ export default function Home() {
           className="group block rounded-xl border border-primary/30 bg-primary/5 p-6 hover:border-primary hover:bg-primary/10 transition-colors"
           aria-label={coachHero.label}
         >
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-primary/70 mb-3">
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-primary mb-3">
             {t('home.todayFocus.title')}
           </p>
           <p className="text-[17px] font-medium text-foreground leading-snug">{coachHero.label}</p>
@@ -470,7 +470,7 @@ export default function Home() {
                       <p className="text-[11px] uppercase tracking-[0.1em] text-muted-foreground mb-1.5">{stat.label}</p>
                       <p className="text-lg font-medium tracking-tight text-foreground">{stat.value}</p>
                       {stat.foot && (
-                        <p className="mt-1 text-[11px] text-muted-foreground/80 truncate" title={stat.foot}>
+                        <p className="mt-1 text-[11px] text-faint truncate" title={stat.foot}>
                           {stat.foot}
                         </p>
                       )}
@@ -505,7 +505,7 @@ export default function Home() {
                 <MoodSparkline points={summary.mood.history_14d} />
                 {moodTrendKey && (
                   <p
-                    className="text-[11px] text-muted-foreground/70 tabular-nums"
+                    className="text-[11px] text-faint tabular-nums"
                     aria-live="polite"
                   >
                     {t(moodTrendKey)}

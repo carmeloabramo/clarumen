@@ -238,7 +238,7 @@ export default function OnboardingChecklist({ account, summary }: Props) {
                   to={s.href}
                   className="group flex items-center gap-2 text-sm text-foreground hover:text-primary"
                 >
-                  <Circle className="h-4 w-4 shrink-0 text-muted-foreground/50" aria-hidden />
+                  <Circle className="h-4 w-4 shrink-0 text-faint" aria-hidden />
                   <span>{t(s.labelKey)}</span>
                   <ArrowRight className="ml-auto h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
                 </Link>

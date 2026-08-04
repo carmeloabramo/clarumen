@@ -83,20 +83,20 @@ export default function MoodCheckIn({ onLogged, onSkip, consented, onConsentGran
                 <button
                   type="button"
                   onClick={() => setShowDisclosure((v) => !v)}
-                  className="mt-1 text-[11px] text-muted-foreground/70 underline hover:text-foreground"
+                  className="mt-1 text-[11px] text-muted-foreground underline hover:text-foreground"
                   aria-expanded={showDisclosure}
                 >
                   {t('home.mood.whyAsk')}
                 </button>
                 {showDisclosure && (
-                  <p className="mt-2 text-[11px] text-muted-foreground/80 leading-relaxed">
+                  <p className="mt-2 text-[11px] text-muted-foreground leading-relaxed">
                     {t('home.mood.disclosure')}
                   </p>
                 )}
               </>
             ) : (
               <div className="mt-2 rounded-md border border-hairline bg-muted/30 p-3 space-y-2.5">
-                <p className="text-[11px] text-muted-foreground/80 leading-relaxed">
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
                   {t('home.mood.disclosure')}
                 </p>
                 <div className="flex items-start gap-2">

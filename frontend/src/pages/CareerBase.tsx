@@ -611,7 +611,7 @@ function RoleCard({
               )}
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground/70 mt-3">
+            <p className="text-xs text-muted-foreground mt-3">
               {t('careerBase.roleCard.none')}{' '}
               <Link
                 to="/strategy?tab=achievements"

@@ -230,7 +230,7 @@ export default function KanbanBoard() {
               onClick={() => toggleCol(col.id)}
               className={cn(
                 'h-7 text-xs',
-                hiddenCols.has(col.id) && 'text-muted-foreground/60'
+                hiddenCols.has(col.id) && 'text-faint'
               )}
             >
               {col.label}
@@ -395,7 +395,7 @@ function MobileJobCard({
         </div>
         <div className="text-xs text-muted-foreground truncate">{job.company}</div>
         {job.location && (
-          <div className="text-xs text-muted-foreground/80 truncate">{job.location}</div>
+          <div className="text-xs text-faint truncate">{job.location}</div>
         )}
         <div className="flex flex-wrap gap-2 mt-2 text-xs items-center">
           {(job.assessment_status === 'pending' || job.assessment_status === 'running') && (
@@ -468,7 +468,7 @@ function JobCard({ job }: { job: Job }) {
     >
       <div className="font-medium line-clamp-2 text-card-foreground">{job.title || t('jobs.board.untitled')}</div>
       <div className="text-xs text-muted-foreground">{job.company}</div>
-      <div className="text-xs text-muted-foreground/80">{job.location}</div>
+      <div className="text-xs text-faint">{job.location}</div>
       <div className="flex gap-2 mt-2 text-xs items-center">
         {(job.assessment_status === 'pending' || job.assessment_status === 'running') && (
           <span className="inline-flex items-center gap-1 text-muted-foreground">

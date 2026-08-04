@@ -100,7 +100,7 @@ export default function CoachMessageList({
                 m.content
               )}
               {m.role === 'assistant' && m.truncated && (
-                <p className="mt-2 pt-2 border-t border-hairline/50 text-[11px] text-muted-foreground/80 flex items-center gap-1 flex-wrap">
+                <p className="mt-2 pt-2 border-t border-hairline/50 text-[11px] text-muted-foreground flex items-center gap-1 flex-wrap">
                   <Info className="h-3 w-3 shrink-0" />
                   <span>{t('coachChat.truncatedNotice')}</span>
                   {/* One-click continue — only on the last message (an

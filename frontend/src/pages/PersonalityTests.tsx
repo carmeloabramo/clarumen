@@ -699,7 +699,7 @@ function ResultBars({
   const { t } = useTranslation()
   return (
     <div className="space-y-3.5">
-      <p className="text-xs italic text-muted-foreground/80 leading-snug">
+      <p className="text-xs italic text-muted-foreground leading-snug">
         {t('personalityTests.reliabilityDisclaimer')}
       </p>
       {dims.map((dim) => {
@@ -821,7 +821,7 @@ export default function PersonalityTests() {
                     <p className="text-sm text-muted-foreground">
                       {t(`personalityTests.tests.${test.kind}.description` as 'personalityTests.tests.big5.description')}
                     </p>
-                    <p className="text-xs text-muted-foreground/70 mt-1.5">
+                    <p className="text-xs text-muted-foreground mt-1.5">
                       {t('personalityTests.testMeta', { count: test.questions.length, minutes: test.minutesEach })}
                     </p>
                   </div>

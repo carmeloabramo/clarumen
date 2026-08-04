@@ -11,6 +11,15 @@ export default {
   		}
   	},
   	extend: {
+  		// Aug 2026 redesign — the type lever: redefining the two smallest
+  		// named steps lifts every text-sm/text-xs call site (670 of them) to
+  		// the approved body scale in one change. sm is the reading size (15px),
+  		// xs is metadata (13px). The .t-* utilities in index.css carry the
+  		// heading tiers.
+  		fontSize: {
+  			xs: ['0.8125rem', { lineHeight: '1.5' }],
+  			sm: ['0.9375rem', { lineHeight: '1.55' }]
+  		},
   		colors: {
   			brand: {
   				'50':  '#f1f5f2',
@@ -66,8 +75,19 @@ export default {
   			},
   			attention: {
   				DEFAULT: 'hsl(var(--attention))',
-  				foreground: 'hsl(var(--attention-foreground))'
+  				foreground: 'hsl(var(--attention-foreground))',
+  				tint: 'hsl(var(--attention-tint))'
   			},
+  			// Status vocabulary (Aug 2026): ok = progress/done. Tints are
+  			// chip/fill surfaces; text always the DEFAULT shade on a tint.
+  			ok: {
+  				DEFAULT: 'hsl(var(--ok))',
+  				foreground: 'hsl(var(--ok-foreground))',
+  				tint: 'hsl(var(--ok-tint))'
+  			},
+  			'destructive-tint': 'hsl(var(--destructive-tint))',
+  			// Captions/timestamps only — the one sanctioned sub-AA text tier.
+  			faint: 'hsl(var(--faint))',
   			sidebar: {
   				DEFAULT: 'hsl(var(--sidebar-background))',
   				foreground: 'hsl(var(--sidebar-foreground))',

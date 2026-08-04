@@ -38,7 +38,7 @@ export default function PasswordGate({ children }: { children: React.ReactNode }
   return (
     <AuthShell
       footer={
-        <p className="text-[11px] text-muted-foreground/70 leading-relaxed">
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
           Your inputs are sent to Anthropic (US) to generate results.
         </p>
       }

@@ -936,7 +936,7 @@ export default function CareerCoach() {
               />
               <div className={cn(
                 'text-xs text-right tabular-nums',
-                input.length > MAX_CHARS * 0.9 ? 'text-attention' : 'text-muted-foreground/60'
+                input.length > MAX_CHARS * 0.9 ? 'text-attention' : 'text-faint'
               )}>
                 {input.length} / {MAX_CHARS}
               </div>

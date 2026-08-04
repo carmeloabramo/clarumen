@@ -123,7 +123,7 @@ export default function FeedbackDialog({ open, onOpenChange, defaultEmail, initi
           />
           <div className={cn(
             'text-xs text-right tabular-nums',
-            text.length > MAX_TEXT * 0.9 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground/60'
+            text.length > MAX_TEXT * 0.9 ? 'text-amber-600 dark:text-amber-400' : 'text-faint'
           )}>
             {text.length} / {MAX_TEXT}
           </div>

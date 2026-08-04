@@ -41,7 +41,7 @@ export default function JourneyStrip({ className }: { className?: string }) {
           <li key={stage.key} className="flex items-center">
             {i > 0 && (
               <ChevronRight
-                className="mx-0.5 h-3 w-3 shrink-0 text-muted-foreground/50"
+                className="mx-0.5 h-3 w-3 shrink-0 text-faint"
                 aria-hidden
               />
             )}
