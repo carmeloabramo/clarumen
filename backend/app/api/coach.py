@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select
@@ -15,7 +15,7 @@ from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError, topic_cl
 from app.agents import coach as coach_agent
 from app.agents.coach_commitment import capture_commitment
 from app.agents.coach_extractor import extract_proposals as run_extractor
-from app.agents.coach_memory import compact_coach_memory
+from app.agents.coach_memory import _CORE_CONTEXT, compact_coach_memory
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.career_role import CareerRole
@@ -113,6 +113,25 @@ class CoachSessionOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class CoachSessionSummaryOut(BaseModel):
+    """List-item shape for GET /coach/sessions (P1 session history).
+
+    Deliberately excludes the `messages` transcript and the `synthesis`
+    JSONB — CoachSessionOut embeds both and is far too heavy for a list;
+    the history detail view fetches the full session via
+    GET /sessions/{id}. `has_synthesis` lets the list render a badge
+    without shipping the payload."""
+
+    id: UUID
+    title: str | None
+    context: str
+    synthesis_kind: SynthesisKind | None
+    has_synthesis: bool
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+
 class StartSessionIn(BaseModel):
     focus_notes: str = ""
     context: str = "coach"
@@ -207,6 +226,69 @@ def latest_closed_synthesis(
         synthesis=row.synthesis or {},
         closed_at=row.updated_at,
     )
+
+
+# Statuses the list endpoint will filter on. `closed` is the default —
+# the history index is the consumer — but `open` is allowed so a client
+# can enumerate its live sessions across contexts without six /current
+# round-trips.
+_ALLOWED_LIST_STATUSES = {"open", "closed"}
+
+
+@router.get("/sessions", response_model=list[CoachSessionSummaryOut])
+def list_sessions(
+    aid: UUID = Depends(current_account_id),
+    status: str = "closed",
+    context: str | None = None,
+    limit: int = Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+) -> list[CoachSessionSummaryOut]:
+    """Session-history index (P1 'one coach'). Before this route existed,
+    closed sessions were write-once-read-never: GET /sessions/{id} serves
+    them fine, but nothing surfaced the ids after close.
+
+    Column-select on purpose — loading full ORM rows would drag every
+    session's messages + synthesis JSONB into memory per list render.
+    Ordered by updated_at desc (== close order for closed sessions, the
+    same ordering latest-closed-synthesis uses). Read-only,
+    ownership-scoped in the WHERE clause, no subscription gate — same
+    contract as GET /sessions/{id}. The WHERE is covered by
+    ix_coach_sessions_account_status_context."""
+    if status not in _ALLOWED_LIST_STATUSES:
+        raise HTTPException(status_code=422, detail=f"Unknown status: {status}")
+    if context is not None and context not in _ALLOWED_CONTEXTS:
+        raise HTTPException(status_code=422, detail=f"Unknown context: {context}")
+    conditions = [CoachSession.account_id == aid, CoachSession.status == status]
+    if context is not None:
+        conditions.append(CoachSession.context == context)
+    rows = db.execute(
+        select(
+            CoachSession.id,
+            CoachSession.title,
+            CoachSession.context,
+            CoachSession.synthesis_kind,
+            CoachSession.synthesis.is_not(None).label("has_synthesis"),
+            CoachSession.status,
+            CoachSession.created_at,
+            CoachSession.updated_at,
+        )
+        .where(*conditions)
+        .order_by(CoachSession.updated_at.desc())
+        .limit(limit)
+    ).all()
+    return [
+        CoachSessionSummaryOut(
+            id=r.id,
+            title=r.title,
+            context=r.context,
+            synthesis_kind=r.synthesis_kind,
+            has_synthesis=bool(r.has_synthesis),
+            status=r.status,
+            created_at=r.created_at,
+            updated_at=r.updated_at,
+        )
+        for r in rows
+    ]
 
 
 @router.get("/sessions/{session_id}", response_model=CoachSessionOut)
@@ -970,8 +1052,14 @@ def get_coach_memory(
     db: Session = Depends(get_db),
 ) -> CoachMemoryOut:
     """Return the per-context coach memory digest. 404 when the user
-    has not closed any session in this context yet."""
-    if context not in _ALLOWED_CONTEXTS:
+    has not closed any session in this context yet.
+
+    Also accepts the `_core` sentinel: the account-wide "core facts"
+    digest the compactor writes as a side effect of every per-context
+    compaction (agents/coach_memory.py). Surfaced read-only HERE only —
+    `_core` is deliberately NOT in _ALLOWED_CONTEXTS, so session routes
+    can never accept it as a context."""
+    if context != _CORE_CONTEXT and context not in _ALLOWED_CONTEXTS:
         raise HTTPException(status_code=422, detail=f"Unknown context: {context}")
     row = db.execute(
         select(CoachMemory).where(
