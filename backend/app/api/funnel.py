@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from app.api.deps import current_account_id
@@ -53,5 +53,81 @@ def upgrade_click(
         "upgrade_clicked",
         account_id=aid,
         properties={"plan": body.plan, "source": body.source},
+    )
+    return Response(status_code=204)
+
+
+# P4 "measure before cutting" — per-surface / per-tab view telemetry.
+#
+# Surface vocabulary is a closed Literal (same rationale as UpgradePlan:
+# no fan-out across typos), and tabs are validated against the per-surface
+# allowlist below, mirroring the frontend's own tab unions
+# (StrategyLibrary VALID_TABS, JobDetail TAB_KEYS). Keep the three in sync
+# — test_surface_view.py pins Surface == SURFACE_TABS.keys().
+#
+# Privacy contract (Privacy.tsx "usage data" + the Art. 6(1)(f) claim):
+# authenticated-only, first-party, stored in the in-house events table,
+# rendered ONLY as aggregates in /admin/analytics, and anonymised by the
+# 90-day retention sweep (services/retention.py). No cookies, no
+# third-party SDK — per the PostHog-vs-in-house ADR in docs/13-decisions.md.
+#
+# Index note: the admin aggregate filters on event='surface_viewed'
+# (covered by ix_events_event_created) then group-bys properties->>'surface'
+# as a seq scan over that slice. Fine at beta volume; add an expression
+# index in a migration when it isn't.
+Surface = Literal[
+    "home",
+    "coach",
+    "career_base",
+    "strategy",
+    "board",
+    "job_detail",
+    "personality",
+    "programs",
+    "help",
+    "coach_session_view",
+]
+
+SURFACE_TABS: dict[str, frozenset[str] | None] = {
+    "home": None,
+    "coach": None,
+    "career_base": None,
+    "strategy": frozenset({"cvs", "achievements", "positioning", "linkedin", "brief"}),
+    "board": None,
+    "job_detail": frozenset(
+        {"overview", "assessment", "tailor", "cover", "prep", "mock", "structured", "raw"}
+    ),
+    "personality": None,
+    "programs": None,
+    "help": None,
+    "coach_session_view": None,
+}
+
+
+class SurfaceViewIn(BaseModel):
+    surface: Surface
+    tab: str | None = Field(default=None, max_length=32)
+
+
+@router.post("/surface-view", status_code=204)
+def surface_view(
+    body: SurfaceViewIn,
+    aid: UUID = Depends(current_account_id),
+) -> Response:
+    if body.tab is not None:
+        allowed = SURFACE_TABS[body.surface]
+        if allowed is None or body.tab not in allowed:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Unknown tab for surface {body.surface}: {body.tab}",
+            )
+    # One event per surface/tab change (the frontend hook dedupes rapid
+    # re-renders); 120/hour comfortably covers a heavy browsing session
+    # while keeping a stuck effect loop from flooding the table.
+    rate_limit.check_keyed("surface_view", str(aid), 120, 3600)
+    track(
+        "surface_viewed",
+        account_id=aid,
+        properties={"surface": body.surface, "tab": body.tab},
     )
     return Response(status_code=204)

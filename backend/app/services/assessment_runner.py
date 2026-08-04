@@ -145,6 +145,18 @@ def run_to_terminal(db, account_id: UUID, job_id: UUID) -> tuple[bool, str | Non
         account_id=account_id,
         properties={"fit_score": job.fit_score, "tier": job.tier},
     )
+    # P4 dead-metric fix: services/funnel.py::weekly_cohorts counts
+    # 'job_assessed', but nothing ever emitted it — the Assessment column
+    # in /admin/analytics read 0 forever. This runner is the single
+    # completion choke point for BOTH the auto-queue (POST /jobs) and the
+    # manual re-assess (POST /jobs/{id}/assess enqueues into the same
+    # queue), so one emit here is complete. The auto_* events above stay
+    # as pipeline diagnostics.
+    track(
+        "job_assessed",
+        account_id=account_id,
+        properties={"fit_score": job.fit_score, "tier": job.tier},
+    )
     return True, None
 
 
