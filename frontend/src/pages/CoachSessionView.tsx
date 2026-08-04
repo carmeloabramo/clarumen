@@ -25,6 +25,7 @@ import { EmptyState } from '@/components/app/EmptyState'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { cn } from '@/lib/utils'
+import { useSurfaceView } from '../hooks/useSurfaceView'
 
 /**
  * Read-only view of a single (typically closed) coach session — the
@@ -81,6 +82,7 @@ type DirectionsSynthesis = {
 
 export default function CoachSessionView() {
   const { t } = useTranslation()
+  useSurfaceView('coach_session_view')
   const nav = useNavigate()
   const { id } = useParams<{ id: string }>()
   const [session, setSession] = useState<SessionFull | null>(null)

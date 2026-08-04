@@ -6,6 +6,7 @@ import { api } from '../api'
 import type { Job } from '../types'
 import type { Role } from '../components/RoleEditModal'
 import JourneyStrip from '../components/home/JourneyStrip'
+import { useSurfaceView } from '../hooks/useSurfaceView'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -120,6 +121,7 @@ function buildPrograms(jobs: Job[], roles: Role[]): ProgramState[] {
 
 export default function ProgramsView() {
   const { t } = useTranslation()
+  useSurfaceView('programs')
   const [jobs, setJobs] = useState<Job[] | null>(null)
   const [roles, setRoles] = useState<Role[] | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)

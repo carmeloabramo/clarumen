@@ -12,6 +12,7 @@ import AchievementEditModal, { type Achievement, type RoleOption } from '../comp
 import CoachProposalsReview from '../components/CoachProposalsReview'
 import CoachProposalsPill from '../components/CoachProposalsPill'
 import { useCoachProposals } from '../hooks/useCoachProposals'
+import { useSurfaceView } from '../hooks/useSurfaceView'
 import TipTapField from '../components/TipTapField'
 import MarkdownView from '../components/MarkdownView'
 import CvPreview from '../components/CvPreview'
@@ -66,6 +67,9 @@ export default function StrategyLibrary() {
   const [tab, setTab] = useState<Tab>(
     urlTab && VALID_TABS.includes(urlTab) ? urlTab : 'cvs',
   )
+  // P4 — tab-level usage; every switch flows through this state (desktop
+  // TabsList and any future mobile selector share the one setter).
+  useSurfaceView('strategy', tab)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
 

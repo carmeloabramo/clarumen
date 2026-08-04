@@ -15,6 +15,7 @@ import CoachSessionHistory from '../components/CoachSessionHistory'
 import CoachStageStrip from '../components/CoachStageStrip'
 import CoachSynthesisOffer from '../components/CoachSynthesisOffer'
 import { useCoachProposals } from '../hooks/useCoachProposals'
+import { useSurfaceView } from '../hooks/useSurfaceView'
 import SynthesisReplaceNotice from '../components/SynthesisReplaceNotice'
 import { coachErrorFromStream, parseCoachError, type CoachError } from '../lib/coachErrors'
 import { streamCoachMessage, streamCoachSynthesis } from '../lib/coachStream'
@@ -134,6 +135,7 @@ function CoachPageFooter({ className }: { className?: string }) {
 
 export default function CareerCoach() {
   const { t } = useTranslation()
+  useSurfaceView('coach')
   const [phase, setPhase] = useState<Phase>('ready')
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [resumedAt, setResumedAt] = useState<string | null>(null)

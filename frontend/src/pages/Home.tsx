@@ -16,6 +16,7 @@ import ActivityFeed from '../components/home/ActivityFeed'
 import WeeklyReflection from '../components/home/WeeklyReflection'
 import OnboardingChecklist, { shouldShowChecklist } from '../components/home/OnboardingChecklist'
 import JourneyStrip from '../components/home/JourneyStrip'
+import { useSurfaceView } from '../hooks/useSurfaceView'
 import { PageContainer } from '@/components/app/PageContainer'
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
 
@@ -238,6 +239,7 @@ function daysAgo(iso: string | null): number | null {
 
 export default function Home() {
   const { t } = useTranslation()
+  useSurfaceView('home')
   const [account, setAccount] = useState<Account | null>(null)
   const [summary, setSummary] = useState<HomeSummary | null>(null)
   // ALL hooks in this component must be declared above the

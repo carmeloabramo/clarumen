@@ -32,10 +32,18 @@ type RecentEvent = {
   properties: Record<string, unknown>
 }
 
+type SurfaceView = {
+  surface: string
+  tab: string | null
+  views: number
+  accounts: number
+}
+
 type AnalyticsResponse = {
   funnel: FunnelRow[]
   top_events: TopEvent[]
   recent_events: RecentEvent[]
+  surface_usage: SurfaceView[]
 }
 
 // Display order for the funnel — left-to-right, narrowing. The key type
@@ -123,6 +131,51 @@ function TopEventsBars({ rows }: { rows: TopEvent[] }) {
   )
 }
 
+// P4 "measure before cutting" — per-surface/tab views + distinct accounts.
+// Same bar treatment as TopEventsBars, with the accounts column added
+// (views alone can be one power user; accounts says how many people a
+// surface actually serves — the number IA decisions should read).
+function SurfaceUsageBars({ rows }: { rows: SurfaceView[] }) {
+  if (rows.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        No surface views yet. The frontend reports them from this release on —
+        give it a few days of real usage before reading anything into it.
+      </p>
+    )
+  }
+  const max = Math.max(...rows.map((r) => r.views))
+  return (
+    <div className="space-y-1.5">
+      {rows.map((r) => {
+        const label = r.tab ? `${r.surface} · ${r.tab}` : r.surface
+        return (
+          <div key={label} className="flex items-center gap-3">
+            <div className="w-48 text-sm text-foreground truncate" title={label}>
+              {label}
+            </div>
+            <div className="flex-1 h-5 bg-muted rounded overflow-hidden">
+              <div
+                className="h-full bg-primary"
+                style={{ width: `${(r.views / max) * 100}%` }}
+              />
+            </div>
+            <div className="w-16 text-right text-sm tabular-nums text-muted-foreground">
+              {r.views}
+            </div>
+            <div
+              className="w-20 text-right text-xs tabular-nums text-muted-foreground/70"
+              title="Distinct accounts"
+            >
+              {r.accounts} acct{r.accounts === 1 ? '' : 's'}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 function RecentFeed({ rows }: { rows: RecentEvent[] }) {
   if (rows.length === 0) {
     return <p className="text-sm text-muted-foreground">No events recorded yet.</p>
@@ -205,6 +258,19 @@ export default function AdminAnalytics() {
           Top events (last 30 days)
         </h2>
         <TopEventsBars rows={data.top_events} />
+      </section>
+
+      <section>
+        <h2 className="text-sm font-semibold text-foreground mb-3">
+          Surface usage (last 30 days)
+        </h2>
+        <p className="text-xs text-muted-foreground mb-3">
+          Views per page/tab with distinct accounts — the measure-before-cutting
+          signal for IA decisions (which Strategy Library and job tabs are
+          actually used, whether Programs gets deliberate visits). Aggregate
+          only; no per-user timeline exists.
+        </p>
+        <SurfaceUsageBars rows={data.surface_usage} />
       </section>
 
       <section>

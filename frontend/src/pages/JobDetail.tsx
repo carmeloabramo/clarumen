@@ -39,6 +39,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useJobAssessmentPolling } from '../hooks/useJobAssessmentPolling'
+import { useSurfaceView } from '../hooks/useSurfaceView'
 import { cn } from '@/lib/utils'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
@@ -74,6 +75,9 @@ export default function JobDetail() {
   const tab: Tab = (TAB_KEYS as readonly string[]).includes(urlTab ?? '') ? (urlTab as Tab) : 'overview'
   const setTab = (v: Tab) =>
     setSearchParams(v === 'overview' ? {} : { tab: v }, { replace: true })
+  // P4 — tab-level usage; `tab` derives from ?tab=, so both the desktop
+  // TabsList and the mobile Select report through this one hook.
+  useSurfaceView('job_detail', tab)
   const [error, setError] = useState<string | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
 

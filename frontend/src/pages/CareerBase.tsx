@@ -8,6 +8,7 @@ import FloatingCoach from '../components/FloatingCoach'
 import CoachProposalsReview from '../components/CoachProposalsReview'
 import CoachProposalsPill from '../components/CoachProposalsPill'
 import { useCoachProposals } from '../hooks/useCoachProposals'
+import { useSurfaceView } from '../hooks/useSurfaceView'
 import RoleEditModal, {
   type LinkedAchievement,
   type Role,
@@ -58,6 +59,7 @@ const OPTIMIZER_INTRO_DISMISS_KEY = 'clarumen_optimizer_intro_dismissed_at'
 
 export default function CareerBase() {
   const { t } = useTranslation()
+  useSurfaceView('career_base')
   const [searchParams] = useSearchParams()
   const initialTab = searchParams.get('tab') === 'import' ? 'import' : 'edit'
   // `from=onboarding` is the Bucket B B17 trigger for the Optimizer first-wow
