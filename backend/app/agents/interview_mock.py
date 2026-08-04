@@ -84,13 +84,18 @@ def generate_questions(
     questions = parsed.get("questions")
     if not isinstance(questions, list) or len(questions) < 1:
         raise LLMError("Mock-interview questions: missing or empty 'questions' array")
-    # Trim / pad to the expected count. Trim is the common case; pad with
-    # the last question is a defensive fallback when the model under-emits.
+    # Trim to the expected count. The model is expected to emit exactly
+    # _QUESTIONS_PER_SESSION questions; under-emit raises rather than
+    # duplicating, since a candidate seeing the same question twice is
+    # worse than a clean 502 that the API layer already handles.
     questions = [str(q).strip() for q in questions if str(q).strip()]
     if not questions:
         raise LLMError("Mock-interview questions: all questions empty after trim")
-    while len(questions) < _QUESTIONS_PER_SESSION:
-        questions.append(questions[-1])
+    if len(questions) < _QUESTIONS_PER_SESSION:
+        raise LLMError(
+            f"Mock-interview questions: expected {_QUESTIONS_PER_SESSION}, "
+            f"got {len(questions)} — refusing to duplicate questions"
+        )
     return questions[:_QUESTIONS_PER_SESSION]
 
 
