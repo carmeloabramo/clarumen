@@ -697,6 +697,10 @@
     "synthesise": "Synthesise",
     "synthesiseTitle": "Generate directions, CV drafts, achievements and positioning",
     "synthesisExpectationHint": "This conversation ends in a synthesis — CV drafts, an achievements list, and a positioning statement — that you can save to your library.",
+    "synthesizing": {
+      "title": "Building your synthesis…",
+      "body": "The coach is drafting CVs, achievements, and positioning from this conversation. This usually takes a few minutes — keep this tab open."
+    },
     "synthesisOffer": {
       "body": "Looks like we've covered enough to build something concrete — want me to pull this into a career positioning document with tailored CVs, an achievement library, and a positioning statement?",
       "cta": "Synthesise this session",

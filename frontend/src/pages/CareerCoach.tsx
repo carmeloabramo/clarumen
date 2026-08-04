@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, Info, Pencil, X } from 'lucide-react'
+import { Check, Info, Loader2, Pencil, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import i18n from '../i18n'
@@ -96,6 +96,31 @@ const NEAR_CAP_TURNS = 45  // soft warning before the 50-turn default
 // CoachChat); call sites pass className="mx-auto max-w-2xl" for the
 // page-width layout this local copy used to bake in.
 
+// Article 50(1) EU AI Act disclosure + crisis-helpline line, shared by the
+// ready and chat phases of this page. CoachChat.tsx renders its own copy for
+// the embedded coaches; this page previously carried only the AI-disclosure
+// half, which left /coach — the surface the Searcher persona is routed to —
+// as the one coach surface with no helpline link.
+function CoachPageFooter({ className }: { className?: string }) {
+  const { t } = useTranslation()
+  return (
+    <div className={cn('text-[10px] text-muted-foreground/70 text-center', className)}>
+      <p>{t('coachChat.aiDisclosure')}</p>
+      <p>
+        {t('coachChat.helplineFooterPrefix')}{' '}
+        <a
+          href="https://findahelpline.com"
+          target="_blank"
+          rel="noreferrer noopener"
+          className="underline hover:text-foreground"
+        >
+          findahelpline.com
+        </a>
+      </p>
+    </div>
+  )
+}
+
 // relativeTime lives outside React, so it uses the module-level `i18n`
 // import rather than useTranslation(). Safe because i18n.init() resolves
 // synchronously with bundled resources (see i18n/index.ts).
@@ -151,6 +176,11 @@ export default function CareerCoach() {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  // True only during the synthesis stream. Kept separate from `loading`
+  // (which also covers 2s chat turns) so the 90-250s Opus call renders an
+  // honest "this takes a few minutes" card instead of the same three
+  // typing dots as a normal reply.
+  const [synthesizing, setSynthesizing] = useState(false)
   const [synthesis, setSynthesis] = useState<Synthesis | null>(null)
   const [drafts, setDrafts] = useState<Drafts>({})
   const [activeSlot, setActiveSlot] = useState<string>('slot_1')
@@ -371,6 +401,7 @@ export default function CareerCoach() {
     if (!sessionId) return
     setError(null)
     setLoading(true)
+    setSynthesizing(true)
     // 2026-06-01: synthesis is now streamed via SSE (Phase 3). The proxy
     // never times out because real bytes flow throughout the 90-250s Opus
     // call. `delta` events carry partial JSON which we discard — only the
@@ -415,6 +446,7 @@ export default function CareerCoach() {
       setError(parseCoachError(e))
     } finally {
       setLoading(false)
+      setSynthesizing(false)
       // Clear the ref iff it's still pointing at OUR controller — a
       // concurrent `sendMessage` could have replaced it during the
       // synthesis and we mustn't trample on its abort signal.
@@ -605,6 +637,15 @@ export default function CareerCoach() {
           </Alert>
         )}
 
+        {/* "What the coach remembers" belongs on the screen a returning user
+            actually sees. Previously mounted only inside the chat phase, so
+            the compounding-memory story was invisible until AFTER the user
+            committed to a brand-new session — the empty-state card was the
+            only memory copy most users ever read. */}
+        <div className="mb-5">
+          <CoachMemoryCard context="coach" />
+        </div>
+
         <Card className="border-hairline shadow-xs">
           <CardContent className="p-6 space-y-5">
             <div className="space-y-2">
@@ -628,6 +669,8 @@ export default function CareerCoach() {
             {error && <CoachErrorBanner error={error} className="mx-auto max-w-2xl" />}
           </CardContent>
         </Card>
+
+        <CoachPageFooter className="mt-6" />
       </PageContainer>
     )
   }
@@ -635,15 +678,17 @@ export default function CareerCoach() {
   if (phase === 'chat') {
     const turnCount = Math.floor(messages.length / 2)
     const currentStage = lastAssistantStage(messages)
-    // Layered trigger for the inline synthesise offer: the GROW commitment
-    // stage is the "earned" moment, with a turn-count fallback so a deep
-    // session that never reached 'will' still gets offered the payoff. The
-    // always-available side button (>=4 messages) remains the backstop.
+    // Layered trigger for synthesis: the GROW commitment stage is the
+    // "earned" moment, with a turn-count fallback so a deep session that
+    // never reached 'will' still gets offered the payoff. The side button
+    // uses the same earned condition — the server gates on depth (the LLM's
+    // own insufficient_depth verdict), and this heuristic is the closest
+    // client proxy, so the button no longer appears turns before it can
+    // possibly succeed.
     const FALLBACK_TURNS = 6
-    const synthesisOfferReady =
-      !loading &&
-      messages.length >= 4 &&
-      (currentStage === 'will' || turnCount >= FALLBACK_TURNS)
+    const synthesisEarned =
+      messages.length >= 4 && (currentStage === 'will' || turnCount >= FALLBACK_TURNS)
+    const synthesisOfferReady = !loading && synthesisEarned
     return (
       <div className="flex flex-col h-[calc(100dvh-57px)] bg-background">
         {resumedAt && (
@@ -775,10 +820,30 @@ export default function CareerCoach() {
           <CoachMemoryCard context="coach" />
           <CoachMessageList
             messages={messages}
-            loading={loading}
+            loading={loading && !synthesizing}
             sessionId={sessionId}
             onContinue={() => sessionId && sendMessage(sessionId, t('coachChat.continueMessage'))}
           />
+          {/* Honest wait state for the 90-250s synthesis stream — previously
+              this rendered the same three typing dots as a 2s chat turn, with
+              no duration warning. */}
+          {synthesizing && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="mx-auto max-w-2xl rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 flex items-start gap-3"
+            >
+              <Loader2 className="h-4 w-4 animate-spin text-primary mt-0.5 shrink-0" aria-hidden />
+              <div className="text-sm">
+                <p className="font-medium text-foreground">
+                  {t('careerCoach.synthesizing.title')}
+                </p>
+                <p className="text-[13px] text-muted-foreground mt-0.5">
+                  {t('careerCoach.synthesizing.body')}
+                </p>
+              </div>
+            </div>
+          )}
           {synthesisOfferReady && !offerDismissed && (
             <CoachSynthesisOffer
               onSynthesise={synthesize}
@@ -829,11 +894,11 @@ export default function CareerCoach() {
               >
                 {t('careerCoach.send')}
               </Button>
-              {/* Backstop: always-available once there's enough to work with.
-                  Hidden before then rather than shown as a dead disabled
-                  button (NN/G: disabled buttons hurt UX). The inline offer
-                  above is the primary, well-timed signal. */}
-              {messages.length >= 4 && (
+              {/* Backstop for users who dismissed the inline offer. Gated on
+                  the same earned condition as the offer (see synthesisEarned
+                  above) — hidden rather than shown as a dead disabled button
+                  (NN/G: disabled buttons hurt UX). */}
+              {synthesisEarned && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -856,13 +921,10 @@ export default function CareerCoach() {
               </Button>
             </div>
           </div>
-          {/* Article 50(1) EU AI Act — persistent AI-interaction disclosure.
-              This page renders its own composer (doesn't reuse CoachChat.tsx),
-              so it needs its own copy of the same line; see CoachChat.tsx for
-              the embedded-coach counterpart. */}
-          <p className="mt-2 text-[10px] text-muted-foreground/70 text-center">
-            {t('coachChat.aiDisclosure')}
-          </p>
+          {/* Article 50(1) EU AI Act disclosure + helpline. This page renders
+              its own composer (doesn't reuse CoachChat.tsx), so it carries its
+              own copy — see CoachPageFooter above. */}
+          <CoachPageFooter className="mt-2" />
         </div>
         <AlertDialog open={confirmFreshOpen} onOpenChange={setConfirmFreshOpen}>
           <AlertDialogContent>

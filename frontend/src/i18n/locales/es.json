@@ -697,6 +697,10 @@
     "synthesise": "Sintetizar",
     "synthesiseTitle": "Genera direcciones, borradores de CV, logros y posicionamiento",
     "synthesisExpectationHint": "Esta conversación termina en una síntesis — borradores de CV, una lista de logros y una declaración de posicionamiento — que puedes guardar en tu biblioteca.",
+    "synthesizing": {
+      "title": "Construyendo tu síntesis…",
+      "body": "El coach está redactando CVs, logros y posicionamiento a partir de esta conversación. Suele tardar unos minutos — mantén esta pestaña abierta."
+    },
     "synthesisOffer": {
       "body": "Parece que hemos cubierto lo suficiente para construir algo concreto — ¿quieres que lo convierta en un documento de career positioning con CVs personalizados, una biblioteca de logros y una declaración de posicionamiento?",
       "cta": "Sintetizar esta sesión",
