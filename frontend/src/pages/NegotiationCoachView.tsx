@@ -10,6 +10,7 @@ import CoachChat from '../components/CoachChat'
 import NegotiationSynthesisView, {
   type NegotiationSynthesis,
 } from '../components/NegotiationSynthesisView'
+import AiDisclosureFooter from '../components/AiDisclosureFooter'
 import SessionHistoryLink from '../components/SessionHistoryLink'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -248,6 +249,7 @@ export default function NegotiationCoachView() {
             synthesis={session!.synthesis as NegotiationSynthesis}
           />
           <SessionHistoryLink sessionId={session!.id} className="mt-3" />
+          <AiDisclosureFooter disclosureKey="coachChat.aiGeneratedNote" className="mt-4" />
         </section>
       ) : (
         <section className="space-y-3">

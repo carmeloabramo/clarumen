@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api } from '../api'
 import { relativeTime } from '../lib/relativeTime'
+import AiDisclosureFooter from '../components/AiDisclosureFooter'
 import TipTapField from '../components/TipTapField'
 import CoachErrorBanner from '../components/CoachErrorBanner'
 import CoachMessageList, { type CoachChatMessage } from '../components/CoachMessageList'
@@ -105,30 +106,9 @@ const MIN_EXTRACT_USER_TURNS = 2
 // CoachChat); call sites pass className="mx-auto max-w-2xl" for the
 // page-width layout this local copy used to bake in.
 
-// Article 50(1) EU AI Act disclosure + crisis-helpline line, shared by the
-// ready and chat phases of this page. CoachChat.tsx renders its own copy for
-// the embedded coaches; this page previously carried only the AI-disclosure
-// half, which left /coach — the surface the Searcher persona is routed to —
-// as the one coach surface with no helpline link.
-function CoachPageFooter({ className }: { className?: string }) {
-  const { t } = useTranslation()
-  return (
-    <div className={cn('text-[10px] text-muted-foreground/70 text-center', className)}>
-      <p>{t('coachChat.aiDisclosure')}</p>
-      <p>
-        {t('coachChat.helplineFooterPrefix')}{' '}
-        <a
-          href="https://findahelpline.com"
-          target="_blank"
-          rel="noreferrer noopener"
-          className="underline hover:text-foreground"
-        >
-          findahelpline.com
-        </a>
-      </p>
-    </div>
-  )
-}
+// The Art. 50 disclosure + helpline footer moved to the shared
+// components/AiDisclosureFooter.tsx (Art. 50 remediation pass) — all
+// three phases of this page render it now, including synthesis.
 
 // relativeTime moved to lib/relativeTime.ts (P1) — the session-history
 // surfaces share it now.
@@ -739,7 +719,7 @@ export default function CareerCoach() {
           </Link>
         </p>
 
-        <CoachPageFooter className="mt-6" />
+        <AiDisclosureFooter className="mt-6" />
         {proposalsReview}
       </PageContainer>
     )
@@ -996,10 +976,9 @@ export default function CareerCoach() {
               </Button>
             </div>
           </div>
-          {/* Article 50(1) EU AI Act disclosure + helpline. This page renders
-              its own composer (doesn't reuse CoachChat.tsx), so it carries its
-              own copy — see CoachPageFooter above. */}
-          <CoachPageFooter className="mt-2" />
+          {/* Article 50(1) EU AI Act disclosure + helpline (shared component;
+              this page renders its own composer, not CoachChat.tsx). */}
+          <AiDisclosureFooter className="mt-2" />
         </div>
         <AlertDialog open={confirmFreshOpen} onOpenChange={setConfirmFreshOpen}>
           <AlertDialogContent>
@@ -1175,6 +1154,11 @@ export default function CareerCoach() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Art. 50 — the synthesis phase previously carried no disclosure at
+          all: the chat's footer lives in the chat tree, and this phase is
+          the one where the AI's output is the entire screen. */}
+      <AiDisclosureFooter disclosureKey="coachChat.aiGeneratedNote" className="pb-4" />
 
       <AlertDialog open={confirmSaveOpen} onOpenChange={setConfirmSaveOpen}>
         <AlertDialogContent>

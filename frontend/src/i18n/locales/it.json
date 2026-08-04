@@ -431,7 +431,7 @@
       },
       "coach": {
         "title": "Career Coach",
-        "body": "Una sessione di coaching a più turni, non una chatbot. Parla a fondo di un'area di focus, poi chiedi una sintesi quando sei andato in profondità."
+        "body": "Una conversazione di coaching a più turni con il coach AI di Clarumen. Parla a fondo di un'area di focus, poi chiedi una sintesi quando sei andato in profondità."
       },
       "personality": {
         "title": "Test di personalità",
@@ -1041,6 +1041,7 @@
   "coachChat": {
     "placeholderDefault": "Chiedi al coach…",
     "aiDisclosure": "Stai parlando con il coach AI di Clarumen, non con una persona. Se la conversazione lascia intendere che sei in crisi, un controllo automatico potrebbe metterla in pausa e mostrarti risorse di supporto.",
+    "aiGeneratedNote": "Generato dal coach AI di Clarumen — rivedilo prima di farci affidamento.",
     "helplineFooterPrefix": "Hai bisogno di parlare con una persona? Linee di ascolto gratuite nel mondo su",
     "privacyNote": "I tuoi messaggi sono conservati cifrati in UE. Inviati ad Anthropic (USA) per l'elaborazione — mai usati per addestrare modelli.",
     "send": "Invia",
@@ -2071,6 +2072,7 @@
     "draftAlertBody": "Questi termini sono uno scheletro pensato per la prontezza pre-UAT del Bucket A. Devono essere sostituiti con un testo rivisto legalmente prima del lancio pubblico."
   },
   "jobsMockInterview": {
+    "aiDisclosure": "L'intervistatore e tutti i feedback sono l'AI di Clarumen, non un recruiter umano.",
     "title": "Colloquio simulato",
     "intro": "Tre domande in stile STAR personalizzate per questo lavoro, con feedback per ogni risposta. Piano gratuito: 1 colloquio simulato per account. Pro: illimitato.",
     "start": "Inizia il colloquio simulato",

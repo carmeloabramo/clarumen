@@ -302,6 +302,33 @@ action needed today beyond a watch item (§4 P2).
 - [ ] Re-verify the timeline in §5 against the current consolidated Act
       text before public launch.
 
+## 4b. Re-verification pass — 2026-08-04 (Art. 50 now applicable)
+
+Article 50 became applicable 2026-08-02. A code-level compliance pass on
+2026-08-04 audited every AI touchpoint against §2c and found the original
+50(1) remediation correct but **scoped too narrowly** ("the coach chat UI"
+rather than "every AI surface"). Gap map and same-day remediation:
+
+| Gap found | Severity | Status |
+|---|---|---|
+| **Mock interview** — a second fully interactive AI chat (`MockInterviewView.tsx`, LLM-driven questions + feedback) with no disclosure in any of its four states and no crisis helpline | Hard 50(1) failure | ✅ Fixed — disclosure footer in all four states, with a **surface-accurate variant**: the coach line's "automated check" sentence would be false here (the distress classifier runs on coach contexts only), so the mock-interview key discloses the AI interviewer without it. Helpline now present (the classifier-independent-helpline rationale from `docs/13-decisions.md` applied). |
+| **Synthesis/output states** — `/coach` synthesis phase + all four program views unmount the chat (and its footer) exactly when the AI's artifact fills the screen; `CoachSessionView` (post-dates the original pass) replayed AI transcripts/syntheses unmarked | Soft — 50(1) timing was already met during the chat | ✅ Fixed — `coachChat.aiGeneratedNote` variant rendered on all six output surfaces. |
+| **50(2) machine-readable marking** — PDFs carried no metadata whatsoever; DOCX likewise; the §2c carve-out position never became a checklist item and never covered the shareable Career Brief | Unresolved position + zero implementation | ✅ Marking shipped as belt-and-braces: `<meta name="generator">` → PDF Creator field ("Clarumen — AI-assisted draft, reviewed by the user") in every PDF wrapper; pandoc `subject` metadata → DOCX core properties. Guarded by `tests/services/test_pdf_marking.py`. The carve-out question itself remains a counsel item (below). |
+| **"Not a chatbot" Help copy** — the exact string §2c flagged as reading the opposite way was still live | Copy conflict | ✅ Reworded (all 4 locales): "A multi-turn coaching conversation with Clarumen's AI coach…" |
+| Disclosure prominence (10px, 70% opacity) vs 50(5) "clear and distinguishable" | Counsel question | ⚠️ Partially mitigated — disclosure sentence bumped to 11px full muted-foreground in the shared `AiDisclosureFooter.tsx`; adequacy remains for counsel. |
+
+All disclosure rendering now flows through one shared component
+(`frontend/src/components/AiDisclosureFooter.tsx`) with three
+surface-accurate variants — the original failure mode (two hand-copied
+footers, new surfaces silently missing them) is structurally closed.
+
+**Remaining open items from this pass (both counsel-facing):**
+- [ ] Confirm the 50(2) assistive/human-editorial carve-out position (§2c)
+      — the marking above ships regardless, so the downside of an adverse
+      answer is now bounded; the Career Brief (composed, shareable, not
+      TipTap-edited) needs its own look in that confirmation.
+- [ ] Confirm 50(5) prominence adequacy of the footer treatment.
+
 ## 5. Timeline (verify before relying on specific dates)
 
 Regulation entered into force 1 Aug 2024. Prohibited-practice provisions

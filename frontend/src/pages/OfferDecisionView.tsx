@@ -8,6 +8,7 @@ import { streamCoachSynthesis } from '../lib/coachStream'
 import { Job, SynthesisKind } from '../types'
 import CoachChat from '../components/CoachChat'
 import OfferComparisonTable from '../components/OfferComparisonTable'
+import AiDisclosureFooter from '../components/AiDisclosureFooter'
 import SessionHistoryLink from '../components/SessionHistoryLink'
 import OfferDecisionSynthesisView, {
   type OfferDecisionSynthesis,
@@ -175,6 +176,9 @@ export default function OfferDecisionView() {
             </Button>
           </div>
           <SessionHistoryLink sessionId={session!.id} className="mt-3" />
+          {/* Art. 50 — CoachChat unmounts in this state and takes its
+              disclosure with it; the AI's output needs its own. */}
+          <AiDisclosureFooter disclosureKey="coachChat.aiGeneratedNote" className="mt-4" />
         </section>
       ) : (
         <section className="space-y-3">
