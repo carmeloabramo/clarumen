@@ -42,6 +42,10 @@ type Props = {
    * message through its normal send path (which pairs with the
    * coach_system continuation directive — resume, don't restart). */
   onContinue?: () => void
+  /** Forwarded to SaveInsightButton: when the host page renders its own
+   * proposals review UI (P1: /coach does), the bookmark toast's Review
+   * action opens it in place instead of navigating to /career-base. */
+  onInsightSaved?: () => void
 }
 
 export default function CoachMessageList({
@@ -50,6 +54,7 @@ export default function CoachMessageList({
   sessionId,
   compact = false,
   onContinue,
+  onInsightSaved,
 }: Props) {
   const { t } = useTranslation()
   return (
@@ -72,7 +77,7 @@ export default function CoachMessageList({
             )}
           >
             {m.role === 'user' && sessionId && (
-              <SaveInsightButton sessionId={sessionId} messageIdx={i} />
+              <SaveInsightButton sessionId={sessionId} messageIdx={i} onSaved={onInsightSaved} />
             )}
             <div
               className={cn(

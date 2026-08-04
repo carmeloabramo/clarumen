@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
 import FloatingCoach from '../components/FloatingCoach'
-import CoachProposalsReview, { type Proposal } from '../components/CoachProposalsReview'
+import CoachProposalsReview from '../components/CoachProposalsReview'
 import CoachProposalsPill from '../components/CoachProposalsPill'
+import { useCoachProposals } from '../hooks/useCoachProposals'
 import RoleEditModal, {
   type LinkedAchievement,
   type Role,
@@ -71,27 +72,15 @@ export default function CareerBase() {
   const [coachOpen, setCoachOpen] = useState(false)
   const [coachHint, setCoachHint] = useState<string | undefined>(undefined)
   const [showImportNudge, setShowImportNudge] = useState(false)
-  const [proposals, setProposals] = useState<Proposal[] | null>(null)
-  const [proposalsLoading, setProposalsLoading] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [rolesRefreshKey, setRolesRefreshKey] = useState(0)
   const [profileRefreshKey, setProfileRefreshKey] = useState(0)
 
-  const refreshProposals = useCallback(async () => {
-    setProposalsLoading(true)
-    try {
-      const list = await api.get<Proposal[]>('/coach/proposals?status=pending')
-      setProposals(list)
-    } catch {
-      setProposals([])
-    } finally {
-      setProposalsLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    refreshProposals()
-  }, [refreshProposals])
+  const {
+    proposals,
+    loading: proposalsLoading,
+    refresh: refreshProposals,
+  } = useCoachProposals()
 
   useEffect(() => {
     api.get<CareerBaseType>('/career-base').then((d) => {
