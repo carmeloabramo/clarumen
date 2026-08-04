@@ -44,7 +44,7 @@ def extract_linkedin_from_md(db: Session, account_id: UUID, linkedin_md: str) ->
             text = text[: text.rfind("```")]
         text = text.strip()
     try:
-        data = json.loads(text)
+        data = json.loads(text, strict=False)
     except json.JSONDecodeError as e:
         raise LLMError(f"Extraction returned non-JSON output: {e}") from e
     if not isinstance(data, dict):
@@ -77,7 +77,7 @@ def extract_achievements_from_md(db: Session, account_id: UUID, achievements_md:
             text = text[: text.rfind("```")]
         text = text.strip()
     try:
-        data = json.loads(text)
+        data = json.loads(text, strict=False)
     except json.JSONDecodeError as e:
         raise LLMError(f"Extraction returned non-JSON output: {e}") from e
     if not isinstance(data, list):
@@ -115,7 +115,7 @@ def extract_career_base_from_md(db: Session, account_id: UUID, career_base_md: s
             text = text[: text.rfind("```")]
         text = text.strip()
     try:
-        data = json.loads(text)
+        data = json.loads(text, strict=False)
     except json.JSONDecodeError as e:
         raise LLMError(f"Extraction returned non-JSON output: {e}") from e
     if isinstance(data, list):  # v2 back-compat: bare array of roles
