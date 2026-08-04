@@ -9,6 +9,7 @@ import CoachChat from '../components/CoachChat'
 import CurrentRoleSummary from '../components/CurrentRoleSummary'
 import DevelopmentPlanView, { type DevelopmentPlan } from '../components/DevelopmentPlanView'
 import { Role } from '../components/RoleEditModal'
+import SessionHistoryLink from '../components/SessionHistoryLink'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -147,6 +148,11 @@ export default function PromotionCoachView() {
             </Button>
           </AlertDescription>
         </Alert>
+        {/* P2 — a locked door now shows the map: every not-ready guard
+            links to the standing programs index. */}
+        <Button asChild variant="ghost" size="sm" className="-ml-3">
+          <Link to="/programs">{t('programs.seeAll')}</Link>
+        </Button>
       </PageContainer>
     )
   }
@@ -187,6 +193,7 @@ export default function PromotionCoachView() {
             {t('promotion.synthesisHeader')}
           </h2>
           <DevelopmentPlanView plan={session!.synthesis as DevelopmentPlan} />
+          <SessionHistoryLink sessionId={session!.id} className="mt-3" />
         </section>
       ) : (
         <section className="space-y-3">

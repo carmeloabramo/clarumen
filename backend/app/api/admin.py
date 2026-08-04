@@ -1180,10 +1180,23 @@ class RecentEvent(BaseModel):
     properties: dict
 
 
+class SurfaceView(BaseModel):
+    """One row of the P4 surface-usage aggregate. `tab` is None for
+    surfaces without sub-tabs. Aggregate-only by design — the privacy
+    policy's Art. 6(1)(f) claim covers 'aggregated, pseudonymous' usage
+    analytics; no per-user surface timeline exists anywhere."""
+
+    surface: str
+    tab: str | None
+    views: int
+    accounts: int
+
+
 class AnalyticsResponse(BaseModel):
     funnel: list[FunnelRow]
     top_events: list[TopEvent]
     recent_events: list[RecentEvent]
+    surface_usage: list[SurfaceView]
 
 
 @router.get("/analytics", response_model=AnalyticsResponse)
@@ -1229,8 +1242,35 @@ def analytics(
         for e in recent_rows
     ]
 
+    # P4 surface-usage aggregate. The event='surface_viewed' filter rides
+    # ix_events_event_created; the JSONB group-by is a seq scan over that
+    # slice — acceptable at beta volume (expression index deferred, see
+    # api/funnel.py).
+    surface_col = Event.properties["surface"].astext
+    tab_col = Event.properties["tab"].astext
+    surface_rows = db.execute(
+        select(
+            surface_col.label("surface"),
+            tab_col.label("tab"),
+            func.count().label("views"),
+            func.count(func.distinct(Event.account_id)).label("accounts"),
+        )
+        .where(Event.event == "surface_viewed", Event.created_at >= since)
+        .group_by(surface_col, tab_col)
+        .order_by(func.count().desc())
+    ).all()
+    surface_usage = [
+        SurfaceView(
+            surface=r.surface or "?", tab=r.tab, views=r.views, accounts=r.accounts
+        )
+        for r in surface_rows
+    ]
+
     return AnalyticsResponse(
-        funnel=funnel, top_events=top_events, recent_events=recent_events
+        funnel=funnel,
+        top_events=top_events,
+        recent_events=recent_events,
+        surface_usage=surface_usage,
     )
 
 

@@ -8,6 +8,7 @@ import { streamCoachSynthesis } from '../lib/coachStream'
 import { Job, SynthesisKind } from '../types'
 import CoachChat from '../components/CoachChat'
 import OfferComparisonTable from '../components/OfferComparisonTable'
+import SessionHistoryLink from '../components/SessionHistoryLink'
 import OfferDecisionSynthesisView, {
   type OfferDecisionSynthesis,
 } from '../components/OfferDecisionSynthesisView'
@@ -121,6 +122,10 @@ export default function OfferDecisionView() {
           <AlertTitle>{t('offerDecision.notReadyTitle')}</AlertTitle>
           <AlertDescription>{t('offerDecision.notReadyBody')}</AlertDescription>
         </Alert>
+        {/* P2 — a locked door now shows the map. */}
+        <Button asChild variant="ghost" size="sm" className="-ml-3">
+          <Link to="/programs">{t('programs.seeAll')}</Link>
+        </Button>
       </PageContainer>
     )
   }
@@ -169,6 +174,7 @@ export default function OfferDecisionView() {
               <Link to="/board">{t('offerDecision.recordYourChoice')}</Link>
             </Button>
           </div>
+          <SessionHistoryLink sessionId={session!.id} className="mt-3" />
         </section>
       ) : (
         <section className="space-y-3">

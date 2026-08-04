@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ import CoachChat from '../components/CoachChat'
 import RoleFitSynthesisView, {
   type RoleFitSynthesis,
 } from '../components/RoleFitSynthesisView'
+import SessionHistoryLink from '../components/SessionHistoryLink'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -160,6 +161,10 @@ export default function RoleFitView() {
           <AlertTitle>{t('roleFit.notReadyTitle')}</AlertTitle>
           <AlertDescription>{t('roleFit.notReadyBody')}</AlertDescription>
         </Alert>
+        {/* P2 — a locked door now shows the map. */}
+        <Button asChild variant="ghost" size="sm" className="-ml-3">
+          <Link to="/programs">{t('programs.seeAll')}</Link>
+        </Button>
       </PageContainer>
     )
   }
@@ -231,6 +236,7 @@ export default function RoleFitView() {
               </Button>
             </div>
           )}
+          <SessionHistoryLink sessionId={session!.id} className="mt-3" />
         </section>
       ) : (
         <section className="space-y-3">

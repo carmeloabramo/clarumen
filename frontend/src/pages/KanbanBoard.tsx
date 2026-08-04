@@ -33,6 +33,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { EmptyState } from '@/components/app/EmptyState'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { useSurfaceView } from '../hooks/useSurfaceView'
 import { cn } from '@/lib/utils'
 
 // localStorage flag for the multi-offer banner. Keyed against the count
@@ -86,6 +87,7 @@ function tierBadgeClasses(tier: 'A' | 'B' | 'C'): string {
 
 export default function KanbanBoard() {
   const { t } = useTranslation()
+  useSurfaceView('board')
   const isMobile = useIsMobile()
   const [jobs, setJobs] = useState<Job[]>([])
   const [adding, setAdding] = useState(false)

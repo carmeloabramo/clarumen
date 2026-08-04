@@ -150,6 +150,21 @@ export type LatestSynthesisResponse = {
   closed_at: string | null
 }
 
+/** List item from GET /coach/sessions (P1 session history). Mirrors
+ * CoachSessionSummaryOut in backend api/coach.py — a projection of the
+ * full session without `messages`/`synthesis`, plus a derived
+ * `has_synthesis` flag. */
+export type CoachSessionSummary = {
+  id: string
+  title: string | null
+  context: string
+  synthesis_kind: SynthesisKind | null
+  has_synthesis: boolean
+  status: string
+  created_at: string
+  updated_at: string
+}
+
 // Battery v2 (2026-06-06): schwartz/wlcs removed entirely (licensing;
 // stored rows dropped in migration 0145).
 export type TestKind = 'big5' | 'riasec' | 'wip' | 'work_agency'

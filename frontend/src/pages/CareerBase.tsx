@@ -5,8 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
 import FloatingCoach from '../components/FloatingCoach'
-import CoachProposalsReview, { type Proposal } from '../components/CoachProposalsReview'
+import CoachProposalsReview from '../components/CoachProposalsReview'
 import CoachProposalsPill from '../components/CoachProposalsPill'
+import { useCoachProposals } from '../hooks/useCoachProposals'
+import { useSurfaceView } from '../hooks/useSurfaceView'
 import RoleEditModal, {
   type LinkedAchievement,
   type Role,
@@ -57,6 +59,7 @@ const OPTIMIZER_INTRO_DISMISS_KEY = 'clarumen_optimizer_intro_dismissed_at'
 
 export default function CareerBase() {
   const { t } = useTranslation()
+  useSurfaceView('career_base')
   const [searchParams] = useSearchParams()
   const initialTab = searchParams.get('tab') === 'import' ? 'import' : 'edit'
   // `from=onboarding` is the Bucket B B17 trigger for the Optimizer first-wow
@@ -71,27 +74,15 @@ export default function CareerBase() {
   const [coachOpen, setCoachOpen] = useState(false)
   const [coachHint, setCoachHint] = useState<string | undefined>(undefined)
   const [showImportNudge, setShowImportNudge] = useState(false)
-  const [proposals, setProposals] = useState<Proposal[] | null>(null)
-  const [proposalsLoading, setProposalsLoading] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [rolesRefreshKey, setRolesRefreshKey] = useState(0)
   const [profileRefreshKey, setProfileRefreshKey] = useState(0)
 
-  const refreshProposals = useCallback(async () => {
-    setProposalsLoading(true)
-    try {
-      const list = await api.get<Proposal[]>('/coach/proposals?status=pending')
-      setProposals(list)
-    } catch {
-      setProposals([])
-    } finally {
-      setProposalsLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    refreshProposals()
-  }, [refreshProposals])
+  const {
+    proposals,
+    loading: proposalsLoading,
+    refresh: refreshProposals,
+  } = useCoachProposals()
 
   useEffect(() => {
     api.get<CareerBaseType>('/career-base').then((d) => {

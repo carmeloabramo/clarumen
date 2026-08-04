@@ -21,7 +21,7 @@ Clarumen is in invite-only **private beta**. This policy describes our current p
 
 - **Account data** — your email address, account name, language preferences, signup date, last sign-in time, and session metadata (session id, timestamps, plus the IP address and browser user-agent recorded for each sign-in).
 - **Career data** — everything you write into the product: Career Base (roles, achievements, positioning), Strategy Library (master CVs, LinkedIn variants), coach conversations and syntheses, the job tracker (job ads you paste, your notes, applications), personality-test answers, mood check-ins, and weekly reflections.
-- **Usage data** — pseudonymous product-analytics events (for example signup, login, job-added), per-LLM-call cost and token counts, and error logs.
+- **Usage data** — pseudonymous product-analytics events (for example signup, login, job-added, and which screens or tabs you view), per-LLM-call cost and token counts, and error logs.
 
 Some of what you choose to enter — for example mood check-ins, weekly reflections, or details in your career history — may reveal sensitive information such as health or wellbeing. You decide what to share; we process it only to provide the features you use, and you can delete it at any time.
 
@@ -57,7 +57,7 @@ During the private beta, your career data is sent to Anthropic's LLM API in the 
 - **Account and career data** — until you delete it. You can delete individual items in the app, or your whole account (Settings → Delete account).
 - **Magic-link sign-in tokens** — 15 minutes, then they expire whether used or not.
 - **Authentication audit log** — the link to your account is removed (anonymised) about 90 days after each event; de-identified rows may be kept for security analysis.
-- **Pseudonymous usage analytics** — kept to understand product usage; the link to your account is removed when you delete your account.
+- **Pseudonymous usage analytics** — the link to your account is removed (anonymised) about 90 days after each event, and immediately when you delete your account; de-identified aggregate counts may be kept to understand product usage.
 
 ## Your rights
 

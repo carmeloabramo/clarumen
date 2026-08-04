@@ -105,14 +105,17 @@ export default function CoachMemoryCard({ context = 'coach', className }: Props)
           aria-expanded={open}
           aria-controls={panelId}
         >
+          {/* min-w-0 + truncate: in the 28rem FloatingCoach drawer this row
+              carries five inline elements — the title gives way first rather
+              than pushing the chevron out of the card. */}
           <Brain className="h-4 w-4 shrink-0 text-primary" />
-          <span className="font-medium text-foreground">
+          <span className="font-medium text-foreground min-w-0 truncate">
             {t('careerCoach.memory.title')}
           </span>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground shrink-0 whitespace-nowrap">
             {t('careerCoach.memory.fromSessions', { count: memory.source_session_count })}
           </span>
-          <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="ml-auto shrink-0 flex items-center gap-2 text-xs text-muted-foreground">
             <span>
               {t('careerCoach.memory.updated', {
                 date: updated.toLocaleDateString(),

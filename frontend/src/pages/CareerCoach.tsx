@@ -3,14 +3,19 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { Check, Info, Loader2, Pencil, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import i18n from '../i18n'
 import { api } from '../api'
+import { relativeTime } from '../lib/relativeTime'
 import TipTapField from '../components/TipTapField'
 import CoachErrorBanner from '../components/CoachErrorBanner'
 import CoachMessageList, { type CoachChatMessage } from '../components/CoachMessageList'
 import CoachMemoryCard from '../components/CoachMemoryCard'
+import CoachProposalsPill from '../components/CoachProposalsPill'
+import CoachProposalsReview from '../components/CoachProposalsReview'
+import CoachSessionHistory from '../components/CoachSessionHistory'
 import CoachStageStrip from '../components/CoachStageStrip'
 import CoachSynthesisOffer from '../components/CoachSynthesisOffer'
+import { useCoachProposals } from '../hooks/useCoachProposals'
+import { useSurfaceView } from '../hooks/useSurfaceView'
 import SynthesisReplaceNotice from '../components/SynthesisReplaceNotice'
 import { coachErrorFromStream, parseCoachError, type CoachError } from '../lib/coachErrors'
 import { streamCoachMessage, streamCoachSynthesis } from '../lib/coachStream'
@@ -91,6 +96,10 @@ type Drafts = Record<string, string>
 
 const MAX_CHARS = 4000
 const NEAR_CAP_TURNS = 45  // soft warning before the 50-turn default
+// Mirrors FloatingCoach's gate: below two user turns the extractor
+// backend returns [] anyway (agents/coach_extractor.py MIN_USER_TURNS),
+// so skip the round-trip.
+const MIN_EXTRACT_USER_TURNS = 2
 
 // CoachErrorBanner moved to components/CoachErrorBanner.tsx (shared with
 // CoachChat); call sites pass className="mx-auto max-w-2xl" for the
@@ -121,21 +130,12 @@ function CoachPageFooter({ className }: { className?: string }) {
   )
 }
 
-// relativeTime lives outside React, so it uses the module-level `i18n`
-// import rather than useTranslation(). Safe because i18n.init() resolves
-// synchronously with bundled resources (see i18n/index.ts).
-function relativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 2) return i18n.t('careerCoach.relativeTime.justNow')
-  if (mins < 60) return i18n.t('careerCoach.relativeTime.minutesAgo', { count: mins })
-  const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return i18n.t('careerCoach.relativeTime.hoursAgo', { count: hrs })
-  return i18n.t('careerCoach.relativeTime.daysAgo', { count: Math.floor(hrs / 24) })
-}
+// relativeTime moved to lib/relativeTime.ts (P1) — the session-history
+// surfaces share it now.
 
 export default function CareerCoach() {
   const { t } = useTranslation()
+  useSurfaceView('coach')
   const [phase, setPhase] = useState<Phase>('ready')
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [resumedAt, setResumedAt] = useState<string | null>(null)
@@ -199,6 +199,16 @@ export default function CareerCoach() {
   const [existingPositioning, setExistingPositioning] = useState('')
   const [existingLoaded, setExistingLoaded] = useState(false)
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false)
+  // P1: /coach feeds and surfaces the proposals queue like every other
+  // coach surface — previously it neither fired /extract nor mounted the
+  // review UI, so bookmarked insights pointed at a page the user had to
+  // leave the session to reach.
+  const {
+    proposals,
+    loading: proposalsLoading,
+    refresh: refreshProposals,
+  } = useCoachProposals()
+  const [reviewOpen, setReviewOpen] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -437,6 +447,17 @@ export default function CareerCoach() {
             hydrateSynthesis(ev.session.synthesis)
             setPhase('synthesis')
           }
+          // P1: mine the closed conversation for incremental proposals,
+          // exactly as the program views do post-synthesis. Fire-and-forget
+          // (the pattern set by FloatingCoach) — an extractor failure must
+          // never disturb the synthesis review.
+          const userTurns = messages.filter((m) => m.role === 'user').length
+          if (userTurns >= MIN_EXTRACT_USER_TURNS) {
+            api
+              .post(`/coach/sessions/${sessionId}/extract`, {})
+              .then(() => refreshProposals())
+              .catch(() => null)
+          }
         } else if (ev.kind === 'error') {
           setError(coachErrorFromStream(ev))
           break
@@ -463,8 +484,20 @@ export default function CareerCoach() {
     // the current session including any pending assistant turn.
     streamAbortRef.current?.abort()
     streamAbortRef.current = null
+    // Capture before state resets: extraction runs against the session
+    // being discarded (the endpoint accepts closed sessions).
+    const priorSessionId = sessionId
+    const priorUserTurns = messages.filter((m) => m.role === 'user').length
     if (sessionId) {
       await api.post(`/coach/sessions/${sessionId}/close`, {}).catch(() => null)
+    }
+    // P1: even an abandoned conversation may contain proposable facts —
+    // mirror FloatingCoach's drawer-close extraction. Fire-and-forget.
+    if (priorSessionId && priorUserTurns >= MIN_EXTRACT_USER_TURNS) {
+      api
+        .post(`/coach/sessions/${priorSessionId}/extract`, {})
+        .then(() => refreshProposals())
+        .catch(() => null)
     }
     setSessionId(null)
     setResumedAt(null)
@@ -611,6 +644,22 @@ export default function CareerCoach() {
 
   const careerBaseEmpty = !careerBase?.content_md?.trim()
 
+  // P1 — pill + review sheet shared across the three phase trees (this
+  // page returns a completely different tree per phase, so both are
+  // defined once here and dropped into each).
+  const proposalsPill = proposals && proposals.length > 0 && (
+    <CoachProposalsPill count={proposals.length} onReview={() => setReviewOpen(true)} />
+  )
+  const proposalsReview = (
+    <CoachProposalsReview
+      open={reviewOpen}
+      onOpenChange={setReviewOpen}
+      proposals={proposals}
+      loading={proposalsLoading}
+      onResolved={refreshProposals}
+    />
+  )
+
   if (phase === 'ready') {
     return (
       <PageContainer size="md">
@@ -641,10 +690,15 @@ export default function CareerCoach() {
             actually sees. Previously mounted only inside the chat phase, so
             the compounding-memory story was invisible until AFTER the user
             committed to a brand-new session — the empty-state card was the
-            only memory copy most users ever read. */}
+            only memory copy most users ever read.
+            `_core` = the account-wide digest written on every close from ANY
+            context (P1) — the ready screen shows what the coach knows about
+            you overall; the in-chat card below stays context-scoped. */}
         <div className="mb-5">
-          <CoachMemoryCard context="coach" />
+          <CoachMemoryCard context="_core" />
         </div>
+
+        {proposalsPill && <div className="mb-5">{proposalsPill}</div>}
 
         <Card className="border-hairline shadow-xs">
           <CardContent className="p-6 space-y-5">
@@ -670,7 +724,23 @@ export default function CareerCoach() {
           </CardContent>
         </Card>
 
+        {/* P1 — session history: closed sessions (all contexts, program
+            syntheses included) were previously unreachable after close. */}
+        <CoachSessionHistory className="mt-5" />
+
+        {/* P2 — deliberate path to the situational programs (the coach is
+            their shared advisor; this page is their natural index entry). */}
+        <p className="mt-5 text-[13px]">
+          <Link
+            to="/programs"
+            className="text-foreground/80 underline underline-offset-2 decoration-muted-foreground/40 hover:text-primary hover:decoration-primary transition-colors"
+          >
+            {t('programs.fromCoach')} <span aria-hidden>→</span>
+          </Link>
+        </p>
+
         <CoachPageFooter className="mt-6" />
+        {proposalsReview}
       </PageContainer>
     )
   }
@@ -818,11 +888,16 @@ export default function CareerCoach() {
         </div>
         <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-4 max-w-3xl mx-auto w-full">
           <CoachMemoryCard context="coach" />
+          {proposalsPill}
           <CoachMessageList
             messages={messages}
             loading={loading && !synthesizing}
             sessionId={sessionId}
             onContinue={() => sessionId && sendMessage(sessionId, t('coachChat.continueMessage'))}
+            onInsightSaved={() => {
+              refreshProposals()
+              setReviewOpen(true)
+            }}
           />
           {/* Honest wait state for the 90-250s synthesis stream — previously
               this rendered the same three typing dots as a 2s chat turn, with
@@ -940,6 +1015,7 @@ export default function CareerCoach() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+        {proposalsReview}
       </div>
     )
   }
@@ -986,6 +1062,8 @@ export default function CareerCoach() {
           </Button>
         </div>
       </div>
+
+      {proposalsPill}
 
       {error && <CoachErrorBanner error={error} className="mx-auto max-w-2xl" />}
 
@@ -1123,6 +1201,7 @@ export default function CareerCoach() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {proposalsReview}
     </div>
   )
 }

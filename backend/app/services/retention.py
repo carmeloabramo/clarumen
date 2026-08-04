@@ -1,7 +1,6 @@
-"""Time-based retention sweep for auth audit data.
+"""Time-based retention sweep for auth audit data and product analytics.
 
-Two policies, both 90 days, documented in docs/06-auth.md and the
-auth_events / auth_sessions model docstrings but previously never scheduled:
+Three policies, all 90 days:
 
   - auth_events: anonymise (account_id -> NULL) rows older than 90 days. The
     row itself (event_type, ip, ua, timeline) stays for aggregate forensics;
@@ -9,6 +8,12 @@ auth_events / auth_sessions model docstrings but previously never scheduled:
   - auth_sessions: delete revoked sessions older than 90 days. They are already
     dead (every reader filters revoked_at IS NULL); keeping them forever just
     grows the table.
+  - events (product analytics, P4): anonymise (account_id + distinct_id ->
+    NULL) rows older than 90 days. Aggregate counts (funnel, surface usage)
+    survive; the pseudonymous link doesn't outlive its purpose. This states
+    the explicit retention position the DPIA draft flags as open, and keeps
+    the Privacy page's "aggregated, pseudonymous" claim honest as P4's
+    surface-view telemetry multiplies event volume.
 
 Idempotent and safe to run on any schedule — the worker calls it daily. If the
 worker is scaled to N replicas each runs it; the second pass simply matches
@@ -24,11 +29,13 @@ from sqlalchemy.orm import Session
 
 from app.models.auth_event import AuthEvent
 from app.models.auth_session import AuthSession
+from app.models.event import Event
 
 log = logging.getLogger(__name__)
 
 AUTH_EVENT_RETENTION_DAYS = 90
 REVOKED_SESSION_RETENTION_DAYS = 90
+EVENTS_RETENTION_DAYS = 90
 
 
 def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
@@ -59,11 +66,25 @@ def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         or 0
     )
 
+    analytics_cutoff = now - timedelta(days=EVENTS_RETENTION_DAYS)
+    analytics_anonymised = (
+        db.execute(
+            update(Event)
+            .where(
+                Event.account_id.is_not(None),
+                Event.created_at < analytics_cutoff,
+            )
+            .values(account_id=None, distinct_id=None)
+        ).rowcount
+        or 0
+    )
+
     db.commit()
     counts = {
         "auth_events_anonymised": anonymised,
         "revoked_sessions_deleted": deleted_sessions,
+        "analytics_events_anonymised": analytics_anonymised,
     }
-    if anonymised or deleted_sessions:
+    if anonymised or deleted_sessions or analytics_anonymised:
         log.info("retention sweep: %s", counts)
     return counts

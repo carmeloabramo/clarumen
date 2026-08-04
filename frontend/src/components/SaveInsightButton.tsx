@@ -15,10 +15,14 @@ type Props = {
    * migration 0064 (`uq_coach_extraction_user_saved_pending`) enforces
    * idempotency at the DB layer. */
   messageIdx: number
+  /** When the host page renders its own proposals review UI (P1: /coach
+   * does), the toast's Review action calls this instead of navigating
+   * away mid-session to /career-base. */
+  onSaved?: () => void
   className?: string
 }
 
-export default function SaveInsightButton({ sessionId, messageIdx, className }: Props) {
+export default function SaveInsightButton({ sessionId, messageIdx, onSaved, className }: Props) {
   const { t } = useTranslation()
   const nav = useNavigate()
   const [busy, setBusy] = useState(false)
@@ -40,7 +44,9 @@ export default function SaveInsightButton({ sessionId, messageIdx, className }: 
       toast.success(t('coachChat.bookmarkSavedToast'), {
         action: {
           label: t('coachProposals.review'),
-          onClick: () => nav('/career-base'),
+          // Prefer the host's in-place review (P1: /coach mounts the
+          // review sheet) — navigating away mid-session was the fallback.
+          onClick: () => (onSaved ? onSaved() : nav('/career-base')),
         },
       })
     } catch {

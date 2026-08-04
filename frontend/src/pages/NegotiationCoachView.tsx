@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ import CoachChat from '../components/CoachChat'
 import NegotiationSynthesisView, {
   type NegotiationSynthesis,
 } from '../components/NegotiationSynthesisView'
+import SessionHistoryLink from '../components/SessionHistoryLink'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -180,6 +181,10 @@ export default function NegotiationCoachView() {
           <AlertTitle>{t('negotiation.notReadyTitle')}</AlertTitle>
           <AlertDescription>{t('negotiation.notReadyBody')}</AlertDescription>
         </Alert>
+        {/* P2 — a locked door now shows the map. */}
+        <Button asChild variant="ghost" size="sm" className="-ml-3">
+          <Link to="/programs">{t('programs.seeAll')}</Link>
+        </Button>
       </PageContainer>
     )
   }
@@ -242,6 +247,7 @@ export default function NegotiationCoachView() {
           <NegotiationSynthesisView
             synthesis={session!.synthesis as NegotiationSynthesis}
           />
+          <SessionHistoryLink sessionId={session!.id} className="mt-3" />
         </section>
       ) : (
         <section className="space-y-3">

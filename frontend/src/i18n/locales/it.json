@@ -1032,7 +1032,7 @@
     "openAria": "Chiedi al coach",
     "buttonLabel": "Coach",
     "title": "Coach",
-    "subtitle": "Chiedi aiuto mentre modifichi. Chiudi quando vuoi — la conversazione viene conservata.",
+    "subtitle": "Chiedi aiuto mentre modifichi. Chiudi quando vuoi — questa conversazione riprende proprio qui.",
     "openingHintCareerBase": "Ciao — posso aiutarti a rifinire la descrizione di un ruolo, far emergere metriche mancanti, o scegliere il risultato giusto da aggiungere. A cosa stai lavorando?",
     "openingHintCareerBaseFirstImport": "Benvenuto — la tua storia professionale è caricata. Vuoi ripercorrerla ruolo per ruolo per tirare fuori metriche, scope e impatto che i recruiter leggono davvero? Dimmi da quale ruolo iniziare.",
     "openingHintCareerBaseDeeperRole": "Approfondiamo {{title}} in {{company}}. Qual è stato il risultato più concreto in questo ruolo — un numero, un lancio, un problema risolto? Ti aiuto a trasformarlo in un punto più forte.",
@@ -1982,6 +1982,59 @@
     "body2": "Anthropic, il fornitore del modello dietro il coach, non addestra i suoi modelli sui messaggi che invii tramite l'API. Non vendiamo né condividiamo mai i tuoi dati con terze parti.",
     "body3": "Esportazione completa e cancellazione completa sono controlli di prima classe. Sempre.",
     "anthropicLink": "Politica dati di Anthropic →"
+  },
+  "programs": {
+    "title": "Programmi",
+    "subtitle": "Coaching mirato per momenti specifici. Ogni programma si apre quando arriva il suo momento — quelli bloccati ti dicono cosa li sblocca.",
+    "ready": "Pronto",
+    "open": "Apri",
+    "openFitReport": "Apri l'ultimo report di idoneità",
+    "seeAll": "Vedi tutti i programmi",
+    "fromCoach": "Programmi situazionali — offerte, crescita, negoziazione, idoneità al ruolo",
+    "unlock": {
+      "decideOffer": "Si sblocca quando 2 lavori arrivano a Offerta — apri Candidature",
+      "growHere": "Si sblocca quando il tuo ruolo attuale è nella tua carriera — apri La tua carriera",
+      "negotiate": "Si sblocca quando un lavoro arriva a Offerta — apri Candidature",
+      "roleFit": "Si sblocca quando un lavoro ha un report di idoneità — apri Candidature"
+    }
+  },
+  "journey": {
+    "title": "Il percorso",
+    "stages": {
+      "person": "Persona",
+      "selfUnderstanding": "Conoscenza di sé",
+      "direction": "Direzione",
+      "positioning": "Posizionamento",
+      "narrative": "Narrazione",
+      "cv": "CV",
+      "job": "Lavoro"
+    }
+  },
+  "coachHistory": {
+    "title": "Sessioni passate",
+    "synthesisBadge": "Sintesi",
+    "savedInHistory": "Salvata nella cronologia delle sessioni",
+    "contexts": {
+      "coach": "Coaching di carriera",
+      "career_base": "Chat sulla tua carriera",
+      "offer_decision": "Decisione tra offerte",
+      "promotion": "Piano di crescita",
+      "negotiation": "Negoziazione",
+      "role_fit": "Idoneità al ruolo"
+    },
+    "view": {
+      "backToCoach": "Torna al Coach",
+      "closedOn": "Chiusa il {{date}}",
+      "openBannerTitle": "Questa sessione è ancora aperta.",
+      "openBannerLink": "Continua la conversazione sulla sua pagina",
+      "transcriptLabel": "Trascrizione",
+      "messages_one": "{{count}} messaggio",
+      "messages_other": "{{count}} messaggi",
+      "noSynthesis": "Questa sessione si è conclusa senza una sintesi.",
+      "notFoundTitle": "Sessione non trovata.",
+      "notFoundBody": "Potrebbe essere stata eliminata, o il link non è corretto.",
+      "cvDraftFor": "Bozza di CV — {{title}}"
+    }
   },
   "homeChecklist": {
     "title": "Per iniziare",

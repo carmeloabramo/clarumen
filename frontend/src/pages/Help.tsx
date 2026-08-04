@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import FeedbackDialog from '../components/FeedbackDialog'
+import { useSurfaceView } from '../hooks/useSurfaceView'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { SectionCard } from '@/components/app/SectionCard'
@@ -100,6 +101,7 @@ const SECTIONS: ReadonlyArray<{ key: SectionKey; href: string; Icon: LucideIcon;
 
 export default function Help() {
   const { t } = useTranslation()
+  useSurfaceView('help')
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const reduce = useReducedMotion()
 

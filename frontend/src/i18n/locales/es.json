@@ -1032,7 +1032,7 @@
     "openAria": "Pregunta al coach",
     "buttonLabel": "Coach",
     "title": "Coach",
-    "subtitle": "Pide ayuda mientras editas. Ciérralo cuando quieras — la conversación se guarda.",
+    "subtitle": "Pide ayuda mientras editas. Ciérralo cuando quieras — esta conversación se retoma aquí mismo.",
     "openingHintCareerBase": "Hola — puedo ayudarte a afinar la descripción de un rol, sacar métricas que falten, o elegir el logro adecuado para añadir. ¿En qué estás trabajando?",
     "openingHintCareerBaseFirstImport": "Bienvenido — tu historial profesional ya está cargado. ¿Quieres que lo repasemos puesto por puesto y saquemos métricas, alcance e impacto que los reclutadores leen de verdad? Dime por cuál empezar.",
     "openingHintCareerBaseDeeperRole": "Vamos a profundizar en {{title}} en {{company}}. ¿Cuál fue el logro más concreto en este puesto — un número, un lanzamiento, un problema resuelto? Te ayudo a convertirlo en una viñeta más fuerte.",
@@ -1982,6 +1982,59 @@
     "body2": "Anthropic, el proveedor del modelo detrás del coach, no entrena sus modelos con los mensajes que envías a través de la API. Nunca vendemos ni compartimos tus datos con terceros.",
     "body3": "La exportación completa y la eliminación completa son controles de primera clase. Siempre.",
     "anthropicLink": "Política de datos de Anthropic →"
+  },
+  "programs": {
+    "title": "Programas",
+    "subtitle": "Coaching enfocado para momentos concretos. Cada programa se abre cuando llega su momento — los bloqueados te dicen qué los desbloquea.",
+    "ready": "Listo",
+    "open": "Abrir",
+    "openFitReport": "Abrir el último informe de encaje",
+    "seeAll": "Ver todos los programas",
+    "fromCoach": "Programas situacionales — ofertas, crecimiento, negociación, encaje del puesto",
+    "unlock": {
+      "decideOffer": "Se desbloquea cuando 2 empleos llegan a Oferta — abre Candidaturas",
+      "growHere": "Se desbloquea cuando tu puesto actual está en Tu carrera — abre Tu carrera",
+      "negotiate": "Se desbloquea cuando un empleo llega a Oferta — abre Candidaturas",
+      "roleFit": "Se desbloquea cuando un empleo tiene informe de encaje — abre Candidaturas"
+    }
+  },
+  "journey": {
+    "title": "El camino",
+    "stages": {
+      "person": "Persona",
+      "selfUnderstanding": "Autoconocimiento",
+      "direction": "Dirección",
+      "positioning": "Posicionamiento",
+      "narrative": "Narrativa",
+      "cv": "CV",
+      "job": "Empleo"
+    }
+  },
+  "coachHistory": {
+    "title": "Sesiones anteriores",
+    "synthesisBadge": "Síntesis",
+    "savedInHistory": "Guardada en tu historial de sesiones",
+    "contexts": {
+      "coach": "Coaching de carrera",
+      "career_base": "Chat sobre tu carrera",
+      "offer_decision": "Decisión entre ofertas",
+      "promotion": "Plan de crecimiento",
+      "negotiation": "Negociación",
+      "role_fit": "Encaje del puesto"
+    },
+    "view": {
+      "backToCoach": "Volver al Coach",
+      "closedOn": "Cerrada el {{date}}",
+      "openBannerTitle": "Esta sesión sigue abierta.",
+      "openBannerLink": "Continúa la conversación en su página",
+      "transcriptLabel": "Transcripción",
+      "messages_one": "{{count}} mensaje",
+      "messages_other": "{{count}} mensajes",
+      "noSynthesis": "Esta sesión terminó sin una síntesis.",
+      "notFoundTitle": "Sesión no encontrada.",
+      "notFoundBody": "Puede que se haya eliminado, o el enlace no es correcto.",
+      "cvDraftFor": "Borrador de CV — {{title}}"
+    }
   },
   "homeChecklist": {
     "title": "Para empezar",

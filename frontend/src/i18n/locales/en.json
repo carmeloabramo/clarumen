@@ -1032,7 +1032,7 @@
     "openAria": "Ask the coach",
     "buttonLabel": "Coach",
     "title": "Coach",
-    "subtitle": "Ask for help while you edit. Closes anytime — the conversation is kept.",
+    "subtitle": "Ask for help while you edit. Closes anytime — this conversation resumes right here.",
     "openingHintCareerBase": "Hi — I can help you tighten a role description, pull out missing metrics, or pick the right achievement to add. What are you working on?",
     "openingHintCareerBaseFirstImport": "Welcome — your career history is in. Want to walk through it role by role and pull out the metrics, scope, and impact that recruiters actually read for? Tell me which role to start with.",
     "openingHintCareerBaseDeeperRole": "Let's go deeper on {{title}} at {{company}}. What was the most concrete win in this role — a number, a launch, a problem you solved? I'll help you turn it into a stronger bullet.",
@@ -1982,6 +1982,59 @@
     "body2": "Anthropic, the model provider behind the coach, does not train its models on the messages you send through the API. We never sell or share your data with third parties.",
     "body3": "Full export and full deletion are first-class controls. Always.",
     "anthropicLink": "Anthropic's data policy →"
+  },
+  "programs": {
+    "title": "Programs",
+    "subtitle": "Focused coaching for specific moments. Each program opens when its moment arrives — the locked ones tell you what unlocks them.",
+    "ready": "Ready",
+    "open": "Open",
+    "openFitReport": "Open the latest fit report",
+    "seeAll": "See all programs",
+    "fromCoach": "Situational programs — offers, growth, negotiation, role fit",
+    "unlock": {
+      "decideOffer": "Unlocks once 2 jobs reach Offer — open Applications",
+      "growHere": "Unlocks once your current role is on Your Career — open Your Career",
+      "negotiate": "Unlocks once a job reaches Offer — open Applications",
+      "roleFit": "Unlocks once a job has a fit report — open Applications"
+    }
+  },
+  "journey": {
+    "title": "The path",
+    "stages": {
+      "person": "Person",
+      "selfUnderstanding": "Self-understanding",
+      "direction": "Direction",
+      "positioning": "Positioning",
+      "narrative": "Narrative",
+      "cv": "CV",
+      "job": "Job"
+    }
+  },
+  "coachHistory": {
+    "title": "Past sessions",
+    "synthesisBadge": "Synthesis",
+    "savedInHistory": "Saved in your session history",
+    "contexts": {
+      "coach": "Career coaching",
+      "career_base": "Your Career chat",
+      "offer_decision": "Offer decision",
+      "promotion": "Growth plan",
+      "negotiation": "Negotiation",
+      "role_fit": "Role fit"
+    },
+    "view": {
+      "backToCoach": "Back to Coach",
+      "closedOn": "Closed {{date}}",
+      "openBannerTitle": "This session is still open.",
+      "openBannerLink": "Continue the conversation on its page",
+      "transcriptLabel": "Transcript",
+      "messages_one": "{{count}} message",
+      "messages_other": "{{count}} messages",
+      "noSynthesis": "This session ended without a synthesis.",
+      "notFoundTitle": "Session not found.",
+      "notFoundBody": "It may have been deleted, or the link is wrong.",
+      "cvDraftFor": "CV draft — {{title}}"
+    }
   },
   "homeChecklist": {
     "title": "Getting started",

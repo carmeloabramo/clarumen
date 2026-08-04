@@ -9,8 +9,10 @@ import { toast } from 'sonner'
 import { api, ApiError, BASE } from '../api'
 import { Achievements, CV_SLOTS, CVSlot, LatestSynthesisResponse, LinkedIn, MasterCV, Positioning } from '../types'
 import AchievementEditModal, { type Achievement, type RoleOption } from '../components/AchievementEditModal'
-import CoachProposalsReview, { type Proposal } from '../components/CoachProposalsReview'
+import CoachProposalsReview from '../components/CoachProposalsReview'
 import CoachProposalsPill from '../components/CoachProposalsPill'
+import { useCoachProposals } from '../hooks/useCoachProposals'
+import { useSurfaceView } from '../hooks/useSurfaceView'
 import TipTapField from '../components/TipTapField'
 import MarkdownView from '../components/MarkdownView'
 import CvPreview from '../components/CvPreview'
@@ -65,30 +67,21 @@ export default function StrategyLibrary() {
   const [tab, setTab] = useState<Tab>(
     urlTab && VALID_TABS.includes(urlTab) ? urlTab : 'cvs',
   )
-  const [proposals, setProposals] = useState<Proposal[] | null>(null)
-  const [proposalsLoading, setProposalsLoading] = useState(false)
+  // P4 — tab-level usage; every switch flows through this state (desktop
+  // TabsList and any future mobile selector share the one setter).
+  useSurfaceView('strategy', tab)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
 
   // Coach-driven enrichment proposals can target any of three surfaces
   // (career_roles, achievements, positioning_docs). The pending pill +
-  // review sheet are mounted on both /career-base and /strategy so the
+  // review sheet are mounted on /career-base, /strategy AND /coach so the
   // user sees pending proposals on whichever page they happen to be on.
-  const refreshProposals = useCallback(async () => {
-    setProposalsLoading(true)
-    try {
-      const list = await api.get<Proposal[]>('/coach/proposals?status=pending')
-      setProposals(list)
-    } catch {
-      setProposals([])
-    } finally {
-      setProposalsLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    refreshProposals()
-  }, [refreshProposals])
+  const {
+    proposals,
+    loading: proposalsLoading,
+    refresh: refreshProposals,
+  } = useCoachProposals()
 
   return (
     <PageContainer>

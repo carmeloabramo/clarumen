@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { useSurfaceView } from '../hooks/useSurfaceView'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
@@ -732,6 +733,7 @@ function ResultBars({
 
 export default function PersonalityTests() {
   const { t, i18n } = useTranslation()
+  useSurfaceView('personality')
   const [activeTest, setActiveTest] = useState<TestDef | null>(null)
   const [results, setResults] = useState<PersonalityResult[]>([])
   const [loading, setLoading] = useState(true)
