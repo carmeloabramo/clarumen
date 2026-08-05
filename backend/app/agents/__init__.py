@@ -180,9 +180,9 @@ _LANGUAGE_NAMES: dict[str, str] = {
 def _account_interface_language(db: Session, account_id: UUID) -> str:
     """Look up the interface/coaching language for the account.
 
-    Used by personal-artefact agents (coach, assessor, interview prep, CV
-    splitter) to decide which language to respond in. Falls back to ``"en"``
-    if the account is not found.
+    Used by personal-artefact agents (coach, assessor, interview prep) to
+    decide which language to respond in. Falls back to ``"en"`` if the
+    account is not found.
     """
     from app.models.account import Account
 
@@ -193,9 +193,9 @@ def _account_interface_language(db: Session, account_id: UUID) -> str:
 def _account_cv_language(db: Session, account_id: UUID) -> str:
     """Look up the default CV language for the account.
 
-    Used by job-artefact agents (tailoring, cover_letter) as the default
-    ``target_language`` when no per-job override is supplied. Falls back to
-    ``"en"`` if the account is not found.
+    Used by job-artefact agents (tailoring, cover_letter, cv_splitter) as
+    the default ``target_language`` when no per-job override is supplied.
+    Falls back to ``"en"`` if the account is not found.
     """
     from app.models.account import Account
 
@@ -671,10 +671,16 @@ def _strategy_context(
     if personality:
         parts.append("\n## Personality profile")
         parts.append(
-            "Reading guide: use these as background, not labels. "
-            "High Openness → exploration-friendly framings land better. "
-            "High Conscientiousness → structured, step-by-step advice is preferred. "
-            "High Extraversion → comfortable with people-facing or public roles. "
+            "Reading guide — all of the below are hypotheses to test with the user, "
+            "never facts about them; if a reading doesn't land, the reading was wrong:\n"
+            "- High Openness: exploration-friendly framings MAY land better — offer, don't assume.\n"
+            "- High Conscientiousness: structured next steps MAY suit them — test it.\n"
+            "- High Extraversion: people-facing contexts MAY energise them — ask.\n"
+            "- Neuroticism / Agreeableness: never surface these as topics or labels; read them only "
+            "as calibration for how much reassurance and structure a turn needs.\n"
+            "- RIASEC is an interests signal, not a type: use it to generate questions about "
+            "environments (person-environment fit), never verdicts about the person; never rank "
+            "or rule out directions by code match.\n"
             "Top work values signal what makes work feel meaningful — "
             "surface them when weighing trade-offs. "
             "High work self-efficacy → push for commitment; "

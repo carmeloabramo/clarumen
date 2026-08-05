@@ -114,6 +114,23 @@ def _context(rows) -> str:
     return _strategy_context(_FakeSession(rows), ACCOUNT_ID)
 
 
+def test_personality_reading_guide_is_hypothesis_framed() -> None:
+    """2026-08 coaching-science remediation: the injected reading guide must
+    frame every trait reading as a hypothesis to test with the user, never a
+    deterministic prescription — and must cover Neuroticism/Agreeableness
+    (never surfaced as topics) and RIASEC (interests signal, not a type)."""
+    ctx = _context([_row("big5", _BIG5), _row("riasec", {"R": 40, "I": 88, "A": 70, "S": 55, "E": 30, "C": 20})])
+    # the old deterministic prescription line is gone
+    assert "structured, step-by-step advice is preferred" not in ctx
+    # hypothesis framing is present
+    assert "hypotheses to test" in ctx
+    # Neuroticism / Agreeableness reading rule: never surfaced as topics/labels
+    assert "never surface" in ctx
+    # RIASEC guidance follows the RIASEC data line
+    assert "Career interests (RIASEC):" in ctx
+    assert "interests signal, not a type" in ctx
+
+
 def test_wip_and_agency_signals_reach_the_coach() -> None:
     ctx = _context([_row("big5", _BIG5), _row("wip", _WIP), _row("work_agency", _AGENCY)])
     assert "## Personality profile" in ctx
