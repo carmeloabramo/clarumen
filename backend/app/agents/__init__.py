@@ -1249,6 +1249,7 @@ def call(
     max_tokens: int = 8000,
     prompt_kind: str | None = None,
     effort_override: str | None = None,
+    meta: dict[str, Any] | None = None,
 ) -> str:
     """Make an LLM call routed through this module's budget / usage /
     retry layer. ``agent_name`` is recorded in the LLMUsage log for
@@ -1256,6 +1257,16 @@ def call(
     and thinking-effort routing — when set and the matching
     prompt_templates row carries non-NULL ``model`` or
     ``thinking_effort``, those override the system defaults.
+
+    ``meta`` (optional): a caller-owned dict populated in place, just
+    before a successful return, with ``stop_reason`` / ``truncated`` /
+    ``out_tokens`` / ``max_tokens`` — same side-channel-dict shape
+    ``call_stream`` already uses for the same purpose (see below), so a
+    caller that needs to know whether the model hit the ``max_tokens``
+    ceiling doesn't need call()'s return type to grow a wrapper object.
+    Not populated on the empty-response / retry-exhausted raise paths
+    (the caller gets an exception there, not a truncated string, so
+    there is nothing for it to inspect ``meta`` for).
 
     Routing details:
       - model: NULL in DB → ``_default_model()`` (LLM_MODEL env var,
@@ -1426,6 +1437,11 @@ def call(
                     output_excerpt=text,
                     request_id=request_id,
                 )
+            if meta is not None:
+                meta["stop_reason"] = stop_reason
+                meta["truncated"] = stop_reason == "max_tokens"
+                meta["out_tokens"] = msg.usage.output_tokens
+                meta["max_tokens"] = max_tokens
             return text
         except RateLimitError as exc:
             # 429 — org-level throttle. Stage 0 throughput design
