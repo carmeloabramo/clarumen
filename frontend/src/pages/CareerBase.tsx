@@ -475,26 +475,32 @@ function PromotionNudge({ roleId, title, company }: { roleId: string; title: str
     setDismissed(true)
   }
   return (
-    <Alert className="bg-accent/60 border-primary/40 pr-2 flex items-start gap-3">
+    <Alert className="bg-accent/60 border-primary/40">
       <Target className="h-4 w-4 mt-0.5" />
-      <div className="flex-1">
-        <AlertTitle>{t('careerBase.promotionNudge.title', { title, company })}</AlertTitle>
-        <AlertDescription>
-          {t('careerBase.promotionNudge.body')}
-        </AlertDescription>
-      </div>
-      <div className="flex items-center gap-1 shrink-0">
-        <Button asChild size="sm">
-          <Link to="/grow-here">{t('careerBase.promotionNudge.cta')}</Link>
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={dismiss}
-          aria-label={t('careerBase.promotionNudge.dismiss')}
-        >
-          <X className="h-4 w-4" />
-        </Button>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+        <div className="flex-1 min-w-0">
+          <AlertTitle>{t('careerBase.promotionNudge.title', { title, company })}</AlertTitle>
+          <AlertDescription>
+            {t('careerBase.promotionNudge.body')}
+          </AlertDescription>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <Button
+            asChild
+            size="sm"
+            className="h-auto min-h-9 flex-1 whitespace-normal py-1.5 text-center sm:h-9 sm:min-h-0 sm:flex-none sm:whitespace-nowrap sm:py-0 sm:text-left"
+          >
+            <Link to="/grow-here">{t('careerBase.promotionNudge.cta')}</Link>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={dismiss}
+            aria-label={t('careerBase.promotionNudge.dismiss')}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     </Alert>
   )
