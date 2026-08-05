@@ -71,3 +71,59 @@ class TestNonJsonStillRaises:
         _patch(monkeypatch, "this is not json at all")
         with pytest.raises(LLMError, match="non-JSON"):
             extract_career_base_from_md(None, uuid4(), "irrelevant")
+
+
+class TestCleanCareerBaseLanguageDirective:
+    def test_italian_language_adds_directive_block(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from app.agents.enrich import clean_career_base
+
+        captured_system_blocks = []
+
+        def mock_get_prompt(*a, **k):
+            return "dummy prompt"
+
+        def mock_call(*a, **k):
+            captured_system_blocks.append(k.get("system_blocks", []))
+            return "cleaned md"
+
+        def mock_account_interface_language(*a, **k):
+            return "it"
+
+        monkeypatch.setattr("app.agents.enrich.get_prompt", mock_get_prompt)
+        monkeypatch.setattr("app.agents.enrich.call", mock_call)
+        monkeypatch.setattr("app.agents.enrich._account_interface_language", mock_account_interface_language)
+
+        result = clean_career_base(None, uuid4(), "raw")
+
+        assert result == "cleaned md"
+        assert len(captured_system_blocks) == 1
+        system_blocks = captured_system_blocks[0]
+        assert len(system_blocks) == 2, f"Expected 2 system blocks, got {len(system_blocks)}"
+        last_block = system_blocks[-1]
+        assert "Respond in Italian" in last_block["text"]
+
+    def test_english_language_no_directive_block(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from app.agents.enrich import clean_career_base
+
+        captured_system_blocks = []
+
+        def mock_get_prompt(*a, **k):
+            return "dummy prompt"
+
+        def mock_call(*a, **k):
+            captured_system_blocks.append(k.get("system_blocks", []))
+            return "cleaned md"
+
+        def mock_account_interface_language(*a, **k):
+            return "en"
+
+        monkeypatch.setattr("app.agents.enrich.get_prompt", mock_get_prompt)
+        monkeypatch.setattr("app.agents.enrich.call", mock_call)
+        monkeypatch.setattr("app.agents.enrich._account_interface_language", mock_account_interface_language)
+
+        result = clean_career_base(None, uuid4(), "raw")
+
+        assert result == "cleaned md"
+        assert len(captured_system_blocks) == 1
+        system_blocks = captured_system_blocks[0]
+        assert len(system_blocks) == 1, f"Expected 1 system block for English, got {len(system_blocks)}"

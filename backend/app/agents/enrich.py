@@ -3,11 +3,14 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError, call, get_prompt
+from app.agents import LLMError, call, get_prompt, _account_interface_language, _language_directive
 
 
 def clean_career_base(db: Session, account_id: UUID, raw_text: str) -> str:
     system = [{"type": "text", "text": get_prompt(db, "enrich_clean")}]
+    directive = _language_directive(_account_interface_language(db, account_id))
+    if directive:
+        system.append({"type": "text", "text": directive})
     return call(
         "enrich_clean",
         db,
