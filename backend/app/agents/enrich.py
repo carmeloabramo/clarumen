@@ -3,7 +3,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError, call, get_prompt, _account_interface_language, _language_directive
+from app.agents import LLMError, _account_interface_language, _language_directive, call, get_prompt
 
 
 def clean_career_base(db: Session, account_id: UUID, raw_text: str) -> str:

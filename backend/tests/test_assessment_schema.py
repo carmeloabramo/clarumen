@@ -113,7 +113,9 @@ class TestRenderMarkdownQuote:
         md = render_markdown(assessment)
 
         quote_line = '  - > "Led a team of 8 engineers building a Python platform."'
-        talking_point_line = "  - Direct match on Python leadership experience.  *(source: career_base)*"
+        talking_point_line = (
+            "  - Direct match on Python leadership experience.  *(source: career_base)*"
+        )
         assert quote_line in md
         assert talking_point_line in md
 

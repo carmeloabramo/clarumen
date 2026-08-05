@@ -91,7 +91,9 @@ class TestCleanCareerBaseLanguageDirective:
 
         monkeypatch.setattr("app.agents.enrich.get_prompt", mock_get_prompt)
         monkeypatch.setattr("app.agents.enrich.call", mock_call)
-        monkeypatch.setattr("app.agents.enrich._account_interface_language", mock_account_interface_language)
+        monkeypatch.setattr(
+            "app.agents.enrich._account_interface_language", mock_account_interface_language
+        )
 
         result = clean_career_base(None, uuid4(), "raw")
 
@@ -119,11 +121,15 @@ class TestCleanCareerBaseLanguageDirective:
 
         monkeypatch.setattr("app.agents.enrich.get_prompt", mock_get_prompt)
         monkeypatch.setattr("app.agents.enrich.call", mock_call)
-        monkeypatch.setattr("app.agents.enrich._account_interface_language", mock_account_interface_language)
+        monkeypatch.setattr(
+            "app.agents.enrich._account_interface_language", mock_account_interface_language
+        )
 
         result = clean_career_base(None, uuid4(), "raw")
 
         assert result == "cleaned md"
         assert len(captured_system_blocks) == 1
         system_blocks = captured_system_blocks[0]
-        assert len(system_blocks) == 1, f"Expected 1 system block for English, got {len(system_blocks)}"
+        assert (
+            len(system_blocks) == 1
+        ), f"Expected 1 system block for English, got {len(system_blocks)}"

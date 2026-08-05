@@ -186,7 +186,7 @@ def test_offtopic_refusal_is_unreachable_when_distressed() -> None:
         has_off_topic_code = False
         for kw in exc.keywords:
             if kw.arg == "detail" and isinstance(kw.value, ast.Dict):
-                for k, v in zip(kw.value.keys, kw.value.values):
+                for k, v in zip(kw.value.keys, kw.value.values, strict=True):
                     if (
                         isinstance(k, ast.Constant)
                         and k.value == "code"

@@ -119,7 +119,8 @@ def test_personality_reading_guide_is_hypothesis_framed() -> None:
     frame every trait reading as a hypothesis to test with the user, never a
     deterministic prescription — and must cover Neuroticism/Agreeableness
     (never surfaced as topics) and RIASEC (interests signal, not a type)."""
-    ctx = _context([_row("big5", _BIG5), _row("riasec", {"R": 40, "I": 88, "A": 70, "S": 55, "E": 30, "C": 20})])
+    riasec = {"R": 40, "I": 88, "A": 70, "S": 55, "E": 30, "C": 20}
+    ctx = _context([_row("big5", _BIG5), _row("riasec", riasec)])
     # the old deterministic prescription line is gone
     assert "structured, step-by-step advice is preferred" not in ctx
     # hypothesis framing is present

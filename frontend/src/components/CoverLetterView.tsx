@@ -24,7 +24,7 @@ export default function CoverLetterView({ job, onChange }: Props) {
   const [cvs, setCvs] = useState<MasterCV[]>([])
   const [variant, setVariant] = useState<CVSlot>(
     (job.cv_variant_used as CVSlot) ||
-      ((job.assessment_json?.overall.recommended_cv_slot as CVSlot) ?? 'slot_1')
+      (job.assessment_json?.overall.recommended_cv_slot ?? 'slot_1')
   )
   const [md, setMd] = useState(job.cover_letter_md ?? '')
   const [pdfUrl, setPdfUrl] = useState<string | null>(
