@@ -34,7 +34,7 @@ class Gap(BaseModel):
 class Overall(BaseModel):
     fit_score: int = Field(ge=1, le=10)
     tier: Tier
-    recommended_cv_slot: CVSlot
+    recommended_cv_slot: CVSlot | None = None
     apply_recommendation: ApplyRec
     # One-line BLUF verdict shown beside the score (assessor v4+). Default
     # empty so assessments persisted before v4 still validate, and a model
@@ -57,7 +57,7 @@ def render_markdown(a: Assessment) -> str:
     if a.overall.headline:
         lines.append(f"_{a.overall.headline}_")
     lines.append(f"**Recommendation:** {a.overall.apply_recommendation.upper()}")
-    lines.append(f"**CV slot:** {a.overall.recommended_cv_slot}")
+    lines.append(f"**CV slot:** {a.overall.recommended_cv_slot or 'none available'}")
     lines.append(f"**Energy alignment:** {a.energy_alignment}")
     lines.append("")
     lines.append(a.overall.rationale)
@@ -67,6 +67,8 @@ def render_markdown(a: Assessment) -> str:
         for m in a.matches:
             lines.append(f"- **[{m.strength.upper()}]** {m.requirement}")
             for e in m.evidence:
+                if e.quote:
+                    lines.append(f'  - > "{e.quote}"')
                 lines.append(f"  - {e.talking_point}  *(source: {e.source})*")
     if a.gaps:
         lines.append("\n## Gaps")
