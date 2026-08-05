@@ -17,9 +17,8 @@ def normalize_ad(db: Session, account_id: UUID, raw_text: str) -> dict:
         "normalizer", db, account_id,
         system_blocks=system,
         user_text=user,
-        # Opus 4.8 (default since 0184) is more verbose and uses the newer
-        # tokenizer; 2000 truncated the ad JSON mid-array → _extract_json
-        # "No JSON object". 8000 gives ample headroom. See 2026-07-12 ADR.
+        # normalize_ad is row-pinned to claude-sonnet-5 (0053 -> 0184); 8000
+        # gives headroom for long ads, not for Opus verbosity.
         max_tokens=8000,
         prompt_kind="normalize_ad",
     )

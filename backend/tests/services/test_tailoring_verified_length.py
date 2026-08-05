@@ -10,6 +10,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from app.agents import tailoring
+
 _BACKEND = Path(__file__).resolve().parents[2]
 _JOBS_SRC = (_BACKEND / "app" / "api" / "jobs.py").read_text(encoding="utf-8")
 _TAILORING_SRC = (_BACKEND / "app" / "agents" / "tailoring.py").read_text(encoding="utf-8")
@@ -128,6 +130,18 @@ def test_role_placements_threaded_and_narrative_tail() -> None:
     assert "# Other experiences" in body, "prompt lost the narrative tail"
     assert "ROLE PLACEMENT" in body, "prompt lost placement-directive support"
     assert "Earlier Experience" not in body, "stale clustered-tail reference"
+
+
+def test_role_cutoff_drop_references_current_section_name() -> None:
+    """`_ROLE_CUTOFF_DROP` (the per-call steering string for the DROP
+    treatment) predates the v15 rename of the clustered tail to '## Other
+    experiences' and still said 'Earlier Experience' — a stale section name
+    that no longer exists in the canonical prompt. Unlike
+    test_role_placements_threaded_and_narrative_tail above (which checks the
+    migration's prompt BODY), this pins the module-level steering constant
+    itself."""
+    assert "Earlier Experience" not in tailoring._ROLE_CUTOFF_DROP
+    assert "Other experiences" in tailoring._ROLE_CUTOFF_DROP
 
 
 def test_v14_tagline_header_contract() -> None:
