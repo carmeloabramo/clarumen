@@ -261,7 +261,9 @@ export type AssessmentResult = {
   overall: {
     fit_score: number
     tier: 'A' | 'B' | 'C'
-    recommended_cv_slot: CVSlot
+    // null when the account has zero composed CVs at assessment time —
+    // there is no slot to recommend.
+    recommended_cv_slot: CVSlot | null
     apply_recommendation: 'apply' | 'skip' | 'stretch'
     // BLUF verdict shown beside the score (assessor v4+). Optional:
     // assessments persisted before v4 won't carry it.
