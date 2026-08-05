@@ -270,9 +270,12 @@ export default function AssessmentView({ job, onChange }: Props) {
 
   // Resolve the recommended slot to its master-CV title (falls back to a
   // humanised slot key if the CV record isn't loaded / no longer exists).
-  const cvTitle =
-    cvs.find((c) => c.variant === a.overall.recommended_cv_slot)?.title?.trim() ||
-    a.overall.recommended_cv_slot.replace('_', ' ')
+  // recommended_cv_slot is null for accounts with zero composed CVs at
+  // assessment time — no slot to recommend, so show a plain "none" message.
+  const cvTitle = a.overall.recommended_cv_slot
+    ? cvs.find((c) => c.variant === a.overall.recommended_cv_slot)?.title?.trim() ||
+      a.overall.recommended_cv_slot.replace('_', ' ')
+    : t('jobs.assessment.noCvSelected')
 
   const copyTalkingPoints = () => {
     const lines: string[] = [`# ${t('jobs.assessment.talkingPointsHeader')}`]

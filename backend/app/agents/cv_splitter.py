@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import (
     LLMError,
-    _account_interface_language,
+    _account_cv_language,
     _extract_json,
     _language_directive,
     _wrap_pasted,
@@ -19,7 +19,7 @@ def split_cv_into_variants(
     raw_cv_text: str,
 ) -> list[dict[str, str]]:
     system: list[dict] = [{"type": "text", "text": get_prompt(db, "cv_splitter")}]
-    directive = _language_directive(_account_interface_language(db, account_id))
+    directive = _language_directive(_account_cv_language(db, account_id))
     if directive:
         system.append({"type": "text", "text": directive})
     cv_block = _wrap_pasted("source_cv", raw_cv_text)

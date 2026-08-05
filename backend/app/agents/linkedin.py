@@ -3,7 +3,14 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.agents import _extract_json, _strategy_context, call, get_prompt
+from app.agents import (
+    _account_cv_language,
+    _extract_json,
+    _language_directive,
+    _strategy_context,
+    call,
+    get_prompt,
+)
 from app.models.strategy import MasterCV
 
 # The LinkedIn system prompt now lives in the prompt_templates table
@@ -60,6 +67,9 @@ def generate_linkedin(db: Session, account_id: UUID) -> dict:
         {"type": "text", "text": get_prompt(db, "linkedin")},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
+    directive = _language_directive(_account_cv_language(db, account_id))
+    if directive:
+        system.append({"type": "text", "text": directive})
     out = call(
         "linkedin", db, account_id,
         system_blocks=system,

@@ -17,6 +17,7 @@ not as ground truth competing with the selected roles/achievements).
 """
 from __future__ import annotations
 
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -210,16 +211,29 @@ def compose_master_cv(
     if directive:
         system.append({"type": "text", "text": directive})
 
+    meta: dict[str, Any] = {}
     md = call(
         "cv_composer",
         db,
         account_id,
         system_blocks=system,
         user_text=user_text,
-        max_tokens=6000,
+        max_tokens=9000,
         prompt_kind="cv_composer",
         effort_override=effort_override,
+        meta=meta,
     )
+    if meta.get("stop_reason") == "max_tokens":
+        # A response cut off mid-generation is a syntactically-plausible but
+        # semantically broken partial CV — persisting it into
+        # MasterCV.content_md would silently corrupt the candidate's master
+        # CV. Fail loud instead; the caller/API layer surfaces this as a
+        # retryable error rather than a CV that looks fine until you scroll
+        # to the bottom and it just stops mid-sentence.
+        raise LLMError(
+            "cv_composer output truncated at max_tokens — refusing to "
+            "persist a partial master CV"
+        )
     if not md.strip():
         raise LLMError("cv_composer returned empty markdown")
     # Authoritative contact header from the structured profile (supersedes any
