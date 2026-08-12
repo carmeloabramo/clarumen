@@ -1,6 +1,9 @@
+import logging
+import time
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, pool
+from sqlalchemy.exc import OperationalError
 
 from alembic import context
 from app import models  # noqa: F401  ensure models are registered with Base.metadata
@@ -23,13 +26,37 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+def _connect_with_retry(connectable, attempts: int = 10, delay: float = 2.0):
+    """Connect, retrying on a not-yet-ready DB.
+
+    On a FRESH Postgres volume the container runs initdb — during which it
+    briefly accepts local connections (so the compose healthcheck's `pg_isready`
+    goes green) and then RESTARTS to listen on TCP. A `migrate` container that
+    connects in that window gets "connection refused" and, because it runs with
+    `restart: "no"`, fails permanently (self-heals only on a later `up`).
+    Retrying rides out the initdb -> TCP-restart gap; it also hardens cloud
+    deploys against a briefly-unreachable managed DB.
+    """
+    log = logging.getLogger("alembic.env")
+    for attempt in range(1, attempts + 1):
+        try:
+            return connectable.connect()
+        except OperationalError:
+            if attempt == attempts:
+                raise
+            log.warning(
+                "DB not ready (attempt %d/%d) — retrying in %.0fs", attempt, attempts, delay
+            )
+            time.sleep(delay)
+
+
 def run_migrations_online() -> None:
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
-    with connectable.connect() as connection:
+    with _connect_with_retry(connectable) as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
             context.run_migrations()
