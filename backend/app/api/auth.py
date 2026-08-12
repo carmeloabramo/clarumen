@@ -38,12 +38,6 @@ _TOKEN_TTL_MINUTES = 15
 # (possibly hijacked) cookie alone is not enough. The frontend maps the 403 to
 # a "sign in again" prompt.
 _EMAIL_CHANGE_REAUTH_WINDOW = timedelta(hours=1)
-# Signup-vs-login analytics derives from the token TTL: a still-valid
-# token implies the account can be at most _TOKEN_TTL_MINUTES old at
-# successful verify. A young account + a successful verify == this is
-# the first verify for that account == signup. Coupling them in code so
-# changing the TTL automatically moves the signup window.
-_FRESH_SIGNUP_WINDOW = timedelta(minutes=_TOKEN_TTL_MINUTES)
 
 
 def _is_secure(request: Request) -> bool:
@@ -331,16 +325,21 @@ def verify_magic_link(
         domain=settings.cookie_domain,
     )
 
-    # Signup vs login disambiguated via _FRESH_SIGNUP_WINDOW (see module
-    # top). The same boolean drives the frontend's post-verify routing:
-    # signups → /onboarding, logins → /home (existing accounts may carry
-    # an empty intent_path because they predate the onboarding flow).
+    # Signup vs login keys on first-verify, tracked by the set-once
+    # accounts.first_verified_at column (migration 0187): NULL == this is the
+    # account's first successful verify == signup, and we stamp it now. Durable,
+    # unlike the old account-age heuristic (a re-login within the 15-min token
+    # TTL misread as a signup) or an auth_sessions row count (the 90-day
+    # retention sweep deletes revoked rows). The same boolean drives the
+    # frontend's post-verify routing: signups → /onboarding, logins → /home.
     from app.services.analytics import track
     account = db.get(Account, row.account_id)
     is_new_account = False
     is_new_device = False
     if account is not None:
-        is_new_account = (now - account.created_at) < _FRESH_SIGNUP_WINDOW
+        is_new_account = account.first_verified_at is None
+        if is_new_account:
+            account.first_verified_at = now
         event = "signup_completed" if is_new_account else "login_completed"
         track(event, account_id=row.account_id)
         # Computed inside the transaction (the just-created session is excluded
@@ -367,9 +366,9 @@ def verify_magic_link(
     # Seed the strategy library on first verified signup so the account has
     # the default CV slots + achievement/positioning docs ready on home.
     # Moved here from /auth/request (P1-5 timing oracle — see that handler).
-    # Deliberately NOT gated on is_new_account: an account created at request
-    # time but first verified after _FRESH_SIGNUP_WINDOW (re-requested link
-    # days later) would otherwise never seed. The seeder's own pre-check
+    # Deliberately NOT gated on is_new_account: the seeder must run on the
+    # first verify no matter how long after signup it lands (a re-requested
+    # link days later still needs the defaults). The seeder's own pre-check
     # (any MasterCV row → no-op) makes the every-login call one indexed
     # SELECT; the IntegrityError fallback covers concurrent verifies. Runs
     # after commit so a seeding failure doesn't block login.
