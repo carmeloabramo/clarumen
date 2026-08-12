@@ -165,7 +165,7 @@ _ROLE_CUTOFF_FOLD = (
 )
 _ROLE_CUTOFF_DROP = (
     "OMIT every such role entirely — do not render it in Experience or in "
-    "Earlier Experience. This omission is the user's explicit, informed choice "
+    "Other experiences. This omission is the user's explicit, informed choice "
     "for this application, so it is NOT a fabrication concern. But never "
     "fabricate continuity, re-date a remaining role, or stretch a year span to "
     "paper over the gap the omission leaves — present the kept roles with their "

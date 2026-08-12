@@ -180,9 +180,9 @@ _LANGUAGE_NAMES: dict[str, str] = {
 def _account_interface_language(db: Session, account_id: UUID) -> str:
     """Look up the interface/coaching language for the account.
 
-    Used by personal-artefact agents (coach, assessor, interview prep, CV
-    splitter) to decide which language to respond in. Falls back to ``"en"``
-    if the account is not found.
+    Used by personal-artefact agents (coach, assessor, interview prep) to
+    decide which language to respond in. Falls back to ``"en"`` if the
+    account is not found.
     """
     from app.models.account import Account
 
@@ -193,9 +193,9 @@ def _account_interface_language(db: Session, account_id: UUID) -> str:
 def _account_cv_language(db: Session, account_id: UUID) -> str:
     """Look up the default CV language for the account.
 
-    Used by job-artefact agents (tailoring, cover_letter) as the default
-    ``target_language`` when no per-job override is supplied. Falls back to
-    ``"en"`` if the account is not found.
+    Used by job-artefact agents (tailoring, cover_letter, cv_splitter,
+    linkedin) as the default ``target_language`` when no per-job override
+    is supplied. Falls back to ``"en"`` if the account is not found.
     """
     from app.models.account import Account
 
@@ -671,10 +671,18 @@ def _strategy_context(
     if personality:
         parts.append("\n## Personality profile")
         parts.append(
-            "Reading guide: use these as background, not labels. "
-            "High Openness → exploration-friendly framings land better. "
-            "High Conscientiousness → structured, step-by-step advice is preferred. "
-            "High Extraversion → comfortable with people-facing or public roles. "
+            "Reading guide — all of the below are hypotheses to test with the user, "
+            "never facts about them; if a reading doesn't land, the reading was wrong:\n"
+            "- High Openness: exploration-friendly framings MAY land better — offer, "
+            "don't assume.\n"
+            "- High Conscientiousness: structured next steps MAY suit them — test it.\n"
+            "- High Extraversion: people-facing contexts MAY energise them — ask.\n"
+            "- Neuroticism / Agreeableness: never surface these as topics or labels; "
+            "read them only "
+            "as calibration for how much reassurance and structure a turn needs.\n"
+            "- RIASEC is an interests signal, not a type: use it to generate questions about "
+            "environments (person-environment fit), never verdicts about the person; never rank "
+            "or rule out directions by code match.\n"
             "Top work values signal what makes work feel meaningful — "
             "surface them when weighing trade-offs. "
             "High work self-efficacy → push for commitment; "
@@ -1249,6 +1257,7 @@ def call(
     max_tokens: int = 8000,
     prompt_kind: str | None = None,
     effort_override: str | None = None,
+    meta: dict[str, Any] | None = None,
 ) -> str:
     """Make an LLM call routed through this module's budget / usage /
     retry layer. ``agent_name`` is recorded in the LLMUsage log for
@@ -1256,6 +1265,16 @@ def call(
     and thinking-effort routing — when set and the matching
     prompt_templates row carries non-NULL ``model`` or
     ``thinking_effort``, those override the system defaults.
+
+    ``meta`` (optional): a caller-owned dict populated in place, just
+    before a successful return, with ``stop_reason`` / ``truncated`` /
+    ``out_tokens`` / ``max_tokens`` — same side-channel-dict shape
+    ``call_stream`` already uses for the same purpose (see below), so a
+    caller that needs to know whether the model hit the ``max_tokens``
+    ceiling doesn't need call()'s return type to grow a wrapper object.
+    Not populated on the empty-response / retry-exhausted raise paths
+    (the caller gets an exception there, not a truncated string, so
+    there is nothing for it to inspect ``meta`` for).
 
     Routing details:
       - model: NULL in DB → ``_default_model()`` (LLM_MODEL env var,
@@ -1426,6 +1445,11 @@ def call(
                     output_excerpt=text,
                     request_id=request_id,
                 )
+            if meta is not None:
+                meta["stop_reason"] = stop_reason
+                meta["truncated"] = stop_reason == "max_tokens"
+                meta["out_tokens"] = msg.usage.output_tokens
+                meta["max_tokens"] = max_tokens
             return text
         except RateLimitError as exc:
             # 429 — org-level throttle. Stage 0 throughput design

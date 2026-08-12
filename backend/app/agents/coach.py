@@ -307,8 +307,13 @@ def coach_turn(
     messages: list[dict[str, str]],
     context: str = "coach",
     tone: str | None = None,
+    *,
+    distress: bool | None = None,
 ) -> tuple[str, str]:
-    if _detect_distress(db, messages):
+    """Run one non-streaming coach turn; pass `distress` to reuse a verdict
+    the caller already computed instead of re-running `_detect_distress`."""
+    distressed = distress if distress is not None else _detect_distress(db, messages)
+    if distressed:
         # Localize the crisis handoff to the user's interface language. The
         # template body + the helpline list are both in their language;
         # `findahelpline.com` is woven in as the global fallback. The
@@ -347,6 +352,8 @@ async def coach_turn_stream(
     context: str = "coach",
     tone: str | None = None,
     meta: dict[str, object] | None = None,
+    *,
+    distress: bool | None = None,
 ) -> AsyncIterator[tuple[str, str | None]]:
     """Async streaming variant of `coach_turn`. Yields tuples of
     ``(text_delta, stage_or_none)``:
@@ -357,6 +364,9 @@ async def coach_turn_stream(
       (`goal` / `reality` / `options` / `will` / `other`); ``text_delta``
       is the cleaned remainder (possibly empty if the held-back buffer
       contained only the sentinel + whitespace).
+
+    The caller may pass `distress` to reuse a distress verdict computed
+    earlier instead of re-running `_detect_distress` here.
 
     The consumer is expected to translate each yield into one SSE event
     and to commit the assistant message + stage to the DB on the final
@@ -371,7 +381,8 @@ async def coach_turn_stream(
     need to distinguish between "single-chunk crisis" and "streamed
     normal turn."
     """
-    if _detect_distress(db, messages):
+    distressed = distress if distress is not None else _detect_distress(db, messages)
+    if distressed:
         # One-shot stream — the crisis handoff is not GROW-paced;
         # frontend renders the same way it would any final tuple.
         yield (

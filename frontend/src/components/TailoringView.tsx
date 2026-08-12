@@ -66,7 +66,7 @@ export default function TailoringView({ job, onChange }: Props) {
   const [roles, setRoles] = useState<CareerRole[]>([])
   const [variant, setVariant] = useState<CVSlot>(
     (job.cv_variant_used as CVSlot) ||
-      ((job.assessment_json?.overall.recommended_cv_slot as CVSlot) ?? 'slot_1')
+      (job.assessment_json?.overall.recommended_cv_slot ?? 'slot_1')
   )
   // executive_bold is the product default everywhere (UI preselect, backend
   // body default, cover-letter template fallback). This component always

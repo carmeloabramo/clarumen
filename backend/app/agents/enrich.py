@@ -3,11 +3,14 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError, call, get_prompt
+from app.agents import LLMError, _account_interface_language, _language_directive, call, get_prompt
 
 
 def clean_career_base(db: Session, account_id: UUID, raw_text: str) -> str:
     system = [{"type": "text", "text": get_prompt(db, "enrich_clean")}]
+    directive = _language_directive(_account_interface_language(db, account_id))
+    if directive:
+        system.append({"type": "text", "text": directive})
     return call(
         "enrich_clean",
         db,
@@ -44,7 +47,7 @@ def extract_linkedin_from_md(db: Session, account_id: UUID, linkedin_md: str) ->
             text = text[: text.rfind("```")]
         text = text.strip()
     try:
-        data = json.loads(text)
+        data = json.loads(text, strict=False)
     except json.JSONDecodeError as e:
         raise LLMError(f"Extraction returned non-JSON output: {e}") from e
     if not isinstance(data, dict):
@@ -77,7 +80,7 @@ def extract_achievements_from_md(db: Session, account_id: UUID, achievements_md:
             text = text[: text.rfind("```")]
         text = text.strip()
     try:
-        data = json.loads(text)
+        data = json.loads(text, strict=False)
     except json.JSONDecodeError as e:
         raise LLMError(f"Extraction returned non-JSON output: {e}") from e
     if not isinstance(data, list):
@@ -115,7 +118,7 @@ def extract_career_base_from_md(db: Session, account_id: UUID, career_base_md: s
             text = text[: text.rfind("```")]
         text = text.strip()
     try:
-        data = json.loads(text)
+        data = json.loads(text, strict=False)
     except json.JSONDecodeError as e:
         raise LLMError(f"Extraction returned non-JSON output: {e}") from e
     if isinstance(data, list):  # v2 back-compat: bare array of roles
