@@ -2,8 +2,20 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0183`.**
+**Current migration head: `0187`.**
 
+> `0187` adds `accounts.first_verified_at` (set-once timestamp) so signup-vs-login is
+> classified by first-verify instead of account age — fixes a re-login within the 15-min
+> token TTL being misread as a new signup (wrong `/onboarding` routing, a spurious
+> `signup_completed` funnel event, and a suppressed new-device login notice). Backfilled to
+> `created_at` for existing accounts.
+>
+> `0186` adds `accounts.mood_tracking_consent_at` (GDPR Art. 9(2)(a) explicit consent for
+> mood tracking). `0185` widens the `access_requests.segment` CHECK to allow `'waitlist'`
+> and makes `name` nullable (homepage waitlist CTA). `0184` bumps the 15 Sonnet-pinned
+> prompts from `claude-sonnet-4-6` to `claude-sonnet-5` (and the Opus default to 4.8) — no
+> schema change.
+>
 > `0183` is a prompt-template migration (coach_system v13 — no schema change): makes the
 > session opening context-aware. When strategy context is present (Career Base, personality
 > results, positioning), the coach opens by naming one or two specifics it knows about the
