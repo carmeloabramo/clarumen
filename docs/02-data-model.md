@@ -2,13 +2,14 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0187`.**
+**Current migration head: `0189`.**
 
-> `0187` adds `accounts.first_verified_at` (set-once timestamp) so signup-vs-login is
+> `0189` adds `accounts.first_verified_at` (set-once timestamp) so signup-vs-login is
 > classified by first-verify instead of account age — fixes a re-login within the 15-min
 > token TTL being misread as a new signup (wrong `/onboarding` routing, a spurious
 > `signup_completed` funnel event, and a suppressed new-device login notice). Backfilled to
-> `created_at` for existing accounts.
+> `created_at` for existing accounts. (Numbered 0189, not 0187, because this branch predates
+> main's 0187/0188; it chains from 0186 and is reconciled with main's chain at merge time.)
 >
 > `0186` adds `accounts.mood_tracking_consent_at` (GDPR Art. 9(2)(a) explicit consent for
 > mood tracking). `0185` widens the `access_requests.segment` CHECK to allow `'waitlist'`

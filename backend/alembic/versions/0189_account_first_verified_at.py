@@ -1,8 +1,13 @@
 """add accounts.first_verified_at - signup-vs-login classification
 
-Revision ID: 0187
+Revision ID: 0189
 Revises: 0186
 Create Date: 2026-08-12
+
+Numbered 0189 (not 0187) to avoid colliding with main's 0187/0188, which this
+branch (feat/assessment-test-i18n) predates. It chains from the branch head
+0186; the 0186 fork with main's chain is reconciled (alembic merge) when the
+i18n branch merges to main.
 
 Fixes the is_new_account misclassification: verify_magic_link previously keyed
 "is this a signup?" on account AGE (created within the 15-min token TTL), so a
@@ -28,7 +33,7 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0187"
+revision: str = "0189"
 down_revision: str | None = "0186"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None

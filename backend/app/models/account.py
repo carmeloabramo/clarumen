@@ -83,7 +83,7 @@ class Account(Base):
     )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     # Timestamp of the account's FIRST successful magic-link verify (migration
-    # 0187). Set once in verify_magic_link, then immutable. Drives signup-vs-
+    # 0189). Set once in verify_magic_link, then immutable. Drives signup-vs-
     # login classification (frontend /onboarding-vs-/home routing, the
     # signup_completed/login_completed funnel event, and new-device-notice
     # suppression). NULL = never verified yet, so the next verify IS the signup.

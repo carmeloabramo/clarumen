@@ -326,7 +326,7 @@ def verify_magic_link(
     )
 
     # Signup vs login keys on first-verify, tracked by the set-once
-    # accounts.first_verified_at column (migration 0187): NULL == this is the
+    # accounts.first_verified_at column (migration 0189): NULL == this is the
     # account's first successful verify == signup, and we stamp it now. Durable,
     # unlike the old account-age heuristic (a re-login within the 15-min token
     # TTL misread as a signup) or an auth_sessions row count (the 90-day
