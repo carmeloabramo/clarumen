@@ -21,6 +21,14 @@ import logging
 from typing import Any
 from uuid import UUID
 
+# Imported for its registration side effect, not used directly: loading the
+# Account model registers the `accounts` table in the shared SQLAlchemy
+# metadata so the events.account_id FK resolves when track() flushes an Event.
+# The worker process imports this module at startup but does NOT otherwise
+# import Account, so without this the FIRST track() in a fresh worker raised
+# NoReferencedTableError (events.account_id -> accounts). See models/__init__.py.
+from app.models.account import Account  # noqa: F401
+
 log = logging.getLogger(__name__)
 
 

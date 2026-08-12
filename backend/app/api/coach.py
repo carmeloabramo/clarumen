@@ -144,17 +144,19 @@ class MessageIn(BaseModel):
 def _get_session_owned_by(db: Session, session_id: UUID, account_id: UUID) -> CoachSession:
     """Ownership-checked session lookup, status-agnostic by design.
 
-    Returns the session in any state — 404 if it doesn't exist, 403 if it
-    belongs to another account. The read endpoint (GET /sessions/{id}) and
+    Returns the session in any state — 404 if it doesn't exist OR belongs to
+    another account (collapsed to one 404 so a wrong-owner probe can't confirm
+    that a session id exists). The read endpoint (GET /sessions/{id}) and
     the deliberately-idempotent /close both need closed sessions to
     resolve, so this never filters on status. Write paths that must reject
     a closed session call `_require_open` on the result.
     """
     session = db.get(CoachSession, session_id)
-    if not session:
+    # Collapse "doesn't exist" and "not yours" into a single 404, matching
+    # jobs._job_for_account and career_base — a 403 for a wrong-owner session
+    # would leak that the session id exists.
+    if not session or session.account_id != account_id:
         raise HTTPException(status_code=404, detail="Session not found")
-    if session.account_id != account_id:
-        raise HTTPException(status_code=403, detail="Forbidden")
     return session
 
 
@@ -975,7 +977,7 @@ def rename_session(
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
     if session.account_id != aid:
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=404, detail="Session not found")
     session.title = body.title
     session.updated_at = datetime.now(UTC)
     db.commit()
@@ -1025,7 +1027,7 @@ def set_session_tone(
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
     if session.account_id != aid:
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=404, detail="Session not found")
     if session.status != "open":
         raise HTTPException(
             status_code=409,
@@ -1228,7 +1230,7 @@ def save_insight(
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
     if session.account_id != aid:
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=404, detail="Session not found")
 
     messages = session.messages or []
     if not 0 <= message_idx < len(messages):
@@ -1339,7 +1341,7 @@ def extract_proposals(
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
     if session.account_id != aid:
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=404, detail="Session not found")
 
     # Offer-decision and negotiation sessions don't extract: there are no
     # field-level edits to apply (achievements/positioning/role bullets are

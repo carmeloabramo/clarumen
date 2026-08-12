@@ -33,63 +33,59 @@ const STAGGER_ITEM: Variants = {
 }
 
 // IPIP-50 Big Five — public domain, ipip.ori.org
-// [text, dimension (E/A/C/N/O), reverse-scored]
-const BIG5_QUESTIONS: [string, string, boolean][] = [
-  // Extraversion
-  ["Am the life of the party.", "E", false],
-  ["Don't talk a lot.", "E", true],
-  ["Feel comfortable around people.", "E", false],
-  ["Keep in the background.", "E", true],
-  ["Start conversations.", "E", false],
-  ["Have little to say.", "E", true],
-  ["Talk to a lot of different people at parties.", "E", false],
-  ["Don't like to draw attention to myself.", "E", true],
-  ["Don't mind being the center of attention.", "E", false],
-  ["Am quiet around strangers.", "E", true],
-  // Agreeableness
-  ["Feel little concern for others.", "A", true],
-  ["Am interested in people.", "A", false],
-  ["Insult people.", "A", true],
-  ["Sympathize with others' feelings.", "A", false],
-  ["Am not interested in other people's problems.", "A", true],
-  ["Have a soft heart.", "A", false],
-  ["Am not really interested in others.", "A", true],
-  ["Take time out for others.", "A", false],
-  ["Feel others' emotions.", "A", false],
-  ["Make people feel at ease.", "A", false],
-  // Conscientiousness
-  ["Am always prepared.", "C", false],
-  ["Leave my belongings around.", "C", true],
-  ["Pay attention to details.", "C", false],
-  ["Make a mess of things.", "C", true],
-  ["Get chores done right away.", "C", false],
-  ["Often forget to put things back in their proper place.", "C", true],
-  ["Like order.", "C", false],
-  ["Shirk my duties.", "C", true],
-  ["Follow a schedule.", "C", false],
-  ["Am exacting in my work.", "C", false],
-  // Neuroticism
-  ["Get stressed out easily.", "N", false],
-  ["Am relaxed most of the time.", "N", true],
-  ["Worry about things.", "N", false],
-  ["Seldom feel blue.", "N", true],
-  ["Am easily disturbed.", "N", false],
-  ["Get upset easily.", "N", false],
-  ["Change my mood a lot.", "N", false],
-  ["Have frequent mood swings.", "N", false],
-  ["Get irritated easily.", "N", false],
-  ["Often feel blue.", "N", false],
-  // Openness
-  ["Have a rich vocabulary.", "O", false],
-  ["Have difficulty understanding abstract ideas.", "O", true],
-  ["Have a vivid imagination.", "O", false],
-  ["Am not interested in abstract ideas.", "O", true],
-  ["Have excellent ideas.", "O", false],
-  ["Do not have a good imagination.", "O", true],
-  ["Am quick to understand things.", "O", false],
-  ["Use difficult words.", "O", false],
-  ["Spend time reflecting on things.", "O", false],
-  ["Am full of ideas.", "O", false],
+// Scoring metadata [dim (E/A/C/N/O), reverse]; item text in i18n
+// (personalityTests.tests.big5.items).
+const BIG5_META: [string, boolean][] = [
+  ["E", false],
+  ["E", true],
+  ["E", false],
+  ["E", true],
+  ["E", false],
+  ["E", true],
+  ["E", false],
+  ["E", true],
+  ["E", false],
+  ["E", true],
+  ["A", true],
+  ["A", false],
+  ["A", true],
+  ["A", false],
+  ["A", true],
+  ["A", false],
+  ["A", true],
+  ["A", false],
+  ["A", false],
+  ["A", false],
+  ["C", false],
+  ["C", true],
+  ["C", false],
+  ["C", true],
+  ["C", false],
+  ["C", true],
+  ["C", false],
+  ["C", true],
+  ["C", false],
+  ["C", false],
+  ["N", false],
+  ["N", true],
+  ["N", false],
+  ["N", true],
+  ["N", false],
+  ["N", false],
+  ["N", false],
+  ["N", false],
+  ["N", false],
+  ["N", false],
+  ["O", false],
+  ["O", true],
+  ["O", false],
+  ["O", true],
+  ["O", false],
+  ["O", true],
+  ["O", false],
+  ["O", false],
+  ["O", false],
+  ["O", false],
 ]
 
 // IPIP-NEO-120 (Johnson, 2014) — deep trait profile, public domain.
@@ -100,128 +96,129 @@ const BIG5_QUESTIONS: [string, string, boolean][] = [
 // Measuring thirty facets of the Five Factor Model with a 120-item
 // public domain inventory. J. of Research in Personality, 51, 78-89.
 // 30 facets x 4 items; facet key O1..N6; domain = mean of its 6 facets.
-// [text, facet key, reverse-keyed]
-const BIG5_DEEP_QUESTIONS: [string, string, boolean][] = [
-  ["Worry about things.", "N1", false],
-  ["Make friends easily.", "E1", false],
-  ["Have a vivid imagination.", "O1", false],
-  ["Trust others.", "A1", false],
-  ["Complete tasks successfully.", "C1", false],
-  ["Get angry easily.", "N2", false],
-  ["Love large parties.", "E2", false],
-  ["Believe in the importance of art.", "O2", false],
-  ["Use others for my own ends.", "A2", true],
-  ["Like to tidy up.", "C2", false],
-  ["Often feel blue.", "N3", false],
-  ["Take charge.", "E3", false],
-  ["Experience my emotions intensely.", "O3", false],
-  ["Love to help others.", "A3", false],
-  ["Keep my promises.", "C3", false],
-  ["Find it difficult to approach others.", "N4", false],
-  ["Am always busy.", "E4", false],
-  ["Prefer variety to routine.", "O4", false],
-  ["Love a good fight.", "A4", true],
-  ["Work hard.", "C4", false],
-  ["Go on binges.", "N5", false],
-  ["Love excitement.", "E5", false],
-  ["Love to read challenging material.", "O5", false],
-  ["Believe that I am better than others.", "A5", true],
-  ["Am always prepared.", "C5", false],
-  ["Panic easily.", "N6", false],
-  ["Radiate joy.", "E6", false],
-  ["Tend to vote for liberal political candidates.", "O6", false],
-  ["Sympathize with the homeless.", "A6", false],
-  ["Jump into things without thinking.", "C6", true],
-  ["Fear for the worst.", "N1", false],
-  ["Feel comfortable around people.", "E1", false],
-  ["Enjoy wild flights of fantasy.", "O1", false],
-  ["Believe that others have good intentions.", "A1", false],
-  ["Excel in what I do.", "C1", false],
-  ["Get irritated easily.", "N2", false],
-  ["Talk to a lot of different people at parties.", "E2", false],
-  ["See beauty in things that others might not notice.", "O2", false],
-  ["Cheat to get ahead.", "A2", true],
-  ["Often forget to put things back in their proper place.", "C2", true],
-  ["Dislike myself.", "N3", false],
-  ["Try to lead others.", "E3", false],
-  ["Feel others' emotions.", "O3", false],
-  ["Am concerned about others.", "A3", false],
-  ["Tell the truth.", "C3", false],
-  ["Am afraid to draw attention to myself.", "N4", false],
-  ["Am always on the go.", "E4", false],
-  ["Prefer to stick with things that I know.", "O4", true],
-  ["Yell at people.", "A4", true],
-  ["Do more than what's expected of me.", "C4", false],
-  ["Rarely overindulge.", "N5", true],
-  ["Seek adventure.", "E5", false],
-  ["Avoid philosophical discussions.", "O5", true],
-  ["Think highly of myself.", "A5", true],
-  ["Carry out my plans.", "C5", false],
-  ["Become overwhelmed by events.", "N6", false],
-  ["Have a lot of fun.", "E6", false],
-  ["Believe that there is no absolute right or wrong.", "O6", false],
-  ["Feel sympathy for those who are worse off than myself.", "A6", false],
-  ["Make rash decisions.", "C6", true],
-  ["Am afraid of many things.", "N1", false],
-  ["Avoid contacts with others.", "E1", true],
-  ["Love to daydream.", "O1", false],
-  ["Trust what people say.", "A1", false],
-  ["Handle tasks smoothly.", "C1", false],
-  ["Lose my temper.", "N2", false],
-  ["Prefer to be alone.", "E2", true],
-  ["Do not like poetry.", "O2", true],
-  ["Take advantage of others.", "A2", true],
-  ["Leave a mess in my room.", "C2", true],
-  ["Am often down in the dumps.", "N3", false],
-  ["Take control of things.", "E3", false],
-  ["Rarely notice my emotional reactions.", "O3", true],
-  ["Am indifferent to the feelings of others.", "A3", true],
-  ["Break rules.", "C3", true],
-  ["Only feel comfortable with friends.", "N4", false],
-  ["Do a lot in my spare time.", "E4", false],
-  ["Dislike changes.", "O4", true],
-  ["Insult people.", "A4", true],
-  ["Do just enough work to get by.", "C4", true],
-  ["Easily resist temptations.", "N5", true],
-  ["Enjoy being reckless.", "E5", false],
-  ["Have difficulty understanding abstract ideas.", "O5", true],
-  ["Have a high opinion of myself.", "A5", true],
-  ["Waste my time.", "C5", true],
-  ["Feel that I'm unable to deal with things.", "N6", false],
-  ["Love life.", "E6", false],
-  ["Tend to vote for conservative political candidates.", "O6", true],
-  ["Am not interested in other people's problems.", "A6", true],
-  ["Rush into things.", "C6", true],
-  ["Get stressed out easily.", "N1", false],
-  ["Keep others at a distance.", "E1", true],
-  ["Like to get lost in thought.", "O1", false],
-  ["Distrust people.", "A1", true],
-  ["Know how to get things done.", "C1", false],
-  ["Am not easily annoyed.", "N2", true],
-  ["Avoid crowds.", "E2", true],
-  ["Do not enjoy going to art museums.", "O2", true],
-  ["Obstruct others' plans.", "A2", true],
-  ["Leave my belongings around.", "C2", true],
-  ["Feel comfortable with myself.", "N3", true],
-  ["Wait for others to lead the way.", "E3", true],
-  ["Don't understand people who get emotional.", "O3", true],
-  ["Take no time for others.", "A3", true],
-  ["Break my promises.", "C3", true],
-  ["Am not bothered by difficult social situations.", "N4", true],
-  ["Like to take it easy.", "E4", true],
-  ["Am attached to conventional ways.", "O4", true],
-  ["Get back at others.", "A4", true],
-  ["Put little time and effort into my work.", "C4", true],
-  ["Am able to control my cravings.", "N5", true],
-  ["Act wild and crazy.", "E5", false],
-  ["Am not interested in theoretical discussions.", "O5", true],
-  ["Boast about my virtues.", "A5", true],
-  ["Have difficulty starting tasks.", "C5", true],
-  ["Remain calm under pressure.", "N6", true],
-  ["Look at the bright side of life.", "E6", false],
-  ["Believe that we should be tough on crime.", "O6", true],
-  ["Try not to think about the needy.", "A6", true],
-  ["Act without thinking.", "C6", true],
+// Scoring metadata [facet key, reverse]; item text in i18n
+// (personalityTests.tests.big5.deepItems).
+const BIG5_DEEP_META: [string, boolean][] = [
+  ["N1", false],
+  ["E1", false],
+  ["O1", false],
+  ["A1", false],
+  ["C1", false],
+  ["N2", false],
+  ["E2", false],
+  ["O2", false],
+  ["A2", true],
+  ["C2", false],
+  ["N3", false],
+  ["E3", false],
+  ["O3", false],
+  ["A3", false],
+  ["C3", false],
+  ["N4", false],
+  ["E4", false],
+  ["O4", false],
+  ["A4", true],
+  ["C4", false],
+  ["N5", false],
+  ["E5", false],
+  ["O5", false],
+  ["A5", true],
+  ["C5", false],
+  ["N6", false],
+  ["E6", false],
+  ["O6", false],
+  ["A6", false],
+  ["C6", true],
+  ["N1", false],
+  ["E1", false],
+  ["O1", false],
+  ["A1", false],
+  ["C1", false],
+  ["N2", false],
+  ["E2", false],
+  ["O2", false],
+  ["A2", true],
+  ["C2", true],
+  ["N3", false],
+  ["E3", false],
+  ["O3", false],
+  ["A3", false],
+  ["C3", false],
+  ["N4", false],
+  ["E4", false],
+  ["O4", true],
+  ["A4", true],
+  ["C4", false],
+  ["N5", true],
+  ["E5", false],
+  ["O5", true],
+  ["A5", true],
+  ["C5", false],
+  ["N6", false],
+  ["E6", false],
+  ["O6", false],
+  ["A6", false],
+  ["C6", true],
+  ["N1", false],
+  ["E1", true],
+  ["O1", false],
+  ["A1", false],
+  ["C1", false],
+  ["N2", false],
+  ["E2", true],
+  ["O2", true],
+  ["A2", true],
+  ["C2", true],
+  ["N3", false],
+  ["E3", false],
+  ["O3", true],
+  ["A3", true],
+  ["C3", true],
+  ["N4", false],
+  ["E4", false],
+  ["O4", true],
+  ["A4", true],
+  ["C4", true],
+  ["N5", true],
+  ["E5", false],
+  ["O5", true],
+  ["A5", true],
+  ["C5", true],
+  ["N6", false],
+  ["E6", false],
+  ["O6", true],
+  ["A6", true],
+  ["C6", true],
+  ["N1", false],
+  ["E1", true],
+  ["O1", false],
+  ["A1", true],
+  ["C1", false],
+  ["N2", true],
+  ["E2", true],
+  ["O2", true],
+  ["A2", true],
+  ["C2", true],
+  ["N3", true],
+  ["E3", true],
+  ["O3", true],
+  ["A3", true],
+  ["C3", true],
+  ["N4", true],
+  ["E4", true],
+  ["O4", true],
+  ["A4", true],
+  ["C4", true],
+  ["N5", true],
+  ["E5", false],
+  ["O5", true],
+  ["A5", true],
+  ["C5", true],
+  ["N6", true],
+  ["E6", false],
+  ["O6", true],
+  ["A6", true],
+  ["C6", true],
 ]
 
 // Render/score order for the 30 facets (grouped by domain).
@@ -253,45 +250,9 @@ const BIG5_FACETS = [
 // O*NET™ is a trademark of the U.S. Department of Labor, Employment and
 // Training Administration. This product includes information from the
 // O*NET Career Exploration Tools.
-// [text, dimension (R/I/A/S/E/C)]
-const RIASEC_QUESTIONS: [string, string][] = [
-  // Realistic
-  ["Build kitchen cabinets", "R"],
-  ["Repair household appliances", "R"],
-  ["Assemble electronic parts", "R"],
-  ["Drive a truck to deliver packages to offices and homes", "R"],
-  ["Test the quality of parts before shipment", "R"],
-  // Investigative
-  ["Develop a new medicine", "I"],
-  ["Study ways to reduce water pollution", "I"],
-  ["Conduct chemical experiments", "I"],
-  ["Examine blood samples using a microscope", "I"],
-  ["Develop a way to better predict the weather", "I"],
-  // Artistic
-  ["Write books or plays", "A"],
-  ["Compose or arrange music", "A"],
-  ["Create special effects for movies", "A"],
-  ["Paint sets for plays", "A"],
-  ["Write scripts for movies or television shows", "A"],
-  // Social
-  ["Help people with personal or emotional problems", "S"],
-  ["Give career guidance to people", "S"],
-  ["Perform rehabilitation therapy", "S"],
-  ["Do volunteer work at a non-profit organization", "S"],
-  ["Teach a high-school class", "S"],
-  // Enterprising
-  ["Manage a department within a large company", "E"],
-  ["Start your own business", "E"],
-  ["Negotiate business contracts", "E"],
-  ["Market a new line of clothing", "E"],
-  ["Sell merchandise at a department store", "E"],
-  // Conventional
-  ["Load computer software into a large computer network", "C"],
-  ["Operate a calculator", "C"],
-  ["Keep shipping and receiving records", "C"],
-  ["Inventory supplies using a hand-held computer", "C"],
-  ["Stamp, sort and distribute mail for an organization", "C"],
-]
+// Scoring metadata: dim (R/I/A/S/E/C) per item; item text in i18n
+// (personalityTests.tests.riasec.items).
+const RIASEC_META: string[] = ["R", "R", "R", "R", "R", "I", "I", "I", "I", "I", "A", "A", "A", "A", "A", "S", "S", "S", "S", "S", "E", "E", "E", "E", "E", "C", "C", "C", "C", "C"]
 
 // O*NET Work Importance Locator/Profiler work-need statements — 20 items,
 // CC BY 4.0, verbatim from the archived WIL value cards (cards A-T),
@@ -304,30 +265,10 @@ const RIASEC_QUESTIONS: [string, string][] = [
 // sort; we administer the same statements on an importance rating scale
 // (format adaptation; flagged for the O*NET developer agreement in the
 // battery-v2 ADR). MIQ / Theory of Work Adjustment lineage.
-// [statement completion, value key]
-const WIP_STEM = "On my ideal job it is important that…"
-const WIP_QUESTIONS: [string, string][] = [
-  ["…I make use of my abilities.", "ach"],
-  ["…I would be treated fairly by the company.", "sup"],
-  ["…I could be busy all the time.", "wc"],
-  ["…the job would provide an opportunity for advancement.", "rec"],
-  ["…I could give directions and instructions to others.", "rec"],
-  ["…the work could give me a feeling of accomplishment.", "ach"],
-  ["…my pay would compare well with that of other workers.", "wc"],
-  ["…my co-workers would be easy to get along with.", "rel"],
-  ["…I could try out my own ideas.", "ind"],
-  ["…I could work alone.", "wc"],
-  ["…I would never be pressured to do things that go against my sense of right and wrong.", "rel"],
-  ["…I could receive recognition for the work I do.", "rec"],
-  ["…I could make decisions on my own.", "ind"],
-  ["…the job would provide for steady employment.", "wc"],
-  ["…I could do things for other people.", "rel"],
-  ["…I have supervisors who would back up their workers with management.", "sup"],
-  ["…I have supervisors who train their workers well.", "sup"],
-  ["…I could do something different every day.", "wc"],
-  ["…the job would have good working conditions.", "wc"],
-  ["…I could plan my work with little supervision.", "ind"],
-]
+// Scoring metadata: value key per item; statement text + stem in i18n
+// (personalityTests.tests.wip.items / .stem).
+
+const WIP_META: string[] = ["ach", "sup", "wc", "rec", "rec", "ach", "wc", "rel", "ind", "wc", "rel", "rec", "ind", "wc", "rel", "sup", "sup", "wc", "wc", "ind"]
 
 // IPIP Self-Efficacy scale (NEO facet C1 analog) — 10 items, public
 // domain, verbatim with keying from https://ipip.ori.org/newNEOFacetsKey.htm
@@ -341,25 +282,12 @@ const WIP_QUESTIONS: [string, string][] = [
 // suppresses the standalone work_agency context line when deep facets
 // exist (C1 carries the signal); taking both tests is harmless but
 // redundant.
-// [text, reverse-keyed]
-const AGENCY_QUESTIONS: [string, string, boolean][] = [
-  ["Complete tasks successfully.", "se", false],
-  ["Excel in what I do.", "se", false],
-  ["Handle tasks smoothly.", "se", false],
-  ["Am sure of my ground.", "se", false],
-  ["Come up with good solutions.", "se", false],
-  ["Know how to get things done.", "se", false],
-  ["Misjudge situations.", "se", true],
-  ["Don't understand things.", "se", true],
-  ["Have little to contribute.", "se", true],
-  ["Don't see the consequences of things.", "se", true],
-]
+// Scoring metadata: reverse flag per item (dim is always "se"); item text
+// in i18n (personalityTests.tests.work_agency.items).
+const AGENCY_META: boolean[] = [false, false, false, false, false, false, true, true, true, true]
 
-const BIG5_SCALE = ["Very Inaccurate", "Moderately Inaccurate", "Neutral", "Moderately Accurate", "Very Accurate"]
-// Official Interest Profiler response scale (like/dislike), per the
-// O*NET IP family — replaces the previous frequency-style scale.
-const RIASEC_SCALE = ["Strongly dislike", "Dislike", "Unsure", "Like", "Strongly like"]
-const WIP_SCALE = ["Not important", "Slightly important", "Moderately important", "Very important", "Extremely important"]
+// Answer scales (accuracy / like-dislike / importance) now live in i18n
+// under personalityTests.scales.* — selected per test via TestDef.scaleKey.
 
 // Dimension labels + result narratives now live in the i18n locale files
 // under personalityTests.tests.<kind>.dims.<dim> and .narratives.<dim>.
@@ -371,10 +299,10 @@ function scoreBig5(answers: Record<number, number>): Record<string, number> {
   const dims = ["E", "A", "C", "N", "O"]
   const scores: Record<string, number> = {}
   for (const dim of dims) {
-    const items = BIG5_QUESTIONS.map((q, i) => ({ q, i })).filter(({ q }) => q[1] === dim)
-    const sum = items.reduce((acc, { q, i }) => {
+    const idx = BIG5_META.map((m, i) => ({ m, i })).filter(({ m }) => m[0] === dim)
+    const sum = idx.reduce((acc, { m, i }) => {
       const raw = answers[i] ?? 3
-      return acc + (q[2] ? 6 - raw : raw)
+      return acc + (m[1] ? 6 - raw : raw)
     }, 0)
     // 10 items × 1–5, range 10–50 → normalize to 0–100
     scores[dim] = Math.round(((sum - 10) / 40) * 100)
@@ -389,10 +317,10 @@ function scoreBig5Deep(answers: Record<number, number>): Record<string, number> 
   // consumer keep working; facet-key presence marks a deep result.
   const scores: Record<string, number> = {}
   for (const facet of BIG5_FACETS) {
-    const items = BIG5_DEEP_QUESTIONS.map((q, i) => ({ q, i })).filter(({ q }) => q[1] === facet)
-    const sum = items.reduce((acc, { q, i }) => {
+    const idx = BIG5_DEEP_META.map((m, i) => ({ m, i })).filter(({ m }) => m[0] === facet)
+    const sum = idx.reduce((acc, { m, i }) => {
       const raw = answers[i] ?? 3
-      return acc + (q[2] ? 6 - raw : raw)
+      return acc + (m[1] ? 6 - raw : raw)
     }, 0)
     scores[facet] = Math.round(((sum - 4) / 16) * 100)
   }
@@ -407,8 +335,8 @@ function scoreRiasec(answers: Record<number, number>): Record<string, number> {
   const dims = ["R", "I", "A", "S", "E", "C"]
   const scores: Record<string, number> = {}
   for (const dim of dims) {
-    const items = RIASEC_QUESTIONS.map((q, i) => ({ q, i })).filter(({ q }) => q[1] === dim)
-    const sum = items.reduce((acc, { i }) => acc + (answers[i] ?? 3), 0)
+    const idx = RIASEC_META.map((d, i) => ({ d, i })).filter(({ d }) => d === dim)
+    const sum = idx.reduce((acc, { i }) => acc + (answers[i] ?? 3), 0)
     // Mini-IP: 5 items × 1–5, range 5–25 → normalize to 0–100
     scores[dim] = Math.round(((sum - 5) / 20) * 100)
   }
@@ -419,8 +347,8 @@ function scoreWip(answers: Record<number, number>): Record<string, number> {
   const dims = ["ach", "ind", "rec", "rel", "sup", "wc"]
   const scores: Record<string, number> = {}
   for (const dim of dims) {
-    const items = WIP_QUESTIONS.map((q, i) => ({ q, i })).filter(({ q }) => q[1] === dim)
-    const avg = items.reduce((acc, { i }) => acc + (answers[i] ?? 3), 0) / items.length
+    const idx = WIP_META.map((d, i) => ({ d, i })).filter(({ d }) => d === dim)
+    const avg = idx.reduce((acc, { i }) => acc + (answers[i] ?? 3), 0) / idx.length
     // Per-value item counts differ (2-6) — average, then 1–5 → 0–100.
     // Known measurement limitation (2026-06-06 postmortem): the WIL card
     // distribution gives Achievement only 2 items, so `ach` has markedly
@@ -433,9 +361,9 @@ function scoreWip(answers: Record<number, number>): Record<string, number> {
 
 function scoreAgency(answers: Record<number, number>): Record<string, number> {
   let sum = 0
-  for (let i = 0; i < AGENCY_QUESTIONS.length; i++) {
+  for (let i = 0; i < AGENCY_META.length; i++) {
     const raw = answers[i] ?? 3
-    sum += AGENCY_QUESTIONS[i][2] ? 6 - raw : raw
+    sum += AGENCY_META[i] ? 6 - raw : raw
   }
   // 10 items × 1–5, range 10–50 → 0–100; higher = stronger work
   // self-efficacy (positive framing by construction).
@@ -444,13 +372,18 @@ function scoreAgency(answers: Record<number, number>): Record<string, number> {
 
 type TestDef = {
   kind: TestKind
-  questions: [string, string, boolean][] | [string, string][]
-  scale: string[]
+  /** Item count — drives paging/progress; the text lives in i18n under
+   * personalityTests.tests.<kind>.<itemsKey>, index-locked to the scoring
+   * metadata consts (BIG5_META etc.). */
+  count: number
+  itemsKey: 'items' | 'deepItems'
+  scaleKey: 'accuracy' | 'likeDislike' | 'importance'
   dims: string[]
   score: (answers: Record<number, number>) => Record<string, number>
   minutesEach: number
-  /** Instruction stem shown above the items (WIP statements complete it). */
-  stem?: string
+  /** WIP items complete an instruction stem shown above them
+   * (personalityTests.tests.wip.stem). */
+  hasStem?: boolean
   /** Optional long-form variant of the same kind (IPIP-NEO-120 deep
    * profile on big5) — surfaced as a secondary action on the card.
    * Omit closes the type against variant chains (a deep variant cannot
@@ -461,8 +394,9 @@ type TestDef = {
 // IPIP-NEO-120 deep profile — same `big5` kind, latest sitting wins.
 const BIG5_DEEP_DEF: Omit<TestDef, 'deepVariant'> = {
   kind: "big5",
-  questions: BIG5_DEEP_QUESTIONS,
-  scale: BIG5_SCALE,
+  count: 120,
+  itemsKey: "deepItems",
+  scaleKey: "accuracy",
   dims: ["O", "C", "E", "A", "N"],
   score: scoreBig5Deep,
   minutesEach: 15,
@@ -471,8 +405,9 @@ const BIG5_DEEP_DEF: Omit<TestDef, 'deepVariant'> = {
 const TESTS: TestDef[] = [
   {
     kind: "big5",
-    questions: BIG5_QUESTIONS,
-    scale: BIG5_SCALE,
+    count: 50,
+    itemsKey: "items",
+    scaleKey: "accuracy",
     dims: ["O", "C", "E", "A", "N"],
     score: scoreBig5,
     minutesEach: 8,
@@ -480,25 +415,28 @@ const TESTS: TestDef[] = [
   },
   {
     kind: "riasec",
-    questions: RIASEC_QUESTIONS,
-    scale: RIASEC_SCALE,
+    count: 30,
+    itemsKey: "items",
+    scaleKey: "likeDislike",
     dims: ["R", "I", "A", "S", "E", "C"],
     score: scoreRiasec,
     minutesEach: 4,
   },
   {
     kind: "wip",
-    questions: WIP_QUESTIONS,
-    scale: WIP_SCALE,
+    count: 20,
+    itemsKey: "items",
+    scaleKey: "importance",
+    hasStem: true,
     dims: ["ach", "ind", "rec", "rel", "sup", "wc"],
     score: scoreWip,
     minutesEach: 3,
-    stem: WIP_STEM,
   },
   {
     kind: "work_agency",
-    questions: AGENCY_QUESTIONS,
-    scale: BIG5_SCALE,
+    count: 10,
+    itemsKey: "items",
+    scaleKey: "accuracy",
     dims: ["se"],
     score: scoreAgency,
     minutesEach: 2,
@@ -520,7 +458,12 @@ function Quiz({
 }) {
   const { t } = useTranslation()
   const isMobile = useIsMobile()
-  const total = test.questions.length
+  // Item text + answer scale live in i18n (index-locked to the scoring
+  // metadata consts); fallbackLng='en' backfills any untranslated locale.
+  const items = t(`personalityTests.tests.${test.kind}.${test.itemsKey}` as 'personalityTests.tests.big5.items', { returnObjects: true }) as string[]
+  const scale = t(`personalityTests.scales.${test.scaleKey}` as 'personalityTests.scales.accuracy', { returnObjects: true }) as string[]
+  const stem = test.hasStem ? t('personalityTests.tests.wip.stem') : undefined
+  const total = test.count
   const totalPages = Math.ceil(total / PAGE_SIZE)
   const [page, setPage] = useState(0)
   const [answers, setAnswers] = useState<Record<number, number>>({})
@@ -536,10 +479,10 @@ function Quiz({
 
   const pageStart = page * PAGE_SIZE
   const pageEnd = Math.min(pageStart + PAGE_SIZE, total)
-  const pageQs = test.questions.slice(pageStart, pageEnd)
+  const pageQs = items.slice(pageStart, pageEnd)
 
   const pageAnswered = pageQs.every((_, i) => answers[pageStart + i] !== undefined)
-  const allAnswered = test.questions.every((_, i) => answers[i] !== undefined)
+  const allAnswered = items.every((_, i) => answers[i] !== undefined)
 
   const goTo = (p: number) => {
     setPage(p)
@@ -557,13 +500,13 @@ function Quiz({
     const handler = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return
       const n = Number(e.key)
-      if (n >= 1 && n <= test.scale.length) { e.preventDefault(); answerActive(n) }
+      if (n >= 1 && n <= scale.length) { e.preventDefault(); answerActive(n) }
       else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); setActiveQ((q) => Math.min(q + 1, pageQs.length - 1)) }
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); setActiveQ((q) => Math.max(q - 1, 0)) }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [answerActive, pageQs.length, test.scale.length])
+  }, [answerActive, pageQs.length, scale.length])
 
   const handleSubmit = async () => {
     const scores = test.score(answers)
@@ -607,17 +550,16 @@ function Quiz({
         </p>
       </div>
 
-      {test.stem && (
-        <p className="text-sm font-medium text-foreground mb-2">{test.stem}</p>
+      {stem && (
+        <p className="text-sm font-medium text-foreground mb-2">{stem}</p>
       )}
       <p className="text-xs text-muted-foreground mb-3">
-        {t('personalityTests.keyboardTip', { max: test.scale.length })}
+        {t('personalityTests.keyboardTip', { max: scale.length })}
       </p>
 
       <div className="space-y-4">
-        {pageQs.map((q, idx) => {
+        {pageQs.map((text, idx) => {
           const gi = pageStart + idx
-          const text = q[0]
           const isActive = idx === activeQ
           return (
             <div
@@ -641,10 +583,10 @@ function Quiz({
                 className={
                   isMobile
                     ? 'flex flex-col gap-1.5'
-                    : `grid gap-1 ${test.scale.length === 6 ? 'grid-cols-6' : 'grid-cols-5'}`
+                    : `grid gap-1 ${scale.length === 6 ? 'grid-cols-6' : 'grid-cols-5'}`
                 }
               >
-                {test.scale.map((label, vi) => (
+                {scale.map((label, vi) => (
                   <button
                     key={vi}
                     type="button"
@@ -822,7 +764,7 @@ export default function PersonalityTests() {
                       {t(`personalityTests.tests.${test.kind}.description` as 'personalityTests.tests.big5.description')}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1.5">
-                      {t('personalityTests.testMeta', { count: test.questions.length, minutes: test.minutesEach })}
+                      {t('personalityTests.testMeta', { count: test.count, minutes: test.minutesEach })}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-2 shrink-0">

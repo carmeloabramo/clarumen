@@ -37,6 +37,10 @@ services:
       DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
       BASE_URL: ${BASE_URL}
       PDF_DIR: /data/pdfs
+      # Mirror prod (docker-compose.nas.yml): the api runs the synchronous
+      # agents (coach, tailoring, interview prep), so it needs the key too —
+      # not just the worker. `:-` keeps `up` working when it's unset.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
       - ./data/pdfs:/data/pdfs
     depends_on:
