@@ -43,14 +43,22 @@ def test_licensed_item_banks_left_the_repo() -> None:
 def test_deep_profile_bank_matches_official_structure() -> None:
     """IPIP-NEO-120: exactly 120 items, 4 per facet, 30 facets, 6 facets
     per domain — the structure of Johnson's official item key. A drifted
-    count means someone edited the bank away from the published
-    instrument (the self-written-items failure battery v2 removed)."""
+    count means someone edited the bank away from the published instrument.
+
+    Since the 2026-08 i18n refactor the item TEXT lives in the locale JSON
+    (count validated by frontend/scripts/validate-personality-i18n.mjs); the
+    index-locked scoring metadata — a [facet key, reverse-keyed] tuple per
+    item — lives in BIG5_DEEP_META on the page. This guards that metadata's
+    shape (the frontend validator only checks the text array's length)."""
     import re
     from collections import Counter
 
-    block = _FRONTEND_TESTS_PAGE.split("BIG5_DEEP_QUESTIONS")[1].split("]\n\n")[0]
-    keys = re.findall(r'",\s*"([OCEAN][1-6])",\s*(?:true|false)\]', block)
-    assert len(keys) == 120, f"deep bank has {len(keys)} items, expected 120"
+    # Slice from the BIG5_DEEP_META definition; the [".", bool] tuple form
+    # only occurs inside that array (BIG5_FACETS is a bare string list), so the
+    # regex below matches exactly the 120 scoring entries.
+    block = _FRONTEND_TESTS_PAGE.split("BIG5_DEEP_META")[1]
+    keys = re.findall(r'\[\s*"([OCEAN][1-6])",\s*(?:true|false)\s*\]', block)
+    assert len(keys) == 120, f"deep bank has {len(keys)} facet keys, expected 120"
     per_facet = Counter(keys)
     assert len(per_facet) == 30 and all(v == 4 for v in per_facet.values()), per_facet
     per_domain = Counter(k[0] for k in per_facet)
