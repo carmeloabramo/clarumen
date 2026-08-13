@@ -23,6 +23,7 @@ forgotten:
    the bottom of the window.
 """
 import logging
+import re
 
 import httpx
 from sqlalchemy.orm import Session
@@ -90,46 +91,125 @@ def _resolve_system(db: Session | None) -> str:
         return _BOOTSTRAP_SYSTEM
 
 
-# Per-interface-language crisis resources. The map is keyed on the user's
-# `accounts.interface_language` (en/it/es/fr) rather than country because
-# language is the proxy we have — someone using IT UI in Spain still gets
-# IT-language resources, which is the right hierarchy ("read it" > "call it").
-# All entries name the country in brackets so the user knows whether the
-# number is dialable from where they are; findahelpline.com is the global
-# fallback woven into each.
-_RESOURCES: dict[str, str] = {
-    "en": (
-        "**Samaritans (UK & Republic of Ireland)** — call 116 123 (free, 24/7)\n"
-        "**988 Suicide & Crisis Lifeline (US)** — call or text 988\n"
-        "**findahelpline.com** — free multilingual list of local helplines wherever you are"
-    ),
-    "it": (
+# Crisis resources are assembled from two independent pieces, keyed on two
+# different signals — a deliberate split after the 2026-08-13 wrong-country
+# incident (an Amsterdam user on English UI was handed UK + US helplines,
+# neither dialable from the Netherlands, because the old map keyed national
+# numbers on interface_language). See the 2026-08-13 crisis-resource ADR in
+# docs/13-decisions.md.
+#
+# 1. findahelpline.com — ALWAYS shown, and shown FIRST. It auto-localizes to
+#    the user's own geography and is never wrong, so it leads every message.
+#    Rendered in the user's INTERFACE LANGUAGE (they read it in their language).
+# 2. A national helpline block — shown ONLY when we can confidently derive the
+#    user's COUNTRY from `accounts.location`. Rendered in that COUNTRY's own
+#    language (a person in NL can read "bel 113"). When the country is unknown
+#    or ambiguous, no national block is shown — findahelpline.com carries it.
+#
+# The empathetic template body (`_TEMPLATES`) stays keyed on interface
+# language; only the resource slot changed. Never key national numbers on
+# language again — language is not location.
+
+# findahelpline.com pointer, per interface language. Falls back to "en".
+_FINDAHELPLINE: dict[str, str] = {
+    "en": "**findahelpline.com** — free, confidential helplines local to wherever you are",
+    "it": "**findahelpline.com** — linee di aiuto gratuite e riservate, ovunque tu sia",
+    "es": "**findahelpline.com** — líneas de ayuda gratuitas y confidenciales, estés donde estés",
+    "fr": "**findahelpline.com** — lignes d'écoute gratuites et confidentielles, où que tu sois",
+}
+
+# National crisis lines, keyed on ISO-3166 alpha-2 country code, rendered in
+# the country's own language. Kept intentionally small: a WRONG national
+# number is dangerous, so we list only countries whose lines we can stand
+# behind. Everything else falls through to findahelpline.com. Add a country
+# here only with a verified national line.
+_NATIONAL_BY_COUNTRY: dict[str, str] = {
+    "NL": "**113 Zelfmoordpreventie (Nederland)** — bel 113 of 0800-0113 (gratis, 24/7)",
+    "GB": "**Samaritans (UK & Republic of Ireland)** — call 116 123 (free, 24/7)",
+    "IE": "**Samaritans (Republic of Ireland & UK)** — call 116 123 (free, 24/7)",
+    "US": "**988 Suicide & Crisis Lifeline (US)** — call or text 988",
+    "IT": (
         "**Telefono Amico Italia** — 02 2327 2327 (gratuito)\n"
         "**Telefono Azzurro** — 19696 (gratuito, 24/7)\n"
-        "**112** in caso di emergenza\n"
-        "**findahelpline.com** — elenco multilingue di linee di aiuto locali"
+        "**112** in caso di emergenza"
     ),
-    "es": (
+    "ES": (
         "**Teléfono de la Esperanza** — 717 003 717 (gratuito, 24/7)\n"
-        "**024** — línea de atención a la conducta suicida (España, gratuito)\n"
-        "**findahelpline.com** — listado multilingüe de líneas de ayuda locales"
+        "**024** — línea de atención a la conducta suicida (España, gratuito)"
     ),
-    "fr": (
+    "FR": (
         "**3114** — numéro national de prévention du suicide (France, gratuit, 24/7)\n"
-        "**SOS Amitié** — 09 72 39 40 50 (24/7)\n"
-        "**findahelpline.com** — liste multilingue de lignes d'écoute locales"
+        "**SOS Amitié** — 09 72 39 40 50 (24/7)"
     ),
 }
-_DEFAULT_RESOURCE = (
-    "**findahelpline.com** — free multilingual list of crisis resources wherever you are"
-)
+
+# Free-text `accounts.location` -> country signal. Keyword (country name,
+# region, or major city) -> ISO alpha-2, matched on word boundaries. The
+# derivation is deliberately conservative: it fires only when EXACTLY ONE
+# country is implicated (see `_derive_country`), so an ambiguous or unknown
+# location yields no national block rather than a wrong one.
+_LOCATION_SIGNALS: dict[str, str] = {
+    # Netherlands
+    "netherlands": "NL", "the netherlands": "NL", "nederland": "NL", "holland": "NL",
+    "amsterdam": "NL", "rotterdam": "NL", "the hague": "NL", "den haag": "NL",
+    "utrecht": "NL", "eindhoven": "NL",
+    # United Kingdom
+    "united kingdom": "GB", "uk": "GB", "great britain": "GB", "britain": "GB",
+    "england": "GB", "scotland": "GB", "wales": "GB",
+    "london": "GB", "manchester": "GB", "birmingham": "GB", "glasgow": "GB",
+    "edinburgh": "GB", "leeds": "GB", "bristol": "GB", "liverpool": "GB",
+    # Ireland
+    "ireland": "IE", "republic of ireland": "IE", "dublin": "IE", "cork": "IE",
+    "galway": "IE",
+    # United States
+    "united states": "US", "usa": "US", "america": "US",
+    "new york": "US", "san francisco": "US", "los angeles": "US", "chicago": "US",
+    "boston": "US", "seattle": "US", "austin": "US",
+    # Italy
+    "italy": "IT", "italia": "IT", "rome": "IT", "roma": "IT", "milan": "IT",
+    "milano": "IT", "turin": "IT", "torino": "IT", "naples": "IT", "napoli": "IT",
+    "florence": "IT", "firenze": "IT", "bologna": "IT",
+    # Spain
+    "spain": "ES", "españa": "ES", "espana": "ES", "madrid": "ES",
+    "barcelona": "ES", "valencia": "ES", "seville": "ES", "sevilla": "ES",
+    "bilbao": "ES", "malaga": "ES",
+    # France
+    "france": "FR", "paris": "FR", "lyon": "FR", "marseille": "FR",
+    "toulouse": "FR", "bordeaux": "FR", "lille": "FR", "nantes": "FR",
+}
+
+
+def _derive_country(location: str | None) -> str | None:
+    """Best-effort ISO alpha-2 country from the free-text `accounts.location`.
+
+    Conservative by design: returns a country ONLY when exactly one country is
+    implicated by the location text. Zero matches (unknown) or a genuine clash
+    across countries both return None, so `crisis_message` shows the always-
+    correct findahelpline.com pointer rather than risk a wrong national number.
+    Matching is word-boundary based and case/diacritic-insensitive via casefold.
+
+    Known blind spot: a bare city that also names a place elsewhere (e.g.
+    "Paris, Texas") resolves to the more famous match. Accepted — findahelpline
+    is shown first regardless, and the user base is EU-centric. Widen the
+    signal set only with care; ambiguity resolving to None is the safe outcome.
+    """
+    if not location:
+        return None
+    text = location.casefold()
+    matched = {
+        code
+        for keyword, code in _LOCATION_SIGNALS.items()
+        if re.search(rf"\b{re.escape(keyword)}\b", text)
+    }
+    return next(iter(matched)) if len(matched) == 1 else None
 
 
 # Crisis-message body, per interface language. The slot `{resource}` is
-# filled by `crisis_message` with the matching `_RESOURCES` entry. The
-# coach turn that triggered the distress check is short-circuited; this
-# template is sent verbatim, bypassing the LLM and the `_language_directive`
-# system block — so the template body itself must be localized.
+# filled by `crisis_message` with the findahelpline.com pointer plus, when a
+# country is derivable, the national helpline block. The coach turn that
+# triggered the distress check is short-circuited; this template is sent
+# verbatim, bypassing the LLM and the `_language_directive` system block — so
+# the template body itself must be localized.
 _TEMPLATES: dict[str, str] = {
     "en": (
         "I can hear that this is really heavy right now.\n\n"
@@ -162,15 +242,30 @@ _TEMPLATES: dict[str, str] = {
 }
 
 
-def crisis_message(language: str | None = None) -> str:
-    """Return the localized crisis-handoff message for the user's interface
-    language. Falls back to English + the multilingual findahelpline.com
-    pointer for None, empty string, or any language code not in `_TEMPLATES`
-    (e.g. "de", "pt", "nl" — covered by findahelpline.com as the global
-    fallback). Locale tags like "en-GB" are normalized to their base code."""
+def crisis_message(language: str | None = None, location: str | None = None) -> str:
+    """Return the localized crisis-handoff message.
+
+    Two localization axes (see the module comment above `_FINDAHELPLINE`):
+
+    - `language` (the user's `accounts.interface_language`) selects the
+      empathetic template body and the findahelpline.com pointer. Falls back to
+      English for None/empty/any code not in `_TEMPLATES`. Locale tags like
+      "en-GB" normalize to their base code.
+    - `location` (the user's free-text `accounts.location`) selects a national
+      helpline block when a country can be confidently derived. When it can't,
+      only the global findahelpline.com pointer is shown — never a guessed
+      national number.
+
+    findahelpline.com always leads the resource list; the national block, when
+    present, follows it. (Ordering is a one-line swap if a national-first
+    presentation is ever preferred.)
+    """
     lang = (language or "en").lower().split("-")[0]
     template = _TEMPLATES.get(lang, _TEMPLATES["en"])
-    resource = _RESOURCES.get(lang, _DEFAULT_RESOURCE)
+    findahelpline = _FINDAHELPLINE.get(lang, _FINDAHELPLINE["en"])
+    country = _derive_country(location)
+    national = _NATIONAL_BY_COUNTRY.get(country) if country else None
+    resource = f"{findahelpline}\n{national}" if national else findahelpline
     return template.format(resource=resource)
 
 

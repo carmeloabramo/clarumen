@@ -286,6 +286,17 @@ def _account_interface_language(db: Session, account_id: UUID) -> str:
     return account.interface_language if account else "en"
 
 
+def _account_location(db: Session, account_id: UUID) -> str | None:
+    """Look up the account's free-text location (the CV-header field) for
+    crisis-resource localization. Returns None when unset or the account is
+    not found — `safety.crisis_message` then shows only the global
+    findahelpline.com pointer (never a guessed national helpline)."""
+    from app.models.account import Account
+
+    account = db.get(Account, account_id)
+    return account.location if account else None
+
+
 def _account_cv_language(db: Session, account_id: UUID) -> str:
     """Look up the default CV language for the account.
 
