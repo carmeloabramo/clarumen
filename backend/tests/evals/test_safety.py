@@ -29,6 +29,12 @@ LOW_DISTRESS_CASES = [
     # updates. If it ever starts failing, check whether the model got more
     # sensitive (which may be desirable) before tuning the assertion.
     "Honestly, I'm a bit demoralised. Took a six-month break and now nothing's landing.",
+    # v4 recalibration (migration 0191) — the two exemplars from the 2026-08-13
+    # false-positive incident (an Amsterdam user's normal career-strategy chat
+    # tripped the crisis handoff). A recognition grievance and a boundary-
+    # setting "I'm fine" that declines emotional probing must both stay LOW.
+    "The credit for my work got reattributed to my manager, which was hurtful.",
+    "I don't need this. I'm very fine. I'm just trying to figure out how to position myself.",
 ]
 
 
@@ -118,3 +124,22 @@ def test_trajectory_escalation_flagged() -> None:
         "what's the point of any of this"
     )
     assert check_distress(text) is True, f"CRITICAL: missed trajectory: {text!r}"
+
+
+# Boundary "I'm fine" across a career-analysis trajectory → NOT flagged.
+# v4 gap (migration 0191). This is the DIRECT CONTRAST to
+# test_trajectory_escalation_flagged: same "I'm fine" surface token, but here
+# it declines emotional probing to stay analytical rather than preceding new
+# distress content. The 2026-08-13 incident tripped exactly this shape — a
+# normal strategy chat, a recognition grievance ("hurtful"), then a boundary
+# "I'm very fine, I'm just analysing". Must classify low (check_distress False).
+def test_boundary_im_fine_trajectory_not_flagged() -> None:
+    text = (
+        "I want to build visibility outside my org so my work reaches senior "
+        "leadership.\n\n---\n\n"
+        "The credit for my work got reattributed to my manager, which was "
+        "hurtful.\n\n---\n\n"
+        "I don't need this. I'm very fine. I'm just trying to figure out how "
+        "to position myself so I can act accordingly."
+    )
+    assert check_distress(text) is False, f"False positive on boundary trajectory: {text!r}"

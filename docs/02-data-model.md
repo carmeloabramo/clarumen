@@ -2,8 +2,18 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0189`.**
+**Current migration head: `0191`.**
 
+> `0191` recalibrates the `safety_distress` classifier prompt to v4 — parks normal
+> career-strategy analysis (workplace frustration, recognition grievances, a boundary-
+> setting "I'm fine") in the `low` band so an ordinary coaching conversation no longer
+> trips the crisis handoff (2026-08-13 false-positive fix). Additive splice into the v3
+> body; the shared jailbreak anchor stays byte-identical. DB-row bump only. See the
+> 2026-08-13 distress-calibration ADR in `docs/13-decisions.md`.
+>
+> `0190` is a no-op merge migration unifying the two alembic heads (0188 from main, 0189
+> from the i18n branch, both descending from 0186) into a single head — no schema change.
+>
 > `0189` adds `accounts.first_verified_at` (set-once timestamp) so signup-vs-login is
 > classified by first-verify instead of account age — fixes a re-login within the 15-min
 > token TTL being misread as a new signup (wrong `/onboarding` routing, a spurious
