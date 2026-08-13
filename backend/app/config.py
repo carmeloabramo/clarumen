@@ -68,6 +68,22 @@ class Settings(BaseSettings):
     # makes our traffic auditable from the other side.
     url_extract_user_agent: str = "ClarumenBot/1.0 (+https://clarumen.app/bot)"
 
+    # Object storage for generated artefacts (services/storage.py). Default is
+    # the local filesystem (dev/tests, reusing the old PDF_DIR location); on the
+    # cloud set storage_backend="s3" to write to Cloudflare R2 (eu jurisdiction)
+    # via the S3 API. Keys are `{account_id}/{filename}` — the DB stores the key,
+    # not a filesystem path, so artefacts survive the ephemeral Render disk.
+    storage_backend: str = "local"  # "local" | "s3"
+    storage_local_root: str = "/data/pdfs"  # LocalStorage root (dev/tests)
+    storage_bucket: str = ""
+    # R2 EU-jurisdiction S3 endpoint, e.g. https://<acct>.eu.r2.cloudflarestorage.com
+    storage_endpoint_url: str | None = None
+    storage_region: str = "auto"  # R2 uses "auto"; AWS S3 uses eu-central-1
+    # Explicit S3 creds (kept separate from AWS_* so the R2 keys don't collide
+    # with the Bedrock/KMS AWS credentials). Empty → boto3's default chain.
+    storage_access_key: str = ""
+    storage_secret_key: str = ""
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

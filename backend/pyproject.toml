@@ -13,6 +13,10 @@ dependencies = [
     "pydantic-settings>=2.6",
     "anthropic>=0.40",
     "openai>=1.0",
+    # S3 client for object storage (Cloudflare R2 `eu`) and the AWS Bedrock /
+    # KMS clients (cloud migration). One SDK covers artefact storage + LLM +
+    # envelope encryption, all in eu-central-1 / the R2 EU jurisdiction.
+    "boto3>=1.35",
     "cryptography>=44.0",
     "python-multipart>=0.0.20",
     "itsdangerous>=2.2",
@@ -38,6 +42,9 @@ dev = [
     "pytest-asyncio>=0.24",
     "ruff>=0.8",
     "pre-commit>=4.0",
+    # In-process S3 emulator — lets S3Storage (Cloudflare R2) be tested against
+    # real S3 semantics with no bucket/network/credentials.
+    "moto[s3]>=5.0",
 ]
 
 [build-system]
