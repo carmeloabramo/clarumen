@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { api } from '../api'
+import { api, BASE } from '../api'
 import { CV_SLOTS, CVSlot, JobDetail, MasterCV } from '../types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -28,7 +28,7 @@ export default function CoverLetterView({ job, onChange }: Props) {
   )
   const [md, setMd] = useState(job.cover_letter_md ?? '')
   const [pdfUrl, setPdfUrl] = useState<string | null>(
-    job.cover_letter_pdf_path ? `/api/jobs/${job.id}/cover-letter.pdf?t=${Date.now()}` : null
+    job.cover_letter_pdf_path ? `${BASE}/jobs/${job.id}/cover-letter.pdf?t=${Date.now()}` : null
   )
   const [busy, setBusy] = useState<'gen' | 'save' | 'pdf' | 'docx' | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -55,7 +55,7 @@ export default function CoverLetterView({ job, onChange }: Props) {
       // means the render degraded — fall back to the empty preview state.
       setPdfUrl(
         res.cover_letter_pdf_path
-          ? `/api/jobs/${job.id}/cover-letter.pdf?t=${Date.now()}`
+          ? `${BASE}/jobs/${job.id}/cover-letter.pdf?t=${Date.now()}`
           : null
       )
       setDocxReady(false)
@@ -89,7 +89,7 @@ export default function CoverLetterView({ job, onChange }: Props) {
       await api.put(`/jobs/${job.id}/cover-letter`, { markdown: md })
       await api.post(`/jobs/${job.id}/cover-letter/render`, { format })
       if (format === 'pdf') {
-        setPdfUrl(`/api/jobs/${job.id}/cover-letter.pdf?t=${Date.now()}`)
+        setPdfUrl(`${BASE}/jobs/${job.id}/cover-letter.pdf?t=${Date.now()}`)
       } else {
         setDocxReady(true)
       }
@@ -112,7 +112,7 @@ export default function CoverLetterView({ job, onChange }: Props) {
       await api.post(`/jobs/${job.id}/cover-letter/render`, { format: 'pdf', auto: true })
     },
     apply: () => {
-      setPdfUrl(`/api/jobs/${job.id}/cover-letter.pdf?t=${Date.now()}`)
+      setPdfUrl(`${BASE}/jobs/${job.id}/cover-letter.pdf?t=${Date.now()}`)
       onChange()
     },
   })
@@ -159,7 +159,7 @@ export default function CoverLetterView({ job, onChange }: Props) {
             <Button asChild variant="ghost" size="sm">
               {/* download=1 → attachment disposition; the iframe preview uses
                   the inline default so reloads never trigger downloads. */}
-              <a href={`/api/jobs/${job.id}/cover-letter.pdf?download=1&t=${Date.now()}`}>
+              <a href={`${BASE}/jobs/${job.id}/cover-letter.pdf?download=1&t=${Date.now()}`}>
                 <Download className="h-4 w-4" />
                 {t('jobs.downloads.downloadPdf')}
               </a>
@@ -167,7 +167,7 @@ export default function CoverLetterView({ job, onChange }: Props) {
           )}
           {docxReady && (
             <Button asChild variant="ghost" size="sm">
-              <a href={`/api/jobs/${job.id}/cover-letter.docx?t=${Date.now()}`}>
+              <a href={`${BASE}/jobs/${job.id}/cover-letter.docx?t=${Date.now()}`}>
                 <Download className="h-4 w-4" />
                 {t('jobs.downloads.downloadDocx')}
               </a>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Bug, Download, ExternalLink, HeartHandshake, Lightbulb, MessageCircleQuestion, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { api, ApiError } from '../../api'
+import { api, ApiError, BASE } from '../../api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -89,14 +89,16 @@ export default function AdminFeedback() {
           {rows.length} {rows.length === 1 ? 'item' : 'items'}
         </p>
         {/*
-          Plain <a download> — the browser sends the ja_session cookie on
-          same-origin navigation, so require_admin on the backend authenticates
-          the request. Tripwire: if the cloud-migration cutover moves auth off
-          cookies (e.g. to Authorization: Bearer tokens), this anchor will 401
-          silently. At that point, swap to a fetch + Blob download pattern.
+          Plain <a download> through `BASE` — in production this points at the
+          API origin (api.clarumen.com). The <a download> is a top-level GET
+          navigation, so the SameSite=lax ja_session cookie still rides it
+          (same registrable domain as the SPA), and require_admin on the
+          backend authenticates the request. Tripwire: if a future cutover
+          moves auth off cookies (e.g. to Authorization: Bearer tokens), this
+          anchor will 401 silently — swap to a fetch + Blob download then.
         */}
         <Button asChild variant="outline" size="sm">
-          <a href="/api/admin/feedback.csv" download>
+          <a href={`${BASE}/admin/feedback.csv`} download>
             <Download className="h-4 w-4" />
             Download CSV
           </a>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Account } from '../types'
+import { BASE } from '../api'
 import { Button } from '@/components/ui/button'
 import {
   ResponsiveDialog,
@@ -38,9 +39,9 @@ export default function DeleteAccountModal({ account, onClose, onExport }: Props
     setDeleting(true)
     setError(null)
     try {
-      const res = await fetch('/api/accounts/me', {
+      const res = await fetch(`${BASE}/accounts/me`, {
         method: 'DELETE',
-        credentials: 'same-origin',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ confirm_email: confirmInput.trim() }),
       })

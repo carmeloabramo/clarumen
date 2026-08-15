@@ -319,9 +319,9 @@ def verify_magic_link(
         secure=secure,
         samesite="lax",
         max_age=60 * 60 * 24 * 30,
-        # None = host-only (NAS / local dev); ".clarumen.io" at the
-        # Vercel/Fly subdomain split. Every delete_cookie for this
-        # cookie must pass the same domain or the delete no-ops.
+        # None = host-only (local dev / NAS); ".clarumen.com" at the
+        # Cloudflare Pages + Render subdomain split. Every delete_cookie for
+        # this cookie must pass the same domain or the delete no-ops.
         domain=settings.cookie_domain,
     )
 

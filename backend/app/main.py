@@ -196,9 +196,10 @@ app.add_middleware(
 async def security_headers_middleware(request: Request, call_next):
     """Baseline security headers on every API response (P1-7).
 
-    The API serves JSON plus inline PDFs with PII (jobs.py) — until the
-    edge (Cloudflare / nginx) owns these, set them here. `setdefault` so
-    an edge-set header wins if both layers are configured.
+    The API (api.clarumen.com on Render) serves JSON plus inline PDFs with
+    PII (jobs.py). The app owns these headers directly — nginx is retired in
+    the cloud target and Cloudflare is a pass-through edge — so set them here.
+    `setdefault` so an edge- or endpoint-set header still wins.
 
     - HSTS: no-op over plain HTTP (browsers ignore it), so safe for LAN
       dev; protects the Cloudflare-fronted production origin.
@@ -211,8 +212,8 @@ async def security_headers_middleware(request: Request, call_next):
     - nosniff: a JSON/PDF response must never be content-sniffed into
       something executable.
 
-    The frontend bundle is served by the separate `web` nginx container —
-    its CSP belongs there, not here (tracked for the cloud cutover).
+    The frontend bundle is served by Cloudflare Pages (clarumen.com), a
+    separate origin — its CSP is configured there, not here.
     """
     response = await call_next(request)
     h = response.headers

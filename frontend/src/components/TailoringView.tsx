@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronRight, Download, Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { api } from '../api'
+import { api, BASE } from '../api'
 import { CareerRole, CV_SLOTS, CVSlot, JobDetail, MasterCV, RolePlacementValue } from '../types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -103,7 +103,7 @@ export default function TailoringView({ job, onChange }: Props) {
   const availableSlots = CV_SLOTS.filter((s) => cvs.find((c) => c.variant === s)?.content_md?.trim())
   const [md, setMd] = useState(job.tailored_cv_md)
   const [pdfUrl, setPdfUrl] = useState<string | null>(
-    job.tailored_cv_pdf_path ? `/api/jobs/${job.id}/cv.pdf?t=${Date.now()}` : null
+    job.tailored_cv_pdf_path ? `${BASE}/jobs/${job.id}/cv.pdf?t=${Date.now()}` : null
   )
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -196,7 +196,7 @@ export default function TailoringView({ job, onChange }: Props) {
     // ONE preview refresh per flow, from the final state — intermediate
     // refreshes reloaded the iframe per pass (3 loads per tailor).
     setPdfUrl(
-      currentPages !== null ? `/api/jobs/${job.id}/cv.pdf?t=${Date.now()}` : null
+      currentPages !== null ? `${BASE}/jobs/${job.id}/cv.pdf?t=${Date.now()}` : null
     )
     setMd(currentMd)
     setPages(currentPages)
@@ -243,7 +243,7 @@ export default function TailoringView({ job, onChange }: Props) {
         await autoCondense(res.pages, res.markdown)
       } else {
         // Tailor stored the PDF server-side — refresh the preview directly.
-        setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
+        setPdfUrl(`${BASE}/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
         setStillTooLong(false)
       }
     } catch (e) {
@@ -290,7 +290,7 @@ export default function TailoringView({ job, onChange }: Props) {
         `/jobs/${job.id}/cv/render`, { format, template_key: template }
       )
       if (format === 'pdf') {
-        setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
+        setPdfUrl(`${BASE}/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
         setPages(res.pages ?? null)
       } else {
         setDocxReady(true)
@@ -317,7 +317,7 @@ export default function TailoringView({ job, onChange }: Props) {
       setMd(res.markdown)
       setDocxReady(false)
       if (res.pages !== null) {
-        setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
+        setPdfUrl(`${BASE}/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
         setPages(res.pages)
         if (res.pages > 2) {
           setStillTooLong(true)
@@ -357,7 +357,7 @@ export default function TailoringView({ job, onChange }: Props) {
       )
     },
     apply: (res) => {
-      setPdfUrl(`/api/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
+      setPdfUrl(`${BASE}/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
       setPages(res.pages ?? null)
       onChange()
     },
@@ -552,7 +552,7 @@ export default function TailoringView({ job, onChange }: Props) {
             <Button asChild variant="ghost" size="sm">
               {/* download=1 → attachment disposition; the iframe preview uses
                   the inline default so reloads never trigger downloads. */}
-              <a href={`/api/jobs/${job.id}/cv.pdf?download=1&t=${Date.now()}`}>
+              <a href={`${BASE}/jobs/${job.id}/cv.pdf?download=1&t=${Date.now()}`}>
                 <Download className="h-4 w-4" />
                 {t('jobs.downloads.downloadPdf')}
               </a>
@@ -560,7 +560,7 @@ export default function TailoringView({ job, onChange }: Props) {
           )}
           {docxReady && (
             <Button asChild variant="ghost" size="sm">
-              <a href={`/api/jobs/${job.id}/cv.docx?t=${Date.now()}`}>
+              <a href={`${BASE}/jobs/${job.id}/cv.docx?t=${Date.now()}`}>
                 <Download className="h-4 w-4" />
                 {t('jobs.downloads.downloadDocx')}
               </a>

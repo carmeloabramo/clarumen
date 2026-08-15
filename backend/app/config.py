@@ -38,13 +38,22 @@ class Settings(BaseSettings):
     session_secret: str
     data_encryption_key: str
     # Session-cookie Domain attribute. None (default) = host-only cookie,
-    # correct for the single-host NAS deploy and local dev. Set to
-    # ".clarumen.io" at the Vercel/Fly cutover so the apex frontend and
-    # the api. subdomain share the session (improvement-report P2; the
-    # split fails auth without it). Threaded into every set_cookie AND
-    # delete_cookie — a delete with a mismatched Domain silently no-ops.
+    # correct for local dev / the single-host NAS. Set to ".clarumen.com" at
+    # the Cloudflare Pages + Render cutover so the apex frontend
+    # (clarumen.com) and the api subdomain (api.clarumen.com) share the
+    # session — same registrable domain, so SameSite=lax cookies ride the
+    # cross-subdomain fetch (improvement-report P2; the split fails auth
+    # without it). Threaded into every set_cookie AND delete_cookie — a
+    # delete with a mismatched Domain silently no-ops.
     cookie_domain: str | None = None
+    # Public base URL of the app. Local default; set BASE_URL=https://clarumen.com
+    # on Render. Used to build absolute links (magic-link emails, etc.).
     base_url: str = "http://localhost:8080"
+    # Envelope-from for outbound mail (Resend). Must be a domain verified in
+    # Resend (workstream B5). Default targets the cloud domain; override via
+    # MAIL_FROM if a different verified sender is needed. Was hardcoded to
+    # noreply@example.com (the old NAS sender).
+    mail_from: str = "Clarumen <noreply@clarumen.com>"
     resend_api_key: str = ""
     # Where segment-lead notifications (/for-coaches, /for-companies "request
     # access" form) are emailed. Best-effort: unset = the lead is still written
@@ -90,7 +99,7 @@ class Settings(BaseSettings):
     url_extract_max_bytes: int = 2_000_000
     # Honest, identifiable UA with a contact path — good-citizen crawling and
     # makes our traffic auditable from the other side.
-    url_extract_user_agent: str = "ClarumenBot/1.0 (+https://clarumen.app/bot)"
+    url_extract_user_agent: str = "ClarumenBot/1.0 (+https://clarumen.com/bot)"
 
     # Object storage for generated artefacts (services/storage.py). Default is
     # the local filesystem (dev/tests, reusing the old PDF_DIR location); on the

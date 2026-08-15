@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
-import { api, ApiError } from '../api'
+import { api, ApiError, BASE } from '../api'
 import { invalidateAccount } from '../hooks/useAccount'
 import ActiveSessionsPanel from '../components/ActiveSessionsPanel'
 import DeleteAccountModal from '../components/DeleteAccountModal'
@@ -147,7 +147,7 @@ export default function Settings() {
     if (!account) return
     setExporting(true)
     try {
-      const res = await fetch('/api/accounts/me/export', { credentials: 'same-origin' })
+      const res = await fetch(`${BASE}/accounts/me/export`, { credentials: 'include' })
       if (!res.ok) throw new Error(`Export failed: HTTP ${res.status}`)
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)

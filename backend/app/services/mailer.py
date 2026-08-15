@@ -10,7 +10,9 @@ from app.config import settings
 log = logging.getLogger(__name__)
 
 _RESEND_URL = "https://api.resend.com/emails"
-_FROM = "Clarumen <noreply@example.com>"
+# Envelope-from is env-driven (settings.mail_from) so the verified Resend
+# sender can change per environment without a code edit — read at call time,
+# not import, so tests/overrides take effect.
 
 SUPPORTED_LANGUAGES = ("en", "it", "es", "fr")
 
@@ -72,7 +74,7 @@ def send_magic_link(email: str, token: str, base_url: str, language: str = "en")
         _RESEND_URL,
         headers={"Authorization": f"Bearer {settings.resend_api_key}"},
         json={
-            "from": _FROM,
+            "from": settings.mail_from,
             "to": [email],
             "subject": subject,
             "html": html,
@@ -91,7 +93,13 @@ def _send(to: str, subject: str, html: str, text: str, *, what: str) -> None:
     resp = httpx.post(
         _RESEND_URL,
         headers={"Authorization": f"Bearer {settings.resend_api_key}"},
-        json={"from": _FROM, "to": [to], "subject": subject, "html": html, "text": text},
+        json={
+            "from": settings.mail_from,
+            "to": [to],
+            "subject": subject,
+            "html": html,
+            "text": text,
+        },
         timeout=10,
     )
     resp.raise_for_status()

@@ -1,8 +1,12 @@
-/** Exported so consumers that bypass the `api.*` helpers (raw `fetch`
- * for SSE streaming, anchor-tag downloads for FileResponse endpoints)
- * can prepend the same prefix and stay consistent if BASE moves
- * (e.g. cloud migration's Vercel path rewrite). */
-export const BASE = '/api'
+/** API base prefix. Exported so consumers that bypass the `api.*` helpers
+ * (raw `fetch` for SSE streaming, anchor-tag downloads for the artefact
+ * endpoints) prepend the same prefix and stay consistent.
+ *
+ * Cloud migration: the SPA (clarumen.com, Cloudflare Pages) and the API
+ * (api.clarumen.com, Render) are different origins, so a production build
+ * sets VITE_API_BASE=https://api.clarumen.com/api. Left unset in local dev,
+ * it falls back to the same-origin '/api' the Vite proxy forwards to :8000. */
+export const BASE = import.meta.env.VITE_API_BASE ?? '/api'
 
 export class ApiError extends Error {
   status: number
@@ -19,7 +23,12 @@ export class ApiError extends Error {
 async function request<T>(path: string, init?: RequestInit, jsonBody = true): Promise<T> {
   const baseHeaders: HeadersInit = jsonBody ? { 'Content-Type': 'application/json' } : {}
   const res = await fetch(BASE + path, {
-    credentials: 'same-origin',
+    // 'include' (not 'same-origin'): in production the SPA and API are
+    // different origins (clarumen.com → api.clarumen.com), so the session
+    // cookie only rides cross-origin requests with credentials included.
+    // Same-site (shared clarumen.com registrable domain) + SameSite=lax
+    // means the cookie is still sent; 'include' is a no-op in same-origin dev.
+    credentials: 'include',
     headers: {
       ...baseHeaders,
       ...(init?.headers ?? {}),

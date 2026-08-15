@@ -33,8 +33,8 @@ export type CoachStreamEvent =
  *
  * Bypasses `api.ts` because that client wraps every response with
  * `res.json()` and we need raw access to `res.body.getReader()` for
- * SSE parsing. Cookie/auth still works because `credentials:
- * 'same-origin'` matches what the shared client uses. */
+ * SSE parsing. Cookie/auth still works because `credentials: 'include'`
+ * matches what the shared client uses (cross-origin API in production). */
 export async function* streamCoachMessage(
   sessionId: string,
   content: string,
@@ -44,7 +44,7 @@ export async function* streamCoachMessage(
   try {
     response = await fetch(`${BASE}/coach/sessions/${sessionId}/message`, {
       method: 'POST',
-      credentials: 'same-origin',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
@@ -217,8 +217,8 @@ export type CoachSynthesisStreamEvent<TSession> =
  *
  * Bypasses `api.ts` for the same reason `streamCoachMessage` does —
  * we need raw `res.body.getReader()` access for SSE parsing. Cookie
- * auth still works because `credentials: 'same-origin'` matches the
- * shared client. */
+ * auth still works because `credentials: 'include'` matches the
+ * shared client (cross-origin API in production). */
 export async function* streamCoachSynthesis<TSession>(
   sessionId: string,
   signal: AbortSignal,
@@ -227,7 +227,7 @@ export async function* streamCoachSynthesis<TSession>(
   try {
     response = await fetch(`${BASE}/coach/sessions/${sessionId}/synthesize`, {
       method: 'POST',
-      credentials: 'same-origin',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',

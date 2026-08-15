@@ -1632,11 +1632,13 @@ function BriefTab() {
   }
 
   // PDF download goes through a regular link with `download` attribute
-  // rather than fetch — the FastAPI FileResponse sends Content-Disposition
-  // and the browser handles the save dialog natively. Cookies are sent
-  // automatically on same-origin navigations. `BASE` is shared with the
-  // rest of the client so a future prefix change (cloud migration's
-  // Vercel path rewrite, /api/v2 split) updates this anchor too.
+  // rather than fetch — the backend serves the artefact (a presigned R2
+  // redirect in prod, a byte stream locally) with Content-Disposition and
+  // the browser handles the save dialog natively. The <a download> is a
+  // top-level GET navigation, so the SameSite=lax cookie rides it even when
+  // `BASE` points at the cross-origin API (api.clarumen.com) — same
+  // registrable domain. `BASE` is shared with the rest of the client so a
+  // prefix change updates this anchor too.
   const pdfHref = `${BASE}/strategy/career-brief/pdf`
 
   if (brief === undefined) {
