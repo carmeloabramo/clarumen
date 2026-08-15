@@ -79,6 +79,12 @@ class Settings(BaseSettings):
     # Idle claim-poll interval. The claim probe is index-only when the
     # backlog is empty, so 1.5s costs effectively nothing.
     assessment_poll_seconds: float = 1.5
+    # Run the daily maintenance sweep (auth-data retention + rate-limit counter
+    # reaping) on an in-process timer inside the worker. True on the NAS/compose
+    # stack (no external scheduler). On Render set RETENTION_IN_WORKER=false and
+    # run `python -m app.cron` from a Render Cron Job instead, leaving the worker
+    # to queue-drain + reaper only (A7, cloud migration).
+    retention_in_worker: bool = True
 
     # Job-ad URL extraction (services/url_fetch.py). The endpoint fetches a
     # user-supplied URL server-side, so it is an SSRF surface — these knobs

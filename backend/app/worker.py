@@ -120,17 +120,20 @@ def _work_loop(worker_id: str) -> None:
 
 
 def _retention_loop() -> None:
-    """Daily time-based retention sweep: anonymise old auth_events and delete
-    long-revoked sessions (services/retention.py). Idempotent; runs once on
-    startup then every 24h."""
-    from app.services import retention
+    """Daily in-process maintenance sweep (auth-data retention + rate-limit
+    counter reaping). Idempotent; runs once on startup then every 24h.
+
+    Only started when `settings.retention_in_worker` is true (the NAS/compose
+    stack). On Render this loop is disabled and a Render Cron Job runs
+    `python -m app.cron` instead — the same `run_maintenance` body (A7)."""
+    from app.cron import run_maintenance
 
     while not _stop.is_set():
         db = SessionLocal()
         try:
-            retention.sweep(db)
+            run_maintenance(db)
         except Exception:
-            log.exception("worker: retention sweep failed")
+            log.exception("worker: maintenance sweep failed")
         finally:
             db.close()
         _stop.wait(_RETENTION_INTERVAL_SECONDS)
@@ -179,7 +182,10 @@ def main() -> None:
         for i in range(settings.assessment_worker_concurrency)
     ]
     threads.append(threading.Thread(target=_reaper_loop, name="reaper"))
-    threads.append(threading.Thread(target=_retention_loop, name="retention"))
+    # On Render, retention runs from a separate cron job (python -m app.cron),
+    # so the worker skips the in-process loop (RETENTION_IN_WORKER=false).
+    if settings.retention_in_worker:
+        threads.append(threading.Thread(target=_retention_loop, name="retention"))
     threads.append(threading.Thread(target=_heartbeat_loop, name="heartbeat"))
     for t in threads:
         t.start()
