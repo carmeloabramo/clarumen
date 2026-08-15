@@ -1,77 +1,83 @@
-"""In-memory rate limiters.
+"""Postgres-backed shared rate limiters (A5, cloud migration).
 
-Two flavours:
+Two flavours, both now counting in the ``rate_limit_counters`` table so a cap
+holds across every web + worker process (was per-process in-memory deques,
+which let N workers each grant the full quota independently):
 
-1. `check(account_id)` — per-account LLM call cap (10/min). Used inside the
-   authenticated path on every `agents.__init__.call`.
+1. ``check(account_id)`` — per-account LLM-call cap (10/min). Used on every
+   LLM-triggering endpoint.
+2. ``check_keyed(scope, key, max_calls, window_seconds)`` — generic per-key
+   cap: auth email/IP spray (mailbox-bomb + enumeration, security audit P0 #8),
+   upgrade-click spam, heavy-LLM caps.
 
-2. `check_keyed(scope, key, max_calls, window_seconds)` — generic per-key
-   cap, used by `/auth/request` to rate-limit by email + IP. Closes the
-   mailbox-bomb + account-enumeration-via-timing vector flagged in the
-   pre-launch security audit (P0 #8).
+**Fixed-window counter, not the old sliding-window log.** One atomic upsert per
+call — ``INSERT … ON CONFLICT … DO UPDATE … RETURNING count`` — which is a
+single statement, so concurrent processes serialise on the row and never
+double-count. A fixed window can admit up to 2×max across a boundary; that is an
+accepted trade for O(1) rows and one round-trip, and the caps have headroom for
+it. Stale rows are reaped by the daily retention job via ``sweep_expired``.
 
-Both limiters are in-memory and per-worker. Acceptable for FF launch (single
-uvicorn worker on TrueNAS) but must move to Redis / Upstash before scaling
-past one worker on Fly. Tracked in `docs/12-cloud-migration-checklist.md`.
+The counter commits on its own short-lived session: "this call happened at T" is
+true regardless of whether the surrounding request later rolls back — the same
+posture as the ``last_seen_at`` debounce, and it avoids threading a Session
+through ~30 call sites. A DB error propagates (fail-closed): the app needs
+Postgres for everything else anyway, and silently allowing an uncounted call
+would defeat the auth-spray protection.
 """
 
 from __future__ import annotations
 
 import os
 import time
-from collections import defaultdict, deque
-from threading import Lock
 from uuid import UUID
 
 from fastapi import HTTPException, Request, status
+from sqlalchemy import text
+
+from app.db import SessionLocal
 
 WINDOW_SECONDS = 60
 MAX_CALLS = 10
 
-_buckets: dict[UUID, deque[float]] = defaultdict(deque)
-_keyed_buckets: dict[tuple[str, str], deque[float]] = defaultdict(deque)
-_lock = Lock()
-
-# Stale-bucket eviction (Batch 6 P2): without it idle keys — including
-# per-IP keys minted by an auth spray — keep an empty deque forever.
-# A sweep runs at most once per _SWEEP_INTERVAL inside the existing lock
-# and drops buckets whose NEWEST stamp has aged past the longest window
-# any caller has used, so eviction can never resurrect a tripped limit
-# (a dropped bucket is indistinguishable from one whose entries had all
-# expired). `check_keyed` callers pass arbitrary windows, so the keyed
-# horizon is tracked at call time rather than hardcoded.
-_SWEEP_INTERVAL = 300.0
-_last_sweep = 0.0
-_max_keyed_window = float(WINDOW_SECONDS)
+# Portable UPSERT: `ON CONFLICT … DO UPDATE … RETURNING` runs on both Postgres
+# and SQLite (the unit-test DB), so the same statement covers prod and tests.
+_UPSERT = text(
+    """
+    INSERT INTO rate_limit_counters (scope, key, window_start, count)
+    VALUES (:scope, :key, :window_start, 1)
+    ON CONFLICT (scope, key, window_start)
+    DO UPDATE SET count = rate_limit_counters.count + 1
+    RETURNING count
+    """
+)
 
 
-def _sweep_stale(now: float) -> None:
-    """Drop fully-expired buckets. Caller must hold `_lock`."""
-    global _last_sweep
-    if now - _last_sweep < _SWEEP_INTERVAL:
-        return
-    _last_sweep = now
-    for k in [k for k, b in _buckets.items() if not b or now - b[-1] > WINDOW_SECONDS]:
-        del _buckets[k]
-    for k in [
-        k for k, b in _keyed_buckets.items() if not b or now - b[-1] > _max_keyed_window
-    ]:
-        del _keyed_buckets[k]
+def _now() -> int:
+    """Wall-clock epoch seconds. Wrapped so tests can pin the window; the
+    window boundary must agree across processes, so `time.monotonic` (per-
+    process origin) would not do here — only wall clock is shared."""
+    return int(time.time())
+
+
+def _bump(scope: str, key: str, window_seconds: int) -> int:
+    """Atomically increment the current window's counter, return the new count."""
+    now = _now()
+    window_start = now - (now % window_seconds)
+    with SessionLocal() as session:
+        count = session.execute(
+            _UPSERT, {"scope": scope, "key": key, "window_start": window_start}
+        ).scalar_one()
+        session.commit()
+    return int(count)
 
 
 def check(account_id: UUID) -> None:
-    now = time.monotonic()
-    with _lock:
-        _sweep_stale(now)
-        bucket = _buckets[account_id]
-        while bucket and now - bucket[0] > WINDOW_SECONDS:
-            bucket.popleft()
-        if len(bucket) >= MAX_CALLS:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=f"Rate limit: {MAX_CALLS} LLM calls/minute. Wait a moment.",
-            )
-        bucket.append(now)
+    """Per-account LLM-call cap: ``MAX_CALLS`` per ``WINDOW_SECONDS``."""
+    if _bump("llm_calls", str(account_id), WINDOW_SECONDS) > MAX_CALLS:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Rate limit: {MAX_CALLS} LLM calls/minute. Wait a moment.",
+        )
 
 
 def check_keyed(
@@ -82,35 +88,37 @@ def check_keyed(
     *,
     detail: str = "Too many requests. Please try again later.",
 ) -> None:
-    """Per-key sliding-window rate limit. `scope` namespaces the buckets so
-    e.g. ("auth_email", "alice@x.com") and ("auth_ip", "1.2.3.4") don't
-    collide. Raises HTTPException 429 on cap. Failing silently is not an
-    option for auth — burn the bucket cleanly."""
-    now = time.monotonic()
-    bucket_key = (scope, key)
-    with _lock:
-        global _max_keyed_window
-        if window_seconds > _max_keyed_window:
-            _max_keyed_window = float(window_seconds)
-        _sweep_stale(now)
-        bucket = _keyed_buckets[bucket_key]
-        while bucket and now - bucket[0] > window_seconds:
-            bucket.popleft()
-        if len(bucket) >= max_calls:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=detail,
-            )
-        bucket.append(now)
+    """Per-key fixed-window rate limit. ``scope`` namespaces the buckets so e.g.
+    ("auth_email", "alice@x.com") and ("auth_ip", "1.2.3.4") don't collide.
+    Raises HTTPException 429 on cap. Failing silently is not an option for auth —
+    burn the bucket cleanly."""
+    if _bump(scope, key, window_seconds) > max_calls:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=detail,
+        )
+
+
+def sweep_expired(session, *, older_than_seconds: int = WINDOW_SECONDS * 60) -> int:
+    """Delete counter rows whose window ended more than ``older_than_seconds``
+    ago. Wired into the daily retention job (A7). The default (3600s) safely
+    exceeds the longest window any caller uses (also 3600s), so no live bucket
+    is ever dropped. Returns the number of rows deleted."""
+    cutoff = _now() - older_than_seconds
+    result = session.execute(
+        text("DELETE FROM rate_limit_counters WHERE window_start < :cutoff"),
+        {"cutoff": cutoff},
+    )
+    return result.rowcount or 0
 
 
 # CF-Connecting-IP is only trustworthy when the app is ACTUALLY behind
 # Cloudflare (CF strips + re-sets the header at the edge). In any other
-# deployment path (local dev, future direct-Fly deploy, staging without
-# the WAF) an attacker can pass this header themselves and pin the rate-
-# limit bucket to an arbitrary value, defeating the per-IP cap. Default
-# `false`; production deployment sets `TRUST_CF_CONNECTING_IP=true` in
-# .env after confirming the CF proxy is enforced.
+# deployment path (local dev, a direct deploy, staging without the WAF) an
+# attacker can pass this header themselves and pin the rate-limit bucket to an
+# arbitrary value, defeating the per-IP cap. Default `false`; production sets
+# `TRUST_CF_CONNECTING_IP=true` after confirming the CF proxy is enforced
+# (Render is fronted by Cloudflare in the cloud target — see workstream B).
 _TRUST_CF_CONNECTING_IP = os.environ.get("TRUST_CF_CONNECTING_IP", "").lower() in (
     "1", "true", "yes",
 )
@@ -123,7 +131,8 @@ def client_ip(request: Request) -> str:
     env flag is unset/false (default), CF-Connecting-IP is ignored — an
     attacker on a non-CF deployment could otherwise spoof it. X-Forwarded-
     For is the standards-track fallback; request.client.host is the direct
-    peer (which is nginx / Cloudflare in production, not the user's IP)."""
+    peer (which is Cloudflare / the Render proxy in production, not the user's
+    IP)."""
     if _TRUST_CF_CONNECTING_IP:
         cf = request.headers.get("cf-connecting-ip", "").strip()
         if cf:
