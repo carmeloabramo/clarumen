@@ -3,6 +3,30 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     db_url: str
+    # ── Database connection topology (A4, cloud migration) ──────────────────
+    # `db_url` is the runtime URL the web + worker processes connect through.
+    # On Render behind the transaction-mode connection pooler, set
+    # `db_transaction_pooler=true`: SQLAlchemy then uses NullPool (the pooler
+    # owns the pooling — a client-side QueuePool would stack a second layer)
+    # and disables psycopg3 server-side prepared statements
+    # (`prepare_threshold=None`), which a transaction pooler cannot carry across
+    # checkouts. On the NAS / local / any direct connection, leave it false → a
+    # bounded QueuePool, exactly as the pre-cloud deploy ran.
+    db_transaction_pooler: bool = False
+    # Direct (session-mode) URL for schema migrations. Alembic must NOT run
+    # through a transaction pooler — DDL, advisory locks and multi-statement
+    # transactions need a real session — so in prod point this at Render's
+    # direct/internal connection string. Falls back to `db_url` when unset (NAS
+    # / local, where `db_url` is already a direct connection).
+    db_direct_url: str | None = None
+    # QueuePool sizing for the direct-connection case (ignored under the
+    # transaction pooler and SQLite). Connection budget ≈
+    # (pool_size + max_overflow) × process count; keep web + worker within
+    # Postgres `max_connections` (Render Starter PG ≈ 22, so 5+5 per process
+    # leaves room for one web + one worker plus migrations/psql). Tunable
+    # without a redeploy.
+    db_pool_size: int = 5
+    db_max_overflow: int = 5
     # Secret split (Bucket A A3, deployed with improvement-report P0-3/P1-2):
     # one secret, one job. SESSION_SECRET signs the session cookie;
     # DATA_ENCRYPTION_KEY derives the AES-GCM data-at-rest key. Both are

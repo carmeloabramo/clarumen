@@ -11,7 +11,11 @@ from app.config import settings
 from app.db import Base
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.db_url)
+# Migrations run against the DIRECT (session-mode) URL, never a transaction
+# pooler: DDL, advisory locks and multi-statement transactions need a real
+# session. `db_direct_url` falls back to `db_url` on the NAS / local, where
+# `db_url` is already a direct connection (A4, cloud migration).
+config.set_main_option("sqlalchemy.url", settings.db_direct_url or settings.db_url)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
