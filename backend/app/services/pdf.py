@@ -7,14 +7,16 @@ served back to the user" so the convention can't drift between renderers.
 from __future__ import annotations
 
 import html as html_mod
-import os
 import re
 import subprocess
+import tempfile
 import unicodedata
 from pathlib import Path
 from uuid import UUID
 
 from markdown_it import MarkdownIt
+
+from app.services.storage import get_storage
 
 # WeasyPrint is imported lazily inside the render functions that need it
 # (render_cv, render_cover_letter_pdf). It pulls in heavy native deps —
@@ -24,9 +26,14 @@ from markdown_it import MarkdownIt
 # helpers importable without the native stack means `tests/services/
 # test_pdf_slug.py` runs anywhere pytest does.
 
-PDF_DIR = Path(os.environ.get("PDF_DIR", "/data/pdfs"))
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates" / "cv"
 LETTER_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates" / "letter"
+
+# MIME types stored alongside each object (S3/R2 honour these; LocalStorage
+# ignores them). The serve endpoints send the same values as the response
+# Content-Type / presigned ResponseContentType.
+PDF_MIME = "application/pdf"
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 VALID_TEMPLATES = {"executive_bold", "plex_ledger", "slate_accent"}
 
@@ -102,10 +109,12 @@ def _wrap_html(body_html: str, css: str) -> str:
 """
 
 
-def _out_dir(account_id: UUID) -> Path:
-    out = PDF_DIR / str(account_id)
-    out.mkdir(parents=True, exist_ok=True)
-    return out
+def _key(account_id: UUID, filename: str) -> str:
+    """Object-storage key for a rendered artefact. Mirrors the old on-disk
+    layout ``{account_id}/{filename}`` so the NAS→R2 copy is a straight
+    prefix move and account erasure stays a single
+    ``delete_prefix("{account_id}/")``."""
+    return f"{account_id}/{filename}"
 
 
 # Cap on the last-page text excerpt fed to the condense steer — enough to
@@ -153,8 +162,8 @@ def _last_page_metrics(doc) -> tuple[float | None, str | None]:
 def render_cv(
     *, account_id: UUID, job_id: UUID, markdown: str, template_key: str
 ) -> tuple[str, int, float | None, str | None]:
-    """Render the tailored CV to PDF and return
-    (path, page_count, last_page_fill, last_page_text).
+    """Render the tailored CV to PDF, store it, and return
+    (object_key, page_count, last_page_fill, last_page_text).
 
     The page count is measured from the laid-out document with the chosen
     template's CSS — the only template-accurate way to know how many pages
@@ -172,7 +181,7 @@ def render_cv(
     body_html = _md.render(markdown)
     html = _wrap_html(body_html, css)
 
-    out_path = _out_dir(account_id) / f"{job_id}.pdf"
+    key = _key(account_id, f"{job_id}.pdf")
 
     try:
         from weasyprint import HTML  # noqa: PLC0415 — lazy native-dep import
@@ -182,14 +191,18 @@ def render_cv(
             "Cairo / Pango / GDK-Pixbuf system libraries (see backend/Dockerfile)."
         ) from e
     try:
-        # Render once, count pages, then write from the same laid-out doc.
+        # Render once, count pages, then write bytes from the same laid-out
+        # doc. `write_pdf()` with no target returns the PDF bytes (was: a
+        # filesystem path) so the artefact lands in object storage, not on
+        # the ephemeral Render disk.
         doc = HTML(string=html).render()
         pages = len(doc.pages)
         fill, last_text = _last_page_metrics(doc)
-        doc.write_pdf(str(out_path))
-    except Exception as e:  # WeasyPrint raises various
+        data = doc.write_pdf()
+        get_storage().put_object(key, data, PDF_MIME)
+    except Exception as e:  # WeasyPrint / storage raise various
         raise PDFError(str(e)) from e
-    return str(out_path), pages, fill, last_text
+    return key, pages, fill, last_text
 
 
 def render_career_brief_pdf(*, account_id: UUID, markdown: str) -> str:
@@ -206,7 +219,7 @@ def render_career_brief_pdf(*, account_id: UUID, markdown: str) -> str:
     body_html = _md.render(markdown)
     html = _wrap_html(body_html, css)
 
-    out_path = _out_dir(account_id) / "brief.pdf"
+    key = _key(account_id, "brief.pdf")
     try:
         from weasyprint import HTML  # noqa: PLC0415 — lazy native-dep import
     except ImportError as e:
@@ -215,10 +228,11 @@ def render_career_brief_pdf(*, account_id: UUID, markdown: str) -> str:
             "Cairo / Pango / GDK-Pixbuf system libraries (see backend/Dockerfile)."
         ) from e
     try:
-        HTML(string=html).write_pdf(str(out_path))
+        data = HTML(string=html).write_pdf()
+        get_storage().put_object(key, data, PDF_MIME)
     except Exception as e:
         raise PDFError(str(e)) from e
-    return str(out_path)
+    return key
 
 
 def letter_chrome_html(
@@ -318,7 +332,7 @@ def render_cover_letter_pdf(
     )
     html = _wrap_letter_html(inner, css, lang)
 
-    out_path = _out_dir(account_id) / f"{job_id}_cover.pdf"
+    key = _key(account_id, f"{job_id}_cover.pdf")
     try:
         from weasyprint import HTML  # noqa: PLC0415 — lazy native-dep import
     except ImportError as e:
@@ -327,16 +341,22 @@ def render_cover_letter_pdf(
             "Cairo / Pango / GDK-Pixbuf system libraries (see backend/Dockerfile)."
         ) from e
     try:
-        HTML(string=html).write_pdf(str(out_path))
+        data = HTML(string=html).write_pdf()
+        get_storage().put_object(key, data, PDF_MIME)
     except Exception as e:
         raise PDFError(str(e)) from e
-    return str(out_path)
+    return key
 
 
-def _render_docx(*, markdown: str, out_path: Path, reference_doc: Path | None = None) -> None:
+def _render_docx(*, markdown: str, reference_doc: Path | None = None) -> bytes:
     """Convert Markdown to DOCX via pandoc (pypandoc shells out to the
-    system pandoc binary). Raises PDFError if pandoc is missing or fails
-    so callers get a uniform error type alongside the PDF path."""
+    system pandoc binary) and return the DOCX bytes.
+
+    pandoc writes to a real file (a `--reference-doc` render can't stream to
+    stdout reliably), so we render to a temp file and read it back — the
+    bytes then go to object storage like the PDFs, never touching the
+    ephemeral Render disk. Raises PDFError if pandoc is missing or fails so
+    callers get a uniform error type alongside the PDF path."""
     try:
         import pypandoc  # noqa: PLC0415 — keep heavyweight import lazy
     except ImportError as e:
@@ -347,19 +367,26 @@ def _render_docx(*, markdown: str, out_path: Path, reference_doc: Path | None = 
     extra_args = ["--standalone", "--metadata", f"subject:{AI_MARKING}"]
     if reference_doc is not None:
         extra_args.append(f"--reference-doc={reference_doc}")
+    # Close the handle before pandoc writes to the path (Windows can't have
+    # two writers); delete it ourselves in `finally`.
+    with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as tmp:
+        tmp_path = Path(tmp.name)
     try:
         pypandoc.convert_text(
             markdown,
             "docx",
             format="markdown",
-            outputfile=str(out_path),
+            outputfile=str(tmp_path),
             extra_args=extra_args,
         )
+        return tmp_path.read_bytes()
     except (OSError, RuntimeError, subprocess.SubprocessError) as e:
         raise PDFError(
             "DOCX export failed — is pandoc installed on the server? "
             f"({e})"
         ) from e
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 def render_cv_docx(
@@ -370,9 +397,10 @@ def render_cv_docx(
     ref_path = TEMPLATES_DIR / f"{template_key}.docx"
     if not ref_path.exists():
         raise PDFError(f"DOCX reference template missing: {ref_path}")
-    out_path = _out_dir(account_id) / f"{job_id}.docx"
-    _render_docx(markdown=markdown, out_path=out_path, reference_doc=ref_path)
-    return str(out_path)
+    key = _key(account_id, f"{job_id}.docx")
+    data = _render_docx(markdown=markdown, reference_doc=ref_path)
+    get_storage().put_object(key, data, DOCX_MIME)
+    return key
 
 
 def letter_chrome_markdown(
@@ -426,15 +454,16 @@ def render_cover_letter_docx(
     ref_path = LETTER_TEMPLATES_DIR / f"{template_key}.docx"
     if not ref_path.exists():
         raise PDFError(f"DOCX reference template missing: {ref_path}")
-    out_path = _out_dir(account_id) / f"{job_id}_cover.docx"
+    key = _key(account_id, f"{job_id}_cover.docx")
     full = letter_chrome_markdown(
         markdown,
         name=name, contact_bits=contact_bits,
         company=company, job_title=job_title, job_location=job_location,
         salutation=salutation, signoff=signoff,
     )
-    _render_docx(markdown=full, out_path=out_path, reference_doc=ref_path)
-    return str(out_path)
+    data = _render_docx(markdown=full, reference_doc=ref_path)
+    get_storage().put_object(key, data, DOCX_MIME)
+    return key
 
 
 # ──────────────────────────────────────────────────────────────────────────

@@ -69,7 +69,14 @@ class LocalStorage:
                 count += 1
         return count
 
-    def presigned_get_url(self, key: str, ttl: int = 300) -> str | None:
+    def presigned_get_url(
+        self,
+        key: str,
+        ttl: int = 300,
+        *,
+        content_disposition: str | None = None,
+        content_type: str | None = None,
+    ) -> str | None:
         # Local has no presign; the serve endpoint streams via get_object.
         return None
 
@@ -129,10 +136,27 @@ class S3Storage:
             count += len(batch)
         return count
 
-    def presigned_get_url(self, key: str, ttl: int = 300) -> str | None:
+    def presigned_get_url(
+        self,
+        key: str,
+        ttl: int = 300,
+        *,
+        content_disposition: str | None = None,
+        content_type: str | None = None,
+    ) -> str | None:
+        # ResponseContentDisposition / ResponseContentType are baked into the
+        # signed URL so R2 serves the object with the recruiter-friendly
+        # download name (e.g. Carmelo_Abramo_CV_Acme.pdf) and correct MIME
+        # type — the redirect target replaces what the FileResponse used to
+        # set via headers, so the filename survives the presigned hop.
+        params: dict[str, str] = {"Bucket": self._bucket, "Key": key}
+        if content_disposition is not None:
+            params["ResponseContentDisposition"] = content_disposition
+        if content_type is not None:
+            params["ResponseContentType"] = content_type
         return self._client.generate_presigned_url(
             "get_object",
-            Params={"Bucket": self._bucket, "Key": key},
+            Params=params,
             ExpiresIn=ttl,
         )
 

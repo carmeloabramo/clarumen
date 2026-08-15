@@ -4,7 +4,7 @@ from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -18,6 +18,7 @@ from app.agents import (
     normalizer,
     tailoring,
 )
+from app.api.artifacts import serve_artifact
 from app.api.deps import current_account, current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.account import Account
@@ -845,59 +846,25 @@ def render_cover_letter_doc(
     return {"ok": True, "format": body.format, "path": path}
 
 
-def _file_response(
-    path: str, media_type: str, filename: str, *, disposition: str = "attachment",
-    frameable: bool = False,
-) -> FileResponse:
-    """Wrap FileResponse with a Content-Disposition header that overrides
-    the OS filename of the rendered artefact (e.g. {job_id}.pdf) with the
-    candidate-friendly download name (e.g. Carmelo_Abramo_CV_Acme.pdf).
-    Matters for both browser downloads and email attachments.
-
-    `disposition="inline"` keeps the filename (so "Save as" from a preview
-    still uses the friendly name) but lets the browser render the file
-    in-place — required for the TailoringView / CoverLetterView iframe
-    previews, where attachment disposition turns every reload into an
-    unsolicited download (3 files per auto-condense flow, user-reported
-    2026-06-07).
-
-    `frameable=True` relaxes the framing headers to same-origin only.
-    The security middleware (main.py) defaults every response to
-    `X-Frame-Options: DENY` / `frame-ancestors 'none'` via setdefault,
-    which blocks even a same-origin iframe preview
-    (user-reported 2026-06-12: "refused to connect" in the PDF pane).
-    Headers set here win over the middleware's setdefault. Third-party
-    framing stays blocked."""
-    resp = FileResponse(
-        path,
-        media_type=media_type,
-        filename=filename,
-        content_disposition_type=disposition,
-    )
-    if frameable:
-        resp.headers["X-Frame-Options"] = "SAMEORIGIN"
-        resp.headers["Content-Security-Policy"] = (
-            "default-src 'none'; frame-ancestors 'self'"
-        )
-    return resp
-
-
 @router.get("/{job_id}/cv.pdf")
 def serve_cv_pdf(
     job_id: UUID,
     download: bool = False,
     account: Account = Depends(current_account),
     db: Session = Depends(get_db),
-) -> FileResponse:
+) -> Response:
     """Inline by default (iframe preview); `?download=1` for the explicit
     Download button. The cover-letter PDF route mirrors this; the DOCX
-    routes stay attachment-only — they have no preview surface."""
+    routes stay attachment-only — they have no preview surface.
+
+    The column now holds an object *key*, not a path — `serve_artifact`
+    presigned-redirects to R2 (prod) or streams the bytes (local dev)."""
     j = _job_for_account(db, job_id, account.id)
     if not j.tailored_cv_pdf_path:
         raise HTTPException(status_code=404, detail="No PDF rendered yet")
     name = pdf.candidate_filename(account.name, j.company, "CV", "pdf")
-    return _file_response(
-        j.tailored_cv_pdf_path, "application/pdf", name,
+    return serve_artifact(
+        j.tailored_cv_pdf_path, pdf.PDF_MIME, name,
         disposition="attachment" if download else "inline",
         frameable=not download,
     )
@@ -908,16 +875,12 @@ def serve_cv_docx(
     job_id: UUID,
     account: Account = Depends(current_account),
     db: Session = Depends(get_db),
-) -> FileResponse:
+) -> Response:
     j = _job_for_account(db, job_id, account.id)
     if not j.tailored_cv_docx_path:
         raise HTTPException(status_code=404, detail="No DOCX rendered yet")
     name = pdf.candidate_filename(account.name, j.company, "CV", "docx")
-    return _file_response(
-        j.tailored_cv_docx_path,
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        name,
-    )
+    return serve_artifact(j.tailored_cv_docx_path, pdf.DOCX_MIME, name)
 
 
 @router.get("/{job_id}/cover-letter.pdf")
@@ -926,7 +889,7 @@ def serve_cover_letter_pdf(
     download: bool = False,
     account: Account = Depends(current_account),
     db: Session = Depends(get_db),
-) -> FileResponse:
+) -> Response:
     """Inline by default for the CoverLetterView iframe preview;
     `?download=1` for the explicit Download button — same contract as
     `serve_cv_pdf` above."""
@@ -934,8 +897,8 @@ def serve_cover_letter_pdf(
     if not j.cover_letter_pdf_path:
         raise HTTPException(status_code=404, detail="No PDF rendered yet")
     name = pdf.candidate_filename(account.name, j.company, "cover_letter", "pdf")
-    return _file_response(
-        j.cover_letter_pdf_path, "application/pdf", name,
+    return serve_artifact(
+        j.cover_letter_pdf_path, pdf.PDF_MIME, name,
         disposition="attachment" if download else "inline",
         frameable=not download,
     )
@@ -946,16 +909,12 @@ def serve_cover_letter_docx(
     job_id: UUID,
     account: Account = Depends(current_account),
     db: Session = Depends(get_db),
-) -> FileResponse:
+) -> Response:
     j = _job_for_account(db, job_id, account.id)
     if not j.cover_letter_docx_path:
         raise HTTPException(status_code=404, detail="No DOCX rendered yet")
     name = pdf.candidate_filename(account.name, j.company, "cover_letter", "docx")
-    return _file_response(
-        j.cover_letter_docx_path,
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        name,
-    )
+    return serve_artifact(j.cover_letter_docx_path, pdf.DOCX_MIME, name)
 
 
 @router.post("/{job_id}/interview-prep", response_model=JobDetailOut)

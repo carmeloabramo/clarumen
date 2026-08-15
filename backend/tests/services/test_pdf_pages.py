@@ -21,8 +21,7 @@ pytest.importorskip("weasyprint")
 from app.services import pdf  # noqa: E402  (after importorskip)
 
 
-def test_render_cv_short_is_single_page(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr(pdf, "PDF_DIR", tmp_path)
+def test_render_cv_short_is_single_page(local_storage) -> None:
     md = (
         "# Jane Doe\n\n"
         "San Francisco, jane@example.com\n\n"
@@ -30,10 +29,14 @@ def test_render_cv_short_is_single_page(tmp_path, monkeypatch) -> None:
         "## Experience\n\n"
         "- Led a small team and shipped one thing.\n"
     )
-    path, pages, fill, last_text = pdf.render_cv(
-        account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="slate_accent"
+    aid, jid = uuid4(), uuid4()
+    key, pages, fill, last_text = pdf.render_cv(
+        account_id=aid, job_id=jid, markdown=md, template_key="slate_accent"
     )
-    assert path.endswith(".pdf")
+    # render_cv now returns the object key and writes the bytes to storage.
+    assert key == f"{aid}/{jid}.pdf"
+    assert local_storage.exists(key)
+    assert local_storage.get_object(key).startswith(b"%PDF")
     assert pages == 1
     # Single page: the "last page" is the whole document — its text must
     # contain a known string (pins the text-extraction walk).
@@ -45,12 +48,11 @@ def test_render_cv_short_is_single_page(tmp_path, monkeypatch) -> None:
     assert fill is not None and 0 < fill < 0.9
 
 
-def test_render_cv_executive_bold_template(tmp_path, monkeypatch) -> None:
+def test_render_cv_executive_bold_template(local_storage) -> None:
     """The third template (2026-06-07, mirrors the user's hand-made Arial CV)
     must render — a missing/broken CSS file raises PDFError at request time.
     Uses the full v11 header shape (name / subtitle / contact) so the
     contact-band selector path is laid out."""
-    monkeypatch.setattr(pdf, "PDF_DIR", tmp_path)
     # v14 hand-made header shape: name / tagline / headingless summary /
     # hr-fenced contact band / Experience.
     md = (
@@ -65,16 +67,16 @@ def test_render_cv_executive_bold_template(tmp_path, monkeypatch) -> None:
         "Amsterdam | Jan 2020 – Present\n\n"
         "- Led a small team and shipped one thing.\n"
     )
-    path, pages, fill, _last_text = pdf.render_cv(
+    key, pages, fill, _last_text = pdf.render_cv(
         account_id=uuid4(), job_id=uuid4(), markdown=md, template_key="executive_bold"
     )
-    assert path.endswith(".pdf")
+    assert key.endswith(".pdf")
+    assert local_storage.exists(key)
     assert pages == 1
     assert fill is not None and 0 < fill < 0.9
 
 
-def test_render_cv_long_overflows_multiple_pages(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr(pdf, "PDF_DIR", tmp_path)
+def test_render_cv_long_overflows_multiple_pages(local_storage) -> None:
     bullets = "\n".join(
         f"- Bullet number {i} with enough descriptive text to occupy a full "
         "line of horizontal space on an A4 page."

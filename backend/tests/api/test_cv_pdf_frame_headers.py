@@ -10,17 +10,19 @@ inline response, which wins because the middleware uses `setdefault`.
 preview (cover-letter revamp, 2026-06-12).
 
 Three invariants pinned here, each able to break the preview on its own:
-1. `_file_response(frameable=True)` emits the relaxed framing headers.
-2. `_file_response` without `frameable` emits neither (downloads and the
+1. `serve_artifact(frameable=True)` emits the relaxed framing headers.
+2. `serve_artifact` without `frameable` emits neither (downloads and the
    other artefact routes stay on the middleware's DENY default).
 3. The middleware applies its framing headers via `setdefault` — direct
    assignment would silently clobber the endpoint's override.
 
-Importing `app.api.jobs` drags in `app.agents` → the `anthropic` SDK,
-which isn't on every dev machine — so the two `_file_response` unit tests
-`importorskip` it (mirroring tests/services/test_pdf_pages.py and its
-weasyprint guard); they run in CI. The source/AST guards (3 and the
-inline-only wiring check) stay dependency-free and run everywhere.
+Post cloud-migration the framing headers live on the local-stream path of
+`app.api.artifacts.serve_artifact` (the DB stores an object key now, not a
+path). `serve_artifact` imports only FastAPI + the storage service — no
+`anthropic` SDK — so these unit tests need no importorskip. They use the
+`local_storage` fixture so the served bytes actually exist (the stream path
+404s an absent key). The source/AST guards (3 and the inline-only wiring
+check) stay dependency-free and run everywhere.
 """
 
 from __future__ import annotations
@@ -28,23 +30,17 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import pytest
-
 _APP = Path(__file__).resolve().parents[2] / "app"
 
 
-def _import_file_response():
-    pytest.importorskip("anthropic")
-    from app.api.jobs import _file_response
+def test_frameable_response_allows_same_origin_only(local_storage) -> None:
+    from app.api.artifacts import serve_artifact
+    from app.services.pdf import PDF_MIME
 
-    return _file_response
-
-
-def test_frameable_response_allows_same_origin_only() -> None:
-    _file_response = _import_file_response()
-    resp = _file_response(
-        "ignored.pdf", "application/pdf", "CV.pdf",
-        disposition="inline", frameable=True,
+    key = "acct/CV.pdf"
+    local_storage.put_object(key, b"%PDF-1.7 fake", PDF_MIME)
+    resp = serve_artifact(
+        key, PDF_MIME, "CV.pdf", disposition="inline", frameable=True,
     )
     assert resp.headers["X-Frame-Options"] == "SAMEORIGIN"
     csp = resp.headers["Content-Security-Policy"]
@@ -53,12 +49,16 @@ def test_frameable_response_allows_same_origin_only() -> None:
     assert "frame-ancestors *" not in csp
 
 
-def test_default_response_sets_no_framing_headers() -> None:
+def test_default_response_sets_no_framing_headers(local_storage) -> None:
     """Non-frameable artefacts (DOCX, ?download=1) must not carry
     endpoint-level framing headers — they inherit the middleware's
     DENY / 'none' via setdefault."""
-    _file_response = _import_file_response()
-    resp = _file_response("ignored.docx", "application/msword", "CV.docx")
+    from app.api.artifacts import serve_artifact
+    from app.services.pdf import DOCX_MIME
+
+    key = "acct/CV.docx"
+    local_storage.put_object(key, b"PK\x03\x04 fake docx", DOCX_MIME)
+    resp = serve_artifact(key, DOCX_MIME, "CV.docx")
     assert "X-Frame-Options" not in resp.headers
     assert "Content-Security-Policy" not in resp.headers
 

@@ -115,6 +115,26 @@ def test_s3_presigned_get_url_returns_signed_url(s3_storage: S3Storage) -> None:
     assert "acct-1/x.pdf" in url
 
 
+def test_s3_presigned_get_url_bakes_in_disposition_and_type(s3_storage: S3Storage) -> None:
+    """The signed URL carries ResponseContentDisposition / ResponseContentType
+    so R2 serves the object with the recruiter-friendly download filename and
+    the right MIME — the redirect target that replaces the old FileResponse
+    headers. Without these, an R2 download would be named after the raw key
+    (`{job_id}.pdf`)."""
+    from urllib.parse import parse_qs, urlparse
+
+    s3_storage.put_object("acct-1/x.pdf", b"data", "application/pdf")
+    url = s3_storage.presigned_get_url(
+        "acct-1/x.pdf",
+        content_disposition='attachment; filename="Jane_CV_Acme.pdf"',
+        content_type="application/pdf",
+    )
+    assert url is not None
+    qs = parse_qs(urlparse(url).query)
+    assert qs["response-content-disposition"][0] == 'attachment; filename="Jane_CV_Acme.pdf"'
+    assert qs["response-content-type"][0] == "application/pdf"
+
+
 def test_get_storage_defaults_to_local() -> None:
     get_storage.cache_clear()
     assert isinstance(get_storage(), LocalStorage)

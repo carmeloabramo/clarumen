@@ -1,5 +1,4 @@
 import os
-import shutil
 import time
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
@@ -36,7 +35,7 @@ from app.models.strategy import (
 from app.models.usage import LLMUsage
 from app.services.funnel import aggregate as funnel_aggregate
 from app.services.funnel import weekly_cohorts
-from app.services.pdf import PDF_DIR
+from app.services.storage import get_storage
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -439,8 +438,10 @@ def delete_account(
     db.commit()
 
     # GDPR erasure parity with the self-serve path (accounts.py): rendered
-    # CVs / cover letters on disk carry PII and must not survive deletion.
-    shutil.rmtree(PDF_DIR / str(account_id), ignore_errors=True)
+    # CVs / cover letters carry PII and must not survive deletion. Keys are
+    # namespaced `{account_id}/…`, so one prefix delete clears every artefact
+    # (works against R2 in prod and the local filesystem in dev).
+    get_storage().delete_prefix(f"{account_id}/")
 
 
 # ── Usage ─────────────────────────────────────────────────────────────────────

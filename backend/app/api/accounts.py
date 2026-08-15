@@ -5,7 +5,6 @@ Every route operates on the current authenticated account.
 """
 import json
 import re
-import shutil
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
@@ -43,9 +42,9 @@ from app.models.strategy import (
     PositioningDoc,
 )
 from app.services import injection_filter, rate_limit
-from app.services.pdf import PDF_DIR
 from app.services.seed import CV_SLOTS, DEFAULT_CV_TITLES
 from app.services.session import COOKIE_NAME
+from app.services.storage import get_storage
 
 
 def _iso_monday(d: date) -> date:
@@ -941,7 +940,9 @@ def delete_account(
     db.delete(a)
     db.commit()
 
-    shutil.rmtree(PDF_DIR / str(aid), ignore_errors=True)
+    # GDPR erasure: clear every rendered artefact for this account in one
+    # prefix delete (keys are `{account_id}/…`). Mirrors admin.py's hard delete.
+    get_storage().delete_prefix(f"{aid}/")
     response.delete_cookie(
         key=COOKIE_NAME,
         httponly=True,

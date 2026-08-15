@@ -1,11 +1,10 @@
 import logging
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -15,6 +14,7 @@ from app.agents import career_brief as career_brief_agent
 from app.agents import cv_composer as cv_composer_agent
 from app.agents import enrich as enrich_agent
 from app.agents import linkedin as linkedin_agent
+from app.api.artifacts import serve_artifact
 from app.api.deps import current_account_id, require_active_subscription
 from app.db import get_db
 from app.models.achievement import Achievement
@@ -31,8 +31,9 @@ from app.models.strategy import (
 )
 from app.services import injection_filter, rate_limit
 from app.services.career_render import sync_achievement_doc, sync_linkedin_doc
-from app.services.pdf import PDF_DIR, PDFError, render_career_brief_pdf
+from app.services.pdf import PDF_MIME, PDFError, render_career_brief_pdf
 from app.services.seed import CV_SLOTS
+from app.services.storage import get_storage
 from app.services.strategy_utils import (
     _account_deps_max_updated,
     _master_cv_is_stale,
@@ -942,7 +943,7 @@ def get_career_brief(
     return CareerBriefOut(
         content_md=row.content_md,
         composed_at=row.composed_at,
-        has_pdf=bool(row.pdf_path and Path(row.pdf_path).exists()),
+        has_pdf=bool(row.pdf_path and get_storage().exists(row.pdf_path)),
         is_stale=_career_brief_is_stale(db, aid, row),
     )
 
@@ -1002,7 +1003,7 @@ def compose_career_brief(
     return CareerBriefOut(
         content_md=row.content_md,
         composed_at=row.composed_at,
-        has_pdf=bool(row.pdf_path and Path(row.pdf_path).exists()),
+        has_pdf=bool(row.pdf_path and get_storage().exists(row.pdf_path)),
         is_stale=False,
     )
 
@@ -1011,30 +1012,18 @@ def compose_career_brief(
 def download_career_brief_pdf(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
-) -> FileResponse:
+) -> Response:
     """Streams the rendered PDF. 404 when no brief has been composed
-    or the PDF render failed last time. Path is defensively checked
-    against `PDF_DIR / account_id` to prevent traversal — same guard
-    pattern as `jobs.py::download_cv_pdf`."""
+    or the PDF render failed last time. The column holds an object *key*
+    (namespaced under `{account_id}/`), so `serve_artifact` presigned-
+    redirects to R2 (prod) or streams the bytes (local dev) — no
+    filesystem path, so the old traversal guard is gone."""
     row = db.execute(
         select(CareerBrief).where(CareerBrief.account_id == aid)
     ).scalar_one_or_none()
     if row is None or not row.pdf_path:
         raise HTTPException(status_code=404, detail="No PDF available")
-    path = Path(row.pdf_path)
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="PDF file missing on disk")
-    # Defensive traversal check — the path was written by our own
-    # render function, but a stale row from a previous PDF_DIR could
-    # point outside the current per-account directory.
-    account_root = PDF_DIR / str(aid)
-    try:
-        path.resolve().relative_to(account_root.resolve())
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail="PDF outside account directory") from e
-    return FileResponse(
-        str(path),
-        media_type="application/pdf",
-        filename="Career_Direction_Brief.pdf",
+    return serve_artifact(
+        row.pdf_path, PDF_MIME, "Career_Direction_Brief.pdf",
     )
 
