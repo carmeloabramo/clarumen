@@ -80,7 +80,7 @@ def _fake_haiku_response(json_str: str) -> MagicMock:
 
 
 @patch.dict("os.environ", {"ANTHROPIC_API_KEY": "sk-test-placeholder"})
-@patch("app.agents.topic_classifier.Anthropic")
+@patch("app.agents.topic_classifier.make_sync_client")
 def test_classify_passes_labeled_pair_to_haiku(anthropic_cls: MagicMock) -> None:
     """The api/coach.py change is load-bearing only if classify() actually
     forwards the prior turn into the outbound Haiku call. This guards the
@@ -104,7 +104,7 @@ def test_classify_passes_labeled_pair_to_haiku(anthropic_cls: MagicMock) -> None
 
 
 @patch.dict("os.environ", {"ANTHROPIC_API_KEY": "sk-test-placeholder"})
-@patch("app.agents.topic_classifier.Anthropic")
+@patch("app.agents.topic_classifier.make_sync_client")
 def test_classify_without_prior_sends_unlabeled_text(anthropic_cls: MagicMock) -> None:
     """First-turn path: no prior, no labels — preserves the pre-v4 shape
     so existing eval cases (which don't pass a prior) keep their semantics."""

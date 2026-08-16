@@ -23,13 +23,18 @@ forgotten:
    the bottom of the window.
 """
 import logging
-import os
 
 import httpx
-from anthropic import Anthropic
 from sqlalchemy.orm import Session
 
-from app.agents import HAIKU_MODEL, _extract_json, get_prompt
+from app.agents import (
+    HAIKU_MODEL,
+    _extract_json,
+    get_prompt,
+    llm_configured,
+    make_sync_client,
+    resolve_model,
+)
 
 log = logging.getLogger(__name__)
 
@@ -196,19 +201,17 @@ def check_distress(text: str, db: Session | None = None) -> bool:
     rationale (the seed-time-vs-fallback-time invariant is intentional —
     audits touch the DB row only, the fallback is bootstrap-frozen).
     """
-    api_key = os.environ.get("ANTHROPIC_API_KEY", "")
-    if not api_key:
-        log.warning("Distress check skipped: ANTHROPIC_API_KEY missing")
+    if not llm_configured():
+        log.warning("Distress check skipped: LLM not configured")
         return False
     sampled = _sample(text, limit=4000)
     system_prompt = _resolve_system(db)
     try:
-        client = Anthropic(
-            api_key=api_key,
+        client = make_sync_client(
             timeout=httpx.Timeout(connect=5.0, read=15.0, write=5.0, pool=5.0),
         )
         msg = client.messages.create(
-            model=HAIKU_MODEL,
+            model=resolve_model(HAIKU_MODEL),
             max_tokens=60,
             system=system_prompt,
             messages=[{"role": "user", "content": sampled}],

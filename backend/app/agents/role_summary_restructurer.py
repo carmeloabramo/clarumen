@@ -14,13 +14,17 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 
 import httpx
-from anthropic import Anthropic
 from sqlalchemy.orm import Session
 
-from app.agents import HAIKU_MODEL, get_prompt
+from app.agents import (
+    HAIKU_MODEL,
+    get_prompt,
+    llm_configured,
+    make_sync_client,
+    resolve_model,
+)
 
 log = logging.getLogger(__name__)
 
@@ -139,18 +143,16 @@ def restructure_role_summary(prose: str, db: Session | None = None) -> list[str]
     if not text:
         return []
 
-    api_key = os.environ.get("ANTHROPIC_API_KEY", "")
-    if not api_key:
+    if not llm_configured():
         return []
 
     system_prompt = _resolve_system(db)
     try:
-        client = Anthropic(
-            api_key=api_key,
+        client = make_sync_client(
             timeout=httpx.Timeout(connect=5.0, read=20.0, write=5.0, pool=5.0),
         )
         msg = client.messages.create(
-            model=RESTRUCTURER_MODEL,
+            model=resolve_model(RESTRUCTURER_MODEL),
             max_tokens=400,
             system=system_prompt,
             messages=[{"role": "user", "content": text[:4000]}],

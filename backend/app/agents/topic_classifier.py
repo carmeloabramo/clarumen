@@ -4,13 +4,18 @@ Uses Haiku (cheap, fast). Fails open on any error so user-facing failures
 during classifier outages never block legitimate users.
 """
 import logging
-import os
 
 import httpx
-from anthropic import Anthropic
 from sqlalchemy.orm import Session
 
-from app.agents import HAIKU_MODEL, _extract_json, get_prompt
+from app.agents import (
+    HAIKU_MODEL,
+    _extract_json,
+    get_prompt,
+    llm_configured,
+    make_sync_client,
+    resolve_model,
+)
 
 log = logging.getLogger(__name__)
 
@@ -140,19 +145,17 @@ def classify(
     v1 from the inline fallback. See the 2026-05-20 audit ADR for the
     rationale (the seed-time-vs-fallback-time invariant is intentional —
     audits touch the DB row only, the fallback is bootstrap-frozen)."""
-    api_key = os.environ.get("ANTHROPIC_API_KEY", "")
-    if not api_key:
-        log.warning("Topic classifier skipped: ANTHROPIC_API_KEY missing")
+    if not llm_configured():
+        log.warning("Topic classifier skipped: LLM not configured")
         return {"on_topic": True}
     sampled = _format_with_prior(prior_assistant_turn, text)
     system_prompt = _resolve_system(db)
     try:
-        client = Anthropic(
-            api_key=api_key,
+        client = make_sync_client(
             timeout=httpx.Timeout(connect=5.0, read=15.0, write=5.0, pool=5.0),
         )
         msg = client.messages.create(
-            model=CLASSIFIER_MODEL,
+            model=resolve_model(CLASSIFIER_MODEL),
             max_tokens=80,
             system=system_prompt,
             messages=[{"role": "user", "content": sampled}],

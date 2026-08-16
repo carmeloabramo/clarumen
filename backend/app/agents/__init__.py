@@ -18,14 +18,17 @@ from uuid import UUID
 import httpx
 from anthropic import (
     Anthropic,
+    AnthropicBedrock,
     APIConnectionError,
     APIStatusError,
     AsyncAnthropic,
+    AsyncAnthropicBedrock,
     RateLimitError,
 )
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models.career_role import CareerRole
 from app.models.job import Job
 from app.models.mock_interview import MockInterviewSession, MockInterviewTurn
@@ -70,14 +73,16 @@ _async_client_key: str | None = None
 _async_client_lock = threading.Lock()
 
 
-def _get_async_client() -> AsyncAnthropic:
+def _get_async_client() -> AsyncAnthropic | AsyncAnthropicBedrock:
     global _async_client, _async_client_key
-    key = _api_key()
+    # Cache key is provider-aware: the direct path keys on the API key so a
+    # rotated ANTHROPIC_API_KEY rebuilds the client (improvement report P1-11);
+    # Bedrock keys on the region (creds resolved by boto3 at call time).
+    key = f"bedrock:{settings.aws_region}" if settings.llm_provider == "bedrock" else _api_key()
     with _async_client_lock:
         if _async_client is not None and _async_client_key == key:
             return _async_client
-        _async_client = AsyncAnthropic(
-            api_key=key,
+        _async_client = make_async_client(
             # read=240s: heavy synthesis with max_tokens=16000 +
             # thinking_effort=medium on long transcripts can legitimately
             # need 150-200s. 120s was too tight — first attempt timed out,
@@ -139,6 +144,97 @@ HAIKU_MODEL = "claude-haiku-4-5-20251001"
 
 def _default_model() -> str:
     return os.environ.get("LLM_MODEL", "claude-opus-4-8")
+
+
+# ── Provider abstraction (A2, cloud migration) ──────────────────────────────
+# The app speaks the Anthropic Messages API; `settings.llm_provider` picks the
+# transport. Only the client and the model id differ between "anthropic" (direct)
+# and "bedrock" (AWS Bedrock EU) — every request shape (system blocks,
+# thinking:{adaptive|disabled}, output_config.effort, streaming) is byte-identical
+# on both, verified live against Bedrock 2026-08-16.
+
+# Logical Anthropic model name → Bedrock EU inference-profile id. Covers the
+# names the app uses (constants + prompt_templates.model rows). Heavy/extractor
+# currently downgrade one generation because Opus 4.8 / Sonnet 5 are gated on a
+# fresh AWS account — flip to eu.anthropic.claude-opus-4-8 / -sonnet-5 once
+# ungated (edit here, or override the whole map via LLM_BEDROCK_MODEL_MAP JSON).
+_BEDROCK_MODEL_MAP_DEFAULT: dict[str, str] = {
+    "claude-opus-4-8": "eu.anthropic.claude-opus-4-6-v1",
+    "claude-opus-4-7": "eu.anthropic.claude-opus-4-6-v1",
+    "claude-opus-4-6": "eu.anthropic.claude-opus-4-6-v1",
+    "claude-sonnet-5": "eu.anthropic.claude-sonnet-4-6",
+    "claude-sonnet-4-6": "eu.anthropic.claude-sonnet-4-6",
+    "claude-haiku-4-5-20251001": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+    "claude-haiku-4-5": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+}
+
+
+def _bedrock_model_map() -> dict[str, str]:
+    raw = os.environ.get("LLM_BEDROCK_MODEL_MAP", "").strip()
+    if not raw:
+        return _BEDROCK_MODEL_MAP_DEFAULT
+    try:
+        return {**_BEDROCK_MODEL_MAP_DEFAULT, **json.loads(raw)}
+    except (json.JSONDecodeError, TypeError):
+        log.warning("LLM_BEDROCK_MODEL_MAP is not valid JSON; using defaults")
+        return _BEDROCK_MODEL_MAP_DEFAULT
+
+
+def resolve_model(name: str) -> str:
+    """Translate a logical model name to the id the active provider expects.
+    No-op on the direct API. For Bedrock: map to the EU inference profile; an
+    already-Bedrock id passes through; an unmapped name falls back to the heavy
+    model (with a warning) rather than 400ing on an unknown id. Applied only at
+    the `messages.create(model=...)` boundary — usage logging + pricing keep the
+    logical name, so `pricing.py` needs no change."""
+    if settings.llm_provider != "bedrock":
+        return name
+    if name.startswith(("eu.anthropic.", "anthropic.")):
+        return name
+    mapping = _bedrock_model_map()
+    resolved = mapping.get(name)
+    if resolved:
+        return resolved
+    fallback = mapping.get(_default_model(), "eu.anthropic.claude-sonnet-4-6")
+    log.warning("No Bedrock mapping for model %r; falling back to %s", name, fallback)
+    return fallback
+
+
+def llm_configured() -> bool:
+    """True when the active provider can make a call. The bypass classifiers use
+    this to skip cleanly (fail-open) when the LLM isn't wired: the direct path
+    needs ANTHROPIC_API_KEY; Bedrock resolves creds at call time (settings or the
+    boto3 default chain), so being in bedrock mode is enough."""
+    if settings.llm_provider == "bedrock":
+        return True
+    return bool(os.environ.get("ANTHROPIC_API_KEY"))
+
+
+def _bedrock_client_kwargs() -> dict[str, Any]:
+    kw: dict[str, Any] = {"aws_region": settings.aws_region}
+    if settings.aws_access_key_id:
+        kw["aws_access_key"] = settings.aws_access_key_id
+    if settings.aws_secret_access_key:
+        kw["aws_secret_key"] = settings.aws_secret_access_key
+    return kw
+
+
+def make_sync_client(*, timeout: httpx.Timeout | None = None, max_retries: int = 0):
+    """Sync Messages client for the active provider. The anthropic branch
+    references the module-global `Anthropic`, so tests patching
+    `app.agents.Anthropic` keep working unchanged."""
+    extra = {} if timeout is None else {"timeout": timeout}
+    if settings.llm_provider == "bedrock":
+        return AnthropicBedrock(max_retries=max_retries, **extra, **_bedrock_client_kwargs())
+    return Anthropic(api_key=_api_key(), max_retries=max_retries, **extra)
+
+
+def make_async_client(*, timeout: httpx.Timeout | None = None, max_retries: int = 0):
+    """Async counterpart of `make_sync_client` (used by the streaming path)."""
+    extra = {} if timeout is None else {"timeout": timeout}
+    if settings.llm_provider == "bedrock":
+        return AsyncAnthropicBedrock(max_retries=max_retries, **extra, **_bedrock_client_kwargs())
+    return AsyncAnthropic(api_key=_api_key(), max_retries=max_retries, **extra)
 
 
 def _load_prompt_row(db: Session, kind: str) -> tuple[str, str | None, str | None]:
@@ -1335,8 +1431,7 @@ def call(
     if effort_override is not None and effort_override != "":
         effort = effort_override
 
-    client = Anthropic(
-        api_key=_api_key(),
+    client = make_sync_client(
         # See _get_async_client for the rationale on read=240s + max_retries=0.
         # Sync `call()` path mirrors the async client's discipline so synthesis
         # (which uses this client) gets the same proxy-friendly behaviour as
@@ -1381,7 +1476,10 @@ def call(
     rl_retries = 0
     while True:
         try:
-            msg = client.messages.create(**kwargs)
+            # resolve_model() translates the logical name to the provider id
+            # (no-op on direct API; EU inference profile on Bedrock). `model`
+            # stays logical for _record_usage / pricing below.
+            msg = client.messages.create(**{**kwargs, "model": resolve_model(model)})
             latency_ms = int((time.monotonic() - t0) * 1000)
             out_parts = [
                 block.text for block in msg.content if getattr(block, "type", None) == "text"
@@ -1574,7 +1672,7 @@ async def call_stream(
     # fire on legitimate content).
     accumulated = ""
     try:
-        async with client.messages.stream(**kwargs) as stream:
+        async with client.messages.stream(**{**kwargs, "model": resolve_model(model)}) as stream:
             async for text in stream.text_stream:
                 if text:
                     accumulated += text

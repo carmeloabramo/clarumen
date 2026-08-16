@@ -17,16 +17,20 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import httpx
-from anthropic import Anthropic
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.agents import _wrap_pasted, get_prompt
+from app.agents import (
+    _wrap_pasted,
+    get_prompt,
+    llm_configured,
+    make_sync_client,
+    resolve_model,
+)
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.coach_session import CoachSession
@@ -193,8 +197,7 @@ def extract_proposals(
 
     Returns ``[]`` on any failure path. Never raises.
     """
-    api_key = os.environ.get("ANTHROPIC_API_KEY", "")
-    if not api_key:
+    if not llm_configured():
         return []
 
     session = db.get(CoachSession, coach_session_id)
@@ -230,12 +233,11 @@ def extract_proposals(
     positioning_paragraphs = _split_paragraphs(positioning.content_md) if positioning else []
 
     try:
-        client = Anthropic(
-            api_key=api_key,
+        client = make_sync_client(
             timeout=httpx.Timeout(connect=5.0, read=60.0, write=5.0, pool=5.0),
         )
         msg = client.messages.create(
-            model=EXTRACTOR_MODEL,
+            model=resolve_model(EXTRACTOR_MODEL),
             max_tokens=4000,
             system=get_prompt(db, "coach_extractor"),
             messages=[

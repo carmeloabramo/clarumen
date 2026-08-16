@@ -54,6 +54,18 @@ class Settings(BaseSettings):
     # MAIL_FROM if a different verified sender is needed. Was hardcoded to
     # noreply@example.com (the old NAS sender).
     mail_from: str = "Clarumen <noreply@clarumen.com>"
+
+    # ── LLM provider (A2, cloud migration) ──────────────────────────────────
+    # "anthropic" = direct Anthropic API (NAS/default). "bedrock" = AWS Bedrock
+    # EU (eu.anthropic.* inference profiles) for physical EU residency on the
+    # sensitive coaching path. Only the client + model id differ; every request
+    # shape is identical (verified against Bedrock 2026-08-16).
+    llm_provider: str = "anthropic"  # "anthropic" | "bedrock"
+    # AWS creds/region for Bedrock (and later KMS). Kept SEPARATE from the
+    # STORAGE_* R2 keys. Empty keys → boto3 default chain (e.g. a Render IAM role).
+    aws_region: str = "eu-central-1"
+    aws_access_key_id: str = ""
+    aws_secret_access_key: str = ""
     resend_api_key: str = ""
     # Where segment-lead notifications (/for-coaches, /for-companies "request
     # access" form) are emailed. Best-effort: unset = the lead is still written
