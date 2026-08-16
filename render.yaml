@@ -1,0 +1,126 @@
+# Render Blueprint — Clarumen backend (cloud migration, workstream B4).
+#
+# Provisions the API (web), the assessment worker, the daily maintenance cron,
+# and a managed Postgres — all from backend/Dockerfile. The FRONTEND is NOT
+# here: it deploys separately to Cloudflare Pages (workstream B2/frontend).
+#
+# Usage: Render dashboard → New → Blueprint → connect this repo, branch
+# feat/cloud-migration. Render reads this file and creates everything. Then set
+# the secret env vars (marked `sync: false`) once in the dashboard — they never
+# live in git. Region: Frankfurt (EU residency). Tiers follow docs/cloud-
+# migration-status.md (web Standard for WeasyPrint headroom; worker/db Starter).
+
+databases:
+  - name: clarumen-db
+    region: frankfurt
+    plan: starter
+    postgresMajorVersion: "16"
+
+# Shared config + secrets, referenced by all three services so the list lives
+# in one place. Non-secret values are baked in; `sync: false` keys are set once
+# in the Render dashboard (their values come from your password manager).
+envVarGroups:
+  - name: clarumen-config
+    envVars:
+      # ── Provider switches (the cloud "on" flags the app reads) ──
+      - key: LLM_PROVIDER
+        value: bedrock
+      - key: AWS_REGION
+        value: eu-central-1
+      - key: STORAGE_BACKEND
+        value: s3
+      - key: STORAGE_REGION
+        value: auto
+      - key: STORAGE_BUCKET
+        value: clarumen-artifacts
+      - key: RETENTION_IN_WORKER      # cron runs retention instead of the worker
+        value: "false"
+      # ── Domain / auth / email ──
+      - key: BASE_URL
+        value: https://clarumen.com
+      - key: COOKIE_DOMAIN
+        value: .clarumen.com
+      - key: CORS_ORIGINS
+        value: https://clarumen.com
+      - key: TRUST_CF_CONNECTING_IP   # true only because Render sits behind Cloudflare
+        value: "true"
+      - key: MAIL_FROM
+        value: Clarumen <noreply@clarumen.com>
+      # ── Secrets (set in the Render dashboard; never committed) ──
+      - key: SESSION_SECRET           # generate fresh for cloud (B7)
+        sync: false
+      - key: DATA_ENCRYPTION_KEY      # generate fresh for cloud (B7)
+        sync: false
+      - key: STORAGE_ENDPOINT_URL     # R2 https://<acct>.eu.r2.cloudflarestorage.com
+        sync: false
+      - key: STORAGE_ACCESS_KEY       # R2 token
+        sync: false
+      - key: STORAGE_SECRET_KEY       # R2 token
+        sync: false
+      - key: AWS_ACCESS_KEY_ID        # IAM clarumen-bedrock
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY    # IAM clarumen-bedrock
+        sync: false
+      - key: RESEND_API_KEY           # email (B5)
+        sync: false
+      - key: SENTRY_DSN               # errors (B6); optional
+        sync: false
+
+services:
+  # ── API (web) ──────────────────────────────────────────────────────────────
+  - type: web
+    name: clarumen-api
+    runtime: docker
+    region: frankfurt
+    plan: standard
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    # Run migrations after build, before the new version goes live.
+    preDeployCommand: alembic upgrade head
+    envVars:
+      - fromGroup: clarumen-config
+      - key: DB_URL
+        fromDatabase:
+          name: clarumen-db
+          property: connectionString
+      # No transaction pooler at launch → direct connection. If added later,
+      # point DB_URL at the pooled URL, set DB_TRANSACTION_POOLER=true, and give
+      # DB_DIRECT_URL the direct URL below.
+      - key: DB_DIRECT_URL
+        fromDatabase:
+          name: clarumen-db
+          property: connectionString
+
+  # ── Assessment worker (queue drain + reaper) ────────────────────────────────
+  - type: worker
+    name: clarumen-worker
+    runtime: docker
+    region: frankfurt
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: python -m app.worker
+    envVars:
+      - fromGroup: clarumen-config
+      - key: DB_URL
+        fromDatabase:
+          name: clarumen-db
+          property: connectionString
+
+  # ── Daily maintenance cron (retention + rate-limit sweep, A7) ───────────────
+  - type: cron
+    name: clarumen-cron
+    runtime: docker
+    region: frankfurt
+    plan: starter
+    schedule: "0 3 * * *"            # 03:00 UTC daily
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: python -m app.cron
+    envVars:
+      - fromGroup: clarumen-config
+      - key: DB_URL
+        fromDatabase:
+          name: clarumen-db
+          property: connectionString

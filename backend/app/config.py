@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -134,6 +135,17 @@ class Settings(BaseSettings):
     # with the Bedrock/KMS AWS credentials). Empty → boto3's default chain.
     storage_access_key: str = ""
     storage_secret_key: str = ""
+
+    @field_validator("db_url", "db_direct_url")
+    @classmethod
+    def _pin_psycopg_driver(cls, v: str | None) -> str | None:
+        """Managed hosts (Render, Heroku, Neon) hand out `postgres://` URLs;
+        SQLAlchemy would default those to psycopg2, which isn't installed. Pin
+        the psycopg3 driver the app actually depends on so `fromDatabase` wiring
+        works with no manual edit. No-op on sqlite and already-qualified URLs."""
+        if v and v.startswith(("postgres://", "postgresql://")) and "+psycopg" not in v:
+            return "postgresql+psycopg://" + v.split("://", 1)[1]
+        return v
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

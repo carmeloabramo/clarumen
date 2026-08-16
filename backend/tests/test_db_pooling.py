@@ -53,6 +53,26 @@ def test_transaction_pooler_uses_nullpool_and_disables_prepared_statements() -> 
     assert "max_overflow" not in kw
 
 
+def test_db_url_normalizer_pins_psycopg_driver() -> None:
+    """Render/Heroku hand out `postgres://`; the app must coerce it to the
+    psycopg3 scheme so `fromDatabase` wiring works without a manual edit."""
+    from app.config import Settings
+
+    common = {"session_secret": "x", "data_encryption_key": "y"}
+    assert (
+        Settings(db_url="postgres://u:p@h:5432/db", **common).db_url
+        == "postgresql+psycopg://u:p@h:5432/db"
+    )
+    # Already-qualified and sqlite URLs are untouched.
+    assert "+psycopg" in Settings(db_url="postgresql+psycopg://u@h/db", **common).db_url
+    assert Settings(db_url="sqlite:///:memory:", **common).db_url == "sqlite:///:memory:"
+    # db_direct_url gets the same treatment; None stays None.
+    assert (
+        Settings(db_url="sqlite://", db_direct_url="postgres://u@h/d", **common).db_direct_url
+        == "postgresql+psycopg://u@h/d"
+    )
+
+
 def test_pooling_defaults_are_direct_connection() -> None:
     """The defaults must describe a direct connection so the NAS / local /
     CI path keeps its bounded QueuePool. A silent flip of either default
