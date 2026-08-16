@@ -13,7 +13,7 @@
 databases:
   - name: clarumen-db
     region: frankfurt
-    plan: starter
+    plan: basic-256mb          # entry paid Postgres tier (old 'starter' is retired); upgrade anytime
     postgresMajorVersion: "16"
 
 # Shared config + secrets, referenced by all three services so the list lives
