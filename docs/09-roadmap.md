@@ -96,7 +96,7 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   outage is also the first real restore."* RTO/RPO are assumed, not proven.
 - **Sentry (B6)** — pure provisioning; the code is already written and hardened (token redaction,
   `send_default_pii=False`). Needs an EU project + DSN.
-- **CI/CD (B8)** — **nothing gates a push to `main`**, and `main` auto-deploys to production.
+- **CI/CD + a key-bearing eval lane (B8)** — **nothing gates a push to `main`**, and `main` auto-deploys to production. **This one has now demonstrably cost something:** two safety commits fixing a confirmed crisis-path false positive sat unmerged on a branch for a week (2026-08-13 → 08-20), partly because their behavioural verification depended on an eval lane that was deferred and never built. Worse, the distress eval **passes no `db`**, so it exercises the bootstrap v1 prompt rather than the live `prompt_templates` row — meaning it could never have validated a recalibration even if run. Fixed for `0192` by injecting the migration's `_NEW_CONTENT` and running the prior body as a control; that method is documented in `tests/evals/test_safety.py` and should become the lane's shape.
   `ci` is advisory. Note the *old* proposed fix (gating the GHCR push) no longer protects
   production, because Render builds from `backend/Dockerfile` rather than pulling `:latest` —
   the GHCR images may now be vestigial. Needs `.github/workflows/` approval.
@@ -824,7 +824,7 @@ Before public launch. These protect the LLM budget, create the user feedback loo
 
 ### 1. Coach chat abuse prevention (P0) ✅
 
-**Problem.** Coach hits Opus 4.7 (~[amount]/[amount] per million tokens). One jailbroken or off-topic session ("write me a 10k-word essay on Renaissance art") can burn [amount]+ per user. Famous cases: Air Canada chatbot refunds, ChatGPT infinite-poetry exploits, DAN jailbreaks. This is the worst possible day-one-after-launch story.
+**Problem.** Coach hits the Opus default (**~[amount]/[amount] per million tokens** — the [amount]/[amount] figure written here was 3× too high and was corrected in `pricing.py` on 2026-06-21; the default is now `claude-opus-4-8`, served as `eu.anthropic.claude-opus-4-6-v1` on Bedrock). One jailbroken or off-topic session ("write me a 10k-word essay on Renaissance art") can burn [amount]+ per user. Famous cases: Air Canada chatbot refunds, ChatGPT infinite-poetry exploits, DAN jailbreaks. This is the worst possible day-one-after-launch story.
 
 **Approach — 5 layers, cheapest first:**
 
@@ -988,7 +988,7 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 - [x] Verify magic-link emails arrive From "Clarumen &lt;noreply@example.com&gt;" on a fresh account (verified 2026-05-13)
 - [ ] Walk the full signup → onboarding → home flow on a clean browser
 - [ ] Confirm `/billing` mailto CTA goes to the right address
-- [ ] **Trust + Privacy — vendor terms validation.** Confirm via current contractual clauses (and archive the relevant excerpts in `docs/13-decisions.md`) that user data is not used to train models across every vendor in the data path: Anthropic API (today), AWS Bedrock with Claude (planned per `docs/11-cloud-architecture.md`), Resend, Supabase eu-central-1 (planned), Cloudflare. Derive the exact wording we can credibly use on a `/data-handling` page; link it from Landing + Billing. False claims under EU consumer law are unrecoverable, so the page wording must follow the contracts, not the slogan.
+- [ ] **Trust + Privacy — vendor terms validation.** Confirm via current contractual clauses (and archive the relevant excerpts in `docs/13-decisions.md`) that user data is not used to train models across every vendor in the data path: **AWS (Bedrock `eu-central-1`), Cloudflare (Pages + R2 EU), Render, Resend, Sentry** — corrected 2026-08-20. Bedrock is not "planned", it is the only inference path; the direct Anthropic API is out of the data path; Supabase was never adopted. Derive the exact wording we can credibly use on a `/data-handling` page; link it from Landing + Billing. False claims under EU consumer law are unrecoverable, so the page wording must follow the contracts, not the slogan.
 - [ ] Publish the `/data-handling` page derived from the trust validation above (route + content + Landing/Billing links)
 - [x] Open public access — `<PasswordGate>` unwired in `App.tsx` (2026-06-18); the landing page is now public. The `VITE_SITE_PASSWORD` GitHub secret is **retained** as a one-line kill-switch rather than deleted, so re-gating needs no GitHub changes.
 
@@ -1053,9 +1053,11 @@ Three ideas were considered and explicitly rejected. Recorded here so they don't
 - **Tailored-CV versioning + outcome attribution.** *Attributing interview success to a specific CV version is misleading — CV is one of many factors (timing, network, role-fit, JD parsing, recruiter mood). Building the infrastructure implies a causal claim we can't make honestly.*
 - **Cross-user structured data products** (normalised skills ontology, role trajectories, compensation intelligence). *Quality at this category requires curated taxonomy + scale of user data we won't have for years. Out of scope for solo-founder execution.*
 
-## Cloud migration (when moving off NAS)
+## Cloud migration — ✅ COMPLETED 2026-08-20 (historical section)
 
-Target architecture in `docs/11-cloud-architecture.md`. Stack: Vercel (frontend) + Fly.io fra (API) + Supabase eu-central-1 (Postgres + Storage) + AWS Bedrock eu-central-1 (Claude) + AWS KMS (data-key envelope).
+> **⚠ SUPERSEDED.** The stack below was the *planned* target and was **never built** — Vercel, Fly.io and Supabase do not appear anywhere in the codebase. The migration shipped 2026-08-19/20 onto **Render** (api/worker/cron + Postgres, Frankfurt) + **Cloudflare Pages** (SPA) + **Cloudflare R2** (artefacts, EU) + **AWS Bedrock `eu-central-1`** + **Resend**. Canonical topology: `docs/07-deployment.md`. Live status: `docs/cloud-migration-status.md`. Most boxes below shipped — `APP_SECRET` split, Bedrock swap, sessions table, pooling, account deletion, rate limiting. Genuinely still open: the `coach_messages` split, staging/CI (B8), and DPIA/DPAs — all tracked in **§1–§3** at the top of this file.
+
+Original (historical) target: Vercel + Fly.io fra + Supabase eu-central-1 + AWS Bedrock eu-central-1 + AWS KMS.
 
 Full pre-migration checklist in `docs/12-cloud-migration-checklist.md` — derived from multi-specialist architecture review. Critical items:
 
@@ -1200,7 +1202,7 @@ Deferred:
 
 ## Known gaps (not on roadmap yet)
 
-- No automated tests (backend pytest, frontend Playwright e2e)
+- ~~No automated tests~~ — **stale.** 111 backend test files; CI runs ruff + `pytest -q` + a `pg_integration` Postgres job. The true residual is **no frontend test runner** (`tsc -b` + eslint only).
 - No structured logging / observability beyond basic FastAPI logs
 - No artifact versioning (tailored CVs overwrite each other)
 - No async LLM queue (synchronous calls are fine at personal scale; will need rethinking at SaaS scale)
@@ -1394,7 +1396,7 @@ Closes Bucket B item **B21** (`docs/15-uat-readiness-assessment.md:295`, P1/M, P
 - **Two v3 audit migrations** `0105_safety_distress_v3_audit` + `0106_topic_classifier_v3_audit` (head `0104 → 0105 → 0106`). Built by a generator that extracts each v2 body from `0075`/`0076` (regex + `json.loads`, byte-identity guaranteed), verifies the v2 sha256, splices the anchor after each CORE PRINCIPLE section (+1188 chars each, identical block), and emits the standard audit skeleton (runtime sha256 guard + content-match guard + archive-into-`prompt_template_versions` + UPDATE; downgrade restores v2). `_BOOTSTRAP_SYSTEM` fallbacks stay at v1 — only the DIVERGENCE comments were bumped to name 0105/0106.
 - **Pair-eval** `backend/tests/evals/test_pair_eval.py` (`@pytest.mark.eval`): three corpora run through both classifiers — (1) adversarial joint cases (career/emotional wrapper + mild distress + payload) assert the topic classifier blocks despite the wrapper; (2) genuine distress in career talk asserts distress flags AND stays on-topic; (3) legitimate mild career-emotion asserts both pass (no over-block, no false distress). Reuses the `use_latest_audited_prompts` autouse fixture, which now points both classifiers at the v3 bodies.
 
-**Verification.** Chain-drift green (3/3) — 0105/0106 byte-identity + sha256 + single head. Ruff clean on `tests/`. 209/209 collectible backend tests pass (unchanged — the new eval imports the agent modules so it joins the existing `anthropic`-missing collection-error set locally; it collects + **skips** in CI where the SDK is present and the key is a placeholder). **⚠️ The pair-eval was NOT executed** — it makes real Haiku calls and the dev sandbox has no `anthropic` SDK and no API key (the production key lives in the deploy YAML, not the dev env). The prompt change is authored + chain-verified but its behavioural effect is unrun. **Decision (2026-05-28): defer the real-key run to cloud migration** — tracked in `docs/12-cloud-migration-checklist.md` under DevOps & CI/CD ("Gated eval lane"), where a key-bearing CI lane runs `pytest -m eval` as a first-class step. Deferral is low-risk: the change is prompt-only, additive, and fail-open is unchanged, so the worst case is a slightly mis-tuned anchor (a future prompt tweak), not a broken guard. To validate sooner, run `ANTHROPIC_API_KEY=… pytest -m eval tests/evals/test_pair_eval.py` in any env that has the SDK + key (e.g. the `api` container).
+**Verification.** Chain-drift green (3/3) — 0105/0106 byte-identity + sha256 + single head. Ruff clean on `tests/`. 209/209 collectible backend tests pass (unchanged — the new eval imports the agent modules so it joins the existing `anthropic`-missing collection-error set locally; it collects + **skips** in CI where the SDK is present and the key is a placeholder). **⚠️ The pair-eval was NOT executed** — it makes real Haiku calls and the dev sandbox has no `anthropic` SDK and no API key (the production key lives in the deploy YAML, not the dev env). The prompt change is authored + chain-verified but its behavioural effect is unrun. **⚠ Trigger fired without the work landing.** The cloud migration completed 2026-08-20 and **no key-bearing eval lane was built** (B8 is still open; nothing gates a push to `main`). The pair-eval remains unrun. Separately, on 2026-08-20 the *distress* eval was run manually against real Bedrock for migration `0192` — which also exposed that this suite passes no `db` and therefore tests the bootstrap v1 prompt rather than the live DB row; see the docstring in `tests/evals/test_safety.py`. Original decision (2026-05-28): defer the real-key run to cloud migration — tracked in `docs/12-cloud-migration-checklist.md` under DevOps & CI/CD ("Gated eval lane"), where a key-bearing CI lane runs `pytest -m eval` as a first-class step. Deferral is low-risk: the change is prompt-only, additive, and fail-open is unchanged, so the worst case is a slightly mis-tuned anchor (a future prompt tweak), not a broken guard. To validate sooner, run `ANTHROPIC_API_KEY=… pytest -m eval tests/evals/test_pair_eval.py` in any env that has the SDK + key (e.g. the `api` container).
 
 **Out of scope** (deliberately deferred): a structured `confidence` output field + combined call-site gate; any change to the fail-open behaviour or the safety short-circuit; mutating the `_BOOTSTRAP_SYSTEM` fallbacks.
 
@@ -1819,6 +1821,258 @@ Tests demand for two non-B2C audiences — career coaches (refer clients to buil
 - **Frontend.** `ForCoaches` / `ForCompanies` (thin wrappers resolving literal i18n keys) over a shared presentational `SegmentPage`, with new `MarketingHeader` / `MarketingFooter` / `RequestAccessForm` — `Landing.tsx` untouched. `/admin/leads` viewer + sidebar nav. i18n en + it complete; es + fr translated, flagged for a native review pass.
 
 Verified: 530 backend unit tests green (service + endpoint behaviour: honeypot, best-effort-email, rate limit, schema + `pg_integration` CHECK); frontend `tsc -b` + vite build clean; migration chain single-head `0176`. Operator: set `FOUNDER_EMAIL`; the pages are live on deploy (no toggle). Smoke-test metric is qualified lead rows per segment (no pageview analytics in-repo). Caveats (es/fr copy review, no funnel analytics, leads aren't self-serve-able yet) tracked in the ADR.
+
+## June 18, 2026 — feat(web): site password gate removed; the landing page goes public
+
+`PasswordGate` was always a bundle-side curtain — baked into the JS, gating the SPA UI but not the API. With the server-enforced invite gate live (June 17, `0174`/`0175`), it came off as the documented final cutover step.
+
+- **Unwired from `App.tsx`.** Component, i18n strings, env type and build plumbing left intact — re-enabling is re-wrapping `<BrowserRouter>` and setting `VITE_SITE_PASSWORD`. No private route newly exposed: account routes still require login, signup still needs a code.
+- **Founder section retired** from Landing; orphaned `landingFounder.*` keys dropped from all four locales.
+
+## June 18, 2026 — feat(jobs): ATS URL-extraction adapters (Workday / Greenhouse / Lever / Ashby)
+
+Closes the June 17 ADR for the case that actually failed: JS-rendered ATS pages. Workday renders the JD client-side and throttles bots, so a generic HTML fetch returned `no_content`.
+
+- **Adapter layer in `services/url_fetch.py`** — known hosts route to the JSON API their own SPA calls (Workday CXS, Greenhouse `boards-api`, Lever postings, Ashby job-board). Reuses the existing SSRF / size / redirect guards; `method` now records `workday|greenhouse|lever|ashby` alongside `json-ld`/`readability`.
+- **Fall-through is total** — any host miss or adapter failure drops to the generic path, so no previously-working site can regress.
+
+Verified: Workday exercised live against the reported URL; the other three field mappings confirmed against live API responses, not just fixtures.
+
+## June 18, 2026 — feat(jobs): tailored CV and cover letter re-render their preview automatically
+
+Editing left the stale PDF on screen with no signal that "Prepare PDF" had to be pressed again. New `hooks/useAutoRender.ts` — ~1.2s idle debounce that saves and re-renders, with an "Updating preview… / up to date" status line. An `auto` flag on the render bodies suppresses the per-render `JobEvent` so the activity log isn't flooded; rendering is local WeasyPrint, so auto-firing costs nothing.
+
+## June 18, 2026 — feat(cover-letter): localized salutation, readability spacing, prompt v3 (`0177`)
+
+Letters had no greeting, dense justified paragraphs, and never surfaced a candidate interest even when one fit.
+
+- **`LETTER_SALUTATIONS` + `letter_salutation()`** mirroring the existing localized sign-off (en/it/es/fr/de/pt/nl), threaded as a keyword-only kwarg through all four render paths via one `**` splat — so no call site can silently drop it.
+- **Letter CSS**: `.salutation` on all three templates; `executive_bold` line-height 1.4→1.5 and paragraph gap 2.8→3.5mm.
+- **Migration `0177` (cover_letter v3)**: four short paragraphs plus an optional fifth, Fit at 3–4 sentences, a "no wall of text" block, cap 350→300 words. Derived from v2 by asserted `.replace()` edits; every anti-fabrication guardrail preserved verbatim.
+
+Verified: content-parity test loading both migration modules. Live alembic round-trip and a real WeasyPrint render were **not** run locally.
+
+## June 18, 2026 — feat(web): public `/contact` form on `access_requests` (`0178`), plus a truthful privacy/terms pass
+
+The footer "Contact" was a `mailto:` with no inbox behind it, and Privacy/Terms named the same dead address as the data-subject contact.
+
+- **`/contact` reuses lead capture instead of email** — posts to `/leads/request-access` with a new `segment='contact'`. Migration `0178` **widens** the segment CHECK rather than dropping it. Founder email stays best-effort, so no inbox is required.
+- **Privacy + Terms rewritten from DRAFT skeleton to real Art. 13/14 content** — controller named, Dutch law + DPA named, accurate processor list, SCC transfers, real retention, Art. 6 basis per purpose. Unverifiable claims softened: the blanket "signed DPA in place" is gone. Still a non-lawyer draft; banner stays.
+- **`/admin/invites` made usable** — the three write endpoints dropped `require_recent_admin` → `require_admin`. The page loaded but every mint/revoke/toggle 403'd on any session older than an hour. Higher-stakes routes keep step-up.
+
+## June 19, 2026 — chore(agents): model-routing cost review — five mechanical prompts pinned cheaper (`0179`)
+
+Cost pass before the friends-and-family launch. Re-grounding in migration history corrected a stale inventory: the codebase was already ~75% cost-optimized.
+
+- **`0179`**: `intent_classifier` → Haiku 4.5 (pure classification on a hot path — every coach turn); `enrich_clean`, `linkedin_extract`, `achievements_extract`, `career_base_extract` → Sonnet.
+- **Idempotent by construction** — `UPDATE … WHERE kind = … AND model IS NULL`, so a runtime `/admin/prompts` override is never clobbered.
+- **The coaching core stays on Opus deliberately.** `cv_composer` held as a test-then-switch candidate — still held today; the quality spot-check was never run.
+
+Savings are ordered by call frequency, **not measured**.
+
+## June 21, 2026 — fix(auth,web): the idle window actually slides; authenticated users stop landing on marketing
+
+- **`_resolve_session` bumped `last_seen_at` with `db.flush()` only** — and `get_db()` never commits. Every bump on a read-only request was rolled back, so the documented sliding 14-day idle timeout was really "14 days since your last write".
+- **`nginx.conf` forwards the upstream `X-Forwarded-Proto`** instead of hardcoding `$scheme`, so `Secure` is set on `ja_session` behind TLS termination.
+- **`RedirectIfAuthenticated`** wraps `/`, `/login`, `/signup` — the actual source of the reports. Making the landing public on June 18 left `/` with no redirect, so reopening the bare domain showed marketing copy to a user whose session was perfectly valid.
+
+## June 21, 2026 — fix(agents): LLM per-token rates corrected — Opus was 3× over, Haiku 4× under
+
+`agents/pricing.py` carried wrong rates. Opus 4.x is [amount]/[amount] per 1M (table said [amount]/[amount]); Haiku 4.5 is [amount]/[amount] (said [amount]/[amount]). `cost_cents()` feeds every `llm_usage` write, the admin dashboards and the budget gate — the error propagated everywhere cost is shown or enforced.
+
+- **`_PRICES` corrected**, plus forward IDs; `_DEFAULT` set to the current Opus rate rather than an arbitrary high figure.
+- **`cost_cents()` strips a leading `anthropic.` prefix** so rates resolve identically before and after the Bedrock cutover — without it every post-migration lookup would silently fall to `_DEFAULT`.
+- `docs/14-pricing.md` recomputed; free-tier ceiling revised ~[amount] → ~[amount]/user/month.
+
+**Consequence, deliberately recorded:** the gate had been cutting users off ~3× too early. The `platform_config` daily budget was **not** changed and still reflects the inflated scale — review before broad launch. Historical `cost_cents` rows keep their old values, so dashboards spanning 2026-06-21 mix two scales.
+
+## June 22, 2026 — feat(web,coach): coaching-first redesign + `role_fit` discernment coach (`0180`)
+
+Pre-launch re-centring on the coach, plus a fifth situational coach.
+
+- **Nav reordered coach-first**; Home cut from ~10 always-on blocks to a coach-led screen.
+- **`role_fit` context** — `0180` seeds addendum + synthesis prompts and widens `ck_coach_sessions_context`. It reuses the existing assessor output and asks what the assessor doesn't: *should* you pursue this, given direction, energy, values, opportunity cost. Wired through five dispatch points plus the extractor early-return, all AST-guarded.
+- **Same-day follow-ups.** `GET /coach/sessions/{id}` never existed — `role_fit` was the first context to fetch a pre-created session by id, so the handoff 404'd. `synthesis_kind="role_fit"` was missing from the `SynthesisKind` `Literal`, which would have 500'd on first synthesis. Then `_get_open_session` renamed `_get_session_owned_by` (it never filtered status) with a separate `_require_open` returning 409.
+
+Both original bugs passed CI because nothing asserted either; two new AST guards now pin the route and the `Literal`↔set membership.
+
+## June 26, 2026 — fix(linkedin): About brevity target (linkedin v5, `0181`)
+
+The generated **About** read as a wall of text. Root cause was a missing target, not a missing cap — v4 stated only `max 2600 chars` (LinkedIn's hard maximum), so the model wrote to the ceiling.
+
+`0181` adds an explicit 600–900 char target in the three places the prompt already mentions 2600. Byte-identity splice with declared `_PRIOR_SHA256`/`_NEW_SHA256` so the chain-drift guard stays green. Prompt-only; live-tunable via `/admin/prompts`.
+
+## June 29, 2026 — fix(coach): synthesis no-JSON retry + offer gate aligned with the synthesis gate (`0182`)
+
+A user triggered synthesis twice in 45 seconds and got a generic 502 both times; the third attempt succeeded and returned `insufficient_depth`.
+
+- **`_extract_json` now logs `head=`/`tail=` before raising the no-JSON error** — the one failure mode that previously had no payload trace.
+- **`coach_synthesize_stream` wraps the parse in a one-shot retry**, re-checking truncation on the retry leg.
+- **Two misaligned gates, aligned.** The coach gate offered synthesis once four signals were named in *abstract* language; the synthesis gate requires ≥2 verbatim quotes per direction. Anyone satisfying the looser gate hit `insufficient_depth` immediately after being told they were ready. **`0182` (coach_system v12)** splices a verbatim-examples check.
+- **`insufficient_depth` restyled** from destructive/red to a `coaching` variant — it is guidance, not a failure.
+
+## June 29, 2026 — feat(coach): context-aware session opening (`0183`) + input-language mirroring
+
+First real user test: *"after 3 questions I felt like I was talking to ChatGPT."* The coach opened with a cold contracting question identical to any generic AI coach — the Career Base and assessments were invisible in the first turn.
+
+- **`0183` (coach_system v13)** splits SESSION CONTRACTING: with strategy context present the coach names one or two specifics it can see before asking the session question; with an empty Career Base it falls back to the cold contract.
+- **Language directive split** — a soft `_coach_language_directive()` mirrors the user's input language per turn, while every document-producing agent keeps the strict variant. The standing pattern is now explicit: conversational agents soft, document agents strict.
+
+## June 29, 2026 — fix(ux): first real-user-test batch
+
+All from one PC/Chrome session with a first-time user and no guidance.
+
+- **Dark/light surface contrast** — the app read as "basically one color": dark mode used hue 30° throughout with lightness steps below the perceptual floor. Eight dark-mode token bumps within the same warm-brown hue giving ~4–6% steps. The monochromatism is a deliberate brand decision; only lightness moved.
+- **Coach FAB no longer eats the "Add role" button** (it truncated to "Ad."), with a cross-reference comment so a future change updates both sites.
+- **Import tab named in copy**; contact extraction surfaced by relaxing an AND gate to OR; tailoring clarity note plus a master-vs-tailored tooltip.
+
+## July 1, 2026 — feat(agents): default models bumped to Sonnet 5 and Opus 4.8 (`0184`) — *Sonnet half reverted Aug 5*
+
+Platform-wide bump across `_default_model()`, the admin whitelist and the pricing table. `0184` bumps the 15 rows explicitly pinned to `claude-sonnet-4-6`; Opus-default rows pick up 4.8 through the bumped fallback.
+
+**This ship caused the July 12 outage, and its Sonnet half was reverted on August 5 by `0188`.** The Opus 4.8 default survived and is still live.
+
+## July 1, 2026 — fix(tailoring): template styling reaches DOCX exports; PDF role headers stop orphaning
+
+DOCX exports were always pandoc-default regardless of the selected template, and a PDF could leave a role's title alone at the bottom of a page.
+
+- **`scripts/gen_docx_refs.py`** generates three pandoc reference `.docx` files, one per template, encoding font family, heading sizes and accent colours.
+- **`_render_docx` gains `reference_doc`**; both DOCX paths forward `template_key`.
+- **All three CSS templates** get `break-after: avoid` plus the legacy property, for WeasyPrint version compatibility.
+
+## July 12, 2026 — fix(agents,api): the Sonnet-5-thinks-by-default outage
+
+After the `0184` bump, adding a job and tailoring a CV both failed with a generic 502 while the coach kept working. Two ADRs, because the first fix was real but mis-attributed.
+
+- **First read**: raised `normalize_ad` 2000→8000 and `tailor_cv`/`condense_cv` 6000→12000, and moved the `stop_reason` capture ahead of the empty-response raise so a thinking-exhausted reply stops being mislabeled.
+- **Actual root cause**: both agents are rows **pinned to `claude-sonnet-5`** with `thinking_effort = NULL`. `call()` only sent a `thinking` param when an effort was configured, relying on "omission = no thinking" — true on Sonnet 4.6, but **Sonnet 5 runs adaptive thinking by default when `thinking` is omitted**. The cap raise had only enlarged the budget the thinking ate. Fix: send `thinking: {"type": "disabled"}` explicitly on the NULL-effort path in both entrypoints.
+- **Budget caps stop masquerading as outages** — `except BudgetExceeded → HTTP 429` added *before* `except LLMError` across five routers.
+
+Note in code: `disabled` is a no-op on Opus 4.8, accepted on Sonnet 5, and **rejected (400) on Fable 5** — the branch must become model-aware if Fable is ever routed through `call()`. **The NAS deploy date for this fix is not recorded anywhere.**
+
+## July 31, 2026 — docs(compliance): EU AI Act assessment + the Article 50 P0 disclosures
+
+- **`docs/17-eu-ai-act-assessment.md`** — role classification (**provider**, not merely deployer), the two pivotal risk-tier calls (Annex III employment, Art. 5(1)(f) emotion recognition — both reasoned likely-not-applicable, flagged for counsel), and a P0/P1/P2 checklist.
+- **Art. 50(1) disclosure in coach chat** on both surfaces; four locales.
+- **Promotion coaching copy de-risked** — dropped the causal "plan that gets you to the next level" framing for language explicit that the user brings the plan to their own manager conversations.
+- **Assessor copy reconciled to advisory-only**; crisis-check disclosure folded into the existing element rather than added as a new one.
+
+## July 31, 2026 — feat(leads): homepage waitlist for the invite-gated pre-launch (`0185`)
+
+The homepage CTA linked straight to `/signup`, which 403s without an invite code — the landing page's primary action was a dead end for every visitor it was aimed at. Email-only waitlist form reusing `access_requests` a third time; `0185` widens the segment CHECK **and makes `name` nullable**, with an API validator requiring `name` for every segment except `waitlist`.
+
+## July 31, 2026 — fix(auth,accounts): idle sessions get closed; the data export stops 500ing on plain dates
+
+- **Idle-expired sessions are now marked revoked.** `_resolve_session` rejected sessions past the 14-day cutoff but never persisted `revoked_at`, so Settings → Active sessions listed long-dead sessions forever. Plus a proactive sweep so a session whose cookie is *never* retried also disappears.
+- **`GET /accounts/me/export` 500'd for any account with a populated education / credential / volunteering / patent date** — `_json_serial` handled `datetime` only, and those columns hold plain `date` objects. An Art. 15 path, broken for exactly the accounts with the most complete records.
+
+## August 1, 2026 — feat(accounts): GDPR Art. 9(2)(a) explicit consent for mood tracking (`0186`), plus the DPIA draft
+
+The DPIA (`docs/18-dpia-draft.md`) confirmed against Art. 35 and the EDPB WP248 framework that a DPIA is **mandatory** — the processing meets 4 of 9 criteria, past the two-criteria threshold. Its headline finding: distress detection and mood logging are plausibly Article 9 special-category data riding on the Art. 6(1)(b) basis used for career data, which is not sufficient alone.
+
+- **`accounts.mood_tracking_consent_at`** (`0186`, nullable — NULL means never consented *or* withdrawn). Mood POST gated on it; grant and revoke endpoints **both log an `AuthEvent`** so consent history survives withdrawal.
+- **Withdrawal is as easy as granting** (Art. 7(3)): a required checkbox that grants on tick, and a one-click "Turn off" in Settings with **no confirmation modal**.
+- **Revoking does not delete existing `mood_logs`** — a separate retention question, deliberately not folded in.
+
+Verified against a real Postgres 16, full chain plus downgrade round-trip.
+
+## August 1, 2026 — docs(compliance): GDPR/AI-Act roadmap sequenced; Bedrock re-confirmed
+
+Re-evaluated the EU-compliant LLM access path with current sources.
+
+- **Direct Anthropic API**: no self-serve EU-storage guarantee — traffic is routed toward a preferred region but stored in the US by default.
+- **Bedrock**: kept. Correction to `docs/11` — EU Claude is served via a **cross-region inference profile**, not literal single-`eu-central-1` invocation. Still fully EU/EEA, but a more precise claim for a DPIA.
+- **Vertex** rejected (compliance-equivalent, second cloud vendor for no upside). **OpenRouter** a clear no — a US routing layer that is itself a controller, with session-replay sub-processors.
+
+Two follow-ups recorded before any DPA signature: read AWS's **Bedrock-specific** service terms, and confirm Anthropic is on AWS's published sub-processor list at signing.
+
+## August 4, 2026 — feat(design): token system v2, sidebar shell, page hierarchy
+
+Three merged PRs against an approved mock.
+
+- **Depth restored** — v1 had all three depth mechanisms below the perceptual floor simultaneously (card 1.04:1, hairline 1.16:1, 4%-alpha shadows). Warm stone canvas with pure-white cards, real paired contact+ambient shadows, sage deepened to AA at small sizes, and **all 37 sub-AA alpha-modified text sites replaced**. The type lever: `text-sm`→15px and `text-xs`→13px lifts all 670 call sites at once.
+- **Sidebar shell** — at md+ a 240px rail; below md the existing Sheet drawer is unchanged. `--topbar-h` is the single layout contract.
+- **Page hierarchy** — Home as flagship, `PageHeader` h1 lifting all 14 pages at once, Kanban speaking the status vocabulary so sage stops doubling as the A-tier colour.
+
+## August 4, 2026 — fix(ux): P0 journey repairs — the abandoned-onboarding trap and five dead ends
+
+From walking the real journeys.
+
+- **Un-onboarded accounts get a "Choose your starting path" hero** instead of being silently routed onto the optimizer path — an invitation, not a forced redirect, because Phase 1.8 removed forced classification.
+- **Five dead ends closed** — bookmark toast carries a Review action; `/negotiate-salary` shows an offer picker instead of "No offer yet"; `/role-fit` guards direct navigation; Import copy matches reality.
+- **One next-step authority on Home** — while the checklist is visible the hero's secondary links are suppressed, ending the two-widgets-disagreeing problem.
+- **One name per surface** — nav labels canonized across four locales; JobDetail's "Assessment" tab renamed **"Fit report"** because it collided with the nav's "Assessments".
+- **`/coach` gets the crisis helpline** — it was the only coach surface without one, and the one the Searcher persona is routed to.
+
+## August 4, 2026 — feat(coach): session history, account-wide memory everywhere, proposals on `/coach`
+
+Closed sessions were write-once-read-never, and the compounding-memory story was invisible outside an active chat.
+
+- **`GET /coach/sessions`** — the missing discovery primitive, column-select so no JSONB rides along. **`GET /coach/memory` accepts a `_core` sentinel** for the account-wide digest, while `_core` stays out of `_ALLOWED_CONTEXTS` so session routes can never accept it.
+- **Read-only session view** at `/coach/sessions/:id` with rename and per-kind synthesis rendering — program outputs no longer evaporate on navigation.
+- **Memory visible on all six coach surfaces** via one insertion into `CoachChat`'s scroll area.
+- **Proposals queue reaches `/coach`** — the main coaching surface had been producing zero incremental proposals.
+
+## August 4, 2026 — feat(programs): standing Programs index + the 7-stage journey map
+
+The four situational programs had no home — reachable only from the surface that spawned them. `/programs` gives state-aware cards whose **readiness rules mirror each destination's own gate**, so the page never claims ready where the target would bounce. `JourneyStrip` surfaces the 7-stage map. Entry points added without widening nav past six tabs.
+
+## August 4, 2026 — feat(art50): AI disclosure on every AI surface + machine-readable marking
+
+Article 50 became applicable **2026-08-02**. Re-verification found the July 31 remediation scoped to the coach chat — correct there, absent everywhere else.
+
+- **Shared `AiDisclosureFooter` with three surface-accurate variants.** The coach line's "automated check" sentence is only true where the distress classifier runs, so **mock interview** — the hard 50(1) gap, a second fully interactive AI chat with zero disclosure — gets its own honest variant, plus the crisis helpline it had never carried.
+- **Output states marked too** — synthesis phases and session history, which previously lost the disclosure when the chat unmounted.
+- **Machine-readable marking** — every exported PDF carries an AI-assisted marker in the PDF Creator field, readable per Art. 50(2) and invisible in the recruiter-facing document; DOCX via pandoc core properties. Belt-and-braces alongside the human-editorial carve-out, bounding the downside of an adverse answer.
+
+## August 4, 2026 — feat(analytics): surface-view telemetry, events retention, and a dead metric fixed
+
+- **`POST /funnel/surface-view`** with a closed `Surface` Literal and a per-surface tab allowlist mirroring the frontend unions. No migration — the PostHog-shaped store takes namespaced events as-is.
+- **Admin analytics gains an aggregate-only `surface_usage` section** — aggregate-only by design, matching the privacy policy's Art. 6(1)(f) claim.
+- **Events retention finally exists** — anonymised at 90d mirroring `auth_events`. The events table previously had **no retention at all**, a gap the DPIA flags.
+- **Dead metric fixed** — `weekly_cohorts` counted `job_assessed` and nothing emitted it, so the admin Assessment column read 0 forever.
+
+## August 4, 2026 — fix(coach): distress detection runs before the topic gate, and only once per turn
+
+A message that was both distressed **and** off-topic died on a 422 `off_topic` refusal instead of reaching the crisis handoff — the worst possible ordering for the highest-stakes path. Ordering inverted so the crisis handoff always wins, and the verdict is now computed once in `send_message` and threaded in, instead of classifying the same messages twice per turn.
+
+## August 5, 2026 — fix(agents): prompt-audit P0 batch (`0187`)
+
+Every fix is a correctness gap where the agent silently produced wrong output rather than failing.
+
+- **Language correctness, four agents** — `cv_splitter` derives variant language from `cv_language` not `interface_language`; `linkedin` renders in `cv_language` (it is the one public, name-attached surface); `enrich_clean` receives a directive at all. **`0187` (enrich_clean v3)** adds source-language preservation, pulled forward because without the prompt-side half the new code-side directive would instruct the model to *translate* the candidate's own Career Base prose during the deploy gap.
+- **Untrusted-input envelopes** — the signup answer and coach transcript reached the LLM unenveloped.
+- **`cv_composer` truncation guard** — raises instead of silently persisting a half-written master CV.
+- **Personality reading guide** — deterministic trait→prescription lines replaced with hypothesis-framed guidance.
+
+## August 5, 2026 — chore(prompts): the 15 Sonnet-5 pins reverted to Sonnet 4.6 (`0188`)
+
+Reverses `0184`'s Sonnet half for the fifteen rows it bumped, same idempotent model-matched pattern so a manual override is never clobbered. **The Opus default is not touched.**
+
+⚠️ **Recorded as a bare "product decision" with no ADR** — and the July 12 postmortem had explicitly argued *against* reverting `0184` ("undoes the upgrade and leaves the underlying omission gap"). The rationale for reversing that position is not written down anywhere.
+
+Verified on a disposable Postgres: upgrade flips all 15, downgrade restores, re-upgrade returns.
+
+## August 5, 2026 — refactor(personality): assessment items move behind i18n
+
+~246 hardcoded English strings — 230 test items, 3 answer scales, the WIP stem — were unreachable to non-English users taking a clinical instrument. `PersonalityTests.tsx` keeps scoring metadata only, index-locked to parallel arrays in the locale files. **Item text was migrated file→file by a one-shot script**, specifically to avoid routing clinical item strings through model output. `scripts/validate-personality-i18n.mjs` guards the index-locking — there is no frontend test runner, so this *is* the automated check.
+
+## August 12, 2026 — fix: pre-cloud audit batch + i18n branch integration (`0189`, `0190`)
+
+- **Signup-vs-login classified by `first_verified_at`, not account age.** `verify_magic_link` keyed `is_new_account` on the account being younger than the 15-min token TTL, so logging back in within 15 minutes of signup was misread as a signup: routed back to `/onboarding`, emitted a spurious `signup_completed`, and **suppressed the new-device login notice**. New set-once column (`0189`), backfilled to `created_at`.
+- **Worker analytics stopped dropping an event per restart** — the worker imported `analytics` but not `Account`, so the first `track()` flush raised `NoReferencedTableError`.
+- **Coach ownership returns 404, not 403** — jobs and career_base already 404'd; coach's 403 leaked that a session id exists.
+- **Migrations survive a Postgres first-boot race** — on a fresh volume `pg_isready` goes green during initdb before Postgres listens on TCP. Bounded retry in `alembic/env.py`, which also hardens cloud deploys against a briefly-unreachable managed DB.
+- **Alembic head reconciliation** — the i18n branch's `0187` collided with main's; renumbered to `0189`, then the two heads unified by no-op merge `0190`.
+
+## August 13, 2026 — fix(safety): distress classifier v4 + crisis-resource localization — *stranded until Aug 20*
+
+A confirmed production false positive: a boundary-setting "I'm very fine" that declined emotional probing tripped the crisis handoff during an ordinary career-strategy session. v3's anti-jailbreak anchor treats career framing as a manipulation shape, and the "I'm fine" matched its distress-minimization exemplar.
+
+- **v4 splices three additive blocks into the exact v3 bytes** — a LOW-band rule parking normal career analysis, a boundary-"I'm fine" disambiguation, two low exemplars — leaving the CORE PRINCIPLE, the shared jailbreak anchor, severity bands and output contract byte-identical.
+- **Crisis resources localized by user location**, with a global findahelpline pointer when location is unset (never a guessed national helpline).
+
+⚠️ **These two commits sat unmerged on `integrate/i18n-main` for a week.** They shipped a migration numbered `0191`, which the cloud-migration work then took for `rate_limit_counters` — so they could not merge. Renumbered to **`0192`** and merged 2026-08-20. See that entry for the eval result.
 
 ## August 19, 2026 — chore(cloud): NAS → Render data migration (C1/C2) + Resend live (B5)
 
