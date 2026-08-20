@@ -1,6 +1,6 @@
 # Agents
 
-All LLM tasks live in `backend/app/agents/`. Each agent is a Python module with one primary function that takes structured inputs, calls the Anthropic API, and returns validated output.
+All LLM tasks live in `backend/app/agents/`. Each agent is a Python module with one primary function that takes structured inputs, calls Claude, and returns validated output. **In production the transport is AWS Bedrock `eu-central-1`, not the direct Anthropic API** — `LLM_PROVIDER` selects it (`agents/__init__.py`); the request shape (system blocks, thinking, effort, streaming) is byte-identical either way, only the client and the model id differ.
 
 ## Agent inventory
 
@@ -92,7 +92,25 @@ Different tasks get different Claude thinking budgets, trading cost for reasonin
 
 ### Model
 
-All agents use `claude-opus-4-7` via the `LLM_MODEL` env var. Configured centrally in `agents/__init__.py::_default_model()`. Don't hardcode model strings in individual agent files. An LLM model audit (Phase 2 roadmap) will route cheaper operations (classification, CV splitting) to faster/smaller models.
+Model selection has **three layers**, resolved in this order. Don't hardcode model strings in individual agent files.
+
+**1. Per-agent pin (`prompt_templates.model`)** — the normal case, editable at `/admin/prompts` and set by migration. Most kinds pin **Sonnet 4.6**; cheap classification (safety, topic guard, intent) pins **Haiku 4.5**. A row with `model` NULL falls through to layer 2.
+
+**2. The default** — `agents/__init__.py::_default_model()` returns **`claude-opus-4-8`** (overridable via `LLM_MODEL`, which is **not set on Render**, so production takes the default).
+
+**3. Bedrock remap** — when `LLM_PROVIDER=bedrock`, the logical name is translated at the `messages.create(model=)` boundary only, via `_BEDROCK_MODEL_MAP_DEFAULT` (override wholesale with `LLM_BEDROCK_MODEL_MAP` JSON):
+
+| logical name | served on Bedrock EU |
+|---|---|
+| `claude-opus-4-8` / `-4-7` / `-4-6` | `eu.anthropic.claude-opus-4-6-v1` |
+| `claude-sonnet-5` / `claude-sonnet-4-6` | `eu.anthropic.claude-sonnet-4-6` |
+| `claude-haiku-4-5[-20251001]` | `eu.anthropic.claude-haiku-4-5-20251001-v1:0` |
+
+**So production actually runs Opus 4.6 wherever the default applies** — Opus 4.8 and Sonnet 5 are still gated on the AWS account, and the map downgrades one generation deliberately. Flip the map once ungated; no code change needed.
+
+**The remap is applied at the call boundary only**, so `llm_usage` and `pricing.py` keep logical names — cost rows stay comparable across the provider switch. (`pricing.py` also strips a leading `anthropic.` prefix so rates resolve identically either side of it.)
+
+⚠ **"All agents" was never accurate**: four agents bypass `call()` entirely with pinned models (safety, topic_classifier, coach_extractor, role_summary_restructurer) — see `CLAUDE.md` for why each is exempt.
 
 ### Coach session persistence
 
@@ -237,7 +255,7 @@ Every LLM call routes through `backend/app/agents/__init__.py::call()`. That fun
 - **Empty-response check.** If the model returns no text blocks, raises `LLMError("Empty response from model")` rather than silently returning `""`.
 - **Per-call usage logging.** Every call (success or failure) writes an `llm_usage` row with profile_id, agent name, model, input/output tokens, cost cents, latency_ms, ok flag, and a short request_id. Failures record with `input_tokens=0, output_tokens=0, ok=False` so failure rate is queryable. Logging runs on its own short-lived SQLAlchemy session and swallows DB errors — usage tracking never breaks a working call.
 - **Structured log line.** `log.info("llm.call agent=%s profile=%s request_id=%s", ...)` before every attempt — pairs with Sentry breadcrumbs for cross-request tracing.
-- **Centralized model + API key resolution.** `_default_model()` (env `LLM_MODEL`, defaults to `claude-opus-4-7`) and `_api_key()` (env `ANTHROPIC_API_KEY`, raises if unset).
+- **Centralized model + credential resolution.** `_default_model()` (env `LLM_MODEL`, defaults to **`claude-opus-4-8`**) plus `resolve_model()`, which remaps to an `eu.anthropic.*` Bedrock profile when `LLM_PROVIDER=bedrock` — see §Model for the full table. Credentials go through `llm_configured()` rather than a bare `ANTHROPIC_API_KEY` check, so Bedrock mode (boto3 default chain, no API key) is correctly treated as configured — this is what stops the safety classifier being silently skipped on Bedrock.
 
 ### What `call()` does NOT enforce (gap list)
 

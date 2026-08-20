@@ -1,5 +1,8 @@
 # ADR-0003: Synchronous LLM calls, no task queue
 
+> ⛔ **SUPERSEDED 2026-06-06 (migration `0146`).** Assessments now run through a durable `assessment_queue` drained by a dedicated worker process (`backend/app/worker.py`; the `clarumen-worker` service on Render), with a lease + reaper. The nginx `proxy_read_timeout` note below is also void — there is no nginx in production. Retained as a record of the original reasoning.
+
+
 ## Context
 
 LLM calls (assessment, tailoring, coaching) take 10–30 seconds. This is unusual for a web API — standard practice for long-running operations is to use an async task queue (Celery, RQ, etc.) so the HTTP response returns immediately and the client polls for results.

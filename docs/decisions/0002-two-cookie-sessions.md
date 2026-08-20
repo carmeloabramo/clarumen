@@ -1,5 +1,8 @@
 # ADR-0002: Two-cookie session model
 
+> ⛔ **SUPERSEDED 2026-05-14 (migration `0033`, Phase 1.8).** Profiles were collapsed into accounts; the `ja_profile` cookie is gone and the surviving `ja_session` cookie carries an opaque session id resolved against the `auth_sessions` table, not an account id. Retained as a record of the original reasoning. Current model: `docs/06-auth.md`.
+
+
 ## Context
 
 The app has two distinct auth states: which account is logged in, and which profile is currently active within that account. These have different lifetimes and different invalidation semantics.
