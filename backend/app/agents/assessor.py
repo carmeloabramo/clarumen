@@ -13,6 +13,25 @@ from app.agents import (
     get_prompt,
 )
 
+# Output ceiling for the assessment JSON. Raised 8k → 16k (2026-08-20).
+#
+# Why: truncation here is total loss, not degradation. The assessor returns
+# a single JSON object, so a response cut off mid-string fails `_extract_json`
+# entirely and costs a full retry (~2 min, ~12c) rather than yielding partial
+# output. Production data: 16 of 146 calls (11%) hit the old 8k cap, 6 of 21
+# in August alone, with mean output climbing 4.3k (May) → 6.6k (Aug). A cap
+# is not an allocation — billing follows tokens actually generated — so a
+# generous ceiling is strictly cheaper than one that forces retries.
+#
+# The two reasons migration 0058 lowered this to 8k are both obsolete:
+#   1. "synchronous-endpoint latency risk behind the reverse proxy" —
+#      assess_job is now reached only via services/assessment_runner.py from
+#      the background worker; api/jobs.py merely enqueues. No HTTP request is
+#      held open, so request-timeout pressure no longer applies.
+#   2. "paired with 0058 dropping thinking_effort medium → low" — migration
+#      0059 already reverted that to 'medium', so the pairing no longer holds.
+_MAX_TOKENS = 16000
+
 
 def assess_job(
     db: Session,
@@ -35,12 +54,7 @@ def assess_job(
         "assessor", db, account_id,
         system_blocks=system,
         user_text=f"# Job ad\n\n{jd_block}",
-        # 8k matches the retry path's ceiling below and fits a full
-        # JSON assessment comfortably. The 16k ceiling was overcautious
-        # and contributed to the synchronous-endpoint latency risk
-        # behind the reverse proxy (see migration 0058). Paired with
-        # migration 0058 dropping thinking_effort 'medium' → 'low'.
-        max_tokens=8000,
+        max_tokens=_MAX_TOKENS,
         prompt_kind="assessment",
         effort_override=effort_override,
     )
@@ -57,7 +71,7 @@ def assess_job(
                 "No code fences. No prose. ASCII straight quotes only. "
                 "No trailing commas. No comments."
             ),
-            max_tokens=8000,
+            max_tokens=_MAX_TOKENS,
             prompt_kind="assessment",
             effort_override=effort_override,
         )
