@@ -1,6 +1,6 @@
 """safety_distress v4 calibration — career-analysis false-positive fix
 
-Revision ID: 0191
+Revision ID: 0192
 Revises: 0190
 Create Date: 2026-08-13
 
@@ -45,8 +45,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0191"
-down_revision: str | None = "0190"
+revision: str = "0192"
+down_revision: str | None = "0191"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
