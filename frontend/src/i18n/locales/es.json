@@ -197,7 +197,7 @@
     }
   },
   "auth": {
-    "processingDisclosure": "Tus contenidos se envían a Anthropic (EE. UU.) para generar los resultados.",
+    "processingDisclosure": "Tus contenidos se procesan en la UE (AWS Bedrock, Fráncfort) con los modelos Claude de Anthropic.",
     "signup": {
       "title": "Crea tu cuenta",
       "subtitle": "Introduce tu correo electrónico para recibir un enlace de acceso.",
@@ -298,7 +298,7 @@
     "askTitle": "¿Qué está pasando con tu carrera ahora mismo?",
     "askSubtitle": "Una o dos frases son suficientes. No hay respuestas incorrectas.",
     "askPlaceholder": "p. ej. Quiero pasar a product management — o: no tengo claro cuál debería ser mi próximo paso…",
-    "privacyNote": "Almacenado cifrado en la UE. Enviado a Anthropic (EE. UU.) para procesamiento — nunca se usa para entrenar modelos.",
+    "privacyNote": "Almacenado cifrado en la UE. Procesado en la UE (AWS Bedrock) con los modelos Claude de Anthropic — nunca se usa para entrenar modelos.",
     "minLengthHint": "Unas palabras más ayudan — basta una frase corta.",
     "continue": "Continuar",
     "classifying": "Leyendo lo que has escrito…",
@@ -1045,7 +1045,7 @@
     "aiDisclosure": "Estás hablando con el coach de IA de Clarumen, no con una persona. Si la conversación sugiere que estás en crisis, una comprobación automática podría pausarla y mostrarte recursos de apoyo.",
     "aiGeneratedNote": "Generado por el coach de IA de Clarumen — revísalo antes de confiar en él.",
     "helplineFooterPrefix": "¿Necesitas hablar con una persona? Líneas de ayuda gratuitas en el mundo en",
-    "privacyNote": "Tus mensajes se almacenan cifrados en la UE. Enviados a Anthropic (EE. UU.) para procesamiento — nunca se usan para entrenar modelos.",
+    "privacyNote": "Tus mensajes se almacenan cifrados en la UE. Procesados en la UE (AWS Bedrock) con los modelos Claude de Anthropic — nunca se usan para entrenar modelos.",
     "send": "Enviar",
     "startFresh": "Empezar de nuevo",
     "genericError": "Algo salió mal",
