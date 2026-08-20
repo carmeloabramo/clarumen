@@ -1,5 +1,168 @@
 # Roadmap
 
+> **This file is a chronological shipping log.** For *what is still open*, read the section
+> immediately below — it is the only forward-looking view. Reviewed 2026-08-20.
+>
+> **⚠ Known hole:** entries jump **June 17 → August 19, 2026**. Substantial work shipped in
+> that window (role_fit coach, coaching-first redesign, LinkedIn v5, coach_system v12/v13,
+> DOCX template styling, mood-tracking consent, the Opus 4.8 / Sonnet 5 model incidents,
+> migrations `0177`–`0189`) and is recorded in `docs/13-decisions.md` but never made it here.
+> `CLAUDE.md` calls this file canonical; for that period it is not. Backfill from `docs/13`
+> when convenient.
+
+## ▶ CURRENT STATE & WHAT'S NEXT (reviewed 2026-08-20)
+
+**Where we are.** Live in production on `clarumen.com` (Cloudflare Pages) + `api.clarumen.com`
+(Render, Frankfurt), Postgres on Render, artefacts in R2 EU, LLM via Bedrock `eu-central-1`,
+email via Resend. **3 accounts, invite-gated** (`platform_config.invites_required = TRUE`).
+All launch-necessary *application* code is complete. What remains is commercial, legal, and
+operational — not feature work.
+
+### 1. Monetization — the largest gap, and closer than it looks
+
+**There is no payment capability: zero Stripe code.** Not a dependency in `pyproject.toml`
+or `package.json`, no `STRIPE_*` env var, no webhook route among the 14 registered routers.
+Every "Stripe" hit in the repo is prose. `docs/14-pricing.md:103` — *"Not wired. Beta is free
+for everyone."*
+
+But the surrounding plumbing is substantially built:
+- `require_active_subscription` already guards **28 endpoints** across jobs / coach / strategy /
+  career_base / background (`api/deps.py:194`).
+- `services/quotas.py` has a **fully built, concurrency-safe, well-tested** `reserve_quota`
+  (single `UPDATE … RETURNING` with WHERE-guards) — with **zero production call sites**. The
+  four counter columns therefore sit permanently at 0.
+- `llm_usage.cost_cents` is real per-account unit-cost data with 30-day admin rollups — genuine
+  COGS visibility that could support usage-aware pricing.
+
+**⚠ Two entitlement models exist and contradict each other.** Every new account is born
+`subscription_status='active'` (passes all 28 gates → full access) **and** `plan_tier='free'`
+(blocked after 1 mock interview). Migration `0092` backfilled `active → pro_monthly` but never
+aligned the default for new rows. *"Who is a paying customer?"* currently has two answers.
+**Resolve this first — it needs no Stripe account and is the highest-leverage step.**
+
+**⚠ `plan_tier` cannot be set at runtime by anything.** Its only write in the codebase is the
+one-time `0092` backfill; `AdminAccountUpdate` doesn't accept it and `AdminAccounts.tsx` doesn't
+send it. **An admin literally cannot mark someone as Pro today.**
+
+**Shortest credible path to revenue** (1–2 need no payment provider at all):
+1. Pick `plan_tier` as the single source of truth; reconcile or retire `subscription_status`
+   (decide explicitly whether it survives as an orthogonal suspend/ban lever).
+2. Make `plan_tier` admin-writable → enables invoice/bank-transfer revenue for the first
+   customers and validates the entitlement model before Stripe complexity.
+3. Wire the existing `reserve_quota` into the 4 LLM-triggering endpoints; map `QuotaExceeded`
+   → 402. *Until a free user hits a wall, nobody has a reason to pay.*
+4. Generalise 402 handling in the frontend (only `MockInterviewView.tsx:89` handles it today)
+   + a real upgrade CTA — paid buttons currently `<Link to="/signup">`.
+5. Stripe proper: dep, keys, `accounts.stripe_customer_id`, checkout session, webhook with
+   signature verification + idempotency → `plan_tier` writes.
+6. Customer portal at Settings → Billing — **`Terms.tsx:63` already promises users this exists.**
+7. **EU VAT** — €-denominated B2C. A legal gate before the first charge, not a nice-to-have.
+8. Flip `SHOW_PRICES` (`pricing.ts:10`, a hardcoded constant) and fix free-tier copy in all four
+   locales, which currently contradicts `quotas.py`.
+
+### 2. Launch blockers (compliance / legal) — need counsel, not code
+
+Invite-gating means none of these is currently *breached*, but all gate public launch.
+
+- **DPIA** — full draft exists (`docs/18-dpia-draft.md`, status DRAFT, no counsel engaged). It
+  concludes a DPIA is **mandatory**, not prudent. Sharpest open question: distress detection
+  runs automatically on every coach message, so bundled consent may not be "freely given".
+- **Signed DPAs + sub-processor register** — live processors are AWS, Cloudflare, Render, Resend,
+  Sentry. Read AWS's **Bedrock-specific** terms, not the general DPA whitepaper, and confirm
+  Anthropic is on AWS's sub-processor list at signing.
+- **Privacy Policy + Terms are unreviewed drafts** — both say so in-file. `Privacy.tsx` carries
+  the load-bearing Art. 22 disclaimer the whole AI Act assessment leans on.
+- **EU AI Act — three counsel confirmations** (§2d carve-out, Art. 50(2) assistive carve-out,
+  Art. 50(5) prominence). *Implementation is already done* — disclosure footers ship on every AI
+  surface, machine-readable marking is in PDF/DOCX metadata and test-guarded. Only sign-off remains.
+- **ROPA (Art. 30)** — no draft exists; greenfield.
+- **`/data-handling` page + vendor no-training validation** — not built. Wording must follow the
+  *contracts*, not the slogan; the vendor list changed with the migration (Bedrock, not direct
+  Anthropic).
+- **O*NET Developer's Agreement** — the item banks are live in the product; the registration is not.
+- **Breach runbook · DSAR procedure · retention schedule · trust page** — none exist.
+- **`contact@` / `privacy@` mailbox** — an Art. 13/DSAR prerequisite, still unrouted.
+- **Cookie consent** — docs defer it "until analytics is added", but in-house analytics *has*
+  shipped. Whether first-party pseudonymous analytics trips the trigger was never revisited.
+  **Needs an explicit decision either way.**
+
+### 3. Ops — one real gap, one untested assumption
+
+- **⚠ Recurring off-platform backup — NOT STARTED.** Render PITR is **3 days** (Hobby) and
+  same-vendor; the only off-platform copy predates the cloud. The uncovered window widens daily
+  from ~2026-08-22. Two shapes scoped in `docs/cloud-migration-status.md`; R2 is a different
+  vendor with credentials already in `clarumen-config`. **Blocks NAS data deletion.**
+- **Restore drill never run** — recorded as the DevOps "would lose sleep" item: *"the first real
+  outage is also the first real restore."* RTO/RPO are assumed, not proven.
+- **Sentry (B6)** — pure provisioning; the code is already written and hardened (token redaction,
+  `send_default_pii=False`). Needs an EU project + DSN.
+- **CI/CD (B8)** — **nothing gates a push to `main`**, and `main` auto-deploys to production.
+  `ci` is advisory. Note the *old* proposed fix (gating the GHCR push) no longer protects
+  production, because Render builds from `backend/Dockerfile` rather than pulling `:latest` —
+  the GHCR images may now be vestigial. Needs `.github/workflows/` approval.
+- **C6 NAS teardown** — app stopped; volumes retained until ~2026-09-19. Mind the TrueNAS
+  app-delete dialog's ixVolumes checkbox. Gated on the backup item above.
+- **Account erasure has never been run against real R2** — the one residual smoke path with
+  GDPR consequences.
+- **Spend-anomaly detection exists; paging does not** — detection only works if someone opens
+  the admin page.
+- **No Dependabot, no vulnerability scanning, no SBOM.**
+
+### 4. Deferrals whose trigger has already fired (re-evaluate, don't just carry)
+
+- **`coach_messages` split** (unbounded JSONB rewritten every coach turn — the DB specialist's
+  "lose sleep" item). The plan said do it *on the NAS before cutover*; the cutover happened
+  without it and the NAS is stopped. **The stated sequencing is now impossible** — any backfill
+  must run against Render. Re-plan it.
+- **`max_tokens` audit for other JSON-extracting agents.** The trigger was "audit if similar
+  truncation reports appear." One appeared (assessor, 11% of calls). `cover_letter`,
+  `career_brief`, `linkedin` sit at 4000 and `enrich` at 4000–8000 with **no truncation guard**;
+  only `cv_composer` has one.
+- **Scheduled check-ins / longitudinal coaching** — deferred because it "needs a scheduler".
+  `clarumen-cron` and Resend are both live. **The blocker is gone.**
+- **Live interview copilot** — deferred as "NOT NAS-shippable (streaming, websockets, audio)".
+  The NAS constraint is void; the item has not been re-scoped.
+- **Distress-detection audit log** — was sequenced behind KMS, which was then deferred
+  indefinitely. **It now has no trigger at all** and needs re-anchoring.
+- **`_PROMPT_CACHE` is process-local** (60s TTL). Trigger was written as "Fly N>1"; the live
+  topology is three separate processes off one image, so an admin prompt save on the web process
+  is invisible to the worker for up to 60s. Arguably already met.
+- **`career_base.py:75` TODO** — dated 2026-06-15, two months lapsed, and its stated condition
+  (stale frontend bundles aged out) is comfortably satisfied. Unknown PUT fields are still
+  silently dropped instead of 422-ing.
+
+### 5. Stale P0s that need closing or re-scoping, not doing
+
+- **RLS policies** — carried as a 🔴 P0 and *"single biggest unaddressed cloud-plan risk"*, but
+  every statement of it is scoped to **Supabase's** anon/service-role model. The DB is Render
+  Postgres with a single application role. **No post-migration doc retires it. Decide explicitly.**
+- **KMS envelope encryption** — `docs/12` says open P0; `docs/cloud-migration-status.md` says
+  justified deferral because `crypto.py` has **zero callers** and nothing is encrypted at rest.
+  Code agrees with the status doc. Trigger is well-specified: build it *with* the first feature
+  that stores a user secret.
+- **`prompt_templates.model` → `eu.anthropic.*` migration** — C3 proved the runtime map resolves
+  correctly without it. Close the checkbox.
+- **`docs/11-cloud-architecture.md` and `docs/12-cloud-migration-checklist.md` describe the
+  abandoned Vercel/Fly/Supabase target.** Flagged historical in `CLAUDE.md`, but they are the
+  source of several contradictions above (stale DPA vendor list, RLS, KMS). A rewrite (workstream
+  E1) would remove the trap.
+
+### 6. Product backlog (triggered by users, not by us)
+
+Phase 2 intelligence (career decision log, historical-context assessment, biweekly review
+dashboard, user-visible cost tracking) · Phase 3 reach (Chrome extension, headless fallback for
+JS-only career sites) · Phase 4 B2B — note `/for-coaches` and `/for-companies` are **already
+collecting real leads** into `access_requests` with nothing behind them · the moat set (adaptive
+strategy agent, deep interview intelligence, recruiter memory, AI memory UX) — trigger *"when
+launch is complete and first real-user feedback arrives"* · job sourcing (**proposed, not
+committed**) · i18n completion (native ES/FR review, SEO localization, public switcher — trigger
+*"at public launch"*) · anonymous landing-page analytics · customer support tooling (trigger ~50
+users or ~5 feedback items/week — **not yet met at 3 accounts**) · no frontend test runner
+(`tsc -b` + eslint only) · Cmd+K palette.
+
+---
+
+
 ## Phase 0 — Foundation (complete)
 
 Infrastructure, auth, and core data model. Nothing visible to end users yet.
@@ -860,8 +1023,8 @@ Carry-forwards (Phase 2.1 + 2.2 below):
 ## Phase 3 — Reach (planned)
 
 - [ ] Chrome extension / bookmarklet for one-click job capture
-- [ ] LinkedIn summary generator
-- [ ] DOCX export
+- [x] **LinkedIn summary generator** — shipped; see the LinkedIn tab / `agents/linkedin.py` (primary-direction picker added later, migration `0051`). Checkbox was left stale.
+- [x] **DOCX export** — shipped for tailored CVs and cover letters (`pdf.py::render_cv_docx` / `render_cover_letter_docx`, pandoc + reference-doc templates). Checkbox was left stale.
 - [x] **URL-only ingestion (server-side fetch)** — **shipped Jun 17, 2026.** `POST /jobs/extract-url` (`services/url_fetch.py`) fetches a pasted job-ad URL behind an SSRF guard, extracts the JD from `schema.org/JobPosting` JSON-LD (readability fallback), and prefills the paste box for review. Compliant sources only: LinkedIn/Indeed/Glassdoor are deny-listed (ToS) with a "paste instead" hint. See the 2026-06-17 ADR in `docs/13-decisions.md`.
 - [ ] Optional: Playwright/headless rendering for JS-only career sites that ship no JSON-LD (the residual the server-fetch path can't read). **Not** for LinkedIn/Indeed — their ToS forbid automated access regardless of method.
 
@@ -1450,7 +1613,7 @@ Two-agent audit (frontend-dev on elements, UX-designer on IA/flows) against PROD
 - **C — convention drift**: `localFlags` stragglers, shared `CoachProposalsPill`, `EmptyState` adoption (its `title` prop type fixed: native HTML attr collision), bare anchors → `Link`, amber → `--attention` token, JobDetail `?tab=` URL sync + recommended-CV link + post-tailor next-step pointer, Login/Billing/Settings small fixes. Audit's `accent-primary` checkbox claim verified false — no change.
 - **D — Searcher unblock + compounding strip** (`0164`): coach_system v9 (generator + prompt-engineer drafted) adds the empty-career-base directive — gather a verbal sketch conversationally, CV-import nudge once max, never a gate; frontend Start no longer disabled on empty base; Home "Your career model" strip (roles / achievements / assessments / sessions) from a new `career_model` home-summary object; assessments focus tile (pillar 1 had zero inbound paths). v9's live coaching behaviour on an empty base not yet exercised against a real LLM session.
 
-Deferred to future rounds (from the audit's Tier 5): coach session history (the compounding moat is still unbrowsable — backend endpoint + page); Cmd+K palette (nav + add-job + entity search); one quiet setup checklist replacing the four stacked cold-start banners; Landing rebuild round to absorb mobile section nav, `font-serif` fix, FAQ `<details>` → Accordion; JobDetail Structured/Raw tab merge into one "Job description" entry.
+Deferred to future rounds (from the audit's Tier 5): ~~coach session history~~ (**shipped since** — `components/CoachSessionHistory.tsx` + `pages/CoachSessionView.tsx`); Cmd+K palette (nav + add-job + entity search); one quiet setup checklist replacing the four stacked cold-start banners; Landing rebuild round to absorb mobile section nav, `font-serif` fix, FAQ `<details>` → Accordion; JobDetail Structured/Raw tab merge into one "Job description" entry.
 
 Migration head: `0164_coach_system_v9_empty_base_mode`.
 
