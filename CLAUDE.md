@@ -8,10 +8,11 @@ Single source of truth for working in this repo. Picked up automatically by ever
 |---|---|
 | Backend | Python 3.13, FastAPI, SQLAlchemy 2.0, Alembic, Postgres 16 |
 | Frontend | React 18, Vite 6, TypeScript 5.7 strict, Tailwind 3.4, shadcn/ui, next-themes (light/dark/system), sonner, Radix primitives, lucide-react, TipTap, `@uiw/react-md-editor`, `@dnd-kit` |
-| LLM | Anthropic Claude — Opus 4.7 default, Haiku 4.5 for cheap classification (safety, topic guard) |
+| LLM | Anthropic Claude **via AWS Bedrock `eu-central-1`** (`LLM_PROVIDER=bedrock`; logical names are mapped to `eu.anthropic.*` at call time in `agents/__init__.py`). Sonnet 4.6 default, Haiku 4.5 for cheap classification (safety, topic guard). Opus 4.8 / Sonnet 5 are still gated on the AWS account. |
 | Email | Resend |
-| Hosting (current) | TrueNAS + Docker Compose + Cloudflare DNS/WAF |
-| Hosting (target) | Vercel + Fly.io fra + Supabase eu-central-1 + AWS Bedrock eu-central-1 — see `docs/11-cloud-architecture.md` |
+| Hosting | **Render** (Frankfurt): `clarumen-api` web + `clarumen-worker` + `clarumen-cron` + Postgres `clarumen-db`. **Cloudflare Pages** serves the SPA at `clarumen.com`; API at `api.clarumen.com`. Artefacts in **Cloudflare R2** (`clarumen-artifacts`, EU). Email via **Resend** (EU). |
+| Deploys | **Everything deploys from `main`** — all four services auto-deploy on commit, so **a push to `main` ships straight to production** (no staging yet). Config in `render.yaml`; secrets in the Render `clarumen-config` env group. **Topology + DNS + gotchas: `docs/07-deployment.md`.** |
+| Hosting (historical) | TrueNAS + Docker Compose — migrated away 2026-08-20. NAS app containers are **stopped and must not be restarted** (writes there diverge from the cloud DB). Restore point: tag `nas-stable` (`afb520b`). |
 
 ## Where to find things
 
@@ -123,7 +124,7 @@ Tell me when to switch with `/model` — but as a default, follow this routing. 
 
 ## Deferred but worth knowing about
 
-- **Cloud migration**: tracked in `docs/12-cloud-migration-checklist.md`. ~12 P0 items must ship before the cutover. Stack lands at Vercel + Fly.io fra + Supabase eu-central-1 + Bedrock eu-central-1.
+- **Cloud migration — DONE 2026-08-20.** Live on Render + Cloudflare Pages/R2 + Bedrock `eu-central-1` + Resend. The target stack changed during execution (Vercel/Fly.io/Supabase → Render/Cloudflare Pages); `docs/11-cloud-architecture.md` and `docs/12-cloud-migration-checklist.md` still describe the **old** target and are historical. Current state + remaining cleanup (Sentry B6, CI/CD B8, NAS decommission C6): `docs/cloud-migration-status.md`. Deployment topology: `docs/07-deployment.md`.
 - **Anthropic Agent SDK background jobs**: weekly LLM cost report, nightly prompt audit, on-PR review bot. Not implemented; will come after cloud migration.
 - **i18n (EN+IT+ES+FR)**: implemented — app UI and marketing site are translated in all four languages, auto-served by browser locale (`i18next-browser-languagedetector`, in `frontend/src/i18n/index.ts`) and pinned to `account.interface_language` after login. UI language stays separate from CV language (LLM translates at tailoring time). Still deferred: SEO localization (per-language URLs, `hreflang`, dynamic `<html lang>`/meta), a public language switcher, and a native-review QA pass of the machine-translated IT/ES/FR copy — see the 2026-06-17 i18n ADR in `docs/13-decisions.md`.
 - **Customer support tooling**: deferred decision (Plain.com / HelpScout / Crisp) — triggered at ~50 users.
