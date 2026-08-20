@@ -1,6 +1,61 @@
 # Deployment
 
-Three deployment targets. All use docker-compose.
+> **⚠ PRODUCTION IS ON RENDER + CLOUDFLARE SINCE 2026-08-20.** The TrueNAS /
+> docker-compose sections below are **historical** — kept for local development
+> and as the documented path back if the cloud stack is ever abandoned. The NAS
+> app containers are **stopped and must not be restarted** (any write there
+> diverges from the cloud database and would be silently lost).
+
+## ▶ Production topology — where everything lives and what deploys it
+
+| Piece | Where | Deployed by |
+|---|---|---|
+| **Frontend (SPA)** | Cloudflare **Pages**, project `clarumen` → `https://clarumen.com` | Push to **`main`** → Pages builds `frontend/` (`npm run build` → `dist`) |
+| **API** | Render web service `clarumen-api` → `https://api.clarumen.com` | Push to **`main`** → Docker build from `backend/Dockerfile` |
+| **Worker** | Render background worker `clarumen-worker` (`python -m app.worker`) | Push to **`main`** |
+| **Cron** | Render cron `clarumen-cron` (`python -m app.cron`, 03:00 UTC) | Push to **`main`** |
+| **Database** | Render Postgres `clarumen-db` (Frankfurt, PG16) | `preDeployCommand: alembic upgrade head` on every API deploy |
+| **Artefacts** (CV/cover-letter PDF+DOCX) | Cloudflare **R2** bucket `clarumen-artifacts` (EU) | Written at runtime, key `{account_id}/{filename}` |
+| **LLM** | AWS **Bedrock** `eu-central-1` (`eu.anthropic.*`) | Runtime; `LLM_PROVIDER=bedrock` |
+| **Email** | **Resend**, sender `noreply@clarumen.com` (EU region) | Runtime |
+| **DNS** | Cloudflare zone `clarumen.com` (business account) | Manual |
+
+**One rule: everything deploys from `main`.** All four Render/Pages services watch
+`main` with auto-deploy on commit. **A push to `main` ships straight to production**
+— there is no staging environment yet (B8). Config lives in `render.yaml` (Blueprint,
+repo root); secrets are `sync: false` and set once in the Render **`clarumen-config`**
+env group, never committed.
+
+### DNS records that must not be broken
+
+| Record | Value | Proxy | Why |
+|---|---|---|---|
+| `clarumen.com` | Cloudflare Pages | (Pages-managed) | Frontend |
+| `api` CNAME | `clarumen-api.onrender.com` | **DNS-only / grey — do NOT proxy** | Render already fronts with its own Cloudflare; proxying ours on top risks Error 1000. This is also why `TRUST_CF_CONNECTING_IP=true` is safe. |
+| `send` MX + TXT, `resend._domainkey` TXT | Resend (EU) | DNS-only | Magic-link email; breaking these kills login |
+| `clarumen.com` MX ×5 + apex SPF TXT | Namecheap forwarding | DNS-only | Inbound mail. **Do not add a second apex SPF** — one per domain. |
+
+### Gotchas learned during the cutover
+
+- **`VITE_API_BASE` is baked in at build time.** Changing it needs a Pages *rebuild*,
+  not a redeploy. Verify the value's **boundaries** in the built bundle
+  (`cat -A`, not a bare `grep`) — a trailing space silently produces `/api%20/` → 404.
+- **Deleting a DNS record before its replacement exists** leaves a no-answer window
+  cached for the zone's SOA minimum (**1800s**). Test cutovers from a device on a
+  different resolver before assuming breakage.
+- **A proxied record hides its origin** — external `dig` returns Cloudflare's anycast
+  IPs, not the real target. Trust the dashboard.
+- **Migrations run only via the API service's `preDeployCommand`.** Never point a
+  service at a branch whose migration chain is behind the live database — alembic
+  fails with `Can't locate revision identified by 'NNNN'`.
+
+### Rollback
+
+`main` at the time of the cloud cutover is tagged **`nas-stable`** (commit `afb520b`) —
+the last pristine NAS line. The tag is immutable, so it survives any future merge.
+Verified pre-migration dump: `clarumen-backup-2026-08-19.dump` (NAS + owner's laptop,
+sha256-matched). To go back: restore that dump into the NAS Postgres, `docker compose up`
+the stack, and re-point DNS. See `docs/cloud-migration-status.md` for the full runbook.
 
 ## System dependencies
 

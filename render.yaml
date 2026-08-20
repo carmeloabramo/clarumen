@@ -71,6 +71,7 @@ services:
   - type: web
     name: clarumen-api
     runtime: docker
+    branch: main            # all services deploy from main (2026-08-20)
     region: frankfurt
     plan: standard
     dockerfilePath: ./backend/Dockerfile
@@ -96,6 +97,7 @@ services:
   - type: worker
     name: clarumen-worker
     runtime: docker
+    branch: main            # all services deploy from main (2026-08-20)
     region: frankfurt
     plan: starter
     dockerfilePath: ./backend/Dockerfile
@@ -112,6 +114,7 @@ services:
   - type: cron
     name: clarumen-cron
     runtime: docker
+    branch: main            # all services deploy from main (2026-08-20)
     region: frankfurt
     plan: starter
     schedule: "0 3 * * *"            # 03:00 UTC daily
