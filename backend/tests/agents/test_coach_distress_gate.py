@@ -53,6 +53,10 @@ def test_detect_distress_skips_classifier_when_no_user_turns(monkeypatch) -> Non
 def test_synthesize_short_circuits_to_crisis_on_distress(monkeypatch) -> None:
     monkeypatch.setattr(coach, "check_distress", lambda text, db=None: True)
     monkeypatch.setattr(coach, "_account_interface_language", lambda db, aid: "en")
+    # 0192/crisis-localization: the crisis path also resolves the account's
+    # location for a national helpline. These tests pass a dummy `db`, so stub
+    # it alongside the language lookup rather than teaching the dummy `.get`.
+    monkeypatch.setattr(coach, "_account_location", lambda db, aid: None)
 
     def boom(*a, **k):
         raise AssertionError("LLM call must not run when distress is detected")
@@ -69,6 +73,10 @@ def test_synthesize_short_circuits_to_crisis_on_distress(monkeypatch) -> None:
 def test_synthesize_proceeds_when_no_distress(monkeypatch) -> None:
     monkeypatch.setattr(coach, "check_distress", lambda text, db=None: False)
     monkeypatch.setattr(coach, "_account_interface_language", lambda db, aid: "en")
+    # 0192/crisis-localization: the crisis path also resolves the account's
+    # location for a national helpline. These tests pass a dummy `db`, so stub
+    # it alongside the language lookup rather than teaching the dummy `.get`.
+    monkeypatch.setattr(coach, "_account_location", lambda db, aid: None)
     monkeypatch.setattr(coach, "_build_system", lambda *a, **k: [])
     monkeypatch.setattr(
         coach, "_synthesis_trigger_message", lambda db, aid, kind: "trigger"

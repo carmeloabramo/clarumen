@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.agents import (
     LLMError,
     _account_interface_language,
+    _account_location,
     _coach_language_directive,
     _extract_json,
     _strategy_context,
@@ -320,7 +321,10 @@ def coach_turn(
         # response bypasses the LLM (and therefore the `_language_directive`
         # system block), so safety.py owns the localization map.
         # Crisis turns are not GROW moves — the strip greys out via 'other'.
-        return crisis_message(language=_account_interface_language(db, account_id)), "other"
+        return crisis_message(
+            language=_account_interface_language(db, account_id),
+            location=_account_location(db, account_id),
+        ), "other"
 
     system = _build_system(db, account_id, context=context, tone=tone)
     # 2026-06-01 bump 1400 → 2400 (second truncation incident; first was
@@ -386,7 +390,10 @@ async def coach_turn_stream(
         # One-shot stream — the crisis handoff is not GROW-paced;
         # frontend renders the same way it would any final tuple.
         yield (
-            crisis_message(language=_account_interface_language(db, account_id)),
+            crisis_message(
+                language=_account_interface_language(db, account_id),
+                location=_account_location(db, account_id),
+            ),
             "other",
         )
         return
@@ -510,7 +517,10 @@ def coach_synthesize(
     if _detect_distress(db, messages):
         return {
             "error": "distress_detected",
-            "message": crisis_message(language=_account_interface_language(db, account_id)),
+            "message": crisis_message(
+                language=_account_interface_language(db, account_id),
+                location=_account_location(db, account_id),
+            ),
         }
     synthesis_kind = _SYNTHESIS_KIND_BY_CONTEXT.get(context, "coach_synthesis")
     synthesis_messages = messages + [
@@ -591,7 +601,10 @@ async def coach_synthesize_stream(
     if _detect_distress(db, messages):
         yield "", {
             "error": "distress_detected",
-            "message": crisis_message(language=_account_interface_language(db, account_id)),
+            "message": crisis_message(
+                language=_account_interface_language(db, account_id),
+                location=_account_location(db, account_id),
+            ),
         }
         return
     synthesis_kind = _SYNTHESIS_KIND_BY_CONTEXT.get(context, "coach_synthesis")
