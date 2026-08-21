@@ -341,19 +341,26 @@ docker rm -f clarumen-restore-test
 
 The API emits structured JSON logs via `structlog` (see `backend/app/main.py::_configure_structlog`). Each request gets a `request_id` (uuid4 prefix) and a resolved `account_id` (if the session cookie decodes) bound into the structlog context, so every log line emitted during the request carries both fields. The middleware also adds `path` and `method`.
 
-Set `LOG_FORMAT=json` in production (NAS, future Fly.io). Local dev defaults to `structlog.dev.ConsoleRenderer` (human-readable key=value). `LOG_LEVEL` defaults to `INFO`; set to `DEBUG` for verbose tracing.
+Set `LOG_FORMAT=json` in production. **Currently unset on Render** — the `clarumen-config` env group in `render.yaml` omits it, so production emits human-readable `ConsoleRenderer` output rather than JSON. Add it to the env group when log ingestion is wired up. Local dev defaults to `structlog.dev.ConsoleRenderer` (human-readable key=value). `LOG_LEVEL` defaults to `INFO`; set to `DEBUG` for verbose tracing.
 
 Existing `logging.getLogger(__name__)` callers across the codebase automatically render through the structlog pipeline via the stdlib bridge — no per-module rewrites needed. The X-Request-ID header is echoed back on every response for client-side correlation.
 
 ### Uptime monitor (Bucket A A14)
 
-Register `/health` (returns `{"status":"ok","db":"ok"}` after `SELECT 1`) with an external monitor on a 1-min interval that pages the founder.
+**`GET /api/health` is liveness-only.** It returns `{"status":"ok"}` and does **not** touch the database (`backend/app/api/health.py`). That is deliberate: the endpoint is unauthenticated and reachable through the edge, so a `SELECT 1` there would be a free way for anyone to make the API hit Postgres on every request. The deep checks (DB, queue, LLM) live behind the admin-gated `/admin/health`.
 
-**Recommended (self-hosted)**: deploy [Uptime Kuma](https://github.com/louislam/uptime-kuma) as a Docker container next to the existing apps on the NAS. One container, ~50 MB, single-page-app UI on port 3001.
+> ⚠ **An uptime monitor on `/api/health` therefore does not detect a database outage** — the API answers 200 with Postgres down. Closing that gap needs a probe with an admin session against `/admin/health`, or an alert on Render's Postgres metrics. Neither is set up today.
 
-**Recommended (hosted)**: [Better Stack](https://betterstack.com/) free tier — 10 monitors, email + SMS escalation. Register the public BASE_URL `/api/health` endpoint (the FastAPI router prefixes `/api` to every route).
+Render already probes this path (`healthCheckPath: /api/health` in `render.yaml`), but that only gates deploys and restarts unhealthy instances — **it never notifies anyone**. It is not a substitute for an external monitor.
 
-Both options ping `/api/health`; both treat any 5xx or a connection timeout as a downtime event. The endpoint hits the DB with `SELECT 1` so DB-down counts as service-down (correct).
+**Recommended**: [Better Stack](https://betterstack.com/) free tier — 10 monitors, email + SMS escalation. Two monitors on a 1-min interval, treating any 5xx or connection timeout as downtime:
+
+| Monitor | URL | Catches |
+|---|---|---|
+| API | `https://api.clarumen.com/api/health` | Render service or edge failure |
+| SPA | `https://clarumen.com` | Cloudflare Pages failure, independently of the API |
+
+Note the API host: `BASE_URL` is the **SPA** origin (`clarumen.com`), which serves no `/api` route — pointing a monitor at `BASE_URL/api/health` would silently probe the SPA's catch-all, not the API.
 
 ### pg_stat_statements (Bucket A A16)
 
