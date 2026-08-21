@@ -20,7 +20,7 @@ from app.agents import (
 from app.agents.safety import check_distress, crisis_message
 from app.models.career_role import CareerRole
 from app.models.coach_commitment import CoachCommitment
-from app.models.coach_memory import CoachMemory
+from app.models.coach_memory import CoachMemoryEntry
 
 log = logging.getLogger(__name__)
 
@@ -152,15 +152,30 @@ def _memory_block(db: Session, account_id: UUID, context: str) -> str | None:
     context-independent (a hard contract; see comment around
     `_strategy_context` line 449) while still giving the coach visible
     recall."""
+    # Entry-based since migration 0193 (was a prose blob in
+    # coach_memory.digest_md, which nothing reads any more).
+    #
+    # ORDER BY is load-bearing, not cosmetic. This block ships with
+    # `cache_control: {"type": "ephemeral"}` below, so its text must be byte-
+    # stable between turns or every coach message re-pays full input price on a
+    # cache miss. `(created_at, id)` is deterministic; `id` breaks the tie for
+    # entries written by the same compaction, which share a transaction
+    # timestamp.
     rows = db.execute(
-        select(CoachMemory).where(
-            CoachMemory.account_id == account_id,
-            CoachMemory.context.in_([context, "_core"]),
+        select(CoachMemoryEntry)
+        .where(
+            CoachMemoryEntry.account_id == account_id,
+            CoachMemoryEntry.context.in_([context, "_core"]),
         )
+        .order_by(CoachMemoryEntry.created_at, CoachMemoryEntry.id)
     ).scalars().all()
-    digests = {r.context: (r.digest_md or "").strip() for r in rows}
-    core = digests.get("_core") or None
-    digest = digests.get(context) or None
+
+    def _render(entries: list) -> str | None:
+        lines = [f"- {e.text.strip()}" for e in entries if (e.text or "").strip()]
+        return "\n".join(lines) if lines else None
+
+    core = _render([r for r in rows if r.context == "_core"])
+    digest = _render([r for r in rows if r.context == context])
     if not core and not digest:
         return None
     parts = [
