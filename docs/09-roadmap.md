@@ -134,7 +134,10 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   production, because Render builds from `backend/Dockerfile` rather than pulling `:latest` —
   the GHCR images may now be vestigial. Needs `.github/workflows/` approval.
 - **C6 NAS teardown** — app stopped; volumes retained until ~2026-09-19. Mind the TrueNAS
-  app-delete dialog's ixVolumes checkbox. Gated on the backup item above.
+  app-delete dialog's ixVolumes checkbox. Gated on the backup item above — **and now on
+  relocating Uptime Kuma** (2026-08-21): the NAS is the off-platform host for production
+  monitoring, so tearing it down without moving the monitor first silently removes the only
+  thing watching production.
 - **Account erasure has never been run against real R2** — the one residual smoke path with
   GDPR consequences.
 - **Spend-anomaly detection exists; paging does not** — detection only works if someone opens
@@ -146,13 +149,20 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   Narrow to Render's egress range, or drop external access and keep the internal connection
   string only. `docs/01-architecture.md` claimed "private, never exposed" until 2026-08-21 —
   the claim was wrong, the doc is now corrected, **the config is not**.
-- **No alerting on database failure.** `GET /api/health` is liveness-only by design — it
-  answers `200` with Postgres down (`api/health.py`; a DB round-trip there would be a free
-  way for anyone to make the API hit Postgres). So an uptime monitor on that path cannot
-  detect a DB outage, and Render's own `healthCheckPath` gates deploys but never notifies.
-  Needs an authenticated probe against `/admin/health` or an alert on Render's Postgres
-  metrics. Pairs with the spend-anomaly paging gap above: **detection exists, paging does
-  not.**
+- **Alerting on database failure — endpoint shipped 2026-08-21, monitor not yet created.**
+  `GET /api/health` is liveness-only by design (it answers `200` with Postgres down), so
+  nothing detected a DB outage. Now closed on the code side by `GET /api/health/ready`, which
+  probes the DB behind a 10s cache and returns `503` when it is unreachable. **Remaining, and
+  it is yours:**
+  - Create the Uptime Kuma monitors on the NAS — exact settings in `docs/07-deployment.md`
+    ("Uptime monitor"). Not done until something can actually page you.
+  - **Check Render's notification settings first; this may already be one toggle.** Correcting
+    an earlier claim in this file: Render's `healthCheckPath` does **not** merely gate
+    deploys — after 60s of consecutive failures it restarts the instance **and notifies**
+    (email / Slack / webhook, "unhealthy services"). So API-down alerting may already work.
+    What Render has no native alerting for is **Postgres** — dashboard metrics only; the
+    documented route is the Datadog integration, rejected as too heavy for one signal.
+  - Pairs with the spend-anomaly paging gap above: **detection exists, paging does not.**
 - ~~**`LOG_FORMAT=json` is not set on Render**~~ — **added to the `clarumen-config` group in
   `render.yaml` 2026-08-21.** Takes effect when the blueprint syncs and `clarumen-api`
   redeploys; **confirm the var actually landed in the Render dashboard**, since env-group

@@ -347,20 +347,65 @@ Existing `logging.getLogger(__name__)` callers across the codebase automatically
 
 ### Uptime monitor (Bucket A A14)
 
-**`GET /api/health` is liveness-only.** It returns `{"status":"ok"}` and does **not** touch the database (`backend/app/api/health.py`). That is deliberate: the endpoint is unauthenticated and reachable through the edge, so a `SELECT 1` there would be a free way for anyone to make the API hit Postgres on every request. The deep checks (DB, queue, LLM) live behind the admin-gated `/admin/health`.
+#### Two probes, and why they must stay separate
 
-> ⚠ **An uptime monitor on `/api/health` therefore does not detect a database outage** — the API answers 200 with Postgres down. Closing that gap needs a probe with an admin session against `/admin/health`, or an alert on Render's Postgres metrics. Neither is set up today.
+| Path | Purpose | Touches Postgres? |
+|---|---|---|
+| `/api/health` | **Liveness.** Render's `healthCheckPath`. | No — by design |
+| `/api/health/ready` | **Readiness.** What external monitors watch. | Yes, memoised 10s |
 
-Render already probes this path (`healthCheckPath: /api/health` in `render.yaml`), but that only gates deploys and restarts unhealthy instances — **it never notifies anyone**. It is not a substitute for an external monitor.
+`/api/health` returns `{"status":"ok"}` and never queries the database. It is unauthenticated and edge-reachable, so a `SELECT 1` there would be a free way for anyone to make the API hit Postgres on every request.
 
-**Recommended**: [Better Stack](https://betterstack.com/) free tier — 10 monitors, email + SMS escalation. Two monitors on a 1-min interval, treating any 5xx or connection timeout as downtime:
+> ⚠ **Never add a database check to `/api/health`.** Per [Render's health-check docs](https://render.com/docs/health-checks), 15s of consecutive failures stops traffic to the instance and **60s restarts it**, with a notification. Restarting the API does not fix Postgres — so a database outage would become a database outage *plus* an API restart loop *plus* alerts blaming the wrong component. `tests/api/test_health_ready.py` guards both halves of this: liveness must not query, and `healthCheckPath` must stay on `/api/health`.
+
+`/api/health/ready` runs the `SELECT 1` and returns `200 {"status":"ok","db":"ok"}` or `503 {"status":"degraded","db":"down"}`. The result is cached for 10s, which is the whole abuse defence: a 60s monitor gets a fresh probe every time, while a flood costs Postgres at most one query per 10s per process. (It is deliberately *not* protected by `services/rate_limit.py` — that limiter is Postgres-backed, so it would hit the database to decide whether to check the database.)
+
+#### What is already covered, and what these monitors add
+
+| Failure | Detected today | By what |
+|---|---|---|
+| API process down / wedged | ✅ | Render health check → restart + "unhealthy service" notification |
+| **Postgres down** | ❌ | `/api/health` answers 200 throughout; Render stays silent |
+| Cloudflare Pages down | ❌ | Render has no visibility into Pages |
+
+> **Do this first — it may be one toggle.** Render's notifications (email / Slack / webhook) cover build and deploy failures, failed cron jobs, and unhealthy services. Confirm they are enabled at **Failure** level for the workspace or for `clarumen-api`, and routed somewhere that reaches you out of hours. Without that, the alerting Render already performs goes nowhere. Render shows Postgres metrics (disk, connections, operations) but has **no native alerting on them** — the documented route to that is the [Datadog integration](https://render.com/docs/datadog), which runs an agent per instance. Not worth it for one signal an outside-in HTTP check gets for free, and an external monitor also sees edge and DNS failures an in-platform agent cannot.
+
+#### Uptime Kuma setup
+
+Three monitors:
 
 | Monitor | URL | Catches |
 |---|---|---|
-| API | `https://api.clarumen.com/api/health` | Render service or edge failure |
-| SPA | `https://clarumen.com` | Cloudflare Pages failure, independently of the API |
+| **API + DB** | `https://api.clarumen.com/api/health/ready` | Render service, edge, **and Postgres** |
+| API liveness | `https://api.clarumen.com/api/health` | API process down while the DB is fine — distinguishes the two |
+| SPA | `https://clarumen.com` | Cloudflare Pages failure, independent of the API |
 
-Note the API host: `BASE_URL` is the **SPA** origin (`clarumen.com`), which serves no `/api` route — pointing a monitor at `BASE_URL/api/health` would silently probe the SPA's catch-all, not the API.
+Settings for the **API + DB** monitor:
+
+| Field | Value | Why |
+|---|---|---|
+| Monitor Type | `HTTP(s) - Keyword` | |
+| Keyword | `"db":"ok"` | Belt and braces. The status code is the primary signal, but a keyword check survives a later change to the codes and still catches a `200` carrying `db:"down"`. |
+| URL | `https://api.clarumen.com/api/health/ready` | |
+| Heartbeat Interval | `60` seconds | Longer than the endpoint's 10s cache, so every check is a fresh probe |
+| Retries | `2` | |
+| Retry Interval | `30` seconds | Rides out a redeploy or a single blip without paging — Render redeploys outlast one interval |
+| Request Timeout | `10` seconds | |
+| Accepted Status Codes | `200-299` | Kuma's default; makes the `503` a down event with no extra config |
+| Ignore TLS/SSL error | off | |
+| Notification | any channel that actually reaches you | An unrouted monitor is the same as no monitor |
+
+The other two monitors are plain `HTTP(s)` with the same interval and retry settings.
+
+⚠ Note the API host: `BASE_URL` is the **SPA** origin (`clarumen.com`), which serves no `/api` route. Pointing a monitor at `BASE_URL/api/health` silently probes the SPA's catch-all and reports green regardless of API state.
+
+#### Where Uptime Kuma runs
+
+**On the NAS** (decided 2026-08-21). The monitor must live **off-platform** — anything hosted on Render cannot report Render being down.
+
+Running Uptime Kuma there does **not** violate the "NAS app containers are stopped and must not be restarted" rule in `CLAUDE.md`. That rule exists because *clarumen app* writes would diverge from the cloud database; Uptime Kuma touches neither the app nor the database. Only the clarumen containers stay down.
+
+> ⚠ **This gives the NAS a live production role.** C6 NAS teardown (`09-roadmap.md` §3) now has a prerequisite: relocate or replace the monitor first, or tearing the NAS down silently removes the only thing watching production.
 
 ### pg_stat_statements (Bucket A A16)
 
