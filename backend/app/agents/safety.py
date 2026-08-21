@@ -25,7 +25,6 @@ forgotten:
 import logging
 import re
 
-import httpx
 from sqlalchemy.orm import Session
 
 from app.agents import (
@@ -35,6 +34,7 @@ from app.agents import (
     llm_configured,
     make_sync_client,
     resolve_model,
+    sdk_timeout,
 )
 
 log = logging.getLogger(__name__)
@@ -303,7 +303,7 @@ def check_distress(text: str, db: Session | None = None) -> bool:
     system_prompt = _resolve_system(db)
     try:
         client = make_sync_client(
-            timeout=httpx.Timeout(connect=5.0, read=15.0, write=5.0, pool=5.0),
+            timeout=sdk_timeout(connect=5.0, read=15.0, write=5.0, pool=5.0),
         )
         msg = client.messages.create(
             model=resolve_model(HAIKU_MODEL),

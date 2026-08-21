@@ -20,7 +20,6 @@ import logging
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -30,6 +29,7 @@ from app.agents import (
     llm_configured,
     make_sync_client,
     resolve_model,
+    sdk_timeout,
 )
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
@@ -234,7 +234,7 @@ def extract_proposals(
 
     try:
         client = make_sync_client(
-            timeout=httpx.Timeout(connect=5.0, read=60.0, write=5.0, pool=5.0),
+            timeout=sdk_timeout(connect=5.0, read=60.0, write=5.0, pool=5.0),
         )
         msg = client.messages.create(
             model=resolve_model(EXTRACTOR_MODEL),

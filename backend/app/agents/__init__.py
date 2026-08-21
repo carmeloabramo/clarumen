@@ -15,7 +15,6 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-import httpx
 from anthropic import (
     Anthropic,
     AnthropicBedrock,
@@ -25,6 +24,7 @@ from anthropic import (
     AsyncAnthropicBedrock,
     RateLimitError,
 )
+from anthropic import Timeout as SDKTimeout
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -87,7 +87,7 @@ def _get_async_client() -> AsyncAnthropic | AsyncAnthropicBedrock:
             # thinking_effort=medium on long transcripts can legitimately
             # need 150-200s. 120s was too tight — first attempt timed out,
             # SDK auto-retried, total wall time blew past every proxy ceiling.
-            timeout=httpx.Timeout(connect=10.0, read=240.0, write=30.0, pool=5.0),
+            timeout=sdk_timeout(connect=10.0, read=240.0, write=30.0, pool=5.0),
             # max_retries=0: the Anthropic SDK defaults to max_retries=2.
             # Combined with httpx ReadTimeout, that meant up to 3 attempts ×
             # 120s = 360s for a single failed call — multiplicatively past
@@ -219,7 +219,34 @@ def _bedrock_client_kwargs() -> dict[str, Any]:
     return kw
 
 
-def make_sync_client(*, timeout: httpx.Timeout | None = None, max_retries: int = 0):
+def sdk_timeout(*, connect: float, read: float, write: float, pool: float) -> SDKTimeout:
+    """Build a timeout object for an **Anthropic SDK client**.
+
+    Always use this instead of ``httpx.Timeout`` for SDK clients. The SDK
+    vendors its own httpx and has moved across a major line (``httpx`` →
+    ``httpx2``); ``anthropic.Timeout`` is re-exported from whichever one the
+    *installed* SDK actually uses, so this tracks it automatically.
+
+    Passing a ``httpx.Timeout`` built from the ``httpx`` we import is a
+    different class from the one the SDK's transport expects. httpcore does not
+    recognise it, hands it straight to ``socket.create_connection``, and Python
+    raises ``TypeError: 'Timeout' object cannot be interpreted as an integer``
+    — which the SDK wraps as ``APIConnectionError("Connection error.")``. That
+    reads like a network fault and is not one.
+
+    This took production down on 2026-08-21: every LLM call failed instantly
+    while ordinary outbound HTTPS (``services/url_fetch.py``, which uses plain
+    httpx and its own client) kept working. The trigger was a rebuild picking up
+    a newer ``anthropic`` — no code change. See the ADR in docs/13-decisions.md.
+
+    ``services/url_fetch.py`` is deliberately NOT covered by this: it drives
+    httpx directly rather than through the SDK, so a plain ``httpx.Timeout`` is
+    correct there.
+    """
+    return SDKTimeout(connect=connect, read=read, write=write, pool=pool)
+
+
+def make_sync_client(*, timeout: SDKTimeout | None = None, max_retries: int = 0):
     """Sync Messages client for the active provider. The anthropic branch
     references the module-global `Anthropic`, so tests patching
     `app.agents.Anthropic` keep working unchanged."""
@@ -229,7 +256,7 @@ def make_sync_client(*, timeout: httpx.Timeout | None = None, max_retries: int =
     return Anthropic(api_key=_api_key(), max_retries=max_retries, **extra)
 
 
-def make_async_client(*, timeout: httpx.Timeout | None = None, max_retries: int = 0):
+def make_async_client(*, timeout: SDKTimeout | None = None, max_retries: int = 0):
     """Async counterpart of `make_sync_client` (used by the streaming path)."""
     extra = {} if timeout is None else {"timeout": timeout}
     if settings.llm_provider == "bedrock":
@@ -1447,7 +1474,7 @@ def call(
         # Sync `call()` path mirrors the async client's discipline so synthesis
         # (which uses this client) gets the same proxy-friendly behaviour as
         # coach turns (which use call_stream's async client).
-        timeout=httpx.Timeout(connect=10.0, read=240.0, write=30.0, pool=5.0),
+        timeout=sdk_timeout(connect=10.0, read=240.0, write=30.0, pool=5.0),
         max_retries=0,
     )
     msgs = (
