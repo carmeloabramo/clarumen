@@ -249,7 +249,9 @@ its only consumers were the two fallback branches in `services/session.py`
 and `services/crypto.py`. Both now read the dedicated secrets via required
 `Settings` fields. A leftover `APP_SECRET` in an env file is ignored.
 | `RESEND_API_KEY` | Resend API key for sending magic-link emails |
-| `BASE_URL` | Public base URL used in magic-link email hrefs |
+| `BASE_URL` | Public base URL used in magic-link email hrefs. Production: `https://clarumen.com` — the link points at the **SPA**, not the API. |
+| `COOKIE_DOMAIN` | Production: `.clarumen.com`. **Load-bearing since the cloud cutover** — the SPA (`clarumen.com`) and API (`api.clarumen.com`) are separate origins, so the cookie must be scoped to the shared registrable domain. Unset (the local-dev default) makes it host-only and cross-origin auth silently fails. |
+| `CORS_ORIGINS` | Production: `https://clarumen.com`. Must be an explicit origin — `*` is invalid alongside `Access-Control-Allow-Credentials: true`. |
 
 ### Bucket A A3 cutover — COMPLETED 2026-06-10 (as a forced rotation)
 

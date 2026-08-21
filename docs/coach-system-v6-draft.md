@@ -1,5 +1,12 @@
 # coach_system v6 — DRAFT for human review (2026-06-10)
 
+> **📌 SPENT DRAFT.** `coach_system` has since advanced well past v6 — it is at **v13**
+> (migration `0183`, context-aware session opening), via v11 (`0172`) and v12 (`0182`, the
+> verbatim-examples gate). Retained as a record of the v6 proposal; **do not use it as a
+> starting point for a prompt edit** — take the current row from `prompt_templates`, or the
+> latest migration that touches `coach_system`.
+
+
 Produced by the `prompt-engineer` subagent per docs/14-improvement-report.md
 roadmap item (a)1. **Not yet a migration.** After approval, migration `0159`
 gets built with `_PRIOR_CONTENT` = the live v5 `_NEW_CONTENT` from

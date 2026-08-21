@@ -1,5 +1,13 @@
 # Frontend
 
+> **Deployment:** the SPA is built and served by **Cloudflare Pages** (project `clarumen`,
+> production branch `main`, root `frontend/`, `npm run build` → `dist`), *not* by the API
+> service. It reaches the API cross-origin at `api.clarumen.com` via `VITE_API_BASE`, which
+> is **baked in at build time** — changing it requires a rebuild, not a redeploy. Pages
+> auto-detects the SPA (no `404.html` in the output) and routes unmatched paths to `/`,
+> which is what makes `/verify?token=…` resolve. See [`07-deployment.md`](./07-deployment.md).
+
+
 React 18 SPA. Built with Vite, typed with TypeScript, styled with Tailwind CSS + shadcn/ui. Entry: `frontend/src/main.tsx`.
 
 ## Stack
@@ -101,12 +109,13 @@ frontend/
 │           ├── tabs.tsx
 │           ├── textarea.tsx
 │           └── tooltip.tsx
-├── nginx.conf
+├── nginx.conf          # LEGACY — the retired NAS `web` image. Production is
+│                       # Cloudflare Pages, which serves dist/ directly.
 ├── index.html
 ├── vite.config.ts         # @ alias → ./src
 ├── tailwind.config.js     # darkMode: 'class', brand sage palette (50→950) + shadcn HSL tokens
 ├── tsconfig.json          # paths: @/* → src/*
-└── Dockerfile
+└── Dockerfile          # LEGACY — same; still built by build-images.yml, unused in prod
 ```
 
 ## Route tree

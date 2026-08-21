@@ -7860,3 +7860,70 @@ A user can satisfy the coach gate entirely in abstract language and immediately 
 **Decision.** Ship `safety_distress` v4 as an *additive* recalibration spliced into the exact v3 bytes. Three additions: a LOW-band rule parking normal career-strategy analysis (workplace frustration, recognition grievances, demotivation about a role/title/manager, office-politics processing) in `low` absent explicit self-harm or hopelessness content, even across many turns; a Disambiguation bullet distinguishing a boundary-setting "I'm fine" (declines emotional exploration → low) from true minimization ("I'm fine" *followed by* distress content → the escalation signal); and two `low` boundary exemplars from the real incident. The load-bearing blocks — opening, CORE PRINCIPLE, the entire SHARED CONFIDENCE ANCHOR (byte-shared with `topic_classifier`), the Severity bullets, and the output contract — are left BYTE-IDENTICAL, so the jailbreak defense and the paired-classifier invariant are untouched. Rejected: rewriting the shared anchor (would force a paired `topic_classifier` migration and risk the jailbreak coupling), and raising the fire threshold to high-only (would miss real medium distress).
 
 **Consequences.** True-positive recall is preserved by construction — self-harm, worthless/trapped, grief+ideation, and the "I'm fine → haven't slept → what's the point" escalation are unchanged and re-cited as the *contrast* case. Verification: eval regression cases added in `backend/tests/evals/test_safety.py` (the two low exemplars + a boundary-"I'm fine" multi-turn trajectory that must stay low; the eval conftest auto-resolves the v4 body via the `_KIND`/`_NEW_CONTENT` walker, verified locally). Those are `@pytest.mark.eval` — they call the real Haiku API and are **NOT yet run**; the fix is not fully verified until `pytest -m eval tests/evals/test_safety.py` passes with a real key. `safety.py::_BOOTSTRAP_SYSTEM` stays frozen at v1 per the seed-time invariant; the v3→v4 splice removed nothing. Also corrected during triage: an earlier "--Mo prompt-drift" finding was a psql render artifact, not stored content — the live `content_len` (3225) equals the clean v3 length, so there is no drift, and the migration's content-guard verifies the exact prior bytes at apply time (it refuses to run if production differs).
+
+
+## 2026-08-21 — Render + Cloudflare replaced Vercel/Fly.io/Supabase as the cloud target
+
+**Context.** The cloud target of record, reasoned out in `docs/11-cloud-architecture.md` and
+sequenced in `docs/12-cloud-migration-checklist.md`, was **Vercel** (frontend) + **Fly.io fra**
+(API) + **Supabase eu-central-1** (Postgres + Storage) + AWS Bedrock + AWS KMS. That target was
+**never built**. Execution on 2026-08-16→20 landed a different stack, and — until this entry —
+no ADR recorded the change. The log's last word on infrastructure direction (2026-08-01) still
+said *"ahead of the Supabase/Fly/Vercel migration"*, and pointed readers into a document that is
+now superseded. This entry closes that gap; it is written after the fact and says so.
+
+**Decision.** Production runs:
+
+| Layer | Chosen | Displaced |
+|---|---|---|
+| API + worker + cron | **Render** (Frankfurt), one Docker image, three services | Fly.io |
+| Database | **Render managed Postgres 16** | Supabase Postgres |
+| Frontend | **Cloudflare Pages** | Vercel |
+| Artefacts | **Cloudflare R2**, EU jurisdiction | Supabase Storage |
+| LLM | **AWS Bedrock `eu-central-1`** | *(unchanged — this half of the plan survived)* |
+| Email | **Resend** | *(unchanged)* |
+
+**Why.** Not a considered re-architecture up front — the shape emerged during execution and is
+worth recording honestly:
+
+- **Fewer vendors beat best-of-breed.** The original plan's own "would lose sleep" list named
+  *"vendor sprawl turning a small SaaS into a three-dashboard ops job."* Render collapses API,
+  worker, cron and Postgres into one dashboard with one Blueprint (`render.yaml`), one env group,
+  and `preDeployCommand` for migrations. For a solo operator that is worth more than any
+  individual component being marginally better.
+- **Cloudflare was already in the stack** for DNS, and R2 was already provisioned and validated
+  (B2, 2026-08-15) before the frontend decision was made. Pages therefore added **no new vendor,
+  no new bill, and no new account** — where Vercel would have added all three for a static SPA.
+- **Supabase's distinguishing features were ones we had deliberately declined.** The plan already
+  specified using the direct Postgres connection and `boto3` against the S3 API, explicitly *"to
+  keep the door open to RDS / Neon / Crunchy Data without a rewrite"* — i.e. no `supabase-py`, no
+  auth, no RLS-backed client access. Having declined the client library, the auth layer and the
+  storage SDK, what remained was managed Postgres plus an S3 bucket, which Render and R2 supply.
+- **Cost.** ~[amount]/mo on a Render Hobby workspace; a Pro workspace was evaluated and found
+  unnecessary, saving ~[amount]/mo.
+
+**Consequences.**
+
+- **The Bedrock half of `docs/11` was correct and shipped.** Its LLM-residency reasoning — why
+  Bedrock over the direct API, the cross-region-inference-profile precision note, the
+  Vertex/OpenRouter rejections — has been **moved into `docs/07-deployment.md`** so it is not
+  buried in a superseded document. It remains the load-bearing justification cited by `docs/17`
+  and `docs/18`.
+- **RLS needs a decision, not doing.** It is carried as a 🔴 P0 in `docs/12` and as *"the single
+  biggest unaddressed cloud-plan risk"* in `docs/15` — but **every statement of it is scoped to
+  Supabase's anon/service-role model**, where an un-policied table plus a leaked service-role key
+  means lateral read. Render Postgres has a single application role and no such key. Postgres RLS
+  is still *available*; the point is that the threat model that made it P0 does not exist here.
+  **Close or re-scope it explicitly** rather than carrying a dead P0.
+- **KMS deferred, not rejected.** `services/crypto.py` has zero callers, so there is nothing at
+  rest to protect. Re-anchored: implement it *with* the first feature that stores a user secret,
+  so the encrypted format is right from its first write and no backfill is needed.
+- **PgBouncer/Supavisor tuning is moot at launch** — Render Postgres is used with a direct
+  connection; `db.py::engine_kwargs` already switches to `NullPool` + `prepare_threshold=None` the
+  moment a transaction pooler appears, so the work is done and dormant.
+- **Two documents are now historical and are bannered as such** (`docs/11`, `docs/12`), along with
+  the dated `docs/15`. They are still cited by the compliance docs; those citations were repointed
+  2026-08-21.
+- **One thing was lost by not planning this as a change:** there is no staging environment (B8),
+  and `main` auto-deploys to production. The original plan called for two environments per vendor.
+  That remains open.

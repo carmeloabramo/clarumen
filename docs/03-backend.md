@@ -73,6 +73,9 @@ backend/
 │   │   ├── safety.py            # Distress detection pre-pass (Haiku, bypasses call())
 │   │   ├── tailoring.py
 │   │   └── topic_classifier.py  # On-topic guard for coach chat (Haiku, bypasses call())
+│   ├── cron.py          # `python -m app.cron` — Render Cron entrypoint (retention
+│   │                   #   sweep + rate-limit reaper). Gated off in the worker by
+│   │                   #   RETENTION_IN_WORKER=false so it runs in exactly one place.
 │   ├── services/        # Non-LLM business logic and integrations
 │   │   ├── agent_refusals.py    # Best-effort refusal logger
 │   │   ├── moderation_labels.py # create_label/list_labels — capture admin verdicts as guardrail training data
@@ -92,14 +95,22 @@ backend/
 │   │   ├── pdf.py               # Markdown CV / cover letter → PDF (WeasyPrint) and DOCX (pypandoc)
 │   │   ├── prompt_usage.py      # Hand-authored kind→where-used registry for the /admin/prompts panel
 │   │   ├── quotas.py            # Quota model helpers (pricing-tier foundation)
-│   │   ├── rate_limit.py        # In-memory rate limiters
+│   │   ├── rate_limit.py        # Postgres-backed shared limiter (rate_limit_counters,
+│   │   │                        #   migration 0191). Was in-memory deques — each process
+│   │   │                        #   granted the full quota once web/worker/cron split.
+│   │   ├── storage.py           # LocalStorage | S3Storage behind get_storage(). Keys are
+│   │   │                        #   {account_id}/{filename}, so GDPR erasure is one
+│   │   │                        #   delete_prefix(). R2 in prod, filesystem in dev.
+│   │   ├── url_fetch.py         # Job-ad URL extraction behind an SSRF guard; JSON-LD →
+│   │   │                        #   readability, + Workday/Greenhouse/Lever/Ashby adapters
 │   │   ├── seed.py              # Default content seeded on first signup (DEFAULT_PROMPTS is bootstrap-only — see CLAUDE.md)
 │   │   ├── session.py           # Signed cookie carries an opaque session_id → auth_sessions row
 │   │   └── spend_anomaly.py     # Per-account LLM-spend anomaly detector
 │   └── templates/       # CSS/HTML for PDF rendering (email HTML lives inline in services/mailer.py)
 │       └── cv/
 ├── alembic/
-│   ├── versions/        # Migration files (0001_init … 0146_assessment_queue)
+│   ├── versions/        # Migration files (0001_init … 0192_safety_distress_v4_calibration;
+│   │                   #   current head is authoritative in docs/02-data-model.md)
 │   └── env.py
 ├── alembic.ini
 ├── pyproject.toml

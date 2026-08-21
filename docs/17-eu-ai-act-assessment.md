@@ -271,7 +271,7 @@ action needed today beyond a watch item (§4 P2).
 - [ ] Add a persisted audit record for distress-detection trips. Deferred,
       not dropped — **⚠ its sequencing event has passed without it landing: it was chained to the KMS-wrapped key, and KMS was deferred indefinitely (`crypto.py` has zero callers), so this item now has no trigger and needs re-anchoring.** Was sequenced into `docs/12-cloud-migration-checklist.md`'s
       new "Recommended sequencing" §Bucket B: build it once, encrypted with
-      the KMS-wrapped key landing as part of the Supabase/AWS cutover,
+      the KMS-wrapped key landing as part of the cloud cutover (then framed as "Supabase/AWS" — Supabase was never adopted),
       rather than logging special-category-adjacent data with the current
       plaintext-env-var-derived key. Resolves the real conflict this item
       had with `docs/13-decisions.md`'s "deferred pending DPIA" note on the
