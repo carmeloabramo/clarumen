@@ -82,14 +82,16 @@ while invite-gated at 3 users and revenue is manual; **fix before opening signup
    signature verification + idempotency → `plan_tier` writes.
 6. Customer portal at Settings → Billing — **`Terms.tsx:63` already promises users this exists.**
 7. **EU VAT** — €-denominated B2C. A legal gate before the first charge, not a nice-to-have.
-8. Flip `SHOW_PRICES` (`pricing.ts:10`, a hardcoded constant) and fix free-tier copy in all
-   four locales. **Verified 2026-08-21, now that quotas are enforced:** the landing page
-   advertises *"5 job adds per month"* (enforced: **10**) and *"1 CV upload (lifetime)"*
-   (enforced: **1 per month**). `docs/14-pricing.md:166-167` records both changes as
-   deliberate — the locale strings were never updated. Both errors are **in the user's
-   favour**, so there is no over-promise exposure, but the numbers a visitor reads are now
-   wrong about a limit the product actually enforces. Cheap fix; do it with the
-   `SHOW_PRICES` flip.
+8. Flip `SHOW_PRICES` (`pricing.ts:10`, a hardcoded constant). ~~and fix free-tier copy in all
+   four locales~~ — **copy fixed 2026-08-21**: the landing page advertised *"5 job adds per
+   month"* against an enforced **10**, and *"1 CV upload (lifetime)"* against an enforced
+   **1 per month** (both changes were deliberate per `docs/14-pricing.md:166-167`; the locale
+   strings were never updated). Now consistent across en/it/es/fr.
+   **⚠ Still inconsistent, deliberately left:** the free tier enforces **1 mock interview per
+   lifetime** (`api/mock_interview.py`, `_FREE_LIFETIME_LIMIT`) and the pricing page does not
+   mention mock interviews at all — so a free user discovers that wall rather than reading it.
+   Not added here because it changes what the tier *advertises* rather than correcting a
+   number, and the tiers are due a re-evaluation anyway.
 
 ### 2. Launch blockers (compliance / legal) — need counsel, not code
 
