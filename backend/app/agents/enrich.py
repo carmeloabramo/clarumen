@@ -1,4 +1,5 @@
 import json
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -11,7 +12,8 @@ def clean_career_base(db: Session, account_id: UUID, raw_text: str) -> str:
     directive = _language_directive(_account_interface_language(db, account_id))
     if directive:
         system.append({"type": "text", "text": directive})
-    return call(
+    meta: dict[str, Any] = {}
+    cleaned = call(
         "enrich_clean",
         db,
         account_id,
@@ -19,7 +21,19 @@ def clean_career_base(db: Session, account_id: UUID, raw_text: str) -> str:
         user_text=raw_text,
         max_tokens=6000,
         prompt_kind="enrich_clean",
+        meta=meta,
     )
+    if meta.get("stop_reason") == "max_tokens":
+        # This one returns cleaned prose, not JSON, so the sibling extractors
+        # below cannot lend it their parse gate. Its output becomes the
+        # Career Base — the document `_strategy_context` feeds to every other
+        # agent — so a silent truncation here degrades every downstream call
+        # rather than one artefact. Fail loud.
+        raise LLMError(
+            "enrich_clean output truncated at max_tokens — refusing to "
+            "return a partial career base"
+        )
+    return cleaned
 
 
 def extract_linkedin_from_md(db: Session, account_id: UUID, linkedin_md: str) -> dict:

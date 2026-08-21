@@ -9,6 +9,7 @@ structure + grounding rules.
 """
 from __future__ import annotations
 
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -51,6 +52,7 @@ def compose_career_brief(
     # The brief is 600-900 words of markdown; 4000 max_tokens is well
     # over the upper bound. No effort_override — the prompt template
     # row decides model + thinking_effort.
+    meta: dict[str, Any] = {}
     md = call(
         "career_brief",
         db,
@@ -59,7 +61,17 @@ def compose_career_brief(
         user_text="Compose the Career Direction Brief now.",
         max_tokens=4000,
         prompt_kind="career_brief_compose",
+        meta=meta,
     )
+    if meta.get("stop_reason") == "max_tokens":
+        # The empty check below catches a brief that never started; nothing
+        # catches one that stopped halfway. The endpoint persists this and
+        # renders it to PDF, so a truncated brief becomes a saved artefact
+        # missing its final sections. Fail loud (cv_composer contract).
+        raise LLMError(
+            "career_brief output truncated at max_tokens — refusing to "
+            "return a partial brief"
+        )
     if not md.strip():
         raise LLMError("career_brief returned empty markdown")
     return md.strip()

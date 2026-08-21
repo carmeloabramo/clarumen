@@ -1,3 +1,4 @@
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -50,11 +51,26 @@ def write_cover_letter(
         f"# Selected baseline CV (variant: {variant})\n\n{cv_block}\n\n"
         f"# Job ad\n\n{jd_block}"
     )
-    return call(
+    meta: dict[str, Any] = {}
+    md = call(
         "cover_letter", db, account_id,
         system_blocks=system,
         user_text=user,
         max_tokens=4000,
         prompt_kind="cover_letter",
         effort_override=effort_override,
+        meta=meta,
     )
+    if meta.get("stop_reason") == "max_tokens":
+        # Prose truncation is silent. The JSON agents (linkedin, normalizer,
+        # cv_splitter, the enrich extractors) get this check for free — a
+        # response cut off mid-object fails `_extract_json` outright. A cover
+        # letter cut off mid-paragraph is still a valid string, so it flows
+        # through to the DOCX renderer and out to an employer with the closing
+        # missing. Same rationale as cv_composer: fail loud rather than return
+        # a document that looks fine until you reach the end.
+        raise LLMError(
+            "cover_letter output truncated at max_tokens — refusing to "
+            "return a partial letter"
+        )
+    return md
