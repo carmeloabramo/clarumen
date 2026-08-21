@@ -205,21 +205,12 @@ Invite-gating means none of these is currently *breached*, but all gate public l
     heavy for one signal), which is why the Kuma monitor above is the thing that closes this.
   - **The spend-anomaly gap above is now the last one of this shape:** detection exists,
     paging does not.
-- **⚠ `LOG_FORMAT=json` and the `buildFilter` are both committed but NOT IN EFFECT.** Both
-  live in `render.yaml`, and the Render API confirms neither reached the services — a
-  docs-only commit still triggered a full deploy on 2026-08-21, and the outage's own app
-  logs rendered as `ConsoleRenderer` key=value rather than JSON. **Blueprint changes need
-  an explicit Sync in the Render dashboard; committing them does nothing.** One sync
-  applies both. Added to `render.yaml` 2026-08-21.** Takes effect when the blueprint syncs and `clarumen-api`
-  redeploys; **confirm the var actually landed in the Render dashboard**, since env-group
-  changes made through a blueprint can need an explicit sync. Two caveats that remain open:
-  it is **API-only** — `worker` and `cron` configure plain stdlib logging and ignore the var
-  by design (`app/worker.py` docstring), so their output stays plain text until the two
-  logging paths are unified; and there is still **no log ingestion** — JSON on stdout is a
-  prerequisite for Loki/Grafana, not the thing itself.
-
-### 4. Deferrals whose trigger has already fired (re-evaluate, don't just carry)
-
+- ~~**`LOG_FORMAT=json` and the `buildFilter` are committed but not in effect**~~ — **RESOLVED
+  2026-08-21.** Root cause was not the changes: the Render **Blueprint was still tracking the
+  `feat/cloud-migration` branch**, so every `render.yaml` edit since the 2026-08-20 cutover was
+  silently ignored. The services deploy from `main` independently, so nothing looked broken.
+  Repointed to `main` and resynced; `buildFilter` is now present on all three services. **Worth
+  auditing anything else that was assumed applied from `render.yaml` in that window.**
 - **`coach_messages` split** (unbounded JSONB rewritten every coach turn — the DB specialist's
   "lose sleep" item). The plan said do it *on the NAS before cutover*; the cutover happened
   without it and the NAS is stopped. **The stated sequencing is now impossible** — any backfill

@@ -43,13 +43,13 @@ because the two resolved independently. See the 2026-08-21 ADR.
 
 ### Build filters — docs commits should not redeploy
 
-> ⚠ **NOT ACTIVE YET — needs a blueprint sync.** The `buildFilter` is committed in
-> `render.yaml`, but the Render API shows **no `buildFilter` on any of the three services**,
-> and a docs-only commit (`394d93f`, 2026-08-21) still triggered a full deploy. Blueprint
-> changes do not apply by being committed; they need an explicit **Sync** in the Render
-> dashboard. **`LOG_FORMAT=json` is stuck behind the same action** — it is likewise in
-> `render.yaml` and likewise not in effect (confirmed from the outage's own log lines, which
-> rendered as `ConsoleRenderer` key=value, not JSON). One sync applies both.
+> **A note on how this nearly didn't work.** The `buildFilter` sat committed and inert for
+> hours. The Blueprint was still tracking the **`feat/cloud-migration`** branch — the one named
+> in this file's own usage comment — which stopped receiving commits at the 2026-08-20 cutover.
+> **Every `render.yaml` change since then had been silently ignored**, including
+> `LOG_FORMAT=json`. Repointing the Blueprint at `main` and resyncing applied both at once
+> (2026-08-21). If a `render.yaml` change ever appears not to take, check the Blueprint's branch
+> first — the services keep deploying from `main` regardless, so nothing looks broken.
 
 The three Render services carry a `buildFilter` ignoring `docs/**` (added 2026-08-21). Before
 it, a markdown-only commit rebuilt all three Docker images plus the SPA — four builds for a

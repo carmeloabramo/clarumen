@@ -8123,3 +8123,38 @@ diagnosed as a 404 without looking, a Render behaviour asserted twice in committ
 corrupted digest described as core-text-misfiled when it was context text cut mid-word. Each was
 answerable in under a minute by reading the logs, the vendor docs, or the row. The checks that
 cost a minute repeatedly replaced answers that were wrong.
+
+---
+
+## 2026-08-21 — A Blueprint pointed at a dead branch silently ignored every `render.yaml` change
+
+**Context.** `LOG_FORMAT=json` was added to `render.yaml` and had no effect. A `buildFilter`
+ignoring `docs/**` was added and had no effect either — a docs-only commit still deployed all
+three services. Neither change was wrong.
+
+**Root cause.** The Render **Blueprint was still tracking `feat/cloud-migration`**, the branch
+named in `render.yaml`'s own usage comment. That branch stopped receiving commits at the
+2026-08-20 cutover, so **every `render.yaml` edit since then was silently ignored**.
+
+**Why it hid so well.** The three *services* have `autoDeploy: yes` on `main` independently of
+the Blueprint. So code kept shipping normally on every push — nothing looked broken. Only
+*configuration* was frozen, and configuration fails quietly: an env var that never arrives looks
+identical to one you forgot to add.
+
+**I got the cause wrong first.** Commit `a624fa5` asserted the changes "need an explicit Sync in
+the Render dashboard". Render's docs actually say Blueprint sync is **automatic by default**, so
+that explanation contradicted the vendor documentation I had already read. The correct move
+would have been to check whether a Blueprint existed and what branch it tracked *before*
+writing a cause into the docs. The operator found it in one look.
+
+**Decision.** Blueprint repointed at `main` and resynced; `buildFilter` now present on all three
+services. `render.yaml`'s usage comment — which still told the next person to connect
+`feat/cloud-migration` — is the trap that set this up, and is corrected.
+
+**Consequence.** Anything assumed applied from `render.yaml` between 2026-08-20 and 2026-08-21
+should be treated as unverified until checked against the live service config. `list_services`
+returns the effective configuration and is the way to check.
+
+**Lesson.** *Config drift is silent by construction.* Code that fails to deploy is loud; config
+that fails to apply looks exactly like config you never wrote. When a setting "doesn't seem to
+take", verify the delivery mechanism before theorising about the setting.
