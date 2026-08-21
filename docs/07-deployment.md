@@ -41,7 +41,15 @@ because the two resolved independently. See the 2026-08-21 ADR.
 - To take a deliberate upgrade: `uv lock --upgrade` (or `--upgrade-package <name>`), run the
   suite, commit the lock. That is now the *only* way versions move, which is the point.
 
-### Build filters — docs commits do not redeploy
+### Build filters — docs commits should not redeploy
+
+> ⚠ **NOT ACTIVE YET — needs a blueprint sync.** The `buildFilter` is committed in
+> `render.yaml`, but the Render API shows **no `buildFilter` on any of the three services**,
+> and a docs-only commit (`394d93f`, 2026-08-21) still triggered a full deploy. Blueprint
+> changes do not apply by being committed; they need an explicit **Sync** in the Render
+> dashboard. **`LOG_FORMAT=json` is stuck behind the same action** — it is likewise in
+> `render.yaml` and likewise not in effect (confirmed from the outage's own log lines, which
+> rendered as `ConsoleRenderer` key=value, not JSON). One sync applies both.
 
 The three Render services carry a `buildFilter` ignoring `docs/**` (added 2026-08-21). Before
 it, a markdown-only commit rebuilt all three Docker images plus the SPA — four builds for a
@@ -55,7 +63,8 @@ change that shipped no code.
   still rebuild the SPA. Worth doing there too if it ever becomes annoying.
 - Build filters affect **autodeploys only**. A manual deploy from the dashboard always runs.
 
-> ⚠ **One semantic is unverified.** Render's docs state that ignoring takes precedence over
+> ⚠ **One semantic is unverified** (and moot until the filter is actually synced, above).
+> Render's docs state that ignoring takes precedence over
 > including, but do not spell out what happens when a *single commit* touches both an ignored
 > and a non-ignored file (e.g. `docs/07-deployment.md` **and** `backend/app/main.py`). The
 > near-certain behaviour — and the only sane product design — is that any non-ignored change

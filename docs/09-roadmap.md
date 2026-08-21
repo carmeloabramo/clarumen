@@ -205,8 +205,12 @@ Invite-gating means none of these is currently *breached*, but all gate public l
     heavy for one signal), which is why the Kuma monitor above is the thing that closes this.
   - **The spend-anomaly gap above is now the last one of this shape:** detection exists,
     paging does not.
-- ~~**`LOG_FORMAT=json` is not set on Render**~~ — **added to the `clarumen-config` group in
-  `render.yaml` 2026-08-21.** Takes effect when the blueprint syncs and `clarumen-api`
+- **⚠ `LOG_FORMAT=json` and the `buildFilter` are both committed but NOT IN EFFECT.** Both
+  live in `render.yaml`, and the Render API confirms neither reached the services — a
+  docs-only commit still triggered a full deploy on 2026-08-21, and the outage's own app
+  logs rendered as `ConsoleRenderer` key=value rather than JSON. **Blueprint changes need
+  an explicit Sync in the Render dashboard; committing them does nothing.** One sync
+  applies both. Added to `render.yaml` 2026-08-21.** Takes effect when the blueprint syncs and `clarumen-api`
   redeploys; **confirm the var actually landed in the Render dashboard**, since env-group
   changes made through a blueprint can need an explicit sync. Two caveats that remain open:
   it is **API-only** — `worker` and `cron` configure plain stdlib logging and ignore the var
