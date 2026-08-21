@@ -62,8 +62,15 @@ def account(db):
     acct = Account(email=f"cm-entries-it-{uuid4().hex[:10]}@example.test")
     db.add(acct)
     db.commit()
+    # Capture the id as a plain value BEFORE yielding. After the commit the ORM
+    # object is expired, so reading `acct.id` in teardown re-loads it — and the
+    # cascade test deletes that row on purpose, which turns the teardown read
+    # into ObjectDeletedError. Holding the UUID keeps teardown independent of
+    # whether the test removed the row.
+    account_id = acct.id
     yield acct
-    db.execute(text("DELETE FROM accounts WHERE id = :i"), {"i": str(acct.id)})
+    db.rollback()
+    db.execute(text("DELETE FROM accounts WHERE id = :i"), {"i": str(account_id)})
     db.commit()
 
 
@@ -153,12 +160,14 @@ def test_deleting_an_account_cascades_to_entries(db, account):
     )
     db.commit()
 
-    db.execute(text("DELETE FROM accounts WHERE id = :i"), {"i": str(account.id)})
+    # Same reason as the fixture: hold the id before the row goes away.
+    account_id = account.id
+    db.execute(text("DELETE FROM accounts WHERE id = :i"), {"i": str(account_id)})
     db.commit()
 
     left = db.execute(
         text("SELECT count(*) FROM coach_memory_entries WHERE account_id = :a"),
-        {"a": str(account.id)},
+        {"a": str(account_id)},
     ).scalar()
     assert left == 0, "entries must not outlive the account"
 
