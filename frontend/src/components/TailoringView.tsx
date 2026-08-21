@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import UpgradePrompt from './UpgradePrompt'
+import { parseQuotaError, type QuotaError } from '../lib/quotaErrors'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronRight, Download, Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -107,6 +109,7 @@ export default function TailoringView({ job, onChange }: Props) {
   )
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [quota, setQuota] = useState<QuotaError | null>(null)
   const [langDialogOpen, setLangDialogOpen] = useState(false)
   const [pages, setPages] = useState<number | null>(job.tailored_cv_pages ?? null)
   const [docxReady, setDocxReady] = useState<boolean>(!!job.tailored_cv_docx_path)
@@ -247,7 +250,9 @@ export default function TailoringView({ job, onChange }: Props) {
         setStillTooLong(false)
       }
     } catch (e) {
-      setError((e as Error).message)
+      const q = parseQuotaError(e)
+      if (q) setQuota(q)
+      else setError((e as Error).message)
     } finally {
       setBusy(null)
     }
@@ -569,6 +574,7 @@ export default function TailoringView({ job, onChange }: Props) {
         </div>
       )}
 
+      {quota && <UpgradePrompt error={quota} className="mb-2" />}
       {error && <p className="text-destructive text-sm mb-2">{error}</p>}
 
       {/* ── Page count badge / condense banner ── */}

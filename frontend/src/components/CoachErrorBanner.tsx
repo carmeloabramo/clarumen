@@ -1,5 +1,6 @@
-import { AlertTriangle, Info } from 'lucide-react'
+import { AlertTriangle, Info, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { type CoachError } from '../lib/coachErrors'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { cn } from '@/lib/utils'
@@ -24,10 +25,12 @@ export default function CoachErrorBanner({
   // insufficient_depth is coaching guidance ("keep talking"), not an error.
   // Neutral muted style so it doesn't contradict the coach's synthesis offer.
   const coaching = error.kind === 'insufficient_depth'
-  const Icon = informational || supportive || coaching ? Info : AlertTriangle
+  // A plan limit is not a failure — same reasoning as `coaching` above.
+  const quota = error.kind === 'quota_exceeded'
+  const Icon = quota ? Sparkles : informational || supportive || coaching ? Info : AlertTriangle
   return (
     <Alert
-      variant={informational || supportive || coaching ? 'default' : 'destructive'}
+      variant={quota || informational || supportive || coaching ? 'default' : 'destructive'}
       className={cn(
         className,
         error.kind === 'off_topic' && 'bg-attention/20 border-attention/40 text-foreground',
@@ -36,6 +39,7 @@ export default function CoachErrorBanner({
         // guidelines require a supportive tone, not an error treatment.
         error.kind === 'distress_detected' && 'bg-accent/40 border-primary/20 text-foreground',
         error.kind === 'insufficient_depth' && 'bg-muted/40 border-hairline text-foreground',
+        quota && 'bg-muted/40 border-hairline text-foreground',
       )}
     >
       <Icon className="h-4 w-4" />
@@ -45,6 +49,11 @@ export default function CoachErrorBanner({
           <button onClick={onStartFresh} className="underline font-medium shrink-0">
             {t('coachChat.startFresh')}
           </button>
+        )}
+        {quota && (
+          <Link to="/billing" className="underline font-medium shrink-0">
+            {t('quota.cta')}
+          </Link>
         )}
       </AlertDescription>
     </Alert>

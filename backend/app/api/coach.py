@@ -16,7 +16,12 @@ from app.agents import coach as coach_agent
 from app.agents.coach_commitment import capture_commitment
 from app.agents.coach_extractor import extract_proposals as run_extractor
 from app.agents.coach_memory import _CORE_CONTEXT, compact_coach_memory
-from app.api.deps import account_in_good_standing, current_account_id, require_good_standing
+from app.api.deps import (
+    _quota_detail,
+    account_in_good_standing,
+    current_account_id,
+    require_good_standing,
+)
 from app.db import get_db
 from app.models.account import Account
 from app.models.career_role import CareerRole
@@ -711,7 +716,7 @@ async def synthesize_session(
     try:
         reserve_quota(db, aid, "coach_sessions", plan_tier=account.plan_tier)
     except QuotaExceeded as e:
-        raise HTTPException(status_code=402, detail="Upgrade required") from e
+        raise HTTPException(status_code=402, detail=_quota_detail(e)) from e
 
     msgs = list(session.messages)
     session_context = session.context

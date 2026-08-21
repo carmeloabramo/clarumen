@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import UpgradePrompt from '../components/UpgradePrompt'
+import { parseQuotaError, type QuotaError } from '../lib/quotaErrors'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ChevronDown, ChevronRight, Loader2, MapPin, MessageCircle, Pencil, Plus, Sparkles, Target, Trash2, Upload, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -670,6 +672,7 @@ function ImportPanel({
   const [pasteText, setPasteText] = useState('')
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [quota, setQuota] = useState<QuotaError | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [introDismissed, setIntroDismissed] = useState(() => isFlagSet(OPTIMIZER_INTRO_DISMISS_KEY))
   const showIntro = showOnboardingIntro && !introDismissed
@@ -707,7 +710,9 @@ function ImportPanel({
       onLoad(data.content_md)
       announceImport(data, onProfileRefresh)
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('careerBase.importPanel.processingFailed'))
+      const q = parseQuotaError(e)
+      if (q) { setQuota(q); }
+      else setError(e instanceof Error ? e.message : t('careerBase.importPanel.processingFailed'))
     } finally {
       setProcessing(false)
     }
@@ -722,7 +727,9 @@ function ImportPanel({
       onLoad(data.content_md)
       announceImport(data, onProfileRefresh)
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('careerBase.importPanel.processingFailed'))
+      const q = parseQuotaError(e)
+      if (q) { setQuota(q); }
+      else setError(e instanceof Error ? e.message : t('careerBase.importPanel.processingFailed'))
     } finally {
       setProcessing(false)
     }
@@ -830,6 +837,7 @@ function ImportPanel({
         </div>
       )}
 
+      {quota && <UpgradePrompt error={quota} className="mt-3" />}
       {error && <p className="text-sm text-destructive mt-3">{error}</p>}
 
       <p className="text-xs text-muted-foreground mt-4">

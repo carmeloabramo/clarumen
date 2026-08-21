@@ -20,6 +20,7 @@ from app.agents import (
 )
 from app.api.artifacts import serve_artifact
 from app.api.deps import (
+    _quota_detail,
     account_in_good_standing,
     current_account,
     current_account_id,
@@ -250,7 +251,7 @@ def create_job(
     try:
         reserve_quota(db, aid, "jobs", plan_tier=account.plan_tier)
     except QuotaExceeded as e:
-        raise HTTPException(status_code=402, detail="Upgrade required") from e
+        raise HTTPException(status_code=402, detail=_quota_detail(e)) from e
     try:
         normalized = normalizer.normalize_ad(db, aid, body.raw_text)
     except BudgetExceeded as e:
@@ -512,7 +513,7 @@ def tailor(
     try:
         reserve_quota(db, aid, "apps", plan_tier=account.plan_tier)
     except QuotaExceeded as e:
-        raise HTTPException(status_code=402, detail="Upgrade required") from e
+        raise HTTPException(status_code=402, detail=_quota_detail(e)) from e
     if body.instructions:
         matched = injection_filter.scan(body.instructions)
         if matched:

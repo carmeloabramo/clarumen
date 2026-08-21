@@ -1,5 +1,6 @@
 import i18n from '../i18n'
 import { ApiError } from '../api'
+import { parseQuotaError } from './quotaErrors'
 
 export type CoachErrorKind =
   | 'off_topic'
@@ -9,6 +10,7 @@ export type CoachErrorKind =
   | 'insufficient_depth'
   | 'synthesis_truncated'
   | 'distress_detected'
+  | 'quota_exceeded'
   | 'generic'
 
 export type CoachError = { kind: CoachErrorKind; message: string }
@@ -32,6 +34,14 @@ export function parseCoachError(e: unknown): CoachError {
       return {
         kind: 'budget_exceeded',
         message: detail.message ?? i18n.t('careerCoach.errors.budgetExceededDefault'),
+      }
+    }
+    // Free-tier synthesis quota. Distinct from the suspension 402 that
+    // `require_good_standing` returns — branch on the code, never the status.
+    if (e.status === 402 && detail?.code === 'quota_exceeded') {
+      return {
+        kind: 'quota_exceeded',
+        message: parseQuotaError(e)?.message ?? i18n.t('quota.limits.coach_sessions', { limit: 1, used: 1 }),
       }
     }
     if (e.status === 422 && detail?.code === 'off_topic') {
@@ -83,6 +93,13 @@ export function coachErrorFromStream(ev: { code: string; message: string }): Coa
     // fallback otherwise) — pass through verbatim rather than overriding
     // with a generic i18n string.
     return { kind: 'insufficient_depth', message: ev.message || i18n.t('careerCoach.errors.insufficientDepthDefault') }
+  }
+  if (ev.code === 'quota_exceeded') {
+    // Free-tier synthesis limit. Reaches the SSE path because the 402 is
+    // raised in synthesize's pre-stream guard, and coachStream forwards any
+    // structured `code` from a non-OK pre-stream response. Not an error — the
+    // banner renders it with an upgrade CTA rather than in destructive red.
+    return { kind: 'quota_exceeded', message: ev.message || i18n.t('quota.limits.coach_sessions', { limit: 1, used: 1 }) }
   }
   if (ev.code === 'distress_detected') {
     // 2026-06-17: backend distress-detection (Haiku safety classifier) emits

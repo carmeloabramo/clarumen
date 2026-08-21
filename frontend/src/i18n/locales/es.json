@@ -35,18 +35,39 @@
       "eyebrow": "Por qué lo usan los coaches",
       "title": "Menos recopilar datos. Más coaching.",
       "items": [
-        { "title": "Los clientes llegan preparados", "body": "El historial profesional, los logros y un primer borrador del posicionamiento están listos antes de la primera sesión. Empiezas desde lo sustancial, no desde una página en blanco." },
-        { "title": "Un contexto que continúa entre sesiones", "body": "Un coach con memoria mantiene el hilo: el cliente no empieza de cero cada semana y tu tiempo se acumula." },
-        { "title": "Un Career Brief para compartir", "body": "Un PDF de posicionamiento de dos páginas que tu cliente puede llevar al mercado — y que tú puedes comentar, afinar y aprobar." }
+        {
+          "title": "Los clientes llegan preparados",
+          "body": "El historial profesional, los logros y un primer borrador del posicionamiento están listos antes de la primera sesión. Empiezas desde lo sustancial, no desde una página en blanco."
+        },
+        {
+          "title": "Un contexto que continúa entre sesiones",
+          "body": "Un coach con memoria mantiene el hilo: el cliente no empieza de cero cada semana y tu tiempo se acumula."
+        },
+        {
+          "title": "Un Career Brief para compartir",
+          "body": "Un PDF de posicionamiento de dos páginas que tu cliente puede llevar al mercado — y que tú puedes comentar, afinar y aprobar."
+        }
       ]
     },
     "how": {
       "eyebrow": "Cómo funciona",
       "title": "Se adapta a tu práctica.",
       "steps": [
-        { "num": "01", "title": "Invita a tu cliente", "body": "Envíale un enlace. Construye su Career Base y su posicionamiento a su ritmo." },
-        { "num": "02", "title": "Haz coaching sobre el brief", "body": "Llegas con su base estructurada en la mano. Dedicas la sesión a la dirección, no a introducir datos." },
-        { "num": "03", "title": "Luego pasan a la acción", "body": "CV a medida, análisis de encaje y preparación de entrevistas mantienen el impulso entre sesiones y después." }
+        {
+          "num": "01",
+          "title": "Invita a tu cliente",
+          "body": "Envíale un enlace. Construye su Career Base y su posicionamiento a su ritmo."
+        },
+        {
+          "num": "02",
+          "title": "Haz coaching sobre el brief",
+          "body": "Llegas con su base estructurada en la mano. Dedicas la sesión a la dirección, no a introducir datos."
+        },
+        {
+          "num": "03",
+          "title": "Luego pasan a la acción",
+          "body": "CV a medida, análisis de encaje y preparación de entrevistas mantienen el impulso entre sesiones y después."
+        }
       ]
     },
     "form": {
@@ -67,18 +88,39 @@
       "eyebrow": "Por qué lo usan las empresas",
       "title": "Una transición más justa, a un coste razonable.",
       "items": [
-        { "title": "Una fracción del coste", "body": "La recolocación tradicional cuesta miles por persona. Clarumen da a cada uno una herramienta continua, no unas pocas horas de sesiones grupales." },
-        { "title": "Apoyo de verdad, no un seminario", "body": "Cada persona recibe un coach con memoria, una Career Base estructurada, posicionamiento y candidaturas a medida — un trabajo que conserva." },
-        { "title": "EU-first, privado por diseño", "body": "Alojado en la UE. No entrenamos modelos con los datos de tu gente, y la exportación y el borrado completos están siempre activos." }
+        {
+          "title": "Una fracción del coste",
+          "body": "La recolocación tradicional cuesta miles por persona. Clarumen da a cada uno una herramienta continua, no unas pocas horas de sesiones grupales."
+        },
+        {
+          "title": "Apoyo de verdad, no un seminario",
+          "body": "Cada persona recibe un coach con memoria, una Career Base estructurada, posicionamiento y candidaturas a medida — un trabajo que conserva."
+        },
+        {
+          "title": "EU-first, privado por diseño",
+          "body": "Alojado en la UE. No entrenamos modelos con los datos de tu gente, y la exportación y el borrado completos están siempre activos."
+        }
       ]
     },
     "how": {
       "eyebrow": "Cómo funciona",
       "title": "Fácil de implantar.",
       "steps": [
-        { "num": "01", "title": "Cuéntanos tu necesidad", "body": "Una reestructuración, algunas salidas o un beneficio permanente — lo dimensionamos contigo." },
-        { "num": "02", "title": "Damos de alta los accesos", "body": "Tu gente recibe cuentas de Clarumen con todas las herramientas, listas para usar." },
-        { "num": "03", "title": "Aterrizan bien", "body": "Dirección, posicionamiento y candidaturas a medida les ayudan a seguir adelante con dignidad — y más rápido." }
+        {
+          "num": "01",
+          "title": "Cuéntanos tu necesidad",
+          "body": "Una reestructuración, algunas salidas o un beneficio permanente — lo dimensionamos contigo."
+        },
+        {
+          "num": "02",
+          "title": "Damos de alta los accesos",
+          "body": "Tu gente recibe cuentas de Clarumen con todas las herramientas, listas para usar."
+        },
+        {
+          "num": "03",
+          "title": "Aterrizan bien",
+          "body": "Dirección, posicionamiento y candidaturas a medida les ayudan a seguir adelante con dignidad — y más rápido."
+        }
       ]
     },
     "form": {
@@ -1189,9 +1231,27 @@
   },
   "personalityTests": {
     "scales": {
-      "accuracy": ["Muy inexacto","Moderadamente inexacto","Neutral","Moderadamente exacto","Muy exacto"],
-      "likeDislike": ["Me disgusta mucho","Me disgusta","No estoy seguro","Me gusta","Me gusta mucho"],
-      "importance": ["Nada importante","Poco importante","Moderadamente importante","Muy importante","Extremadamente importante"]
+      "accuracy": [
+        "Muy inexacto",
+        "Moderadamente inexacto",
+        "Neutral",
+        "Moderadamente exacto",
+        "Muy exacto"
+      ],
+      "likeDislike": [
+        "Me disgusta mucho",
+        "Me disgusta",
+        "No estoy seguro",
+        "Me gusta",
+        "Me gusta mucho"
+      ],
+      "importance": [
+        "Nada importante",
+        "Poco importante",
+        "Moderadamente importante",
+        "Muy importante",
+        "Extremadamente importante"
+      ]
     },
     "title": "Evaluaciones",
     "subtitle": "Los resultados se guardan en tu perfil y se incluyen automáticamente en el coaching de carrera y la generación de estrategia.",
@@ -1218,7 +1278,28 @@
     "lastTaken": "Última realización {{date}}",
     "tests": {
       "wip": {
-        "items": ["…pueda hacer uso de mis capacidades.","…la empresa me trate de forma justa.","…pueda estar ocupado todo el tiempo.","…el trabajo ofrezca posibilidades de ascenso.","…pueda dar indicaciones e instrucciones a otras personas.","…el trabajo me dé sensación de logro.","…mi sueldo esté a la altura del de otros trabajadores.","…mis compañeros de trabajo sean fáciles de tratar.","…pueda poner en práctica mis propias ideas.","…pueda trabajar solo.","…nunca me presionen para hacer cosas contrarias a mi sentido de lo correcto.","…pueda recibir reconocimiento por el trabajo que hago.","…pueda tomar decisiones por mi cuenta.","…el trabajo ofrezca estabilidad laboral.","…pueda hacer cosas por otras personas.","…tenga superiores que respalden a sus trabajadores ante la dirección.","…tenga superiores que formen bien a sus trabajadores.","…pueda hacer algo distinto cada día.","…el trabajo tenga buenas condiciones laborales.","…pueda planificar mi trabajo con poca supervisión."],
+        "items": [
+          "…pueda hacer uso de mis capacidades.",
+          "…la empresa me trate de forma justa.",
+          "…pueda estar ocupado todo el tiempo.",
+          "…el trabajo ofrezca posibilidades de ascenso.",
+          "…pueda dar indicaciones e instrucciones a otras personas.",
+          "…el trabajo me dé sensación de logro.",
+          "…mi sueldo esté a la altura del de otros trabajadores.",
+          "…mis compañeros de trabajo sean fáciles de tratar.",
+          "…pueda poner en práctica mis propias ideas.",
+          "…pueda trabajar solo.",
+          "…nunca me presionen para hacer cosas contrarias a mi sentido de lo correcto.",
+          "…pueda recibir reconocimiento por el trabajo que hago.",
+          "…pueda tomar decisiones por mi cuenta.",
+          "…el trabajo ofrezca estabilidad laboral.",
+          "…pueda hacer cosas por otras personas.",
+          "…tenga superiores que respalden a sus trabajadores ante la dirección.",
+          "…tenga superiores que formen bien a sus trabajadores.",
+          "…pueda hacer algo distinto cada día.",
+          "…el trabajo tenga buenas condiciones laborales.",
+          "…pueda planificar mi trabajo con poca supervisión."
+        ],
         "stem": "En mi trabajo ideal es importante que…",
         "name": "Qué hace que el trabajo valga la pena",
         "description": "Seis valores laborales que muestran qué necesitas de un trabajo para encontrarlo satisfactorio. Unos 3 minutos — valora la importancia de cada afirmación para tu trabajo ideal.",
@@ -1264,7 +1345,18 @@
         }
       },
       "work_agency": {
-        "items": ["Completo las tareas con éxito.","Sobresalgo en lo que hago.","Manejo las tareas con soltura.","Confío en mi propio criterio.","Encuentro buenas soluciones.","Sé cómo conseguir que las cosas se hagan.","Juzgo mal las situaciones.","No entiendo las cosas.","Tengo poco que aportar.","No veo las consecuencias de las cosas."],
+        "items": [
+          "Completo las tareas con éxito.",
+          "Sobresalgo en lo que hago.",
+          "Manejo las tareas con soltura.",
+          "Confío en mi propio criterio.",
+          "Encuentro buenas soluciones.",
+          "Sé cómo conseguir que las cosas se hagan.",
+          "Juzgo mal las situaciones.",
+          "No entiendo las cosas.",
+          "Tengo poco que aportar.",
+          "No veo las consecuencias de las cosas."
+        ],
         "name": "Cuánto sientes que puedes influir",
         "description": "Una comprobación breve de la autoeficacia laboral — tu confianza en sacar las cosas adelante e influir en los resultados. Unos 2 minutos.",
         "dims": {
@@ -1279,8 +1371,180 @@
         }
       },
       "big5": {
-        "items": ["Soy el alma de la fiesta.","No hablo mucho.","Me siento cómodo con la gente.","Prefiero quedarme en un segundo plano.","Inicio conversaciones.","Tengo poco que decir.","Hablo con mucha gente distinta en las fiestas.","No me gusta llamar la atención.","No me importa ser el centro de atención.","Soy callado con los desconocidos.","Me preocupo poco por los demás.","Me interesan las personas.","Insulto a la gente.","Comprendo los sentimientos de los demás.","No me interesan los problemas de los demás.","Tengo buen corazón.","En realidad no me interesan los demás.","Dedico tiempo a los demás.","Siento las emociones de los demás.","Hago que la gente se sienta cómoda.","Siempre estoy preparado.","Dejo mis cosas por ahí, desordenadas.","Presto atención a los detalles.","Lo desordeno todo.","Hago las tareas enseguida.","A menudo olvido devolver las cosas a su sitio.","Me gusta el orden.","Eludo mis obligaciones.","Sigo un horario.","Soy exigente en mi trabajo.","Me estreso con facilidad.","Estoy relajado la mayor parte del tiempo.","Me preocupo por las cosas.","Rara vez me siento triste.","Me altero con facilidad.","Me disgusto con facilidad.","Cambio de humor con frecuencia.","Tengo cambios de humor frecuentes.","Me irrito con facilidad.","A menudo me siento triste.","Tengo un vocabulario amplio.","Me cuesta entender las ideas abstractas.","Tengo una imaginación vívida.","No me interesan las ideas abstractas.","Tengo ideas excelentes.","No tengo mucha imaginación.","Entiendo las cosas rápidamente.","Uso palabras difíciles.","Dedico tiempo a reflexionar sobre las cosas.","Estoy lleno de ideas."],
-        "deepItems": ["Me preocupo por las cosas.","Hago amigos con facilidad.","Tengo una imaginación vívida.","Confío en los demás.","Completo las tareas con éxito.","Me enfado con facilidad.","Me encantan las fiestas grandes.","Creo en la importancia del arte.","Uso a los demás para mis propios fines.","Me gusta ordenar.","A menudo me siento triste.","Tomo el mando.","Vivo mis emociones con intensidad.","Me encanta ayudar a los demás.","Cumplo mis promesas.","Me cuesta acercarme a los demás.","Siempre estoy ocupado.","Prefiero la variedad a la rutina.","Me encanta una buena pelea.","Trabajo duro.","Me doy atracones.","Me encanta la emoción.","Me encanta leer material desafiante.","Creo que soy mejor que los demás.","Siempre estoy preparado.","Entro en pánico con facilidad.","Irradio alegría.","Tiendo a votar a candidatos políticos progresistas.","Me compadezco de las personas sin hogar.","Me lanzo a las cosas sin pensar.","Temo lo peor.","Me siento cómodo con la gente.","Disfruto con vuelos de fantasía extravagantes.","Creo que los demás tienen buenas intenciones.","Sobresalgo en lo que hago.","Me irrito con facilidad.","Hablo con mucha gente distinta en las fiestas.","Veo belleza en cosas que otros quizá no notan.","Hago trampa para salir adelante.","A menudo olvido devolver las cosas a su sitio.","No me gusto a mí mismo.","Trato de liderar a los demás.","Siento las emociones de los demás.","Me preocupo por los demás.","Digo la verdad.","Tengo miedo de llamar la atención.","Siempre estoy en movimiento.","Prefiero quedarme con lo que ya conozco.","Grito a la gente.","Hago más de lo que se espera de mí.","Rara vez me excedo.","Busco la aventura.","Evito las discusiones filosóficas.","Tengo un alto concepto de mí mismo.","Llevo a cabo mis planes.","Me siento desbordado por los acontecimientos.","Me divierto mucho.","Creo que no existe un bien o un mal absolutos.","Siento compasión por quienes están peor que yo.","Tomo decisiones precipitadas.","Tengo miedo de muchas cosas.","Evito el contacto con los demás.","Me encanta soñar despierto.","Confío en lo que dice la gente.","Manejo las tareas con soltura.","Pierdo los estribos.","Prefiero estar solo.","No me gusta la poesía.","Me aprovecho de los demás.","Dejo mi habitación desordenada.","A menudo me siento decaído.","Tomo el control de las cosas.","Rara vez me doy cuenta de mis reacciones emocionales.","Soy indiferente a los sentimientos de los demás.","Rompo las reglas.","Solo me siento cómodo con mis amigos.","Hago muchas cosas en mi tiempo libre.","No me gustan los cambios.","Insulto a la gente.","Hago solo lo justo para salir del paso.","Resisto las tentaciones con facilidad.","Disfruto siendo imprudente.","Me cuesta entender las ideas abstractas.","Tengo una alta opinión de mí mismo.","Pierdo el tiempo.","Siento que soy incapaz de afrontar las cosas.","Amo la vida.","Tiendo a votar a candidatos políticos conservadores.","No me interesan los problemas de los demás.","Me precipito en las cosas.","Me estreso con facilidad.","Mantengo a los demás a distancia.","Me gusta perderme en mis pensamientos.","Desconfío de la gente.","Sé cómo conseguir que las cosas se hagan.","No me molesto con facilidad.","Evito las multitudes.","No disfruto visitando museos de arte.","Obstaculizo los planes de los demás.","Dejo mis cosas por ahí, desordenadas.","Me siento cómodo conmigo mismo.","Espero a que otros marquen el camino.","No entiendo a la gente que se emociona.","No dedico tiempo a los demás.","Rompo mis promesas.","No me incomodan las situaciones sociales difíciles.","Me gusta tomarme las cosas con calma.","Estoy apegado a las formas convencionales.","Me vengo de los demás.","Dedico poco tiempo y esfuerzo a mi trabajo.","Soy capaz de controlar mis impulsos.","Actúo de forma alocada.","No me interesan las discusiones teóricas.","Presumo de mis virtudes.","Me cuesta empezar las tareas.","Mantengo la calma bajo presión.","Veo el lado positivo de la vida.","Creo que deberíamos ser duros con la delincuencia.","Trato de no pensar en los necesitados.","Actúo sin pensar."],
+        "items": [
+          "Soy el alma de la fiesta.",
+          "No hablo mucho.",
+          "Me siento cómodo con la gente.",
+          "Prefiero quedarme en un segundo plano.",
+          "Inicio conversaciones.",
+          "Tengo poco que decir.",
+          "Hablo con mucha gente distinta en las fiestas.",
+          "No me gusta llamar la atención.",
+          "No me importa ser el centro de atención.",
+          "Soy callado con los desconocidos.",
+          "Me preocupo poco por los demás.",
+          "Me interesan las personas.",
+          "Insulto a la gente.",
+          "Comprendo los sentimientos de los demás.",
+          "No me interesan los problemas de los demás.",
+          "Tengo buen corazón.",
+          "En realidad no me interesan los demás.",
+          "Dedico tiempo a los demás.",
+          "Siento las emociones de los demás.",
+          "Hago que la gente se sienta cómoda.",
+          "Siempre estoy preparado.",
+          "Dejo mis cosas por ahí, desordenadas.",
+          "Presto atención a los detalles.",
+          "Lo desordeno todo.",
+          "Hago las tareas enseguida.",
+          "A menudo olvido devolver las cosas a su sitio.",
+          "Me gusta el orden.",
+          "Eludo mis obligaciones.",
+          "Sigo un horario.",
+          "Soy exigente en mi trabajo.",
+          "Me estreso con facilidad.",
+          "Estoy relajado la mayor parte del tiempo.",
+          "Me preocupo por las cosas.",
+          "Rara vez me siento triste.",
+          "Me altero con facilidad.",
+          "Me disgusto con facilidad.",
+          "Cambio de humor con frecuencia.",
+          "Tengo cambios de humor frecuentes.",
+          "Me irrito con facilidad.",
+          "A menudo me siento triste.",
+          "Tengo un vocabulario amplio.",
+          "Me cuesta entender las ideas abstractas.",
+          "Tengo una imaginación vívida.",
+          "No me interesan las ideas abstractas.",
+          "Tengo ideas excelentes.",
+          "No tengo mucha imaginación.",
+          "Entiendo las cosas rápidamente.",
+          "Uso palabras difíciles.",
+          "Dedico tiempo a reflexionar sobre las cosas.",
+          "Estoy lleno de ideas."
+        ],
+        "deepItems": [
+          "Me preocupo por las cosas.",
+          "Hago amigos con facilidad.",
+          "Tengo una imaginación vívida.",
+          "Confío en los demás.",
+          "Completo las tareas con éxito.",
+          "Me enfado con facilidad.",
+          "Me encantan las fiestas grandes.",
+          "Creo en la importancia del arte.",
+          "Uso a los demás para mis propios fines.",
+          "Me gusta ordenar.",
+          "A menudo me siento triste.",
+          "Tomo el mando.",
+          "Vivo mis emociones con intensidad.",
+          "Me encanta ayudar a los demás.",
+          "Cumplo mis promesas.",
+          "Me cuesta acercarme a los demás.",
+          "Siempre estoy ocupado.",
+          "Prefiero la variedad a la rutina.",
+          "Me encanta una buena pelea.",
+          "Trabajo duro.",
+          "Me doy atracones.",
+          "Me encanta la emoción.",
+          "Me encanta leer material desafiante.",
+          "Creo que soy mejor que los demás.",
+          "Siempre estoy preparado.",
+          "Entro en pánico con facilidad.",
+          "Irradio alegría.",
+          "Tiendo a votar a candidatos políticos progresistas.",
+          "Me compadezco de las personas sin hogar.",
+          "Me lanzo a las cosas sin pensar.",
+          "Temo lo peor.",
+          "Me siento cómodo con la gente.",
+          "Disfruto con vuelos de fantasía extravagantes.",
+          "Creo que los demás tienen buenas intenciones.",
+          "Sobresalgo en lo que hago.",
+          "Me irrito con facilidad.",
+          "Hablo con mucha gente distinta en las fiestas.",
+          "Veo belleza en cosas que otros quizá no notan.",
+          "Hago trampa para salir adelante.",
+          "A menudo olvido devolver las cosas a su sitio.",
+          "No me gusto a mí mismo.",
+          "Trato de liderar a los demás.",
+          "Siento las emociones de los demás.",
+          "Me preocupo por los demás.",
+          "Digo la verdad.",
+          "Tengo miedo de llamar la atención.",
+          "Siempre estoy en movimiento.",
+          "Prefiero quedarme con lo que ya conozco.",
+          "Grito a la gente.",
+          "Hago más de lo que se espera de mí.",
+          "Rara vez me excedo.",
+          "Busco la aventura.",
+          "Evito las discusiones filosóficas.",
+          "Tengo un alto concepto de mí mismo.",
+          "Llevo a cabo mis planes.",
+          "Me siento desbordado por los acontecimientos.",
+          "Me divierto mucho.",
+          "Creo que no existe un bien o un mal absolutos.",
+          "Siento compasión por quienes están peor que yo.",
+          "Tomo decisiones precipitadas.",
+          "Tengo miedo de muchas cosas.",
+          "Evito el contacto con los demás.",
+          "Me encanta soñar despierto.",
+          "Confío en lo que dice la gente.",
+          "Manejo las tareas con soltura.",
+          "Pierdo los estribos.",
+          "Prefiero estar solo.",
+          "No me gusta la poesía.",
+          "Me aprovecho de los demás.",
+          "Dejo mi habitación desordenada.",
+          "A menudo me siento decaído.",
+          "Tomo el control de las cosas.",
+          "Rara vez me doy cuenta de mis reacciones emocionales.",
+          "Soy indiferente a los sentimientos de los demás.",
+          "Rompo las reglas.",
+          "Solo me siento cómodo con mis amigos.",
+          "Hago muchas cosas en mi tiempo libre.",
+          "No me gustan los cambios.",
+          "Insulto a la gente.",
+          "Hago solo lo justo para salir del paso.",
+          "Resisto las tentaciones con facilidad.",
+          "Disfruto siendo imprudente.",
+          "Me cuesta entender las ideas abstractas.",
+          "Tengo una alta opinión de mí mismo.",
+          "Pierdo el tiempo.",
+          "Siento que soy incapaz de afrontar las cosas.",
+          "Amo la vida.",
+          "Tiendo a votar a candidatos políticos conservadores.",
+          "No me interesan los problemas de los demás.",
+          "Me precipito en las cosas.",
+          "Me estreso con facilidad.",
+          "Mantengo a los demás a distancia.",
+          "Me gusta perderme en mis pensamientos.",
+          "Desconfío de la gente.",
+          "Sé cómo conseguir que las cosas se hagan.",
+          "No me molesto con facilidad.",
+          "Evito las multitudes.",
+          "No disfruto visitando museos de arte.",
+          "Obstaculizo los planes de los demás.",
+          "Dejo mis cosas por ahí, desordenadas.",
+          "Me siento cómodo conmigo mismo.",
+          "Espero a que otros marquen el camino.",
+          "No entiendo a la gente que se emociona.",
+          "No dedico tiempo a los demás.",
+          "Rompo mis promesas.",
+          "No me incomodan las situaciones sociales difíciles.",
+          "Me gusta tomarme las cosas con calma.",
+          "Estoy apegado a las formas convencionales.",
+          "Me vengo de los demás.",
+          "Dedico poco tiempo y esfuerzo a mi trabajo.",
+          "Soy capaz de controlar mis impulsos.",
+          "Actúo de forma alocada.",
+          "No me interesan las discusiones teóricas.",
+          "Presumo de mis virtudes.",
+          "Me cuesta empezar las tareas.",
+          "Mantengo la calma bajo presión.",
+          "Veo el lado positivo de la vida.",
+          "Creo que deberíamos ser duros con la delincuencia.",
+          "Trato de no pensar en los necesitados.",
+          "Actúo sin pensar."
+        ],
         "name": "Cómo te desenvuelves de forma natural",
         "description": "Cinco rasgos básicos que dan forma a tu estilo de trabajo. Unos 8 minutos — responde con honestidad, no hay respuestas correctas.",
         "dims": {
@@ -1351,7 +1615,38 @@
         }
       },
       "riasec": {
-        "items": ["Construir muebles de cocina","Reparar electrodomésticos","Ensamblar componentes electrónicos","Conducir un camión para repartir paquetes en oficinas y viviendas","Comprobar la calidad de las piezas antes de su envío","Desarrollar un nuevo medicamento","Estudiar formas de reducir la contaminación del agua","Realizar experimentos químicos","Examinar muestras de sangre con un microscopio","Desarrollar un método para predecir mejor el tiempo","Escribir libros u obras de teatro","Componer o arreglar música","Crear efectos especiales para películas","Pintar decorados para obras de teatro","Escribir guiones para películas o series de televisión","Ayudar a personas con problemas personales o emocionales","Dar orientación profesional a las personas","Realizar terapia de rehabilitación","Hacer voluntariado en una organización sin ánimo de lucro","Dar clase en un instituto de secundaria","Dirigir un departamento en una gran empresa","Crear tu propia empresa","Negociar contratos comerciales","Comercializar una nueva línea de ropa","Vender mercancía en unos grandes almacenes","Instalar software en una gran red informática","Usar una calculadora","Llevar los registros de envíos y recepciones","Hacer inventario de suministros con un ordenador de mano","Sellar, clasificar y distribuir el correo de una organización"],
+        "items": [
+          "Construir muebles de cocina",
+          "Reparar electrodomésticos",
+          "Ensamblar componentes electrónicos",
+          "Conducir un camión para repartir paquetes en oficinas y viviendas",
+          "Comprobar la calidad de las piezas antes de su envío",
+          "Desarrollar un nuevo medicamento",
+          "Estudiar formas de reducir la contaminación del agua",
+          "Realizar experimentos químicos",
+          "Examinar muestras de sangre con un microscopio",
+          "Desarrollar un método para predecir mejor el tiempo",
+          "Escribir libros u obras de teatro",
+          "Componer o arreglar música",
+          "Crear efectos especiales para películas",
+          "Pintar decorados para obras de teatro",
+          "Escribir guiones para películas o series de televisión",
+          "Ayudar a personas con problemas personales o emocionales",
+          "Dar orientación profesional a las personas",
+          "Realizar terapia de rehabilitación",
+          "Hacer voluntariado en una organización sin ánimo de lucro",
+          "Dar clase en un instituto de secundaria",
+          "Dirigir un departamento en una gran empresa",
+          "Crear tu propia empresa",
+          "Negociar contratos comerciales",
+          "Comercializar una nueva línea de ropa",
+          "Vender mercancía en unos grandes almacenes",
+          "Instalar software en una gran red informática",
+          "Usar una calculadora",
+          "Llevar los registros de envíos y recepciones",
+          "Hacer inventario de suministros con un ordenador de mano",
+          "Sellar, clasificar y distribuir el correo de una organización"
+        ],
         "name": "Qué tipo de trabajo te atrae",
         "description": "Seis temas de interés laboral que mapean carreras y entornos. Unos 5 minutos — valora cuánto te atrae cada actividad, no lo hábil que ya seas.",
         "dims": {
@@ -2163,6 +2458,17 @@
         "insufficientDepthBody": "Aún no hay suficiente profundidad para una recomendación útil. Sigue hablando del puesto con el coach — qué te entusiasma, qué te preocupa, qué te haría decir no.",
         "distressTitle": "Una nota antes de continuar"
       }
+    }
+  },
+  "quota": {
+    "cta": "Ver planes",
+    "resetsMonthly": "Se reinicia al principio del mes que viene.",
+    "limits": {
+      "jobs": "Has usado las {{limit}} ofertas incluidas este mes.",
+      "apps": "Has usado tu {{limit}} candidatura personalizada de este mes.",
+      "coach_sessions": "Has usado tu {{limit}} síntesis del coach de este mes.",
+      "cv_uploads": "Has usado tu {{limit}} importación de CV de este mes.",
+      "generic": "Has alcanzado un límite incluido en tu plan actual."
     }
   }
 }

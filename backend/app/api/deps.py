@@ -1,6 +1,7 @@
 """Shared FastAPI dependencies."""
 
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from fastapi import Cookie, Depends, HTTPException, status
@@ -8,6 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models.account import Account
+
+if TYPE_CHECKING:  # pragma: no cover
+    from app.services.quotas import QuotaExceeded
 from app.models.auth_session import AuthSession
 from app.services.session import COOKIE_NAME, decode_session
 
@@ -232,6 +236,27 @@ def require_good_standing(
         # "subscription inactive" banner. Left unchanged deliberately.
         raise HTTPException(status_code=402, detail="Account is not in good standing")
     return aid
+
+
+def _quota_detail(e: "QuotaExceeded") -> dict:
+    """Structured 402 body for a free-tier quota trip.
+
+    Two very different conditions return 402: an account not in good standing
+    (a suspension) and a free-tier limit (an upgrade prompt). They need
+    different UI, so the quota case carries a ``code`` the client can branch on
+    rather than forcing it to string-match ``detail``. Mirrors the
+    ``{code, message}`` shape ``coachErrors.ts`` already consumes.
+
+    ``kind``/``used``/``limit`` let the client name the specific wall ("10 job
+    adds this month") instead of a generic upsell.
+    """
+    return {
+        "code": "quota_exceeded",
+        "kind": e.kind,
+        "used": e.used,
+        "limit": e.limit,
+        "message": "Upgrade required",
+    }
 
 
 def account_in_good_standing(

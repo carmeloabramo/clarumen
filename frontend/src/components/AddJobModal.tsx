@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import UpgradePrompt from './UpgradePrompt'
+import { parseQuotaError, type QuotaError } from '../lib/quotaErrors'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api } from '../api'
@@ -64,6 +66,7 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
   const [fetching, setFetching] = useState(false)
   const [fetchNote, setFetchNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [quota, setQuota] = useState<QuotaError | null>(null)
 
   // Known-unsupported source (LinkedIn/Indeed/Glassdoor): warn up front and
   // block Fetch so the user goes straight to pasting the text instead of
@@ -106,7 +109,9 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
       await api.post('/jobs', { source_url: url, raw_text: text })
       onCreated()
     } catch (e) {
-      setError((e as Error).message)
+      const q = parseQuotaError(e)
+      if (q) setQuota(q)
+      else setError((e as Error).message)
       setBusy(false)
     }
   }
@@ -159,6 +164,7 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
               className="font-mono"
             />
           </div>
+          {quota && <UpgradePrompt error={quota} className="mb-1" />}
           {error && <p className="text-sm text-destructive">{error}</p>}
           <ResponsiveDialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>

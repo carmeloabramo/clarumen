@@ -35,18 +35,39 @@
       "eyebrow": "Why coaches use it",
       "title": "Less intake. More coaching.",
       "items": [
-        { "title": "Clients arrive prepared", "body": "Career history, achievements, and a first-draft positioning are done before session one. You start from substance, not a blank page." },
-        { "title": "Context that carries between sessions", "body": "A coach with memory holds the thread, so the client doesn't reset every week and your time compounds." },
-        { "title": "A shareable Career Brief", "body": "A two-page positioning PDF your client can take into the market — and that you can react to, refine, and sign off on." }
+        {
+          "title": "Clients arrive prepared",
+          "body": "Career history, achievements, and a first-draft positioning are done before session one. You start from substance, not a blank page."
+        },
+        {
+          "title": "Context that carries between sessions",
+          "body": "A coach with memory holds the thread, so the client doesn't reset every week and your time compounds."
+        },
+        {
+          "title": "A shareable Career Brief",
+          "body": "A two-page positioning PDF your client can take into the market — and that you can react to, refine, and sign off on."
+        }
       ]
     },
     "how": {
       "eyebrow": "How it works",
       "title": "It fits around your practice.",
       "steps": [
-        { "num": "01", "title": "Refer your client", "body": "Send them a link. They build their Career Base and positioning in their own time." },
-        { "num": "02", "title": "Coach against the brief", "body": "Walk in with their structured base in hand. Spend the session on direction, not data entry." },
-        { "num": "03", "title": "They execute after", "body": "Tailored CVs, fit checks, and interview prep keep the momentum going between and after sessions." }
+        {
+          "num": "01",
+          "title": "Refer your client",
+          "body": "Send them a link. They build their Career Base and positioning in their own time."
+        },
+        {
+          "num": "02",
+          "title": "Coach against the brief",
+          "body": "Walk in with their structured base in hand. Spend the session on direction, not data entry."
+        },
+        {
+          "num": "03",
+          "title": "They execute after",
+          "body": "Tailored CVs, fit checks, and interview prep keep the momentum going between and after sessions."
+        }
       ]
     },
     "form": {
@@ -67,18 +88,39 @@
       "eyebrow": "Why companies use it",
       "title": "A fairer transition, at a sane cost.",
       "items": [
-        { "title": "A fraction of the cost", "body": "Traditional outplacement charges thousands per head. Clarumen gives each person an ongoing tool, not a few hours of group sessions." },
-        { "title": "Real support, not a seminar", "body": "Each employee gets a coach with memory, a structured Career Base, positioning, and tailored applications — work they keep." },
-        { "title": "EU-first, private by design", "body": "Hosted in the EU. We don't train models on your people's data, and full export and deletion are always on." }
+        {
+          "title": "A fraction of the cost",
+          "body": "Traditional outplacement charges thousands per head. Clarumen gives each person an ongoing tool, not a few hours of group sessions."
+        },
+        {
+          "title": "Real support, not a seminar",
+          "body": "Each employee gets a coach with memory, a structured Career Base, positioning, and tailored applications — work they keep."
+        },
+        {
+          "title": "EU-first, private by design",
+          "body": "Hosted in the EU. We don't train models on your people's data, and full export and deletion are always on."
+        }
       ]
     },
     "how": {
       "eyebrow": "How it works",
       "title": "Simple to roll out.",
       "steps": [
-        { "num": "01", "title": "Tell us your need", "body": "A restructuring, a few departures, or a standing benefit — we'll size it with you." },
-        { "num": "02", "title": "We provision access", "body": "Your people get Clarumen accounts with the full toolkit, ready to use." },
-        { "num": "03", "title": "They land well", "body": "Direction, positioning, and tailored applications help them move on with dignity — and faster." }
+        {
+          "num": "01",
+          "title": "Tell us your need",
+          "body": "A restructuring, a few departures, or a standing benefit — we'll size it with you."
+        },
+        {
+          "num": "02",
+          "title": "We provision access",
+          "body": "Your people get Clarumen accounts with the full toolkit, ready to use."
+        },
+        {
+          "num": "03",
+          "title": "They land well",
+          "body": "Direction, positioning, and tailored applications help them move on with dignity — and faster."
+        }
       ]
     },
     "form": {
@@ -1189,9 +1231,27 @@
   },
   "personalityTests": {
     "scales": {
-      "accuracy": ["Very Inaccurate","Moderately Inaccurate","Neutral","Moderately Accurate","Very Accurate"],
-      "likeDislike": ["Strongly dislike","Dislike","Unsure","Like","Strongly like"],
-      "importance": ["Not important","Slightly important","Moderately important","Very important","Extremely important"]
+      "accuracy": [
+        "Very Inaccurate",
+        "Moderately Inaccurate",
+        "Neutral",
+        "Moderately Accurate",
+        "Very Accurate"
+      ],
+      "likeDislike": [
+        "Strongly dislike",
+        "Dislike",
+        "Unsure",
+        "Like",
+        "Strongly like"
+      ],
+      "importance": [
+        "Not important",
+        "Slightly important",
+        "Moderately important",
+        "Very important",
+        "Extremely important"
+      ]
     },
     "title": "Assessments",
     "subtitle": "Results are saved to your profile and automatically included in career coaching and strategy generation.",
@@ -1218,7 +1278,28 @@
     "lastTaken": "Last taken {{date}}",
     "tests": {
       "wip": {
-        "items": ["…I make use of my abilities.","…I would be treated fairly by the company.","…I could be busy all the time.","…the job would provide an opportunity for advancement.","…I could give directions and instructions to others.","…the work could give me a feeling of accomplishment.","…my pay would compare well with that of other workers.","…my co-workers would be easy to get along with.","…I could try out my own ideas.","…I could work alone.","…I would never be pressured to do things that go against my sense of right and wrong.","…I could receive recognition for the work I do.","…I could make decisions on my own.","…the job would provide for steady employment.","…I could do things for other people.","…I have supervisors who would back up their workers with management.","…I have supervisors who train their workers well.","…I could do something different every day.","…the job would have good working conditions.","…I could plan my work with little supervision."],
+        "items": [
+          "…I make use of my abilities.",
+          "…I would be treated fairly by the company.",
+          "…I could be busy all the time.",
+          "…the job would provide an opportunity for advancement.",
+          "…I could give directions and instructions to others.",
+          "…the work could give me a feeling of accomplishment.",
+          "…my pay would compare well with that of other workers.",
+          "…my co-workers would be easy to get along with.",
+          "…I could try out my own ideas.",
+          "…I could work alone.",
+          "…I would never be pressured to do things that go against my sense of right and wrong.",
+          "…I could receive recognition for the work I do.",
+          "…I could make decisions on my own.",
+          "…the job would provide for steady employment.",
+          "…I could do things for other people.",
+          "…I have supervisors who would back up their workers with management.",
+          "…I have supervisors who train their workers well.",
+          "…I could do something different every day.",
+          "…the job would have good working conditions.",
+          "…I could plan my work with little supervision."
+        ],
         "stem": "On my ideal job it is important that…",
         "name": "What makes work worth it",
         "description": "Six work values that show what you need from a job to find it satisfying. About 3 minutes — rate how important each statement is for your ideal job.",
@@ -1264,7 +1345,18 @@
         }
       },
       "work_agency": {
-        "items": ["Complete tasks successfully.","Excel in what I do.","Handle tasks smoothly.","Am sure of my ground.","Come up with good solutions.","Know how to get things done.","Misjudge situations.","Don't understand things.","Have little to contribute.","Don't see the consequences of things."],
+        "items": [
+          "Complete tasks successfully.",
+          "Excel in what I do.",
+          "Handle tasks smoothly.",
+          "Am sure of my ground.",
+          "Come up with good solutions.",
+          "Know how to get things done.",
+          "Misjudge situations.",
+          "Don't understand things.",
+          "Have little to contribute.",
+          "Don't see the consequences of things."
+        ],
         "name": "How much you feel you can move things",
         "description": "A short check on work self-efficacy — your confidence in getting things done and influencing outcomes at work. About 2 minutes.",
         "dims": {
@@ -1279,8 +1371,180 @@
         }
       },
       "big5": {
-        "items": ["Am the life of the party.","Don't talk a lot.","Feel comfortable around people.","Keep in the background.","Start conversations.","Have little to say.","Talk to a lot of different people at parties.","Don't like to draw attention to myself.","Don't mind being the center of attention.","Am quiet around strangers.","Feel little concern for others.","Am interested in people.","Insult people.","Sympathize with others' feelings.","Am not interested in other people's problems.","Have a soft heart.","Am not really interested in others.","Take time out for others.","Feel others' emotions.","Make people feel at ease.","Am always prepared.","Leave my belongings around.","Pay attention to details.","Make a mess of things.","Get chores done right away.","Often forget to put things back in their proper place.","Like order.","Shirk my duties.","Follow a schedule.","Am exacting in my work.","Get stressed out easily.","Am relaxed most of the time.","Worry about things.","Seldom feel blue.","Am easily disturbed.","Get upset easily.","Change my mood a lot.","Have frequent mood swings.","Get irritated easily.","Often feel blue.","Have a rich vocabulary.","Have difficulty understanding abstract ideas.","Have a vivid imagination.","Am not interested in abstract ideas.","Have excellent ideas.","Do not have a good imagination.","Am quick to understand things.","Use difficult words.","Spend time reflecting on things.","Am full of ideas."],
-        "deepItems": ["Worry about things.","Make friends easily.","Have a vivid imagination.","Trust others.","Complete tasks successfully.","Get angry easily.","Love large parties.","Believe in the importance of art.","Use others for my own ends.","Like to tidy up.","Often feel blue.","Take charge.","Experience my emotions intensely.","Love to help others.","Keep my promises.","Find it difficult to approach others.","Am always busy.","Prefer variety to routine.","Love a good fight.","Work hard.","Go on binges.","Love excitement.","Love to read challenging material.","Believe that I am better than others.","Am always prepared.","Panic easily.","Radiate joy.","Tend to vote for liberal political candidates.","Sympathize with the homeless.","Jump into things without thinking.","Fear for the worst.","Feel comfortable around people.","Enjoy wild flights of fantasy.","Believe that others have good intentions.","Excel in what I do.","Get irritated easily.","Talk to a lot of different people at parties.","See beauty in things that others might not notice.","Cheat to get ahead.","Often forget to put things back in their proper place.","Dislike myself.","Try to lead others.","Feel others' emotions.","Am concerned about others.","Tell the truth.","Am afraid to draw attention to myself.","Am always on the go.","Prefer to stick with things that I know.","Yell at people.","Do more than what's expected of me.","Rarely overindulge.","Seek adventure.","Avoid philosophical discussions.","Think highly of myself.","Carry out my plans.","Become overwhelmed by events.","Have a lot of fun.","Believe that there is no absolute right or wrong.","Feel sympathy for those who are worse off than myself.","Make rash decisions.","Am afraid of many things.","Avoid contacts with others.","Love to daydream.","Trust what people say.","Handle tasks smoothly.","Lose my temper.","Prefer to be alone.","Do not like poetry.","Take advantage of others.","Leave a mess in my room.","Am often down in the dumps.","Take control of things.","Rarely notice my emotional reactions.","Am indifferent to the feelings of others.","Break rules.","Only feel comfortable with friends.","Do a lot in my spare time.","Dislike changes.","Insult people.","Do just enough work to get by.","Easily resist temptations.","Enjoy being reckless.","Have difficulty understanding abstract ideas.","Have a high opinion of myself.","Waste my time.","Feel that I'm unable to deal with things.","Love life.","Tend to vote for conservative political candidates.","Am not interested in other people's problems.","Rush into things.","Get stressed out easily.","Keep others at a distance.","Like to get lost in thought.","Distrust people.","Know how to get things done.","Am not easily annoyed.","Avoid crowds.","Do not enjoy going to art museums.","Obstruct others' plans.","Leave my belongings around.","Feel comfortable with myself.","Wait for others to lead the way.","Don't understand people who get emotional.","Take no time for others.","Break my promises.","Am not bothered by difficult social situations.","Like to take it easy.","Am attached to conventional ways.","Get back at others.","Put little time and effort into my work.","Am able to control my cravings.","Act wild and crazy.","Am not interested in theoretical discussions.","Boast about my virtues.","Have difficulty starting tasks.","Remain calm under pressure.","Look at the bright side of life.","Believe that we should be tough on crime.","Try not to think about the needy.","Act without thinking."],
+        "items": [
+          "Am the life of the party.",
+          "Don't talk a lot.",
+          "Feel comfortable around people.",
+          "Keep in the background.",
+          "Start conversations.",
+          "Have little to say.",
+          "Talk to a lot of different people at parties.",
+          "Don't like to draw attention to myself.",
+          "Don't mind being the center of attention.",
+          "Am quiet around strangers.",
+          "Feel little concern for others.",
+          "Am interested in people.",
+          "Insult people.",
+          "Sympathize with others' feelings.",
+          "Am not interested in other people's problems.",
+          "Have a soft heart.",
+          "Am not really interested in others.",
+          "Take time out for others.",
+          "Feel others' emotions.",
+          "Make people feel at ease.",
+          "Am always prepared.",
+          "Leave my belongings around.",
+          "Pay attention to details.",
+          "Make a mess of things.",
+          "Get chores done right away.",
+          "Often forget to put things back in their proper place.",
+          "Like order.",
+          "Shirk my duties.",
+          "Follow a schedule.",
+          "Am exacting in my work.",
+          "Get stressed out easily.",
+          "Am relaxed most of the time.",
+          "Worry about things.",
+          "Seldom feel blue.",
+          "Am easily disturbed.",
+          "Get upset easily.",
+          "Change my mood a lot.",
+          "Have frequent mood swings.",
+          "Get irritated easily.",
+          "Often feel blue.",
+          "Have a rich vocabulary.",
+          "Have difficulty understanding abstract ideas.",
+          "Have a vivid imagination.",
+          "Am not interested in abstract ideas.",
+          "Have excellent ideas.",
+          "Do not have a good imagination.",
+          "Am quick to understand things.",
+          "Use difficult words.",
+          "Spend time reflecting on things.",
+          "Am full of ideas."
+        ],
+        "deepItems": [
+          "Worry about things.",
+          "Make friends easily.",
+          "Have a vivid imagination.",
+          "Trust others.",
+          "Complete tasks successfully.",
+          "Get angry easily.",
+          "Love large parties.",
+          "Believe in the importance of art.",
+          "Use others for my own ends.",
+          "Like to tidy up.",
+          "Often feel blue.",
+          "Take charge.",
+          "Experience my emotions intensely.",
+          "Love to help others.",
+          "Keep my promises.",
+          "Find it difficult to approach others.",
+          "Am always busy.",
+          "Prefer variety to routine.",
+          "Love a good fight.",
+          "Work hard.",
+          "Go on binges.",
+          "Love excitement.",
+          "Love to read challenging material.",
+          "Believe that I am better than others.",
+          "Am always prepared.",
+          "Panic easily.",
+          "Radiate joy.",
+          "Tend to vote for liberal political candidates.",
+          "Sympathize with the homeless.",
+          "Jump into things without thinking.",
+          "Fear for the worst.",
+          "Feel comfortable around people.",
+          "Enjoy wild flights of fantasy.",
+          "Believe that others have good intentions.",
+          "Excel in what I do.",
+          "Get irritated easily.",
+          "Talk to a lot of different people at parties.",
+          "See beauty in things that others might not notice.",
+          "Cheat to get ahead.",
+          "Often forget to put things back in their proper place.",
+          "Dislike myself.",
+          "Try to lead others.",
+          "Feel others' emotions.",
+          "Am concerned about others.",
+          "Tell the truth.",
+          "Am afraid to draw attention to myself.",
+          "Am always on the go.",
+          "Prefer to stick with things that I know.",
+          "Yell at people.",
+          "Do more than what's expected of me.",
+          "Rarely overindulge.",
+          "Seek adventure.",
+          "Avoid philosophical discussions.",
+          "Think highly of myself.",
+          "Carry out my plans.",
+          "Become overwhelmed by events.",
+          "Have a lot of fun.",
+          "Believe that there is no absolute right or wrong.",
+          "Feel sympathy for those who are worse off than myself.",
+          "Make rash decisions.",
+          "Am afraid of many things.",
+          "Avoid contacts with others.",
+          "Love to daydream.",
+          "Trust what people say.",
+          "Handle tasks smoothly.",
+          "Lose my temper.",
+          "Prefer to be alone.",
+          "Do not like poetry.",
+          "Take advantage of others.",
+          "Leave a mess in my room.",
+          "Am often down in the dumps.",
+          "Take control of things.",
+          "Rarely notice my emotional reactions.",
+          "Am indifferent to the feelings of others.",
+          "Break rules.",
+          "Only feel comfortable with friends.",
+          "Do a lot in my spare time.",
+          "Dislike changes.",
+          "Insult people.",
+          "Do just enough work to get by.",
+          "Easily resist temptations.",
+          "Enjoy being reckless.",
+          "Have difficulty understanding abstract ideas.",
+          "Have a high opinion of myself.",
+          "Waste my time.",
+          "Feel that I'm unable to deal with things.",
+          "Love life.",
+          "Tend to vote for conservative political candidates.",
+          "Am not interested in other people's problems.",
+          "Rush into things.",
+          "Get stressed out easily.",
+          "Keep others at a distance.",
+          "Like to get lost in thought.",
+          "Distrust people.",
+          "Know how to get things done.",
+          "Am not easily annoyed.",
+          "Avoid crowds.",
+          "Do not enjoy going to art museums.",
+          "Obstruct others' plans.",
+          "Leave my belongings around.",
+          "Feel comfortable with myself.",
+          "Wait for others to lead the way.",
+          "Don't understand people who get emotional.",
+          "Take no time for others.",
+          "Break my promises.",
+          "Am not bothered by difficult social situations.",
+          "Like to take it easy.",
+          "Am attached to conventional ways.",
+          "Get back at others.",
+          "Put little time and effort into my work.",
+          "Am able to control my cravings.",
+          "Act wild and crazy.",
+          "Am not interested in theoretical discussions.",
+          "Boast about my virtues.",
+          "Have difficulty starting tasks.",
+          "Remain calm under pressure.",
+          "Look at the bright side of life.",
+          "Believe that we should be tough on crime.",
+          "Try not to think about the needy.",
+          "Act without thinking."
+        ],
         "name": "How you naturally show up",
         "description": "Five core traits that shape your work style. About 8 minutes — rate each statement honestly, there are no right answers.",
         "dims": {
@@ -1351,7 +1615,38 @@
         }
       },
       "riasec": {
-        "items": ["Build kitchen cabinets","Repair household appliances","Assemble electronic parts","Drive a truck to deliver packages to offices and homes","Test the quality of parts before shipment","Develop a new medicine","Study ways to reduce water pollution","Conduct chemical experiments","Examine blood samples using a microscope","Develop a way to better predict the weather","Write books or plays","Compose or arrange music","Create special effects for movies","Paint sets for plays","Write scripts for movies or television shows","Help people with personal or emotional problems","Give career guidance to people","Perform rehabilitation therapy","Do volunteer work at a non-profit organization","Teach a high-school class","Manage a department within a large company","Start your own business","Negotiate business contracts","Market a new line of clothing","Sell merchandise at a department store","Load computer software into a large computer network","Operate a calculator","Keep shipping and receiving records","Inventory supplies using a hand-held computer","Stamp, sort and distribute mail for an organization"],
+        "items": [
+          "Build kitchen cabinets",
+          "Repair household appliances",
+          "Assemble electronic parts",
+          "Drive a truck to deliver packages to offices and homes",
+          "Test the quality of parts before shipment",
+          "Develop a new medicine",
+          "Study ways to reduce water pollution",
+          "Conduct chemical experiments",
+          "Examine blood samples using a microscope",
+          "Develop a way to better predict the weather",
+          "Write books or plays",
+          "Compose or arrange music",
+          "Create special effects for movies",
+          "Paint sets for plays",
+          "Write scripts for movies or television shows",
+          "Help people with personal or emotional problems",
+          "Give career guidance to people",
+          "Perform rehabilitation therapy",
+          "Do volunteer work at a non-profit organization",
+          "Teach a high-school class",
+          "Manage a department within a large company",
+          "Start your own business",
+          "Negotiate business contracts",
+          "Market a new line of clothing",
+          "Sell merchandise at a department store",
+          "Load computer software into a large computer network",
+          "Operate a calculator",
+          "Keep shipping and receiving records",
+          "Inventory supplies using a hand-held computer",
+          "Stamp, sort and distribute mail for an organization"
+        ],
         "name": "What kind of work pulls you",
         "description": "Six work-interest themes that map to careers and environments. About 5 minutes — rate how much each activity appeals to you, not how skilled you currently are.",
         "dims": {
@@ -2163,6 +2458,17 @@
         "insufficientDepthBody": "There isn't enough depth yet for a useful recommendation. Keep talking through the role with the coach — what excites you, what worries you, what would make you say no.",
         "distressTitle": "A note before continuing"
       }
+    }
+  },
+  "quota": {
+    "cta": "See plans",
+    "resetsMonthly": "Resets at the start of next month.",
+    "limits": {
+      "jobs": "You've used all {{limit}} job adds included this month.",
+      "apps": "You've used your {{limit}} tailored application for this month.",
+      "coach_sessions": "You've used your {{limit}} coach synthesis for this month.",
+      "cv_uploads": "You've used your {{limit}} CV import for this month.",
+      "generic": "You've reached a limit included in your current plan."
     }
   }
 }

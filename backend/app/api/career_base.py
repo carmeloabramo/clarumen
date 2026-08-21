@@ -12,7 +12,12 @@ from sqlalchemy.orm import Session
 from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError
 from app.agents import enrich as enrich_agent
 from app.agents.role_summary_restructurer import restructure_role_summary
-from app.api.deps import account_in_good_standing, current_account_id, require_good_standing
+from app.api.deps import (
+    _quota_detail,
+    account_in_good_standing,
+    current_account_id,
+    require_good_standing,
+)
 from app.db import get_db
 from app.models.account import Account
 from app.models.achievement import Achievement
@@ -236,7 +241,7 @@ async def import_from_file(
     try:
         reserve_quota(db, aid, "cv_uploads", plan_tier=account.plan_tier)
     except QuotaExceeded as e:
-        raise HTTPException(status_code=402, detail="Upgrade required") from e
+        raise HTTPException(status_code=402, detail=_quota_detail(e)) from e
     # Read at most MAX_UPLOAD_BYTES + 1 so an oversized file never lands fully
     # in memory; the extra byte lets us detect "exceeds the cap".
     data = await file.read(MAX_UPLOAD_BYTES + 1)
@@ -272,7 +277,7 @@ def import_from_text(
     try:
         reserve_quota(db, aid, "cv_uploads", plan_tier=account.plan_tier)
     except QuotaExceeded as e:
-        raise HTTPException(status_code=402, detail="Upgrade required") from e
+        raise HTTPException(status_code=402, detail=_quota_detail(e)) from e
     try:
         content_md = enrich_agent.clean_career_base(db, aid, body.raw_text)
     except BudgetExceeded as e:
