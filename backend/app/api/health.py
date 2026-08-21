@@ -39,6 +39,18 @@ def health() -> dict:
 # so a DB outage would become a DB outage + an API restart loop + a stream of
 # alerts blaming the wrong component. Liveness must stay dumb.
 _READY_TTL_SECONDS = 10.0
+# Hard ceiling on how old a cached answer may be before we stop vouching for it.
+# The TTL alone is NOT enough. If `_probe_db` *hangs* rather than raising — a
+# black-holed DB host, a connection with no timeout — the thread holding
+# `_ready_lock` never releases it, every later request falls to the
+# lock-contended branch, and "serve the last known answer" quietly becomes
+# "serve last week's answer" with a 200. The documented Kuma monitor checks the
+# status code only, so that would be invisible: one request times out (reported
+# down), the 30s retry gets an instant cached "ok", and a total outage reads as
+# a blip. Beyond this ceiling we answer 503 instead. 6x the TTL, comfortably
+# longer than a healthy probe and far shorter than an outage anyone would care
+# about missing.
+_READY_MAX_STALE_SECONDS = 60.0
 _ready_lock = threading.Lock()
 # (db_ok, checked_at_monotonic). None until the first probe completes.
 _ready_cache: tuple[bool, float] | None = None
@@ -102,9 +114,18 @@ def readiness(response: Response, db: Session = Depends(get_db)) -> dict:
         return _ready_payload(response, db_ok=db_ok, age_s=0)
 
     # Another thread holds the probe. Serve the last known answer rather than
-    # queueing behind it.
+    # queueing behind it. `cached` is deliberately the snapshot taken before the
+    # acquire attempt and is not re-read: the whole point of this branch is to
+    # answer without waiting on whatever the other thread is doing.
     if cached is not None:
-        return _ready_payload(response, db_ok=cached[0], age_s=int(now - cached[1]))
+        age = now - cached[1]
+        if age < _READY_MAX_STALE_SECONDS:
+            return _ready_payload(response, db_ok=cached[0], age_s=int(age))
+        # The probe has been stuck longer than we are willing to vouch for.
+        # Report not-ready rather than keep echoing a stale success — see
+        # `_READY_MAX_STALE_SECONDS`.
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return {"status": "stale", "db": "unknown", "age_s": int(age)}
 
     # Cold start with concurrent first requests — no answer to give yet. 503 so
     # a monitor treats "don't know" as not-ready, which is the safe direction.

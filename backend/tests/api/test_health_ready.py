@@ -15,6 +15,9 @@ with alerts blaming the wrong component. `test_liveness_does_not_touch_the_db` a
 
 from __future__ import annotations
 
+import threading
+import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -150,3 +153,103 @@ def test_render_healthcheck_still_points_at_liveness():
             f"{service['name']} healthCheckPath must be the liveness path, "
             f"not {service.get('healthCheckPath')!r}"
         )
+
+
+# ── Lock-contention paths (added after code review, 2026-08-21) ───────────────
+# The sequential tests above never exercise these branches: `_FakeSession.execute`
+# is instant, so the lock is never contended. But the contended path is where the
+# novel logic lives, and where the staleness bug was found — a hung probe holds
+# `_ready_lock` forever, and without a ceiling every later request echoes the last
+# good answer with a 200. Holding the lock directly makes that deterministic; no
+# sleeps, no flakes.
+
+
+@contextmanager
+def _probe_lock_held():
+    """Simulate a probe thread that is stuck (hung DB, no timeout to save it)."""
+    health_mod._ready_lock.acquire()
+    try:
+        yield
+    finally:
+        health_mod._ready_lock.release()
+
+
+def test_readiness_serves_cache_while_a_probe_is_in_flight():
+    """Contended + cache recent → serve it rather than queue behind the probe.
+
+    Queueing is what would starve the threadpool, so this branch is deliberate.
+    """
+    health_mod._ready_cache = (True, time.monotonic() - 15)  # stale vs TTL, well inside ceiling
+    with _probe_lock_held():
+        resp = TestClient(app).get("/api/health/ready")
+
+    assert resp.status_code == 200
+    assert resp.json()["db"] == "ok"
+    assert resp.json()["age_s"] >= 15
+
+
+def test_readiness_stops_trusting_a_cache_older_than_the_ceiling():
+    """The regression this was written for: a hung probe must not produce an
+    indefinite 200. Past `_READY_MAX_STALE_SECONDS` the answer becomes 503.
+
+    Without the ceiling this returns `200 {"db":"ok"}` forever, and the
+    status-code-only Kuma monitor reports a total outage as green.
+    """
+    age = health_mod._READY_MAX_STALE_SECONDS + 30
+    health_mod._ready_cache = (True, time.monotonic() - age)
+    with _probe_lock_held():
+        resp = TestClient(app).get("/api/health/ready")
+
+    assert resp.status_code == 503, "a stuck probe must not keep serving a stale success"
+    body = resp.json()
+    assert body["status"] == "stale"
+    assert body["db"] == "unknown"
+    assert body["age_s"] >= health_mod._READY_MAX_STALE_SECONDS
+
+
+def test_readiness_cold_start_under_contention_reports_unknown():
+    """Contended with no cache at all — the only path that can answer nothing.
+    503 so a monitor treats "don't know" as not-ready, the safe direction."""
+    health_mod._ready_cache = None
+    with _probe_lock_held():
+        resp = TestClient(app).get("/api/health/ready")
+
+    assert resp.status_code == 503
+    assert resp.json() == {"status": "unknown", "db": "unknown"}
+
+
+def test_probe_is_single_flight_under_real_concurrency():
+    """Only one thread may probe at a time; the others answer from cache.
+
+    Uses a probe that blocks on an event so the overlap is real rather than
+    simulated, and asserts the DB saw exactly one query for N concurrent requests
+    — the property that makes this endpoint safe to expose.
+    """
+    health_mod._ready_cache = (True, time.monotonic() - 15)  # forces the non-fresh path
+    release = threading.Event()
+    calls = []
+
+    class _BlockingSession:
+        def execute(self, *_a, **_kw):
+            calls.append(1)
+            release.wait(timeout=5)
+            return None
+
+    app.dependency_overrides[get_db] = lambda: _BlockingSession()
+    client = TestClient(app)
+    results: list[int] = []
+
+    def _hit():
+        results.append(client.get("/api/health/ready").status_code)
+
+    threads = [threading.Thread(target=_hit) for _ in range(6)]
+    for t in threads:
+        t.start()
+    # Let the winner enter the probe and the rest fall through to the cache.
+    time.sleep(0.3)
+    release.set()
+    for t in threads:
+        t.join(timeout=10)
+
+    assert len(calls) == 1, f"probe must be single-flight, saw {len(calls)} queries"
+    assert results == [200] * 6
