@@ -274,10 +274,38 @@ needs a decision rather than another carry-forward.*
   "lose sleep" item). The plan said do it *on the NAS before cutover*; the cutover happened
   without it and the NAS is stopped. **The stated sequencing is now impossible** — any backfill
   must run against Render. Re-plan it.
-- **`max_tokens` audit for other JSON-extracting agents.** The trigger was "audit if similar
-  truncation reports appear." One appeared (assessor, 11% of calls). `cover_letter`,
-  `career_brief`, `linkedin` sit at 4000 and `enrich` at 4000–8000 with **no truncation guard**;
-  only `cv_composer` has one.
+- ~~**`max_tokens` audit for other JSON-extracting agents.**~~ — **DONE 2026-08-21**
+  (`fix/max-tokens-truncation-audit`). **The framing above was inverted and is kept only to
+  explain the correction.** JSON-extracting agents are the *safe* ones: `_extract_json` slices
+  `t[find("{") : rfind("}") + 1]`, and every way a response can be cut off leaves that
+  unparseable, so `linkedin` / `normalizer` / `cv_splitter` / the three `enrich` extractors
+  already fail loud. `tests/agents/test_prose_truncation.py::TestJsonAgentsNeedNoGuard` pins
+  that (including a nested-brace decoy where `rfind` lands on an inner `}`), so a future parser
+  that starts salvaging partial objects breaks a test instead of silently removing their net.
+  - **The real risk was the agents returning prose**, where a truncated document is a valid
+    string that flows into durable state. `cover_letter`, `career_brief` and
+    `enrich.clean_career_base` now raise `LLMError` on `stop_reason == "max_tokens"` —
+    the `cv_composer` contract. All three endpoints already caught `LLMError` → 502.
+  - **Ceilings measured, not guessed** (90d of `llm_usage`, method: a truncated call emits
+    *exactly* `max_tokens`, so `count(*) WHERE output_tokens >= ceiling` is the truncation
+    count, recoverable retroactively). Only `cover_letter` was raised: 3540/4000, 11% headroom,
+    → 8000. Everything else had ≥34% headroom.
+  - **Vindicated the 2026-08-20 assessor raise:** assessor peaked at **8238**, above the 8000
+    ceiling it carried until then. At least one call had already truncated.
+  - ⚠ **Two left open, deliberately, both needing a decision rather than a bump:**
+    - `interview` — 5104/6000 (15% headroom) and mean 4886, i.e. the *whole* distribution is
+      pressed against the wall, not a long tail. But it was deliberately lowered 10k → 6k on
+      2026-05-17 to stop 504s behind the NAS nginx `proxy_read_timeout`. That proxy is gone;
+      the call is still synchronous. **Needs latency data, not token data.**
+    - `coach` — at **exactly** 2400/2400 on 169 calls. This is the report `coach.py:430` asked
+      a future reader to go and find, and the condition it named has fired. **Not a defect:**
+      truncation is persisted as a `truncated` flag, surfaced in the SSE `done` event, and
+      rendered as an inline notice with a Continue affordance. Raising it is a product call
+      about turn length.
+  - **Sample sizes are tiny** (cover_letter n=6, interview n=4, career_brief n=2) because there
+    are 3 users. Observed peaks understate the real tail — re-run the measurement once traffic
+    grows: `python -m scripts.measure_max_tokens_headroom` in the Render Shell on
+    `clarumen-api` (the image has no `psql`, and the DB takes no external connections).
 - **Scheduled check-ins / longitudinal coaching** — deferred because it "needs a scheduler".
   `clarumen-cron` and Resend are both live. **The blocker is gone.**
 - **Live interview copilot** — deferred as "NOT NAS-shippable (streaming, websockets, audio)".
