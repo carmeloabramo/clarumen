@@ -1,186 +1,205 @@
-"""Truncation must never overwrite a coach memory digest (2026-08-21).
+"""Invariants the compactor's CODE owns, not the model (migration 0193).
 
-Production fired:
+Coach memory moved from one rewritten prose blob to discrete entries edited by
+add/replace/remove operations. The model proposes; this module disposes. Every
+test here pins something the model must not be trusted with:
 
-    [warning] llm.call truncated agent=coach_memory_compact
-              out_tokens=1500 max_tokens=1500
+- ids must resolve to entries we actually loaded for this account;
+- PINNED entries are the user's and cannot be replaced or removed;
+- one bad operation must not cost the user the whole compaction;
+- the per-layer character budget is enforced after projection, before any write;
+- over budget after one consolidation retry means KEEP PRIOR, never evict on the
+  model's behalf and never loop.
 
-That warning was not benign. The compactor's prompt emits ``===CORE===`` then
-``===CONTEXT===``, and ``max_tokens`` cuts the **tail** — so a truncated response
-loses the ``===CONTEXT===`` marker entirely. ``_split_core_context`` then takes
-its v1-compatibility branch and cannot tell a truncated v2 output from a
-legitimate v1 one, returning ``(None, <the CORE text>)``. The caller wrote that
-into the per-CONTEXT digest, mid-sentence, and left the core row stale. The
-digest is injected into every subsequent coach turn *and* fed back as
-``prior_digest`` next compaction, so it compounded.
-
-The cap was already exceeded when this fired: the largest live context digest
-was 4,727 chars (~1,181 tokens) against a 1,500-token ceiling shared with a
-~410-token core section.
-
-`test_truncated_split_misattributes_core_as_context` pins the *reason* the guard
-exists, so a future tidy-up of `_split_core_context` cannot quietly reopen it.
+Why the blob went away: a response cut by `max_tokens` lost the `===CONTEXT===`
+sentinel, and the v1-compatible split could not tell that from a legitimate
+single-part response — so core text was written into the context digest,
+mid-sentence, then compounded through every later turn. Operations make that
+failure a parse error instead. `tests/…/test_sdk_timeout.py` and the Phase 1
+guard cover the residual truncation path.
 """
 
 from __future__ import annotations
 
+import ast
 import uuid
+from pathlib import Path
 
-import pytest
-
-from app.agents import coach_memory
 from app.agents.coach_memory import (
-    _COMPACT_MAX_TOKENS,
-    _CONTEXT_SENTINEL,
-    _CORE_SENTINEL,
-    _split_core_context,
-    compact_coach_memory,
+    _CONTEXT_BUDGET_CHARS,
+    _CORE_BUDGET_CHARS,
+    _CORE_CONTEXT,
+    _over_budget,
+    _plan_operations,
+    _project_sizes,
 )
 
-_PRIOR_DIGEST = "## Threads\n- Weighing a pivot into product\n- Blocker: comp expectations"
-_PRIOR_SOURCES = ["11111111-1111-1111-1111-111111111111"]
+_BACKEND = Path(__file__).resolve().parents[2]
+_COACH_AGENT_SOURCE = (_BACKEND / "app" / "agents" / "coach.py").read_text(encoding="utf-8")
 
 
-# ── The mechanism the guard defends against ──────────────────────────────────
+class _Entry:
+    """Stand-in for CoachMemoryEntry — only the attributes the pure helpers touch."""
 
-
-def test_truncated_split_misattributes_core_as_context():
-    """A response cut before ``===CONTEXT===`` yields core text as the CONTEXT
-    digest. This is the corruption; the guard in `compact_coach_memory` exists
-    because this split cannot detect it."""
-    truncated = (
-        f"{_CORE_SENTINEL}\n"
-        "Senior ops lead, 12 yrs. Values autonomy over title, energised by systems"
-    )
-
-    core, context_digest = _split_core_context(truncated)
-
-    assert core is None, "no core is returned — the core row would go stale"
-    assert "Senior ops lead" in context_digest, (
-        "the CORE text lands in the CONTEXT digest — persisting this is the bug"
-    )
-    assert _CONTEXT_SENTINEL not in truncated
-
-
-def test_compact_max_tokens_has_headroom_over_measured_usage():
-    """~1,600 tokens were measured in production against a 1,500 ceiling."""
-    assert _COMPACT_MAX_TOKENS >= 2500, (
-        "measured production need was ~1,600 tokens and grows with each session; "
-        f"{_COMPACT_MAX_TOKENS} leaves too little headroom"
-    )
-
-
-# ── The persist decision ─────────────────────────────────────────────────────
-
-
-class _FakeRow:
-    """Stand-in for the CoachMemory container row."""
-
-    def __init__(self):
-        self.digest_md = _PRIOR_DIGEST
-        self.source_session_ids = list(_PRIOR_SOURCES)
-
-
-class _FakeSession:
-    """Enough SQLAlchemy Session surface for compact_coach_memory's happy path."""
-
-    def __init__(self, row, core_row=None):
-        self._results = [row, core_row]
-        self.commits = 0
-        self.added = []
-
-    def execute(self, *_a, **_kw):
-        value = self._results.pop(0) if self._results else None
-
-        class _Result:
-            def scalar_one_or_none(self_inner):
-                return value
-
-        return _Result()
-
-    def commit(self):
-        self.commits += 1
-
-    def refresh(self, *_a, **_kw):
-        pass
-
-    def add(self, obj):
-        self.added.append(obj)
-
-
-class _FakeClosedSession:
-    def __init__(self, account_id):
+    def __init__(self, text: str, *, context: str = "coach", pinned: bool = False):
         self.id = uuid.uuid4()
-        self.account_id = account_id
-        self.focus_notes = "Deciding whether to stay"
-        self.messages = [{"role": "user", "content": "I keep going back and forth on this."}]
-        self.synthesis = None
+        self.text = text
+        self.context = context
+        self.pinned = pinned
 
 
-@pytest.fixture
-def patched_prompt(monkeypatch):
-    monkeypatch.setattr(coach_memory, "get_prompt", lambda _db, _kind: "SYSTEM PROMPT")
+def _by_id(*entries: _Entry) -> dict[str, _Entry]:
+    return {str(e.id): e for e in entries}
 
 
-def _run(monkeypatch, *, truncated: bool, output: str):
-    """Drive compact_coach_memory with a stubbed `call`, returning (row, db)."""
-    account_id = uuid.uuid4()
-    row = _FakeRow()
-    db = _FakeSession(row, core_row=None)
-    closed = _FakeClosedSession(account_id)
-
-    def _fake_call(*_a, **kwargs):
-        meta = kwargs.get("meta")
-        if meta is not None:
-            meta.update(
-                {"truncated": truncated, "out_tokens": 3000, "max_tokens": 3000,
-                 "stop_reason": "max_tokens" if truncated else "end_turn"}
-            )
-        return output
-
-    monkeypatch.setattr(coach_memory, "call", _fake_call)
-    result = compact_coach_memory(db, account_id, "coach", closed)
-    return result, row, db
+# ── Operation validation ─────────────────────────────────────────────────────
 
 
-def test_truncated_compaction_leaves_prior_digest_untouched(monkeypatch, patched_prompt):
-    """The core regression. Without the guard this writes core text into the
-    context digest, mid-sentence, and that corruption then compounds."""
-    _, row, db = _run(
-        monkeypatch,
-        truncated=True,
-        output=f"{_CORE_SENTINEL}\nSenior ops lead, 12 yrs, values autonomy over",
+def test_pinned_entries_survive_replace_and_remove():
+    """A pinned entry is the user's. The compactor may work around it, never
+    over it — otherwise 'pin this' would mean nothing the moment the model
+    decided the entry was stale."""
+    pinned = _Entry("Cannot relocate — kids in school", pinned=True)
+
+    plan, rejected = _plan_operations(
+        [
+            {"op": "replace", "id": str(pinned.id), "text": "Open to relocating"},
+            {"op": "remove", "id": str(pinned.id), "reason": "superseded"},
+        ],
+        _by_id(pinned),
     )
 
-    assert row.digest_md == _PRIOR_DIGEST, "a truncated response must not overwrite the digest"
-    assert db.commits == 0, "nothing should be committed on the truncated path"
+    assert plan == [], "no operation on a pinned entry may reach the plan"
+    assert len(rejected) == 2
+    assert all("PINNED" in r for r in rejected)
 
 
-def test_truncated_compaction_is_not_marked_as_folded(monkeypatch, patched_prompt):
-    """Most damaging if missed. If the session id were appended, the idempotency
-    check would skip it on every later close — that session's content would be
-    lost from memory permanently, even after the cap is raised."""
-    _, row, _ = _run(
-        monkeypatch,
-        truncated=True,
-        output=f"{_CORE_SENTINEL}\nSenior ops lead, 12 yrs, values autonomy over",
+def test_unknown_id_is_rejected_without_aborting_the_batch():
+    """Hallucinated ids are expected, not exceptional. Dropping the whole
+    compaction over one would cost the user everything else in the batch."""
+    real = _Entry("Weighing a pivot into product")
+
+    plan, rejected = _plan_operations(
+        [
+            {"op": "replace", "id": str(uuid.uuid4()), "text": "invented"},
+            {"op": "add", "layer": "context", "text": "Comp is the blocker"},
+        ],
+        _by_id(real),
     )
 
-    assert row.source_session_ids == _PRIOR_SOURCES, (
-        "a truncated compaction must remain retryable — appending the session id "
-        "would silently drop it from memory forever"
+    assert len(plan) == 1 and plan[0][0] == "add", "the valid op must still apply"
+    assert len(rejected) == 1 and "unknown id" in rejected[0]
+
+
+def test_malformed_operations_are_skipped_individually():
+    good = _Entry("Values autonomy over title")
+
+    plan, rejected = _plan_operations(
+        [
+            "not an object",
+            {"op": "obliterate", "id": str(good.id)},
+            {"op": "add", "layer": "soul", "text": "wrong layer"},
+            {"op": "add", "layer": "core", "text": "   "},
+            {"op": "replace", "id": str(good.id), "text": ""},
+            {"op": "add", "layer": "core", "text": "Wants systems work"},
+        ],
+        _by_id(good),
     )
 
+    assert len(plan) == 1, "only the one well-formed operation should survive"
+    assert plan[0] == ("add", "core", "Wants systems work")
+    assert len(rejected) == 5
 
-def test_untruncated_compaction_still_updates(monkeypatch, patched_prompt):
-    """The guard must not block the happy path — the regression a naive fix causes."""
-    fresh = "Weighing product pivot; comp is the blocker."
-    _, row, db = _run(
-        monkeypatch,
-        truncated=False,
-        output=f"{_CORE_SENTINEL}\nSenior ops lead.\n{_CONTEXT_SENTINEL}\n{fresh}",
+
+def test_add_targets_the_named_layer():
+    plan, _ = _plan_operations(
+        [
+            {"op": "add", "layer": "core", "text": "Senior ops lead, 12 yrs"},
+            {"op": "add", "layer": "context", "text": "Deciding whether to stay"},
+        ],
+        {},
     )
+    assert [(p[0], p[1]) for p in plan] == [("add", "core"), ("add", "context")]
 
-    assert row.digest_md == fresh
-    assert len(row.source_session_ids) == len(_PRIOR_SOURCES) + 1
-    assert db.commits >= 1
+
+# ── Budget projection ────────────────────────────────────────────────────────
+
+
+def test_projection_accounts_for_add_replace_and_remove():
+    """Sizes are projected BEFORE any write, so an over-budget result costs a
+    retry rather than a bad row."""
+    keep = _Entry("a" * 100)
+    drop = _Entry("b" * 50)
+    current = {_CORE_CONTEXT: [], "coach": [keep, drop]}
+
+    plan = [
+        ("remove", drop, None),
+        ("replace", keep, "c" * 10),
+        ("add", "context", "d" * 5),
+    ]
+    sizes = _project_sizes(current, plan, "coach")
+
+    assert sizes["coach"] == 15, "100 - 50 (remove) - 100 + 10 (replace) + 5 (add)"
+
+
+def test_over_budget_reports_per_layer_overage():
+    current = {
+        _CORE_CONTEXT: [_Entry("x" * (_CORE_BUDGET_CHARS + 40), context=_CORE_CONTEXT)],
+        "coach": [_Entry("y" * 10)],
+    }
+    over = _over_budget(_project_sizes(current, [], "coach"))
+
+    assert over == {_CORE_CONTEXT: 40}, "only the layer actually over should be reported"
+
+
+def test_all_pinned_and_over_budget_is_still_detected():
+    """The degenerate case: everything is pinned, so no consolidation is
+    possible. The compactor must be able to SEE it is over budget in order to
+    refuse — the alternative is looping, or silently evicting a pinned entry."""
+    pinned = _Entry(
+        "z" * (_CONTEXT_BUDGET_CHARS + 100), pinned=True,
+    )
+    current = {_CORE_CONTEXT: [], "coach": [pinned]}
+
+    plan, rejected = _plan_operations(
+        [{"op": "remove", "id": str(pinned.id)}], _by_id(pinned)
+    )
+    over = _over_budget(_project_sizes(current, plan, "coach"))
+
+    assert plan == [] and rejected, "the pinned entry cannot be removed"
+    assert over.get("coach") == 100, "and the overage remains visible, so we can refuse"
+
+
+# ── Reader wiring ────────────────────────────────────────────────────────────
+
+
+def _find_function(tree: ast.AST, name: str) -> ast.FunctionDef:
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == name:
+            return node
+    raise AssertionError(f"{name} not found")
+
+
+def test_memory_block_reads_core_row() -> None:
+    """Preserved from the retired core-split suite. Without this, core facts are
+    written at close but never injected, so coach_system v8's core-facts
+    directive references a subsection that never renders (C-P1-9)."""
+    fn = _find_function(ast.parse(_COACH_AGENT_SOURCE), "_memory_block")
+    assert any(
+        isinstance(node, ast.Constant) and node.value == "_core" for node in ast.walk(fn)
+    ), "_memory_block no longer reads the '_core' sentinel layer"
+
+
+def test_memory_block_orders_entries_deterministically() -> None:
+    """The memory block ships with `cache_control: ephemeral`. Unordered entry
+    rendering would reshuffle it between turns and bust the prompt cache on
+    every coach message — a silent, recurring cost regression that no functional
+    test would catch."""
+    fn = _find_function(ast.parse(_COACH_AGENT_SOURCE), "_memory_block")
+    has_order_by = any(
+        isinstance(node, ast.Attribute) and node.attr == "order_by" for node in ast.walk(fn)
+    )
+    assert has_order_by, (
+        "_memory_block must ORDER BY a deterministic key (created_at, id) — "
+        "without it the cached system block churns every turn"
+    )

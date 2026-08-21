@@ -26,7 +26,7 @@ from app.db import get_db
 from app.models.account import Account
 from app.models.career_role import CareerRole
 from app.models.coach_extraction import CoachExtractionProposal
-from app.models.coach_memory import CoachMemory
+from app.models.coach_memory import CoachMemory, CoachMemoryEntry
 from app.models.coach_session import CoachSession
 from app.services import rate_limit
 from app.services.agent_refusals import log_refusal
@@ -1069,12 +1069,27 @@ def set_session_tone(
 # ──────────────────────────────────────────────────────────────────────────
 
 
+class CoachMemoryEntryOut(BaseModel):
+    """One memory entry. `id` and `pinned` are the primitives the deferred
+    'AI memory UX layer' needs for forget / pin / edit — that roadmap item was
+    blocked precisely because memory used to be one opaque column."""
+
+    id: UUID
+    text: str
+    pinned: bool
+    updated_at: datetime
+
+
 class CoachMemoryOut(BaseModel):
-    """Response shape for GET /coach/memory. Read-only this ship — no
-    edit/forget controls. The deferred 'AI memory UX layer' roadmap
-    item adds those when the UX is fleshed out."""
+    """Response shape for GET /coach/memory.
+
+    `digest_md` is kept as a rendered join of `entries` rather than the stored
+    column (which nothing writes after migration 0193) so existing clients keep
+    working while gaining the per-entry ids. Still read-only — no edit/forget
+    endpoint yet."""
 
     digest_md: str
+    entries: list[CoachMemoryEntryOut]
     updated_at: datetime
     source_session_count: int
     context: str
@@ -1096,19 +1111,44 @@ def get_coach_memory(
     can never accept it as a context."""
     if context != _CORE_CONTEXT and context not in _ALLOWED_CONTEXTS:
         raise HTTPException(status_code=422, detail=f"Unknown context: {context}")
+    # Keyed on ENTRIES, not digest_md. The old guard 404'd on an empty
+    # digest_md, which migration 0193 stops writing — leaving it would have
+    # 404'd every memory fetch for every user the moment 0193 landed.
+    entries = list(
+        db.execute(
+            select(CoachMemoryEntry)
+            .where(
+                CoachMemoryEntry.account_id == aid,
+                CoachMemoryEntry.context == context,
+            )
+            .order_by(CoachMemoryEntry.created_at, CoachMemoryEntry.id)
+        ).scalars()
+    )
+    if not entries:
+        raise HTTPException(status_code=404, detail="No coach memory yet")
+
     row = db.execute(
         select(CoachMemory).where(
             CoachMemory.account_id == aid,
             CoachMemory.context == context,
         )
     ).scalar_one_or_none()
-    if row is None or not (row.digest_md or "").strip():
-        raise HTTPException(status_code=404, detail="No coach memory yet")
+
     return CoachMemoryOut(
-        digest_md=row.digest_md,
-        updated_at=row.updated_at,
-        source_session_count=len(row.source_session_ids or []),
-        context=row.context,
+        digest_md="\n".join(f"- {e.text}" for e in entries),
+        entries=[
+            CoachMemoryEntryOut(
+                id=e.id, text=e.text, pinned=e.pinned, updated_at=e.updated_at
+            )
+            for e in entries
+        ],
+        # The container row can legitimately be absent for the '_core' layer,
+        # which has entries but no per-context container of its own.
+        updated_at=row.updated_at if row else max(e.updated_at for e in entries),
+        source_session_count=len(
+            (row.entry_source_session_ids or []) if row else []
+        ),
+        context=context,
     )
 
 
