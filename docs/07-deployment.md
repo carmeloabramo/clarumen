@@ -402,18 +402,53 @@ Existing `logging.getLogger(__name__)` callers across the codebase automatically
 
 ### Uptime monitor (Bucket A A14)
 
-#### Two probes, and why they must stay separate
+#### Three probes, and why liveness and readiness must stay separate
 
 | Path | Purpose | Touches Postgres? |
 |---|---|---|
 | `/api/health` | **Liveness.** Render's `healthCheckPath`. | No — by design |
 | `/api/health/ready` | **Readiness.** What external monitors watch. | Yes, memoised 10s |
+| `/api/version` | **Which build is live.** Answers "did my commit ship?" | No |
 
 `/api/health` returns `{"status":"ok"}` and never queries the database. It is unauthenticated and edge-reachable, so a `SELECT 1` there would be a free way for anyone to make the API hit Postgres on every request.
 
 > ⚠ **Never add a database check to `/api/health`.** Per [Render's health-check docs](https://render.com/docs/health-checks), 15s of consecutive failures stops traffic to the instance and **60s restarts it**, with a notification. Restarting the API does not fix Postgres — so a database outage would become a database outage *plus* an API restart loop *plus* alerts blaming the wrong component. `tests/api/test_health_ready.py` guards both halves of this: liveness must not query, and `healthCheckPath` must stay on `/api/health`.
 
 `/api/health/ready` runs the `SELECT 1` and returns `200 {"status":"ok","db":"ok"}` or `503 {"status":"degraded","db":"down"}`. A third case, `503 {"status":"stale"}`, means the probe has been stuck longer than 60s — see below. The result is cached for 10s, which is the whole abuse defence: a 60s monitor gets a fresh probe every time, while a flood costs Postgres at most one query per 10s per process. (It is deliberately *not* protected by `services/rate_limit.py` — that limiter is Postgres-backed, so it would hit the database to decide whether to check the database.)
+
+#### `/api/version` — did the deploy actually happen?
+
+```
+$ curl -s https://api.clarumen.com/api/version
+{"commit":"f337581ae73c","branch":"main","service":"clarumen-api"}
+```
+
+Unauthenticated, no database, three environment variables Render injects at build
+time. Absent values read `"unknown"` rather than disappearing, so the key set is
+stable across environments.
+
+This closes a gap the readiness probe structurally cannot: **a failed Render build
+is invisible over HTTP.** Render keeps serving the previous image, so the app stays
+green while your commit never shipped — "the deploy broke production" and "the
+deploy did not happen" looked identical from outside. Before this endpoint the only
+way to tell them apart was the Render API or dashboard.
+
+`branch` earns its place from a real incident: on 2026-08-20/21 every `render.yaml`
+edit was silently inert for a day because the Blueprint still tracked
+`feat/cloud-migration` while the services deployed from `main` independently.
+Nothing looked wrong. A deploy that reports the branch it came from turns that from
+archaeology into a `curl`.
+
+**Public deliberately.** The repo is private, so the SHA resolves to nothing for an
+outsider, and gating it behind auth would defeat the purpose — the value is checking
+a deploy from anywhere, including a credential-less uptime monitor. Revisit if the
+repo is ever made public.
+
+After any deploy worth confirming:
+
+```
+curl -s https://api.clarumen.com/api/version | jq -r .commit   # vs `git rev-parse --short=12 HEAD`
+```
 
 The cache also carries a **staleness ceiling** (60s, 6× the TTL), which matters more than the TTL. If the probe *hangs* rather than failing — a black-holed DB host — the thread holding the probe lock never releases it, and "serve the last known answer" silently becomes "serve last week's answer" with a `200`. Since the monitor below checks the status code only, that would render a total outage as green: the one request that triggered the hang times out and reports down, then the 30s retry gets an instant cached "ok" and the outage reads as a blip. Past the ceiling the endpoint answers `503 {"status":"stale"}` instead. Guarded by `test_readiness_stops_trusting_a_cache_older_than_the_ceiling`.
 

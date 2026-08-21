@@ -1,9 +1,10 @@
-"""Liveness and readiness probes.
+"""Liveness, readiness and version probes.
 
-Two endpoints, deliberately separate — see the comment on `readiness` for why
-merging them would be actively harmful.
+The first two are deliberately separate — see the comment on `readiness` for
+why merging them would be actively harmful.
 """
 
+import os
 import threading
 import time
 
@@ -141,3 +142,52 @@ def _ready_payload(response: Response, *, db_ok: bool, age_s: int) -> dict:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return {"status": "degraded", "db": "down", "age_s": age_s}
     return {"status": "ok", "db": "ok", "age_s": age_s}
+
+
+# ── Version (2026-08-21) ─────────────────────────────────────────────────────
+# "Did my commit actually ship?" had no answer from outside the platform.
+# `main.py` sets a hardcoded `version="0.1.0"` that has never moved, so the
+# running image was indistinguishable from any other over HTTP.
+#
+# The gap that matters is not "did the deploy break something" — `/health/ready`
+# covers that — but "did the deploy happen at all". A FAILED Render build is
+# invisible externally: Render keeps serving the previous image, so the app looks
+# perfectly healthy while the commit never shipped. Those two states were
+# indistinguishable without reaching for the Render API.
+#
+# `branch` is in the payload for a specific reason. On 2026-08-20/21 every
+# `render.yaml` edit was silently inert for a day because the Blueprint still
+# tracked `feat/cloud-migration`; the services deployed from `main` independently
+# so nothing looked wrong (docs/07-deployment.md). A deploy reporting the branch
+# it came from makes that class of mistake visible instead of archaeological.
+#
+# PUBLIC, matching `/health`. The repo is private, so a commit SHA identifies
+# nothing an outsider can resolve, and gating this behind auth would defeat the
+# point — the value is checking a deploy from anywhere, including an uptime
+# monitor with no credentials. Revisit if the repo is ever made public: a SHA
+# would then pin the exact source of a running instance.
+#
+# Env-only, deliberately. No git shell-out — the container has no `.git`, and an
+# endpoint that spawns a subprocess is a worse idea than one that reads three
+# environment variables.
+@router.get("/version")
+def version() -> dict:
+    """Which build is serving this request.
+
+    `{"commit": "<12 hex>", "branch": "main", "service": "clarumen-api"}`.
+
+    Read per-request rather than memoised at import: these are fixed for the
+    life of the process, so caching buys nothing, and reading live keeps the
+    endpoint honest and trivially testable.
+
+    Every field falls back to `"unknown"` rather than being omitted — locally
+    and in tests none of these are set, and a stable key set is easier to
+    assert on and to alert on than one that changes shape by environment.
+    """
+    return {
+        # Short SHA. Full 40 chars adds nothing a human wants to read, and
+        # 12 is unambiguous well past any plausible repo size.
+        "commit": (os.environ.get("RENDER_GIT_COMMIT") or "unknown")[:12],
+        "branch": os.environ.get("RENDER_GIT_BRANCH") or "unknown",
+        "service": os.environ.get("RENDER_SERVICE_NAME") or "unknown",
+    }
