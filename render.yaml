@@ -35,6 +35,18 @@ envVarGroups:
         value: clarumen-artifacts
       - key: RETENTION_IN_WORKER      # cron runs retention instead of the worker
         value: "false"
+      # ── Observability ──
+      # Switches the API's structlog pipeline from ConsoleRenderer to
+      # JSONRenderer (app/main.py::_configure_structlog). Without it the API
+      # emitted human-readable key=value in production, which is not what the
+      # structlog work was for.
+      # API ONLY: worker and cron configure plain stdlib logging.basicConfig and
+      # ignore this var by design — importing app.main there would drag in the
+      # whole FastAPI app plus Sentry init just for a formatter (see the module
+      # docstring in app/worker.py). Expect JSON from clarumen-api and plain
+      # text from clarumen-worker / clarumen-cron until that is unified.
+      - key: LOG_FORMAT
+        value: json
       # ── Domain / auth / email ──
       - key: BASE_URL
         value: https://clarumen.com

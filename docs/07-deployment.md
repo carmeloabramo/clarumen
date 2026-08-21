@@ -2,7 +2,8 @@
 
 > **⚠ PRODUCTION IS ON RENDER + CLOUDFLARE SINCE 2026-08-20.** The TrueNAS /
 > docker-compose sections below are **historical** — kept for local development
-> and as the documented path back if the cloud stack is ever abandoned. The NAS
+> and as a record of how the stack used to run, **not** as a supported deployment
+> target or a path back. The migration was a cutoff, not a fork. The NAS
 > app containers are **stopped and must not be restarted** (any write there
 > diverges from the cloud database and would be silently lost).
 
@@ -340,25 +341,81 @@ docker rm -f clarumen-restore-test
 
 The API emits structured JSON logs via `structlog` (see `backend/app/main.py::_configure_structlog`). Each request gets a `request_id` (uuid4 prefix) and a resolved `account_id` (if the session cookie decodes) bound into the structlog context, so every log line emitted during the request carries both fields. The middleware also adds `path` and `method`.
 
-Set `LOG_FORMAT=json` in production (NAS, future Fly.io). Local dev defaults to `structlog.dev.ConsoleRenderer` (human-readable key=value). `LOG_LEVEL` defaults to `INFO`; set to `DEBUG` for verbose tracing.
+Set `LOG_FORMAT=json` in production. **Currently unset on Render** — the `clarumen-config` env group in `render.yaml` omits it, so production emits human-readable `ConsoleRenderer` output rather than JSON. Add it to the env group when log ingestion is wired up. Local dev defaults to `structlog.dev.ConsoleRenderer` (human-readable key=value). `LOG_LEVEL` defaults to `INFO`; set to `DEBUG` for verbose tracing.
 
 Existing `logging.getLogger(__name__)` callers across the codebase automatically render through the structlog pipeline via the stdlib bridge — no per-module rewrites needed. The X-Request-ID header is echoed back on every response for client-side correlation.
 
 ### Uptime monitor (Bucket A A14)
 
-Register `/health` (returns `{"status":"ok","db":"ok"}` after `SELECT 1`) with an external monitor on a 1-min interval that pages the founder.
+#### Two probes, and why they must stay separate
 
-**Recommended (self-hosted)**: deploy [Uptime Kuma](https://github.com/louislam/uptime-kuma) as a Docker container next to the existing apps on the NAS. One container, ~50 MB, single-page-app UI on port 3001.
+| Path | Purpose | Touches Postgres? |
+|---|---|---|
+| `/api/health` | **Liveness.** Render's `healthCheckPath`. | No — by design |
+| `/api/health/ready` | **Readiness.** What external monitors watch. | Yes, memoised 10s |
 
-**Recommended (hosted)**: [Better Stack](https://betterstack.com/) free tier — 10 monitors, email + SMS escalation. Register the public BASE_URL `/api/health` endpoint (the FastAPI router prefixes `/api` to every route).
+`/api/health` returns `{"status":"ok"}` and never queries the database. It is unauthenticated and edge-reachable, so a `SELECT 1` there would be a free way for anyone to make the API hit Postgres on every request.
 
-Both options ping `/api/health`; both treat any 5xx or a connection timeout as a downtime event. The endpoint hits the DB with `SELECT 1` so DB-down counts as service-down (correct).
+> ⚠ **Never add a database check to `/api/health`.** Per [Render's health-check docs](https://render.com/docs/health-checks), 15s of consecutive failures stops traffic to the instance and **60s restarts it**, with a notification. Restarting the API does not fix Postgres — so a database outage would become a database outage *plus* an API restart loop *plus* alerts blaming the wrong component. `tests/api/test_health_ready.py` guards both halves of this: liveness must not query, and `healthCheckPath` must stay on `/api/health`.
+
+`/api/health/ready` runs the `SELECT 1` and returns `200 {"status":"ok","db":"ok"}` or `503 {"status":"degraded","db":"down"}`. The result is cached for 10s, which is the whole abuse defence: a 60s monitor gets a fresh probe every time, while a flood costs Postgres at most one query per 10s per process. (It is deliberately *not* protected by `services/rate_limit.py` — that limiter is Postgres-backed, so it would hit the database to decide whether to check the database.)
+
+#### What is already covered, and what these monitors add
+
+| Failure | Detected today | By what |
+|---|---|---|
+| API process down / wedged | ✅ | Render health check → restart + "unhealthy service" notification |
+| **Postgres down** | ❌ | `/api/health` answers 200 throughout; Render stays silent |
+| Cloudflare Pages down | ❌ | Render has no visibility into Pages |
+
+> **Do this first — it may be one toggle.** Render's notifications (email / Slack / webhook) cover build and deploy failures, failed cron jobs, and unhealthy services. Confirm they are enabled at **Failure** level for the workspace or for `clarumen-api`, and routed somewhere that reaches you out of hours. Without that, the alerting Render already performs goes nowhere. Render shows Postgres metrics (disk, connections, operations) but has **no native alerting on them** — the documented route to that is the [Datadog integration](https://render.com/docs/datadog), which runs an agent per instance. Not worth it for one signal an outside-in HTTP check gets for free, and an external monitor also sees edge and DNS failures an in-platform agent cannot.
+
+#### Uptime Kuma setup
+
+Three monitors:
+
+| Monitor | URL | Catches |
+|---|---|---|
+| **API + DB** | `https://api.clarumen.com/api/health/ready` | Render service, edge, **and Postgres** |
+| API liveness | `https://api.clarumen.com/api/health` | API process down while the DB is fine — distinguishes the two |
+| SPA | `https://clarumen.com` | Cloudflare Pages failure, independent of the API |
+
+Settings for the **API + DB** monitor:
+
+| Field | Value | Why |
+|---|---|---|
+| Monitor Type | `HTTP(s) - Keyword` | |
+| Keyword | `"db":"ok"` | Belt and braces. The status code is the primary signal, but a keyword check survives a later change to the codes and still catches a `200` carrying `db:"down"`. |
+| URL | `https://api.clarumen.com/api/health/ready` | |
+| Heartbeat Interval | `60` seconds | Longer than the endpoint's 10s cache, so every check is a fresh probe |
+| Retries | `2` | |
+| Retry Interval | `30` seconds | Rides out a redeploy or a single blip without paging — Render redeploys outlast one interval |
+| Request Timeout | `10` seconds | |
+| Accepted Status Codes | `200-299` | Kuma's default; makes the `503` a down event with no extra config |
+| Ignore TLS/SSL error | off | |
+| Notification | any channel that actually reaches you | An unrouted monitor is the same as no monitor |
+
+The other two monitors are plain `HTTP(s)` with the same interval and retry settings.
+
+⚠ Note the API host: `BASE_URL` is the **SPA** origin (`clarumen.com`), which serves no `/api` route. Pointing a monitor at `BASE_URL/api/health` silently probes the SPA's catch-all and reports green regardless of API state.
+
+#### Where Uptime Kuma runs
+
+**On the NAS** (decided 2026-08-21). The monitor must live **off-platform** — anything hosted on Render cannot report Render being down.
+
+Running Uptime Kuma there does **not** violate the "NAS app containers are stopped and must not be restarted" rule in `CLAUDE.md`. That rule exists because *clarumen app* writes would diverge from the cloud database; Uptime Kuma touches neither the app nor the database. Only the clarumen containers stay down.
+
+> ⚠ **This gives the NAS a live production role.** C6 NAS teardown (`09-roadmap.md` §3) now has a prerequisite: relocate or replace the monitor first, or tearing the NAS down silently removes the only thing watching production.
 
 ### pg_stat_statements (Bucket A A16)
 
-Migration `0094_pg_stat_statements` loads the extension. **Operator prerequisite (one-time)**: add `shared_preload_libraries = 'pg_stat_statements'` to `postgresql.conf` and restart Postgres BEFORE running `alembic upgrade head` for the first time. Without this, the migration succeeds but the views return zero rows.
+Migration `0094_pg_stat_statements` runs `CREATE EXTENSION IF NOT EXISTS pg_stat_statements`.
 
-For TrueNAS Custom Apps, the simplest path is to add `command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]` to the Postgres service in the deployment YAML, then redeploy.
+**On Render this needs no operator setup.** The managed Postgres image already preloads the library, so the extension is live and accumulating — verified against `clarumen-db` on 2026-08-21: **890 statements tracked, busiest at 474,600 calls**.
+
+> ⚠ Migration `0094`'s docstring still describes a one-time operator prerequisite — edit `postgresql.conf`, set `shared_preload_libraries`, restart Postgres — and this section used to repeat it. That was the NAS/compose reality and is **superseded**: on Render it is neither necessary nor possible, since `postgresql.conf` is not operator-editable. The migration text is left alone because migrations are a historical record, not living documentation.
+
+Checking it yourself: `SHOW shared_preload_libraries` returns NULL for the application role (the setting is superuser-visible only), so that is not a useful probe. Query the view instead — `SELECT count(*) FROM pg_stat_statements;` returning a non-zero count is the real confirmation.
 
 Useful queries once loaded:
 
@@ -375,7 +432,12 @@ SELECT pg_stat_statements_reset();
 
 ## Security
 
-- The `api` and `db` containers are never exposed to the host network directly. Only `web` is exposed (on `WEB_PORT`).
-- For external access, put a reverse proxy with HTTPS in front. Options: Cloudflare Tunnel, nginx with Certbot, Cloudflare Access.
-- Magic-link auth provides application-level security. Cloudflare Access can add a second layer (blocks unauthenticated requests before they reach the app).
-- Do not expose `WEB_PORT` directly to the public internet without HTTPS.
+**Edge.** Nothing is host-exposed: Render terminates TLS and fronts `clarumen-api`, Cloudflare Pages serves the SPA. The API sets its own security headers — HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and a `default-src 'none'; frame-ancestors 'none'` CSP — in `backend/app/main.py::security_headers_middleware`, because nginx is retired and Cloudflare is a pass-through in front of Render. API responses are data, not documents, so nothing should execute; the one endpoint with a same-origin iframe preview opts itself down to `SAMEORIGIN`.
+
+**DNS.** `api.clarumen.com` is deliberately DNS-only (grey cloud): Render already fronts the service with its own Cloudflare, and proxying ours on top risks Error 1000. See the topology section above.
+
+**Database.** ⚠ `clarumen-db`'s IP allow list is `0.0.0.0/0` ("everywhere"), so its external endpoint accepts connections from any address. Credentials and TLS are still required — this is **not** an open database — but network-level restriction is doing no work today. Narrowing the list to Render's egress range, or dropping external access and using the internal connection string only, is tracked in [`09-roadmap.md`](./09-roadmap.md) §3.
+
+**Application.** Magic-link auth, with a signed cookie carrying an opaque session id resolved against `auth_sessions` — revocable server-side, 14-day idle timeout (see [`06-auth.md`](./06-auth.md)). Admin routes that can destroy data or edit the prompt templates every account's LLM calls execute additionally require a session created within the last hour (`deps.require_recent_admin`), so a stolen long-lived admin cookie is not enough.
+
+**Secrets.** Every key marked `sync: false` in `render.yaml` lives only in the Render `clarumen-config` env group and never in git.

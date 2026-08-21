@@ -119,7 +119,7 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   shipped. Whether first-party pseudonymous analytics trips the trigger was never revisited.
   **Needs an explicit decision either way.**
 
-### 3. Ops — one real gap, one untested assumption
+### 3. Ops — the backup gap blocks NAS deletion; the rest is unprovisioned, not unbuilt
 
 - **⚠ Recurring off-platform backup — NOT STARTED.** Render PITR is **3 days** (Hobby) and
   same-vendor; the only off-platform copy predates the cloud. The uncovered window widens daily
@@ -134,12 +134,43 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   production, because Render builds from `backend/Dockerfile` rather than pulling `:latest` —
   the GHCR images may now be vestigial. Needs `.github/workflows/` approval.
 - **C6 NAS teardown** — app stopped; volumes retained until ~2026-09-19. Mind the TrueNAS
-  app-delete dialog's ixVolumes checkbox. Gated on the backup item above.
+  app-delete dialog's ixVolumes checkbox. Gated on the backup item above — **and now on
+  relocating Uptime Kuma** (2026-08-21): the NAS is the off-platform host for production
+  monitoring, so tearing it down without moving the monitor first silently removes the only
+  thing watching production.
 - **Account erasure has never been run against real R2** — the one residual smoke path with
   GDPR consequences.
 - **Spend-anomaly detection exists; paging does not** — detection only works if someone opens
   the admin page.
 - **No Dependabot, no vulnerability scanning, no SBOM.**
+- **⚠ Postgres IP allow list is `0.0.0.0/0`** — `clarumen-db`'s external endpoint accepts
+  connections from any address (verified via the Render API 2026-08-21). Credentials + TLS
+  still gate it, so this is not an open database, but network restriction is doing no work.
+  Narrow to Render's egress range, or drop external access and keep the internal connection
+  string only. `docs/01-architecture.md` claimed "private, never exposed" until 2026-08-21 —
+  the claim was wrong, the doc is now corrected, **the config is not**.
+- **Alerting on database failure — endpoint shipped 2026-08-21, monitor not yet created.**
+  `GET /api/health` is liveness-only by design (it answers `200` with Postgres down), so
+  nothing detected a DB outage. Now closed on the code side by `GET /api/health/ready`, which
+  probes the DB behind a 10s cache and returns `503` when it is unreachable. **Remaining, and
+  it is yours:**
+  - Create the Uptime Kuma monitors on the NAS — exact settings in `docs/07-deployment.md`
+    ("Uptime monitor"). Not done until something can actually page you.
+  - **Check Render's notification settings first; this may already be one toggle.** Correcting
+    an earlier claim in this file: Render's `healthCheckPath` does **not** merely gate
+    deploys — after 60s of consecutive failures it restarts the instance **and notifies**
+    (email / Slack / webhook, "unhealthy services"). So API-down alerting may already work.
+    What Render has no native alerting for is **Postgres** — dashboard metrics only; the
+    documented route is the Datadog integration, rejected as too heavy for one signal.
+  - Pairs with the spend-anomaly paging gap above: **detection exists, paging does not.**
+- ~~**`LOG_FORMAT=json` is not set on Render**~~ — **added to the `clarumen-config` group in
+  `render.yaml` 2026-08-21.** Takes effect when the blueprint syncs and `clarumen-api`
+  redeploys; **confirm the var actually landed in the Render dashboard**, since env-group
+  changes made through a blueprint can need an explicit sync. Two caveats that remain open:
+  it is **API-only** — `worker` and `cron` configure plain stdlib logging and ignore the var
+  by design (`app/worker.py` docstring), so their output stays plain text until the two
+  logging paths are unified; and there is still **no log ingestion** — JSON on stdout is a
+  prerequisite for Loki/Grafana, not the thing itself.
 
 ### 4. Deferrals whose trigger has already fired (re-evaluate, don't just carry)
 
