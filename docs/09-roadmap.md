@@ -149,20 +149,26 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   Narrow to Render's egress range, or drop external access and keep the internal connection
   string only. `docs/01-architecture.md` claimed "private, never exposed" until 2026-08-21 —
   the claim was wrong, the doc is now corrected, **the config is not**.
-- **Alerting on database failure — endpoint shipped 2026-08-21, monitor not yet created.**
-  `GET /api/health` is liveness-only by design (it answers `200` with Postgres down), so
-  nothing detected a DB outage. Now closed on the code side by `GET /api/health/ready`, which
-  probes the DB behind a 10s cache and returns `503` when it is unreachable. **Remaining, and
-  it is yours:**
-  - Create the Uptime Kuma monitors on the NAS — exact settings in `docs/07-deployment.md`
-    ("Uptime monitor"). Not done until something can actually page you.
-  - **Check Render's notification settings first; this may already be one toggle.** Correcting
-    an earlier claim in this file: Render's `healthCheckPath` does **not** merely gate
-    deploys — after 60s of consecutive failures it restarts the instance **and notifies**
-    (email / Slack / webhook, "unhealthy services"). So API-down alerting may already work.
-    What Render has no native alerting for is **Postgres** — dashboard metrics only; the
-    documented route is the Datadog integration, rejected as too heavy for one signal.
-  - Pairs with the spend-anomaly paging gap above: **detection exists, paging does not.**
+- ~~**No alerting on database failure**~~ — **CLOSED 2026-08-21.** `GET /api/health` is
+  liveness-only by design (it answers `200` with Postgres down), so nothing detected a DB
+  outage. Now covered end to end: `GET /api/health/ready` probes the DB behind a 10s cache and
+  returns `503` when unreachable, and an Uptime Kuma monitor on the NAS polls it every 60s with
+  notifications routed. Verified live — Kuma heartbeats visible in the Render logs at exact
+  60s intervals, all `200`.
+  - **Do not add a Kuma keyword check to it.** Tried and reverted the same day: it produced a
+    false DOWN against a healthy API for eight minutes. Redundant (status code and body are
+    set together and test-guarded) and fragile (typographic quotes from copied docs never
+    match). Rationale in `docs/07-deployment.md`.
+  - **Still open, small:** confirm Render's own notification settings are enabled and routed.
+    Correcting an earlier claim in this file — Render's `healthCheckPath` does **not** merely
+    gate deploys; after 60s of consecutive failures it restarts the instance **and notifies**
+    (email / Slack / webhook, "unhealthy services"), so API-down alerting may already work.
+    `clarumen-api` shows `notifyOnFail: "default"`, i.e. it inherits the workspace default,
+    which the API does not expose — a dashboard check. Render has no native **Postgres**
+    alerting at all (dashboard metrics only; Datadog is the documented route, rejected as too
+    heavy for one signal), which is why the Kuma monitor above is the thing that closes this.
+  - **The spend-anomaly gap above is now the last one of this shape:** detection exists,
+    paging does not.
 - ~~**`LOG_FORMAT=json` is not set on Render**~~ — **added to the `clarumen-config` group in
   `render.yaml` 2026-08-21.** Takes effect when the blueprint syncs and `clarumen-api`
   redeploys; **confirm the var actually landed in the Render dashboard**, since env-group

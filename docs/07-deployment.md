@@ -384,18 +384,40 @@ Settings for the **API + DB** monitor:
 
 | Field | Value | Why |
 |---|---|---|
-| Monitor Type | `HTTP(s) - Keyword` | |
-| Keyword | `"db":"ok"` | Belt and braces. The status code is the primary signal, but a keyword check survives a later change to the codes and still catches a `200` carrying `db:"down"`. |
+| Monitor Type | `HTTP(s)` | **Plain, not `HTTP(s) - Keyword`** — see below |
 | URL | `https://api.clarumen.com/api/health/ready` | |
 | Heartbeat Interval | `60` seconds | Longer than the endpoint's 10s cache, so every check is a fresh probe |
 | Retries | `2` | |
 | Retry Interval | `30` seconds | Rides out a redeploy or a single blip without paging — Render redeploys outlast one interval |
 | Request Timeout | `10` seconds | |
-| Accepted Status Codes | `200-299` | Kuma's default; makes the `503` a down event with no extra config |
+| Accepted Status Codes | `200-299` | Kuma's default. This **is** the database check: the endpoint returns `503` when Postgres is unreachable. |
 | Ignore TLS/SSL error | off | |
 | Notification | any channel that actually reaches you | An unrouted monitor is the same as no monitor |
 
-The other two monitors are plain `HTTP(s)` with the same interval and retry settings.
+All three monitors are plain `HTTP(s)` with the same interval and retry settings.
+
+> **Do not add a keyword check.** It was tried on 2026-08-21 and produced a false DOWN for
+> eight minutes against a perfectly healthy API. Two reasons not to repeat it:
+>
+> 1. **It is redundant.** `api/health.py::_ready_payload` sets the status code and the body in
+>    one place, together — a `200` carrying `db:"down"` is unreachable. The status code already
+>    carries the whole signal, and the code/body agreement is test-guarded by
+>    `tests/api/test_health_ready.py::test_readiness_503_when_db_down`. A keyword adds no
+>    coverage the accepted-status-code range does not already give you.
+> 2. **It is fragile in a way that fails silently-wrong.** The keyword `"db":"ok"` copied out of
+>    rendered documentation carries typographic quotes (`"` U+201C / `"` U+201D) rather than
+>    ASCII `"`. They are visually identical in the Kuma form and never match, so the monitor
+>    reports:
+>
+>    ```
+>    200 - OK, but keyword is not in [{"status":"ok","db":"ok","age_s":0}]
+>    ```
+>
+>    A red monitor pointed at a healthy service is worse than no monitor — it is exactly how an
+>    on-call habit of ignoring the dashboard gets trained.
+>
+> If you ever do need a keyword for a different endpoint, **type it by hand** rather than
+> pasting it, and prefer one with no quote characters.
 
 ⚠ Note the API host: `BASE_URL` is the **SPA** origin (`clarumen.com`), which serves no `/api` route. Pointing a monitor at `BASE_URL/api/health` silently probes the SPA's catch-all and reports green regardless of API state.
 
