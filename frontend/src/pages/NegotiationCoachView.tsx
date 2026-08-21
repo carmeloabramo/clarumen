@@ -5,6 +5,7 @@ import { ArrowLeft, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
 import { streamCoachSynthesis } from '../lib/coachStream'
+import SynthesisProgress, { type SynthesisPhase } from '../components/SynthesisProgress'
 import { Job, SynthesisKind } from '../types'
 import CoachChat from '../components/CoachChat'
 import NegotiationSynthesisView, {
@@ -54,6 +55,10 @@ export default function NegotiationCoachView() {
   const [allOffers, setAllOffers] = useState<Job[]>([])
   const [session, setSession] = useState<CoachSession | null>(null)
   const [synthesizing, setSynthesizing] = useState(false)
+  // Progress signals for the 90-250s synthesis call — see
+  // components/SynthesisProgress.tsx for why a bare spinner was not enough.
+  const [synthesisPhase, setSynthesisPhase] = useState<SynthesisPhase>('analysing')
+  const [synthesisStartedAt, setSynthesisStartedAt] = useState(0)
   const [error, setError] = useState<string | null>(null)
 
   // Resolve the offer being negotiated: the ?job= param if it points at
@@ -98,6 +103,8 @@ export default function NegotiationCoachView() {
       return
     }
     setSynthesizing(true)
+    setSynthesisPhase('analysing')
+    setSynthesisStartedAt(Date.now())
     setError(null)
     // 2026-06-01: synthesis now streams. See OfferDecisionView for pattern.
     const controller = new AbortController()
@@ -107,7 +114,11 @@ export default function NegotiationCoachView() {
         controller.signal,
       )) {
         if (ev.kind === 'delta') {
-          // Discard — proxy-keepalive only.
+          // Content still discarded — synthesis output is JSON, not prose. But
+          // ARRIVAL means the model stopped thinking and started writing, which
+          // is the one progress signal available. React bails on an identical
+          // value, so this re-renders once.
+          setSynthesisPhase('drafting')
         } else if (ev.kind === 'done') {
           setSession(ev.session)
           // Fire the extractor for symmetry. No-op for negotiation sessions
@@ -263,6 +274,9 @@ export default function NegotiationCoachView() {
             </Button>
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
+          {synthesizing && (
+            <SynthesisProgress phase={synthesisPhase} startedAt={synthesisStartedAt} />
+          )}
           <div className="border border-hairline rounded-lg overflow-hidden h-[60vh]">
             <CoachChat
               context="negotiation"

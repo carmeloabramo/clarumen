@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, Info, Loader2, Pencil, X } from 'lucide-react'
+import { Check, Info, Pencil, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api } from '../api'
@@ -10,6 +10,7 @@ import TipTapField from '../components/TipTapField'
 import CoachErrorBanner from '../components/CoachErrorBanner'
 import CoachMessageList, { type CoachChatMessage } from '../components/CoachMessageList'
 import CoachMemoryCard from '../components/CoachMemoryCard'
+import SynthesisProgress, { type SynthesisPhase } from '../components/SynthesisProgress'
 import CoachProposalsPill from '../components/CoachProposalsPill'
 import CoachProposalsReview from '../components/CoachProposalsReview'
 import CoachSessionHistory from '../components/CoachSessionHistory'
@@ -161,6 +162,11 @@ export default function CareerCoach() {
   // honest "this takes a few minutes" card instead of the same three
   // typing dots as a normal reply.
   const [synthesizing, setSynthesizing] = useState(false)
+  // Progress signals for the 90-250s synthesis call. `phase` flips on the first
+  // SSE delta — deltas were already arriving and being discarded, so this is a
+  // free liveness signal. See components/SynthesisProgress.tsx.
+  const [synthesisPhase, setSynthesisPhase] = useState<SynthesisPhase>('analysing')
+  const [synthesisStartedAt, setSynthesisStartedAt] = useState(0)
   const [synthesis, setSynthesis] = useState<Synthesis | null>(null)
   const [drafts, setDrafts] = useState<Drafts>({})
   const [activeSlot, setActiveSlot] = useState<string>('slot_1')
@@ -392,6 +398,8 @@ export default function CareerCoach() {
     setError(null)
     setLoading(true)
     setSynthesizing(true)
+    setSynthesisPhase('analysing')
+    setSynthesisStartedAt(Date.now())
     // 2026-06-01: synthesis is now streamed via SSE (Phase 3). The proxy
     // never times out because real bytes flow throughout the 90-250s Opus
     // call. `delta` events carry partial JSON which we discard — only the
@@ -415,8 +423,10 @@ export default function CareerCoach() {
         controller.signal,
       )) {
         if (ev.kind === 'delta') {
-          // Discard — synthesis output is JSON, not user-facing prose.
-          // Deltas keep the proxy connection alive; nothing to display.
+          // Content still discarded — synthesis output is JSON, not prose. But
+          // ARRIVAL is meaningful: the model has stopped thinking and started
+          // writing. React bails on an identical value, so this re-renders once.
+          setSynthesisPhase('drafting')
         } else if (ev.kind === 'done') {
           // synthesize transitions the session to status='closed'
           // server-side; keep local state in sync so the open-only
@@ -885,21 +895,7 @@ export default function CareerCoach() {
               this rendered the same three typing dots as a 2s chat turn, with
               no duration warning. */}
           {synthesizing && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="mx-auto max-w-2xl rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 flex items-start gap-3"
-            >
-              <Loader2 className="h-4 w-4 animate-spin text-primary mt-0.5 shrink-0" aria-hidden />
-              <div className="text-sm">
-                <p className="font-medium text-foreground">
-                  {t('careerCoach.synthesizing.title')}
-                </p>
-                <p className="text-[13px] text-muted-foreground mt-0.5">
-                  {t('careerCoach.synthesizing.body')}
-                </p>
-              </div>
-            </div>
+            <SynthesisProgress phase={synthesisPhase} startedAt={synthesisStartedAt} />
           )}
           {synthesisOfferReady && !offerDismissed && (
             <CoachSynthesisOffer

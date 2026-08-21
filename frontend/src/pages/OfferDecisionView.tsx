@@ -5,6 +5,7 @@ import { ArrowLeft, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
 import { streamCoachSynthesis } from '../lib/coachStream'
+import SynthesisProgress, { type SynthesisPhase } from '../components/SynthesisProgress'
 import { Job, SynthesisKind } from '../types'
 import CoachChat from '../components/CoachChat'
 import OfferComparisonTable from '../components/OfferComparisonTable'
@@ -44,6 +45,10 @@ export default function OfferDecisionView() {
   const [offers, setOffers] = useState<Job[] | null>(null)
   const [session, setSession] = useState<CoachSession | null>(null)
   const [synthesizing, setSynthesizing] = useState(false)
+  // Progress signals for the 90-250s synthesis call — see
+  // components/SynthesisProgress.tsx for why a bare spinner was not enough.
+  const [synthesisPhase, setSynthesisPhase] = useState<SynthesisPhase>('analysing')
+  const [synthesisStartedAt, setSynthesisStartedAt] = useState(0)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -71,6 +76,8 @@ export default function OfferDecisionView() {
       return
     }
     setSynthesizing(true)
+    setSynthesisPhase('analysing')
+    setSynthesisStartedAt(Date.now())
     setError(null)
     // 2026-06-01: synthesis is now streamed (Phase 3 streaming ship) to
     // keep the proxy connection alive during the 90-250s Opus call.
@@ -83,8 +90,11 @@ export default function OfferDecisionView() {
         controller.signal,
       )) {
         if (ev.kind === 'delta') {
-          // Discard — synthesis output is JSON, not user-facing prose.
-          // Delta events exist solely to keep the proxy alive.
+          // Content still discarded — synthesis output is JSON, not prose. But
+          // ARRIVAL means the model stopped thinking and started writing, which
+          // is the one progress signal available. React bails on an identical
+          // value, so this re-renders once.
+          setSynthesisPhase('drafting')
         } else if (ev.kind === 'done') {
           setSession(ev.session)
           // Fire the extractor for symmetry with PromotionCoachView. No-op
@@ -192,6 +202,9 @@ export default function OfferDecisionView() {
             </Button>
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
+          {synthesizing && (
+            <SynthesisProgress phase={synthesisPhase} startedAt={synthesisStartedAt} />
+          )}
           <div className="border border-hairline rounded-lg overflow-hidden h-[60vh]">
             <CoachChat
               context="offer_decision"

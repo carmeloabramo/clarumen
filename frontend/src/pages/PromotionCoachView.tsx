@@ -5,6 +5,7 @@ import { ArrowLeft, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
 import { streamCoachSynthesis } from '../lib/coachStream'
+import SynthesisProgress, { type SynthesisPhase } from '../components/SynthesisProgress'
 import CoachChat from '../components/CoachChat'
 import CurrentRoleSummary from '../components/CurrentRoleSummary'
 import DevelopmentPlanView, { type DevelopmentPlan } from '../components/DevelopmentPlanView'
@@ -44,6 +45,10 @@ export default function PromotionCoachView() {
   const [currentRole, setCurrentRole] = useState<Role | null | undefined>(undefined)
   const [session, setSession] = useState<CoachSession | null>(null)
   const [synthesizing, setSynthesizing] = useState(false)
+  // Progress signals for the 90-250s synthesis call — see
+  // components/SynthesisProgress.tsx for why a bare spinner was not enough.
+  const [synthesisPhase, setSynthesisPhase] = useState<SynthesisPhase>('analysing')
+  const [synthesisStartedAt, setSynthesisStartedAt] = useState(0)
   const [error, setError] = useState<string | null>(null)
 
   // Fetch the user's roles, pick the one with end_date===null. Mirrors
@@ -75,6 +80,8 @@ export default function PromotionCoachView() {
       return
     }
     setSynthesizing(true)
+    setSynthesisPhase('analysing')
+    setSynthesisStartedAt(Date.now())
     setError(null)
     // 2026-06-01: synthesis now streams to keep the proxy alive during the
     // long Opus call. See OfferDecisionView for the pattern + rationale.
@@ -85,7 +92,11 @@ export default function PromotionCoachView() {
         controller.signal,
       )) {
         if (ev.kind === 'delta') {
-          // Discard — proxy-keepalive only.
+          // Content still discarded — synthesis output is JSON, not prose. But
+          // ARRIVAL means the model stopped thinking and started writing, which
+          // is the one progress signal available. React bails on an identical
+          // value, so this re-renders once.
+          setSynthesisPhase('drafting')
         } else if (ev.kind === 'done') {
           setSession(ev.session)
           // Fire the extractor so any achievement / role-bullet / positioning
@@ -209,6 +220,9 @@ export default function PromotionCoachView() {
             </Button>
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
+          {synthesizing && (
+            <SynthesisProgress phase={synthesisPhase} startedAt={synthesisStartedAt} />
+          )}
           <div className="border border-hairline rounded-lg overflow-hidden h-[60vh]">
             <CoachChat
               context="promotion"

@@ -745,10 +745,6 @@
     "synthesise": "Synthétiser",
     "synthesiseTitle": "Générer les directions, brouillons de CV, réalisations et positionnement",
     "synthesisExpectationHint": "Cette conversation se termine par une synthèse — des brouillons de CV, une liste de réalisations et une déclaration de positionnement — que vous pouvez enregistrer dans votre bibliothèque.",
-    "synthesizing": {
-      "title": "Construction de votre synthèse…",
-      "body": "Le coach rédige CV, réalisations et positionnement à partir de cette conversation. Cela prend généralement quelques minutes — gardez cet onglet ouvert."
-    },
     "synthesisOffer": {
       "body": "On dirait qu'on a couvert assez de choses pour construire quelque chose de concret — voulez-vous que j'en tire un document de career positioning avec des CV personnalisés, une bibliothèque de réalisations et une déclaration de positionnement ?",
       "cta": "Synthétiser cette session",
@@ -2470,5 +2466,16 @@
       "cv_uploads": "Vous avez utilisé votre {{limit}} import de CV du mois.",
       "generic": "Vous avez atteint une limite incluse dans votre forfait actuel."
     }
+  },
+  "synthesis": {
+    "analysing": {
+      "title": "Lecture de votre conversation…",
+      "body": "Le coach parcourt toute la session avant d'écrire, donc rien ne s'affiche encore. Gardez cet onglet ouvert."
+    },
+    "drafting": {
+      "title": "Rédaction de votre synthèse…",
+      "body": "L'écriture est en cours. Du début à la fin, cela prend généralement une à trois minutes."
+    },
+    "elapsed": "{{time}} écoulées"
   }
 }
