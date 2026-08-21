@@ -242,10 +242,25 @@ provisioning and one real build.*
   `git rev-parse --short=12 HEAD`. **Still open, adjacent:** no alert fires when a deploy fails
   — this makes the state *checkable*, not *monitored*.
 
-- **⚠ Recurring off-platform backup — NOT STARTED.** Render PITR is **3 days** (Hobby) and
-  same-vendor; the only off-platform copy predates the cloud. The uncovered window widens daily
-  from ~2026-08-22. Two shapes scoped in `docs/cloud-migration-status.md`; R2 is a different
-  vendor with credentials already in `clarumen-config`. **Blocks NAS data deletion.**
+- **⚠ Recurring off-platform backup — NOT STARTED, but now planned.** Render PITR is
+  **3 days** (Hobby) and same-vendor; the only off-platform copy predates the cloud. The
+  uncovered window widens daily from ~2026-08-22. **Blocks NAS data deletion.**
+  **Full plan: `docs/20-backup-and-restore.md`** (2026-08-21) — supersedes the two-option
+  sketch in `cloud-migration-status.md`. Three findings changed the shape:
+  - **`pg_dump` version skew.** Debian bookworm ships `postgresql-client-15`; the server is
+    PG16, and an older client *cannot* dump a newer server. A `postgres:16-alpine` base for
+    the job avoids the PGDG-repo dance entirely.
+  - **Reusing the app's R2 credentials defeats a main purpose.** `STORAGE_ACCESS_KEY` is in
+    all three services' env, so those creds could delete the backups. Needs a **separate
+    bucket and scoped token**.
+  - **The encryption key must be escrowed outside Render**, or losing the Render account —
+    one of the scenarios this exists for — leaves an undecryptable file. `crypto.py` is
+    unsuitable: `str`-only, and keyed on the same `DATA_ENCRYPTION_KEY` the app holds.
+  - GitHub Actions is **disqualified** — it would need the DB reachable externally, undoing
+    the 2026-08-21 lockdown.
+  - ⚠ **Creates a dependency:** the plan's §4 retention schedule and §5 Art. 17 position
+    (erased accounts persist in backups for up to 56 days) must reach the Privacy Policy,
+    the ROPA and the DSAR procedure — all §2 items that do not exist yet.
 - **Restore drill never run** — recorded as the DevOps "would lose sleep" item: *"the first real
   outage is also the first real restore."* RTO/RPO are assumed, not proven.
 - **Sentry (B6)** — pure provisioning; the code is already written and hardened (token redaction,
