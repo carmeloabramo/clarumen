@@ -149,8 +149,13 @@ provider. This is not. Sequenced so nothing is half-live:
    what the webhook writes — but only if it is chosen rather than discovered.
    `subscription_status` is the right lever for dunning: it is a **standing** flag and already
    gates 21 LLM endpoints, so a failed-payment suspension needs no new mechanism.
-7. **Customer portal** at Settings → Billing. **`Terms.tsx:63` already tells users this exists**,
-   so today the Terms are inaccurate — worth fixing on its own even before Stripe lands.
+7. **Customer portal** at Settings → Billing. ~~`Terms.tsx:63` already tells users this
+   exists~~ — **corrected 2026-08-21**: the Terms said "cancel at any time via Settings →
+   Billing", a screen that renders plan status and cannot stop a payment. Now states plainly
+   that nothing is cancellable because nothing is chargeable, and points manually-arranged plans
+   at the contact form. The forward-looking terms (no pro-rating, annual non-refundable) are
+   kept but explicitly scoped to "once checkout is live". **When the portal ships, this section
+   needs updating again** — it currently promises we will publish a self-service route.
 8. **EU VAT.** €-denominated B2C. A legal gate on taking the first payment, not on building the
    integration. Stripe Tax is the obvious route; confirm with counsel alongside §2.
 9. **Flip the switches last.** `SHOW_PRICES` (`pricing.ts:10`) and `/billing`'s paid buttons,

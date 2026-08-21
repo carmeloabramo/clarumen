@@ -7,8 +7,15 @@ import MarkdownView from '../components/MarkdownView'
 // DRAFT skeleton terms of service. Generic SaaS template; covers service
 // description, account terms, acceptable use, billing-pending notice, IP,
 // liability, governing law. Must be replaced with legally-reviewed copy
-// before public launch. Stripe sections are TODO because billing is
-// pre-cloud-migration.
+// before public launch.
+//
+// Billing sections describe a FUTURE state and say so. There is no Stripe
+// integration (verified 2026-08-21: no dependency, no STRIPE_* env var, no
+// webhook route), and /billing renders plan status only — no checkout, no
+// portal, no cancel control. Anything here that reads as a live capability is a
+// bug: the Cancellation section previously told users to cancel "via Settings →
+// Billing", a screen that cannot stop a payment. Keep claims behind the
+// integration, not ahead of it. Roadmap §1 tracks the build.
 const DRAFT_TERMS_BODY = `
 ## What Clarumen is
 
@@ -52,7 +59,11 @@ We may change pricing for *future* renewals with at least 30 days' notice. Exist
 
 ## Cancellation
 
-You may cancel at any time via Settings → Billing. Monthly subscriptions are not pro-rated. Annual subscriptions are not refunded; access continues through the paid-through period.
+**There is currently nothing to cancel.** The service is free during the private beta and no payment integration is live, so no subscription exists and no card is on file.
+
+If a paid plan has been arranged with you directly (by invoice or bank transfer), tell us through [our contact form](/contact) and we will end it. There is no self-service billing screen yet — Settings → Billing shows your plan status but cannot take or stop payment.
+
+Once checkout is live, these terms apply to it: monthly subscriptions are not pro-rated; annual subscriptions are not refunded, and access continues through the paid-through period. We will publish a self-service cancellation route at that point and update this section.
 
 You may delete your account entirely (which also cancels any active subscription) at Settings → Delete account.
 
