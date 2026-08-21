@@ -51,6 +51,17 @@ _MAX_USER_TURNS = 20
 # a whole CV.
 _MAX_TURN_CHARS = 1500
 
+# Output ceiling for the compactor. Was 1500 (set in 0162 as "headroom over
+# the v1 1200 for the extra ~150-word core section") — measured against
+# production 2026-08-21 and found ALREADY exceeded: the largest live context
+# digest was 4,727 chars (~1,181 tokens) and its core row 1,642 chars (~410),
+# so a combined ~1,600-token response was being cut at 1,500 on every close.
+# The digest is fully rewritten and regrown each time, so it only climbs.
+# Raised with real headroom; Haiku 4.5, once per session close, so the cost is
+# noise. Truncation is now also *handled* rather than silently absorbed — see
+# the `meta["truncated"]` guard in compact_coach_memory.
+_COMPACT_MAX_TOKENS = 3000
+
 
 def _serialise_session_for_compact(session: CoachSession) -> str:
     """Render the closed session as compact context for the
@@ -198,6 +209,10 @@ def compact_coach_memory(
     system_blocks = [{"type": "text", "text": prompt}]
     messages = [{"role": "user", "content": user_message}]
 
+    # `meta` is populated in place by `call()` just before it returns —
+    # stop_reason / truncated / out_tokens. Without it we cannot tell a
+    # complete response from a cut one, which is the whole bug below.
+    meta: dict = {}
     try:
         raw_output = call(
             "coach_memory_compact",
@@ -205,15 +220,38 @@ def compact_coach_memory(
             account_id,
             system_blocks=system_blocks,
             messages=messages,
-            # v2 (0162) returns two parts (core + context); headroom over
-            # the v1 1200 for the extra ~150-word core section.
-            max_tokens=1500,
+            max_tokens=_COMPACT_MAX_TOKENS,
             prompt_kind="coach_memory_compact",
+            meta=meta,
         )
     except LLMError:
         # Bubble up — caller decides whether to swallow (close path
         # does; ad-hoc admin calls might want to surface the error).
         raise
+
+    if meta.get("truncated"):
+        # A truncated response is WORSE than no response, and silently so.
+        # The prompt emits `===CORE===` then `===CONTEXT===`, and max_tokens
+        # cuts the tail — so a cut response loses the `===CONTEXT===` marker
+        # entirely. `_split_core_context` then takes its v1-compatibility
+        # branch, cannot tell a truncated v2 output from a legitimate v1 one,
+        # and returns (None, <the CORE text>) — which the code below would
+        # write into the per-CONTEXT digest, mid-sentence, leaving the core
+        # row stale. That digest is injected into every subsequent coach turn
+        # AND fed back as `prior_digest` next compaction, so the damage
+        # compounds.
+        #
+        # Refuse. Leaving both rows untouched is this module's existing
+        # degradation contract (see the empty-response and empty-context
+        # branches below) and, critically, we do NOT append to
+        # source_session_ids — so the next close retries this session rather
+        # than skipping it as already-folded.
+        log.warning(
+            "coach memory compaction truncated (out_tokens=%s max_tokens=%s) — "
+            "keeping prior digests for account %s context %r",
+            meta.get("out_tokens"), meta.get("max_tokens"), account_id, context,
+        )
+        return row
 
     if not raw_output or not raw_output.strip():
         # Empty response — treat as "leave prior digest intact" per
