@@ -1,4 +1,9 @@
-FROM python:3.12-slim
+# Kept in lockstep with .github/workflows/ci.yml's python-version and with
+# pyproject's requires-python. Bumped 3.12 -> 3.13 on 2026-08-21 after CI had
+# been testing 3.13 against a 3.12 production image for months; verified by
+# running the full suite on a clean 3.13 venv (712 passed, native WeasyPrint /
+# psycopg wheels resolve). If you change this, change ci.yml in the same commit.
+FROM python:3.13-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

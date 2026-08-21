@@ -2,7 +2,7 @@
 
 ## Python (backend)
 
-- Python 3.12. Type hints on all functions.
+- Python 3.13 (prod image, CI, and `requires-python` floor `>=3.12`). Type hints on all functions.
 - 4-space indentation.
 - `ruff` for linting and formatting (`ruff check`, `ruff format`). CI gates `ruff check app tests` (debt cleared 2026-06-06). Two files carry a per-file E501 exemption in `pyproject.toml` — `app/services/seed.py` and `app/agents/role_summary_restructurer.py` — because their prompt constants are byte-frozen and long lines inside them cannot be wrapped.
 - Async only where genuinely needed — most route handlers are sync. LLM calls use the async Anthropic client.
