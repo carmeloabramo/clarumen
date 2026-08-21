@@ -125,7 +125,7 @@ auth_sessions (
 
 The UI surface is `Settings → Active sessions` (`frontend/src/components/ActiveSessionsPanel.tsx`).
 
-**Retention**: revoked sessions stay in the table for the same 90-day window as `auth_events`. A scheduled cleanup task is not yet wired.
+**Retention**: revoked sessions stay in the table for the same 90-day window as `auth_events`, then `services/retention.py::sweep` deletes them (`REVOKED_SESSION_RETENTION_DAYS`). It runs daily from the `clarumen-cron` Render job (`python -m app.cron`), alongside the rate-limit counter reap — see `07-deployment.md`. The claim that this was "not yet wired" was stale from the A7 cloud-migration work.
 
 ## Auth-event audit log (Bucket A A5)
 

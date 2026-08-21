@@ -7927,3 +7927,199 @@ worth recording honestly:
 - **One thing was lost by not planning this as a change:** there is no staging environment (B8),
   and `main` auto-deploys to production. The original plan called for two environments per vendor.
   That remains open.
+
+---
+
+## 2026-08-21 — `anthropic` 1.0.0 took production down on a documentation-only deploy
+
+**Context.** Every LLM call began failing instantly with `anthropic.APIConnectionError:
+Connection error.` — which reads as a network fault and was not one. The real exception was
+three frames down:
+
+```
+File "/usr/local/lib/python3.13/socket.py", line 850, in create_connection
+    sock.settimeout(timeout)
+TypeError: 'Timeout' object cannot be interpreted as an integer
+```
+
+**Root cause.** The Anthropic SDK vendors its own httpx, and `anthropic` 1.0.0 moved it from
+`httpx` to `httpx2`. We built `httpx.Timeout(...)` from the httpx *we* import, so the object
+handed to the client was a different class from the one the SDK's transport expected. httpcore
+did not recognise it and passed it straight to `socket.create_connection`.
+
+**No code change caused this.** `backend/Dockerfile` ran `pip install -e .`, re-resolving from
+PyPI on every build against `anthropic[bedrock]>=0.40`. A **major** version bump landed on a
+commit that shipped only markdown.
+
+**The tell.** `services/url_fetch.py` kept working throughout — it drives httpx directly rather
+than through the SDK. Outbound HTTPS was fine; only SDK calls failed. That is what ruled out a
+network fault within a minute of actually reading the logs.
+
+**Decision.** `agents.sdk_timeout()` builds every SDK client timeout from `anthropic.Timeout`,
+re-exported from whichever httpx the installed SDK uses. Applied at all six client sites
+including the four that bypass `call()`. `url_fetch.py` deliberately keeps `httpx.Timeout` — it
+is not an SDK client.
+
+**Why nothing caught it.** `tests/agents/test_call.py` patches `app.agents.Anthropic`, so a real
+client is never constructed and the timeout never reaches a transport. Added
+`tests/agents/test_sdk_timeout.py` — and the first version of that guard *also* broke, because
+it asserted against `anthropic._base_client.httpx`, which is `httpx2` on 1.0.0. **The drift
+guard did not survive the drift it was written for.** It now asserts against the
+`anthropic.Timeout` re-export and additionally proves that object differs from plain
+`httpx.Timeout` when the SDK has moved off it, so it cannot pass vacuously.
+
+**Lesson.** A dependency floor with no ceiling and a lockfile the build ignores means *any*
+deploy can change *any* dependency. The blast radius of a docs commit was a major SDK bump.
+
+---
+
+## 2026-08-21 — Dependencies install from `uv.lock`; floors are compatibility only
+
+**Context.** Direct follow-up to the outage above. `uv.lock` had existed the whole time and
+nothing installed from it: `backend/Dockerfile` and both CI jobs re-resolved independently, and
+`CONTRIBUTING.md` told contributors to do the same.
+
+It bit twice in one day. First the outage. Then a green local suite failed in CI purely because
+the two resolved different `anthropic` versions — and the failing test was the drift guard
+written that morning for the first incident. **A green local run was not evidence.**
+
+**Decision.** All four install paths install from the lock:
+
+| Path | Mechanism |
+|---|---|
+| `backend/Dockerfile` | `uv export` → hash-pinned requirements → `pip install --require-hashes --no-deps` |
+| `.github/workflows/ci.yml` (both backend jobs) | `uv sync --frozen --extra dev` |
+| `CONTRIBUTING.md`, `docs/03-backend.md` | `uv sync --extra dev` |
+
+uv pinned at `0.12.5` in the Dockerfile and CI — bump together. `pyproject.toml` annotated:
+its ranges are compatibility floors, and editing one changes nothing without `uv lock`.
+
+**Two things worth recording.**
+
+- **The lock was refreshed, not merely adopted.** It pinned `anthropic 0.105.2`, ~17 minors
+  *behind* production. Installing it would have been a silent **downgrade** onto an API surface
+  nobody had tested `thinking` / `output_config` against. `uv lock --upgrade` moved 50 packages
+  onto exactly what production already resolved — freezing the running state rather than
+  changing it.
+- **Hash enforcement was verified, not assumed.** Corrupting every hash on a pin yields
+  `THESE PACKAGES DO NOT MATCH THE HASHES` and exit 1. Two earlier negative controls were wrong
+  (one tested a *missing* hash; the other corrupted a single hash, where pip legitimately
+  accepts any matching alternate). A flag that looks like it enforces but doesn't is worse than
+  no flag.
+
+**Consequence.** This is reproducibility and tamper-detection. It is **not** vulnerability
+scanning — nothing here tells you a pinned version has a CVE. That gap stays open in §3.
+
+---
+
+## 2026-08-21 — Coach memory rebuilt on discrete entries (migration `0193`)
+
+**Context.** A single warning, spotted while diagnosing something unrelated:
+
+```
+[warning] llm.call truncated agent=coach_memory_compact out_tokens=1500 max_tokens=1500
+```
+
+Not benign. The compactor emitted `===CORE===` then `===CONTEXT===`, and `max_tokens` cuts the
+**tail** — so a truncated response lost the `===CONTEXT===` marker. `_split_core_context`,
+written to degrade gracefully to v1's single-part output, could not tell a truncated v2
+response from a legitimate v1 one, and wrote the **core** text into the **per-context** digest,
+mid-sentence. That digest feeds every coach turn *and* becomes the next `prior_digest`, so it
+compounded.
+
+It was also structurally doomed. Measured in production: the largest context digest was 4,727
+chars (~1,181 tokens) with a 410-token core section — ~1,600 against a 1,500 ceiling,
+**already over**, and fully rewritten and regrown on every close.
+
+**Decision.** Entries in `coach_memory_entries`, edited by `add` / `replace` / `remove`
+operations addressed by id. Modelled on [Hermes Agent's memory](https://hermes-agent.nousresearch.com/docs/user-guide/features/memory),
+whose decisive property is that overflow is an **event** — "the `memory` tool returns an error
+instead of silently dropping entries", and the agent consolidates and retries — rather than a
+silent cut.
+
+**The model proposes; the code disposes.** `agents/coach_memory.py` owns id ownership, the
+`pinned` rule, and the budget (enforced by projecting sizes *before* any write). Over budget →
+one consolidation retry → still over → keep prior memory. Truncation becomes a JSON parse
+failure, which the close path already swallows; the Phase 1 `meta["truncated"]` guard remains as
+backstop.
+
+**Adversarial review of the plan caught a blocker that would have shipped.** Migrations run in
+Render's `preDeployCommand`, so they commit *while old instances still serve*, and `get_prompt`
+caches per-kind for 60s with no version pinning. Bumping `coach_memory_compact` in place would
+have handed the operations body to sentinel-shaped old code, which writes raw JSON into
+`digest_md` **while still appending to `source_session_ids`** — marking the session folded so
+the new compactor would never pick it up. Permanent silent loss. Hence: a **new prompt kind**
+(`coach_memory_compact_ops`), the old kind left untouched, and a **separate**
+`entry_source_session_ids` idempotency list.
+
+The same review found three more, each confirmed by grep before acting: `get_coach_memory`
+404'd on an empty `digest_md` that `0193` stops writing; `_memory_block` needed a deterministic
+`ORDER BY` because it ships with `cache_control: ephemeral`; and
+`agents/coach_commitment.py` imports the compactor's private `_serialise_session_for_compact`.
+
+**Consequence.** `pinned` and per-entry ids are the primitives the deferred **AI memory UX
+layer** was blocked on — `09-roadmap.md:884` named the blob column as the reason forget/pin/edit
+could not ship. `coach_memory.digest_md` and the `coach_memory_compact` prompt are both retained
+but dead; retire in a later contract migration.
+
+**Verified in production after deploy:** `0193` applied, 4 container rows → 4 legacy entries,
+`entry_source_session_ids` copied on all four, old prompt kind intact, no errors.
+
+---
+
+## 2026-08-21 — Liveness and readiness are separate endpoints, and must stay that way
+
+**Context.** Roadmap §3 recorded "no alerting on database failure". `GET /api/health` is
+liveness-only and answers `200` with Postgres down, so an uptime monitor reported green through
+a total outage.
+
+**The obvious fix is wrong.** `render.yaml` sets `healthCheckPath: /api/health`, and per
+[Render's docs](https://render.com/docs/health-checks) 15s of failures stops traffic to the
+instance and **60s restarts it**. A DB-aware liveness path would turn a Postgres outage into a
+Postgres outage *plus* an API restart loop *plus* alerts naming the wrong component.
+
+**Decision.** A separate `GET /api/health/ready` runs the `SELECT 1`. Its 10s cache is the
+entire abuse defence — a 60s monitor gets a fresh probe, a flood costs one query per 10s per
+process — which is what makes a DB-touching unauthenticated route safe where `/api/health` was
+not. Deliberately **not** guarded by `services/rate_limit.py`: that limiter is Postgres-backed,
+so it would hit the database to decide whether to check the database.
+
+**Code review then found the real bug.** A TTL alone was insufficient: if the probe *hangs*
+rather than raises, the lock holder never releases and every later request serves the
+last-known-good answer with a `200`, forever — invisible to a status-code-only monitor. Added
+`_READY_MAX_STALE_SECONDS` (60s); past it the contended branch answers `503 {"status":"stale"}`.
+
+**Lesson.** *A cache needs a staleness ceiling, not just a TTL.* When the cached thing can hang
+rather than fail, "serve the last known answer" quietly becomes "serve last week's answer".
+
+**Corrections recorded.** Two commits asserted Render's health check "never notifies". False —
+at 60s it restarts **and** notifies. Render has no native *Postgres* alerting (Datadog is the
+documented route, rejected as too heavy for one signal), which is why the external monitor is
+what closes the gap. A Kuma **keyword** check was tried and reverted the same day: redundant
+(status code and body are set together and test-guarded) and fragile (typographic quotes from
+copied docs never match), and it produced a false DOWN against a healthy API for eight minutes.
+
+---
+
+## 2026-08-21 — Docs describe the as-is state; the cloud migration was a cutoff, not a fork
+
+**Context.** A "read the codebase" request surfaced systematic doc drift: `reserve_quota` had
+been wired for a day while six docstrings still said "not yet wired"; the README described a
+self-hosted, multi-profile, Python 3.12, TrueNAS product; `01-architecture.md` called
+docker-compose "the documented path back"; `14-pricing.md` contradicted itself sixteen lines
+apart; `"MIT. See LICENSE."` was false *and* contradicted the file it linked.
+
+**Decision (operator).** Docs describe the **as-is** state, not the legacy. There is no
+self-hosted edition; docker-compose is the development environment and nothing more.
+
+**Consequence.** Self-host framing removed from the README, `01` and `07`. `pg_stat_statements`
+corrected — its "operator prerequisite" is impossible on Render's managed Postgres and was
+already unnecessary (verified: 890 statements tracked). The Security section rewritten off the
+compose model, which surfaced that **`clarumen-db`'s IP allow list is `0.0.0.0/0`** while `01`
+claimed "private, never exposed". Doc corrected; **config still open** (§3).
+
+**Lesson.** *Verify, don't infer.* Three confident wrong answers in one session — a red monitor
+diagnosed as a 404 without looking, a Render behaviour asserted twice in committed docs, a
+corrupted digest described as core-text-misfiled when it was context text cut mid-word. Each was
+answerable in under a minute by reading the logs, the vendor docs, or the row. The checks that
+cost a minute repeatedly replaced answers that were wrong.

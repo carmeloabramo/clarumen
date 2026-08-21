@@ -21,6 +21,26 @@
 | **Email** | **Resend**, sender `noreply@clarumen.com` (EU region) | Runtime |
 | **DNS** | Cloudflare zone `clarumen.com` (business account) | Manual |
 
+### Dependencies come from `uv.lock`, not a fresh resolve
+
+`backend/Dockerfile` installs by exporting `uv.lock` to a hash-pinned requirements file and
+running `pip install --require-hashes --no-deps`; the project itself installs `--no-deps` on
+top. **CI does the same** (`uv sync --frozen --extra dev` in both backend jobs), so the image,
+CI and a contributor following `CONTRIBUTING.md` all run identical versions.
+
+This replaced `pip install -e .`, which re-resolved from PyPI on **every** build against the
+floor-only ranges in `pyproject.toml`. That cost two incidents on 2026-08-21: a
+documentation-only commit pulled `anthropic` 0.122 → 1.0.0 (a major bump, admitted by
+`>=0.40`) and took every LLM call down; later the same day a green local suite failed in CI
+because the two resolved independently. See the 2026-08-21 ADR.
+
+- **uv is pinned at `0.12.5`** in both `backend/Dockerfile` and `.github/workflows/ci.yml`.
+  Bump them together.
+- `pyproject.toml`'s ranges are **compatibility floors only**. Editing one changes nothing on
+  its own — run `uv lock` and commit the result.
+- To take a deliberate upgrade: `uv lock --upgrade` (or `--upgrade-package <name>`), run the
+  suite, commit the lock. That is now the *only* way versions move, which is the point.
+
 ### Build filters — docs commits do not redeploy
 
 The three Render services carry a `buildFilter` ignoring `docs/**` (added 2026-08-21). Before

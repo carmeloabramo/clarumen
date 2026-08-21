@@ -10,7 +10,40 @@
 > `CLAUDE.md` calls this file canonical; for that period it is not. Backfill from `docs/13`
 > when convenient.
 
-## ▶ CURRENT STATE & WHAT'S NEXT (reviewed 2026-08-20)
+## ▶ CURRENT STATE & WHAT'S NEXT (reviewed 2026-08-21)
+
+### Shipped 2026-08-21
+
+A day that began as a documentation-accuracy pass and turned into an outage, a redesign and a
+build fix. In order:
+
+- **Docs accuracy pass.** Six stale quota docstrings (`reserve_quota` had been wired for a day
+  while the code still said "not yet wired"); README rewritten as the as-is hosted product;
+  self-host framing removed from `01`/`07`; `pg_stat_statements` and the Security section in
+  `07` corrected; `14-pricing.md` un-contradicted itself.
+- **`GET /api/health/ready`** — `/api/health` is liveness-only and answers `200` with Postgres
+  down, so nothing could detect a DB outage. New endpoint probes the DB behind a 10s cache and
+  a 60s staleness ceiling; Uptime Kuma on the NAS watches it. `healthCheckPath` deliberately
+  still points at liveness — a DB-aware health check would make Render restart instances during
+  a database outage.
+- **Synthesis progress UX** — a user reported synthesis "not working"; it was a 90-250s call
+  with no visible progress, and she retried twice, burning two Opus calls. All five surfaces now
+  show elapsed time and flip `analysing → drafting` on the first SSE delta (deltas were already
+  arriving and being discarded).
+- **⚠ Production outage (~11 min), self-inflicted by a docs deploy.** `anthropic` 0.122 → 1.0.0
+  landed on a rebuild, moved its vendored httpx to `httpx2`, and every LLM call failed instantly
+  with a `TypeError` inside `socket.create_connection`. Fixed by building timeouts from
+  `anthropic.Timeout` rather than our own `httpx`.
+- **Coach memory rebuilt on entries** (migration `0193`). The old prose-blob compactor silently
+  corrupted memory on truncation and grew without bound. Now discrete rows edited by
+  `add`/`replace`/`remove` operations with code-enforced budgets, modelled on Hermes Agent.
+  Ships the `pinned` column and per-entry ids that the deferred **AI memory UX layer** needed.
+- **Dependencies install from `uv.lock`** in the image, CI and the setup docs — closing the
+  root cause of the outage.
+
+Full reasoning in `docs/13-decisions.md` (2026-08-21 entries).
+
+
 
 **Where we are.** Live in production on `clarumen.com` (Cloudflare Pages) + `api.clarumen.com`
 (Render, Frankfurt), Postgres on Render, artefacts in R2 EU, LLM via Bedrock `eu-central-1`,
@@ -142,7 +175,10 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   GDPR consequences.
 - **Spend-anomaly detection exists; paging does not** — detection only works if someone opens
   the admin page.
-- **No Dependabot, no vulnerability scanning, no SBOM.**
+- **No Dependabot, no vulnerability scanning, no SBOM.** Partially mitigated 2026-08-21:
+  dependencies now install from `uv.lock` with `--require-hashes`, so versions cannot
+  move without a committed lock change. That is reproducibility and tamper-detection,
+  **not** vulnerability scanning — nothing tells you a pinned version has a CVE.
 - **⚠ Postgres IP allow list is `0.0.0.0/0`** — `clarumen-db`'s external endpoint accepts
   connections from any address (verified via the Render API 2026-08-21). Credentials + TLS
   still gate it, so this is not an open database, but network restriction is doing no work.
