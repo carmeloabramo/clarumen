@@ -2,8 +2,10 @@
 
 Clarumen is a managed-cloud web application. **Three Render services** (api, worker, cron)
 plus **Cloudflare Pages** for the SPA, backed by managed Postgres, object storage and three
-external APIs. It also runs unchanged as a self-hosted docker-compose stack — cloud mode is
-switched on purely by environment variables — which is the documented path back.
+external APIs. Cloud mode is switched on purely by environment variables, which is what lets
+the same image also run the local docker-compose stack — but that stack is the **development
+environment**, not a deployment target and not a fallback. The 2026-08-20 migration was a
+cutoff, not a fork: there is no self-hosted edition and no supported path back.
 
 Deployment specifics (what deploys what, DNS, rollback): [`07-deployment.md`](./07-deployment.md).
 
@@ -163,7 +165,7 @@ See [`06-auth.md`](./06-auth.md).
 
 | Service | Used for | Required | Notes |
 |---|---|---|---|
-| **AWS Bedrock** `eu-central-1` | All LLM tasks | Yes | `LLM_PROVIDER=bedrock`. EU inference profiles; AWS is processor of record, Anthropic its sub-processor. Falls back to the direct Anthropic SDK when `LLM_PROVIDER=anthropic` (dev/NAS). |
+| **AWS Bedrock** `eu-central-1` | All LLM tasks | Yes | `LLM_PROVIDER=bedrock`. EU inference profiles; AWS is processor of record, Anthropic its sub-processor. Falls back to the direct Anthropic SDK when `LLM_PROVIDER=anthropic` (local dev only). |
 | **Cloudflare R2** (EU) | Rendered CV / cover-letter PDF + DOCX | Yes in cloud | `STORAGE_BACKEND=s3`. Load-bearing — Render's disk is ephemeral, so local storage would lose artefacts on every deploy. |
 | **Render Postgres** | Everything persistent, incl. the job queue and rate-limit counters | Yes | |
 | **Resend** (EU) | Magic-link + notification email | Yes | Without it there is no way to log in. |

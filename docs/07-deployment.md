@@ -2,7 +2,8 @@
 
 > **⚠ PRODUCTION IS ON RENDER + CLOUDFLARE SINCE 2026-08-20.** The TrueNAS /
 > docker-compose sections below are **historical** — kept for local development
-> and as the documented path back if the cloud stack is ever abandoned. The NAS
+> and as a record of how the stack used to run, **not** as a supported deployment
+> target or a path back. The migration was a cutoff, not a fork. The NAS
 > app containers are **stopped and must not be restarted** (any write there
 > diverges from the cloud database and would be silently lost).
 
