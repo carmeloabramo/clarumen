@@ -153,10 +153,14 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   Needs an authenticated probe against `/admin/health` or an alert on Render's Postgres
   metrics. Pairs with the spend-anomaly paging gap above: **detection exists, paging does
   not.**
-- **`LOG_FORMAT=json` is not set on Render** — absent from the `clarumen-config` env group,
-  so production emits human-readable `ConsoleRenderer` output instead of the JSON the
-  structlog pipeline was built for. One line in `render.yaml`; blocks nothing today, but any
-  log-ingestion work (Loki/Grafana, or Sentry breadcrumb quality) starts here.
+- ~~**`LOG_FORMAT=json` is not set on Render**~~ — **added to the `clarumen-config` group in
+  `render.yaml` 2026-08-21.** Takes effect when the blueprint syncs and `clarumen-api`
+  redeploys; **confirm the var actually landed in the Render dashboard**, since env-group
+  changes made through a blueprint can need an explicit sync. Two caveats that remain open:
+  it is **API-only** — `worker` and `cron` configure plain stdlib logging and ignore the var
+  by design (`app/worker.py` docstring), so their output stays plain text until the two
+  logging paths are unified; and there is still **no log ingestion** — JSON on stdout is a
+  prerequisite for Loki/Grafana, not the thing itself.
 
 ### 4. Deferrals whose trigger has already fired (re-evaluate, don't just carry)
 
