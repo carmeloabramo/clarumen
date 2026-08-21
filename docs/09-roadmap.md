@@ -51,6 +51,30 @@ email via Resend. **3 accounts, invite-gated** (`platform_config.invites_require
 All launch-necessary *application* code is complete. What remains is commercial, legal, and
 operational — not feature work.
 
+### ▶ What's next, in priority order (2026-08-21)
+
+Steps 1–4 of the revenue path are done, and 2026-08-21 closed five of the eight ops items. The
+ordering below reflects that: **billing is now the single largest piece of undone work**, and
+it is a real build rather than a configuration task.
+
+| # | Workstream | Why it's here | Blocked by |
+|---|---|---|---|
+| **1** | **Billing (Stripe)** — §1 | Quotas enforce a free tier that nothing can be upgraded *out of*, except by hand. The upgrade CTA shipped today leads to a page that cannot take money. | Nothing technical. **EU VAT is a legal gate on charging, not on building.** |
+| **2** | **Off-platform backup** — §3 | Render PITR is 3 days and same-vendor. Blocks NAS data deletion, and the uncovered window widens daily. | Nothing |
+| **3** | **Compliance pack** — §2 | DPIA, ROPA, DPAs, `privacy@` mailbox. Gates *public* launch, not invite-gated operation. | Needs counsel |
+| **4** | **CI gate on `main`** — §3 | `main` auto-deploys and nothing blocks a push. Cost a week of unmerged safety fixes once already. | Needs `.github/workflows/` sign-off |
+| **5** | Spend-anomaly paging, Sentry DSN, restore drill — §3 | Each is provisioning, not building | Nothing |
+
+**Newly unblocked today, not yet scheduled:**
+
+- **AI memory UX layer (forget / pin / edit).** `09-roadmap.md` used to name the opaque
+  `digest_md` column as the blocker. Migration `0193` replaced it with addressable entries
+  carrying a `pinned` flag, so the primitives now exist. Only the UI is missing.
+- **Synthesis speed.** Today's fix addressed the *perception* of a 90–250s wait (elapsed timer,
+  `analysing → drafting`). The call itself is still 90–250s. Making it genuinely faster means
+  revisiting `thinking_effort` / `max_tokens` on `coach_synthesis`, or emitting sections
+  incrementally so partial results land — a quality trade-off, not a tweak.
+
 ### 1. Monetization — the largest gap, and closer than it looks
 
 *Intro rewritten 2026-08-21; steps 1–4 below are done. The original text described a
@@ -111,20 +135,40 @@ while invite-gated at 3 users and revenue is manual; **fix before opening signup
    and `SHOW_PRICES` (`pricing.ts:10`) is still `false` — so the upgrade path now leads
    somewhere that cannot yet take money. Closing that is step 5 (or the manual `plan_tier`
    route, which already works).
-5. Stripe proper: dep, keys, `accounts.stripe_customer_id`, checkout session, webhook with
-   signature verification + idempotency → `plan_tier` writes.
-6. Customer portal at Settings → Billing — **`Terms.tsx:63` already promises users this exists.**
-7. **EU VAT** — €-denominated B2C. A legal gate before the first charge, not a nice-to-have.
-8. Flip `SHOW_PRICES` (`pricing.ts:10`, a hardcoded constant). ~~and fix free-tier copy in all
-   four locales~~ — **copy fixed 2026-08-21**: the landing page advertised *"5 job adds per
-   month"* against an enforced **10**, and *"1 CV upload (lifetime)"* against an enforced
-   **1 per month** (both changes were deliberate per `docs/14-pricing.md:166-167`; the locale
-   strings were never updated). Now consistent across en/it/es/fr.
-   **⚠ Still inconsistent, deliberately left:** the free tier enforces **1 mock interview per
+**Steps 5–8 — the actual billing build.** Everything above was reachable without a payment
+provider. This is not. Sequenced so nothing is half-live:
+
+5. **Stripe wiring.** Dependency + `STRIPE_*` keys in the `clarumen-config` group (`sync: false`
+   — never in git). Migration for `accounts.stripe_customer_id`. Checkout session endpoint. A
+   webhook route with **signature verification and idempotency** — it is the only thing that may
+   write `plan_tier`, and webhooks retry, so a non-idempotent handler double-applies.
+6. **The downgrade path, which is the part that gets skipped.** Cancellation and failed payment
+   have to move `plan_tier` back to `free`, and an account that drops mid-month is then *over*
+   its quota. Decide deliberately: block until the window rolls, or let the counters ride to the
+   reset. `quotas.reserve_quota` reads `plan_tier` per call, so either behaviour falls out of
+   what the webhook writes — but only if it is chosen rather than discovered.
+   `subscription_status` is the right lever for dunning: it is a **standing** flag and already
+   gates 21 LLM endpoints, so a failed-payment suspension needs no new mechanism.
+7. **Customer portal** at Settings → Billing. **`Terms.tsx:63` already tells users this exists**,
+   so today the Terms are inaccurate — worth fixing on its own even before Stripe lands.
+8. **EU VAT.** €-denominated B2C. A legal gate on taking the first payment, not on building the
+   integration. Stripe Tax is the obvious route; confirm with counsel alongside §2.
+9. **Flip the switches last.** `SHOW_PRICES` (`pricing.ts:10`) and `/billing`'s paid buttons,
+   which currently `<Link to="/signup">`. Flipping these before 5–8 means the CTA shipped today
+   leads somewhere that takes money it cannot yet process.
+
+   ~~and fix free-tier copy in all four locales~~ — **done 2026-08-21**: the landing page
+   advertised *"5 job adds per month"* against an enforced **10**, and *"1 CV upload
+   (lifetime)"* against an enforced **1 per month**. Now consistent across en/it/es/fr.
+   **⚠ Still inconsistent, deliberately:** the free tier enforces **1 mock interview per
    lifetime** (`api/mock_interview.py`, `_FREE_LIFETIME_LIMIT`) and the pricing page does not
-   mention mock interviews at all — so a free user discovers that wall rather than reading it.
-   Not added here because it changes what the tier *advertises* rather than correcting a
-   number, and the tiers are due a re-evaluation anyway.
+   mention mock interviews at all — a wall users discover rather than read. Left because it
+   changes what the tier *advertises* rather than correcting a number, and the tiers are due a
+   re-evaluation against `llm_usage.cost_cents` anyway.
+
+**Before pricing is finalised:** `llm_usage.cost_cents` now holds real per-account unit costs
+with 30-day admin rollups. That is the authoritative COGS input, and `docs/14-pricing.md`'s
+margins should be reconciled against it rather than against estimates.
 
 ### 2. Launch blockers (compliance / legal) — need counsel, not code
 
@@ -152,7 +196,10 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   shipped. Whether first-party pseudonymous analytics trips the trigger was never revisited.
   **Needs an explicit decision either way.**
 
-### 3. Ops — the backup gap blocks NAS deletion; the rest is unprovisioned, not unbuilt
+### 3. Ops — five closed 2026-08-21; the backup gap is now the only one blocking anything
+
+*Closed today: DB-failure alerting, `LOG_FORMAT`, the build filter, the dependency lock, and
+the `0.0.0.0/0` Postgres allow list. What remains is provisioning and one real build.*
 
 - **⚠ Recurring off-platform backup — NOT STARTED.** Render PITR is **3 days** (Hobby) and
   same-vendor; the only off-platform copy predates the cloud. The uncovered window widens daily
@@ -212,6 +259,12 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   silently ignored. The services deploy from `main` independently, so nothing looked broken.
   Repointed to `main` and resynced; `buildFilter` is now present on all three services. **Worth
   auditing anything else that was assumed applied from `render.yaml` in that window.**
+### 4. Deferrals whose trigger has already fired (re-evaluate, don't just carry)
+
+*This heading went missing at some point and its items were rendering as part of §3 — restored
+2026-08-21. Everything below was deferred against a condition that has since been met, so each
+needs a decision rather than another carry-forward.*
+
 - **`coach_messages` split** (unbounded JSONB rewritten every coach turn — the DB specialist's
   "lose sleep" item). The plan said do it *on the NAS before cutover*; the cutover happened
   without it and the NAS is stopped. **The stated sequencing is now impossible** — any backfill
