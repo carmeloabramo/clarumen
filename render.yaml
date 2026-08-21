@@ -31,6 +31,29 @@ databases:
     region: frankfurt
     plan: basic-256mb          # entry paid Postgres tier (old 'starter' is retired); upgrade anytime
     postgresMajorVersion: "16"
+    # Block ALL external connections (2026-08-21). The list had been 0.0.0.0/0 --
+    # open to the internet, credential- and TLS-gated only -- since creation,
+    # because OMITTING this field on an existing database means "retain current
+    # ranges", not "lock down". docs/01-architecture.md claimed "private, never
+    # exposed"; it was not.
+    #
+    # Safe for the app: DB_URL and DB_DIRECT_URL both come from
+    # `fromDatabase: property: connectionString`, which Render documents as the
+    # URL "for connecting to the datastore over the private network". The allow
+    # list governs only the EXTERNAL url, and same-region services always reach
+    # the internal one.
+    #
+    # ⚠ TO ROLL BACK, RE-ADD THE RULE EXPLICITLY -- deleting these lines does NOT
+    # restore access, because an omitted field means "retain current" and current
+    # would be empty:
+    #     ipAllowList:
+    #       - source: 0.0.0.0/0
+    #         description: everywhere
+    #
+    # Ad-hoc DB access without external exposure: Dashboard -> clarumen-api ->
+    # Shell, then `python -c "from app.db import SessionLocal; ..."` (the app is
+    # installed in that container and already holds the internal credentials).
+    ipAllowList: []
 
 # Shared config + secrets, referenced by all three services so the list lives
 # in one place. Non-secret values are baked in; `sync: false` keys are set once
