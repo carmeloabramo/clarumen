@@ -224,10 +224,14 @@ def require_good_standing(
     suspension.
 
     What it is *not*: a free-vs-paid boundary. Because the default is ``active``,
-    every free account currently passes all 21 gates, so the free tier is
-    effectively unlimited on everything except mock interviews. The actual
-    paywall belongs in ``quotas.reserve_quota`` at those endpoints — built and
-    tested, not yet wired (roadmap §1).
+    every free account passes all 21 of these gates — by design. The paywall is a
+    **separate, parallel** mechanism: ``quotas.reserve_quota``, wired 2026-08-21
+    at the four metered actions (job add, tailoring, coach synthesis, CV import)
+    and guarded by ``tests/test_quota_wiring.py``.
+
+    So a request can fail here (suspended) or there (out of quota), and the two
+    are independent. Both surface as 402, which is why the quota path carries a
+    ``code`` — see ``_quota_detail`` below.
     """
     a = db.get(Account, aid)
     if not a or a.subscription_status != "active":
@@ -295,10 +299,13 @@ def require_plan(*tiers: str):
 
     In practice the free/paid boundary is better expressed as a **quota** than a
     tier gate — ``quotas.reserve_quota`` counts usage per month, where this only
-    asks "which tier". Prefer that at the four LLM endpoints; keep this for any
-    feature that is genuinely tier-exclusive rather than usage-limited (the
-    mock-interview lifetime cap is the one live example, and it is hand-rolled
-    in ``api/mock_interview.py`` rather than using this factory).
+    asks "which tier". That is the route the four metered actions took (wired
+    2026-08-21), which is why this factory still has no callers.
+
+    Keep it for any feature that is genuinely tier-exclusive rather than
+    usage-limited. The mock-interview lifetime cap is the one live example, and
+    it is hand-rolled in ``api/mock_interview.py`` rather than using this
+    factory.
 
     Values come from ``accounts.plan_tier`` — see docs/14-pricing.md.
     """

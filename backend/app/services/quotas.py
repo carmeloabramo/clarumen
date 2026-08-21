@@ -3,8 +3,13 @@
 Two surfaces:
 
 1. **Read-side** (`is_free`, `monthly_quota`, `cv_uploads_remaining`,
-   `should_reset_quota`). Pure logic, no DB writes. Used by `/auth/me` and
-   `/accounts/me/home-summary` to surface quota state to the frontend.
+   `should_reset_quota`). Pure logic, no DB writes — intended for surfacing
+   quota state to the frontend. **Mostly uncalled today** (verified
+   2026-08-21): only `is_free` has a caller (`api/mock_interview.py`, for the
+   lifetime mock-interview cap). `/auth/me` and `/accounts/me/home-summary` do
+   *not* use them — `api/accounts.py` returns `plan_tier` straight off the
+   `Account` row. Kept because a real quota-meter UI will need them; documented
+   as unused so nobody assumes they are load-bearing.
 
 2. **Write-side** (`reserve_quota`, plus the two atomic primitives
    `_maybe_reset_monthly_quota` and `_atomic_increment_counter`) — Bucket B
@@ -13,12 +18,25 @@ Two surfaces:
    POSTs from the same account cannot both observe `counter=limit-1` and both
    succeed.
 
-The Phase 2.2 endpoint wiring (Bucket C C18) will call ``reserve_quota`` from
-the 4 LLM-triggering endpoints (job add, tailoring, coach turn, CV upload)
-before the LLM dispatch. Reserving before (not after) the LLM call is
-intentional: abandoned sessions still consume quota — same rationale as the
-mock-interview counter (docs/09-roadmap.md Phase 1.5.z.2). On LLM failure the
-caller's transaction rolls back and the increment unwinds with it.
+``reserve_quota`` is **wired** (2026-08-21) at the four metered actions, always
+before the LLM dispatch:
+
+- ``POST /jobs``                           → ``jobs``           (api/jobs.py)
+- ``POST /jobs/{id}/tailor``               → ``apps``           (api/jobs.py)
+- ``POST /coach/sessions/{id}/synthesize`` → ``coach_sessions`` (api/coach.py)
+- ``POST /career-base/import/file``        → ``cv_uploads``     (api/career_base.py)
+- ``POST /career-base/import/text``        → ``cv_uploads``     (api/career_base.py)
+
+The coach gate is on **synthesis**, not on each message: a free user converses
+freely and spends the unit when they ask for the synthesis. Reserving before
+(not after) the LLM call is intentional: abandoned sessions still consume quota
+— same rationale as the mock-interview counter (docs/09-roadmap.md Phase
+1.5.z.2). On LLM failure the caller's transaction rolls back and the increment
+unwinds with it.
+
+``tests/test_quota_wiring.py`` guards the wiring itself, not just the maths. The
+failure mode this module actually had was **disconnection** — every helper below
+was correct and green in unit tests for the whole period nothing called them.
 
 Canonical reference: docs/14-pricing.md.
 
@@ -79,10 +97,17 @@ _COLUMN_BY_KIND: dict[QuotaKind, str] = {
 class QuotaExceeded(Exception):
     """Raised by ``reserve_quota`` when the free-tier limit is reached.
 
-    The API layer translates this to ``HTTPException(402, "Upgrade required")``
-    — the same string ``require_plan`` returns from ``api/deps.py``.
+    The API layer translates this to a **402 with a structured body** —
+    ``HTTPException(402, detail=deps._quota_detail(e))``, which renders
+    ``{code: "quota_exceeded", kind, used, limit, message}``.
+
+    The ``code`` is load-bearing. Two unrelated conditions return 402: an
+    account not in good standing (a suspension) and a free-tier quota trip (an
+    upgrade prompt). They need different UI, so **clients branch on the code,
+    never on the status** — see ``frontend/src/lib/quotaErrors.ts``.
+
     Translation happens at the call site so this module stays framework-free
-    (test_quotas.py has no FastAPI dependency).
+    (tests/services/test_quotas.py has no FastAPI dependency).
     """
 
     def __init__(self, kind: QuotaKind, used: int, limit: int) -> None:
@@ -119,8 +144,12 @@ def cv_uploads_remaining(account: Account) -> int | float:
 def should_reset_quota(account: Account, now: datetime | None = None) -> bool:
     """True if the monthly_quota_reset_at watermark is in the past.
 
-    Phase 2.2 enforcement will call this at the start of each gated request
-    and roll counters back to zero + advance the watermark by one month.
+    Read-only probe, **not** the enforcement path. ``reserve_quota`` does its
+    own window roll via ``_maybe_reset_monthly_quota``, which folds the same
+    test into the ``UPDATE ... WHERE`` guard so the check and the reset share
+    one lock window — a read-then-write split here would be racy. Use this only
+    to *display* whether the window has rolled; never to decide whether to
+    reset it.
     """
     if account.monthly_quota_reset_at is None:
         return False
