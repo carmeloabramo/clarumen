@@ -83,7 +83,7 @@ def _invoke_enrich_clean(monkeypatch, captured, stop_reason):
 
 
 _AGENTS = [
-    pytest.param(_invoke_cover_letter, 4000, id="cover_letter"),
+    pytest.param(_invoke_cover_letter, 8000, id="cover_letter"),
     pytest.param(_invoke_career_brief, 4000, id="career_brief"),
     pytest.param(_invoke_enrich_clean, 6000, id="enrich_clean"),
 ]

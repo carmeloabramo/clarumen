@@ -16,6 +16,31 @@ from app.agents import (
 )
 from app.models.strategy import MasterCV
 
+# Output ceiling for the cover letter. Raised 4000 -> 8000 (2026-08-21).
+#
+# Why: measured against 90 days of production `llm_usage`, cover_letter
+# peaked at 3540 output tokens against the 4000 ceiling — 11% headroom, the
+# tightest margin of any agent not deliberately capped low. Mean was 2361.
+#
+# The sample is 6 calls across 3 invite-gated users, so 3540 is a weak
+# estimate of the real tail and the true p95 is very likely above it. That
+# argues for raising now rather than waiting for a truncation report: the
+# guard below turns a cut-off letter into a 502 the user must retry, and
+# before the guard existed the partial letter was persisted to
+# `jobs.cover_letter_md` and rendered straight to DOCX.
+#
+# A cap is not an allocation — billing follows tokens actually generated —
+# so the cost of headroom is latency, not spend (same reasoning as
+# assessor.py's 8k -> 16k raise).
+#
+# The latency trade is real but not measured. `interview` sits at a
+# similar 5104/6000 and was deliberately lowered 10k -> 6k on 2026-05-17 to
+# stop 504s behind the NAS nginx `proxy_read_timeout`. That reverse proxy is
+# gone (Render fronts the API now) so the precedent does not transfer
+# directly, but POST /jobs/{id}/cover-letter is still synchronous. If 504s
+# appear on this route, this constant is the first thing to look at.
+_MAX_TOKENS = 8000
+
 
 def write_cover_letter(
     db: Session,
@@ -56,7 +81,7 @@ def write_cover_letter(
         "cover_letter", db, account_id,
         system_blocks=system,
         user_text=user,
-        max_tokens=4000,
+        max_tokens=_MAX_TOKENS,
         prompt_kind="cover_letter",
         effort_override=effort_override,
         meta=meta,
