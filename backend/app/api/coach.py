@@ -16,7 +16,7 @@ from app.agents import coach as coach_agent
 from app.agents.coach_commitment import capture_commitment
 from app.agents.coach_extractor import extract_proposals as run_extractor
 from app.agents.coach_memory import _CORE_CONTEXT, compact_coach_memory
-from app.api.deps import current_account_id, require_active_subscription
+from app.api.deps import current_account_id, require_good_standing
 from app.db import get_db
 from app.models.career_role import CareerRole
 from app.models.coach_extraction import CoachExtractionProposal
@@ -315,7 +315,7 @@ def get_session(
 def create_session(
     body: StartSessionIn,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> CoachSession:
     if body.context not in _ALLOWED_CONTEXTS:
@@ -366,7 +366,7 @@ async def send_message(
     body: MessageIn,
     request: Request,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> StreamingResponse:
     """Stream a coach turn as Server-Sent Events.
@@ -658,7 +658,7 @@ async def synthesize_session(
     session_id: UUID,
     request: Request,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> StreamingResponse:
     """Stream the synthesis as Server-Sent Events.
@@ -1204,7 +1204,7 @@ def save_insight(
     session_id: UUID,
     message_idx: int,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> ProposalOut:
     """Inline "save this insight" action — creates a pending
@@ -1329,7 +1329,7 @@ def save_insight(
 def extract_proposals(
     session_id: UUID,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> list[ProposalOut]:
     """Run the extractor against a coach session. Replaces any pending

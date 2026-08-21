@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError
 from app.agents import enrich as enrich_agent
-from app.api.deps import current_account_id, require_active_subscription
+from app.api.deps import current_account_id, require_good_standing
 from app.db import get_db
 from app.models.background import (
     Credential,
@@ -539,7 +539,7 @@ class BackgroundExtractResult(BaseModel):
 @router.post("/extract-from-career-base", response_model=BackgroundExtractResult)
 def extract_background_from_career_base(
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> BackgroundExtractResult:
     """Pull education + credentials from the stored Career Base text into the

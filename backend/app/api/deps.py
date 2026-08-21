@@ -191,23 +191,71 @@ def current_account(
     return a
 
 
-def require_active_subscription(
+def require_good_standing(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> UUID:
+    """Reject accounts that are not in good standing.
+
+    **This is a suspension check, not a paywall** — despite the 402 it returns
+    and the name it carried until 2026-08-21 (``require_active_subscription``,
+    kept below as an alias).
+
+    ``accounts.subscription_status`` and ``accounts.plan_tier`` answer two
+    *different* questions and are deliberately orthogonal:
+
+    * ``subscription_status`` (active | inactive) — **standing**. An
+      administrative lever for abuse, fraud, chargeback or non-payment. A paying
+      Pro subscriber can be suspended; a free user is normally ``active``.
+    * ``plan_tier`` (free | pro_monthly | pro_annual) — **entitlement**. What the
+      account is allowed to do. Enforced by quotas (``services/quotas.py``), and
+      eventually written by the payment provider.
+
+    So ``active`` + ``free`` is the correct, expected state for a new signup —
+    good standing, limited entitlements. It is not a contradiction.
+
+    Scope is deliberate: this guards the ~21 POST endpoints that trigger LLM
+    spend. **No GET is gated by it**, so a suspended account can still read,
+    browse and export its data — which keeps GDPR Art. 15 / 20 working during a
+    suspension.
+
+    What it is *not*: a free-vs-paid boundary. Because the default is ``active``,
+    every free account currently passes all 21 gates, so the free tier is
+    effectively unlimited on everything except mock interviews. The actual
+    paywall belongs in ``quotas.reserve_quota`` at those endpoints — built and
+    tested, not yet wired (roadmap §1).
+    """
     a = db.get(Account, aid)
     if not a or a.subscription_status != "active":
-        raise HTTPException(status_code=402, detail="Active subscription required")
+        # 402 is a slight misfit for a suspension (403 would be truer), but it
+        # is the established client contract — the SPA maps it to the
+        # "subscription inactive" banner. Left unchanged deliberately.
+        raise HTTPException(status_code=402, detail="Account is not in good standing")
     return aid
+
+
+#: Back-compat alias. The old name implied a paywall this check never was; kept
+#: so any out-of-tree caller keeps working. Prefer ``require_good_standing``.
+require_active_subscription = require_good_standing
 
 
 def require_plan(*tiers: str):
     """Dependency factory enforcing membership in one of ``*tiers``.
 
-    Phase 2.0 foundation. Not wired into any endpoint yet — Phase 2.2 enforcement
-    will apply this to the 4 LLM-triggering endpoints (job add, tailoring, coach
-    turn, CV upload). The existing ``require_active_subscription`` keeps working
-    unchanged until Stripe (Phase 2.1) takes over.
+    Phase 2.0 foundation. **Still not wired into any endpoint** (verified
+    2026-08-21 — zero call sites).
+
+    Note this does *not* replace ``require_good_standing``: the two are
+    orthogonal (standing vs entitlement — see that function's docstring). A
+    suspended Pro account should fail the standing check even though its tier
+    would pass here.
+
+    In practice the free/paid boundary is better expressed as a **quota** than a
+    tier gate — ``quotas.reserve_quota`` counts usage per month, where this only
+    asks "which tier". Prefer that at the four LLM endpoints; keep this for any
+    feature that is genuinely tier-exclusive rather than usage-limited (the
+    mock-interview lifetime cap is the one live example, and it is hand-rolled
+    in ``api/mock_interview.py`` rather than using this factory).
 
     Values come from ``accounts.plan_tier`` — see docs/14-pricing.md.
     """

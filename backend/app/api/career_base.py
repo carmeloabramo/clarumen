@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError
 from app.agents import enrich as enrich_agent
 from app.agents.role_summary_restructurer import restructure_role_summary
-from app.api.deps import current_account_id, require_active_subscription
+from app.api.deps import current_account_id, require_good_standing
 from app.db import get_db
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
@@ -224,7 +224,7 @@ def _extract_text_from_file(filename: str, data: bytes) -> str:
 async def import_from_file(
     file: UploadFile = File(...),
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> ImportResult:
     rate_limit.check(aid)
@@ -253,7 +253,7 @@ async def import_from_file(
 def import_from_text(
     body: RawTextIn,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> ImportResult:
     rate_limit.check(aid)
@@ -643,7 +643,7 @@ def _extract_roles_into_db(db: Session, aid: UUID, source_md: str) -> ExtractRes
 @router.post("/roles/extract-from-markdown", response_model=ExtractResult)
 def extract_roles_from_markdown(
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> ExtractResult:
     """Convert the user's free-text content_md into structured CareerRole rows

@@ -45,10 +45,8 @@ one-time `0092` backfill; `AdminAccountUpdate` doesn't accept it and `AdminAccou
 send it. **An admin literally cannot mark someone as Pro today.**
 
 **Shortest credible path to revenue** (1–2 need no payment provider at all):
-1. Pick `plan_tier` as the single source of truth; reconcile or retire `subscription_status`
-   (decide explicitly whether it survives as an orthogonal suspend/ban lever).
-2. Make `plan_tier` admin-writable → enables invoice/bank-transfer revenue for the first
-   customers and validates the entitlement model before Stripe complexity.
+1. ~~Pick `plan_tier` as the single source of truth; reconcile or retire `subscription_status`~~ — **RESOLVED 2026-08-21: both survive, they are orthogonal.** `subscription_status` = standing (suspension lever), `plan_tier` = entitlement. `active` + `free` is correct for a new signup, not a contradiction — the earlier "two contradictory answers" reading was wrong. The real defect was that `require_active_subscription` was a *suspension* check wearing a *paywall's* name, so every free account passes all 21 LLM gates and the free tier is effectively unlimited. Renamed to `require_good_standing`; semantics documented in `docs/14-pricing.md`.
+2. ~~Make `plan_tier` admin-writable~~ — **DONE 2026-08-21.** `/admin/accounts` gains a Plan column; changes are audited as `plan_tier_changed` in `auth_events`. **You can now take money by invoice and flip the tier by hand** — no payment provider required.
 3. Wire the existing `reserve_quota` into the 4 LLM-triggering endpoints; map `QuotaExceeded`
    → 402. *Until a free user hits a wall, nobody has a reason to pay.*
 4. Generalise 402 handling in the frontend (only `MockInterviewView.tsx:89` handles it today)

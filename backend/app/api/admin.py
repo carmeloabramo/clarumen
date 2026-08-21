@@ -3,11 +3,12 @@ import time
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import Date, case, cast, func, select, text
 from sqlalchemy.orm import Session
 
+from app.api.auth import _emit_auth_event
 from app.api.deps import require_admin, require_admin_account, require_recent_admin
 from app.db import get_db
 from app.models.access_request import AccessRequest
@@ -297,6 +298,7 @@ class AdminAccountOut(BaseModel):
     name: str
     is_admin: bool
     subscription_status: str
+    plan_tier: str
     created_at: datetime
     llm_calls_30d: int = 0
     llm_cost_cents_30d: int = 0
@@ -314,8 +316,23 @@ class AccountDeletePreview(BaseModel):
 
 
 class AdminAccountUpdate(BaseModel):
+    """Admin-editable account fields.
+
+    ``subscription_status`` and ``plan_tier`` are orthogonal — standing vs
+    entitlement. See ``deps.require_good_standing`` for the full distinction.
+    """
+
     is_admin: bool | None = None
+    #: Standing. Suspension lever (abuse / fraud / chargeback), not a paywall.
     subscription_status: str | None = Field(default=None, pattern="^(active|inactive)$")
+    #: Entitlement. Until a payment provider is wired this is the ONLY way to
+    #: mark someone as paid — which makes manual/invoice revenue possible with
+    #: no Stripe integration. Pattern mirrors the DB CHECK from migration 0092;
+    #: a value outside it would be rejected by Postgres anyway, so validating
+    #: here turns a 500 into a 422.
+    plan_tier: str | None = Field(
+        default=None, pattern="^(free|pro_monthly|pro_annual)$"
+    )
 
 
 @router.get("/accounts", response_model=list[AdminAccountOut])
@@ -351,6 +368,7 @@ def list_accounts(
         AdminAccountOut(
             id=a.id, email=a.email, name=a.name or "",
             is_admin=a.is_admin, subscription_status=a.subscription_status,
+            plan_tier=a.plan_tier,
             created_at=a.created_at,
             llm_calls_30d=usage_30d.get(a.id, (0, 0))[0],
             llm_cost_cents_30d=usage_30d.get(a.id, (0, 0))[1],
@@ -365,6 +383,7 @@ def list_accounts(
 def update_account(
     account_id: UUID,
     body: AdminAccountUpdate,
+    request: Request,
     # Step-up (P1-1 follow-up, batch-2 postmortem): this route can set
     # is_admin=True — privilege escalation, higher impact than delete.
     admin: Account = Depends(require_recent_admin),
@@ -380,11 +399,25 @@ def update_account(
         a.is_admin = body.is_admin
     if body.subscription_status is not None:
         a.subscription_status = body.subscription_status
+    if body.plan_tier is not None and body.plan_tier != a.plan_tier:
+        # Entitlement changes are revenue-affecting and, until Stripe lands,
+        # are the only record that someone paid. Log to the append-only auth
+        # trail so the change is attributable to an admin and survives the
+        # account's own history.
+        _emit_auth_event(
+            db,
+            account_id=a.id,
+            event_type="plan_tier_changed",
+            request=request,
+            meta={"from": a.plan_tier, "to": body.plan_tier, "by_admin": str(admin_aid)},
+        )
+        a.plan_tier = body.plan_tier
     db.commit()
     db.refresh(a)
     return AdminAccountOut(
         id=a.id, email=a.email, name=a.name or "",
         is_admin=a.is_admin, subscription_status=a.subscription_status,
+        plan_tier=a.plan_tier,
         created_at=a.created_at,
     )
 

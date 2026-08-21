@@ -35,6 +35,7 @@ export type AdminAccount = {
   name: string
   is_admin: boolean
   subscription_status: string
+  plan_tier: string
   created_at: string
   llm_calls_30d: number
   llm_cost_cents_30d: number
@@ -269,7 +270,10 @@ export default function AdminAccounts() {
 
   const sortedAccounts = useMemo(() => sortAccounts(accounts, sortKey, sortDir), [accounts, sortKey, sortDir])
 
-  const patch = async (id: string, body: Partial<{ is_admin: boolean; subscription_status: string }>) => {
+  const patch = async (
+    id: string,
+    body: Partial<{ is_admin: boolean; subscription_status: string; plan_tier: string }>,
+  ) => {
     try {
       const updated = await api.patch<AdminAccount>(`/admin/accounts/${id}`, body)
       setAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, ...updated } : a)))
@@ -341,7 +345,8 @@ export default function AdminAccounts() {
           <SortableHead label="Cost (30d)" sortKey="llm_cost_cents_30d" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
           <SortableHead label="Jobs" sortKey="jobs_total" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
           <SortableHead label="Last active" sortKey="last_active_at" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
-          <SortableHead label="Subscription" sortKey="subscription_status" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
+          <SortableHead label="Standing" sortKey="subscription_status" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
+          <TableHead className="px-4 font-medium text-muted-foreground">Plan</TableHead>
           <SortableHead label="Admin" sortKey="is_admin" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
           <TableHead className="w-12"></TableHead>
         </TableRow>
@@ -377,6 +382,24 @@ export default function AdminAccounts() {
                 </Select>
               </TableCell>
               <TableCell onClick={(e) => e.stopPropagation()}>
+                {/* Entitlement, orthogonal to standing above. Until a payment
+                    provider is wired this is the only way to mark someone paid,
+                    which is what makes invoice/bank-transfer revenue possible. */}
+                <Select
+                  value={a.plan_tier}
+                  onValueChange={(v) => patch(a.id, { plan_tier: v })}
+                >
+                  <SelectTrigger className="h-7 w-32 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="free">free</SelectItem>
+                    <SelectItem value="pro_monthly">pro_monthly</SelectItem>
+                    <SelectItem value="pro_annual">pro_annual</SelectItem>
+                  </SelectContent>
+                </Select>
+              </TableCell>
+              <TableCell onClick={(e) => e.stopPropagation()}>
                 <input
                   type="checkbox"
                   checked={a.is_admin}
@@ -398,7 +421,7 @@ export default function AdminAccounts() {
             </TableRow>
             {expanded.has(a.id) && (
               <TableRow>
-                <TableCell colSpan={11} className="p-0">
+                <TableCell colSpan={12} className="p-0">
                   <MetricsPanel accountId={a.id} />
                 </TableCell>
               </TableRow>

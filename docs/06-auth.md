@@ -176,8 +176,13 @@ require_recent_admin(session_row, db) -> Account
     # {version}, DELETE /admin/accounts/{id}, PATCH /admin/accounts/{id}
     # (is_admin promotion), and PUT /admin/settings (platform budget caps).
 
-require_active_subscription(aid, db) -> UUID
+require_good_standing(aid, db) -> UUID
     # Checks accounts.subscription_status == "active". 402 otherwise.
+    # Renamed 2026-08-21 from require_active_subscription (alias kept).
+    # It is a SUSPENSION check, not a paywall: subscription_status is
+    # standing (abuse/fraud lever), orthogonal to plan_tier (entitlement).
+    # Guards ~21 LLM-spending POST routes; no GET is gated, so a suspended
+    # account can still read and export (Art. 15/20). See docs/14-pricing.md.
 ```
 
 **Frontend** — `src/components/RequireAccount.tsx`:

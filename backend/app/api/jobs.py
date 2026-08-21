@@ -19,7 +19,7 @@ from app.agents import (
     tailoring,
 )
 from app.api.artifacts import serve_artifact
-from app.api.deps import current_account, current_account_id, require_active_subscription
+from app.api.deps import current_account, current_account_id, require_good_standing
 from app.db import get_db
 from app.models.account import Account
 from app.models.job import Job, JobEvent
@@ -234,7 +234,7 @@ def list_jobs(
 def create_job(
     body: JobCreate,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     rate_limit.check(aid)
@@ -295,7 +295,7 @@ def create_job(
 def extract_url(
     body: ExtractUrlRequest,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
 ) -> ExtractUrlResponse:
     """Fetch a pasted job-ad URL server-side and return the extracted JD text
     so the frontend can prefill the paste box for the user to review.
@@ -415,7 +415,7 @@ def _job_for_account(db: Session, job_id: UUID, account_id: UUID) -> Job:
 def assess(
     job_id: UUID,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     """Refresh the assessment for a job.
@@ -489,7 +489,7 @@ def tailor(
     job_id: UUID,
     body: TailorBody,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> TailorResp:
     rate_limit.check(aid)
@@ -676,7 +676,7 @@ def condense_tailored_cv(
     job_id: UUID,
     body: CondenseBody | None = None,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> CondenseResp:
     """Compress the current tailored CV to ≤2 pages, preserving every role
@@ -921,7 +921,7 @@ def serve_cover_letter_docx(
 def gen_interview_prep(
     job_id: UUID,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     rate_limit.check(aid)
@@ -945,7 +945,7 @@ def gen_cover_letter(
     job_id: UUID,
     body: TailorBody,
     account: Account = Depends(current_account),
-    _sub: UUID = Depends(require_active_subscription),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     aid = account.id
