@@ -53,8 +53,17 @@ send it. **An admin literally cannot mark someone as Pro today.**
    (`cv_uploads`). `QuotaExceeded` → 402 at every site, guarded by `tests/test_quota_wiring.py`.
    **The free tier now actually has walls.** Note the frontend still has no upgrade UX at those
    walls — see step 4, which is now the blocker.
-4. Generalise 402 handling in the frontend (only `MockInterviewView.tsx:89` handles it today)
-   + a real upgrade CTA — paid buttons currently `<Link to="/signup">`.
+4. ~~Generalise 402 handling in the frontend + a real upgrade CTA~~ — **DONE 2026-08-21.**
+   New `lib/quotaErrors.ts` + `components/UpgradePrompt.tsx`, wired into job add, tailoring,
+   both career-base imports, and the coach synthesis SSE path. **Key detail: two unrelated
+   conditions return 402** — a suspension (`require_good_standing`) and a quota trip — so the
+   backend now sends a structured `{code: "quota_exceeded", kind, used, limit}` body
+   (`deps._quota_detail`) and the client branches on the **code, never the status**. Copy names
+   the specific wall rather than upselling generically, and renders non-destructive: a plan
+   limit is not a failure. **Still open:** `/billing`'s paid buttons still `<Link to="/signup">`
+   and `SHOW_PRICES` (`pricing.ts:10`) is still `false` — so the upgrade path now leads
+   somewhere that cannot yet take money. Closing that is step 5 (or the manual `plan_tier`
+   route, which already works).
 5. Stripe proper: dep, keys, `accounts.stripe_customer_id`, checkout session, webhook with
    signature verification + idempotency → `plan_tier` writes.
 6. Customer portal at Settings → Billing — **`Terms.tsx:63` already promises users this exists.**
