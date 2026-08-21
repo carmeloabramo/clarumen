@@ -57,6 +57,26 @@ Verified pre-migration dump: `clarumen-backup-2026-08-19.dump` (NAS + owner's la
 sha256-matched). To go back: restore that dump into the NAS Postgres, `docker compose up`
 the stack, and re-point DNS. See `docs/cloud-migration-status.md` for the full runbook.
 
+## LLM residency — why Bedrock EU, and the precise claim to make
+
+Rescued verbatim from `docs/11-cloud-architecture.md` when that document was marked
+historical (2026-08-21). The surrounding stack in `docs/11` was abandoned, but this
+reasoning is what actually shipped and is the load-bearing justification for the
+residency posture cited in `docs/17` (EU AI Act) and `docs/18` (DPIA).
+
+**AWS Bedrock for Claude.** Anthropic's direct API at `api.anthropic.com` is US-hosted (confirmed directly against Anthropic's own privacy FAQ, 2026: data is *routed* toward a preferred region but *stored* in the US by default — there is no self-serve EU-storage toggle on the direct API today), which contradicts the EU data-residency claim. Bedrock runs the same Anthropic models with EU-resident inference and processing — required for a defensible GDPR posture before public launch. Code change: swap the `anthropic` Python SDK for `boto3` Bedrock Runtime with the Anthropic Claude model IDs.
+
+**Precision note on "`eu-central-1`."** For current-generation Claude models, Bedrock typically serves EU requests through a **cross-region inference profile** spanning several EU (and possibly Swiss, EEA-adjacent) data centers — Frankfurt, Ireland, Paris, Stockholm, Milan, Spain — not strictly single-Frankfurt-only invocation. All of these are GDPR-compliant EU/EEA-equivalent locations, so this doesn't weaken the residency posture, but "pin to `eu-central-1`" is shorthand, not a literal single-datacenter guarantee — verify at implementation time whether the specific chosen model ID supports true single-region invocation, and use the precise "EU inference profile" language (not "Frankfurt only") in the DPIA and any counsel-facing material. Contractually: AWS is Clarumen's data processor of record for Bedrock (its DPA auto-incorporates, no separate signature needed); Anthropic sits underneath as AWS's sub-processor — confirm Anthropic's presence on AWS's published sub-processor list at DPA-signing time (Art. 28(2)).
+
+**Why not GCP Vertex AI or OpenRouter instead.** Both were re-evaluated (2026-08 provider review, see `docs/13-decisions.md`). Vertex AI offers EU multi-region/regional Claude endpoints that are roughly compliance-equivalent to Bedrock (same processor/sub-processor shape, same no-training guarantee) — not adopted because it would add a second cloud vendor relationship for zero compliance upside, given AWS is already in the stack for KMS. **OpenRouter is a clear no** for anything touching personal/career data: it's a US-based routing layer that is itself a data controller (not a pass-through), its DPA is gated behind an enterprise tier this stage of company won't qualify for, and it adds its own analytics sub-processors on top of whichever model ultimately serves the request — a second US intermediary touching career-coaching content that's plausibly special-category-adjacent. Same bucket as the Vercel AI Gateway (rejected on the same grounds in the original `docs/11` review): fine only for non-personal-data calls, never for coach/assess/tailoring.
+
+**Status note (2026-08-21).** Live since 2026-08-20: `LLM_PROVIDER=bedrock`,
+`AWS_REGION=eu-central-1`, logical model names remapped to `eu.anthropic.*` inference
+profiles at the call boundary (`agents/__init__.py`; see `docs/05-agents.md` for the
+table). Two of the follow-ups above are still open and gate DPA signature: read AWS's
+**Bedrock-specific** service terms rather than the general GDPR whitepaper, and confirm
+Anthropic's presence on AWS's published sub-processor list at signing (Art. 28(2)).
+
 ## System dependencies
 
 The backend image needs `pandoc` installed (used by `pypandoc` for the markdown→DOCX export of tailored CVs and cover letters). On Debian/Ubuntu base images: `apt-get install -y pandoc`. The package is ~50MB. Without it, the `/jobs/{id}/cv/render` and `/jobs/{id}/cover-letter/render` endpoints return 500 with a clear "is pandoc installed on the server?" message — the rest of the app keeps working. WeasyPrint stays in use for PDF rendering.

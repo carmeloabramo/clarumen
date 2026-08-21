@@ -4,7 +4,7 @@ First-pass compliance mapping of Regulation (EU) 2024/1689 (the "AI Act")
 onto Clarumen's actual product behavior, done from the codebase outward. No
 prior mention of the AI Act existed anywhere in this repo before this
 document — GDPR is extensively mapped (see `docs/11-cloud-architecture.md`
-and `docs/12-cloud-migration-checklist.md`'s compliance section), the AI Act
+and `docs/12-cloud-migration-checklist.md`'s compliance section — **both now historical; see `docs/07-deployment.md` and `docs/cloud-migration-status.md`**), the AI Act
 was not.
 
 > **This is not legal advice.** I am not a lawyer. This document applies my
@@ -269,7 +269,7 @@ action needed today beyond a watch item (§4 P2).
       tooltip still had the decisional word). **Flagged by the adversarial
       review as directly load-bearing for §2a, not just a UX nit.**
 - [ ] Add a persisted audit record for distress-detection trips. Deferred,
-      not dropped — sequenced into `docs/12-cloud-migration-checklist.md`'s
+      not dropped — **⚠ its sequencing event has passed without it landing: it was chained to the KMS-wrapped key, and KMS was deferred indefinitely (`crypto.py` has zero callers), so this item now has no trigger and needs re-anchoring.** Was sequenced into `docs/12-cloud-migration-checklist.md`'s
       new "Recommended sequencing" §Bucket B: build it once, encrypted with
       the KMS-wrapped key landing as part of the Supabase/AWS cutover,
       rather than logging special-category-adjacent data with the current
@@ -386,10 +386,16 @@ list of what to cover instead of reverse-engineering it from the codebase.
 
 **Cross-cutting risks the DPIA should assess, already flagged elsewhere in
 this document:**
-- Third-country transfer to Anthropic (US) — SCCs already relied upon per
-  Privacy.tsx; note the planned Bedrock EU move (`docs/11-cloud-
-  architecture.md`) as a risk-reducing roadmap item, not a completed
-  mitigation.
+- ~~Third-country transfer to Anthropic (US) — SCCs already relied upon per
+  Privacy.tsx~~ — **RESOLVED 2026-08-20: the transfer no longer occurs.**
+  Inference runs on AWS Bedrock EU (`LLM_PROVIDER=bedrock`,
+  `eu.anthropic.*` cross-region inference profiles); AWS is processor of
+  record with Anthropic as its sub-processor. This is a **completed
+  mitigation**, not a roadmap item. Reasoning and the precise claim to
+  make: `docs/07-deployment.md` §LLM residency. Two open verifications
+  before it can be asserted unqualified: AWS's Bedrock-specific service
+  terms, and the `gcp-us-west1-1` label in Render's CNAME chain
+  (believed a generic origin-pool name, unconfirmed).
 - Fail-open guardrail behavior (`safety.py`/`topic_classifier.py`) — a
   residual risk with a documented mitigation (the coach's in-band crisis
   net); the DPIA should state both the risk and the mitigation, not just
