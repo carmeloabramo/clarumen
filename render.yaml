@@ -91,6 +91,15 @@ services:
     healthCheckPath: /api/health
     # Run migrations after build, before the new version goes live.
     preDeployCommand: alembic upgrade head
+    # Docs-only commits should not rebuild a Docker service (2026-08-21).
+    # Scoped to `docs/**` deliberately: a blanket `**/*.md` would also catch
+    # README/CLAUDE/CONTRIBUTING and any .md inside backend/, for little extra
+    # benefit — `docs/` is where essentially all doc churn lands.
+    # NOT ignored, on purpose: render.yaml itself. A blueprint change (an env
+    # var, a plan, this filter) must always be able to deploy.
+    buildFilter:
+      ignoredPaths:
+        - "docs/**"
     envVars:
       - fromGroup: clarumen-config
       - key: DB_URL
@@ -115,6 +124,15 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     dockerCommand: python -m app.worker
+    # Docs-only commits should not rebuild a Docker service (2026-08-21).
+    # Scoped to `docs/**` deliberately: a blanket `**/*.md` would also catch
+    # README/CLAUDE/CONTRIBUTING and any .md inside backend/, for little extra
+    # benefit — `docs/` is where essentially all doc churn lands.
+    # NOT ignored, on purpose: render.yaml itself. A blueprint change (an env
+    # var, a plan, this filter) must always be able to deploy.
+    buildFilter:
+      ignoredPaths:
+        - "docs/**"
     envVars:
       - fromGroup: clarumen-config
       - key: DB_URL
@@ -133,6 +151,15 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     dockerCommand: python -m app.cron
+    # Docs-only commits should not rebuild a Docker service (2026-08-21).
+    # Scoped to `docs/**` deliberately: a blanket `**/*.md` would also catch
+    # README/CLAUDE/CONTRIBUTING and any .md inside backend/, for little extra
+    # benefit — `docs/` is where essentially all doc churn lands.
+    # NOT ignored, on purpose: render.yaml itself. A blueprint change (an env
+    # var, a plan, this filter) must always be able to deploy.
+    buildFilter:
+      ignoredPaths:
+        - "docs/**"
     envVars:
       - fromGroup: clarumen-config
       - key: DB_URL

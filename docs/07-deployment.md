@@ -21,6 +21,32 @@
 | **Email** | **Resend**, sender `noreply@clarumen.com` (EU region) | Runtime |
 | **DNS** | Cloudflare zone `clarumen.com` (business account) | Manual |
 
+### Build filters — docs commits do not redeploy
+
+The three Render services carry a `buildFilter` ignoring `docs/**` (added 2026-08-21). Before
+it, a markdown-only commit rebuilt all three Docker images plus the SPA — four builds for a
+change that shipped no code.
+
+- **`render.yaml` is deliberately not ignored.** A blueprint change (an env var, a plan, the
+  filter itself) must always be able to deploy, or config edits would silently never apply.
+- Scoped to `docs/**` rather than `**/*.md`, so `README.md` / `CLAUDE.md` / `CONTRIBUTING.md`
+  still deploy. Wasteful but safe, and they change rarely.
+- **Cloudflare Pages is not covered** — it has its own build configuration, so docs commits
+  still rebuild the SPA. Worth doing there too if it ever becomes annoying.
+- Build filters affect **autodeploys only**. A manual deploy from the dashboard always runs.
+
+> ⚠ **One semantic is unverified.** Render's docs state that ignoring takes precedence over
+> including, but do not spell out what happens when a *single commit* touches both an ignored
+> and a non-ignored file (e.g. `docs/07-deployment.md` **and** `backend/app/main.py`). The
+> near-certain behaviour — and the only sane product design — is that any non-ignored change
+> triggers a deploy. It has not been proven here.
+>
+> **Confirm it the first time a mixed commit lands**: push it, then check that a deploy was
+> created (`mcp__render__list_deploys`, or the dashboard). If none appears, the semantics are
+> the dangerous ones and this filter must be removed immediately — a code change that silently
+> does not deploy is far worse than a wasted build. The repo's small-focused-commit convention
+> makes mixed commits rare, which limits the exposure but does not remove it.
+
 **One rule: everything deploys from `main`.** All four Render/Pages services watch
 `main` with auto-deploy on commit. **A push to `main` ships straight to production**
 — there is no staging environment yet (B8). Config lives in `render.yaml` (Blueprint,
