@@ -3,6 +3,13 @@ name = "clarumen-backend"
 version = "0.1.0"
 description = "Clarumen backend"
 requires-python = ">=3.12"
+# The version ranges below are COMPATIBILITY floors, not what actually gets
+# installed. `uv.lock` pins the full transitive graph and is what the Docker
+# image and CI install from — see backend/Dockerfile. Change a floor here, then
+# run `uv lock` and commit the result; a floor edit alone changes nothing.
+#
+# Floors were the whole story until 2026-08-21, when `anthropic>=0.40` admitted
+# a 1.0.0 major bump on a docs-only deploy and took production down.
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",

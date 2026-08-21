@@ -24,10 +24,17 @@ The app runs at http://localhost:8080. Migrations run automatically on startup.
 
 ```bash
 cd backend
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+uv sync --extra dev          # installs exactly what uv.lock pins
+source .venv/bin/activate
 uvicorn app.main:app --reload --port 8000
 ```
+
+> **Install from `uv.lock`, not a fresh resolve.** `pip install -e ".[dev]"` re-resolves
+> against the floor-only constraints in `pyproject.toml`, so your local versions drift from
+> CI's and production's. That is not hypothetical: on 2026-08-21 a docs-only deploy pulled
+> `anthropic` 0.122 → 1.0.0 and took every LLM call down, and a green local suite then failed
+> in CI for the same reason. `uv sync` installs exactly what the lock pins.
+
 
 Swagger UI at http://localhost:8000/docs.
 
