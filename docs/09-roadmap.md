@@ -119,7 +119,7 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   shipped. Whether first-party pseudonymous analytics trips the trigger was never revisited.
   **Needs an explicit decision either way.**
 
-### 3. Ops — one real gap, one untested assumption
+### 3. Ops — the backup gap blocks NAS deletion; the rest is unprovisioned, not unbuilt
 
 - **⚠ Recurring off-platform backup — NOT STARTED.** Render PITR is **3 days** (Hobby) and
   same-vendor; the only off-platform copy predates the cloud. The uncovered window widens daily
@@ -140,6 +140,23 @@ Invite-gating means none of these is currently *breached*, but all gate public l
 - **Spend-anomaly detection exists; paging does not** — detection only works if someone opens
   the admin page.
 - **No Dependabot, no vulnerability scanning, no SBOM.**
+- **⚠ Postgres IP allow list is `0.0.0.0/0`** — `clarumen-db`'s external endpoint accepts
+  connections from any address (verified via the Render API 2026-08-21). Credentials + TLS
+  still gate it, so this is not an open database, but network restriction is doing no work.
+  Narrow to Render's egress range, or drop external access and keep the internal connection
+  string only. `docs/01-architecture.md` claimed "private, never exposed" until 2026-08-21 —
+  the claim was wrong, the doc is now corrected, **the config is not**.
+- **No alerting on database failure.** `GET /api/health` is liveness-only by design — it
+  answers `200` with Postgres down (`api/health.py`; a DB round-trip there would be a free
+  way for anyone to make the API hit Postgres). So an uptime monitor on that path cannot
+  detect a DB outage, and Render's own `healthCheckPath` gates deploys but never notifies.
+  Needs an authenticated probe against `/admin/health` or an alert on Render's Postgres
+  metrics. Pairs with the spend-anomaly paging gap above: **detection exists, paging does
+  not.**
+- **`LOG_FORMAT=json` is not set on Render** — absent from the `clarumen-config` env group,
+  so production emits human-readable `ConsoleRenderer` output instead of the JSON the
+  structlog pipeline was built for. One line in `render.yaml`; blocks nothing today, but any
+  log-ingestion work (Loki/Grafana, or Sentry breadcrumb quality) starts here.
 
 ### 4. Deferrals whose trigger has already fired (re-evaluate, don't just carry)
 

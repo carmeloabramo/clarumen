@@ -150,7 +150,8 @@ Internet
                             fronts the service with its own Cloudflare;
                             proxying ours on top risks Error 1000
                           → Render edge → uvicorn :8000
-                          → Render Postgres (private, never exposed)
+                          → Render Postgres (⚠ IP allow list 0.0.0.0/0 —
+                                             credential + TLS gated only)
 ```
 
 Two origins, one registrable domain — which is what makes the auth cookie work:

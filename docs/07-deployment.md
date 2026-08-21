@@ -364,9 +364,13 @@ Note the API host: `BASE_URL` is the **SPA** origin (`clarumen.com`), which serv
 
 ### pg_stat_statements (Bucket A A16)
 
-Migration `0094_pg_stat_statements` loads the extension. **Operator prerequisite (one-time)**: add `shared_preload_libraries = 'pg_stat_statements'` to `postgresql.conf` and restart Postgres BEFORE running `alembic upgrade head` for the first time. Without this, the migration succeeds but the views return zero rows.
+Migration `0094_pg_stat_statements` runs `CREATE EXTENSION IF NOT EXISTS pg_stat_statements`.
 
-For TrueNAS Custom Apps, the simplest path is to add `command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]` to the Postgres service in the deployment YAML, then redeploy.
+**On Render this needs no operator setup.** The managed Postgres image already preloads the library, so the extension is live and accumulating — verified against `clarumen-db` on 2026-08-21: **890 statements tracked, busiest at 474,600 calls**.
+
+> ⚠ Migration `0094`'s docstring still describes a one-time operator prerequisite — edit `postgresql.conf`, set `shared_preload_libraries`, restart Postgres — and this section used to repeat it. That was the NAS/compose reality and is **superseded**: on Render it is neither necessary nor possible, since `postgresql.conf` is not operator-editable. The migration text is left alone because migrations are a historical record, not living documentation.
+
+Checking it yourself: `SHOW shared_preload_libraries` returns NULL for the application role (the setting is superuser-visible only), so that is not a useful probe. Query the view instead — `SELECT count(*) FROM pg_stat_statements;` returning a non-zero count is the real confirmation.
 
 Useful queries once loaded:
 
@@ -383,7 +387,12 @@ SELECT pg_stat_statements_reset();
 
 ## Security
 
-- The `api` and `db` containers are never exposed to the host network directly. Only `web` is exposed (on `WEB_PORT`).
-- For external access, put a reverse proxy with HTTPS in front. Options: Cloudflare Tunnel, nginx with Certbot, Cloudflare Access.
-- Magic-link auth provides application-level security. Cloudflare Access can add a second layer (blocks unauthenticated requests before they reach the app).
-- Do not expose `WEB_PORT` directly to the public internet without HTTPS.
+**Edge.** Nothing is host-exposed: Render terminates TLS and fronts `clarumen-api`, Cloudflare Pages serves the SPA. The API sets its own security headers — HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and a `default-src 'none'; frame-ancestors 'none'` CSP — in `backend/app/main.py::security_headers_middleware`, because nginx is retired and Cloudflare is a pass-through in front of Render. API responses are data, not documents, so nothing should execute; the one endpoint with a same-origin iframe preview opts itself down to `SAMEORIGIN`.
+
+**DNS.** `api.clarumen.com` is deliberately DNS-only (grey cloud): Render already fronts the service with its own Cloudflare, and proxying ours on top risks Error 1000. See the topology section above.
+
+**Database.** ⚠ `clarumen-db`'s IP allow list is `0.0.0.0/0` ("everywhere"), so its external endpoint accepts connections from any address. Credentials and TLS are still required — this is **not** an open database — but network-level restriction is doing no work today. Narrowing the list to Render's egress range, or dropping external access and using the internal connection string only, is tracked in [`09-roadmap.md`](./09-roadmap.md) §3.
+
+**Application.** Magic-link auth, with a signed cookie carrying an opaque session id resolved against `auth_sessions` — revocable server-side, 14-day idle timeout (see [`06-auth.md`](./06-auth.md)). Admin routes that can destroy data or edit the prompt templates every account's LLM calls execute additionally require a session created within the last hour (`deps.require_recent_admin`), so a stolen long-lived admin cookie is not enough.
+
+**Secrets.** Every key marked `sync: false` in `render.yaml` lives only in the Render `clarumen-config` env group and never in git.
