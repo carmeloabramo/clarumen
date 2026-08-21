@@ -12,8 +12,9 @@ from sqlalchemy.orm import Session
 from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError
 from app.agents import enrich as enrich_agent
 from app.agents.role_summary_restructurer import restructure_role_summary
-from app.api.deps import current_account_id, require_good_standing
+from app.api.deps import account_in_good_standing, current_account_id, require_good_standing
 from app.db import get_db
+from app.models.account import Account
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.strategy import CareerBaseDoc
@@ -24,6 +25,7 @@ from app.services.background_import import (
     _persist_extracted_education,
 )
 from app.services.career_render import sync_achievement_doc, sync_career_base_doc
+from app.services.quotas import QuotaExceeded, reserve_quota
 
 log = logging.getLogger(__name__)
 
@@ -224,10 +226,17 @@ def _extract_text_from_file(filename: str, data: bytes) -> str:
 async def import_from_file(
     file: UploadFile = File(...),
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_good_standing),
+    account: Account = Depends(account_in_good_standing),
     db: Session = Depends(get_db),
 ) -> ImportResult:
     rate_limit.check(aid)
+    # Free-tier quota (1 CV upload parse / calendar month). Both import routes
+    # share the counter — they are the same billable action, differing only in
+    # how the text arrives.
+    try:
+        reserve_quota(db, aid, "cv_uploads", plan_tier=account.plan_tier)
+    except QuotaExceeded as e:
+        raise HTTPException(status_code=402, detail="Upgrade required") from e
     # Read at most MAX_UPLOAD_BYTES + 1 so an oversized file never lands fully
     # in memory; the extra byte lets us detect "exceeds the cap".
     data = await file.read(MAX_UPLOAD_BYTES + 1)
@@ -253,10 +262,17 @@ async def import_from_file(
 def import_from_text(
     body: RawTextIn,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_good_standing),
+    account: Account = Depends(account_in_good_standing),
     db: Session = Depends(get_db),
 ) -> ImportResult:
     rate_limit.check(aid)
+    # Free-tier quota (1 CV upload parse / calendar month). Both import routes
+    # share the counter — they are the same billable action, differing only in
+    # how the text arrives.
+    try:
+        reserve_quota(db, aid, "cv_uploads", plan_tier=account.plan_tier)
+    except QuotaExceeded as e:
+        raise HTTPException(status_code=402, detail="Upgrade required") from e
     try:
         content_md = enrich_agent.clean_career_base(db, aid, body.raw_text)
     except BudgetExceeded as e:

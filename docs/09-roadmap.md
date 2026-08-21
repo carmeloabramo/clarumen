@@ -47,8 +47,12 @@ send it. **An admin literally cannot mark someone as Pro today.**
 **Shortest credible path to revenue** (1–2 need no payment provider at all):
 1. ~~Pick `plan_tier` as the single source of truth; reconcile or retire `subscription_status`~~ — **RESOLVED 2026-08-21: both survive, they are orthogonal.** `subscription_status` = standing (suspension lever), `plan_tier` = entitlement. `active` + `free` is correct for a new signup, not a contradiction — the earlier "two contradictory answers" reading was wrong. The real defect was that `require_active_subscription` was a *suspension* check wearing a *paywall's* name, so every free account passes all 21 LLM gates and the free tier is effectively unlimited. Renamed to `require_good_standing`; semantics documented in `docs/14-pricing.md`.
 2. ~~Make `plan_tier` admin-writable~~ — **DONE 2026-08-21.** `/admin/accounts` gains a Plan column; changes are audited as `plan_tier_changed` in `auth_events`. **You can now take money by invoice and flip the tier by hand** — no payment provider required.
-3. Wire the existing `reserve_quota` into the 4 LLM-triggering endpoints; map `QuotaExceeded`
-   → 402. *Until a free user hits a wall, nobody has a reason to pay.*
+3. ~~Wire the existing `reserve_quota` into the 4 LLM-triggering endpoints~~ — **DONE 2026-08-21.**
+   Live at `POST /jobs` (`jobs`), `/jobs/{id}/tailor` (`apps`), `/coach/sessions/{id}/synthesize`
+   (`coach_sessions` — synthesis, not session creation), and both career-base import routes
+   (`cv_uploads`). `QuotaExceeded` → 402 at every site, guarded by `tests/test_quota_wiring.py`.
+   **The free tier now actually has walls.** Note the frontend still has no upgrade UX at those
+   walls — see step 4, which is now the blocker.
 4. Generalise 402 handling in the frontend (only `MockInterviewView.tsx:89` handles it today)
    + a real upgrade CTA — paid buttons currently `<Link to="/signup">`.
 5. Stripe proper: dep, keys, `accounts.stripe_customer_id`, checkout session, webhook with

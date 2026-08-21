@@ -234,6 +234,24 @@ def require_good_standing(
     return aid
 
 
+def account_in_good_standing(
+    account: Account = Depends(current_account),
+) -> Account:
+    """``require_good_standing``, but returns the loaded ``Account``.
+
+    Used by the quota-metered endpoints, which need ``plan_tier`` to call
+    ``quotas.reserve_quota``. Reuses ``current_account``'s already-loaded row
+    rather than issuing a second ``db.get`` — the quota helper deliberately
+    takes ``plan_tier`` as an argument so the caller owns freshness.
+
+    Identical check and identical 402 to ``require_good_standing``; only the
+    return type differs.
+    """
+    if account.subscription_status != "active":
+        raise HTTPException(status_code=402, detail="Account is not in good standing")
+    return account
+
+
 #: Back-compat alias. The old name implied a paywall this check never was; kept
 #: so any out-of-tree caller keeps working. Prefer ``require_good_standing``.
 require_active_subscription = require_good_standing

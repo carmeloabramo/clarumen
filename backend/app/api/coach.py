@@ -16,8 +16,9 @@ from app.agents import coach as coach_agent
 from app.agents.coach_commitment import capture_commitment
 from app.agents.coach_extractor import extract_proposals as run_extractor
 from app.agents.coach_memory import _CORE_CONTEXT, compact_coach_memory
-from app.api.deps import current_account_id, require_good_standing
+from app.api.deps import account_in_good_standing, current_account_id, require_good_standing
 from app.db import get_db
+from app.models.account import Account
 from app.models.career_role import CareerRole
 from app.models.coach_extraction import CoachExtractionProposal
 from app.models.coach_memory import CoachMemory
@@ -32,6 +33,7 @@ from app.services.proposal_apply import (
     _apply_positioning_paragraph,
     _apply_role_bullet,
 )
+from app.services.quotas import QuotaExceeded, reserve_quota
 
 log = logging.getLogger(__name__)
 
@@ -658,7 +660,7 @@ async def synthesize_session(
     session_id: UUID,
     request: Request,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_good_standing),
+    account: Account = Depends(account_in_good_standing),
     db: Session = Depends(get_db),
 ) -> StreamingResponse:
     """Stream the synthesis as Server-Sent Events.
@@ -693,6 +695,23 @@ async def synthesize_session(
     # shares the heavy_llm bucket so a user can't loop either endpoint
     # independently. After the session existence check so 404 fires first.
     rate_limit.check_keyed("heavy_llm", str(aid), max_calls=30, window_seconds=3600)
+
+    # Free-tier quota: ONE synthesis per calendar month, not one per session —
+    # otherwise a free user opens N sessions and extracts N syntheses
+    # (docs/14-pricing.md, "Coach gating"). Claimed here in the pre-stream
+    # guard section so the 402 is a plain JSON response; once the stream is
+    # open the only channel is an SSE error event.
+    #
+    # Refund is automatic and needs no extra code: the increment is uncommitted
+    # until the generator's single db.commit() on the success path. Every
+    # failure route below (insufficient_depth, BudgetExceeded,
+    # SynthesisTruncated, LLMError, unexpected) yields an SSE error WITHOUT
+    # committing, so db.close() discards the claim. A free user who never
+    # receives a synthesis keeps their one monthly allowance.
+    try:
+        reserve_quota(db, aid, "coach_sessions", plan_tier=account.plan_tier)
+    except QuotaExceeded as e:
+        raise HTTPException(status_code=402, detail="Upgrade required") from e
 
     msgs = list(session.messages)
     session_context = session.context

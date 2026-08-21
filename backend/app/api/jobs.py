@@ -19,7 +19,12 @@ from app.agents import (
     tailoring,
 )
 from app.api.artifacts import serve_artifact
-from app.api.deps import current_account, current_account_id, require_good_standing
+from app.api.deps import (
+    account_in_good_standing,
+    current_account,
+    current_account_id,
+    require_good_standing,
+)
 from app.db import get_db
 from app.models.account import Account
 from app.models.job import Job, JobEvent
@@ -35,6 +40,7 @@ from app.services import (
     url_fetch,
 )
 from app.services.match_score import compute_match_score
+from app.services.quotas import QuotaExceeded, reserve_quota
 
 log = logging.getLogger(__name__)
 
@@ -234,10 +240,17 @@ def list_jobs(
 def create_job(
     body: JobCreate,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_good_standing),
+    account: Account = Depends(account_in_good_standing),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     rate_limit.check(aid)
+    # Free-tier quota (10 job adds / calendar month). Claimed BEFORE the LLM
+    # call; the increment rides the same transaction, so a failure below
+    # rolls it back and the user is not charged for an add that never landed.
+    try:
+        reserve_quota(db, aid, "jobs", plan_tier=account.plan_tier)
+    except QuotaExceeded as e:
+        raise HTTPException(status_code=402, detail="Upgrade required") from e
     try:
         normalized = normalizer.normalize_ad(db, aid, body.raw_text)
     except BudgetExceeded as e:
@@ -489,11 +502,17 @@ def tailor(
     job_id: UUID,
     body: TailorBody,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_good_standing),
+    account: Account = Depends(account_in_good_standing),
     db: Session = Depends(get_db),
 ) -> TailorResp:
     rate_limit.check(aid)
     j = _job_for_account(db, job_id, aid)
+    # Free-tier quota (1 tailored application / calendar month). After the
+    # ownership check so a wrong job_id 404s rather than burning quota.
+    try:
+        reserve_quota(db, aid, "apps", plan_tier=account.plan_tier)
+    except QuotaExceeded as e:
+        raise HTTPException(status_code=402, detail="Upgrade required") from e
     if body.instructions:
         matched = injection_filter.scan(body.instructions)
         if matched:
