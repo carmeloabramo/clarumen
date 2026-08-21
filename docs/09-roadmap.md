@@ -20,29 +20,43 @@ operational — not feature work.
 
 ### 1. Monetization — the largest gap, and closer than it looks
 
-**There is no payment capability: zero Stripe code.** Not a dependency in `pyproject.toml`
-or `package.json`, no `STRIPE_*` env var, no webhook route among the 14 registered routers.
-Every "Stripe" hit in the repo is prose. `docs/14-pricing.md:103` — *"Not wired. Beta is free
-for everyone."*
+*Intro rewritten 2026-08-21; steps 1–4 below are done. The original text described a
+contradiction that turned out not to exist — kept out of the way rather than preserved,
+since it would now actively mislead.*
 
-But the surrounding plumbing is substantially built:
-- `require_active_subscription` already guards **28 endpoints** across jobs / coach / strategy /
-  career_base / background (`api/deps.py:194`).
-- `services/quotas.py` has a **fully built, concurrency-safe, well-tested** `reserve_quota`
-  (single `UPDATE … RETURNING` with WHERE-guards) — with **zero production call sites**. The
-  four counter columns therefore sit permanently at 0.
-- `llm_usage.cost_cents` is real per-account unit-cost data with 30-day admin rollups — genuine
-  COGS visibility that could support usage-aware pricing.
+**There is still no payment capability: zero Stripe code.** Not a dependency in
+`pyproject.toml` or `package.json`, no `STRIPE_*` env var, no webhook route among the 14
+registered routers. Every "Stripe" hit in the repo is prose.
 
-**⚠ Two entitlement models exist and contradict each other.** Every new account is born
-`subscription_status='active'` (passes all 28 gates → full access) **and** `plan_tier='free'`
-(blocked after 1 mock interview). Migration `0092` backfilled `active → pro_monthly` but never
-aligned the default for new rows. *"Who is a paying customer?"* currently has two answers.
-**Resolve this first — it needs no Stripe account and is the highest-leverage step.**
+**But you can already charge.** `plan_tier` became admin-writable on 2026-08-21
+(`/admin/accounts` → Plan column, audited as `plan_tier_changed` in `auth_events`), so
+invoice or bank-transfer revenue works today with no integration: take the money, flip the
+tier by hand. That is deliberately enough to validate the entitlement model against real
+customers before any payment-provider complexity.
 
-**⚠ `plan_tier` cannot be set at runtime by anything.** Its only write in the codebase is the
-one-time `0092` backfill; `AdminAccountUpdate` doesn't accept it and `AdminAccounts.tsx` doesn't
-send it. **An admin literally cannot mark someone as Pro today.**
+**The entitlement model, settled.** `subscription_status` and `plan_tier` are **orthogonal**
+and both survive — standing vs entitlement. `active` + `free` is the *correct* state for a
+new signup, not a contradiction. Full table in `docs/14-pricing.md`.
+
+**What the free tier actually is, now:**
+- `require_good_standing` (renamed from `require_active_subscription`) guards **21
+  LLM-spending POST endpoints**. It is a **suspension** check, not a paywall — and no GET is
+  gated, so a suspended account can still read and export (Art. 15/20 keep working).
+- `quotas.reserve_quota` **is now wired** at the four metered actions — job adds (10/mo),
+  tailored applications (1/mo), coach synthesis (1/mo), CV imports (1/mo). Guarded by
+  `tests/test_quota_wiring.py`, because the previous failure mode was *disconnection*: the
+  helper was correct and green in unit tests the whole time it was called by nothing.
+- Free users hitting a wall get an upgrade prompt, not a raw error (`lib/quotaErrors.ts`,
+  `components/UpgradePrompt.tsx`). Backend sends `{code: "quota_exceeded", …}` because a
+  suspension and a quota trip both return 402 — **branch on the code, never the status**.
+- `llm_usage.cost_cents` is real per-account unit-cost data with 30-day admin rollups —
+  genuine COGS visibility, and the authoritative source to reconcile `docs/14-pricing.md`
+  against.
+
+**⚠ The one live inconsistency:** the upgrade path now leads to `/billing`, where the paid
+buttons still `<Link to="/signup">` and `SHOW_PRICES` (`pricing.ts:10`) is `false`. So a user
+who hits a wall and clicks through lands on a page advertising "Free in private beta". Fine
+while invite-gated at 3 users and revenue is manual; **fix before opening signups**.
 
 **Shortest credible path to revenue** (1–2 need no payment provider at all):
 1. ~~Pick `plan_tier` as the single source of truth; reconcile or retire `subscription_status`~~ — **RESOLVED 2026-08-21: both survive, they are orthogonal.** `subscription_status` = standing (suspension lever), `plan_tier` = entitlement. `active` + `free` is correct for a new signup, not a contradiction — the earlier "two contradictory answers" reading was wrong. The real defect was that `require_active_subscription` was a *suspension* check wearing a *paywall's* name, so every free account passes all 21 LLM gates and the free tier is effectively unlimited. Renamed to `require_good_standing`; semantics documented in `docs/14-pricing.md`.
@@ -68,8 +82,14 @@ send it. **An admin literally cannot mark someone as Pro today.**
    signature verification + idempotency → `plan_tier` writes.
 6. Customer portal at Settings → Billing — **`Terms.tsx:63` already promises users this exists.**
 7. **EU VAT** — €-denominated B2C. A legal gate before the first charge, not a nice-to-have.
-8. Flip `SHOW_PRICES` (`pricing.ts:10`, a hardcoded constant) and fix free-tier copy in all four
-   locales, which currently contradicts `quotas.py`.
+8. Flip `SHOW_PRICES` (`pricing.ts:10`, a hardcoded constant) and fix free-tier copy in all
+   four locales. **Verified 2026-08-21, now that quotas are enforced:** the landing page
+   advertises *"5 job adds per month"* (enforced: **10**) and *"1 CV upload (lifetime)"*
+   (enforced: **1 per month**). `docs/14-pricing.md:166-167` records both changes as
+   deliberate — the locale strings were never updated. Both errors are **in the user's
+   favour**, so there is no over-promise exposure, but the numbers a visitor reads are now
+   wrong about a limit the product actually enforces. Cheap fix; do it with the
+   `SHOW_PRICES` flip.
 
 ### 2. Launch blockers (compliance / legal) — need counsel, not code
 
