@@ -1,66 +1,114 @@
 # Environment Variables
 
-All variables are set in `.env` (local dev) or in the docker-compose env block (production). Copy `.env.example` to get started.
+Two environments, two mechanisms. **Do not read this file as one list** — production and
+local dev overlap only partially, and several variables that matter in one are meaningless
+in the other.
 
-## Required
+| | Where values live | Source of truth |
+|---|---|---|
+| **Production** | Render env group **`clarumen-config`**, shared by `clarumen-api` / `-worker` / `-cron` | [`render.yaml`](../render.yaml) for the non-secrets; the Render dashboard for `sync: false` secrets |
+| **Local dev** | `backend/.env` and `docker-compose.yml` | `.env.example` |
 
-| Variable | Example | Description |
-|----------|---------|-------------|
-| `SESSION_SECRET` | `openssl rand -hex 32` | Bucket A A3 — signs the `ja_session` cookie. **Required** (boot fails without it). Rotating forces all logged-in users to re-authenticate. |
-| `DATA_ENCRYPTION_KEY` | `openssl rand -hex 32` | Bucket A A3 — derives the AES-GCM key for `app/services/crypto.py`. **Required** (boot fails without it), though no data is encrypted with it yet. |
-| `DB_URL` | `postgresql+psycopg://user:pass@db:5432/clarumen` | SQLAlchemy connection string for Postgres. |
-| `RESEND_API_KEY` | `re_abc123…` | Resend API key for sending magic-link emails. Get one at resend.com. |
-| `BASE_URL` | `https://jobs.yourdomain.com` | Public base URL. Used to construct magic-link hrefs in emails. Must be accessible from the user's browser. |
+Defaults are declared in `backend/app/config.py` (`Settings`). Anything not set falls back
+there — which is why the local/NAS path keeps working unchanged while production flips
+behaviour purely through env.
 
-## Postgres (used by `db` container)
+---
 
-| Variable | Example | Description |
-|----------|---------|-------------|
-| `POSTGRES_USER` | `clarumen` | Postgres superuser name. Must match `DB_URL`. |
-| `POSTGRES_PASSWORD` | `changeme` | Postgres password. Must match `DB_URL`. |
-| `POSTGRES_DB` | `clarumen` | Database name. Must match `DB_URL`. |
-| `POSTGRES_HOST` | `db` | Hostname. `db` inside Docker network. |
-| `POSTGRES_PORT` | `5432` | Default Postgres port. |
+## Production — the Render `clarumen-config` group
 
-## Optional
+**Non-secrets are committed** in `render.yaml`, so they are reviewable in git and cannot
+drift silently.
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `WEB_PORT` | `8080` | Host port the `web` container binds to. Change if 8080 is taken. |
-| `CORS_ORIGINS` | `http://localhost:5173,http://localhost:8080` | Comma-separated list of allowed CORS origins. Add your production domain. |
-| `COOKIE_DOMAIN` | _(unset, host-only)_ | `Domain` attribute on the `ja_session` cookie. Leave unset for the single-host NAS deploy and local dev. Set to `.clarumen.io` at the Vercel/Fly cutover so the apex frontend and the `api.` subdomain share the session — the split fails auth without it (improvement-report P2). |
-| `FOUNDER_EMAIL` | _(unset)_ | Where lead notifications from the `/for-coaches` + `/for-companies` "request access" forms and the `/contact` form are emailed. Best-effort: when unset, the lead is still written to `access_requests` (and shown at `/admin/leads`), only the email is skipped (mailer logs a warning). |
-| `SENTRY_DSN` | _(unset)_ | If set and `sentry-sdk[fastapi]` is installed, enables Sentry error tracking. |
-| `LOG_FORMAT` | _(unset, pretty)_ | Set to `json` in production. Switches `structlog` from human-readable ConsoleRenderer to JSON output (Loki / Grafana ready). |
-| `LOG_LEVEL` | `INFO` | Standard Python logging level. Set to `DEBUG` for verbose tracing. |
-| `DATA_ROOT` | _(unset)_ | Used by `deploy/truenas/docker-compose.nas.yml` only. Path prefix for NAS dataset mounts (e.g. `/mnt/tank/apps/clarumen`). |
-| `BACKUP_RCLONE_REMOTE` | _(unset)_ | Optional. rclone remote name for off-NAS backup uploads (e.g. `b2-eu:clarumen-backups`). See `docs/07-deployment.md` Backups → Off-NAS copy. |
-| `BACKUP_RCLONE_PATH` | _(unset)_ | Optional. Path prefix inside the remote bucket (e.g. `clarumen-prod`). |
+| Variable | Value | Why |
+|---|---|---|
+| `LLM_PROVIDER` | `bedrock` | Selects the AWS Bedrock transport. Default is `anthropic` (direct SDK) — that's the local/dev path. |
+| `AWS_REGION` | `eu-central-1` | Bedrock region. See `07-deployment.md` §LLM residency for why "eu-central-1" is shorthand for an EU **cross-region inference profile**. |
+| `STORAGE_BACKEND` | `s3` | Selects `S3Storage`. Default `local` writes to the filesystem — correct for dev, wrong for Render's ephemeral disk. |
+| `STORAGE_REGION` | `auto` | R2 requires `auto`; plain AWS S3 would use a real region. |
+| `STORAGE_BUCKET` | `clarumen-artifacts` | Cloudflare R2, EU jurisdiction. |
+| `RETENTION_IN_WORKER` | `false` | Moves the retention sweep out of the worker's in-process loop and into the `clarumen-cron` service. Default `true` keeps the NAS/compose behaviour. |
+| `BASE_URL` | `https://clarumen.com` | Baked into magic-link hrefs. **Wrong value here silently breaks login** — the email arrives, the link goes nowhere. |
+| `COOKIE_DOMAIN` | `.clarumen.com` | Load-bearing for the `clarumen.com` ↔ `api.clarumen.com` split. Unset (the default) makes the cookie host-only and cross-origin auth fails. |
+| `CORS_ORIGINS` | `https://clarumen.com` | Comma-separated. Read in `main.py`, not `Settings`. Must be an explicit origin — `*` is invalid with credentials. |
+| `TRUST_CF_CONNECTING_IP` | `true` | Safe **only** because Render fronts the service with its own Cloudflare, which overwrites the header. See `07-deployment.md`. |
+| `MAIL_FROM` | `Clarumen <noreply@clarumen.com>` | Must match a Resend-verified domain or sending fails. |
 
-### Deprecated — daily LLM budget caps (bootstrap-only)
+### Secrets (`sync: false` — never committed)
 
-`LLM_ACCOUNT_DAILY_BUDGET_CENTS` (legacy alias `LLM_PROFILE_DAILY_BUDGET_CENTS`) and `LLM_DAILY_BUDGET_CENTS` previously set the per-account and global daily LLM spend caps. As of the 2026-05-29 ADR the caps live in the `platform_config` DB row and are managed in **`/admin/settings`**. Migration `0115` reads these env vars **once** to seed the DB on upgrade; after that they are **ignored at runtime**. Set the caps in the admin UI, not here. The vars can stay in `docker-compose.nas.yml` harmlessly, but removing them avoids confusion.
+Blueprint `sync: false` keys are **never auto-created** — they don't even appear as blank
+rows. A missing one fails the deploy at `Settings()` validation, which is how the first
+Render deploy failed.
 
-## Frontend build-time variables (GitHub Actions secrets)
+| Variable | Notes |
+|---|---|
+| `SESSION_SECRET` | `openssl rand -hex 32`. **Boot fails without it.** Rotating logs everyone out. |
+| `DATA_ENCRYPTION_KEY` | `openssl rand -hex 32`. **Boot fails without it** — though `services/crypto.py` still has zero callers, so nothing is encrypted with it yet. |
+| `STORAGE_ENDPOINT_URL` | R2 S3 endpoint, `https://<account>.eu.r2.cloudflarestorage.com`. |
+| `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | R2 API token scoped to the bucket. |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | IAM user `clarumen-bedrock` (invoke + discovery). Bedrock also resolves via the boto3 default chain. |
+| `RESEND_API_KEY` | Sending-only key. |
+| `SENTRY_DSN` | Optional; **currently blank** (B6 not provisioned). The code is written and hardened — it just has no DSN. |
 
-These are passed as Docker build args during CI and baked into the compiled JS bundle. They are **not** runtime env vars — setting them in docker-compose has no effect.
+### Injected by Render, not set by hand
 
-| Secret name | Default | Description |
-|-------------|---------|-------------|
-| `VITE_SITE_PASSWORD` | _(retained; gate unwired)_ | Was the pre-launch password screen. **No longer active** — `<PasswordGate>` was removed from `App.tsx` on 2026-06-18 (invite codes gate signup now), so this secret is ignored even when set. Kept as a fast kill-switch: re-wrap `<BrowserRouter>` in `<PasswordGate>` to use it again. |
+| Variable | Source |
+|---|---|
+| `DB_URL`, `DB_DIRECT_URL` | `fromDatabase` on `clarumen-db`. A validator in `config.py` coerces Render's `postgres://` to `postgresql+psycopg://`. |
 
-To add or update: **GitHub repo → Settings → Secrets and variables → Actions → New repository secret**. A push to `main` triggers a rebuild with the new value baked in.
+---
+
+## Local development
+
+`cp .env.example backend/.env`. Minimum to boot: `SESSION_SECRET`, `DATA_ENCRYPTION_KEY`,
+`DB_URL`. Add `ANTHROPIC_API_KEY` for LLM features and `RESEND_API_KEY` for magic links.
+
+| Variable | Default | Notes |
+|---|---|---|
+| `DB_URL` | — | Required. `postgresql+psycopg://user:pass@db:5432/clarumen`. |
+| `POSTGRES_USER` / `_PASSWORD` / `_DB` | — | Consumed by the `db` container in `docker-compose.yml`; must agree with `DB_URL`. Not read by the app. |
+| `BASE_URL` | `http://localhost:8080` | |
+| `ANTHROPIC_API_KEY` | — | Only used when `LLM_PROVIDER=anthropic` (the default). Read via `os.environ`, not `Settings`. |
+| `STORAGE_BACKEND` | `local` | |
+| `STORAGE_LOCAL_ROOT` | `/data/pdfs` | Filesystem root for `LocalStorage`. **This is the last surviving trace of the old `PDF_DIR`** — the DB columns hold storage *keys* now, not paths. |
+| `LLM_MODEL` | `claude-opus-4-8` | Overrides the default model. **Not set in production.** |
+| `LLM_BEDROCK_MODEL_MAP` | — | JSON, merged over the built-in map. The upgrade path once Opus 4.8 / Sonnet 5 ungate on the AWS account — env-only, no code change. |
+| `LOG_LEVEL` / `LOG_FORMAT` | — | structlog output. |
+| `FOUNDER_EMAIL` | — | Lead notifications. Unset ⇒ the best-effort email no-ops; the DB row is still written. |
+| `WORKER_HEARTBEAT_PATH` | — | Worker liveness file. |
+| `VITE_API_BASE` | `/api` | **Frontend, build-time.** Production Pages builds set `https://api.clarumen.com/api`. Baked into the bundle — changing it needs a *rebuild*, not a redeploy. |
+| `VITE_SITE_PASSWORD` | — | Legacy `PasswordGate`, unwired 2026-06-18. Kept for re-enable. |
+
+Tuning knobs with sane defaults (`config.py`): `DB_TRANSACTION_POOLER`, `DB_POOL_SIZE`,
+`DB_MAX_OVERFLOW`, `ASSESSMENT_*` (concurrency, lease, poll), `URL_EXTRACT_*` (enabled,
+deny-domains, max bytes, user agent).
+
+---
 
 ## Security notes
 
-- Never commit `.env` to git. It is gitignored by default.
-- `APP_SECRET` was removed on 2026-06-10 (improvement report P0-3/P1-2): the on-disk value had leaked into committed compose files and was rotated away entirely. Its two jobs are now `SESSION_SECRET` (cookie signing) and `DATA_ENCRYPTION_KEY` (data key) — both required, both `openssl rand -hex 32`. A leftover `APP_SECRET` in an env file is ignored.
-- `RESEND_API_KEY` is sensitive — rotate it if exposed. Keep it out of docker-compose YAML files that are committed to git; pass it via a secret manager or `.env` file on the host.
-- `POSTGRES_PASSWORD` should be a strong random string in production. The default in `.env.example` is intentionally weak — change it.
+- **Never commit `.env`.** Gitignored by default.
+- `APP_SECRET` was removed 2026-06-10: the on-disk value had leaked into committed compose
+  files and was rotated away. Its two jobs are now `SESSION_SECRET` and
+  `DATA_ENCRYPTION_KEY`, both required, both `openssl rand -hex 32`. A leftover
+  `APP_SECRET` is ignored.
+- **Production secrets live only in the Render dashboard** and the owner's password
+  manager. They were generated fresh for the cloud — **not** reused from the NAS.
+- Rotation cadence is **not yet documented** — it belongs in the E2 runbooks
+  (`cloud-migration-status.md`). Rotating `SESSION_SECRET` is a planned full re-auth event.
 
 ## Resend configuration
 
-The Resend API key alone is not enough; two dashboard settings must be set correctly for the magic-link flow to be secure.
+The API key alone is not enough — one dashboard setting is load-bearing for magic-link
+security.
 
-- **Click-tracking — DISABLED for the magic-link template** (Bucket A A6). Resend rewrites links inside templates with click-tracking enabled, which logs the rewritten URL (including the `?token=` query parameter) before forwarding the user. With click-tracking on, the magic-link token is recorded in Resend's logs before it reaches the user, which is both a credential-in-logs risk and burns the single-use token if the user clicks the wrapper twice. Toggle off at **Resend dashboard → Domains → (the domain) → Click tracking**, or per-template if the dashboard supports it.
-- **Open-tracking** is acceptable (no token leakage; just a transparent-pixel beacon) but disable if you want to minimise telemetry on transactional email.
+- **Click-tracking must be OFF.** With it on, Resend rewrites links in the email body, so
+  the magic-link token is recorded in Resend's logs before reaching the user — a
+  credential in logs, and a scanner following the wrapper burns the single-use token.
+  **Resend disables open/click tracking by default for all domains**, so this is a
+  *confirm*, not a *change*: domain → **Configuration** tab → *Enable tracking metrics*.
+  (Earlier revisions of this file said "toggle off", implying it ships on. It does not.)
+- **Open-tracking** is harmless (a transparent pixel, no token) but disable it if you want
+  to minimise telemetry on transactional mail.
+- The sending domain must match `MAIL_FROM`. `clarumen.com` is verified with SPF + DKIM on
+  a `send.` subdomain, EU region — see `07-deployment.md` for the DNS records.

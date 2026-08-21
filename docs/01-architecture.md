@@ -1,53 +1,59 @@
 # Architecture
 
-Clarumen is a self-hosted web application. Four long-running containers plus a one-shot migration runner. No external services at runtime except the Anthropic API and Resend (email).
+Clarumen is a managed-cloud web application. **Three Render services** (api, worker, cron)
+plus **Cloudflare Pages** for the SPA, backed by managed Postgres, object storage and three
+external APIs. It also runs unchanged as a self-hosted docker-compose stack — cloud mode is
+switched on purely by environment variables — which is the documented path back.
 
-## Containers
+Deployment specifics (what deploys what, DNS, rollback): [`07-deployment.md`](./07-deployment.md).
+
+## Topology
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│  Browser                                                │
-└────────────────────┬────────────────────────────────────┘
-                     │ HTTPS (443 / Cloudflare proxy)
-┌────────────────────▼────────────────────────────────────┐
-│  web  (nginx)                                           │
-│  · Serves the React SPA (static build)                  │
-│  · Proxies /api/* → api:8000                            │
-└────────────────────┬────────────────────────────────────┘
-                     │ HTTP (internal network)
-┌────────────────────▼────────────────────────────────────┐
-│  api  (FastAPI / uvicorn, port 8000)                    │
-│  · Auth, profiles, jobs, strategy, career base          │
-│  · LLM agent orchestration (Anthropic SDK)              │
-│  · PDF rendering (WeasyPrint, in-process)               │
-│  · Magic-link email (Resend, via httpx)                 │
-└──────┬──────────────────────────────┬───────────────────┘
-       │                              │
-┌──────▼──────┐            ┌──────────▼──────────┐
-│  db         │            │  /data/pdfs volume   │
-│  Postgres 16│            │  Generated CV PDFs   │
-└─────────────┘            └──────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│  Browser                                                     │
+└──────┬───────────────────────────────────┬───────────────────┘
+       │ https://clarumen.com              │ https://api.clarumen.com
+       │                                   │ (credentials: 'include')
+┌──────▼─────────────────────┐   ┌─────────▼────────────────────┐
+│  Cloudflare Pages          │   │  Render · clarumen-api       │
+│  · React SPA (static)      │   │  FastAPI / uvicorn :8000     │
+│  · SPA fallback: no        │   │  · Auth, jobs, strategy,     │
+│    404.html ⇒ all paths    │   │    coach, career base        │
+│    route to /              │   │  · LLM orchestration         │
+│  · Built from frontend/    │   │  · WeasyPrint, in-process    │
+│    on push to main         │   │  · preDeploy: alembic head   │
+└────────────────────────────┘   └───┬──────────────┬───────────┘
+                                     │              │
+                    ┌────────────────▼───┐   ┌──────▼───────────────┐
+                    │ Render Postgres 16 │   │ Cloudflare R2 (EU)   │
+                    │ clarumen-db · fra  │   │ clarumen-artifacts   │
+                    │ (also the job      │   │ key {account_id}/…   │
+                    │  queue — no Redis) │   │ CV/letter PDF + DOCX │
+                    └────────────────▲───┘   └──────────────────────┘
+                                     │
+┌────────────────────────────────────┴─────────────────────────┐
+│  Render · clarumen-worker   (python -m app.worker)           │
+│  · Claims assessment_queue rows (FOR UPDATE SKIP LOCKED)     │
+│  · Runs assessments via Bedrock; lease reaper; SIGTERM drain │
+├──────────────────────────────────────────────────────────────┤
+│  Render · clarumen-cron     (python -m app.cron, 03:00 UTC)  │
+│  · Retention sweep + rate-limit reaper                       │
+└──────────────────────────────────────────────────────────────┘
 
-┌─────────────────────────────────────────────────────────┐
-│  worker  (python -m app.worker, same image as api)      │
-│  · Claims assessment_queue rows (SKIP LOCKED)           │
-│  · Runs the Opus assessment calls                       │
-│  · Lease reaper (continuous); SIGTERM drain             │
-│  · Scales: --scale worker=N                             │
-└────────────────────┬────────────────────────────────────┘
-                     │ (db, internal network)
-
-┌─────────────────────────────────────────────────────────┐
-│  migrate  (one-shot, exits after alembic upgrade head)  │
-└─────────────────────────────────────────────────────────┘
+        external:  AWS Bedrock eu-central-1  ·  Resend (EU)
 ```
+
+All three Render services run the **same image** (`backend/Dockerfile`), differing only by
+command. There is no `web` container and no one-shot `migrate` container — the SPA is
+served by Pages, and migrations run as the API's `preDeployCommand`.
 
 ## Key design decisions
 
 - **API + worker, queue in Postgres** — FastAPI serves all API routes; interactive LLM calls (tailoring, coach, etc.) stay synchronous in the request (a human is waiting at a browser). Assessments are the exception since Stage 0 (2026-06-06): the API enqueues into the `assessment_queue` table (same transaction as the job write) and a dedicated worker container claims rows via `FOR UPDATE SKIP LOCKED` — durable across restarts, per-account fairness caps, no Redis or broker needed. See the 2026-06-06 Stage 0 ADR in `docs/13-decisions.md`.
-- **No Redis** — sessions use signed HTTP-only cookies (itsdangerous). No session store needed.
-- **PDF in-process** — WeasyPrint runs inside the `api` container. No separate render service.
-- **Two-cookie auth** — one long-lived cookie for account session, one short-lived cookie for active profile. See [`06-auth.md`](./06-auth.md).
+- **No Redis, still** — the job queue lives in Postgres, and so does the shared rate limiter (`rate_limit_counters`, migration `0191`), which replaced per-process in-memory deques once web/worker/cron became separate processes. The session cookie is signed (itsdangerous) but now carries an opaque **session id** resolved against the `auth_sessions` table — so there *is* a server-side session store; it is simply Postgres.
+- **PDF in-process** — WeasyPrint runs inside the API service; DOCX via pandoc. No separate render service. Output goes to object storage as bytes, never to local disk (Render's filesystem is ephemeral).
+- **Single-cookie auth** — one `ja_session` cookie carrying a signed session id, `Domain=.clarumen.com` so it spans the SPA and API origins. *(The original two-cookie account+profile model was collapsed in migration `0033`, Phase 1.8, when profiles were folded into accounts — ADR `decisions/0002` is marked superseded.)* See [`06-auth.md`](./06-auth.md).
 
 See [`decisions/`](./decisions/README.md) for the full rationale behind each major choice.
 
@@ -55,25 +61,38 @@ See [`decisions/`](./decisions/README.md) for the full rationale behind each maj
 
 ### Authentication (magic link)
 
+Note the two-hop verify: the emailed link points at the **SPA**, not the API, so
+GET-only link scanners (Outlook Safe Links, Mimecast) never reach the backend and
+cannot burn the single-use token.
+
 ```
-Browser          web (nginx)      api              Resend         DB
-   │                │              │                  │            │
-   │ POST /api/auth/request        │                  │            │
-   │────────────────►──────────────►                  │            │
-   │                │              │ find/create account           │
-   │                │              │────────────────────────────────►
-   │                │              │ generate token, store hash    │
-   │                │              │ send magic-link email         │
-   │                │              │────────────────►              │
-   │ 200 {"ok":true}◄──────────────◄                  │            │
-   │                │              │                  │            │
-   │ GET /api/auth/verify?token=…  │                  │            │
-   │────────────────►──────────────►                  │            │
-   │                │              │ hash token, validate, mark used
-   │                │              │────────────────────────────────►
-   │ 302 /select-profile           │                  │            │
-   │ Set-Cookie: account_session   │                  │            │
-   ◄──────────────────────────────◄                  │            │
+Browser        Pages (SPA)      api.clarumen.com      Resend        DB
+   │                │                  │                 │           │
+   │ POST /api/auth/request {email}    │                 │           │
+   │───────────────────────────────────►                 │           │
+   │                │   rate-limit (10/hr IP, 3/hr email)│           │
+   │                │   invite gate if invites_required  │           │
+   │                │   find/create account ─────────────────────────►
+   │                │   invalidate prior unused tokens ──────────────►
+   │                │   store SHA-256(token), TTL 15 min ────────────►
+   │                │   email link → {BASE_URL}/verify?token=…       │
+   │                │                  │────────────────►│           │
+   │ 200 {"ok":true}  (always — anti-enumeration)        │           │
+   ◄───────────────────────────────────│                 │           │
+   │                │                  │                 │           │
+   │ click link → GET https://clarumen.com/verify?token=…            │
+   │───────────────►│  (static SPA route; API not touched)           │
+   │                │                  │                 │           │
+   │                │ POST /api/auth/verify {token}      │           │
+   │                │─────────────────►│  (POST-only; GET ⇒ 405)     │
+   │                │                  │ validate + mark used ───────►
+   │                │                  │ INSERT auth_sessions ───────►
+   │                │  200 {ok, account_id, is_new_account}          │
+   │                │◄─────────────────│ Set-Cookie: ja_session      │
+   │                │                  │ (signed session id,         │
+   │                │                  │  Domain=.clarumen.com)      │
+   │  route: is_new_account ? /onboarding : /home                    │
+   ◄────────────────│                  │                 │           │
 ```
 
 ### Job assessment (queue-based since Stage 0, 2026-06-06)
@@ -91,10 +110,10 @@ Browser → POST /api/jobs  (or /api/jobs/{id}/assess to re-run)
        (account 2 / global 4), priority desc → FIFO; take a lease
     2. Load career base (3 master CVs + achievements + positioning
        + personality)
-    3. Build Anthropic request:
+    3. Build the request (Bedrock EU in prod; same shape either provider):
          - system block (career base) → cached across calls for same profile
          - user block (job text + assessment prompt template)
-    4. Call Opus, validate JSON against Pydantic schema
+    4. Call the model, validate JSON against Pydantic schema
        (429s: retry-after / full-jitter backoff, max 3)
     5. Persist assessment_json, fit_score, tier + finalize the queue
        row — one transaction
@@ -111,28 +130,42 @@ Browser → POST /api/jobs/{id}/render-pdf  {template_key}
     2. Convert Markdown → HTML (markdown-it equivalent in Python)
     3. Apply template CSS (executive_bold [default], plex_ledger, or slate_accent)
     4. WeasyPrint: HTML+CSS → PDF bytes
-    5. Write to /data/pdfs/{profile_id}/{job_id}.pdf
-    6. Return {pdf_url}
+    5. put_object() to storage under key {account_id}/{job_id}.pdf
+       (R2 in prod, local filesystem in dev — services/storage.py)
+    6. Persist the KEY on the job row and return it
+       · serving: GET /jobs/{id}/cv.pdf → 307 to a presigned R2 URL
+         (local dev streams the bytes instead)
+         see api/artifacts.py::serve_artifact
 ```
 
 ## Networking
 
-In production (TrueNAS + Cloudflare):
-
 ```
-Internet → Cloudflare (proxy + SSL termination)
-         → NAS reverse proxy or direct port forward
-         → web container :443
-         → api container :8000 (internal only, never exposed)
-         → db container :5432 (internal only, never exposed)
+Internet
+  ├─ clarumen.com      → Cloudflare Pages (static SPA)
+  └─ api.clarumen.com  → CNAME → clarumen-api.onrender.com
+                          · DNS-only / grey on purpose — Render already
+                            fronts the service with its own Cloudflare;
+                            proxying ours on top risks Error 1000
+                          → Render edge → uvicorn :8000
+                          → Render Postgres (private, never exposed)
 ```
 
-`COOKIE_SECURE` is set dynamically from the incoming request — HTTPS requests get `Secure` cookies automatically. See [`06-auth.md`](./06-auth.md).
+Two origins, one registrable domain — which is what makes the auth cookie work:
+`Domain=.clarumen.com` + `SameSite=lax` is same-*site*, so the cookie set by the API is
+sent from the SPA origin. CORS must name the origin explicitly (`*` is invalid with
+credentials) and echo `Access-Control-Allow-Credentials: true`.
+
+`COOKIE_SECURE` is derived from the incoming request, so HTTPS gets `Secure` automatically.
+See [`06-auth.md`](./06-auth.md).
 
 ## External dependencies at runtime
 
-| Service | Used for | Required |
-|---------|----------|----------|
-| Anthropic API | All LLM tasks | Yes (per profile) |
-| Resend | Magic-link emails | Yes |
-| Cloudflare (optional) | SSL, DNS, proxy | No — any HTTPS setup works |
+| Service | Used for | Required | Notes |
+|---|---|---|---|
+| **AWS Bedrock** `eu-central-1` | All LLM tasks | Yes | `LLM_PROVIDER=bedrock`. EU inference profiles; AWS is processor of record, Anthropic its sub-processor. Falls back to the direct Anthropic SDK when `LLM_PROVIDER=anthropic` (dev/NAS). |
+| **Cloudflare R2** (EU) | Rendered CV / cover-letter PDF + DOCX | Yes in cloud | `STORAGE_BACKEND=s3`. Load-bearing — Render's disk is ephemeral, so local storage would lose artefacts on every deploy. |
+| **Render Postgres** | Everything persistent, incl. the job queue and rate-limit counters | Yes | |
+| **Resend** (EU) | Magic-link + notification email | Yes | Without it there is no way to log in. |
+| **Cloudflare Pages + DNS** | Serving the SPA, the zone | Yes | No longer optional — it *is* the frontend. |
+| **Sentry** | Error reporting | No | Code wired and PII-scrubbed; DSN currently blank. |
