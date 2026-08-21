@@ -4,11 +4,27 @@
 # and a managed Postgres — all from backend/Dockerfile. The FRONTEND is NOT
 # here: it deploys separately to Cloudflare Pages (workstream B2/frontend).
 #
-# Usage: Render dashboard → New → Blueprint → connect this repo, branch
-# feat/cloud-migration. Render reads this file and creates everything. Then set
-# the secret env vars (marked `sync: false`) once in the dashboard — they never
-# live in git. Region: Frankfurt (EU residency). Tiers follow docs/cloud-
-# migration-status.md (web Standard for WeasyPrint headroom; worker/db Starter).
+# Usage: Render dashboard → New → Blueprint → connect this repo, branch **main**.
+# Render reads this file and creates everything. Then set the secret env vars
+# (marked `sync: false`) once in the dashboard — they never live in git. Region:
+# Frankfurt (EU residency). Tiers follow docs/cloud-migration-status.md (web
+# Standard for WeasyPrint headroom; worker/db Starter).
+#
+# ⚠ THE BLUEPRINT'S BRANCH IS NOT THE SERVICES' BRANCH. This comment used to say
+# `feat/cloud-migration`, and the Blueprint was still tracking that branch long
+# after the 2026-08-20 cutover — so from then until 2026-08-21 EVERY change to
+# this file was silently ignored, `LOG_FORMAT=json` and the buildFilter included.
+#
+# It hid because the three services each carry `autoDeploy: yes` on `main`
+# INDEPENDENTLY of the Blueprint: code kept shipping normally on every push and
+# nothing looked broken. Only configuration was frozen, and configuration fails
+# quietly — an env var that never arrives is indistinguishable from one you
+# forgot to write.
+#
+# If a change here ever appears not to take, check the Blueprint's branch FIRST,
+# then confirm against the live config (`list_services` returns what is actually
+# in effect) rather than assuming the file is the truth. See the 2026-08-21 ADR
+# in docs/13-decisions.md.
 
 databases:
   - name: clarumen-db
