@@ -179,12 +179,13 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   dependencies now install from `uv.lock` with `--require-hashes`, so versions cannot
   move without a committed lock change. That is reproducibility and tamper-detection,
   **not** vulnerability scanning — nothing tells you a pinned version has a CVE.
-- **⚠ Postgres IP allow list is `0.0.0.0/0`** — `clarumen-db`'s external endpoint accepts
-  connections from any address (verified via the Render API 2026-08-21). Credentials + TLS
-  still gate it, so this is not an open database, but network restriction is doing no work.
-  Narrow to Render's egress range, or drop external access and keep the internal connection
-  string only. `docs/01-architecture.md` claimed "private, never exposed" until 2026-08-21 —
-  the claim was wrong, the doc is now corrected, **the config is not**.
+- ~~**Postgres IP allow list is `0.0.0.0/0`**~~ — **CLOSED 2026-08-21.** `ipAllowList: []` in
+  `render.yaml`; the database now accepts no external connections. App verified unaffected
+  (private-network connection string; three `db: "ok"` probes, no errors). Two consequences
+  recorded in `07-deployment.md`: the Render MCP can no longer query the database — it used the
+  external endpoint — so ad-hoc access is via the `clarumen-api` dashboard Shell; and rolling
+  back requires re-adding the rule **explicitly**, since an omitted field means "retain
+  current".
 - ~~**No alerting on database failure**~~ — **CLOSED 2026-08-21.** `GET /api/health` is
   liveness-only by design (it answers `200` with Postgres down), so nothing detected a DB
   outage. Now covered end to end: `GET /api/health/ready` probes the DB behind a 10s cache and

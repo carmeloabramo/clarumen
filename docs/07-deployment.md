@@ -515,7 +515,45 @@ SELECT pg_stat_statements_reset();
 
 **DNS.** `api.clarumen.com` is deliberately DNS-only (grey cloud): Render already fronts the service with its own Cloudflare, and proxying ours on top risks Error 1000. See the topology section above.
 
-**Database.** ⚠ `clarumen-db`'s IP allow list is `0.0.0.0/0` ("everywhere"), so its external endpoint accepts connections from any address. Credentials and TLS are still required — this is **not** an open database — but network-level restriction is doing no work today. Narrowing the list to Render's egress range, or dropping external access and using the internal connection string only, is tracked in [`09-roadmap.md`](./09-roadmap.md) §3.
+**Database.** `clarumen-db` accepts **no external connections** — `ipAllowList: []` in
+`render.yaml` (2026-08-21). It had been `0.0.0.0/0` since creation: reachable from any address
+on the internet, gated by credentials and TLS alone, while `01-architecture.md` claimed
+"private, never exposed". It stayed open because the field was **omitted**, and Render's rule
+for an existing database is *retain the current ranges* — omission means leave alone, not lock
+down.
+
+The application is unaffected and this was verified, not assumed: `DB_URL` and `DB_DIRECT_URL`
+both resolve from `fromDatabase: property: connectionString`, which Render documents as the URL
+"for connecting to the datastore over the private network". The allow list governs only the
+*external* URL. Three consecutive `/api/health/ready` probes returned `db: "ok"` immediately
+after the change, with no errors on api or worker.
+
+> **Ad-hoc database access, no allow-list entry required.** Dashboard → `clarumen-api` →
+> **Shell**. That session runs inside the container, which already holds the internal
+> connection string, so it works regardless of the allow list — and needs no static IP:
+>
+> ```bash
+> python -c "
+> from app.db import SessionLocal
+> from sqlalchemy import text
+> s = SessionLocal()
+> print(s.execute(text('SELECT count(*) FROM coach_memory_entries')).scalar())
+> "
+> ```
+>
+> There is no `psql` binary in the image — `backend/Dockerfile` installs `psycopg[binary]`, the
+> Python driver, not `postgresql-client`.
+
+> ⚠ **`mcp.render.com` can no longer query this database.** The Render MCP connects over the
+> **external** endpoint (`…frankfurt-postgres.render.com`, confirmed from the connection error),
+> so read-only MCP queries now fail. That is the correct outcome — it means those queries had
+> been traversing a publicly-reachable endpoint — but it removes a diagnostic path. Use the
+> shell above.
+
+> ⚠ **To roll back, re-add the rule EXPLICITLY.** Deleting the `ipAllowList` lines does **not**
+> restore access: an omitted field means "retain current", and current is empty. Use
+> `- source: 0.0.0.0/0`. For an emergency stop the dashboard is instant, but `render.yaml` must
+> follow or the next blueprint sync re-blocks it.
 
 **Application.** Magic-link auth, with a signed cookie carrying an opaque session id resolved against `auth_sessions` — revocable server-side, 14-day idle timeout (see [`06-auth.md`](./06-auth.md)). Admin routes that can destroy data or edit the prompt templates every account's LLM calls execute additionally require a session created within the last hour (`deps.require_recent_admin`), so a stolen long-lived admin cookie is not enough.
 

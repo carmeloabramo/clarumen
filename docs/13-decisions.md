@@ -8158,3 +8158,45 @@ returns the effective configuration and is the way to check.
 **Lesson.** *Config drift is silent by construction.* Code that fails to deploy is loud; config
 that fails to apply looks exactly like config you never wrote. When a setting "doesn't seem to
 take", verify the delivery mechanism before theorising about the setting.
+
+---
+
+## 2026-08-21 — `clarumen-db` blocked from the public internet
+
+**Context.** `clarumen-db`'s IP allow list was `0.0.0.0/0` — reachable from any address on the
+internet, gated by credentials and TLS alone — and had been since creation.
+`docs/01-architecture.md` asserted "Render Postgres (private, never exposed)", which was simply
+false. Surfaced while rewriting `07-deployment.md`'s Security section off the retired
+docker-compose model.
+
+**Why it stayed open.** `render.yaml` **omitted** `ipAllowList`, and Render's rule for an
+existing database is *"retain the current IP ranges"*. Omission means leave alone, not lock
+down. The file was never going to close it, and nobody had reason to look — the doc said it was
+already private.
+
+**Decision.** `ipAllowList: []` on the database entry, which Render documents as blocking all
+external connections.
+
+**Why this was safe, verified rather than assumed.** `DB_URL` and `DB_DIRECT_URL` both resolve
+from `fromDatabase: property: connectionString`, documented as the URL *"for connecting to the
+datastore over the private network"*, and the allow list governs only the external URL. After
+applying: three consecutive `/api/health/ready` probes returned `db: "ok"` (each a real
+`SELECT 1`), and no errors or warnings on api or worker.
+
+**Two consequences worth knowing.**
+
+- **`mcp.render.com` can no longer query the database.** The connection error named
+  `…frankfurt-postgres.render.com` — the *external* endpoint — settling a question the docs
+  could not: the Render MCP goes through the front door. So every database query run during this
+  session traversed a publicly-reachable endpoint. Losing that path is a real reduction in
+  diagnostic speed and the correct trade. Ad-hoc access is now the `clarumen-api` dashboard
+  Shell, which runs inside the container with the internal credentials and needs no static IP —
+  which matters, because the operator does not have one.
+- **Rollback must re-add the rule explicitly.** Deleting the `ipAllowList` lines does *not*
+  restore access, because an omitted field means "retain current" and current is empty. A naive
+  `git revert` would silently fail to revert. Spelled out in `render.yaml`'s own comment.
+
+**Lesson.** *A default that means "leave alone" is not a default that means "safe".* The field
+was omitted, the documentation described the outcome someone intended rather than the one the
+omission produced, and the gap survived a cloud migration and a security-section rewrite. The
+config was only checked because the doc was being corrected for an unrelated reason.
