@@ -80,6 +80,36 @@ depends_on: str | Sequence[str] | None = None
 
 _OPS_KIND = "coach_memory_compact_ops"
 
+# Marker prefix on backfilled entries. The compactor is told to split these on
+# its next run; the prefix makes an un-split legacy row obvious in the admin
+# surface and in this migration's test.
+LEGACY_PREFIX = "[legacy digest, not yet split into entries] "
+
+# Exposed as a module constant rather than inlined so
+# tests/integration/test_coach_memory_entries_pg.py can exercise it against real
+# rows. CI runs migrations on a FRESH database, where `coach_memory` is empty and
+# this statement matches nothing — so without that test the one piece of 0193
+# that touches existing user data would ship completely unexercised.
+#
+# Idempotent by the NOT EXISTS guard: re-running adds nothing.
+BACKFILL_SQL = """
+    INSERT INTO coach_memory_entries
+          (id, account_id, context, text, pinned, source_session_ids)
+    SELECT gen_random_uuid(),
+           m.account_id,
+           m.context,
+           '""" + LEGACY_PREFIX + """' || m.digest_md,
+           false,
+           COALESCE(m.source_session_ids, '[]'::jsonb)
+      FROM coach_memory m
+     WHERE btrim(COALESCE(m.digest_md, '')) <> ''
+       AND NOT EXISTS (
+             SELECT 1 FROM coach_memory_entries e
+              WHERE e.account_id = m.account_id
+                AND e.context = m.context
+           )
+"""
+
 # Budgets are stated here AND enforced in `agents/coach_memory.py`. The prompt
 # asks; the code guarantees. Keep the two in sync — the constants there are
 # _CORE_BUDGET_CHARS / _CONTEXT_BUDGET_CHARS.
@@ -190,25 +220,7 @@ def upgrade() -> None:
 
     # Backfill: one legacy entry per non-empty digest. Guarded on the account +
     # context having no entries yet, so re-running is a no-op.
-    op.execute(
-        """
-        INSERT INTO coach_memory_entries
-              (id, account_id, context, text, pinned, source_session_ids)
-        SELECT gen_random_uuid(),
-               m.account_id,
-               m.context,
-               '[legacy digest, not yet split into entries] ' || m.digest_md,
-               false,
-               COALESCE(m.source_session_ids, '[]'::jsonb)
-          FROM coach_memory m
-         WHERE btrim(COALESCE(m.digest_md, '')) <> ''
-           AND NOT EXISTS (
-                 SELECT 1 FROM coach_memory_entries e
-                  WHERE e.account_id = m.account_id
-                    AND e.context = m.context
-               )
-        """
-    )
+    op.execute(BACKFILL_SQL)
 
     # Seed the operations prompt under a NEW kind. `coach_memory_compact` is
     # deliberately left untouched — see the module docstring.
