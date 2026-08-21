@@ -1,7 +1,7 @@
 # Roadmap
 
 > **This file is a chronological shipping log.** For *what is still open*, read the section
-> immediately below — it is the only forward-looking view. Reviewed 2026-08-20.
+> immediately below — it is the only forward-looking view. Reviewed 2026-08-21.
 >
 > **⚠ Known hole:** entries jump **June 17 → August 19, 2026**. Substantial work shipped in
 > that window (role_fit coach, coaching-first redesign, LinkedIn v5, coach_system v12/v13,
@@ -14,8 +14,8 @@
 
 ### Shipped 2026-08-21
 
-A day that began as a documentation-accuracy pass and turned into an outage, a redesign and a
-build fix. In order:
+A day that began as a documentation-accuracy pass and turned into an outage, a redesign, a
+build fix, two correctness audits and a security tightening. In order:
 
 - **Docs accuracy pass.** Six stale quota docstrings (`reserve_quota` had been wired for a day
   while the code still said "not yet wired"); README rewritten as the as-is hosted product;
@@ -40,6 +40,32 @@ build fix. In order:
   Ships the `pinned` column and per-entry ids that the deferred **AI memory UX layer** needed.
 - **Dependencies install from `uv.lock`** in the image, CI and the setup docs — closing the
   root cause of the outage.
+- **`clarumen-db` closed to the internet** (`ipAllowList: []`). It had been `0.0.0.0/0` since
+  creation while `01-architecture.md` claimed "private, never exposed". Two consequences
+  recorded in `07`: the Render MCP can no longer query the DB (it used the external endpoint),
+  and rolling back requires re-adding the rule **explicitly**, since an omitted field means
+  "retain current".
+- **Terms stopped promising a cancellation screen that cannot cancel** — it said "cancel at any
+  time via Settings → Billing"; that page renders plan status and has no checkout, no portal,
+  no cancel control, and there is no Stripe integration behind it.
+- **`max_tokens` truncation audit** (#67). `cover_letter`, `career_brief` and
+  `enrich.clean_career_base` returned whatever `call()` gave them, so a response cut off at the
+  ceiling — still a valid string — flowed into `jobs.cover_letter_md` (then DOCX, then an
+  employer), the persisted brief (then PDF), and the Career Base that `_strategy_context` feeds
+  every other agent. All three now raise, matching `cv_composer`. **The roadmap's own framing
+  of this item was inverted** and is corrected in §4: JSON agents fail loud by construction, so
+  the prose ones were always the risk. Ceilings were *measured*, not guessed — only
+  `cover_letter` needed raising (3540/4000 → 8000). The same measurement vindicated the
+  2026-08-20 assessor raise: it peaked at **8238**, above the 8000 ceiling it had carried.
+- **`GET /api/version`** (#68) — `{"commit","branch","service"}` from Render's build env.
+  Closes a gap `/health/ready` structurally cannot: readiness answers "did the deploy break
+  production", not "did the deploy happen". **A failed Render build is invisible over HTTP** —
+  Render keeps serving the previous image, so a broken deploy and a successful one looked
+  identical from outside, and confirming a ship meant reaching for the Render API. `branch` is
+  in the payload because of the Blueprint-on-a-dead-branch incident: a deploy that reports its
+  own source branch turns that from archaeology into a `curl`.
+- **28 merged branches deleted** (24 remote, 4 local). `main` untouched at 1,138 commits;
+  `nas-stable` is a tag and unaffected. Four unmerged branches deliberately left.
 
 Full reasoning in `docs/13-decisions.md` (2026-08-21 entries).
 
@@ -62,7 +88,7 @@ it is a real build rather than a configuration task.
 | **1** | **Billing (Stripe)** — §1 | Quotas enforce a free tier that nothing can be upgraded *out of*, except by hand. The upgrade CTA shipped today leads to a page that cannot take money. | Nothing technical. **EU VAT is a legal gate on charging, not on building.** |
 | **2** | **Off-platform backup** — §3 | Render PITR is 3 days and same-vendor. Blocks NAS data deletion, and the uncovered window widens daily. | Nothing |
 | **3** | **Compliance pack** — §2 | DPIA, ROPA, DPAs, `privacy@` mailbox. Gates *public* launch, not invite-gated operation. | Needs counsel |
-| **4** | **CI gate on `main`** — §3 | `main` auto-deploys and nothing blocks a push. Cost a week of unmerged safety fixes once already. | Needs `.github/workflows/` sign-off |
+| **4** | **CI gate on `main`** — §3 | `main` auto-deploys and nothing blocks a push. Cost a week of unmerged safety fixes once already. | **Not just sign-off — see §3.** Branch protection is unavailable on this GitHub plan. |
 | **5** | Spend-anomaly paging, Sentry DSN, restore drill — §3 | Each is provisioning, not building | Nothing |
 
 **Newly unblocked today, not yet scheduled:**
@@ -201,10 +227,20 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   shipped. Whether first-party pseudonymous analytics trips the trigger was never revisited.
   **Needs an explicit decision either way.**
 
-### 3. Ops — five closed 2026-08-21; the backup gap is now the only one blocking anything
+### 3. Ops — six closed 2026-08-21; the backup gap is now the only one blocking anything
 
-*Closed today: DB-failure alerting, `LOG_FORMAT`, the build filter, the dependency lock, and
-the `0.0.0.0/0` Postgres allow list. What remains is provisioning and one real build.*
+*Closed today: DB-failure alerting, `LOG_FORMAT`, the build filter, the dependency lock, the
+`0.0.0.0/0` Postgres allow list, and deploy verification (`GET /api/version`). What remains is
+provisioning and one real build.*
+
+- ~~**No way to confirm a deploy from outside the platform**~~ — **CLOSED 2026-08-21.**
+  `GET /api/version` reports commit, branch and service from Render's build env. The failure it
+  makes visible is the *silent* one: a failed build leaves the previous image serving, so
+  nothing external could distinguish "deploy broke production" from "deploy never happened".
+  Post-deploy check is
+  `curl -s https://api.clarumen.com/api/version | jq -r .commit` against
+  `git rev-parse --short=12 HEAD`. **Still open, adjacent:** no alert fires when a deploy fails
+  — this makes the state *checkable*, not *monitored*.
 
 - **⚠ Recurring off-platform backup — NOT STARTED.** Render PITR is **3 days** (Hobby) and
   same-vendor; the only off-platform copy predates the cloud. The uncovered window widens daily
@@ -218,6 +254,21 @@ the `0.0.0.0/0` Postgres allow list. What remains is provisioning and one real b
   `ci` is advisory. Note the *old* proposed fix (gating the GHCR push) no longer protects
   production, because Render builds from `backend/Dockerfile` rather than pulling `:latest` —
   the GHCR images may now be vestigial. Needs `.github/workflows/` approval.
+  - **⚠ Correction, 2026-08-21: the assumed fix is not available.** This item has been carried
+    as "needs sign-off", implying branch protection was one approval away. It is not:
+
+    ```
+    gh api repos/:owner/:repo/branches/main/protection  -> 403
+    gh api repos/:owner/:repo/rulesets                  -> 403
+    "Upgrade to GitHub Pro or make this repository public"
+    ```
+
+    Private repo on a free personal plan — **both** classic branch protection and rulesets are
+    unavailable. Three real options: pay for GitHub Pro, make the repo public (no), or **gate
+    the deploy instead of the merge** — `autoDeploy: false` in `render.yaml` plus a
+    CI-triggered deploy hook on green. The third is free and is arguably the better fix
+    anyway: branch protection only stops an unreviewed *merge*, while Render deploys from
+    `main` on its own schedule. **Gating the deploy is what actually protects production.**
 - **C6 NAS teardown** — app stopped; volumes retained until ~2026-09-19. Mind the TrueNAS
   app-delete dialog's ixVolumes checkbox. Gated on the backup item above — **and now on
   relocating Uptime Kuma** (2026-08-21): the NAS is the off-platform host for production
