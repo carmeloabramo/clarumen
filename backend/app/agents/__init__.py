@@ -174,10 +174,44 @@ def _bedrock_model_map() -> dict[str, str]:
     if not raw:
         return _BEDROCK_MODEL_MAP_DEFAULT
     try:
-        return {**_BEDROCK_MODEL_MAP_DEFAULT, **json.loads(raw)}
+        override = json.loads(raw)
     except (json.JSONDecodeError, TypeError):
         log.warning("LLM_BEDROCK_MODEL_MAP is not valid JSON; using defaults")
         return _BEDROCK_MODEL_MAP_DEFAULT
+
+    # ── EU residency guard ────────────────────────────────────────────────────
+    # `eu.` selects a Bedrock **Geographic** inference profile, which AWS
+    # documents as "Data residency: Within geographic boundaries" and "Request
+    # routing: Routed within the geography". AWS also sells **Global** profiles
+    # (`global.` prefix) that route "worldwide" for ~10% less.
+    #
+    # That price gap is the whole risk. This map is overridable from an
+    # environment variable, so swapping in `global.*` ids would move every prompt
+    # outside the EU with no code change, no deploy and no review — while the
+    # privacy policy, the DPIA and docs/17 all keep asserting EU residency. It is
+    # exactly the shape of a well-meaning cost tweak.
+    #
+    # Rejected entries are DROPPED, not fatal: the default EU map still resolves,
+    # so a bad override degrades to correct-and-EU rather than taking the app
+    # down. Logged at ERROR so it surfaces in Sentry instead of scrolling past.
+    if not isinstance(override, dict):
+        log.warning("LLM_BEDROCK_MODEL_MAP is not a JSON object; using defaults")
+        return _BEDROCK_MODEL_MAP_DEFAULT
+
+    safe: dict[str, str] = {}
+    rejected: dict[str, object] = {}
+    for name, target in override.items():
+        if isinstance(target, str) and target.startswith("eu."):
+            safe[name] = target
+        else:
+            rejected[name] = target
+    if rejected:
+        log.error(
+            "LLM_BEDROCK_MODEL_MAP entries IGNORED — not EU inference profiles, which "
+            "would break the EU residency asserted in the privacy policy and DPIA: %s",
+            rejected,
+        )
+    return {**_BEDROCK_MODEL_MAP_DEFAULT, **safe}
 
 
 def resolve_model(name: str) -> str:

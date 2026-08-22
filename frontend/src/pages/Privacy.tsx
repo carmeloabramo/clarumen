@@ -40,7 +40,7 @@ We do **not** sell your data. We do **not** use your career content to train our
 
 To run the service we share data with:
 
-- **Amazon Web Services** — LLM inference through Amazon Bedrock, running Anthropic's Claude models in the **eu-central-1 (Frankfurt)** region. This is what generates coaching, CVs, and assessments.
+- **Amazon Web Services** — LLM inference through Amazon Bedrock, running Anthropic's Claude models. This is what generates coaching, CVs, and assessments. We call Bedrock's **EU inference profiles**: our endpoint region is Frankfurt, and a request may be served from any Amazon data centre within the **EU/EEA**. AWS is the processor here; Anthropic is AWS's sub-processor.
 - **Render** — hosting for the application and the primary database. **Frankfurt (EU)** region.
 - **Cloudflare** — DNS, TLS, and edge protection; hosting for the web app; and storage for the documents we generate for you (**EU** jurisdiction).
 - **Resend** — sends magic-link and account email. European Union.
@@ -50,7 +50,7 @@ We aim to have a data-processing agreement (GDPR Art. 28) in place with each sub
 
 ## International transfers
 
-Your career data is processed in the **European Union**. LLM inference runs on Amazon Bedrock in eu-central-1 (Frankfurt), the application and database run in Render's Frankfurt region, and the documents we generate are stored in Cloudflare's EU jurisdiction. Earlier in the private beta, inference ran against a US endpoint; that is no longer the case.
+Your career data is processed in the **European Union / EEA**. LLM inference runs on Amazon Bedrock's EU inference profiles — our endpoint region is Frankfurt, and an individual request may be served from another Amazon data centre inside the EU/EEA. The application and database run in Render's Frankfurt region, and the documents we generate are stored in Cloudflare's EU jurisdiction. Earlier in the private beta, inference ran against a US endpoint; that is no longer the case.
 
 Several of these providers are US-incorporated companies operating European regions. Where a transfer outside the EU nonetheless occurs — provider support access, for example — it relies on the European Commission's Standard Contractual Clauses and, where applicable, the EU–US Data Privacy Framework.
 

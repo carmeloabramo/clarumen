@@ -393,8 +393,11 @@ this document:**
   record with Anthropic as its sub-processor. This is a **completed
   mitigation**, not a roadmap item. Reasoning and the precise claim to
   make: `docs/07-deployment.md` §LLM residency. **One** open verification
-  remains before it can be asserted unqualified: AWS's Bedrock-specific
-  service terms. The `gcp-us-west1-1` label in Render's CNAME chain was
+  remains before it can be asserted unqualified: ~~AWS's Bedrock-specific
+  service terms~~ — **VERIFIED 2026-08-22** (no training on customer content;
+  model providers have no access to prompts or completions; `eu.` = Geographic
+  inference profile, routed within the EU geography). Quotes and sources in
+  `docs/18-dpia-draft.md`. **Nothing is left open behind the residency claim.** The `gcp-us-west1-1` label in Render's CNAME chain was
   **resolved 2026-08-22 by measurement** — a generic origin-pool name, no
   US transit (6.7 ms to the resolved address vs 156.9 ms to a real
   `us-west1` host; see `docs/cloud-migration-status.md`).
