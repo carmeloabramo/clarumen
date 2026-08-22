@@ -140,10 +140,11 @@ class TestHappyPath:
         monkeypatch.setattr(backup, "_upload",
                             lambda src, key: uploaded.update(key=key))
 
-        key = backup.run_backup(
+        key, size = backup.run_backup(
             db_url="postgres://x", now=datetime(2026, 8, 22, 3, 0, 0, tzinfo=UTC))
 
         assert key == "daily/clarumen-2026-08-22T030000Z.dump.enc"
+        assert size == 1, "the encrypted size must come back for the health record"
         assert uploaded["key"] == key
 
     def test_encryption_runs_before_upload(self, monkeypatch, configured) -> None:

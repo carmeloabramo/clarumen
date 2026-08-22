@@ -37,7 +37,8 @@ EXPECTED_KEYS = {
     "daily_budget_cents", "account_daily_budget_cents",
     "top_model_today",
     "active_users_24h", "active_users_7d", "assessments_24h", "coach_sessions_24h",
-    "spend_anomalies_24h", "spend_paging_configured", "backup_configured",
+    "spend_anomalies_24h", "spend_paging_configured",
+    "last_backup_at", "last_backup_age_h", "last_backup_bytes", "last_backup_error",
     "output_flags_24h", "agent_refusals_24h",
     # dict {classifier: count} of process-local fail-opens — not an int.
     "classifier_fail_open_since_start",
@@ -131,6 +132,54 @@ def test_default_model_reports_what_actually_runs(db, account, monkeypatch) -> N
     assert h["default_model_resolved"] != h["default_model"], (
         "if these ever match under bedrock the mapping has silently changed"
     )
+
+
+def test_backup_health_reports_outcome_not_configuration(db, account) -> None:
+    """The 2026-08-22 defect, pinned.
+
+    This row used to read `settings.backup_*` — which `clarumen-api` can never
+    see, because the backup credentials are deliberately scoped to
+    `clarumen-cron` alone. It reported "NOT SET" permanently regardless of setup.
+    Reading a row the cron wrote crosses that boundary, and answers the more
+    useful question: when did a backup last actually succeed.
+    """
+    from datetime import UTC, datetime, timedelta
+
+    from app.models.backup_run import BackupRun
+
+    # No runs recorded -> "never", not "misconfigured".
+    db.execute(text("DELETE FROM backup_runs"))
+    db.commit()
+    h = admin_health(_=uuid4(), db=db)
+    assert h["last_backup_at"] is None
+    assert h["last_backup_age_h"] is None
+
+    # A success 3 hours ago.
+    db.add(BackupRun(
+        started_at=datetime.now(UTC) - timedelta(hours=3),
+        finished_at=datetime.now(UTC) - timedelta(hours=3),
+        ok=True, object_key="daily/x.dump.enc", size_bytes=1536,
+    ))
+    db.commit()
+    h = admin_health(_=uuid4(), db=db)
+    assert h["last_backup_age_h"] == 3
+    assert h["last_backup_bytes"] == 1536
+    assert h["last_backup_error"] is None
+
+    # A FAILURE after it. The age must still reflect the last SUCCESS — a failed
+    # attempt does not reset the clock — while the error surfaces separately.
+    db.add(BackupRun(
+        started_at=datetime.now(UTC),
+        finished_at=datetime.now(UTC),
+        ok=False, error="pg_dump exited 1: connection refused",
+    ))
+    db.commit()
+    h = admin_health(_=uuid4(), db=db)
+    assert h["last_backup_age_h"] == 3, "a failed attempt must not look like a fresh backup"
+    assert "connection refused" in h["last_backup_error"]
+
+    db.execute(text("DELETE FROM backup_runs"))
+    db.commit()
 
 
 def test_health_contract_and_types(db, account) -> None:

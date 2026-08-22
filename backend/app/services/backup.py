@@ -162,9 +162,13 @@ def _upload(src: Path, key: str) -> None:
     client.upload_file(str(src), settings.backup_bucket, key)
 
 
-def run_backup(*, db_url: str, now: datetime | None = None) -> str | None:
-    """Dump → verify → encrypt → upload. Returns the object key, or None when
-    backups are not configured.
+def run_backup(*, db_url: str, now: datetime | None = None) -> tuple[str, int] | None:
+    """Dump → verify → encrypt → upload. Returns `(object_key, encrypted_bytes)`,
+    or None when backups are not configured.
+
+    The size comes back so the caller can persist it: a backup that suddenly
+    drops to a fraction of its usual size is a signal no "did a file appear?"
+    check can produce.
 
     Raises BackupError on any failure. The caller is responsible for turning
     that into a notification — see `app.cron`.
@@ -194,4 +198,4 @@ def run_backup(*, db_url: str, now: datetime | None = None) -> str | None:
         _upload(enc, key)
 
     log.info("backup: uploaded %s (%d bytes encrypted)", key, size)
-    return key
+    return key, size

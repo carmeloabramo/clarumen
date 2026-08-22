@@ -1010,12 +1010,47 @@ def admin_health(
     # gap the paging ship closed, and it would reappear silently through
     # configuration. Surfaced next to the count it invalidates.
     spend_paging_ok = bool(settings.founder_email) and bool(settings.resend_api_key)
-    # Same reasoning as spend paging: an unconfigured backup degrades to a log
-    # line in a nightly cron nobody reads, and a backup that silently stopped is
-    # indistinguishable from one that never existed — until a restore is needed.
-    from app.services.backup import configured as _backup_configured
+    # ── Backup: OUTCOME, not configuration ────────────────────────────────
+    # This reported `settings.backup_*` until 2026-08-22, which could never work:
+    # the backup credentials live on `clarumen-cron` ALONE (deliberately — a
+    # backup the app's own credentials can delete is not a backup), and this
+    # endpoint is served by `clarumen-api`. The row read "NOT SET" permanently no
+    # matter how correct the setup was — the same permanently-red-alarm defect
+    # `api_key_configured` had after the Bedrock cutover, reintroduced hours
+    # after fixing it.
+    #
+    # Configuration is per-process; outcome is shared state. A row written by the
+    # cron and read here crosses the boundary env vars cannot, and answers the
+    # better question: not "is it configured" but "when did one last succeed".
+    # Config also cannot detect the failure that matters most — a backup that was
+    # configured correctly and then silently stopped. Config says yes right up
+    # until the restore fails.
+    from app.models.backup_run import BackupRun
 
-    backup_ok = _backup_configured()
+    last_backup = db.execute(
+        select(BackupRun.started_at, BackupRun.size_bytes)
+        .where(BackupRun.ok.is_(True))
+        .order_by(BackupRun.started_at.desc())
+        .limit(1)
+    ).first()
+    last_backup_at = last_backup[0] if last_backup else None
+    last_backup_bytes = last_backup[1] if last_backup else None
+    # Hours since the last SUCCESS. The cron runs daily, so anything past ~48h
+    # means at least one run was missed or failed — the frontend tones on this.
+    backup_age_h = (
+        int((now - last_backup_at).total_seconds() // 3600) if last_backup_at else None
+    )
+    # The most recent attempt, successful or not. Distinguishing "the last run
+    # failed" from "nothing has run for days" matters: they need different
+    # responses, and a success-only view cannot tell them apart.
+    last_attempt = db.execute(
+        select(BackupRun.ok, BackupRun.error)
+        .order_by(BackupRun.started_at.desc())
+        .limit(1)
+    ).first()
+    last_backup_error = (
+        (last_attempt[1] or "")[:300] if last_attempt and not last_attempt[0] else None
+    )
     # The logical name, and what it actually resolves to. These differ in
     # production: LLM_MODEL is unset so the default is `claude-opus-4-8`, but
     # the Bedrock map sends `eu.anthropic.claude-opus-4-6-v1` because 4.8 is
@@ -1232,7 +1267,10 @@ def admin_health(
         "coach_sessions_24h": int(coach_sessions_24h),
         "spend_anomalies_24h": spend_anomalies_24h,
         "spend_paging_configured": spend_paging_ok,
-        "backup_configured": backup_ok,
+        "last_backup_at": last_backup_at.isoformat() if last_backup_at else None,
+        "last_backup_age_h": backup_age_h,
+        "last_backup_bytes": last_backup_bytes,
+        "last_backup_error": last_backup_error,
         "output_flags_24h": output_flags_24h,
         "agent_refusals_24h": int(agent_refusals_24h),
     }
