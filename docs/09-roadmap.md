@@ -10,7 +10,41 @@
 > `CLAUDE.md` calls this file canonical; for that period it is not. Backfill from `docs/13`
 > when convenient.
 
-## ▶ CURRENT STATE & WHAT'S NEXT (reviewed 2026-08-21)
+## ▶ CURRENT STATE & WHAT'S NEXT (reviewed 2026-08-22)
+
+### Shipped 2026-08-22
+
+**A correction day.** Two code changes and a lot of removed misinformation — the corrections
+outnumbered the features, which at 3 users is probably the right ratio.
+
+- **`max_tokens` truncation audit** (#67). Guards on the three *prose*-returning agents, which
+  were flowing partial documents into durable state. **§4's framing of this item was inverted**
+  — it asked for guards on the JSON agents, which fail loud by construction. `cover_letter`
+  raised 4000 → 8000 on measured headroom (3540 peak); everything else had ≥34%. The same
+  measurement vindicated the 08-20 assessor raise: it peaked at **8238**, above the 8000
+  ceiling it had carried.
+- **`GET /api/version`** (#68). A failed Render build is invisible over HTTP — Render keeps
+  serving the previous image, so "the deploy broke production" and "the deploy never happened"
+  looked identical. Now: `curl -s https://api.clarumen.com/api/version | jq -r .commit`.
+- **Backup planned** (#70, `docs/20-backup-and-restore.md`). Not built. Includes the
+  **retention schedule** and the **Art. 17 position on backups**, which §2 wanted and which
+  stand independently of which shape ships.
+- **`RoleIn` is strict** (#71). Unknown fields 422 instead of being silently dropped. The
+  TODO's stated rationale was incomplete and the test suite caught it: a second caller (the LLM
+  extractor) legitimately passes an `achievements` key, and strictness would have made every
+  extracted role vanish into `skipped` on import.
+- **Two inherited P0s retired** (#71, #72). `prompt_templates.model` closed;
+  **RLS re-scoped** — and the first closure was itself too clean, corrected the same day
+  against `18-dpia-draft.md:101`.
+- **Abandoned-target docs defused** (#72). `docs/12`'s warning sat *below* its severity legend,
+  so readers met "🔴 P0 — must fix before cloud cutover" before anything said the file was dead.
+  **The phantom P0 was traced to its origin sentence** (`docs/15:130`) and marked there —
+  marking only the destination leaves the generator running. `CLAUDE.md`'s index now flags both.
+
+> **The recurring defect, named:** a claim written for a context that later changed, where the
+> words survived the context. Labelling did not fix it — `docs/11`, `docs/12` and `CLAUDE.md`
+> all *already said* "historical". What worked was moving warnings to where readers arrive, and
+> marking the **origin** rather than only the copies.
 
 ### Shipped 2026-08-21
 
@@ -77,29 +111,56 @@ email via Resend. **3 accounts, invite-gated** (`platform_config.invites_require
 All launch-necessary *application* code is complete. What remains is commercial, legal, and
 operational — not feature work.
 
-### ▶ What's next, in priority order (2026-08-21)
+### ▶ What's next, in priority order (2026-08-22)
 
-Steps 1–4 of the revenue path are done, and 2026-08-21 closed five of the eight ops items. The
-ordering below reflects that: **billing is now the single largest piece of undone work**, and
-it is a real build rather than a configuration task.
+**Ordered by decay, not by size.** Billing is the largest undone *build*, but it is not the most
+urgent thing: `plan_tier` is admin-writable, so invoice revenue works today. Only one item gets
+worse every day you do not do it.
 
-| # | Workstream | Why it's here | Blocked by |
+The column that was missing from every previous version of this table is **who is blocked**.
+Several items sat at "nothing" for weeks while actually waiting on an account, a dashboard
+setting, or a decision — none of which any amount of coding resolves.
+
+| # | Workstream | Why it's here | **Who** |
 |---|---|---|---|
-| **1** | **Billing (Stripe)** — §1 | Quotas enforce a free tier that nothing can be upgraded *out of*, except by hand. The upgrade CTA shipped today leads to a page that cannot take money. | Nothing technical. **EU VAT is a legal gate on charging, not on building.** |
-| **2** | **Off-platform backup** — §3 | Render PITR is 3 days and same-vendor. Blocks NAS data deletion, and the uncovered window widens daily. | Nothing |
-| **3** | **Compliance pack** — §2 | DPIA, ROPA, DPAs, `privacy@` mailbox. Gates *public* launch, not invite-gated operation. | Needs counsel |
-| **4** | **CI gate on `main`** — §3 | `main` auto-deploys and nothing blocks a push. Cost a week of unmerged safety fixes once already. | **Not just sign-off — see §3.** Branch protection is unavailable on this GitHub plan. |
-| **5** | Spend-anomaly paging, Sentry DSN, restore drill — §3 | Each is provisioning, not building | Nothing |
+| **1** | **Off-platform backup** — §3, plan in `docs/20` | Render PITR is 3 days and same-vendor. **The only item that worsens daily.** Blocks NAS teardown. | **Owner first, then buildable.** Needs R2 bucket + scoped token + lock rules + a key escrowed *outside Render*. Code is useless before those exist. |
+| **2** | **The rest of the alerting pass** — §3 | Sentry DSN · deploy-failure · spend-anomaly paging. **Four items, one shape:** detection exists, notification does not. One pass, not four errands. | **Split.** Sentry DSN + the Render workspace notification setting are owner-only. Deploy-failure and spend paging are buildable now. |
+| **3** | **Decide: cookie consent + anonymous analytics** — §2/§6 | **One decision filed in two sections.** All analytics is `Depends(current_account_id)`, so there is *zero* unauthenticated visibility — which is exactly why consent has been dodgeable. Meanwhile `/for-coaches` and `/for-companies` collect real leads with no conversion data. | **Owner.** A decision, not a build. Gates the only measurement that would inform billing. |
+| **4** | **Billing (Stripe steps 5–9)** — §1 | Largest undone build. Quotas enforce a free tier nothing can be upgraded out of except by hand. | Nothing technical. **EU VAT gates charging, not building.** |
+| **5** | **Compliance pack** — §2 | DPIA, ROPA, DPAs, `privacy@`. Gates *public* launch, not invite-gated operation. | **Counsel.** |
+| **6** | **Deploy gate on `main`** — §3 | `main` auto-deploys; nothing blocks a push. Cost a week of unmerged safety fixes once. | **Re-scoped:** branch protection *and* rulesets are 403 on this GitHub plan. The free fix gates the **deploy** (`autoDeploy: false` + CI-triggered hook), not the merge — and protects production better anyway. Needs `.github/workflows/` approval. |
 
-**Newly unblocked today, not yet scheduled:**
+**Restore drill** is not in the table because it cannot start until #1 exists. It is the one
+item where the failure mode is already written down: *the first real outage is also the first
+real restore.* RTO/RPO in `docs/20` §7 are estimates, not measurements.
 
-- **AI memory UX layer (forget / pin / edit).** `09-roadmap.md` used to name the opaque
-  `digest_md` column as the blocker. Migration `0193` replaced it with addressable entries
-  carrying a `pinned` flag, so the primitives now exist. Only the UI is missing.
-- **Synthesis speed.** Today's fix addressed the *perception* of a 90–250s wait (elapsed timer,
-  `analysing → drafting`). The call itself is still 90–250s. Making it genuinely faster means
-  revisiting `thinking_effort` / `max_tokens` on `coach_synthesis`, or emitting sections
-  incrementally so partial results land — a quality trade-off, not a tweak.
+**Interim on #1, valid today, no code:** Render dashboard → `clarumen-db` → **Recovery → Create
+export**. No external access, no client needed. ⚠ **Download it** — an export that only exists
+on Render is not off-platform, and Render keeps them 7 days.
+
+**Unblocked 2026-08-21, still not scheduled:**
+
+- **AI memory UX layer (forget / pin / edit).** This file used to name the opaque `digest_md`
+  column as the blocker. Migration `0193` replaced it with addressable entries carrying a
+  `pinned` flag, so the primitives now exist. Only the UI is missing.
+- **Synthesis speed.** The 08-21 fix addressed the *perception* of a 90–250s wait (elapsed
+  timer, `analysing → drafting`). The call itself is still 90–250s. Making it genuinely faster
+  means revisiting `thinking_effort` / `max_tokens` on `coach_synthesis`, or emitting sections
+  incrementally — a quality trade-off, not a tweak.
+
+**Decisions waiting on a choice, not on work (from the 2026-08-22 board assessment):**
+
+*These are listed separately because they are not blocked by effort. Each will sit here
+indefinitely until someone decides, and "carry it forward" has been the default for months.*
+
+| Item | The actual question | Evidence in hand |
+|---|---|---|
+| **`coach` `max_tokens`** | Raise 2400, or keep the Continue affordance? | **At exactly the ceiling on 169 calls.** Truncation is handled gracefully — persisted flag → SSE → inline notice. A product call about turn length, not a defect. `coach.py:430` explicitly asked a future reader to go and find this report; it has now been found. |
+| **`interview` `max_tokens`** | Raise 6000? | Peak 5104, **mean 4886** — the *whole* distribution is at the wall, not a long tail. But it was lowered 10k → 6k to stop 504s. **Needs latency data, not token data.** |
+| **`coach_messages` split** | Re-plan against Render | Still unbounded JSONB (`coach_session.py:22`), zero migrations. The original plan said "do it on the NAS before cutover" — **now impossible**. The DB specialist's "lose sleep" item. |
+| **`_PROMPT_CACHE`** | Accept 60s staleness, or fix? | Process-local dict; live topology is 3 processes off one image, so an admin prompt save is invisible to the worker for up to 60s. The trigger was written as "Fly N>1" — **arguably already met**. |
+| **Distress-detection audit log** | Re-anchor or close | Was sequenced behind KMS, which is deferred indefinitely. **It now has no trigger at all.** Compliance-adjacent (`18-dpia-draft.md` risk #3). |
+| **Frontend test runner** | Adopt one, or state the choice | **None exists** — `package.json` has `dev/build/preview/lint/validate:i18n` against 154 source files. Currently an unstated default rather than a decision. |
 
 ### 1. Monetization — the largest gap, and closer than it looks
 
@@ -227,11 +288,16 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   shipped. Whether first-party pseudonymous analytics trips the trigger was never revisited.
   **Needs an explicit decision either way.**
 
-### 3. Ops — six closed 2026-08-21; the backup gap is now the only one blocking anything
+### 3. Ops — the backup gap is the only one blocking anything, and the only one decaying
 
-*Closed today: DB-failure alerting, `LOG_FORMAT`, the build filter, the dependency lock, the
-`0.0.0.0/0` Postgres allow list, and deploy verification (`GET /api/version`). What remains is
-provisioning and one real build.*
+*Closed 2026-08-21: DB-failure alerting, `LOG_FORMAT`, the build filter, the dependency lock,
+the `0.0.0.0/0` Postgres allow list, and deploy verification (`GET /api/version`).*
+
+*What remains splits cleanly in two, and the split matters more than the count: **provisioning
+the owner must do** (Sentry project, Render notification setting, R2 bucket + token + lock +
+escrowed key) and **one real build** (the backup job itself, plus deploy-failure and
+spend-anomaly paging). Everything here has been carried as "blocked by: nothing" while actually
+waiting on the first group.*
 
 - ~~**No way to confirm a deploy from outside the platform**~~ — **CLOSED 2026-08-21.**
   `GET /api/version` reports commit, branch and service from Render's build env. The failure it
