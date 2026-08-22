@@ -164,12 +164,22 @@ docker compose logs -f api
 docker compose logs -f web
 ```
 
-## Generic NAS / Docker host
+## Generic NAS / Docker host — ⛔ HISTORICAL
 
-> **Legacy path.** The TrueNAS/NAS deploy files moved to `deploy/truenas/`
-> in the Batch 6 cleanup. This whole deployment family is superseded by the
-> cloud target (`docs/11-cloud-architecture.md`) at cutover; it remains the
-> live production path until then.
+> **⛔ NOT production. The NAS was stopped 2026-08-19 and must not be restarted** — any write
+> there diverges from the Render database and is silently lost.
+>
+> This banner was wrong twice until 2026-08-22. It said the NAS *"remains the live production
+> path until then"* — the cutover happened on 2026-08-19/20, so that had been false for three
+> days — and it pointed at `docs/11-cloud-architecture.md` as the replacement, which is itself
+> ⛔ historical (it describes a Vercel/Fly/Supabase target that was never built). A superseded
+> document naming another superseded document as the current answer.
+>
+> - **Current production topology:** the *"Production topology"* section at the top of this file
+> - **Migration record + what is still open:** [`cloud-migration-status.md`](./cloud-migration-status.md)
+>
+> Kept for local development with `docker compose`, and as the record of what ran until the
+> cutover. Restore point: tag `nas-stable` (`afb520b`).
 
 Use `deploy/truenas/docker-compose.nas.yml`. Set `DATA_ROOT` to the path where datasets are mounted:
 
@@ -180,7 +190,12 @@ DATA_ROOT=/path/to/data \
 
 Or add `DATA_ROOT` to your `.env` file.
 
-## TrueNAS Scale 24.10
+## TrueNAS Scale 24.10 — ⛔ HISTORICAL
+
+> **⛔ Setup instructions for a decommissioned platform.** Repeated here because this is a
+> sibling heading: a reader arriving from the table of contents or a search hit never passes
+> the banner on the section above. Production runs on Render — see *"Production topology"* at
+> the top of this file.
 
 ### 1. Create ZFS datasets
 
@@ -315,80 +330,75 @@ Direct port `0.0.0.0:38080->80/tcp` on `ix-clarumen-web-1` exposes the app bypas
 
 ## Backups
 
-**Database:**
-- ZFS snapshots (TrueNAS native, recommended) — crash-consistent, can be taken while Postgres is running.
-- Alternatively: `pg_dump clarumen | gzip > backup-$(date +%Y%m%d).sql.gz`
+> **⛔ This section described the NAS until 2026-08-22** — ZFS snapshots, a USB-attached disk,
+> and an `rclone` push to Backblaze B2 driven by `BACKUP_RCLONE_REMOTE`. **None of that exists.**
+> The NAS was stopped on 2026-08-19 and none of those mechanisms were ever rebuilt on Render.
+> It also named a `clarumen-backups` B2 bucket, which now collides with the real R2 bucket
+> while describing a completely different mechanism — the most confusing kind of stale doc.
+>
+> Replaced with what actually runs. **Full design, retention schedule, Art. 17 position and
+> restore runbook: [`20-backup-and-restore.md`](./20-backup-and-restore.md).**
 
-**PDFs:**
-- ZFS snapshots of the `pdfs` dataset.
-- Or: `tar -czf pdfs-$(date +%Y%m%d).tar.gz /data/pdfs`
+### What runs today
 
-**Restore:**
+| Layer | Mechanism | Window |
+|---|---|---|
+| **Point-in-time recovery** | Render, automatic on `clarumen-db` | **3 days** (Hobby workspace; Pro+ is 7) |
+| **Manual logical export** | Render dashboard → Recovery → Create export (`.dir.tar.gz`) | Render keeps **7 days** |
+| **Off-platform backup** | `clarumen-cron` daily 03:00 UTC → encrypted `pg_dump` → Cloudflare **R2 `clarumen-backups`** (EU) | **7 days**, R2 lifecycle rule |
+
+The third row is the one that survives losing Render. The first two do not — PITR lives inside
+the platform it protects against, and a dashboard export that is never downloaded is not
+off-platform.
+
+**Artefacts (CVs, PDFs) are NOT backed up, deliberately.** They live in R2 `clarumen-artifacts`
+and are regenerable from the markdown held in Postgres at no LLM cost — the same reasoning that
+let the 2026-08-19 migration null 31 artefact paths instead of copying the files.
+
+### Why the design looks the way it does
+
+Three constraints that are not obvious and are easy to undo:
+
+1. **Separate bucket, separate token.** The `BACKUP_*` credentials live on `clarumen-cron`
+   ALONE, never in the shared `clarumen-config` group. A backup the app's own credentials can
+   delete defends against Render failing but not against anything that reaches the app.
+2. **R2 has no write-only permission.** The narrowest grant, `Object Read & Write`, includes
+   delete — so the token *can* erase what it writes, and only the **bucket lock** stops it.
+   Verified 2026-08-22: the token's delete is refused, and it cannot reach
+   `clarumen-artifacts`. This is also why backups cannot share the artefacts bucket — that one
+   must stay deletable for Art. 17 erasure, so it cannot be locked.
+3. **Lock duration must equal retention (7 days). Never "indefinitely".** Lock rules take
+   precedence over lifecycle rules, so a longer lock silently prevents the prune and
+   permanently breaks the bounded-retention commitment the Art. 17 position rests on.
+
+### Is it working?
+
+`/admin/health` → **Off-platform backup** reports the age and size of the last *successful*
+run, read from `backup_runs` (migration `0194`). Not a configuration flag — the credentials are
+scoped to the cron and the health endpoint runs on the API, so configuration is invisible
+across that boundary. Age also catches the failure configuration never can: a backup that was
+set up correctly and then silently stopped.
+
+A failed run emails `FOUNDER_EMAIL` and is recorded before the email is attempted, so a Resend
+outage cannot also lose the evidence.
+
+### Restore
+
+Full runbook in [`20-backup-and-restore.md`](./20-backup-and-restore.md) §7. Short form:
+
 ```bash
-# Restore database from pg_dump backup
-gunzip -c backup-YYYYMMDD.sql.gz | psql -U clarumen clarumen
+# decrypt with the ESCROWED passphrase (password manager — not the Render copy)
+openssl enc -d -aes-256-cbc -pbkdf2 -in <file>.dump.enc -out restore.dump \
+  -pass env:BACKUP_ENCRYPTION_KEY
+pg_restore --list restore.dump | head          # sanity-check BEFORE touching anything live
+pg_restore -d "$SCRATCH_DB_URL" --no-owner --no-privileges restore.dump
 ```
 
-### Off-NAS copy (Bucket A A12)
+⚠ Render's **dashboard export** is *directory* format and is **not** interchangeable with
+these `-Fc` files: `tar -xzf` then `pg_restore -d <url> <dir>`.
 
-ZFS snapshots on a single NAS protect against accidental deletes and corruption but not against array loss, theft, or ransomware. Keep a second copy off the NAS.
-
-**Simplest option** — nightly `pg_dump` rsynced to a USB-attached disk on the NAS host:
-
-```bash
-# Add to root crontab on the NAS (one line)
-30 02 * * *  pg_dump clarumen | gzip > /mnt/usb-backup/clarumen/db-$(date +\%Y\%m\%d).sql.gz
-```
-
-**Off-site option** — encrypt-and-upload to Backblaze B2 EU (or any S3-compatible bucket) via `rclone`:
-
-```bash
-# .env additions (also documented in docs/08-environment.md):
-#   BACKUP_RCLONE_REMOTE=b2-eu:clarumen-backups
-#   BACKUP_RCLONE_PATH=clarumen-prod
-
-# Nightly cron:
-30 02 * * *  pg_dump clarumen | gzip | \
-             rclone rcat ${BACKUP_RCLONE_REMOTE}/${BACKUP_RCLONE_PATH}/db-$(date +\%Y\%m\%d).sql.gz
-```
-
-Retention: keep ≥14 daily off-NAS dumps. `rclone delete --min-age 30d` once a week to prune.
-
-### Restore drill (Bucket A A11)
-
-A backup that has never been restored is theatre. Run this drill **before UAT** and re-run quarterly. Time each step; document the measured RTO + RPO in this section so the procedure is muscle memory before the first real restore.
-
-```bash
-# 1. Pick a recent `pg_dump.gz` and copy it to a scratch host (NOT prod).
-#    Use the second-most-recent dump so the most-recent stays untouched.
-
-# 2. Spin a throwaway Postgres + run the restore. Time each step.
-docker run -d --name clarumen-restore-test \
-    -e POSTGRES_PASSWORD=throwaway \
-    -e POSTGRES_DB=clarumen \
-    -e POSTGRES_USER=clarumen \
-    postgres:16
-# Wait until ready (~10s):
-until docker exec clarumen-restore-test pg_isready -U clarumen; do sleep 1; done
-
-time gunzip -c db-YYYYMMDD.sql.gz | \
-    docker exec -i clarumen-restore-test psql -U clarumen clarumen
-
-# 3. Sanity-check the restored data:
-docker exec clarumen-restore-test psql -U clarumen -c \
-    "SELECT count(*) FROM accounts; SELECT max(created_at) FROM accounts;"
-
-# 4. Tear down.
-docker rm -f clarumen-restore-test
-```
-
-**Recorded drill results** (update on each execution):
-
-| Date | RTO (full restore) | RPO (data loss window) | Notes |
-|---|---|---|---|
-| YYYY-MM-DD | _Xh Xm_ | _Xh_ | _operator + observations_ |
-
-(The first row will be filled in when the operator runs the pre-UAT drill.)
+⚠ **The restore drill has NOT been run.** Decrypt + `PGDMP` header was verified 2026-08-22;
+a full `pg_restore` into a scratch database was not. RTO/RPO in `docs/20` §7 are estimates.
 
 ## Observability
 

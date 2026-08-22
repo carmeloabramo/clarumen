@@ -41,10 +41,37 @@ outnumbered the features, which at 3 users is probably the right ratio.
   **The phantom P0 was traced to its origin sentence** (`docs/15:130`) and marked there —
   marking only the destination leaves the generator running. `CLAUDE.md`'s index now flags both.
 
+- **Spend-anomaly paging** (#74, #76). Detection had shipped in Bucket B B8 and never told
+  anyone. On its **first real firing** it surfaced something bigger than the anomaly: **both
+  budget caps were `0`** — set that way 2026-06-18 — so `budget.check` had been a no-op on every
+  LLM call and the `cap_50pct` branch could never fire. Caps now set ([amount]/account, [amount] global).
+  The alert itself carried three false claims, all corrected: EUR where the pricing table is
+  USD, a circuit-breaker assurance that was untrue with no cap, and "consistent with a
+  compromised session" asserted on a [amount] burst.
+- **`/admin/health` reports the post-Bedrock truth** (#77). *"API key: NOT SET — LLM calls will
+  fail"* had been **red for six days** above rows showing 7/7 successful calls, because it read
+  `ANTHROPIC_API_KEY` while production authenticates with AWS. The page also claimed
+  `claude-opus-4-8` while the Bedrock map actually serves `eu.anthropic.claude-opus-4-6-v1`.
+- **`verify-deploy` workflow** (#75). Polls `/api/version` after every push to `main` and fails
+  if the commit never goes live — the case Render's own alerting cannot see. Its `paths-ignore`
+  mirrors `render.yaml`'s `buildFilter`, pinned by a test, because without it the job would fail
+  on every docs merge and be learned-ignored.
+- **✅ Off-platform backup — LIVE and verified** (#78, #79, #80). Daily encrypted `pg_dump` →
+  lock-protected EU R2 bucket. **The roadmap's #1 and the only item that decayed daily.** Every
+  security property tested rather than inferred: the lock refuses the backup token's delete, the
+  token cannot reach `clarumen-artifacts`, and the **escrowed** key decrypts a real dump.
+
 > **The recurring defect, named:** a claim written for a context that later changed, where the
 > words survived the context. Labelling did not fix it — `docs/11`, `docs/12` and `CLAUDE.md`
 > all *already said* "historical". What worked was moving warnings to where readers arrive, and
 > marking the **origin** rather than only the copies.
+>
+> **Its second form, found the same day:** a status light reporting something the process
+> serving it cannot observe. Three instances — the API-key check, the spend alert's
+> circuit-breaker claim, and `backup_configured` — and the third was introduced **hours after
+> fixing the first**. The fix in every case was the same: report **outcome**, not
+> **configuration**. Outcome crosses process boundaries and detects silent stoppage; config does
+> neither. ADR: `docs/13-decisions.md`, 2026-08-22.
 
 ### Shipped 2026-08-21
 
