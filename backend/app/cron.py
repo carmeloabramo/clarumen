@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import os
+from datetime import UTC, datetime
 
 from app.db import SessionLocal
 from app.services import backup, rate_limit, retention
@@ -33,6 +34,42 @@ def run_maintenance(db) -> None:
         counts,
         deleted,
     )
+
+
+def _record_run(
+    started,
+    *,
+    ok: bool,
+    object_key: str | None = None,
+    size_bytes: int | None = None,
+    error: str | None = None,
+) -> None:
+    """Persist the attempt so `/admin/health` can report it.
+
+    Its own session and its own try/except: this is bookkeeping about a backup,
+    and failing to write it must never turn a SUCCESSFUL backup into a reported
+    failure. Worst case we lose one row and the health page shows a staler
+    timestamp than reality — strictly better than the inverse.
+    """
+    from app.models.backup_run import BackupRun
+
+    db = SessionLocal()
+    try:
+        db.add(
+            BackupRun(
+                started_at=started,
+                finished_at=datetime.now(UTC),
+                ok=ok,
+                object_key=object_key,
+                size_bytes=size_bytes,
+                error=error,
+            )
+        )
+        db.commit()
+    except Exception:
+        log.warning("cron: could not record the backup run", exc_info=True)
+    finally:
+        db.close()
 
 
 def run_backup_step() -> None:
@@ -55,14 +92,25 @@ def run_backup_step() -> None:
     if it is configured, which is a workspace default nobody has verified — so
     this does not depend on it.
     """
+    started = datetime.now(UTC)
     try:
-        key = backup.run_backup(db_url=os.environ.get("DB_URL", ""))
-        if key:
-            log.info("cron: backup complete (%s)", key)
+        result = backup.run_backup(db_url=os.environ.get("DB_URL", ""))
+        if result is None:
+            # Not configured yet. Deliberately NOT recorded: a row would make
+            # "no backup configured" indistinguishable from "backup attempted",
+            # and /admin/health would report a recent run that produced nothing.
+            return
+        key, size = result
+        log.info("cron: backup complete (%s)", key)
+        _record_run(started, ok=True, object_key=key, size_bytes=size)
     except Exception as exc:
         # Broad by intent: any failure to produce an off-platform copy is worth
         # a page, and the cron must still exit 0 for the sweeps that already ran.
         log.error("cron: BACKUP FAILED — %s", exc, exc_info=True)
+        # Record the failure BEFORE attempting the page. If Resend is also down,
+        # the durable record must survive — that is the whole reason /admin/health
+        # reads the database rather than trusting a notification to have arrived.
+        _record_run(started, ok=False, error=str(exc)[:2000])
         try:
             from app.services import mailer
 

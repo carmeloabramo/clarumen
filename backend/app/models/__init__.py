@@ -13,6 +13,7 @@ from app.models.background import (  # noqa: F401
     Publication,
     Volunteering,
 )
+from app.models.backup_run import BackupRun  # noqa: F401
 from app.models.career_role import CareerRole  # noqa: F401
 from app.models.coach_commitment import CoachCommitment  # noqa: F401
 from app.models.coach_extraction import CoachExtractionProposal  # noqa: F401

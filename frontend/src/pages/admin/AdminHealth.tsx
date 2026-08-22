@@ -41,7 +41,10 @@ type Health = {
   // safety & moderation (24h)
   spend_anomalies_24h: number
   spend_paging_configured: boolean
-  backup_configured: boolean
+  last_backup_at: string | null
+  last_backup_age_h: number | null
+  last_backup_bytes: number | null
+  last_backup_error: string | null
   output_flags_24h: number
   agent_refusals_24h: number
 }
@@ -154,6 +157,30 @@ export default function AdminHealth() {
 
   const countTone = (n: number) => (n > 0 ? TONE.warn : TONE.muted)
 
+  // Daily cron, so >48h means at least one run was missed or failed. >26h is
+  // early warning — a single late run, not yet a gap.
+  const bAge = health.last_backup_age_h
+  const backupRow = bAge === null
+    ? <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}>
+        <XCircle className="h-4 w-4" /> Never — only Render PITR (3 days, same vendor)
+      </span>
+    : (
+      <div className="flex items-center gap-3">
+        <span className={`font-medium ${bAge > 48 ? TONE.bad : bAge > 26 ? TONE.warn : TONE.ok}`}>
+          {bAge > 48 ? <XCircle className="h-4 w-4 inline mr-1.5" /> : <CheckCircle2 className="h-4 w-4 inline mr-1.5" />}
+          {bAge < 1 ? 'just now' : `${bAge}h ago`}
+        </span>
+        {health.last_backup_bytes != null && (
+          <span className="text-muted-foreground text-xs tabular-nums">
+            {(health.last_backup_bytes / 1024).toFixed(0)} KB
+          </span>
+        )}
+        {health.last_backup_error && (
+          <span className={`text-xs ${TONE.bad}`}>last attempt failed</span>
+        )}
+      </div>
+    )
+
   const connectivity: [string, React.ReactNode][] = [
     // Labelled by provider. Saying "API key" was accurate until the Bedrock
     // cutover and misleading after it — under bedrock there is no API key, and
@@ -255,11 +282,11 @@ export default function AdminHealth() {
       ? <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.ok}`}><CheckCircle2 className="h-4 w-4" /> Configured</span>
       : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}><XCircle className="h-4 w-4" /> NOT SET — anomalies are recorded but nobody is emailed</span>,
     ],
-    // A backup that silently stopped looks exactly like one that is working.
-    ['Off-platform backup', health.backup_configured
-      ? <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.ok}`}><CheckCircle2 className="h-4 w-4" /> Configured</span>
-      : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}><XCircle className="h-4 w-4" /> NOT SET — only Render PITR (3 days, same vendor)</span>,
-    ],
+    // Outcome, not configuration. The credentials live on clarumen-cron alone,
+    // so this process cannot see them — but it can see what the cron recorded.
+    // Toned on AGE because a backup that silently stopped is the failure that
+    // matters, and it looks identical to a working one from every other angle.
+    ['Off-platform backup', backupRow],
     ['Agent refusals (24h)', <span className="tabular-nums">{health.agent_refusals_24h}</span>],
   ]
 
