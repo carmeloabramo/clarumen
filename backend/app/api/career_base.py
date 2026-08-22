@@ -74,17 +74,33 @@ class RoleIn(BaseModel):
     location: str | None = Field(default=None, max_length=200)
     employment_type: EmploymentType | None = None
     summary: str = Field(min_length=1, max_length=4000)
-    # Tolerate but ignore an `achievements` field from frontends that haven't
-    # been updated yet — drops silently via Pydantic's default extra='ignore'.
-    # If a future PUT body uses `extra='forbid'` we'd surface the deprecation
-    # explicitly. For now, slow-rolling clients don't break.
+    # `extra="forbid"` — an unknown field is a 422, not a silent drop.
     #
-    # TODO(2026-06-15): revert to the Pydantic default ('extra="ignore"' is
-    # already the default but lift this class-level config so any new
-    # unknown field surfaces as a 422 instead of being silently dropped).
-    # By then, any cached frontend bundle from before commit a57d145 will
-    # have been re-served from a new build hash. Phase E postmortem.
-    model_config = {"extra": "ignore"}
+    # Closes the TODO(2026-06-15) that sat here for two months: this class used
+    # `extra="ignore"` so that frontend bundles cached from before commit
+    # a57d145 — which still sent an inline `achievements` list — kept working
+    # during the Phase E slice-5 transition. That condition is long satisfied:
+    # two months and many Cloudflare Pages build hashes have passed, and the
+    # live client sends exactly this field set (`RolePayload` in
+    # `components/RoleEditModal.tsx` is TypeScript-enforced to these seven keys,
+    # and `emptyPayload()` matches).
+    #
+    # Flipped rather than merely lifted to the Pydantic default: the default is
+    # itself `ignore`, so removing the line would have changed nothing. Silent
+    # field-dropping is the failure mode where a client sends `sumary` and gets
+    # a 200 with the summary unchanged — the request looks accepted and is not.
+    #
+    # ⚠ This model has TWO callers with opposite contracts, and the original
+    # TODO only documented one of them:
+    #   1. The HTTP body of POST/PUT /career-base/roles — client-controlled, so
+    #      strict is correct and is the point of this change.
+    #   2. `_extract_roles_into_db`, which feeds it LLM-extractor output that
+    #      legitimately carries an `achievements` key (read at the `raw_achievements`
+    #      line below and persisted as Achievement rows).
+    # Caller 2 must therefore filter to `model_fields` before constructing — see
+    # the comment at that call site. Without it, `extra="forbid"` makes every
+    # extracted role raise into the `skipped += 1` branch and vanish on import.
+    model_config = {"extra": "forbid"}
 
 
 class RoleOut(BaseModel):
@@ -604,7 +620,14 @@ def _extract_roles_into_db(db: Session, aid: UUID, source_md: str) -> ExtractRes
                 f"{entry.get('title', 'Role')} at {entry.get('company', 'company')}"
             )
         try:
-            parsed = RoleIn(**entry)
+            # Filter to RoleIn's own fields. `entry` is extractor output and
+            # carries `achievements`, which is consumed separately above — with
+            # RoleIn now `extra="forbid"` (for the HTTP callers' benefit),
+            # passing it straight through would raise and silently drop every
+            # role into `skipped`. Filtering keeps the strictness where it
+            # protects someone (a client typo) without applying it where the
+            # extra key is by design.
+            parsed = RoleIn(**{k: v for k, v in entry.items() if k in RoleIn.model_fields})
         except ValidationError:
             skipped += 1
             continue

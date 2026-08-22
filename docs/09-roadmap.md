@@ -385,17 +385,31 @@ needs a decision rather than another carry-forward.*
   (stale frontend bundles aged out) is comfortably satisfied. Unknown PUT fields are still
   silently dropped instead of 422-ing.
 
-### 5. Stale P0s that need closing or re-scoping, not doing
+### 5. Stale P0s that need closing or re-scoping, not doing — two closed 2026-08-22
 
-- **RLS policies** — carried as a 🔴 P0 and *"single biggest unaddressed cloud-plan risk"*, but
-  every statement of it is scoped to **Supabase's** anon/service-role model. The DB is Render
-  Postgres with a single application role. **No post-migration doc retires it. Decide explicitly.**
+*Both closures were inherited from the abandoned Supabase/Fly target rather than from
+anything this system does. That is the pattern to watch in what remains below.*
+
+- ~~**RLS policies**~~ — **CLOSED 2026-08-22 as not-applicable.** Carried as a 🔴 P0 and
+  *"single biggest unaddressed cloud-plan risk"*. Verified: **zero** `CREATE POLICY` /
+  `ROW LEVEL SECURITY` in any of the 193 migrations, and every statement of the item is scoped
+  to **Supabase's** anon/service-role model, where the browser holds a key and talks to
+  Postgres directly. That architecture was abandoned — the DB is Render Postgres reached only
+  by the application, through one role, over a private network that now accepts no external
+  connections at all (`ipAllowList: []`). Tenant isolation is enforced in the query layer
+  (`account_id` scoping) and is what it has always been enforced by. **The P0 was inherited
+  from a design we never shipped.** If a future architecture puts an untrusted client in front
+  of Postgres, this comes back — not before.
 - **KMS envelope encryption** — `docs/12` says open P0; `docs/cloud-migration-status.md` says
   justified deferral because `crypto.py` has **zero callers** and nothing is encrypted at rest.
   Code agrees with the status doc. Trigger is well-specified: build it *with* the first feature
   that stores a user secret.
-- **`prompt_templates.model` → `eu.anthropic.*` migration** — C3 proved the runtime map resolves
-  correctly without it. Close the checkbox.
+- ~~**`prompt_templates.model` → `eu.anthropic.*` migration**~~ — **CLOSED 2026-08-22.**
+  Verified: `_BEDROCK_MODEL_MAP` (`agents/__init__.py:162`) resolves logical names to
+  `eu.anthropic.*` at call time, so rows storing `claude-sonnet-4-6` are already correct in
+  production. A migration would rewrite them to the same effective target — cosmetic, and it
+  would **couple the DB rows to one provider**, breaking the `LLM_PROVIDER=anthropic` path the
+  tests run on. Closing it is the right call, not just the cheap one.
 - **`docs/11-cloud-architecture.md` and `docs/12-cloud-migration-checklist.md` describe the
   abandoned Vercel/Fly/Supabase target.** Flagged historical in `CLAUDE.md`, but they are the
   source of several contradictions above (stale DPA vendor list, RLS, KMS). A rewrite (workstream
