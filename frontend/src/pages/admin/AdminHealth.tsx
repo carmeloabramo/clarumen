@@ -8,8 +8,11 @@ type TopModel = { model: string; cents: number }
 
 type Health = {
   // connectivity
-  api_key_configured: boolean
+  llm_configured: boolean
+  llm_provider: string
+  llm_region: string | null
   default_model: string
+  default_model_resolved: string
   prompt_kinds_loaded: number
   database_ok: boolean
   database_ping_ms: number
@@ -26,6 +29,7 @@ type Health = {
   last_successful_call: string | null
   // spend
   spend_today_cents: number
+  account_daily_budget_cents: number
   spend_last_1h_cents: number
   daily_budget_cents: number
   top_model_today: TopModel | null
@@ -140,6 +144,7 @@ export default function AdminHealth() {
   const stalled = oldest != null && oldest > 120
 
   const limit = health.daily_budget_cents
+  const accountLimit = health.account_daily_budget_cents
   const spent = health.spend_today_cents
   const pct = limit > 0 ? Math.min(100, (spent / limit) * 100) : 0
   const budgetTone = limit <= 0 ? TONE.muted : pct >= 90 ? TONE.bad : pct >= 70 ? TONE.warn : TONE.ok
@@ -149,11 +154,18 @@ export default function AdminHealth() {
   const countTone = (n: number) => (n > 0 ? TONE.warn : TONE.muted)
 
   const connectivity: [string, React.ReactNode][] = [
-    ['API key', health.api_key_configured
-      ? <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.ok}`}><CheckCircle2 className="h-4 w-4" /> Configured</span>
+    // Labelled by provider. Saying "API key" was accurate until the Bedrock
+    // cutover and misleading after it — under bedrock there is no API key, and
+    // the row read NOT SET on a perfectly healthy system.
+    ['LLM credentials', health.llm_configured
+      ? <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.ok}`}><CheckCircle2 className="h-4 w-4" /> {health.llm_provider}{health.llm_region ? ` · ${health.llm_region}` : ''}</span>
       : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}><XCircle className="h-4 w-4" /> NOT SET — LLM calls will fail</span>,
     ],
-    ['Default model', <span className="font-mono text-sm">{health.default_model}</span>],
+    // Both names. They differ in production and only this row would show it.
+    ['Default model', health.default_model_resolved !== health.default_model
+      ? <span className="font-mono text-sm">{health.default_model} <span className={TONE.muted}>&rarr;</span> {health.default_model_resolved}</span>
+      : <span className="font-mono text-sm">{health.default_model}</span>,
+    ],
     ['Prompt kinds loaded', String(health.prompt_kinds_loaded)],
     ['Database', health.database_ok
       ? <span className={`inline-flex items-center gap-1.5 font-medium ${health.database_ping_ms > 100 ? TONE.warn : TONE.ok}`}><CheckCircle2 className="h-4 w-4" /> postgres · {health.database_ping_ms}ms ping</span>
@@ -193,7 +205,7 @@ export default function AdminHealth() {
         ? new Date(health.last_successful_call).toLocaleString()
         : <span className={TONE.muted}>None yet</span>,
     ],
-    ['Daily budget',
+    ['Daily budget (global)',
       <div className="flex items-center gap-3">
         <span className={`tabular-nums font-medium ${budgetTone}`}>
           {formatCost(spent)}{limit > 0 ? ` / ${formatCost(limit)}` : ''}
@@ -205,6 +217,15 @@ export default function AdminHealth() {
           </div>
         )}
       </div>,
+    ],
+    // The per-account cap is enforced independently of the global one, and is
+    // far more likely to be the limit a user actually hits. Showing only the
+    // global figure made the page look like there was one budget.
+    ['Daily budget (per account)', accountLimit > 0
+      ? <span className="tabular-nums font-medium">{formatCost(accountLimit)}</span>
+      : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}>
+          <XCircle className="h-4 w-4" /> No limit — budget.check does not gate
+        </span>,
     ],
   ]
 

@@ -27,12 +27,14 @@ pytestmark = pytest.mark.pg_integration
 # Every key the frontend `Health` type depends on. A dropped key here breaks
 # the page silently, so the contract is asserted explicitly.
 EXPECTED_KEYS = {
-    "api_key_configured", "default_model", "prompt_kinds_loaded",
+    "llm_configured", "llm_provider", "llm_region",
+    "default_model", "default_model_resolved", "prompt_kinds_loaded",
     "database_ok", "database_ping_ms",
     "queue_pending", "queue_running", "queue_stuck",
     "queue_oldest_pending_age_s", "worker_last_active",
     "llm_calls_24h", "llm_ok_24h", "llm_p95_latency_ms", "last_successful_call",
-    "spend_today_cents", "spend_last_1h_cents", "daily_budget_cents",
+    "spend_today_cents", "spend_last_1h_cents",
+    "daily_budget_cents", "account_daily_budget_cents",
     "top_model_today",
     "active_users_24h", "active_users_7d", "assessments_24h", "coach_sessions_24h",
     "spend_anomalies_24h", "spend_paging_configured",
@@ -84,6 +86,51 @@ def test_spend_paging_configured_reflects_both_halves(db, account, monkeypatch) 
         assert h["spend_paging_configured"] is expected, (
             f"founder={founder!r} resend={resend!r} should report {expected}"
         )
+
+
+def test_llm_configured_is_provider_aware(db, account, monkeypatch) -> None:
+    """The 2026-08-22 regression, pinned. This field used to read
+    `bool(os.environ.get("ANTHROPIC_API_KEY"))`, which went false at the Bedrock
+    cutover and rendered a red "LLM calls will fail" above rows showing 7/7
+    successful calls. Under bedrock the API key is legitimately absent and the
+    answer must still be True.
+    """
+    from app.config import settings as _settings
+
+    monkeypatch.setattr(_settings, "llm_provider", "bedrock")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    h = admin_health(_=uuid4(), db=db)
+    assert h["llm_configured"] is True, "bedrock does not use ANTHROPIC_API_KEY"
+    assert h["llm_provider"] == "bedrock"
+    assert h["llm_region"] is not None, "EU residency is worth showing on this page"
+
+    monkeypatch.setattr(_settings, "llm_provider", "anthropic")
+    h = admin_health(_=uuid4(), db=db)
+    assert h["llm_configured"] is False, "direct API with no key is genuinely broken"
+    assert h["llm_region"] is None, "region is meaningless off bedrock"
+
+
+def test_default_model_reports_what_actually_runs(db, account, monkeypatch) -> None:
+    """`default_model` is the logical name; `default_model_resolved` is the id
+    sent to the provider. In production these differ — LLM_MODEL is unset so the
+    default is claude-opus-4-8, but the Bedrock map sends
+    eu.anthropic.claude-opus-4-6-v1 because 4.8 is gated on the AWS account. The
+    page reported only the logical name and so claimed the platform runs a model
+    it does not.
+    """
+    from app.config import settings as _settings
+
+    monkeypatch.setattr(_settings, "llm_provider", "bedrock")
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    h = admin_health(_=uuid4(), db=db)
+
+    assert h["default_model"] == "claude-opus-4-8"
+    assert h["default_model_resolved"].startswith("eu.anthropic."), (
+        "under bedrock the resolved id must be an EU inference profile"
+    )
+    assert h["default_model_resolved"] != h["default_model"], (
+        "if these ever match under bedrock the mapping has silently changed"
+    )
 
 
 def test_health_contract_and_types(db, account) -> None:
