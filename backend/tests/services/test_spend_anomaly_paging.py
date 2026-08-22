@@ -149,3 +149,4 @@ class TestPageCannotHarmTheFlag:
 
         assert "page failed to send" in caplog.text
         assert "check_and_flag failed" not in caplog.text
+

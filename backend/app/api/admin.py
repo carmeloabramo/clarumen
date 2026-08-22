@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api.auth import _emit_auth_event
 from app.api.deps import require_admin, require_admin_account, require_recent_admin
+from app.config import settings
 from app.db import get_db
 from app.models.access_request import AccessRequest
 from app.models.account import Account
@@ -986,6 +987,13 @@ def admin_health(
 
     # ── Connectivity ──────────────────────────────────────────────────────
     api_key_set = bool(os.environ.get("ANTHROPIC_API_KEY"))
+    # Whether spend-anomaly pages can actually be delivered. The detector
+    # writes its auth_events row regardless, so an unset FOUNDER_EMAIL does not
+    # look like a failure anywhere — `spend_anomalies_24h` below keeps counting
+    # while nobody is told. That is the exact "detection without notification"
+    # gap the paging ship closed, and it would reappear silently through
+    # configuration. Surfaced next to the count it invalidates.
+    spend_paging_ok = bool(settings.founder_email) and bool(settings.resend_api_key)
     model = os.environ.get("LLM_MODEL", "claude-opus-4-8")
     prompt_count = db.execute(select(func.count()).select_from(PromptTemplate)).scalar()
 
@@ -1184,6 +1192,7 @@ def admin_health(
         "assessments_24h": int(assessments_24h),
         "coach_sessions_24h": int(coach_sessions_24h),
         "spend_anomalies_24h": spend_anomalies_24h,
+        "spend_paging_configured": spend_paging_ok,
         "output_flags_24h": output_flags_24h,
         "agent_refusals_24h": int(agent_refusals_24h),
     }
