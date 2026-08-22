@@ -418,3 +418,54 @@ def send_spend_anomaly_alert(
         ]
     )
     _send(to, subject, body_html, text, what="spend-anomaly")
+
+
+def send_backup_failure_alert(*, error: str) -> None:
+    """Page the founder when the nightly database backup fails.
+
+    The failure this exists for is not a noisy one. A cron that stops producing
+    backups looks exactly like a cron that is working — the app is fine, nothing
+    5xxs, and the gap is only discovered on the day a restore is needed. Render
+    would also send a cron-failure notification, but that inherits a workspace
+    default the API does not expose and which has never been verified, so this
+    does not rely on it.
+
+    `error` is our own BackupError text (subprocess stderr, truncated at the
+    source). Escaped anyway — it can contain a Postgres error string, and this
+    lands in an HTML mail client.
+    """
+    to = settings.founder_email
+    if not to:
+        log.warning("FOUNDER_EMAIL not set — backup-failure page suppressed: %s", error)
+        return
+
+    subject = "Backup FAILED — Clarumen"
+    body_html = (
+        "<p><strong>The nightly off-platform database backup did not "
+        "complete.</strong></p>"
+        f"<p><code>{escape(error)}</code></p>"
+        "<p>Render point-in-time recovery still covers the last <strong>3 days</strong> "
+        "(Hobby workspace), so this is not an immediate emergency — but that window is "
+        "the only cover until the next successful run, and it is same-vendor.</p>"
+        "<p>Interim copy, no code and no external access needed: Render dashboard "
+        "&rarr; <code>clarumen-db</code> &rarr; Recovery &rarr; Create export, then "
+        "<strong>download it</strong> — an export that only exists on Render is not "
+        "off-platform, and Render keeps them 7 days.</p>"
+        "<p>Runbook: <code>docs/20-backup-and-restore.md</code></p>"
+    )
+    text = "\n".join([
+        "The nightly off-platform database backup did not complete.",
+        "",
+        f"  {error}",
+        "",
+        "Render PITR still covers the last 3 days (Hobby workspace), so this is not",
+        "an immediate emergency - but that window is the only cover until the next",
+        "successful run, and it is same-vendor.",
+        "",
+        "Interim copy (no code, no external access): Render dashboard -> clarumen-db",
+        "-> Recovery -> Create export, then DOWNLOAD it. An export that only exists on",
+        "Render is not off-platform, and Render keeps them 7 days.",
+        "",
+        "Runbook: docs/20-backup-and-restore.md",
+    ])
+    _send(to, subject, body_html, text, what="backup-failure")

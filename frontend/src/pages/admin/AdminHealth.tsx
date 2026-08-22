@@ -41,6 +41,7 @@ type Health = {
   // safety & moderation (24h)
   spend_anomalies_24h: number
   spend_paging_configured: boolean
+  backup_configured: boolean
   output_flags_24h: number
   agent_refusals_24h: number
 }
@@ -253,6 +254,11 @@ export default function AdminHealth() {
     ['Spend paging', health.spend_paging_configured
       ? <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.ok}`}><CheckCircle2 className="h-4 w-4" /> Configured</span>
       : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}><XCircle className="h-4 w-4" /> NOT SET — anomalies are recorded but nobody is emailed</span>,
+    ],
+    // A backup that silently stopped looks exactly like one that is working.
+    ['Off-platform backup', health.backup_configured
+      ? <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.ok}`}><CheckCircle2 className="h-4 w-4" /> Configured</span>
+      : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}><XCircle className="h-4 w-4" /> NOT SET — only Render PITR (3 days, same vendor)</span>,
     ],
     ['Agent refusals (24h)', <span className="tabular-nums">{health.agent_refusals_24h}</span>],
   ]

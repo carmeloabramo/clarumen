@@ -74,6 +74,32 @@ class Settings(BaseSettings):
     # the founder inbox in production.
     founder_email: str | None = None
 
+    # ── Off-platform database backup (2026-08-22) ───────────────────────────
+    # Deliberately a SEPARATE R2 bucket and a SEPARATE token from the STORAGE_*
+    # pair the app uses for artefacts. Two reasons, and the second is the one
+    # that forces it:
+    #   1. STORAGE_ACCESS_KEY lives in the shared `clarumen-config` env group,
+    #      so every service holds it. A backup those credentials can delete
+    #      protects against Render failing, not against anything reaching the
+    #      app.
+    #   2. R2 has no write-only permission — the narrowest grant is "Object
+    #      Read & Write", which includes delete. So deletion protection has to
+    #      come from a BUCKET LOCK, and a lock cannot be placed on
+    #      `clarumen-artifacts` because Art. 17 erasure needs `delete_prefix`
+    #      to keep working there. The backups must live in their own bucket in
+    #      order to be lockable at all.
+    # All optional: unset → the backup step no-ops with a warning and
+    # /admin/health reports `backup_configured: false`. See
+    # docs/20-backup-and-restore.md.
+    backup_bucket: str = ""
+    backup_endpoint_url: str = ""
+    backup_access_key: str = ""
+    backup_secret_key: str = ""
+    # Passphrase for the at-rest encryption of the dump. MUST be escrowed
+    # outside Render — a key that only exists inside the system being backed up
+    # is worthless in the disaster this exists for.
+    backup_encryption_key: str = ""
+
     # Assessment queue (Stage 0 throughput design, 2026-06-06).
     # Global ceiling on in-flight assessments across ALL accounts — the
     # backstop that keeps aggregate Opus concurrency under the org rate

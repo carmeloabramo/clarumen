@@ -37,7 +37,7 @@ EXPECTED_KEYS = {
     "daily_budget_cents", "account_daily_budget_cents",
     "top_model_today",
     "active_users_24h", "active_users_7d", "assessments_24h", "coach_sessions_24h",
-    "spend_anomalies_24h", "spend_paging_configured",
+    "spend_anomalies_24h", "spend_paging_configured", "backup_configured",
     "output_flags_24h", "agent_refusals_24h",
     # dict {classifier: count} of process-local fail-opens — not an int.
     "classifier_fail_open_since_start",

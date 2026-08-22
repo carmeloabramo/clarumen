@@ -1010,6 +1010,12 @@ def admin_health(
     # gap the paging ship closed, and it would reappear silently through
     # configuration. Surfaced next to the count it invalidates.
     spend_paging_ok = bool(settings.founder_email) and bool(settings.resend_api_key)
+    # Same reasoning as spend paging: an unconfigured backup degrades to a log
+    # line in a nightly cron nobody reads, and a backup that silently stopped is
+    # indistinguishable from one that never existed — until a restore is needed.
+    from app.services.backup import configured as _backup_configured
+
+    backup_ok = _backup_configured()
     # The logical name, and what it actually resolves to. These differ in
     # production: LLM_MODEL is unset so the default is `claude-opus-4-8`, but
     # the Bedrock map sends `eu.anthropic.claude-opus-4-6-v1` because 4.8 is
@@ -1226,6 +1232,7 @@ def admin_health(
         "coach_sessions_24h": int(coach_sessions_24h),
         "spend_anomalies_24h": spend_anomalies_24h,
         "spend_paging_configured": spend_paging_ok,
+        "backup_configured": backup_ok,
         "output_flags_24h": output_flags_24h,
         "agent_refusals_24h": int(agent_refusals_24h),
     }
