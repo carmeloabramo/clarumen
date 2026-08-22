@@ -402,6 +402,34 @@ a full `pg_restore` into a scratch database was not. RTO/RPO in `docs/20` §7 ar
 
 ## Observability
 
+### Alerting inventory — what tells you what, and what still doesn't
+
+*Consolidated 2026-08-22, after closing three of the four "detection exists, notification
+does not" gaps. The column that matters is the last one: an alert that runs on the platform it
+watches cannot report that platform being down.*
+
+| Failure | Detected by | Notifies | Off-platform? |
+|---|---|---|---|
+| **Postgres unreachable** | `GET /api/health/ready` (503) | **Uptime Kuma on the NAS**, 60s poll | ✅ yes — this is why it lives there |
+| API process down | Render `healthCheckPath` → restart + "unhealthy service" | Render email/Slack | ❌ no |
+| Build or deploy failed | Render | Render email/Slack | ❌ no |
+| **Deploy never went live** | `verify-deploy` workflow polls `/api/version` | GitHub (a red run on `main`) | ✅ yes — GitHub |
+| **Nightly backup failed** | `app/cron.py::run_backup_step` | Founder email **and** Render cron-failure notification | ⚠️ mixed — the email leaves the platform, the detection does not |
+| **Backup silently stopped** | `/admin/health` backup age (amber 26h, red 48h) | ❌ **nothing pages** — needs someone to look | ❌ no |
+| Spend anomaly | `services/spend_anomaly.py` | Founder email, debounced 1/account/hour | ❌ no |
+| Application errors | Sentry — **code ready, no DSN** | ❌ **nothing** | — |
+
+**Two real gaps remain.** Sentry has no DSN, so exceptions are invisible outside the logs. And
+a backup that *stops being scheduled* never fails, so failure-notification cannot catch it —
+only the age on `/admin/health` shows it, and that requires someone to look. A staleness check
+that pages would close it (`docs/20` §6.1).
+
+**Why `healthCheckPath` stays on liveness.** Render restarts an instance after 60s of failed
+health checks. Pointing it at `/api/health/ready` would make a *database* outage trigger an
+*API* restart loop plus alerts blaming the wrong component. Liveness must stay dumb; readiness
+is what the external monitor watches.
+
+
 ### Structured logging (Bucket A A13)
 
 The API emits structured JSON logs via `structlog` (see `backend/app/main.py::_configure_structlog`). Each request gets a `request_id` (uuid4 prefix) and a resolved `account_id` (if the session cookie decodes) bound into the structlog context, so every log line emitted during the request carries both fields. The middleware also adds `path` and `method`.
