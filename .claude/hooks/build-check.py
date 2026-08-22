@@ -75,7 +75,13 @@ def main() -> int:
             capture_output=True,
             text=True,
             timeout=120,
-            shell=True,  # required on Windows for npm.cmd resolution
+            # Windows ONLY. On POSIX, shell=True with a LIST runs argv[0] alone
+            # and drops the rest into $0/$1 — so this executed bare `npm`, which
+            # prints help and exits non-zero, blocking every push with a build
+            # failure that was not one. Latent since the dev box moved off
+            # Windows; only surfaced once settings.json began invoking these
+            # hooks with `python3` (they had been dying on a missing `python`).
+            shell=(os.name == "nt"),
         )
     except FileNotFoundError:
         print("[build-check] npm not found on PATH; skipping build check.", file=sys.stderr)
