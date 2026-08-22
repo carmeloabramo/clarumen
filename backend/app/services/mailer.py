@@ -469,3 +469,64 @@ def send_backup_failure_alert(*, error: str) -> None:
         "Runbook: docs/20-backup-and-restore.md",
     ])
     _send(to, subject, body_html, text, what="backup-failure")
+
+
+def send_backup_stale_alert(*, hours: float) -> None:
+    """Page the founder when no backup has succeeded for too long.
+
+    Distinct from `send_backup_failure_alert`, and the distinction is the whole
+    point. A failure alert means a run happened and broke — loud, immediate,
+    already covered. This one means **no run happened at all**, which produces
+    no error anywhere and is invisible to every failure-shaped detector,
+    including Render's own cron-failure notification.
+
+    Bounded to one per day by the caller's debounce.
+    """
+    to = settings.founder_email
+    if not to:
+        log.warning(
+            "FOUNDER_EMAIL not set — backup staleness page suppressed (%.0fh stale)", hours
+        )
+        return
+
+    days = hours / 24.0
+    subject = f"No database backup for {hours:.0f}h — Clarumen"
+    body_html = (
+        f"<p><strong>No successful off-platform backup in {hours:.0f} hours "
+        f"({days:.1f} days).</strong></p>"
+        "<p>The nightly cron runs at 03:00 UTC, so this means at least two runs were "
+        "missed or failed. Note that <em>nothing errored</em> — a cron that stops being "
+        "invoked never fails, which is why this alert exists separately from the "
+        "backup-failure one.</p>"
+        "<p><strong>Check, in order:</strong></p>"
+        "<ol>"
+        "<li>Render dashboard &rarr; <code>clarumen-cron</code> &rarr; is it suspended, "
+        "and did recent runs execute at all?</li>"
+        "<li><code>/admin/health</code> &rarr; Off-platform backup &rarr; age and last error</li>"
+        "<li>R2 <code>clarumen-backups/daily/</code> &rarr; is the newest object recent?</li>"
+        "</ol>"
+        "<p>Meanwhile Render point-in-time recovery still covers the last <strong>3 days</strong> "
+        "(Hobby workspace) — same-vendor, and that window is now the only cover. "
+        "For an immediate off-platform copy: Render &rarr; <code>clarumen-db</code> &rarr; "
+        "Recovery &rarr; Create export, then <strong>download it</strong>.</p>"
+        "<p>Runbook: <code>docs/20-backup-and-restore.md</code></p>"
+    )
+    text = "\n".join([
+        f"No successful off-platform backup in {hours:.0f} hours ({days:.1f} days).",
+        "",
+        "The nightly cron runs at 03:00 UTC, so at least two runs were missed or failed.",
+        "Nothing errored - a cron that stops being invoked never fails, which is why this",
+        "alert exists separately from the backup-failure one.",
+        "",
+        "Check, in order:",
+        "  1. Render -> clarumen-cron -> suspended? did recent runs execute at all?",
+        "  2. /admin/health -> Off-platform backup -> age and last error",
+        "  3. R2 clarumen-backups/daily/ -> is the newest object recent?",
+        "",
+        "Render PITR still covers the last 3 days (Hobby) - same-vendor, and now the only",
+        "cover. For an immediate off-platform copy: Render -> clarumen-db -> Recovery ->",
+        "Create export, then DOWNLOAD it.",
+        "",
+        "Runbook: docs/20-backup-and-restore.md",
+    ])
+    _send(to, subject, body_html, text, what="backup-stale")
