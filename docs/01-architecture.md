@@ -171,4 +171,4 @@ See [`06-auth.md`](./06-auth.md).
 | **Render Postgres** | Everything persistent, incl. the job queue and rate-limit counters | Yes | |
 | **Resend** (EU) | Magic-link + notification email | Yes | Without it there is no way to log in. |
 | **Cloudflare Pages + DNS** | Serving the SPA, the zone | Yes | No longer optional — it *is* the frontend. |
-| **Sentry** | Error reporting | No | Code wired and PII-scrubbed; DSN currently blank. |
+| **Sentry** (EU) | Error reporting, all three services | No | Live 2026-08-22. PII-scrubbed, tokens redacted, tagged by `component`. The app boots without it, so still not *required*. |

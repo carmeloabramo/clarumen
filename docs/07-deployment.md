@@ -402,9 +402,9 @@ a full `pg_restore` into a scratch database was not. RTO/RPO in `docs/20` §7 ar
 
 ## Observability
 
-### Alerting inventory — what tells you what, and what still doesn't
+### Alerting inventory — what tells you what
 
-*Consolidated 2026-08-22, after closing three of the four "detection exists, notification
+*Consolidated 2026-08-22, after closing all four of the "detection exists, notification
 does not" gaps. The column that matters is the last one: an alert that runs on the platform it
 watches cannot report that platform being down.*
 
@@ -417,9 +417,13 @@ watches cannot report that platform being down.*
 | **Nightly backup failed** | `app/cron.py::run_backup_step` | Founder email **and** Render cron-failure notification | ⚠️ mixed — the email leaves the platform, the detection does not |
 | **Backup silently stopped** | `services/backup_monitor.py` in the **worker**, 6h checks / 48h threshold | Founder email, 1/day max | ❌ no — see note |
 | Spend anomaly | `services/spend_anomaly.py` | Founder email, debounced 1/account/hour | ❌ no |
-| Application errors | Sentry — **code ready, no DSN** | ❌ **nothing** | — |
+| **Application errors** | Sentry (EU) — API, worker **and** cron, via `app/observability.py` | Sentry, per its alert rules ⚠️ | ✅ yes — Sentry is off-Render |
 
-**One real gap remains: Sentry has no DSN**, so exceptions are invisible outside the logs.
+**⚠️ Caveat on the Sentry row.** The DSN is set and events are confirmed reaching EU ingest,
+so exceptions are now captured from all three processes. Whether anyone is *told* depends on
+Sentry's own alert rules, which are project configuration, not code — provisioning the project
+does not create them. Until those rules are set, errors are recorded and searchable but do not
+page. That is a smaller gap than "invisible", and a different one.
 
 **On the backup staleness row.** It runs in the worker because **the cron cannot check
 itself** — a job that stops being invoked never fails, so it is never running to notice. That

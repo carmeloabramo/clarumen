@@ -44,7 +44,7 @@ To run the service we share data with:
 - **Resend** — sends magic-link and account email. European Union.
 - **Cloudflare** — DNS, TLS, and edge protection in front of the app. Global edge network.
 - **Self-hosted infrastructure** — the application database and file storage, on operator-controlled hardware in the European Union.
-- **Sentry** (optional) — error diagnostics with identifiers scrubbed before sending; enabled only if configured (currently off).
+- **Sentry** — error diagnostics, hosted in the **European Union**. Sensitive query parameters (including magic-link tokens) are redacted before an event is sent, and personally identifying request data is not attached.
 
 We aim to have a data-processing agreement (GDPR Art. 28) in place with each sub-processor; DPA status for our current beta sub-processors is being confirmed before public launch.
 

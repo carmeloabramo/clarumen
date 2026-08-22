@@ -48,7 +48,7 @@ Render deploy failed.
 | `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | R2 API token scoped to the bucket. |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | IAM user `clarumen-bedrock` (invoke + discovery). Bedrock also resolves via the boto3 default chain. |
 | `RESEND_API_KEY` | Sending-only key. |
-| `SENTRY_DSN` | Optional; **currently blank** (B6 not provisioned). The code is written and hardened — it just has no DSN. |
+| `SENTRY_DSN` | EU project (`ingest.de.sentry.io`), **set 2026-08-22**. Lives in `clarumen-config`, so all three services read it — API, worker and cron each call `init_sentry()` from `app/observability.py`. |
 
 ### Injected by Render, not set by hand
 

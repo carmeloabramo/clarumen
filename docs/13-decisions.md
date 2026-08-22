@@ -8363,3 +8363,66 @@ applying: three consecutive `/api/health/ready` probes returned `db: "ok"` (each
 was omitted, the documentation described the outcome someone intended rather than the one the
 omission produced, and the gap survived a cloud migration and a security-section rewrite. The
 config was only checked because the doc was being corrected for an unrelated reason.
+
+---
+
+## 2026-08-22 — Sentry: EU project, one shared init, and a scrub hook that fails closed
+
+**Status.** Accepted.
+
+**Context.** B6 had been carried for weeks as "pure provisioning — no code". Provisioning it
+proved that framing wrong twice over.
+
+The first surprise was in *verifying* it. `main.py` logs "Sentry initialised", and it is
+tempting to treat that line as proof the integration works. It is not: it proves a DSN was
+read. The obvious next check — `print(sentry_sdk.flush(timeout=10))` — is worse than useless,
+because `flush()` is annotated `-> None` at every layer of the SDK (`api.flush` →
+`Client.flush` → `transport.flush`, none of which propagate a value). It can only ever print
+`None`, and reading that as failure makes a working integration look broken. The only real
+confirmation is server-side: the event appearing in the Issues view.
+
+The second surprise was scope. Only the API had ever called `init()`. `app.worker` and
+`app.cron` already had `SENTRY_DSN` in their environment — all three services pull
+`fromGroup: clarumen-config` — but never initialised, so ten `log.exception` / `log.error`
+sites between them reported to nobody. That included the backup-staleness monitor shipped
+hours earlier: the watcher for a silent backup failure was itself failing silently.
+
+**Decision.**
+
+- **EU project, verified by the ingest host, not by the vendor's console copy.** The DSN
+  resolves to `o4511955317686273.ingest.de.sentry.io`; the `.de.` segment is the residency
+  evidence, and it is what the DPIA should cite.
+- **One shared `app/observability.py`**, not three copies of `init()`. The scrub hook is the
+  only thing between a magic-link token and permanent third-party storage (audit P0 #9), and
+  three copies of a redaction regex is three chances to drift. The module imports only stdlib
+  plus `sentry_sdk`; the FastAPI/SQLAlchemy integration imports live inside the branch that
+  needs them, so importing it never pulls FastAPI into the worker — preserving the constraint
+  `worker.py` documents at its top. An AST test pins that.
+- **The scrub hook keeps failing closed, and now says so in tests.** Any exception drops the
+  event. Losing an error is recoverable — it is still in the application logs; a leaked token
+  in Sentry is not. Its own failure is logged at WARNING rather than ERROR on purpose:
+  `LoggingIntegration` promotes ERROR records to events, so an error-level log inside
+  `before_send` would feed itself.
+- **`component` is tagged on the global scope**, not via `sentry_sdk.set_tag`. The latter
+  writes to the current scope, which is contextvar-based and therefore thread-local; the
+  worker runs a thread per assessment loop plus reaper, heartbeat and staleness, so a
+  current-scope tag would have labelled main-thread events only.
+- **`release` mirrors `GET /api/version`** — the same 12-char truncation — so an error can be
+  compared directly against what a deploy reports. It is `None` rather than `"unknown"` when
+  unset, because Sentry treats an absent release differently and a thousand events tagged
+  `unknown` is worse than none.
+
+**Consequences.** All three processes now report, tagged and attributable to a deploy. The
+scrub hook has 26 tests where it had none, including both directions of its failure mode: it
+must drop a malformed event, and it must *not* eat a clean one — a hook that silently discards
+healthy events fails identically to one that leaks, because both end in silence.
+
+⚠ **B6 is not fully closed, and the roadmap now says so.** Provisioning a Sentry project does
+not create alert rules. Errors are captured and searchable but page nobody, which is a smaller
+gap than "invisible" and a different one. It is also *not* code — it is project configuration,
+so it stays an owner item.
+
+**Lesson.** *"Pure provisioning — no code" is a claim about work not yet looked at.* Both real
+findings here — three processes needing init, and a security hook with no tests — were
+invisible until someone went to turn the thing on. The same doubt applies to the remaining
+items still carrying that label.

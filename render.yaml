@@ -129,7 +129,13 @@ envVarGroups:
       # `spend_paging_configured` so an unset value is visible, not just logged.
       - key: FOUNDER_EMAIL
         value: owner@example.com
-      - key: SENTRY_DSN               # errors (B6); optional
+      # Error tracking (B6). PROVISIONED 2026-08-22 — EU project, delivery verified
+      # against `ingest.de.sentry.io`. Read by all three services (each pulls this
+      # group), and each calls `init_sentry()` from `app/observability.py`. Still
+      # `sync: false` because a DSN is a send-credential for the project; unlike
+      # FOUNDER_EMAIL above, an empty value here is not silent — `/admin/health`
+      # aside, the app logs "Sentry initialised" only when it actually did.
+      - key: SENTRY_DSN
         sync: false
 
 services:
