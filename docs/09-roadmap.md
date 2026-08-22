@@ -151,7 +151,7 @@ setting, or a decision — none of which any amount of coding resolves.
 | # | Workstream | Why it's here | **Who** |
 |---|---|---|---|
 | ~~1~~ | ~~**Off-platform backup**~~ — **DONE 2026-08-22** | Shipped and verified end to end. See below. **No longer blocks NAS teardown.** | — |
-| **2** | **The rest of the alerting pass** — §3 | Sentry DSN · deploy-failure · spend-anomaly paging. **Four items, one shape:** detection exists, notification does not. One pass, not four errands. | **Split.** Sentry DSN + the Render workspace notification setting are owner-only. Deploy-failure and spend paging are buildable now. |
+| **2** | **Sentry DSN** — §3 | Last of the four "detection exists, notification does not" items. The other three closed 2026-08-22: spend-anomaly paging, backup-failure paging, and deploy verification. Code is written and gated at `main.py:129`. | **Owner.** Needs an EU Sentry project and a DSN. Pure provisioning — no code. |
 | **3** | **Decide: cookie consent + anonymous analytics** — §2/§6 | **One decision filed in two sections.** All analytics is `Depends(current_account_id)`, so there is *zero* unauthenticated visibility — which is exactly why consent has been dodgeable. Meanwhile `/for-coaches` and `/for-companies` collect real leads with no conversion data. | **Owner.** A decision, not a build. Gates the only measurement that would inform billing. |
 | **4** | **Billing (Stripe steps 5–9)** — §1 | Largest undone build. Quotas enforce a free tier nothing can be upgraded out of except by hand. | Nothing technical. **EU VAT gates charging, not building.** |
 | **5** | **Compliance pack** — §2 | DPIA, ROPA, DPAs, `privacy@`. Gates *public* launch, not invite-gated operation. | **Counsel.** |
@@ -408,14 +408,27 @@ waiting on the first group.*
     anyway: branch protection only stops an unreviewed *merge*, while Render deploys from
     `main` on its own schedule. **Gating the deploy is what actually protects production.**
 - **C6 NAS teardown** — app stopped; volumes retained until ~2026-09-19. Mind the TrueNAS
-  app-delete dialog's ixVolumes checkbox. Gated on the backup item above — **and now on
-  relocating Uptime Kuma** (2026-08-21): the NAS is the off-platform host for production
-  monitoring, so tearing it down without moving the monitor first silently removes the only
-  thing watching production.
+  app-delete dialog's ixVolumes checkbox. **No longer blocked:** the backup gate closed
+  2026-08-22, and the Uptime Kuma gate was a misreading.
+  - **⚠ Correction 2026-08-22 — teardown is NOT decommission.** The 08-21 note said C6 was
+    gated on relocating Uptime Kuma, because "tearing down the NAS removes the only thing
+    watching production". That conflated **deleting the clarumen app + volumes** with
+    **switching the box off**. The owner runs the NAS for other purposes, so it stays up and
+    Kuma with it — which is exactly what `07-deployment.md:530` already said: *"Uptime Kuma
+    touches neither the app nor the database. Only the clarumen containers stay down."*
+  - **What C6 actually removes:** the TrueNAS clarumen app definition, the Postgres data
+    volume, and `/mnt/tank/appdata/clarumen/pdfs`. Not the host, not Kuma, not DB-outage
+    alerting.
+  - **Still true and still the hazard:** the app-delete dialog offers to remove ixVolumes.
+    Ticking it turns "remove the stack" into a full data teardown. Verify the Postgres data
+    path and the pdfs directory still exist *after* deleting the app.
 - **Account erasure has never been run against real R2** — the one residual smoke path with
   GDPR consequences.
-- **Spend-anomaly detection exists; paging does not** — detection only works if someone opens
-  the admin page.
+- ~~**Spend-anomaly detection exists; paging does not**~~ — **CLOSED 2026-08-22.** Trips now
+  email the founder (`send_spend_anomaly_alert`), debounced to one per account per hour by the
+  detector's existing gate. Its first real firing found something bigger than the anomaly:
+  **both budget caps were `0`**, so `budget.check` had been a no-op on every LLM call since
+  2026-06-18. Caps now set ([amount]/account, [amount] global).
 - **No Dependabot, no vulnerability scanning, no SBOM.** Partially mitigated 2026-08-21:
   dependencies now install from `uv.lock` with `--require-hashes`, so versions cannot
   move without a committed lock change. That is reproducibility and tamper-detection,
