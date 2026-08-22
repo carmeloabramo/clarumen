@@ -23,9 +23,41 @@ _PRICES: dict[str, tuple[int, int]] = {
 _DEFAULT = (500, 2500)  # was (1500, 7500)
 
 
-def cost_cents(model: str, input_tokens: int, output_tokens: int) -> int:
+# Prompt-cache multipliers on the INPUT rate. Writing a cache entry costs more
+# than sending the tokens plainly; reading one costs far less. Both are billed —
+# neither is free, which is why they were worth counting (migration 0195).
+_CACHE_WRITE_MULT = 1.25
+_CACHE_READ_MULT = 0.10
+
+
+def cost_cents(
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    cache_creation_tokens: int = 0,
+    cache_read_tokens: int = 0,
+) -> int:
+    """Cost of one call, in whole cents.
+
+    ``input_tokens`` is the UNCACHED input only — the API reports cached
+    segments separately, and until migration 0195 this function never saw them,
+    so every context-carrying call was undercharged by the size of the cached
+    block.
+
+    The cache arguments default to 0 so existing callers and historical rows
+    behave exactly as before. Rounding to whole cents is preserved rather than
+    fixed here: it loses sub-cent calls entirely (some agents log $0.00 across
+    several calls), but changing the column type is a separate migration. The
+    token columns are exact, so cost stays recomputable at full precision.
+    """
     # Bedrock model IDs are prefixed with "anthropic." (e.g.
     # "anthropic.claude-opus-4-8"); strip it so rates resolve the same before
     # and after the Bedrock cutover. No-op on direct-API IDs.
     in_price, out_price = _PRICES.get(model.removeprefix("anthropic."), _DEFAULT)
-    return round((input_tokens * in_price + output_tokens * out_price) / 1_000_000)
+    total = (
+        input_tokens * in_price
+        + output_tokens * out_price
+        + cache_creation_tokens * in_price * _CACHE_WRITE_MULT
+        + cache_read_tokens * in_price * _CACHE_READ_MULT
+    )
+    return round(total / 1_000_000)

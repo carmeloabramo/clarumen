@@ -20,6 +20,18 @@ class LLMUsage(Base):
     model: Mapped[str] = mapped_column(String(100), nullable=False)
     input_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
     output_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Cached prompt segments are billed separately and reported separately by
+    # the API: `input_tokens` covers only the UNCACHED portion. Kept as two
+    # columns because the rates differ (1.25x write, 0.1x read) and because
+    # exact token counts make cost recomputable after a rate correction —
+    # `cost_cents` is frozen at write time and the 2026-06-21 fix never
+    # backfilled it. Migration 0195.
+    cache_creation_tokens: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0", default=0
+    )
+    cache_read_tokens: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0", default=0
+    )
     cost_cents: Mapped[int] = mapped_column(Integer, nullable=False)
     latency_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     ok: Mapped[bool] = mapped_column(Boolean, nullable=False)

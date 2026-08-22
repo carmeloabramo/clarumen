@@ -1309,6 +1309,21 @@ def _extract_json(text: str) -> dict:
         raise LLMError(f"Invalid JSON: {e}") from e
 
 
+def _cache_tokens(usage: object) -> tuple[int, int]:
+    """(cache_creation, cache_read) from a Message.usage, defaulting to 0.
+
+    Both fields are `Optional[int]` in the SDK and are absent entirely on
+    responses that used no `cache_control` block, so this reads defensively
+    rather than assuming the shape. Returning 0 keeps the arithmetic honest for
+    uncached calls — they genuinely have no cached tokens, as opposed to the
+    pre-0195 rows where 0 means "not recorded".
+    """
+    return (
+        getattr(usage, "cache_creation_input_tokens", None) or 0,
+        getattr(usage, "cache_read_input_tokens", None) or 0,
+    )
+
+
 def _record_usage(
     account_id: UUID,
     agent: str,
@@ -1318,12 +1333,16 @@ def _record_usage(
     latency_ms: int,
     ok: bool,
     request_id: str | None = None,
+    cache_creation_tokens: int = 0,
+    cache_read_tokens: int = 0,
 ) -> None:
     from app.agents.pricing import cost_cents
     from app.db import SessionLocal
     from app.models.usage import LLMUsage
 
-    c_cents = cost_cents(model, input_tokens, output_tokens)
+    c_cents = cost_cents(
+        model, input_tokens, output_tokens, cache_creation_tokens, cache_read_tokens
+    )
     session = SessionLocal()
     try:
         session.add(
@@ -1331,6 +1350,8 @@ def _record_usage(
                 account_id=account_id,
                 agent=agent,
                 model=model,
+                cache_creation_tokens=cache_creation_tokens,
+                cache_read_tokens=cache_read_tokens,
                 input_tokens=input_tokens,
                 output_tokens=output_tokens,
                 cost_cents=c_cents,
@@ -1591,10 +1612,12 @@ def call(
                     agent_name, account_id, request_id,
                     msg.usage.output_tokens, max_tokens,
                 )
+            cc_tokens, cr_tokens = _cache_tokens(msg.usage)
             _record_usage(
                 account_id, agent_name, model,
                 msg.usage.input_tokens, msg.usage.output_tokens,
                 latency_ms, True, request_id,
+                cache_creation_tokens=cc_tokens, cache_read_tokens=cr_tokens,
             )
             # Bucket B B7 — output post-validation. Scan the LLM's
             # response for injection-bypass signals (envelope-tag echo,
@@ -1736,6 +1759,12 @@ async def call_stream(
     t0 = time.monotonic()
     in_tokens = 0
     out_tokens = 0
+    # Initialised alongside in/out_tokens, NOT inside the try: the `finally`
+    # below always calls _record_usage, so a stream that raises before the
+    # final message arrives would otherwise hit a NameError there and mask the
+    # real exception with a bogus one.
+    cc_tokens = 0
+    cr_tokens = 0
     ok = False
     # Bucket B B7 — accumulate the full response for post-validation
     # scan after the stream closes. Yielded chunks pass through unchanged;
@@ -1752,6 +1781,7 @@ async def call_stream(
             final_msg = await stream.get_final_message()
             in_tokens = final_msg.usage.input_tokens
             out_tokens = final_msg.usage.output_tokens
+            cc_tokens, cr_tokens = _cache_tokens(final_msg.usage)
             ok = True
             # Surface stop_reason so callers passing `meta` can detect
             # truncation. Anthropic returns 'max_tokens' when the model
@@ -1783,7 +1813,8 @@ async def call_stream(
     finally:
         latency_ms = int((time.monotonic() - t0) * 1000)
         _record_usage(
-            account_id, agent_name, model, in_tokens, out_tokens, latency_ms, ok, request_id
+            account_id, agent_name, model, in_tokens, out_tokens, latency_ms, ok, request_id,
+            cache_creation_tokens=cc_tokens, cache_read_tokens=cr_tokens,
         )
         # Output post-validation runs in `finally` (after usage logging)
         # so a flag fires even when the stream errored mid-response —
