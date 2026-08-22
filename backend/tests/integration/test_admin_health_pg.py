@@ -35,7 +35,8 @@ EXPECTED_KEYS = {
     "spend_today_cents", "spend_last_1h_cents", "daily_budget_cents",
     "top_model_today",
     "active_users_24h", "active_users_7d", "assessments_24h", "coach_sessions_24h",
-    "spend_anomalies_24h", "output_flags_24h", "agent_refusals_24h",
+    "spend_anomalies_24h", "spend_paging_configured",
+    "output_flags_24h", "agent_refusals_24h",
     # dict {classifier: count} of process-local fail-opens — not an int.
     "classifier_fail_open_since_start",
 }
@@ -59,6 +60,30 @@ def account(db):
     yield a
     db.execute(text("DELETE FROM accounts WHERE id = :id"), {"id": str(a.id)})
     db.commit()  # cascades to jobs / usage / coach_sessions / assessment_queue
+
+
+def test_spend_paging_configured_reflects_both_halves(db, account, monkeypatch) -> None:
+    """`spend_paging_configured` must require BOTH a destination and a sender.
+
+    A founder email with no Resend key sends nothing; a Resend key with no
+    destination has nowhere to send. Reporting either alone as configured would
+    be a false green on the one field whose job is to reveal that spend
+    anomalies are being recorded but not delivered.
+    """
+    from app.config import settings as _settings
+
+    for founder, resend, expected in (
+        ("ops@example.test", "re_test_key", True),
+        (None, "re_test_key", False),
+        ("ops@example.test", None, False),
+        (None, None, False),
+    ):
+        monkeypatch.setattr(_settings, "founder_email", founder, raising=False)
+        monkeypatch.setattr(_settings, "resend_api_key", resend, raising=False)
+        h = admin_health(_=uuid4(), db=db)
+        assert h["spend_paging_configured"] is expected, (
+            f"founder={founder!r} resend={resend!r} should report {expected}"
+        )
 
 
 def test_health_contract_and_types(db, account) -> None:

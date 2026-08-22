@@ -36,6 +36,7 @@ type Health = {
   coach_sessions_24h: number
   // safety & moderation (24h)
   spend_anomalies_24h: number
+  spend_paging_configured: boolean
   output_flags_24h: number
   agent_refusals_24h: number
 }
@@ -225,6 +226,13 @@ export default function AdminHealth() {
   const safety: [string, React.ReactNode][] = [
     ['Output flags (24h)', <span className={`tabular-nums font-medium ${countTone(health.output_flags_24h)}`}>{health.output_flags_24h}</span>],
     ['Spend anomalies (24h)', <span className={`tabular-nums font-medium ${countTone(health.spend_anomalies_24h)}`}>{health.spend_anomalies_24h}</span>],
+    // Directly under the count it qualifies. The detector writes its flag
+    // whether or not anyone can be paged, so the number above is not evidence
+    // that anybody was told about it.
+    ['Spend paging', health.spend_paging_configured
+      ? <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.ok}`}><CheckCircle2 className="h-4 w-4" /> Configured</span>
+      : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}><XCircle className="h-4 w-4" /> NOT SET — anomalies are recorded but nobody is emailed</span>,
+    ],
     ['Agent refusals (24h)', <span className="tabular-nums">{health.agent_refusals_24h}</span>],
   ]
 

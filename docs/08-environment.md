@@ -74,7 +74,7 @@ Render deploy failed.
 | `LLM_MODEL` | `claude-opus-4-8` | Overrides the default model. **Not set in production.** |
 | `LLM_BEDROCK_MODEL_MAP` | — | JSON, merged over the built-in map. The upgrade path once Opus 4.8 / Sonnet 5 ungate on the AWS account — env-only, no code change. |
 | `LOG_LEVEL` / `LOG_FORMAT` | — | structlog output. |
-| `FOUNDER_EMAIL` | — | Lead notifications. Unset ⇒ the best-effort email no-ops; the DB row is still written. |
+| `FOUNDER_EMAIL` | `owner@example.com` (in `render.yaml`) | Destination for **operational** notifications: inbound segment leads *and* spend-anomaly pages. Unset ⇒ both senders no-op with a log warning; the DB row is still written, so **the failure is silent**. `/admin/health` reports `spend_paging_configured` for exactly this reason. Was absent from `render.yaml` until 2026-08-22 while the code already depended on it. |
 | `WORKER_HEARTBEAT_PATH` | — | Worker liveness file. |
 | `VITE_API_BASE` | `/api` | **Frontend, build-time.** Production Pages builds set `https://api.clarumen.com/api`. Baked into the bundle — changing it needs a *rebuild*, not a redeploy. |
 | `VITE_SITE_PASSWORD` | — | Legacy `PasswordGate`, unwired 2026-06-18. Kept for re-enable. |
