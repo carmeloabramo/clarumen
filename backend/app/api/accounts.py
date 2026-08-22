@@ -4,6 +4,7 @@ Replaces the former `/profiles/*` surface from Phase 1.8's profile collapse.
 Every route operates on the current authenticated account.
 """
 import json
+import math
 import re
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -98,6 +99,28 @@ router = APIRouter(prefix="/accounts", tags=["accounts"])
 _LAST_HOME_DEBOUNCE = timedelta(minutes=5)
 
 
+def _quota_snapshot(a: Account) -> dict[str, dict[str, int | None]]:
+    """Per-kind {used, limit, remaining} for the client. `limit`/`remaining` are
+    None for unlimited (paid or billing-exempt), because JSON has no infinity
+    and `null` reads as "no ceiling" more clearly than a sentinel number."""
+    from app.services.quotas import _FREE_LIMITS, monthly_quota
+
+    out: dict[str, dict[str, int | None]] = {}
+    for kind in _FREE_LIMITS:
+        used, limit = monthly_quota(a, kind)  # type: ignore[arg-type]
+        # Counters are NOT NULL in the DB but None on an Account that has not
+        # been flushed yet — a shape a real request can hit on the signup path,
+        # not just in tests. Treat unset as zero rather than raising.
+        used = used or 0
+        unlimited = limit == math.inf
+        out[kind] = {
+            "used": used,
+            "limit": None if unlimited else int(limit),
+            "remaining": None if unlimited else max(0, int(limit) - used),
+        }
+    return out
+
+
 class AccountMeOut(BaseModel):
     id: UUID
     email: str
@@ -111,6 +134,16 @@ class AccountMeOut(BaseModel):
     is_admin: bool
     subscription_status: str
     plan_tier: str
+    #: True when this account is exempt from billing (comp access). Separate
+    #: from plan_tier because plan_tier becomes Stripe-owned. Migration 0196.
+    billing_exempt: bool
+    #: Remaining allowance per quota kind, or null for unlimited. Exposed so the
+    #: client can show "3 of 10 used" instead of letting users discover a limit
+    #: only by hitting the wall — the read helpers in quotas.py existed with
+    #: zero callers until 2026-08-22. A limit nobody can see converts worse than
+    #: one they can watch depleting, and it is also the only way usage data ever
+    #: becomes visible enough to calibrate the limits against.
+    quotas: dict[str, dict[str, int | None]]
     intent_path: str
     interface_language: str
     cv_language: str
@@ -131,6 +164,11 @@ class AccountMeOut(BaseModel):
             is_admin=a.is_admin,
             subscription_status=a.subscription_status,
             plan_tier=a.plan_tier,
+            # `or False` for the same reason as the quota counters: the
+            # column default applies on INSERT, so an Account that has not
+            # been flushed still reads None here.
+            billing_exempt=a.billing_exempt or False,
+            quotas=_quota_snapshot(a),
             intent_path=a.intent_path or "",
             interface_language=a.interface_language,
             cv_language=a.cv_language,

@@ -118,6 +118,18 @@ class QuotaExceeded(Exception):
 
 
 def is_free(account: Account) -> bool:
+    """True when this account is subject to free-tier limits.
+
+    ``billing_exempt`` short-circuits here rather than at each gate, and that
+    placement is the point: every quota check and every tier gate already routes
+    through this function, so a comp account cannot be accidentally metered by a
+    gate someone adds later. Checking the flag per-endpoint is how it drifts.
+
+    An exempt account is NOT "free" — it has full entitlements and simply never
+    pays for them. Migration 0196.
+    """
+    if account.billing_exempt:
+        return False
     return account.plan_tier == "free"
 
 

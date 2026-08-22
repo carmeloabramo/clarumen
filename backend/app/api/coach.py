@@ -38,7 +38,7 @@ from app.services.proposal_apply import (
     _apply_positioning_paragraph,
     _apply_role_bullet,
 )
-from app.services.quotas import QuotaExceeded, reserve_quota
+from app.services.quotas import QuotaExceeded, is_free, reserve_quota
 
 log = logging.getLogger(__name__)
 
@@ -70,6 +70,15 @@ router = APIRouter(prefix="/coach", tags=["coach"])
 _ALLOWED_CONTEXTS = {
     "coach", "career_base", "offer_decision", "promotion", "negotiation", "role_fit",
 }
+#: Contexts docs/14-pricing.md has always listed as "Paywalled entirely":
+#: "Promotion coach (/grow-here)" and "Offer-decision coach (/decide-offer)".
+#: No gate implemented that until 2026-08-22 — all six contexts were open to
+#: free accounts. Enforcing the documented intent, not a new decision.
+#:
+#: A subset of _ALLOWED_CONTEXTS rather than a separate list, so a context can
+#: never be paid-gated without also being a valid context.
+_PAID_CONTEXTS = {"promotion", "offer_decision"}
+
 # Synthesis kinds the latest-closed-synthesis endpoint will surface.
 # Mirrors the values written by /sessions/{id}/synthesize via the
 # context→kind fallback table. Same allowlist discipline as
@@ -321,12 +330,26 @@ def get_session(
 @router.post("/sessions", response_model=CoachSessionOut)
 def create_session(
     body: StartSessionIn,
-    aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_good_standing),
+    account: Account = Depends(account_in_good_standing),
     db: Session = Depends(get_db),
 ) -> CoachSession:
+    aid = account.id
     if body.context not in _ALLOWED_CONTEXTS:
         raise HTTPException(status_code=422, detail=f"Unknown context: {body.context}")
+    # Checked at CREATION, the single point where a context is chosen — every
+    # later call resolves the context from the stored row, so one gate here
+    # covers messaging, synthesis and close without repeating itself.
+    if body.context in _PAID_CONTEXTS and is_free(account):
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "code": "quota_exceeded",
+                "kind": f"coach_context_{body.context}",
+                "used": 0,
+                "limit": 0,
+                "message": "This coaching context is a Pro feature.",
+            },
+        )
     # Seed the session title from focus_notes for the visible-scaffolding
     # header. Empty focus_notes → NULL → frontend shows the i18n
     # "Untitled session" fallback. The user can rename via the title edit

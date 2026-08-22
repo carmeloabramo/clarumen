@@ -17,6 +17,7 @@ from app.api.deps import (
     account_in_good_standing,
     current_account_id,
     require_good_standing,
+    require_paid,
 )
 from app.db import get_db
 from app.models.account import Account
@@ -462,6 +463,7 @@ def update_role(
 def regenerate_role_bullets(
     role_id: UUID,
     aid: UUID = Depends(current_account_id),
+    _paid: object = Depends(require_paid()),
     db: Session = Depends(get_db),
 ) -> RoleOut:
     role = db.get(CareerRole, role_id)

@@ -286,6 +286,18 @@ def account_in_good_standing(
 require_active_subscription = require_good_standing
 
 
+#: The paid-tier gate, wired 2026-08-22 at the eight endpoints
+#: docs/14-pricing.md has always listed as "Paywalled entirely" but which were
+#: in fact free and unlimited — `require_plan` had zero call sites until now.
+#:
+#: Note what this means today: migration 0196 demoted every `pro_monthly` row to
+#: `free` + `billing_exempt`, because with no payment integration no account can
+#: legitimately hold a paid tier. So this currently admits ONLY comp accounts —
+#: which is correct. There are no paying customers to admit.
+def require_paid():
+    return require_plan("pro_monthly", "pro_annual")
+
+
 def require_plan(*tiers: str):
     """Dependency factory enforcing membership in one of ``*tiers``.
 
@@ -312,6 +324,10 @@ def require_plan(*tiers: str):
     allowed = set(tiers)
 
     def _dep(account: Account = Depends(current_account)) -> Account:
+        # Comp accounts pass every tier gate. Same reasoning as
+        # quotas.is_free: one place, so a new gate cannot forget it.
+        if account.billing_exempt:
+            return account
         if account.plan_tier not in allowed:
             # Fixed user-facing copy. Internal tier names stay out of the
             # client response; the API client maps the 402 to its own CTA copy.

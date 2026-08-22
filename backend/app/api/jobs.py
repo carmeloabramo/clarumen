@@ -25,6 +25,7 @@ from app.api.deps import (
     current_account,
     current_account_id,
     require_good_standing,
+    require_paid,
 )
 from app.db import get_db
 from app.models.account import Account
@@ -41,7 +42,7 @@ from app.services import (
     url_fetch,
 )
 from app.services.match_score import compute_match_score
-from app.services.quotas import QuotaExceeded, reserve_quota
+from app.services.quotas import QuotaExceeded, is_free, reserve_quota
 
 log = logging.getLogger(__name__)
 
@@ -428,8 +429,7 @@ def _job_for_account(db: Session, job_id: UUID, account_id: UUID) -> Job:
 @router.post("/{job_id}/assess", response_model=JobDetailOut)
 def assess(
     job_id: UUID,
-    aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_good_standing),
+    account: Account = Depends(account_in_good_standing),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     """Refresh the assessment for a job.
@@ -439,7 +439,26 @@ def assess(
     synchronously — the dedicated worker claims it, same code path
     the auto-queue on POST /jobs uses. Interactive priority: a
     deliberate click outranks burst-pasted batches in the claim order.
+
+    **Paid-only.** docs/14-pricing.md has always specified "Re-assessment: 0 per
+    month" on free — the initial auto-assess is part of the `jobs` add quota —
+    but no gate implemented it, leaving the single most expensive metered agent
+    (`assessor`, measured $0.087-0.100/call) unbounded for free accounts behind
+    nothing but the 30/hr burst cap. This closes the documented intent; it is
+    not a new pricing decision.
     """
+    aid = account.id
+    if is_free(account):
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "code": "quota_exceeded",
+                "kind": "reassessment",
+                "used": 0,
+                "limit": 0,
+                "message": "Re-assessment is a Pro feature.",
+            },
+        )
     rate_limit.check(aid)
     # Bucket B B6 — per-account hour cap on top of the per-minute global cap.
     # Closes "burn budget via cheapest endpoint" by capping total LLM-triggering
@@ -894,6 +913,7 @@ def serve_cv_pdf(
 def serve_cv_docx(
     job_id: UUID,
     account: Account = Depends(current_account),
+    _paid: object = Depends(require_paid()),
     db: Session = Depends(get_db),
 ) -> Response:
     j = _job_for_account(db, job_id, account.id)
@@ -928,6 +948,7 @@ def serve_cover_letter_pdf(
 def serve_cover_letter_docx(
     job_id: UUID,
     account: Account = Depends(current_account),
+    _paid: object = Depends(require_paid()),
     db: Session = Depends(get_db),
 ) -> Response:
     j = _job_for_account(db, job_id, account.id)
@@ -942,6 +963,7 @@ def gen_interview_prep(
     job_id: UUID,
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_good_standing),
+    _paid: object = Depends(require_paid()),
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     rate_limit.check(aid)

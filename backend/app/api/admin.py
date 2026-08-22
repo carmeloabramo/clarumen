@@ -300,6 +300,7 @@ class AdminAccountOut(BaseModel):
     is_admin: bool
     subscription_status: str
     plan_tier: str
+    billing_exempt: bool = False
     created_at: datetime
     llm_calls_30d: int = 0
     llm_cost_cents_30d: int = 0
@@ -334,6 +335,11 @@ class AdminAccountUpdate(BaseModel):
     plan_tier: str | None = Field(
         default=None, pattern="^(free|pro_monthly|pro_annual)$"
     )
+    #: Comp access — full entitlements, never billed. Deliberately NOT a
+    #: plan_tier value: plan_tier becomes Stripe-owned, and a comp account has
+    #: no subscription to reconcile against, so a 'comp' tier would be silently
+    #: reset to 'free'. Admin-only; Stripe must never write this. Migration 0196.
+    billing_exempt: bool | None = None
 
 
 @router.get("/accounts", response_model=list[AdminAccountOut])
@@ -370,6 +376,7 @@ def list_accounts(
             id=a.id, email=a.email, name=a.name or "",
             is_admin=a.is_admin, subscription_status=a.subscription_status,
             plan_tier=a.plan_tier,
+            billing_exempt=a.billing_exempt,
             created_at=a.created_at,
             llm_calls_30d=usage_30d.get(a.id, (0, 0))[0],
             llm_cost_cents_30d=usage_30d.get(a.id, (0, 0))[1],
@@ -413,12 +420,29 @@ def update_account(
             meta={"from": a.plan_tier, "to": body.plan_tier, "by_admin": str(admin_aid)},
         )
         a.plan_tier = body.plan_tier
+    if body.billing_exempt is not None and body.billing_exempt != a.billing_exempt:
+        # Audited for the same reason as plan_tier, and arguably more: this
+        # grants paid entitlements for free and is exactly what an attacker
+        # would want to set on their own account.
+        _emit_auth_event(
+            db,
+            account_id=a.id,
+            event_type="billing_exempt_changed",
+            request=request,
+            meta={
+                "from": a.billing_exempt,
+                "to": body.billing_exempt,
+                "by_admin": str(admin_aid),
+            },
+        )
+        a.billing_exempt = body.billing_exempt
     db.commit()
     db.refresh(a)
     return AdminAccountOut(
         id=a.id, email=a.email, name=a.name or "",
         is_admin=a.is_admin, subscription_status=a.subscription_status,
         plan_tier=a.plan_tier,
+        billing_exempt=a.billing_exempt,
         created_at=a.created_at,
     )
 
