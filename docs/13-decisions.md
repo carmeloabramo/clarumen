@@ -7862,6 +7862,169 @@ A user can satisfy the coach gate entirely in abstract language and immediately 
 **Consequences.** True-positive recall is preserved by construction — self-harm, worthless/trapped, grief+ideation, and the "I'm fine → haven't slept → what's the point" escalation are unchanged and re-cited as the *contrast* case. Verification: eval regression cases added in `backend/tests/evals/test_safety.py` (the two low exemplars + a boundary-"I'm fine" multi-turn trajectory that must stay low; the eval conftest auto-resolves the v4 body via the `_KIND`/`_NEW_CONTENT` walker, verified locally). Those are `@pytest.mark.eval` — they call the real Haiku API and are **NOT yet run**; the fix is not fully verified until `pytest -m eval tests/evals/test_safety.py` passes with a real key. `safety.py::_BOOTSTRAP_SYSTEM` stays frozen at v1 per the seed-time invariant; the v3→v4 splice removed nothing. Also corrected during triage: an earlier "--Mo prompt-drift" finding was a psql render artifact, not stored content — the live `content_len` (3225) equals the clean v3 length, so there is no drift, and the migration's content-guard verifies the exact prior bytes at apply time (it refuses to run if production differs).
 
 
+## 2026-08-22 — Health checks report outcome, not configuration
+
+**Context.** Three status lights were wrong on the same day, in the same way, and the third
+was introduced hours after fixing the first.
+
+1. **`api_key_configured`** read `bool(os.environ.get("ANTHROPIC_API_KEY"))`. Correct until the
+   2026-08-16 Bedrock cutover, false afterwards — production authenticates with AWS
+   credentials, so that variable is legitimately unset. `/admin/health` rendered a red
+   *"NOT SET — LLM calls will fail"* at the top of the page, directly above rows showing 7/7
+   successful calls. It had been lying for six days.
+2. **The spend-anomaly alert** asserted *"the budget circuit breaker still stops spend at the
+   cap"*. `budget.check` returns early when both caps are `<= 0`, and both were `0` — set that
+   way on 2026-06-18 and never revisited. The alert was reassuring the reader about protection
+   that was not running.
+3. **`backup_configured`** read `settings.backup_*` from `clarumen-api`. The credentials are
+   scoped to `clarumen-cron` **by design** — a backup the app's own credentials can delete is
+   not a backup — so the API could never see them. The row read "NOT SET" permanently no matter
+   how correct the setup was. Caught only because the owner completed the setup correctly and
+   the light stayed red.
+
+**Decision.** **Health checks report observed outcome, not declared configuration.**
+
+- `llm_configured()` replaces the env-var check and is provider-aware.
+- The spend alert branches on whether a cap actually exists, and says loudly when one does not.
+- `backup_runs` (migration `0194`) records every attempt; the cron writes, the API reads.
+  `/admin/health` reports *"last successful backup: 2h ago, 1600 KB"*.
+
+**Why.** Configuration is **per-process**; outcome is **shared state**. A row in Postgres
+crosses a service boundary that environment variables cannot — which is what made the backup
+indicator fixable without widening the credentials and destroying the property it was reporting
+on.
+
+Outcome also answers the better question. Configuration cannot detect the failure that matters
+most: something set up correctly that then silently stopped. Config keeps saying yes right up
+until the restore fails. `last_backup_age_h` goes amber at 26h and red at 48h against a daily
+cron; a stopped backup is invisible from every other angle.
+
+**The cost of getting this wrong is not neutral.** A permanently-red alarm on a healthy system
+is worse than no alarm: it does not get ignored once, it retrains the operator to skip the row.
+The API-key row sat red for six days on a page being read regularly.
+
+**Consequences.**
+- Any new `/admin/health` field must be answerable by the process serving the request. If it is
+  not, the answer belongs in a table.
+- `tests/integration/test_admin_health_pg.py` asserts the exact key set and runs only in the
+  `backend-pg` CI job — so adding a field without updating it is **green locally, red in CI**.
+  That guard fired twice during this work, as designed.
+- Failures are recorded before notifications are attempted. If Resend is down, the durable
+  record must survive; that is the whole reason the page reads the database rather than
+  trusting a page to have arrived.
+
+**Refs.** PRs #74, #76, #77, #79. Migration `0194`. `app/api/admin.py::admin_health`,
+`app/services/backup.py`, `app/cron.py::_record_run`.
+
+---
+
+## 2026-08-22 — Off-platform backup: separate bucket, separate token, and the lock is load-bearing
+
+**Context.** Render PITR is 3 days (Hobby) and same-vendor; the only off-platform copy predated
+the cloud. The gap widened daily and blocked NAS teardown. `docs/12` had specified a weekly
+`pg_dump` to encrypted off-platform storage in 2026-08; it was never built.
+
+**Decision.** Daily encrypted `pg_dump` from `clarumen-cron` to a **lock-protected EU R2 bucket**
+(`clarumen-backups`), with credentials scoped to that one service. Full design in
+`docs/20-backup-and-restore.md`.
+
+**Three findings changed the shape, all from re-reading the providers' docs before building.**
+
+**1. R2 has no write-only token permission.** The grants are `Admin Read & Write`,
+`Admin Read only`, `Object Read & Write`, `Object Read only` — and the narrowest write grant
+*"grants the ability to read, write, and list objects"* with **no granular control to disable
+delete**. The plan had assumed a write-only token was possible. It is not.
+
+That promotes **bucket locks from defence-in-depth to the only real protection** against a
+leaked backup token, and forces a separate bucket: a lock cannot go on `clarumen-artifacts`,
+because Art. 17 erasure depends on `delete_prefix` continuing to work there.
+
+**2. Immutability and erasability pull against each other.** The instinctive choice — lock
+indefinitely — would make objects permanently undeletable, which breaks the bounded-retention
+commitment the Art. 17 position rests on, irreversibly (locks can be removed but not shortened).
+**Rule: lock duration ≤ retention window**, matched window for window. Ransomware resistance is
+a preference; Art. 17 is an obligation.
+
+**3. GitHub Actions was disqualified**, because it would need the database reachable from the
+internet — undoing the 2026-08-21 lockdown. That the option is now impossible is evidence the
+lockdown was correct.
+
+**Verified, not reasoned about.** Both of the security properties above were *inferences* when
+the plan was written and are now tested: the backup token's delete is **refused** by the lock,
+and the token **cannot** reach `clarumen-artifacts`. The escrowed key was tested by decrypting a
+real backup with the **password-manager copy** — using Render's copy would only prove Render can
+decrypt what Render encrypted, and in the disaster this exists for, Render is the thing that is
+gone.
+
+**Build-time assertion over a version pin.** A `pg_dump` older than the server refuses to dump
+it, and Debian bookworm ships client 15 against Postgres 16. Rather than pin a PGDG repo and
+hope, the Dockerfile asserts the major version and **fails the build** — loud and immediate —
+instead of shipping an image whose nightly backup dies in a log nobody reads. It also removes
+the need to know which Debian the Python base tracks.
+
+**`openssl` CLI over `services/crypto.py`.** crypto.py takes `str` not bytes, loads everything
+in memory, and derives from `DATA_ENCRYPTION_KEY` — the key the *application* holds, defeating
+the separation. The CLI was chosen specifically so the **restore** step is a command anyone can
+run from any machine without this repo checked out.
+
+**A bug unit tests structurally could not see.** Every test mocks the `_run` subprocess seam, so
+none exercised the real `openssl` invocation. An end-to-end run against stub binaries found that
+`-pass env:...` relied on the subprocess inheriting `os.environ` — which works in production by
+coincidence and fails wherever the value came from a `.env` file, while `configured()` still
+reported True because it reads the *setting*. Two sources of truth for one secret. Mocking a
+seam tests everything except the seam.
+
+**Residual risk, accepted and named.** The backup bucket is in the **same Cloudflare account**
+as Pages, DNS and the artefacts bucket. This protects against **Render** failing — the likely
+scenario — not against losing **Cloudflare**. At 1.6 MB a third vendor does not earn its
+credential today; the hedge is a periodic manual download.
+
+**Still open.** The **restore drill**. Decrypt + `PGDMP` header proves the key round-trips; it
+does not prove the archive restores completely, since a truncated dump can carry a valid header.
+RTO/RPO remain estimates.
+
+**Refs.** PRs #78, #79, #80. Migration `0194`. `app/services/backup.py`,
+`docs/20-backup-and-restore.md`.
+
+---
+
+## 2026-08-22 — Deploy verification: a failed build is invisible over HTTP
+
+**Context.** `main` auto-deploys to Render. A **failed build keeps the previous image serving**,
+so the API stays healthy while the commit never ships. `/api/health/ready` cannot see this — it
+answers *"is the app working"*, not *"is it the app we pushed"*. Those two states were
+indistinguishable from outside, and `main.py` reported a hardcoded `version="0.1.0"` that had
+never moved.
+
+**Decision.** `GET /api/version` returns `{commit, branch, service}` from Render's build env, and
+a `verify-deploy` workflow polls it after every push to `main`, failing if the pushed SHA does
+not become live within 15 minutes.
+
+**Failing is the notification.** A red run on `main` pages through GitHub's normal channels — no
+webhook, no secret, no service to operate. That works because `/api/version` is deliberately
+public: the repo is private so the SHA resolves to nothing for an outsider, and requiring auth
+would defeat the purpose of checking a deploy from anywhere.
+
+**`branch` is in the payload for a specific reason.** On 2026-08-20/21 every `render.yaml` edit
+was inert for a day because the Blueprint tracked a dead branch while the services deployed from
+`main` independently. A deploy that reports its own source branch turns that class of failure
+from archaeology into a `curl`.
+
+**The mirror is the fragile part, and it is now a test.** `paths-ignore` must match
+`render.yaml`'s `buildFilter.ignoredPaths` exactly. Render does not rebuild for those paths, so
+`/api/version` legitimately keeps reporting the previous SHA — and the job would fail on every
+docs merge, training everyone to ignore it. `test_deploy_filter_mirror.py` asserts all three
+services match the workflow, and was itself verified by injecting drift and confirming it fails.
+
+**What it does not cover.** Render's own `notifyOnFail` catches *"the build errored"*; this
+catches *"the build reported success, or never ran, and the image never went live"*. Different
+failures, both worth having. `notifyOnFail` is **not settable from `render.yaml`** — it is
+absent from the Blueprint spec — so it remains a dashboard concern and is still unverified.
+
+**Refs.** PRs #68, #75. `.github/workflows/verify-deploy.yml`, `app/api/health.py::version`.
+
+---
+
 ## 2026-08-21 — Render + Cloudflare replaced Vercel/Fly.io/Supabase as the cloud target
 
 **Context.** The cloud target of record, reasoned out in `docs/11-cloud-architecture.md` and

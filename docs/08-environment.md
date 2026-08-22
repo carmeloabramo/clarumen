@@ -76,6 +76,17 @@ Render deploy failed.
 | `LOG_LEVEL` / `LOG_FORMAT` | — | structlog output. |
 | `FOUNDER_EMAIL` | `owner@example.com` (in `render.yaml`) | Destination for **operational** notifications: inbound segment leads *and* spend-anomaly pages. Unset ⇒ both senders no-op with a log warning; the DB row is still written, so **the failure is silent**. `/admin/health` reports `spend_paging_configured` for exactly this reason. Was absent from `render.yaml` until 2026-08-22 while the code already depended on it. |
 | `WORKER_HEARTBEAT_PATH` | — | Worker liveness file. |
+| `BACKUP_BUCKET` | `clarumen-backups` | Off-platform backup target (R2, EU). Set in `render.yaml`. |
+| `BACKUP_ENDPOINT_URL` | — | R2 S3 endpoint — **same value as `STORAGE_ENDPOINT_URL`** (per account + jurisdiction, not per bucket). ⚠ Endpoint only, **no bucket path**: boto3 takes the bucket separately, and appending it doubles the path. |
+| `BACKUP_ACCESS_KEY` / `BACKUP_SECRET_KEY` | — | R2 token scoped to `clarumen-backups` **only**. Deliberately NOT the `STORAGE_*` pair. |
+| `BACKUP_ENCRYPTION_KEY` | — | Passphrase for the at-rest AES-256-CBC encryption of the dump. **Escrow it outside Render before setting it** — a key that exists only inside the system being backed up is worthless in the disaster it exists for. |
+
+> **The five `BACKUP_*` keys live on the `clarumen-cron` service ONLY** — never in the shared
+> `clarumen-config` group that the API and worker also mount. R2 has no write-only permission
+> (the narrowest grant, `Object Read & Write`, includes delete), so a backup the app's own
+> credentials could reach would be a backup the app could erase. Unset ⇒ the nightly backup
+> no-ops with a warning and `/admin/health` reports the last successful run as "Never".
+> Design: `docs/20-backup-and-restore.md`.
 | `VITE_API_BASE` | `/api` | **Frontend, build-time.** Production Pages builds set `https://api.clarumen.com/api`. Baked into the bundle — changing it needs a *rebuild*, not a redeploy. |
 | `VITE_SITE_PASSWORD` | — | Legacy `PasswordGate`, unwired 2026-06-18. Kept for re-enable. |
 
