@@ -24,7 +24,32 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         fonts-lato \
         fontconfig \
         pandoc \
+        postgresql-client \
+        openssl \
     && rm -rf /var/lib/apt/lists/*
+
+# ── pg_dump must be NEWER THAN OR EQUAL TO the server ────────────────────────
+# A pg_dump older than the server refuses to dump it (the reverse is fine).
+# Production is Postgres 16, and Debian bookworm's default repo ships
+# postgresql-client-15 — so on some base images the line above installs a client
+# that CANNOT back up production.
+#
+# Rather than pin a PGDG repo and hope, assert it here. This fails the BUILD,
+# which is loud and immediate, instead of shipping an image whose nightly backup
+# dies every night in a log nobody reads. If this ever trips, add the PGDG apt
+# repo and install postgresql-client-16 explicitly.
+#
+# `openssl` above is for the at-rest encryption of the dump. The CLI rather than
+# doing it in Python specifically so the RESTORE step is a command anyone can run
+# from any machine, without this repo checked out — see services/backup.py.
+RUN set -eu; \
+    v="$(pg_dump --version | grep -oE '[0-9]+' | head -1)"; \
+    echo "pg_dump major version: $v"; \
+    [ "$v" -ge 16 ] || { \
+        echo "FATAL: pg_dump $v cannot dump the Postgres 16 server." >&2; \
+        echo "Add the PGDG apt repo and install postgresql-client-16." >&2; \
+        exit 1; \
+    }
 
 # Vendored IBM Plex faces for the plex_ledger template — Debian bookworm has
 # no fonts-ibm-plex package, so the OFL TTFs live in backend/fonts/ (see its

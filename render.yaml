@@ -234,3 +234,35 @@ services:
         fromDatabase:
           name: clarumen-db
           property: connectionString
+      # ── Off-platform backup (2026-08-22) ─────────────────────────────────
+      # Declared on THIS SERVICE ONLY, deliberately not in `clarumen-config`.
+      # The shared group is attached to the API and the worker as well, and a
+      # backup that the app's own credentials can delete defends against Render
+      # failing but not against anything that reaches the app. Only the cron
+      # runs the backup, so only the cron holds the keys.
+      #
+      # This matters more than it looks: R2 has NO write-only token permission —
+      # the narrowest grant is "Object Read & Write", which includes delete.
+      # Deletion protection therefore comes from a BUCKET LOCK on
+      # `clarumen-backups`, which is also why backups cannot share
+      # `clarumen-artifacts`: that bucket must stay deletable for Art. 17
+      # erasure (`delete_prefix`).
+      #
+      # ⚠ Lock duration MUST equal the retention window (daily/ = 7 days).
+      # Locks take precedence over lifecycle rules, so a longer lock silently
+      # prevents the prune and breaks the bound the Art. 17 position in
+      # docs/20 §5 rests on. Never "indefinitely".
+      #
+      # BACKUP_ENCRYPTION_KEY must be escrowed OUTSIDE Render before it is set
+      # here — a key that exists only inside the system being backed up is
+      # worthless in the disaster it exists for.
+      - key: BACKUP_BUCKET
+        value: clarumen-backups
+      - key: BACKUP_ENDPOINT_URL     # same EU endpoint as STORAGE_ENDPOINT_URL
+        sync: false
+      - key: BACKUP_ACCESS_KEY       # R2 token scoped to clarumen-backups ONLY
+        sync: false
+      - key: BACKUP_SECRET_KEY
+        sync: false
+      - key: BACKUP_ENCRYPTION_KEY   # escrow it first, then set it
+        sync: false
