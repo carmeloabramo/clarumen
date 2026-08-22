@@ -27,13 +27,28 @@ name: verify-deploy
 on:
   push:
     branches: [main]
-    # MUST mirror `buildFilter.ignoredPaths` in render.yaml. Render does not
-    # rebuild for docs-only commits, so /api/version legitimately keeps
-    # reporting the previous SHA and this job would fail on every docs merge —
-    # training everyone to ignore it, which is worse than not having it.
-    # If you change the buildFilter, change this in the same commit.
+    # MUST mirror `buildFilter.ignoredPaths` in render.yaml — all three
+    # services. Render does not rebuild for these paths, so /api/version
+    # legitimately keeps reporting the previous SHA and this job would fail on
+    # every such merge — training everyone to ignore it, which is worse than not
+    # having it at all. If you change the buildFilter, change this in the same
+    # commit.
+    #
+    # Verified the hard way: dry-running this against production while #73 was
+    # the newest merge showed /api/version reporting 2cbbaa9 (#72), because #73
+    # was docs-only. Without the mirror the very first real run would have been
+    # a false alarm.
     paths-ignore:
       - 'docs/**'
+      - '.github/**'
+
+  # On-demand validation. Without this the only way to exercise the job is to
+  # push a deployable commit and hope — and since `.github/**` is now ignored
+  # above, editing this file no longer triggers it at all. Running it manually
+  # from `main` checks the currently-live SHA against `main`'s HEAD, which is a
+  # genuine end-to-end assertion (API reachable, /api/version parsing correct,
+  # comparison logic sound) rather than a dry run.
+  workflow_dispatch:
 
 # A newer push supersedes an older verification: if two commits land close
 # together, only the second one can ever match /api/version.
