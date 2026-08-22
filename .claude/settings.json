@@ -7,11 +7,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/safety-check.py\""
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/safety-check.py\""
           },
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/build-check.py\""
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/build-check.py\""
           }
         ]
       },
@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/path-guard.py\""
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/path-guard.py\""
           }
         ]
       }
