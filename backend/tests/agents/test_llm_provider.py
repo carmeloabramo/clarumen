@@ -75,3 +75,58 @@ def test_make_sync_client_selects_provider(monkeypatch, bedrock_mode):
     monkeypatch.setattr(agents.settings, "llm_provider", "anthropic")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
     assert isinstance(agents.make_sync_client(), Anthropic)
+
+
+class TestEuResidencyGuard:
+    """Every Bedrock model id must select an EU **Geographic** inference profile.
+
+    Verified against AWS's own documentation 2026-08-22: the `eu.` prefix picks a
+    Geographic cross-Region inference profile, which AWS documents as "Data
+    residency: Within geographic boundaries" and "Request routing: Routed within
+    the geography". AWS also offers **Global** profiles (`global.` prefix) that
+    route "worldwide" for roughly 10% less.
+
+    That is the hazard these tests exist for. `LLM_BEDROCK_MODEL_MAP` overrides
+    the map from an environment variable, so a `global.*` id could move every
+    prompt outside the EU with no code change, no deploy and no review — while
+    the DPIA, the privacy policy and the architecture docs all continue to claim
+    EU residency. A cost optimisation is exactly how it would be introduced.
+    """
+
+    def test_every_default_mapping_is_an_eu_profile(self) -> None:
+        offenders = {
+            name: target
+            for name, target in agents._BEDROCK_MODEL_MAP_DEFAULT.items()
+            if not target.startswith("eu.")
+        }
+        assert not offenders, f"non-EU inference profile in the default map: {offenders}"
+
+    def test_resolve_model_never_returns_a_non_eu_profile(self, bedrock_mode) -> None:
+        """Includes the unmapped-name fallback path, which picks a default rather
+        than raising — an easy place for a non-EU id to hide."""
+        names = [*agents._BEDROCK_MODEL_MAP_DEFAULT, "some-model-nobody-mapped"]
+        for name in names:
+            assert agents.resolve_model(name).startswith("eu."), (
+                f"{name!r} resolved outside the EU geography"
+            )
+
+    def test_env_override_cannot_smuggle_in_a_global_profile(
+        self, bedrock_mode, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The override is the realistic attack surface: `global.` profiles are
+        ~10% cheaper, so this is a plausible well-meaning change.
+
+        This test documents CURRENT behaviour — the override IS honoured, so a
+        global id would be used. It fails loudly if that stays true, because the
+        residency claim in docs/18-dpia-draft.md depends on it not being.
+        """
+        monkeypatch.setenv(
+            "LLM_BEDROCK_MODEL_MAP",
+            '{"claude-opus-4-8": "global.anthropic.claude-opus-4-6-v1"}',
+        )
+        resolved = agents.resolve_model("claude-opus-4-8")
+        assert resolved.startswith("eu."), (
+            "LLM_BEDROCK_MODEL_MAP accepted a non-EU inference profile — EU residency "
+            "is asserted in the privacy policy and the DPIA, so the override must "
+            "reject or ignore ids outside the EU geography"
+        )
