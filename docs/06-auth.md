@@ -140,7 +140,7 @@ Each row carries `account_id` (nullable; SET NULL on account delete so the trail
 
 Primary use: GDPR Art. 33 forensics. Secondary: anomaly alerts on per-account spend or repeated `verify_failure` from one IP.
 
-Retention: two-stage. A scheduled cleanup task will null the `account_id` at 90 days so personal identifiers age out while the event-rate timeline remains for ops analysis, then purge the anonymised row entirely at 12 months (`docs/11-cloud-architecture.md`'s compliance-table figure). Neither stage is scheduled yet — see `backend/app/models/auth_event.py` for the authoritative policy statement.
+Retention: two-stage. A scheduled cleanup task will null the `account_id` at 90 days so personal identifiers age out while the event-rate timeline remains for ops analysis, then purge the anonymised row entirely at 12 months (figure originally from `docs/11-cloud-architecture.md` — ⛔ that document is historical; `backend/app/models/auth_event.py` is the authoritative statement, as noted below). Neither stage is scheduled yet — see `backend/app/models/auth_event.py` for the authoritative policy statement.
 
 ## Cascade verification (Bucket A A4)
 
@@ -280,4 +280,4 @@ Operational rules that remain in force:
    batch); it signs with the same `SESSION_SECRET` but has no live caller.
 4. When the first `crypto.encrypt` caller lands, `DATA_ENCRYPTION_KEY`
    rotation stops being free — it will require a re-encryption migration
-   (or the planned KMS envelope wrap, `docs/11-cloud-architecture.md`).
+   (or the planned KMS envelope wrap — described in the historical `docs/11-cloud-architecture.md`; live status and trigger are in `09-roadmap.md` §5).

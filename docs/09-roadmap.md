@@ -385,12 +385,15 @@ needs a decision rather than another carry-forward.*
   (stale frontend bundles aged out) is comfortably satisfied. Unknown PUT fields are still
   silently dropped instead of 422-ing.
 
-### 5. Stale P0s that need closing or re-scoping, not doing — two closed 2026-08-22
+### 5. Stale P0s that need closing or re-scoping, not doing — two retired 2026-08-22
 
-*Both closures were inherited from the abandoned Supabase/Fly target rather than from
-anything this system does. That is the pattern to watch in what remains below.*
+*One closed outright (`prompt_templates.model`), one **re-scoped** (RLS) — the first attempt at
+closing RLS was itself too clean and got corrected the same day, which is the pattern in
+miniature. Both were inherited from the abandoned Supabase/Fly target rather than from anything
+this system does. Watch for that in what remains below: the question is always whether the item
+describes **this** architecture or one we only ever planned.*
 
-- ~~**RLS policies**~~ — **CLOSED 2026-08-22 as not-applicable.** Carried as a 🔴 P0 and
+- ~~**RLS policies as a 🔴 P0**~~ — **RE-SCOPED 2026-08-22, not simply closed.** Carried as a 🔴 P0 and
   *"single biggest unaddressed cloud-plan risk"*. Verified: **zero** `CREATE POLICY` /
   `ROW LEVEL SECURITY` in any of the 193 migrations, and every statement of the item is scoped
   to **Supabase's** anon/service-role model, where the browser holds a key and talks to
@@ -398,8 +401,20 @@ anything this system does. That is the pattern to watch in what remains below.*
   by the application, through one role, over a private network that now accepts no external
   connections at all (`ipAllowList: []`). Tenant isolation is enforced in the query layer
   (`account_id` scoping) and is what it has always been enforced by. **The P0 was inherited
-  from a design we never shipped.** If a future architecture puts an untrusted client in front
-  of Postgres, this comes back — not before.
+  from a design we never shipped.**
+  - **⚠ Same-day correction: the first version of this closure was too clean.** It said the
+    item returns only "if a future architecture puts an untrusted client in front of Postgres".
+    `18-dpia-draft.md:101` already makes the sharper point: *"Postgres RLS is available on any
+    Postgres including Render's — so this is a standing choice, not a blocked one."*
+  - Two separable things had been collapsed. **The P0 severity and the Supabase framing are
+    dead** — that half stands, and is why the checkbox is retired. But **"should we add RLS as
+    defence-in-depth?" is a live design question**: it works on Render Postgres today, so
+    declining it is a decision we are actively making, not a constraint we are under.
+  - **Honest status:** deliberately not doing it. Single trusted application role, no untrusted
+    client touches Postgres, isolation enforced in the query layer (`WHERE account_id`).
+    Defensible, and exactly what the DPIA documents — but it is *"we chose not to"*, **not**
+    *"it does not apply here"*. No work queued. If the DPIA reaches counsel, this is the
+    framing they will read.
 - **KMS envelope encryption** — `docs/12` says open P0; `docs/cloud-migration-status.md` says
   justified deferral because `crypto.py` has **zero callers** and nothing is encrypted at rest.
   Code agrees with the status doc. Trigger is well-specified: build it *with* the first feature
