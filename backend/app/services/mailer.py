@@ -289,3 +289,92 @@ def send_access_request_notification(
     if message:
         text_lines += ["", f"Message: {message}"]
     _send(to, subject, body_html, "\n".join(text_lines), what="access-request")
+
+
+def send_spend_anomaly_alert(
+    *,
+    account_id: str,
+    trip_reason: str,
+    s_1h_cents: int,
+    s_24h_cents: int,
+    daily_cap_cents: int,
+    base_url: str,
+) -> None:
+    """Page the founder when `spend_anomaly` trips. Internal email (always
+    English). No-ops with a warning when FOUNDER_EMAIL is unset — the
+    `auth_events` row is already committed by the time this runs, so a missing
+    inbox delays the page, it never loses the flag.
+
+    **No PII.** `account_id` only, no email address — matching the discipline
+    of the `auth_events.meta` payload this mirrors. The founder resolves the id
+    in `/admin/moderation`; putting the account's email in an alert would make
+    every future spend flag a small personal-data disclosure to an inbox.
+
+    Rate limiting is inherited, not added here: `check_and_flag` debounces to
+    one flag per account per hour, so this is bounded at 1 mail/account/hour by
+    construction. Do not call it from anywhere without that property.
+    """
+    to = settings.founder_email
+    if not to:
+        log.warning(
+            "FOUNDER_EMAIL not set — spend-anomaly page for account %s suppressed "
+            "(the auth_events flag is still recorded)",
+            account_id,
+        )
+        return
+
+    def _eur(cents: int) -> str:
+        return f"EUR {cents / 100:.2f}"
+
+    # Two trip reasons, two different stories — the generic "spend is high"
+    # framing loses the distinction that actually drives the response.
+    if trip_reason == "ratio":
+        headline = "1-hour spend exceeded 3x the prior-23-hour average"
+        reading = (
+            "Consistent with a compromised session: normal usage yesterday, "
+            "a burst today."
+        )
+    elif trip_reason == "cap_50pct":
+        headline = "24-hour spend passed 50% of the daily cap"
+        reading = (
+            "A slower burn that is still on track to hit the cap. Could be "
+            "legitimate heavy use."
+        )
+    else:  # defensive — a new reason added to _should_flag without touching this
+        headline = f"Spend anomaly ({trip_reason})"
+        reading = "Unrecognised trip reason — check services/spend_anomaly.py."
+
+    subject = f"Spend anomaly: {trip_reason} — account {account_id[:8]}"
+    admin_url = f"{base_url.rstrip('/')}/admin/moderation"
+    body_html = (
+        f"<p><strong>{escape(headline)}</strong></p>"
+        f"<p>{escape(reading)}</p>"
+        f"<p><strong>Account:</strong> <code>{escape(account_id)}</code><br>"
+        f"<strong>Last 1h:</strong> {_eur(s_1h_cents)}<br>"
+        f"<strong>Last 24h:</strong> {_eur(s_24h_cents)}<br>"
+        f"<strong>Daily cap:</strong> {_eur(daily_cap_cents)}</p>"
+        f"<p>The call that triggered this was <em>not</em> blocked — this detector "
+        f"flags, it does not gate. The budget circuit breaker still stops spend at "
+        f"the cap.</p>"
+        f"<p>If this looks like a compromised session, revoke it from "
+        f"<code>/auth/sessions</code>. Flag detail: "
+        f'<a href="{escape(admin_url)}">{escape(admin_url)}</a></p>'
+    )
+    text = "\n".join(
+        [
+            headline,
+            reading,
+            "",
+            f"Account:   {account_id}",
+            f"Last 1h:   {_eur(s_1h_cents)}",
+            f"Last 24h:  {_eur(s_24h_cents)}",
+            f"Daily cap: {_eur(daily_cap_cents)}",
+            "",
+            "The triggering call was NOT blocked - this detector flags, it does not",
+            "gate. The budget circuit breaker still stops spend at the cap.",
+            "",
+            "If this looks like a compromised session, revoke it from /auth/sessions.",
+            f"Flag detail: {admin_url}",
+        ]
+    )
+    _send(to, subject, body_html, text, what="spend-anomaly")

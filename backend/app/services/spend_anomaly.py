@@ -194,6 +194,39 @@ def check_and_flag(
             )
         )
         db.commit()
+
+        # 6. Page the founder. AFTER the commit, deliberately: the auth_events
+        # row is the durable record and a Resend outage must never cost us the
+        # flag. Detection without notification was the gap this closes —
+        # `/admin/moderation` only surfaces a flag to someone who happens to
+        # open it, and nobody opens it at 3am because they do not know to.
+        #
+        # Its own try/except, not the outer one. A mail failure here means
+        # "flagged, page undelivered" — materially different from "detection
+        # failed", and folding them together would make a Resend blip read as
+        # a broken detector in the logs.
+        #
+        # Bounded by the hour-long debounce above: at most one mail per account
+        # per hour, no matter how sustained the burn.
+        try:
+            from app.config import settings as _settings
+            from app.services import mailer
+
+            mailer.send_spend_anomaly_alert(
+                account_id=str(account_id),
+                trip_reason=reason,
+                s_1h_cents=int(s_1h_cents),
+                s_24h_cents=int(s_24h_cents),
+                daily_cap_cents=int(daily_cap_cents),
+                base_url=_settings.base_url,
+            )
+        except Exception:
+            log.warning(
+                "spend_anomaly flagged account %s (%s) but the page failed to send",
+                account_id,
+                reason,
+                exc_info=True,
+            )
     except Exception:
         log.warning(
             "spend_anomaly.check_and_flag failed (non-critical)",
