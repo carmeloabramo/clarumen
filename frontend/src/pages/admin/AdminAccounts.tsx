@@ -36,6 +36,7 @@ export type AdminAccount = {
   is_admin: boolean
   subscription_status: string
   plan_tier: string
+  billing_exempt: boolean
   created_at: string
   llm_calls_30d: number
   llm_cost_cents_30d: number
@@ -272,7 +273,12 @@ export default function AdminAccounts() {
 
   const patch = async (
     id: string,
-    body: Partial<{ is_admin: boolean; subscription_status: string; plan_tier: string }>,
+    body: Partial<{
+      is_admin: boolean
+      subscription_status: string
+      plan_tier: string
+      billing_exempt: boolean
+    }>,
   ) => {
     try {
       const updated = await api.patch<AdminAccount>(`/admin/accounts/${id}`, body)
@@ -347,6 +353,7 @@ export default function AdminAccounts() {
           <SortableHead label="Last active" sortKey="last_active_at" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
           <SortableHead label="Standing" sortKey="subscription_status" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
           <TableHead className="px-4 font-medium text-muted-foreground">Plan</TableHead>
+          <TableHead className="px-4 font-medium text-muted-foreground">Comp</TableHead>
           <SortableHead label="Admin" sortKey="is_admin" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
           <TableHead className="w-12"></TableHead>
         </TableRow>
@@ -398,6 +405,21 @@ export default function AdminAccounts() {
                     <SelectItem value="pro_annual">pro_annual</SelectItem>
                   </SelectContent>
                 </Select>
+              </TableCell>
+              <TableCell onClick={(e) => e.stopPropagation()}>
+                {/* Comp access: full entitlements, never billed. Deliberately
+                    NOT a plan_tier value — plan_tier becomes Stripe-owned, and
+                    a comp account has no subscription to reconcile against, so
+                    a 'comp' tier would be silently reset to free. Overrides the
+                    Plan column entirely: exempt accounts pass every gate
+                    regardless of tier. Audited as billing_exempt_changed. */}
+                <input
+                  type="checkbox"
+                  checked={a.billing_exempt}
+                  onChange={(e) => patch(a.id, { billing_exempt: e.target.checked })}
+                  className="cursor-pointer accent-primary h-4 w-4"
+                  aria-label={`Billing exempt for ${a.email}`}
+                />
               </TableCell>
               <TableCell onClick={(e) => e.stopPropagation()}>
                 <input
