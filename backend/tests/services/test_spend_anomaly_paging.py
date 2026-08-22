@@ -150,3 +150,60 @@ class TestPageCannotHarmTheFlag:
         assert "page failed to send" in caplog.text
         assert "check_and_flag failed" not in caplog.text
 
+
+
+class TestAlertCopyIsAccurate:
+    """The 2026-08-22 firing exposed three false statements in this mail.
+    Pinned here because copy has no compiler and these were all wrong in ways
+    that read as fine.
+    """
+
+    def _render(self, monkeypatch: pytest.MonkeyPatch, **overrides) -> str:
+        from app.services import mailer
+
+        captured: dict = {}
+        monkeypatch.setattr(
+            mailer, "_send",
+            lambda to, subject, html, text, *, what: captured.update(text=text, html=html),
+        )
+        monkeypatch.setattr(mailer.settings, "founder_email", "ops@example.test")
+        kwargs = dict(
+            account_id="1b1f0abb-388e-4d95-9601-960f56f0bd0f",
+            trip_reason="ratio", s_1h_cents=17, s_24h_cents=46,
+            daily_cap_cents=0, base_url="https://clarumen.com",
+        )
+        kwargs.update(overrides)
+        mailer.send_spend_anomaly_alert(**kwargs)
+        return captured["text"]
+
+    def test_amounts_are_usd_not_eur(self, monkeypatch) -> None:
+        """`agents/pricing.py` is denominated in USD ("Opus 4.x = $5/$25 per 1M
+        tokens"), so cost_cents is USD cents and /admin/settings labels the caps
+        "$". The first shipped version said EUR — immaterial at $0.17, not
+        immaterial at $200, and wrong either way in a financial alert."""
+        body = self._render(monkeypatch)
+        assert "$0.17" in body and "$0.46" in body
+        assert "EUR" not in body
+
+    def test_no_cap_warns_instead_of_reassuring(self, monkeypatch) -> None:
+        """The worst of the three. `budget.check` returns early when both limits
+        are 0, so with no cap there is no circuit breaker — but the mail said
+        one was still stopping spend. A missing cap is MORE urgent to surface."""
+        body = self._render(monkeypatch, daily_cap_cents=0)
+        assert "no spend ceiling at all" in body
+        assert "none (unlimited)" in body
+        assert "still stops spend at the cap" not in body
+
+    def test_configured_cap_states_the_breaker_is_active(self, monkeypatch) -> None:
+        body = self._render(monkeypatch, daily_cap_cents=10_000)
+        assert "still stops spend at the cap" in body
+        assert "no spend ceiling at all" not in body
+        assert "$100.00" in body
+
+    def test_ratio_reading_does_not_assert_compromise(self, monkeypatch) -> None:
+        """The ratio test is scale-free, so asserting "compromised session" on
+        every firing is wrong most of the time and teaches the reader to
+        discount the alert. State the shape; let the numbers carry severity."""
+        body = self._render(monkeypatch, trip_reason="ratio")
+        assert "ordinary heavy use" in body
+        assert not body.startswith("Consistent with a compromised session")
