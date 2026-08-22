@@ -3,7 +3,7 @@ import secrets
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, false, func
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -41,6 +41,14 @@ class Account(Base):
     # Phase 2.0 pricing tier foundation (migration 0092). Enum enforced via
     # CHECK constraint at the DB layer. Values: 'free' | 'pro_monthly' |
     # 'pro_annual'. Not yet gating any endpoint — see docs/14-pricing.md.
+    # Comp access: full entitlements, never billed. A THIRD question, not a
+    # plan_tier value — plan_tier belongs to Stripe once billing ships, and a
+    # comp account has no subscription for Stripe to reconcile against, so a
+    # 'comp' tier would be silently reset to 'free'. Admin-writable only;
+    # Stripe must never touch this column. Migration 0196.
+    billing_exempt: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false(), default=False
+    )
     plan_tier: Mapped[str] = mapped_column(
         String(16), nullable=False, default="free", server_default="free"
     )

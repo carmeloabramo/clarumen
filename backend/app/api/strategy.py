@@ -15,7 +15,7 @@ from app.agents import cv_composer as cv_composer_agent
 from app.agents import enrich as enrich_agent
 from app.agents import linkedin as linkedin_agent
 from app.api.artifacts import serve_artifact
-from app.api.deps import current_account_id, require_good_standing
+from app.api.deps import current_account_id, require_good_standing, require_paid
 from app.db import get_db
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
@@ -218,6 +218,7 @@ def update_linkedin_profile(
 def generate_linkedin_profile(
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_good_standing),
+    _paid: object = Depends(require_paid()),
     db: Session = Depends(get_db),
 ) -> LinkedInProfileOut:
     rate_limit.check(aid)
@@ -398,6 +399,7 @@ def compose_master_cv(
     slot: str,
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_good_standing),
+    _paid: object = Depends(require_paid()),
     db: Session = Depends(get_db),
 ) -> MasterCVOut:
     """Run the cv_composer agent against the slot's saved configuration and
@@ -952,6 +954,7 @@ def get_career_brief(
 def compose_career_brief(
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_good_standing),
+    _paid: object = Depends(require_paid()),
     db: Session = Depends(get_db),
 ) -> CareerBriefOut:
     """Generate the markdown brief + render the PDF. Lazy-creates the
