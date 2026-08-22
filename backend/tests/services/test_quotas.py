@@ -39,6 +39,15 @@ from app.services.quotas import (
 # ── _advance_one_calendar_month — pure calendar math ──────────────────
 
 
+def _acct(plan_tier: str, *, exempt: bool = False):
+    """Minimal Account for reserve_quota, which now takes the row rather than a
+    tier string — the change that closed the billing_exempt bypass."""
+    from app.models.account import Account
+
+    a = Account(email="q@example.com", plan_tier=plan_tier)
+    a.billing_exempt = exempt
+    return a
+
 def test_advance_simple_mid_month() -> None:
     """Middle-of-month date advances cleanly to the same day next month."""
     src = datetime(2026, 5, 15, 12, 30, 45, tzinfo=UTC)
@@ -212,7 +221,7 @@ def test_reserve_quota_free_tier_happy_path() -> None:
         (datetime(2026, 6, 1, tzinfo=UTC),),  # reset returns watermark
         (1,),                                            # increment returns new value
     ])
-    new_value = reserve_quota(db, uuid4(), "cv_uploads", plan_tier="free")
+    new_value = reserve_quota(db, uuid4(), "cv_uploads", account=_acct("free"))
     assert new_value == 1
     assert db.execute.call_count == 2
 
@@ -227,7 +236,7 @@ def test_reserve_quota_free_tier_at_limit_raises() -> None:
         (_FREE_LIMITS["cv_uploads"],),  # SELECT for the message
     ])
     with pytest.raises(QuotaExceeded):
-        reserve_quota(db, uuid4(), "cv_uploads", plan_tier="free")
+        reserve_quota(db, uuid4(), "cv_uploads", account=_acct("free"))
 
 
 def test_reserve_quota_paid_tier_skips_limit_guard() -> None:
@@ -237,7 +246,7 @@ def test_reserve_quota_paid_tier_skips_limit_guard() -> None:
         None,          # reset no-op (no need to reset for paid)
         (1000,),       # unconditional increment
     ])
-    new_value = reserve_quota(db, uuid4(), "jobs", plan_tier="pro_monthly")
+    new_value = reserve_quota(db, uuid4(), "jobs", account=_acct("pro_monthly"))
     assert new_value == 1000
 
 
@@ -246,7 +255,7 @@ def test_reserve_quota_pro_annual_also_skips_guard() -> None:
     path. Guards the "is_free uses != 'free' not plan_tier=='pro_monthly'"
     invariant — adding a new paid tier later must not silently re-gate it."""
     db = _make_db_stub([None, (42,)])
-    new_value = reserve_quota(db, uuid4(), "apps", plan_tier="pro_annual")
+    new_value = reserve_quota(db, uuid4(), "apps", account=_acct("pro_annual"))
     assert new_value == 42
 
 
@@ -255,7 +264,7 @@ def test_reserve_quota_passes_now_to_reset() -> None:
     callers freeze time for deterministic tests of downstream behaviour."""
     frozen = datetime(2026, 5, 27, 13, 0, 0, tzinfo=UTC)
     db = _make_db_stub([(datetime(2026, 6, 27, 13, tzinfo=UTC),), (1,)])
-    reserve_quota(db, uuid4(), "jobs", plan_tier="free", now=frozen)
+    reserve_quota(db, uuid4(), "jobs", account=_acct("free"), now=frozen)
     # First call is the reset; verify its `now` bind matches the frozen time.
     first_call_bound = db.execute.call_args_list[0].args[1]
     assert first_call_bound["now"] == frozen
