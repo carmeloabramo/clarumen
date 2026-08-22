@@ -72,6 +72,26 @@ _RATIO_MULTIPLIER = 3.0           # 1h spend > 3× prior-23h average
 _CAP_FRACTION = 0.5               # 24h spend > 50% of daily cap
 _DEBOUNCE_SECONDS = 3600          # one flag per account per hour, max
 
+# Absolute noise floor on the ratio trip, in USD cents of 1-hour spend.
+#
+# The ratio check is scale-free by construction: 17c against a 1.3c/h baseline
+# trips exactly as hard as $170 against $13/h. On 2026-08-22 the first real
+# firing in production was $0.17 — arithmetically correct and operationally
+# meaningless, and an alert channel that pages on 17 cents is one people learn
+# to ignore.
+#
+# APPLIED ONLY WHEN A DAILY CAP IS CONFIGURED. This is the part that matters.
+# The floor trades sensitivity for signal, and that trade is only safe when
+# something else catches sustained spend below the floor — which is exactly what
+# `cap_50pct` does. But `cap_50pct` is itself guarded on `daily_cap_cents > 0`,
+# so with no cap set the ratio check is the ONLY detection in the system. Adding
+# an unconditional floor there would open a blind spot with nothing behind it:
+# a burn of 49c/hour, forever, silently (~$350/month).
+#
+# So: no cap → no floor, stay noisy but complete. Cap set → floor applies, and
+# anything sustained below it trips the cap branch instead.
+_RATIO_FLOOR_CENTS = 50
+
 EVENT_TYPE = "spend_anomaly_flagged"
 TripReason = Literal["ratio", "cap_50pct"]
 
@@ -97,7 +117,11 @@ def _should_flag(
     if prior_23h_cents > 0:
         prior_avg_per_hour = prior_23h_cents / 23.0
         if s_1h_cents > _RATIO_MULTIPLIER * prior_avg_per_hour:
-            return "ratio"
+            # Noise floor — see `_RATIO_FLOOR_CENTS`. Suppressed only when a
+            # daily cap exists to catch what falls below it.
+            suppressed = daily_cap_cents > 0 and s_1h_cents < _RATIO_FLOOR_CENTS
+            if not suppressed:
+                return "ratio"
 
     if daily_cap_cents > 0 and s_24h_cents > _CAP_FRACTION * daily_cap_cents:
         return "cap_50pct"
