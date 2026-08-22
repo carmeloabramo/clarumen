@@ -34,13 +34,13 @@ We do not use device fingerprinting, cross-site tracking, or third-party adverti
 - **To understand and improve the service** — aggregated, pseudonymous usage analytics. Legal basis: our legitimate interests (Art. 6(1)(f)).
 - **To send service email** — magic-link sign-in and account notices. Legal basis: performance of a contract (Art. 6(1)(b)).
 
-We do **not** sell your data. We do **not** use your career content to train our own models. It is sent to Amazon Bedrock only to generate your results.
+We do **not** sell your data. We do **not** use your career content to train our own models. It is sent to Amazon Bedrock only to generate your results, and under AWS's terms for Bedrock your inputs and outputs are **not used to improve the underlying models and are not shared with the model provider**. Because of how Bedrock runs models, Anthropic has no access to your prompts or the responses.
 
 ## Sub-processors
 
 To run the service we share data with:
 
-- **Amazon Web Services** — LLM inference through Amazon Bedrock, running Anthropic's Claude models. This is what generates coaching, CVs, and assessments. We call Bedrock's **EU inference profiles**: our endpoint region is Frankfurt, and a request may be served from any Amazon data centre within the **EU/EEA**. AWS is the processor here; Anthropic is AWS's sub-processor.
+- **Amazon Web Services** — LLM inference through Amazon Bedrock, running Anthropic's Claude models. This is what generates coaching, CVs, and assessments. We call Bedrock's **EU inference profiles**: our endpoint region is Frankfurt, and a request may be served from any Amazon data centre within the **EU/EEA**. AWS is the processor here; Anthropic supplies the Claude models as AWS's sub-processor and has no access to your prompts or the model's responses.
 - **Render** — hosting for the application and the primary database. **Frankfurt (EU)** region.
 - **Cloudflare** — DNS, TLS, and edge protection; hosting for the web app; and storage for the documents we generate for you (**EU** jurisdiction).
 - **Resend** — sends magic-link and account email. European Union.
