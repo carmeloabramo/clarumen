@@ -24,6 +24,7 @@ Start here. Read in this order if you're new to the codebase.
 | 17 | [EU AI Act](./17-eu-ai-act-assessment.md) | Risk-tier classification + Art. 50 transparency |
 | 18 | [DPIA draft](./18-dpia-draft.md) | GDPR Art. 35 — **DRAFT, no counsel engaged** |
 | 19 | [Usability test scripts](./19-usability-test-scripts.md) | Task-based test protocol |
+| 20 | [Backup & restore](./20-backup-and-restore.md) | 📝 **PLAN** — retention schedule, Art. 17 position on backups, restore runbook |
 | — | [Cloud migration status](./cloud-migration-status.md) | Live migration record + what is still open |
 
 Architecture decisions are recorded in [`decisions/`](./decisions/README.md) — **check the
