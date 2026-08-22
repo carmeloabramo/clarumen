@@ -123,14 +123,15 @@ setting, or a decision — none of which any amount of coding resolves.
 
 | # | Workstream | Why it's here | **Who** |
 |---|---|---|---|
-| **1** | **Off-platform backup** — §3, plan in `docs/20` | Render PITR is 3 days and same-vendor. **The only item that worsens daily.** Blocks NAS teardown. | **Owner first, then buildable.** Needs R2 bucket + scoped token + lock rules + a key escrowed *outside Render*. Code is useless before those exist. |
+| ~~1~~ | ~~**Off-platform backup**~~ — **DONE 2026-08-22** | Shipped and verified end to end. See below. **No longer blocks NAS teardown.** | — |
 | **2** | **The rest of the alerting pass** — §3 | Sentry DSN · deploy-failure · spend-anomaly paging. **Four items, one shape:** detection exists, notification does not. One pass, not four errands. | **Split.** Sentry DSN + the Render workspace notification setting are owner-only. Deploy-failure and spend paging are buildable now. |
 | **3** | **Decide: cookie consent + anonymous analytics** — §2/§6 | **One decision filed in two sections.** All analytics is `Depends(current_account_id)`, so there is *zero* unauthenticated visibility — which is exactly why consent has been dodgeable. Meanwhile `/for-coaches` and `/for-companies` collect real leads with no conversion data. | **Owner.** A decision, not a build. Gates the only measurement that would inform billing. |
 | **4** | **Billing (Stripe steps 5–9)** — §1 | Largest undone build. Quotas enforce a free tier nothing can be upgraded out of except by hand. | Nothing technical. **EU VAT gates charging, not building.** |
 | **5** | **Compliance pack** — §2 | DPIA, ROPA, DPAs, `privacy@`. Gates *public* launch, not invite-gated operation. | **Counsel.** |
 | **6** | **Deploy gate on `main`** — §3 | `main` auto-deploys; nothing blocks a push. Cost a week of unmerged safety fixes once. | **Re-scoped:** branch protection *and* rulesets are 403 on this GitHub plan. The free fix gates the **deploy** (`autoDeploy: false` + CI-triggered hook), not the merge — and protects production better anyway. Needs `.github/workflows/` approval. |
 
-**Restore drill** is not in the table because it cannot start until #1 exists. It is the one
+**Restore drill (A2) is now the top of this workstream**, because #1 shipped and it is the
+one thing still assumed rather than measured. It is the one
 item where the failure mode is already written down: *the first real outage is also the first
 real restore.* RTO/RPO in `docs/20` §7 are estimates, not measurements.
 
@@ -308,7 +309,36 @@ waiting on the first group.*
   `git rev-parse --short=12 HEAD`. **Still open, adjacent:** no alert fires when a deploy fails
   — this makes the state *checkable*, not *monitored*.
 
-- **⚠ Recurring off-platform backup — NOT STARTED, but now planned.** Render PITR is
+- ~~**Recurring off-platform backup**~~ — **✅ DONE 2026-08-22, verified end to end.**
+  Daily encrypted `pg_dump` from `clarumen-cron` to a lock-protected EU R2 bucket
+  (`clarumen-backups`). First production run: **1,638,016 bytes in ~2 seconds.**
+  - **Verified, not assumed** — every property tested rather than reasoned about:
+    `pg_dump` ≥ 16 (build-time assertion), the dump parses under `pg_restore --list`,
+    the ciphertext carries no plaintext header, **the escrowed key decrypts it** (tested with
+    the password-manager copy, not Render's — the other way round proves nothing), **the
+    bucket lock refuses deletion by the backup token**, and **the token cannot reach
+    `clarumen-artifacts`**.
+  - **The lock is load-bearing, not belt-and-braces.** R2 has **no write-only token
+    permission** — the narrowest grant, "Object Read & Write", includes delete. So the token
+    can delete anything it can write, and only the lock stops it. That is also why backups
+    cannot share `clarumen-artifacts`: that bucket must stay deletable for Art. 17 erasure, so
+    it cannot be locked.
+  - **Lock duration = retention (7 days), never "indefinitely".** Locks take precedence over
+    lifecycle rules, so a longer lock silently prevents the prune and permanently breaks the
+    bounded-retention commitment the Art. 17 position rests on.
+  - **`/admin/health` reports outcome, not configuration** (migration `0194`, `backup_runs`).
+    The first attempt reported `settings.backup_*` and could never go green: the credentials
+    are scoped to `clarumen-cron` and the endpoint is served by `clarumen-api`. Same
+    permanently-red defect as `api_key_configured` after the Bedrock cutover — caught by the
+    owner completing the setup correctly and the light staying red.
+  - **⚠ Still open:** the **restore drill** (A2). Decrypting and confirming a `PGDMP` header
+    proves the key round-trips; it does **not** prove the dump restores completely. RTO/RPO in
+    `docs/20` §7 remain estimates. Needs `postgresql-client` locally and a scratch database.
+  - **⚠ Residual risk, accepted and named:** the backup bucket is in the **same Cloudflare
+    account** as Pages, DNS and the artefacts bucket. R2 protects against **Render** failing,
+    not against losing **Cloudflare**. The hedge is a periodic manual download.
+
+- **(superseded — kept for the reasoning) Recurring off-platform backup, as planned:** Render PITR is
   **3 days** (Hobby) and same-vendor; the only off-platform copy predates the cloud. The
   uncovered window widens daily from ~2026-08-22. **Blocks NAS data deletion.**
   **Full plan: `docs/20-backup-and-restore.md`** (2026-08-21) — supersedes the two-option
