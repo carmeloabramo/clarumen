@@ -298,8 +298,11 @@ Invite-gating means none of these is currently *breached*, but all gate public l
   concludes a DPIA is **mandatory**, not prudent. Sharpest open question: distress detection
   runs automatically on every coach message, so bundled consent may not be "freely given".
 - **Signed DPAs + sub-processor register** — live processors are AWS, Cloudflare, Render, Resend,
-  Sentry. Read AWS's **Bedrock-specific** terms, not the general DPA whitepaper, and confirm
-  Anthropic is on AWS's sub-processor list at signing.
+  Sentry. ~~Read AWS's **Bedrock-specific** terms~~ — **DONE 2026-08-22**, quotes and sources in
+  `docs/18-dpia-draft.md`: no training on customer content, and model providers have no access to
+  prompts or completions. Still open: confirm Anthropic on AWS's published sub-processor list at
+  signing — though the "no access to prompts or completions" finding raises a prior question for
+  counsel, namely whether Anthropic is a sub-processor *of personal data* here at all.
 - **Privacy Policy + Terms are unreviewed drafts** — both say so in-file. `Privacy.tsx` carries
   the load-bearing Art. 22 disclaimer the whole AI Act assessment leans on.
 - **EU AI Act — three counsel confirmations** (§2d carve-out, Art. 50(2) assistive carve-out,
