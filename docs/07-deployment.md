@@ -415,14 +415,17 @@ watches cannot report that platform being down.*
 | Build or deploy failed | Render | Render email/Slack | ❌ no |
 | **Deploy never went live** | `verify-deploy` workflow polls `/api/version` | GitHub (a red run on `main`) | ✅ yes — GitHub |
 | **Nightly backup failed** | `app/cron.py::run_backup_step` | Founder email **and** Render cron-failure notification | ⚠️ mixed — the email leaves the platform, the detection does not |
-| **Backup silently stopped** | `/admin/health` backup age (amber 26h, red 48h) | ❌ **nothing pages** — needs someone to look | ❌ no |
+| **Backup silently stopped** | `services/backup_monitor.py` in the **worker**, 6h checks / 48h threshold | Founder email, 1/day max | ❌ no — see note |
 | Spend anomaly | `services/spend_anomaly.py` | Founder email, debounced 1/account/hour | ❌ no |
 | Application errors | Sentry — **code ready, no DSN** | ❌ **nothing** | — |
 
-**Two real gaps remain.** Sentry has no DSN, so exceptions are invisible outside the logs. And
-a backup that *stops being scheduled* never fails, so failure-notification cannot catch it —
-only the age on `/admin/health` shows it, and that requires someone to look. A staleness check
-that pages would close it (`docs/20` §6.1).
+**One real gap remains: Sentry has no DSN**, so exceptions are invisible outside the logs.
+
+**On the backup staleness row.** It runs in the worker because **the cron cannot check
+itself** — a job that stops being invoked never fails, so it is never running to notice. That
+places it in-platform: if Render is down the worker is down and it stays silent, which is why
+the Kuma row above it exists. The two are complementary, not redundant: Kuma sees "the platform
+is down", this sees "the platform is fine and a job stopped".
 
 **Why `healthCheckPath` stays on liveness.** Render restarts an instance after 60s of failed
 health checks. Pointing it at `/api/health/ready` would make a *database* outage trigger an

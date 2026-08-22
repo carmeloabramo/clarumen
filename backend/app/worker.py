@@ -41,6 +41,12 @@ log = logging.getLogger(__name__)
 
 _REAP_INTERVAL_SECONDS = 60.0
 _RETENTION_INTERVAL_SECONDS = 24 * 60 * 60  # daily
+# Backup staleness. Checked every 6h against a 48h threshold, so the alert lands
+# within a quarter-day of the window opening rather than up to a full day later.
+# The cost of checking is two indexed queries, so frequency is close to free —
+# the constraint is alert volume, and that is handled by the module's own 24h
+# debounce rather than by checking rarely.
+_BACKUP_CHECK_INTERVAL_SECONDS = 6 * 60 * 60
 
 # Container liveness. The worker has no HTTP server, so the Docker
 # healthcheck reads the mtime of this file. Process *exit* is already
@@ -139,6 +145,39 @@ def _retention_loop() -> None:
         _stop.wait(_RETENTION_INTERVAL_SECONDS)
 
 
+def _backup_staleness_loop() -> None:
+    """Alert when no backup has succeeded for too long.
+
+    Lives here rather than in the cron for an unavoidable reason: **the cron
+    cannot check itself**. A cron that stops being invoked never fails, so it is
+    never running to notice, and no failure-shaped detector — ours or Render's —
+    can see it. A different process has to look.
+
+    Runs regardless of `retention_in_worker`. That flag decides where the
+    *maintenance sweep* belongs; this is a monitor, and the process it monitors
+    is a different one on every deployment shape.
+
+    First check is deferred by one interval. On a cold start the worker and the
+    cron come up together, and a worker that alerts before the cron has had a
+    chance to run would be reporting its own startup as an outage.
+    """
+    from app.services import backup_monitor
+
+    last_alert = None
+    _stop.wait(_BACKUP_CHECK_INTERVAL_SECONDS)
+    while not _stop.is_set():
+        db = SessionLocal()
+        try:
+            last_alert = backup_monitor.check_and_alert(db, last_alert_at=last_alert)
+        except Exception:
+            # backup_monitor swallows its own errors; this is the backstop that
+            # keeps a monitoring sidecar from ever killing the worker thread.
+            log.exception("worker: backup staleness check raised")
+        finally:
+            db.close()
+        _stop.wait(_BACKUP_CHECK_INTERVAL_SECONDS)
+
+
 def _heartbeat_loop() -> None:
     """Touch the heartbeat file every interval so the container
     healthcheck can tell a live process from a deadlocked one."""
@@ -187,6 +226,9 @@ def main() -> None:
     if settings.retention_in_worker:
         threads.append(threading.Thread(target=_retention_loop, name="retention"))
     threads.append(threading.Thread(target=_heartbeat_loop, name="heartbeat"))
+    # Not gated on retention_in_worker: that flag chooses where the maintenance
+    # sweep runs, whereas this watches a cron in another process entirely.
+    threads.append(threading.Thread(target=_backup_staleness_loop, name="backup-staleness"))
     for t in threads:
         t.start()
     log.info(
