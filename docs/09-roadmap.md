@@ -190,6 +190,19 @@ indefinitely until someone decides, and "carry it forward" has been the default 
 | **Distress-detection audit log** | Re-anchor or close | Was sequenced behind KMS, which is deferred indefinitely. **It now has no trigger at all.** Compliance-adjacent (`18-dpia-draft.md` risk #3). |
 | **Frontend test runner** | Adopt one, or state the choice | **None exists** — `package.json` has `dev/build/preview/lint/validate:i18n` against 154 source files. Currently an unstated default rather than a decision. |
 
+### ▶ Registered 2026-08-22 — carried forward from the Sentry ship
+
+*Four items surfaced while closing B6. None blocks the roadmap; all four are the kind that
+decay quietly if they are not written down. Recorded with the trigger that should re-raise
+them, not just the task.*
+
+| Item | Why it matters | Who / trigger |
+|---|---|---|
+| **Sentry alert rules do not exist** | Provisioning a project does not create them. Errors from all three services are captured and searchable but **page nobody** — so B6's headline benefit is not actually realised yet. The smallest, highest-value item on this list. | **Owner.** Sentry project config, not code. Do it before relying on Sentry for anything. |
+| **Nothing detects Sentry going quiet** | The 2026-08-22 ADR set the house rule *report outcome, not configuration*. A `sentry_last_event_at` row on `/admin/health` would apply that rule to Sentry itself; `admin.py:1269` already has `spend_paging_configured` as the pattern to copy. Same silent-stoppage shape as the backup monitor. | Small build. Trigger: after alert rules exist — a quiet channel is only meaningful once it is a channel. |
+| **Anthropic on AWS's published sub-processor list** | Unconfirmed at DPA-signing time. ⚠ The 2026-08-22 verification found Anthropic has **no access to prompts or completions** (AWS Model Deployment Account), which raises a prior question: is it a sub-processor *of personal data* here at all? Quotes in `docs/18-dpia-draft.md`. | **Counsel**, alongside §2. Trigger: DPA signature. |
+| **`safety-check.py` has never run on this machine** | All three `.claude/hooks` were invoked as `python`, which does not exist on this box, so every one failed open. Fixed to `python3` on 2026-08-22 — which immediately exposed that `build-check.py` had been broken since the dev box left Windows. `path-guard.py` proved itself the same day. **`safety-check.py` is the one still unexercised on Linux.** | Cheap. Trigger: now — a safety hook nobody has watched run is not a safety hook. |
+
 ### 1. Monetization — the largest gap, and closer than it looks
 
 *Intro rewritten 2026-08-21; steps 1–4 below are done. The original text described a

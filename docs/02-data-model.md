@@ -2,7 +2,7 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0194`.**
+**Current migration head: `0195`.**
 
 > `0192` recalibrates the `safety_distress` classifier prompt to v4 — parks normal
 > career-strategy analysis (workplace frustration, recognition grievances, a boundary-
@@ -235,7 +235,13 @@ Signup gate (migration `0174`). Columns: `id`, `code_hash` (sha256, unique index
 Inbound segment leads from the `/for-coaches` and `/for-companies` smoke-test pages (migration `0176`). Columns: `name`, `email` (indexed), `segment` (CHECK in `'coach'`/`'company'`/`'contact'`), `message` (nullable), `source_page` (nullable slug), `created_at` (indexed). **No FK to `accounts`** — the submitter is unauthenticated and usually has no account. The public `POST /api/leads/request-access` endpoint writes the row (source of truth) then best-effort emails `FOUNDER_EMAIL`; admins read it at `/admin/leads`. Widen the `segment` CHECK (don't drop it) if a third segment page lands.
 
 ### `llm_usage`
-Per-LLM-call log: agent name, model, input tokens, output tokens, cost cents (computed via `pricing.py`), latency ms, ok flag, request_id, profile_id. Used for admin usage dashboard and per-profile budget enforcement.
+Per-LLM-call log: agent name, model, input tokens, output tokens, **cache creation tokens, cache read tokens** (migration `0195`), cost cents (computed via `pricing.py`), latency ms, ok flag, request_id, profile_id. Used for admin usage dashboard and per-profile budget enforcement.
+
+⚠ **Two caveats when reading cost from this table.**
+
+`input_tokens` is the **uncached** portion only — the Messages API reports cached segments separately, and before `0195` both cache fields were discarded. Eleven agent modules attach `cache_control` to the shared `_strategy_context` block, so the dropped tokens were the large repeated ones; average input per call read ~3.4k on accounts carrying a full career history. Rows written before `0195` therefore **undercount**, and their two new columns read 0 meaning "not recorded", not "none".
+
+`cost_cents` is computed at write time and frozen, so it does not survive a rate change. The 2026-06-21 correction (Opus had been 3x too high, Haiku 4x too low) never backfilled existing rows, which is why one account's all-time cost exceeds what its recorded tokens could cost at any current rate. **Treat the token columns as the durable record and recompute cost from them**; filter to rows after 2026-06-21 for rate-comparable analysis, and after 2026-08-20 for Bedrock. It is also an integer, so sub-cent calls round to zero — several agents log [amount] across multiple real calls.
 
 ### `assessment_queue`
 Durable work queue for job assessments (migration `0146`, Stage 0 throughput ADR 2026-06-06). One live row per job (`UNIQUE(job_id)`, CASCADE on jobs + accounts); columns: `state` (pending/running/succeeded/failed, CHECK-constrained), `priority` (interactive Refresh = 1 outranks batch = 0), `attempts`/`max_attempts` (default 3), `lease_until` + `locked_by` (visibility timeout — a dead worker's lease expires and the reaper re-queues or terminally fails the row), `last_error`, timestamps. Two partial indexes: `ix_aq_claimable` on `(account_id, enqueued_at) WHERE state='pending'` (the index-only idle claim probe), `ix_aq_running_lease` on `(lease_until) WHERE state='running'` (the reaper scan). Workers claim with `FOR UPDATE SKIP LOCKED` — caps (per-account 2, global from settings) are checked inside the claim statement, so no read-then-write race. `jobs.assessment_status` stays the UI read model, mirrored in the same transaction as every queue-state write. Queue mechanics are Postgres-only — tested by the CI `backend-pg` job, not the SQLite unit suite.

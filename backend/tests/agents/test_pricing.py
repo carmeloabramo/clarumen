@@ -60,3 +60,49 @@ class TestDefaultAndRounding:
 
     def test_zero_tokens(self) -> None:
         assert cost_cents("claude-opus-4-8", 0, 0) == 0
+
+
+class TestCacheAwarePricing:
+    """Cached prompt segments are billed, and were not being counted.
+
+    `input_tokens` from the Messages API covers only the UNCACHED portion of a
+    request. Eleven agent modules attach `cache_control` to the shared
+    `_strategy_context` block, so the tokens omitted were the large, repeated
+    ones — the visible symptom was ~3.4k average input tokens on accounts whose
+    prompts carry a full career history. Migration 0195 stores them.
+    """
+
+    def test_cache_args_default_to_zero_so_old_callers_are_unchanged(self) -> None:
+        """Historical rows and any caller that has not been updated must price
+        exactly as before, or the fix silently rewrites the past."""
+        assert cost_cents("claude-sonnet-4-6", 1_000_000, 0) == 300
+        assert cost_cents("claude-sonnet-4-6", 1_000_000, 0, 0, 0) == 300
+
+    def test_cache_writes_cost_more_than_plain_input(self) -> None:
+        """1.25x the input rate — writing an entry is dearer than just sending
+        the tokens, which is why a cached prompt is not automatically cheaper."""
+        plain = cost_cents("claude-sonnet-4-6", 1_000_000, 0)
+        written = cost_cents("claude-sonnet-4-6", 0, 0, 1_000_000, 0)
+        assert written == round(plain * 1.25)
+        assert written > plain
+
+    def test_cache_reads_cost_a_tenth_of_plain_input(self) -> None:
+        plain = cost_cents("claude-opus-4-8", 1_000_000, 0)
+        read = cost_cents("claude-opus-4-8", 0, 0, 0, 1_000_000)
+        assert read == round(plain * 0.10)
+
+    def test_cache_tokens_are_priced_at_the_model_rate_not_a_flat_rate(self) -> None:
+        """Opus cache reads must cost more than Haiku cache reads. A flat cache
+        rate would make the expensive models look artificially cheap — the exact
+        error this whole reconciliation was chasing."""
+        opus = cost_cents("claude-opus-4-8", 0, 0, 0, 10_000_000)
+        haiku = cost_cents("claude-haiku-4-5", 0, 0, 0, 10_000_000)
+        assert opus > haiku
+
+    def test_a_context_heavy_call_now_costs_more_than_it_used_to(self) -> None:
+        """The regression this fixes, stated as a number: a call sending 2k
+        uncached tokens on top of a 40k cached block was priced as if the 40k
+        did not exist."""
+        before = cost_cents("claude-sonnet-4-6", 2_000, 500)
+        after = cost_cents("claude-sonnet-4-6", 2_000, 500, 0, 40_000)
+        assert after > before, "cached input is still being billed as free"

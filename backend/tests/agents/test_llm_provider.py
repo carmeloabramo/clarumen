@@ -130,3 +130,57 @@ class TestEuResidencyGuard:
             "is asserted in the privacy policy and the DPIA, so the override must "
             "reject or ignore ids outside the EU geography"
         )
+
+
+class TestCacheTokenCapture:
+    """`_cache_tokens` must survive every shape the SDK actually returns.
+
+    The fields are `Optional[int]` on `anthropic.types.Usage` and are absent
+    entirely from responses that used no `cache_control` block, so anything
+    stricter than defensive reads would start raising in production on the
+    first uncached call.
+    """
+
+    def test_reads_both_fields_when_present(self) -> None:
+        class U:
+            cache_creation_input_tokens = 4000
+            cache_read_input_tokens = 40000
+
+        assert agents._cache_tokens(U()) == (4000, 40000)
+
+    def test_missing_attributes_mean_zero_not_an_error(self) -> None:
+        """An uncached call has no such fields at all."""
+        class U:
+            input_tokens = 100
+
+        assert agents._cache_tokens(U()) == (0, 0)
+
+    def test_none_is_coerced_to_zero(self) -> None:
+        """The SDK types both as Optional[int]; None reaches arithmetic
+        otherwise and raises TypeError inside cost_cents."""
+        class U:
+            cache_creation_input_tokens = None
+            cache_read_input_tokens = None
+
+        assert agents._cache_tokens(U()) == (0, 0)
+
+    def test_stream_initialises_cache_counters_outside_the_try(self) -> None:
+        """The streaming path records usage in a `finally`, so the counters must
+        exist even when the stream raises before the final message arrives.
+
+        Assigning them only inside the try would raise NameError in the finally
+        and replace the real exception with a bogus one — the failure would
+        surface as an unrelated crash, which is the worst kind to debug.
+        """
+        import inspect
+
+        src = inspect.getsource(agents.call_stream)
+        # Anchor on the stream itself, not on "try:" — an earlier try/except
+        # sits inside the prompt_kind branch, so splitting on the first one
+        # would pass regardless of where the counters are set.
+        init_at = min(src.index("cc_tokens = 0"), src.index("cr_tokens = 0"))
+        stream_at = src.index("client.messages.stream")
+        assert init_at < stream_at, (
+            "cache counters must be initialised before the streaming try block, "
+            "or the finally that records usage raises NameError on an early error"
+        )
