@@ -34,23 +34,25 @@ We do not use device fingerprinting, cross-site tracking, or third-party adverti
 - **To understand and improve the service** — aggregated, pseudonymous usage analytics. Legal basis: our legitimate interests (Art. 6(1)(f)).
 - **To send service email** — magic-link sign-in and account notices. Legal basis: performance of a contract (Art. 6(1)(b)).
 
-We do **not** sell your data. We do **not** use your career content to train our own models. We send it to Anthropic's API only to generate your results, and under Anthropic's API commercial terms Anthropic does not use data submitted through the API to train its models.
+We do **not** sell your data. We do **not** use your career content to train our own models. It is sent to Amazon Bedrock only to generate your results.
 
 ## Sub-processors
 
 To run the service we share data with:
 
-- **Anthropic** — LLM inference (Claude) that generates coaching, CVs, and assessments. **United States today**; we plan to move inference to AWS Bedrock in the EU (eu-central-1) before public launch.
+- **Amazon Web Services** — LLM inference through Amazon Bedrock, running Anthropic's Claude models in the **eu-central-1 (Frankfurt)** region. This is what generates coaching, CVs, and assessments.
+- **Render** — hosting for the application and the primary database. **Frankfurt (EU)** region.
+- **Cloudflare** — DNS, TLS, and edge protection; hosting for the web app; and storage for the documents we generate for you (**EU** jurisdiction).
 - **Resend** — sends magic-link and account email. European Union.
-- **Cloudflare** — DNS, TLS, and edge protection in front of the app. Global edge network.
-- **Self-hosted infrastructure** — the application database and file storage, on operator-controlled hardware in the European Union.
-- **Sentry** (optional) — error diagnostics with identifiers scrubbed before sending; enabled only if configured (currently off).
+- **Sentry** — error diagnostics, hosted in the **European Union**. Sensitive query parameters (including magic-link tokens) are redacted before an event is sent, and personally identifying request data is not attached.
 
 We aim to have a data-processing agreement (GDPR Art. 28) in place with each sub-processor; DPA status for our current beta sub-processors is being confirmed before public launch.
 
 ## International transfers
 
-During the private beta, your career data is sent to Anthropic's LLM API in the **United States** to generate your results. Where required, this transfer relies on the European Commission's Standard Contractual Clauses. Before public launch we intend to move all LLM inference to AWS Bedrock in the EU (eu-central-1) so this processing stays within the EU.
+Your career data is processed in the **European Union**. LLM inference runs on Amazon Bedrock in eu-central-1 (Frankfurt), the application and database run in Render's Frankfurt region, and the documents we generate are stored in Cloudflare's EU jurisdiction. Earlier in the private beta, inference ran against a US endpoint; that is no longer the case.
+
+Several of these providers are US-incorporated companies operating European regions. Where a transfer outside the EU nonetheless occurs — provider support access, for example — it relies on the European Commission's Standard Contractual Clauses and, where applicable, the EU–US Data Privacy Framework.
 
 ## How long we keep it
 
@@ -82,7 +84,7 @@ We set a single first-party, signed session cookie to keep you signed in. No ana
 
 ## Changes
 
-We may update this policy as the product and our infrastructure change (for example, when LLM inference moves to the EU). Material changes will be shown here with a new date.
+We may update this policy as the product and our infrastructure change. Material changes will be shown here with a new date.
 
 ## Contact
 
@@ -90,7 +92,7 @@ Questions or requests about your personal data: [our contact form](/contact).
 
 ---
 
-_Last updated: 2026-06-18. **This is a working draft, not legally-reviewed copy.** It describes Clarumen's current private-beta data practices and must be reviewed by a qualified lawyer before public launch._
+_Last updated: 2026-08-22. **This is a working draft, not legally-reviewed copy.** It describes Clarumen's current private-beta data practices and must be reviewed by a qualified lawyer before public launch._
 `.trim()
 
 

@@ -392,10 +392,12 @@ this document:**
   `eu.anthropic.*` cross-region inference profiles); AWS is processor of
   record with Anthropic as its sub-processor. This is a **completed
   mitigation**, not a roadmap item. Reasoning and the precise claim to
-  make: `docs/07-deployment.md` §LLM residency. Two open verifications
-  before it can be asserted unqualified: AWS's Bedrock-specific service
-  terms, and the `gcp-us-west1-1` label in Render's CNAME chain
-  (believed a generic origin-pool name, unconfirmed).
+  make: `docs/07-deployment.md` §LLM residency. **One** open verification
+  remains before it can be asserted unqualified: AWS's Bedrock-specific
+  service terms. The `gcp-us-west1-1` label in Render's CNAME chain was
+  **resolved 2026-08-22 by measurement** — a generic origin-pool name, no
+  US transit (6.7 ms to the resolved address vs 156.9 ms to a real
+  `us-west1` host; see `docs/cloud-migration-status.md`).
 - Fail-open guardrail behavior (`safety.py`/`topic_classifier.py`) — a
   residual risk with a documented mitigation (the coach's in-band crisis
   net); the DPIA should state both the risk and the mitigation, not just

@@ -124,6 +124,14 @@ def main() -> None:
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
         level=os.environ.get("LOG_LEVEL", "INFO").upper(),
     )
+    # After basicConfig, never before — see the same note in worker.py. This is
+    # what makes the `log.error(..., exc_info=True)` in run_backup_step() reach
+    # someone: a cron job that dies at 03:00 otherwise tells nobody.
+    from app.observability import init_sentry
+
+    if init_sentry("cron"):
+        log.info("Sentry initialised")
+
     db = SessionLocal()
     try:
         run_maintenance(db)

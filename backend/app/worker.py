@@ -207,6 +207,14 @@ def main() -> None:
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
         level=os.environ.get("LOG_LEVEL", "INFO").upper(),
     )
+    # After basicConfig, never before: LoggingIntegration attaches a root handler
+    # and basicConfig is a no-op once handlers exist. Every `log.exception` in the
+    # loops below becomes a Sentry event from here on — until 2026-08-22 they went
+    # nowhere but Render's log stream. Import is local to keep module import cheap.
+    from app.observability import init_sentry
+
+    if init_sentry("worker"):
+        log.info("Sentry initialised")
 
     def _handle_stop(signum: int, _frame: object) -> None:
         log.info("worker: received signal %d, draining", signum)

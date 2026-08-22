@@ -151,7 +151,7 @@ setting, or a decision — none of which any amount of coding resolves.
 | # | Workstream | Why it's here | **Who** |
 |---|---|---|---|
 | ~~1~~ | ~~**Off-platform backup**~~ — **DONE 2026-08-22** | Shipped and verified end to end. See below. **No longer blocks NAS teardown.** | — |
-| **2** | **Sentry DSN** — §3 | Last of the four "detection exists, notification does not" items. The other three closed 2026-08-22: spend-anomaly paging, backup-failure paging, and deploy verification. Code is written and gated at `main.py:129`. | **Owner.** Needs an EU Sentry project and a DSN. Pure provisioning — no code. |
+| ~~2~~ | ~~**Sentry DSN**~~ — §3 — **DONE 2026-08-22** | Last of the four "detection exists, notification does not" items; all four are now closed. EU project live, DSN in `clarumen-config`, delivery verified against EU ingest. Init moved to `app/observability.py` and extended to the worker + cron. **Successor item:** Sentry *alert rules* are project config and do not exist yet — errors are captured but page no one. | — |
 | **3** | **Decide: cookie consent + anonymous analytics** — §2/§6 | **One decision filed in two sections.** All analytics is `Depends(current_account_id)`, so there is *zero* unauthenticated visibility — which is exactly why consent has been dodgeable. Meanwhile `/for-coaches` and `/for-companies` collect real leads with no conversion data. | **Owner.** A decision, not a build. Gates the only measurement that would inform billing. |
 | **4** | **Billing (Stripe steps 5–9)** — §1 | Largest undone build. Quotas enforce a free tier nothing can be upgraded out of except by hand. | Nothing technical. **EU VAT gates charging, not building.** |
 | **5** | **Compliance pack** — §2 | DPIA, ROPA, DPAs, `privacy@`. Gates *public* launch, not invite-gated operation. | **Counsel.** |
@@ -322,8 +322,8 @@ Invite-gating means none of these is currently *breached*, but all gate public l
 the `0.0.0.0/0` Postgres allow list, and deploy verification (`GET /api/version`).*
 
 *What remains splits cleanly in two, and the split matters more than the count: **provisioning
-the owner must do** (Sentry project, Render notification setting, R2 bucket + token + lock +
-escrowed key) and **one real build** (the backup job itself, plus deploy-failure and
+the owner must do** (Render notification setting, R2 bucket + token + lock + escrowed key;
+the Sentry project was provisioned 2026-08-22) and **one real build** (the backup job itself, plus deploy-failure and
 spend-anomaly paging). Everything here has been carried as "blocked by: nothing" while actually
 waiting on the first group.*
 
@@ -386,8 +386,14 @@ waiting on the first group.*
     the ROPA and the DSAR procedure — all §2 items that do not exist yet.
 - **Restore drill never run** — recorded as the DevOps "would lose sleep" item: *"the first real
   outage is also the first real restore."* RTO/RPO are assumed, not proven.
-- **Sentry (B6)** — pure provisioning; the code is already written and hardened (token redaction,
-  `send_default_pii=False`). Needs an EU project + DSN.
+- ~~**Sentry (B6)**~~ — **DONE 2026-08-22.** EU project live, DSN in `clarumen-config`, delivery
+  confirmed against `ingest.de.sentry.io` (not merely "SDK initialised"). The hardening was
+  already in place (token redaction, `send_default_pii=False`) and is now test-covered, including
+  the fail-closed drop path. Init moved to `app/observability.py`; the **worker and cron now
+  report too** — they had the DSN but never called `init()`, leaving ten `log.exception` /
+  `log.error` sites reporting to nobody. **What is left is not provisioning:** Sentry alert rules
+  are project configuration and were not created by setting up the project, so errors are
+  captured and searchable but do not page anyone yet.
 - **CI/CD + a key-bearing eval lane (B8)** — **nothing gates a push to `main`**, and `main` auto-deploys to production. **This one has now demonstrably cost something:** two safety commits fixing a confirmed crisis-path false positive sat unmerged on a branch for a week (2026-08-13 → 08-20), partly because their behavioural verification depended on an eval lane that was deferred and never built. Worse, the distress eval **passes no `db`**, so it exercises the bootstrap v1 prompt rather than the live `prompt_templates` row — meaning it could never have validated a recalibration even if run. Fixed for `0192` by injecting the migration's `_NEW_CONTENT` and running the prior body as a control; that method is documented in `tests/evals/test_safety.py` and should become the lane's shape.
   `ci` is advisory. Note the *old* proposed fix (gating the GHCR push) no longer protects
   production, because Render builds from `backend/Dockerfile` rather than pulling `:latest` —
@@ -458,8 +464,10 @@ waiting on the first group.*
     which the API does not expose — a dashboard check. Render has no native **Postgres**
     alerting at all (dashboard metrics only; Datadog is the documented route, rejected as too
     heavy for one signal), which is why the Kuma monitor above is the thing that closes this.
-  - **The spend-anomaly gap above is now the last one of this shape:** detection exists,
-    paging does not.
+  - **No gap of this shape — detection exists, paging does not — remains open.** The
+    spend-anomaly one closed 2026-08-22, and Sentry (the other candidate, since it had no DSN
+    at all) closed the same day. The nearest surviving relative is narrower: Sentry captures
+    errors but has no alert rules, so nothing is paged on them yet.
 - ~~**`LOG_FORMAT=json` and the `buildFilter` are committed but not in effect**~~ — **RESOLVED
   2026-08-21.** Root cause was not the changes: the Render **Blueprint was still tracking the
   `feat/cloud-migration` branch**, so every `render.yaml` edit since the 2026-08-20 cutover was
