@@ -431,7 +431,7 @@ counsel review:
 
 ## See also
 
-- `docs/12-cloud-migration-checklist.md` — the pre-existing GDPR DPIA
+- `docs/12-cloud-migration-checklist.md` — ⛔ **historical** — the pre-existing GDPR DPIA
   blocker this document's P0 items should be folded into, not run alongside.
   Its "Recommended sequencing" section (added 2026-08-01) sorts this
   document's remaining P1/P0 items alongside every other open compliance
