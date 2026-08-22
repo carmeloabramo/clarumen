@@ -289,3 +289,132 @@ def send_access_request_notification(
     if message:
         text_lines += ["", f"Message: {message}"]
     _send(to, subject, body_html, "\n".join(text_lines), what="access-request")
+
+
+def send_spend_anomaly_alert(
+    *,
+    account_id: str,
+    trip_reason: str,
+    s_1h_cents: int,
+    s_24h_cents: int,
+    daily_cap_cents: int,
+    base_url: str,
+) -> None:
+    """Page the founder when `spend_anomaly` trips. Internal email (always
+    English). No-ops with a warning when FOUNDER_EMAIL is unset — the
+    `auth_events` row is already committed by the time this runs, so a missing
+    inbox delays the page, it never loses the flag.
+
+    **No PII.** `account_id` only, no email address — matching the discipline
+    of the `auth_events.meta` payload this mirrors. The founder resolves the id
+    in `/admin/moderation`; putting the account's email in an alert would make
+    every future spend flag a small personal-data disclosure to an inbox.
+
+    Rate limiting is inherited, not added here: `check_and_flag` debounces to
+    one flag per account per hour, so this is bounded at 1 mail/account/hour by
+    construction. Do not call it from anywhere without that property.
+    """
+    to = settings.founder_email
+    if not to:
+        log.warning(
+            "FOUNDER_EMAIL not set — spend-anomaly page for account %s suppressed "
+            "(the auth_events flag is still recorded)",
+            account_id,
+        )
+        return
+
+    # USD, not EUR. `agents/pricing.py` is denominated in US dollars per the
+    # published Anthropic/Bedrock rates ("Opus 4.x = $5/$25 per 1M tokens"), so
+    # `cost_cents` is USD cents and /admin/settings correctly labels the caps
+    # "$". An earlier version of this mail said "EUR" — immaterial at $0.17,
+    # not immaterial at $200, and wrong either way in a financial alert.
+    def _usd(cents: int) -> str:
+        return f"${cents / 100:.2f}"
+
+    # Two trip reasons, two different stories — the generic "spend is high"
+    # framing loses the distinction that actually drives the response.
+    if trip_reason == "ratio":
+        headline = "1-hour spend exceeded 3x the prior-23-hour average"
+        # Scale-aware, deliberately. The ratio test is scale-free — $0.17 against
+        # a $0.013/h baseline trips exactly as hard as $170 against $13/h — so
+        # asserting "compromised session" on every firing is wrong most of the
+        # time and trains the reader to discount the alert. State the shape, let
+        # the numbers below carry the severity.
+        reading = (
+            "A burst relative to this account's own recent baseline. That shape "
+            "is consistent with a compromised session, but it is also what "
+            "ordinary heavy use looks like on a quiet account — check the "
+            "absolute figures below before treating it as an incident."
+        )
+    elif trip_reason == "cap_50pct":
+        headline = "24-hour spend passed 50% of the daily cap"
+        reading = (
+            "A slower burn that is still on track to hit the cap. Could be "
+            "legitimate heavy use."
+        )
+    else:  # defensive — a new reason added to _should_flag without touching this
+        headline = f"Spend anomaly ({trip_reason})"
+        reading = "Unrecognised trip reason — check services/spend_anomaly.py."
+
+    # `daily_cap_cents == 0` means "unlimited" to `budget.check`, which returns
+    # early when both caps are <= 0 — i.e. there is no circuit breaker at all.
+    # The previous copy asserted one was still protecting you, which was exactly
+    # backwards: no cap is MORE urgent to surface, not less.
+    capped = daily_cap_cents > 0
+    if capped:
+        breaker = (
+            "The call that triggered this was <em>not</em> blocked — this detector "
+            "flags, it does not gate. The budget circuit breaker still stops spend "
+            "at the cap."
+        )
+        breaker_text = [
+            "The triggering call was NOT blocked - this detector flags, it does not",
+            "gate. The budget circuit breaker still stops spend at the cap.",
+        ]
+    else:
+        breaker = (
+            "<strong>&#9888; No daily cap is configured, so there is no spend ceiling "
+            "at all.</strong> <code>budget.check</code> returns early when both the "
+            "global and per-account limits are 0, which means nothing stops a runaway "
+            "account today — and the cap-based half of this detector cannot fire "
+            "either. Set a limit at Settings &rarr; LLM Budget."
+        )
+        breaker_text = [
+            "WARNING: No daily cap is configured, so there is no spend ceiling at all.",
+            "budget.check returns early when both limits are 0, so nothing stops a",
+            "runaway account today, and the cap-based half of this detector cannot",
+            "fire either. Set a limit at Settings -> LLM Budget.",
+        ]
+
+    subject = f"Spend anomaly: {trip_reason} — account {account_id[:8]}"
+    admin_url = f"{base_url.rstrip('/')}/admin/moderation"
+    body_html = (
+        f"<p><strong>{escape(headline)}</strong></p>"
+        f"<p>{escape(reading)}</p>"
+        f"<p><strong>Account:</strong> <code>{escape(account_id)}</code><br>"
+        f"<strong>Last 1h:</strong> {_usd(s_1h_cents)}<br>"
+        f"<strong>Last 24h:</strong> {_usd(s_24h_cents)}<br>"
+        f"<strong>Daily cap:</strong> "
+        f"{_usd(daily_cap_cents) if capped else 'none (unlimited)'}</p>"
+        f"<p>{breaker}</p>"
+        f"<p>If this looks like a compromised session, revoke it from "
+        f"<code>/auth/sessions</code>. Flag detail: "
+        f'<a href="{escape(admin_url)}">{escape(admin_url)}</a></p>'
+    )
+    text = "\n".join(
+        [
+            headline,
+            reading,
+            "",
+            f"Account:   {account_id}",
+            f"Last 1h:   {_usd(s_1h_cents)}",
+            f"Last 24h:  {_usd(s_24h_cents)}",
+            f"Daily cap: {_usd(daily_cap_cents) if capped else 'none (unlimited)'}",
+            "",
+            *breaker_text,
+            "",
+            "If this looks like a compromised session, revoke it from /auth/sessions.",
+            f"Flag detail: {admin_url}",
+        ]
+    )
+    _send(to, subject, body_html, text, what="spend-anomaly")

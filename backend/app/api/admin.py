@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api.auth import _emit_auth_event
 from app.api.deps import require_admin, require_admin_account, require_recent_admin
+from app.config import settings
 from app.db import get_db
 from app.models.access_request import AccessRequest
 from app.models.account import Account
@@ -985,8 +986,39 @@ def admin_health(
     since_1h = now - timedelta(hours=1)
 
     # ── Connectivity ──────────────────────────────────────────────────────
-    api_key_set = bool(os.environ.get("ANTHROPIC_API_KEY"))
+    # ── Connectivity, post-Bedrock ────────────────────────────────────────
+    # This used to be `bool(os.environ.get("ANTHROPIC_API_KEY"))`, which was
+    # correct until the 2026-08-16 Bedrock cutover and false afterwards:
+    # production runs LLM_PROVIDER=bedrock and authenticates with AWS creds, so
+    # ANTHROPIC_API_KEY is legitimately unset. The page rendered a red
+    # "NOT SET — LLM calls will fail" directly above rows showing 7/7 successful
+    # calls. A permanently-red alarm on a healthy system is worse than no alarm:
+    # it teaches the operator to skip the row, and the row is the first thing on
+    # the page.
+    #
+    # `agents.llm_configured()` already encodes the provider-aware answer and
+    # was sitting unused here. Reported alongside the provider so the label can
+    # say which credential actually matters.
+    from app.agents import llm_configured, resolve_model
+
+    llm_ok = llm_configured()
+    llm_provider = settings.llm_provider
+    # Whether spend-anomaly pages can actually be delivered. The detector
+    # writes its auth_events row regardless, so an unset FOUNDER_EMAIL does not
+    # look like a failure anywhere — `spend_anomalies_24h` below keeps counting
+    # while nobody is told. That is the exact "detection without notification"
+    # gap the paging ship closed, and it would reappear silently through
+    # configuration. Surfaced next to the count it invalidates.
+    spend_paging_ok = bool(settings.founder_email) and bool(settings.resend_api_key)
+    # The logical name, and what it actually resolves to. These differ in
+    # production: LLM_MODEL is unset so the default is `claude-opus-4-8`, but
+    # the Bedrock map sends `eu.anthropic.claude-opus-4-6-v1` because 4.8 is
+    # still gated on the AWS account. The page reported only the logical name,
+    # so it said the platform runs Opus 4.8 when it runs 4.6. Usage logging and
+    # pricing keep the logical name by design (see resolve_model's docstring),
+    # which is why the difference is invisible everywhere else.
     model = os.environ.get("LLM_MODEL", "claude-opus-4-8")
+    model_resolved = resolve_model(model)
     prompt_count = db.execute(select(func.count()).select_from(PromptTemplate)).scalar()
 
     t0 = time.perf_counter()
@@ -1075,6 +1107,11 @@ def admin_health(
     )
     cfg = db.get(PlatformConfig, 1)
     daily_budget_cents = cfg.global_daily_budget_cents if cfg else 0
+    # Both caps, not just the global one. `budget.check` enforces them
+    # independently — an account can be blocked while the platform total is
+    # nowhere near its ceiling — so showing only the global figure hid the limit
+    # a user is far more likely to hit.
+    account_budget_cents = cfg.account_daily_budget_cents if cfg else 0
     top_model = db.execute(
         select(
             LLMUsage.model,
@@ -1160,8 +1197,11 @@ def admin_health(
     classifier_fail_open = classifier_health.snapshot()
 
     return {
-        "api_key_configured": api_key_set,
+        "llm_configured": llm_ok,
+        "llm_provider": llm_provider,
+        "llm_region": settings.aws_region if llm_provider == "bedrock" else None,
         "default_model": model,
+        "default_model_resolved": model_resolved,
         "prompt_kinds_loaded": prompt_count,
         "classifier_fail_open_since_start": classifier_fail_open,
         "database_ok": database_ok,
@@ -1178,12 +1218,14 @@ def admin_health(
         "spend_today_cents": int(spend_today_cents),
         "spend_last_1h_cents": int(spend_last_1h_cents),
         "daily_budget_cents": int(daily_budget_cents),
+        "account_daily_budget_cents": int(account_budget_cents),
         "top_model_today": top_model_today,
         "active_users_24h": int(active_users_24h),
         "active_users_7d": int(active_users_7d),
         "assessments_24h": int(assessments_24h),
         "coach_sessions_24h": int(coach_sessions_24h),
         "spend_anomalies_24h": spend_anomalies_24h,
+        "spend_paging_configured": spend_paging_ok,
         "output_flags_24h": output_flags_24h,
         "agent_refusals_24h": int(agent_refusals_24h),
     }

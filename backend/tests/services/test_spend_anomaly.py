@@ -218,3 +218,46 @@ def test_check_and_flag_swallows_rollback_failure(monkeypatch) -> None:
     db.rollback.side_effect = RuntimeError("rollback also failed")
 
     check_and_flag(db, account_id=uuid4(), request_id=None)  # no raise
+
+
+# ── Ratio noise floor (2026-08-22) ──────────────────────────────────────────
+#
+# The first real production firing was $0.17 — arithmetically correct, and
+# exactly the kind of page people learn to ignore. The floor suppresses that,
+# but ONLY when a daily cap exists to catch what falls beneath it.
+
+
+def test_ratio_floor_suppresses_trivial_burst_when_capped() -> None:
+    """The real 2026-08-22 firing, replayed: 17c in the hour against a ~1.3c/h
+    baseline. Ratio-true, operationally meaningless — suppressed once a cap
+    exists to catch anything sustained below the floor."""
+    assert _should_flag(s_1h_cents=17, s_24h_cents=46, daily_cap_cents=10_000) is None
+
+
+def test_ratio_floor_does_not_apply_without_a_cap() -> None:
+    """The property the floor's safety depends on. With no cap, `cap_50pct`
+    cannot fire (it is guarded on cap > 0), so the ratio check is the only
+    detection in the system. Suppressing small bursts there would leave a burn
+    of 49c/hour invisible forever — roughly $350/month with nothing behind it.
+    No cap, no floor: stay noisy but complete."""
+    assert _should_flag(s_1h_cents=17, s_24h_cents=46, daily_cap_cents=0) == "ratio"
+
+
+def test_ratio_floor_boundary_is_inclusive_at_the_floor() -> None:
+    """`< _RATIO_FLOOR_CENTS` suppresses, so exactly at the floor still trips —
+    matching the strict-inequality convention the other thresholds use."""
+    assert _should_flag(s_1h_cents=50, s_24h_cents=100, daily_cap_cents=10_000) == "ratio"
+    assert _should_flag(s_1h_cents=49, s_24h_cents=100, daily_cap_cents=10_000) is None
+
+
+def test_ratio_floor_never_suppresses_a_real_burst() -> None:
+    """A burst that actually matters is unaffected: $40 in an hour still trips
+    with the floor in place."""
+    assert _should_flag(s_1h_cents=4000, s_24h_cents=6000, daily_cap_cents=10_000) == "ratio"
+
+
+def test_cap_branch_still_catches_what_the_floor_lets_through() -> None:
+    """The floor's backstop, asserted rather than assumed: sustained spend below
+    the ratio floor still trips the cap branch once it passes 50% of the cap."""
+    # 40c/h for 24h = 960c, cap 1000c → 960 > 500. Ratio is flat so only cap fires.
+    assert _should_flag(s_1h_cents=40, s_24h_cents=960, daily_cap_cents=1000) == "cap_50pct"

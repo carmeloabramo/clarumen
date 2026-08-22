@@ -114,6 +114,21 @@ envVarGroups:
         sync: false
       - key: RESEND_API_KEY           # email (B5)
         sync: false
+      # Destination for operational notifications: inbound segment leads
+      # (`send_access_request_notification`) and spend-anomaly pages
+      # (`send_spend_anomaly_alert`). NOT a credential — a plain value so the
+      # blueprint is self-sufficient and a resync recreates it, rather than a
+      # `sync: false` key that would silently come back empty.
+      #
+      # It was previously absent from this file entirely while the code
+      # depended on it. Both senders no-op with a log warning when it is unset,
+      # so the failure is invisible: the DB row lands, nobody is told. That is
+      # the same detection-without-notification gap the paging ship closed,
+      # reintroduced through configuration — which is why the key belongs in
+      # git rather than only in a dashboard. `/admin/health` now reports
+      # `spend_paging_configured` so an unset value is visible, not just logged.
+      - key: FOUNDER_EMAIL
+        value: owner@example.com
       - key: SENTRY_DSN               # errors (B6); optional
         sync: false
 

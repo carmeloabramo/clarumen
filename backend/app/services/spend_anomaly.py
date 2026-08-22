@@ -72,6 +72,26 @@ _RATIO_MULTIPLIER = 3.0           # 1h spend > 3× prior-23h average
 _CAP_FRACTION = 0.5               # 24h spend > 50% of daily cap
 _DEBOUNCE_SECONDS = 3600          # one flag per account per hour, max
 
+# Absolute noise floor on the ratio trip, in USD cents of 1-hour spend.
+#
+# The ratio check is scale-free by construction: 17c against a 1.3c/h baseline
+# trips exactly as hard as $170 against $13/h. On 2026-08-22 the first real
+# firing in production was $0.17 — arithmetically correct and operationally
+# meaningless, and an alert channel that pages on 17 cents is one people learn
+# to ignore.
+#
+# APPLIED ONLY WHEN A DAILY CAP IS CONFIGURED. This is the part that matters.
+# The floor trades sensitivity for signal, and that trade is only safe when
+# something else catches sustained spend below the floor — which is exactly what
+# `cap_50pct` does. But `cap_50pct` is itself guarded on `daily_cap_cents > 0`,
+# so with no cap set the ratio check is the ONLY detection in the system. Adding
+# an unconditional floor there would open a blind spot with nothing behind it:
+# a burn of 49c/hour, forever, silently (~$350/month).
+#
+# So: no cap → no floor, stay noisy but complete. Cap set → floor applies, and
+# anything sustained below it trips the cap branch instead.
+_RATIO_FLOOR_CENTS = 50
+
 EVENT_TYPE = "spend_anomaly_flagged"
 TripReason = Literal["ratio", "cap_50pct"]
 
@@ -97,7 +117,11 @@ def _should_flag(
     if prior_23h_cents > 0:
         prior_avg_per_hour = prior_23h_cents / 23.0
         if s_1h_cents > _RATIO_MULTIPLIER * prior_avg_per_hour:
-            return "ratio"
+            # Noise floor — see `_RATIO_FLOOR_CENTS`. Suppressed only when a
+            # daily cap exists to catch what falls below it.
+            suppressed = daily_cap_cents > 0 and s_1h_cents < _RATIO_FLOOR_CENTS
+            if not suppressed:
+                return "ratio"
 
     if daily_cap_cents > 0 and s_24h_cents > _CAP_FRACTION * daily_cap_cents:
         return "cap_50pct"
@@ -194,6 +218,39 @@ def check_and_flag(
             )
         )
         db.commit()
+
+        # 6. Page the founder. AFTER the commit, deliberately: the auth_events
+        # row is the durable record and a Resend outage must never cost us the
+        # flag. Detection without notification was the gap this closes —
+        # `/admin/moderation` only surfaces a flag to someone who happens to
+        # open it, and nobody opens it at 3am because they do not know to.
+        #
+        # Its own try/except, not the outer one. A mail failure here means
+        # "flagged, page undelivered" — materially different from "detection
+        # failed", and folding them together would make a Resend blip read as
+        # a broken detector in the logs.
+        #
+        # Bounded by the hour-long debounce above: at most one mail per account
+        # per hour, no matter how sustained the burn.
+        try:
+            from app.config import settings as _settings
+            from app.services import mailer
+
+            mailer.send_spend_anomaly_alert(
+                account_id=str(account_id),
+                trip_reason=reason,
+                s_1h_cents=int(s_1h_cents),
+                s_24h_cents=int(s_24h_cents),
+                daily_cap_cents=int(daily_cap_cents),
+                base_url=_settings.base_url,
+            )
+        except Exception:
+            log.warning(
+                "spend_anomaly flagged account %s (%s) but the page failed to send",
+                account_id,
+                reason,
+                exc_info=True,
+            )
     except Exception:
         log.warning(
             "spend_anomaly.check_and_flag failed (non-critical)",
