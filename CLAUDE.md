@@ -28,9 +28,10 @@ Single source of truth for working in this repo. Picked up automatically by ever
 | Environment variables | `docs/08-environment.md` |
 | Roadmap (canonical) | `docs/09-roadmap.md` |
 | Coding conventions | `docs/10-conventions.md` |
-| Cloud target architecture | `docs/11-cloud-architecture.md` |
-| Cloud migration checklist | `docs/12-cloud-migration-checklist.md` |
+| ⛔ Cloud target architecture — **HISTORICAL, do not build from** | `docs/11-cloud-architecture.md` |
+| ⛔ Cloud migration checklist — **HISTORICAL, severity tags are not live** | `docs/12-cloud-migration-checklist.md` |
 | Decision log (ADRs) | `docs/13-decisions.md` |
+| Backup, retention schedule + restore runbook | `docs/20-backup-and-restore.md` (PLAN — not built) |
 
 When you need to know "why is X like this?" — check `docs/13-decisions.md` first.
 
@@ -64,7 +65,7 @@ Conventional commits: `feat(scope): …`, `fix(scope): …`, `docs(scope): …`,
 
 ### Migrations
 
-Files in `backend/alembic/versions/NNNN_short_name.py`, four-digit zero-padded prefix. Every migration writes a `downgrade()`. Forward-only in production (per `docs/12-cloud-migration-checklist.md`) — but the `downgrade()` is required for local development. Current head: see `docs/02-data-model.md` — single source of truth; this file stopped pinning the number after it drifted five migrations behind (Batch 6). (Note: 0033 is destructive and has no meaningful downgrade — Phase 1.8 tenancy collapse.)
+Files in `backend/alembic/versions/NNNN_short_name.py`, four-digit zero-padded prefix. Every migration writes a `downgrade()`. **Forward-only in production** — but the `downgrade()` is required for local development. (The rule stands; its original statement in `docs/12-cloud-migration-checklist.md` is now historical, so treat this line as the source rather than that one.) Current head: see `docs/02-data-model.md` — single source of truth; this file stopped pinning the number after it drifted five migrations behind (Batch 6). (Note: 0033 is destructive and has no meaningful downgrade — Phase 1.8 tenancy collapse.)
 
 ### Frontend
 
@@ -124,7 +125,7 @@ Tell me when to switch with `/model` — but as a default, follow this routing. 
 
 ## Deferred but worth knowing about
 
-- **Cloud migration — DONE 2026-08-20.** Live on Render + Cloudflare Pages/R2 + Bedrock `eu-central-1` + Resend. The target stack changed during execution (Vercel/Fly.io/Supabase → Render/Cloudflare Pages); `docs/11-cloud-architecture.md` and `docs/12-cloud-migration-checklist.md` still describe the **old** target and are historical. Current state + remaining cleanup (Sentry B6, CI/CD B8, NAS decommission C6): `docs/cloud-migration-status.md`. Deployment topology: `docs/07-deployment.md`.
+- **Cloud migration — DONE 2026-08-20.** Live on Render + Cloudflare Pages/R2 + Bedrock `eu-central-1` + Resend. The target stack changed during execution (Vercel/Fly.io/Supabase → Render/Cloudflare Pages); `docs/11-cloud-architecture.md` and `docs/12-cloud-migration-checklist.md` still describe the **old** target and are historical — and are the source of several phantom items (RLS as a P0, a stale DPA vendor list, KMS framing). Both were defused 2026-08-22; their severity tags are **not** live priorities. Current state + remaining cleanup (Sentry B6, CI/CD B8, NAS decommission C6): `docs/cloud-migration-status.md`. Deployment topology: `docs/07-deployment.md`.
 - **Anthropic Agent SDK background jobs**: weekly LLM cost report, nightly prompt audit, on-PR review bot. Not implemented; will come after cloud migration.
 - **i18n (EN+IT+ES+FR)**: implemented — app UI and marketing site are translated in all four languages, auto-served by browser locale (`i18next-browser-languagedetector`, in `frontend/src/i18n/index.ts`) and pinned to `account.interface_language` after login. UI language stays separate from CV language (LLM translates at tailoring time). Still deferred: SEO localization (per-language URLs, `hreflang`, dynamic `<html lang>`/meta), a public language switcher, and a native-review QA pass of the machine-translated IT/ES/FR copy — see the 2026-06-17 i18n ADR in `docs/13-decisions.md`.
 - **Customer support tooling**: deferred decision (Plain.com / HelpScout / Crisp) — triggered at ~50 users.
