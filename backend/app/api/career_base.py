@@ -256,7 +256,7 @@ async def import_from_file(
     # share the counter — they are the same billable action, differing only in
     # how the text arrives.
     try:
-        reserve_quota(db, aid, "cv_uploads", plan_tier=account.plan_tier)
+        reserve_quota(db, aid, "cv_uploads", account=account)
     except QuotaExceeded as e:
         raise HTTPException(status_code=402, detail=_quota_detail(e)) from e
     # Read at most MAX_UPLOAD_BYTES + 1 so an oversized file never lands fully
@@ -292,7 +292,7 @@ def import_from_text(
     # share the counter — they are the same billable action, differing only in
     # how the text arrives.
     try:
-        reserve_quota(db, aid, "cv_uploads", plan_tier=account.plan_tier)
+        reserve_quota(db, aid, "cv_uploads", account=account)
     except QuotaExceeded as e:
         raise HTTPException(status_code=402, detail=_quota_detail(e)) from e
     try:

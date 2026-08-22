@@ -250,7 +250,7 @@ def create_job(
     # call; the increment rides the same transaction, so a failure below
     # rolls it back and the user is not charged for an add that never landed.
     try:
-        reserve_quota(db, aid, "jobs", plan_tier=account.plan_tier)
+        reserve_quota(db, aid, "jobs", account=account)
     except QuotaExceeded as e:
         raise HTTPException(status_code=402, detail=_quota_detail(e)) from e
     try:
@@ -530,7 +530,7 @@ def tailor(
     # Free-tier quota (1 tailored application / calendar month). After the
     # ownership check so a wrong job_id 404s rather than burning quota.
     try:
-        reserve_quota(db, aid, "apps", plan_tier=account.plan_tier)
+        reserve_quota(db, aid, "apps", account=account)
     except QuotaExceeded as e:
         raise HTTPException(status_code=402, detail=_quota_detail(e)) from e
     if body.instructions:

@@ -98,3 +98,51 @@ class TestRequirePaidGate:
 
         src = inspect.getsource(deps.require_paid)
         assert "pro_monthly" in src and "pro_annual" in src
+
+
+class TestExemptAccountsAreNotMetered:
+    """The bypass that shipped in #91 and was caught by the owner.
+
+    `reserve_quota` took `plan_tier: str` and compared it to `"free"` directly,
+    never consulting `is_free`. A comp account sits at `plan_tier='free'` **by
+    design** — the exemption carries the entitlement — so it passed every
+    FEATURE gate (those route through `require_plan`) while still being METERED
+    at free limits. Full access to paid features, capped at 10 job adds a month.
+
+    The fix was structural rather than a second check: the function now takes
+    the account row, so the bypass is unrepresentable instead of merely
+    discouraged.
+    """
+
+    def test_reserve_quota_takes_the_account_not_a_tier_string(self) -> None:
+        """Pins the signature itself. Reverting to a bare `plan_tier: str`
+        reintroduces the bug in a way no behavioural test would catch, because
+        the caller would simply pass the wrong thing again."""
+        import inspect
+
+        from app.services.quotas import reserve_quota
+
+        params = inspect.signature(reserve_quota).parameters
+        assert "account" in params, "reserve_quota must take the account row"
+        assert "plan_tier" not in params, (
+            "a bare tier string cannot express billing_exempt — that was the bug"
+        )
+
+    def test_reserve_quota_resolves_entitlement_through_is_free(self) -> None:
+        import inspect
+
+        from app.services import quotas
+
+        src = inspect.getsource(quotas.reserve_quota)
+        assert "is_free(account)" in src
+        assert 'plan_tier == "free"' not in src, "direct comparison bypasses the exemption"
+
+    def test_an_exempt_account_gets_no_limit(self) -> None:
+        """The behaviour that matters: limit is None (unmetered), not the free
+        ceiling, even though plan_tier is literally 'free'."""
+        import math
+
+        a = _account(plan_tier="free", exempt=True)
+        for kind in _FREE_LIMITS:
+            _, limit = monthly_quota(a, kind)  # type: ignore[arg-type]
+            assert limit == math.inf, f"{kind} would still be metered for a comp account"

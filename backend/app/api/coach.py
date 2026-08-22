@@ -737,7 +737,7 @@ async def synthesize_session(
     # committing, so db.close() discards the claim. A free user who never
     # receives a synthesis keeps their one monthly allowance.
     try:
-        reserve_quota(db, aid, "coach_sessions", plan_tier=account.plan_tier)
+        reserve_quota(db, aid, "coach_sessions", account=account)
     except QuotaExceeded as e:
         raise HTTPException(status_code=402, detail=_quota_detail(e)) from e
 

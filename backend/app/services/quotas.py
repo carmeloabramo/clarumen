@@ -307,7 +307,7 @@ def reserve_quota(
     aid: UUID,
     kind: QuotaKind,
     *,
-    plan_tier: str,
+    account: Account,
     now: datetime | None = None,
 ) -> int:
     """Reset the monthly window if stale, then atomically claim one unit.
@@ -319,10 +319,18 @@ def reserve_quota(
     (e.g. the LLM call raises after ``reserve_quota`` succeeds) the increment
     is undone with the transaction.
 
-    ``plan_tier`` is passed in rather than re-read from the DB so the caller
-    decides freshness — at the FastAPI layer the ``current_account`` dep
-    already loaded the row.
+    The **account row** is passed in rather than a bare tier string, and rather
+    than re-read from the DB — the caller decides freshness (at the FastAPI
+    layer ``current_account`` already loaded it), but entitlement is resolved
+    here through ``is_free``.
+
+    That is deliberate and was a bug once: this function previously took
+    ``plan_tier: str`` and compared it to ``"free"`` directly, which silently
+    bypassed ``billing_exempt`` — a comp account sits at ``plan_tier='free'``
+    by design, so it passed every FEATURE gate (which routes through
+    ``require_plan``) while still being METERED at free limits. Taking the row
+    makes the bypass unrepresentable rather than merely discouraged.
     """
     _maybe_reset_monthly_quota(db, aid, now=now)
-    limit: int | None = _FREE_LIMITS[kind] if plan_tier == "free" else None
+    limit: int | None = _FREE_LIMITS[kind] if is_free(account) else None
     return _atomic_increment_counter(db, aid, kind, limit=limit)
