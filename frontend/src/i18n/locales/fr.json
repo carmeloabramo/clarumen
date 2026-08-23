@@ -232,11 +232,7 @@
     "signOut": "Déconnexion",
     "feedback": "Retour",
     "adminMenu": "Administration",
-    "subscriptionInactive": "Votre abonnement n'est pas actif. Les fonctions IA sont en pause.",
-    "previewBanner": {
-      "message": "Avant-premiere privee pour amis et famille — vos donnees sont reelles et sauvegardees, attendez-vous a des imperfections.",
-      "reportBug": "Signaler un bug"
-    }
+    "subscriptionInactive": "Votre abonnement n'est pas actif. Les fonctions IA sont en pause."
   },
   "auth": {
     "processingDisclosure": "Vos contenus sont traités dans l'UE (AWS Bedrock, Francfort) avec les modèles Claude d'Anthropic.",

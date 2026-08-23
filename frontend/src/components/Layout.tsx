@@ -34,7 +34,6 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { Toaster } from '@/components/ui/sonner'
 import FeedbackDialog from './FeedbackDialog'
-import PreviewBanner from './PreviewBanner'
 import { ThemeToggle } from './ThemeToggle'
 import { cn } from '@/lib/utils'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -86,12 +85,6 @@ export default function Layout() {
 
   return (
     <div className="min-h-full flex flex-col bg-background text-foreground [--topbar-h:57px] md:[--topbar-h:0px]">
-      <PreviewBanner
-        onReportBug={() => {
-          setFeedbackKind('bug')
-          setFeedbackOpen(true)
-        }}
-      />
       <AnimatePresence initial={false}>
         {showAlert && (
           <motion.div

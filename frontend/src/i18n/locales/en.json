@@ -232,11 +232,7 @@
     "signOut": "Sign out",
     "feedback": "Feedback",
     "adminMenu": "Admin",
-    "subscriptionInactive": "Your subscription is inactive. LLM features are paused.",
-    "previewBanner": {
-      "message": "Private preview for friends and family — your data is real and saved, expect rough edges.",
-      "reportBug": "Report bug"
-    }
+    "subscriptionInactive": "Your subscription is inactive. LLM features are paused."
   },
   "auth": {
     "processingDisclosure": "Your inputs are processed in the EU (AWS Bedrock, Frankfurt) using Anthropic's Claude models.",

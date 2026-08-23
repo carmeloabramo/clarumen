@@ -232,11 +232,7 @@
     "signOut": "Esci",
     "feedback": "Feedback",
     "adminMenu": "Amministrazione",
-    "subscriptionInactive": "Il tuo abbonamento non è attivo. Le funzioni AI sono sospese.",
-    "previewBanner": {
-      "message": "Anteprima privata per amici e familiari — i tuoi dati sono reali e salvati, aspettati qualche imperfezione.",
-      "reportBug": "Segnala bug"
-    }
+    "subscriptionInactive": "Il tuo abbonamento non è attivo. Le funzioni AI sono sospese."
   },
   "auth": {
     "processingDisclosure": "I tuoi contenuti vengono elaborati nell'UE (AWS Bedrock, Francoforte) con i modelli Claude di Anthropic.",
