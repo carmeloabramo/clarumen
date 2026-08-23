@@ -8426,3 +8426,114 @@ so it stays an owner item.
 findings here — three processes needing init, and a security hook with no tests — were
 invisible until someone went to turn the thing on. The same doubt applies to the remaining
 items still carrying that label.
+
+---
+
+## 2026-08-23 — The 3-month pass converts to monthly, because Wet van Dam forbids the alternative
+
+**Status.** Accepted. ⚠ Legal reasoning, not legal advice — confirm with counsel alongside §2.
+
+**Context.** The [amount] three-month pass needed a renewal behaviour. The obvious options were "ends
+completely" or "renews as another 3-month term". Checking the second against the norm turned up a
+constraint specific to this trader: the controller is Amsterdam-based, and the Netherlands' **Wet
+van Dam** prohibits silent renewal beyond one month — *"a business is not allowed to automatically
+renew a membership by a year after the initial contract term."*
+
+Monthly auto-renewal is fine: it renews by one month and stays cancellable. A [amount] plan renewing
+into another three months is very likely unlawful. The retired [amount] annual was a larger version of
+the same exposure, removed the day before without knowing it was there.
+
+**Decision.** The pass is a **two-phase Stripe subscription schedule**: one 3-month phase at the
+pass price, then rolling monthly at the standard price, `end_behavior=release` so the schedule
+lets go and an ordinary monthly subscription remains.
+
+`release` rather than `cancel` is the point — cancelling would end the relationship at month four,
+whereas releasing leaves something cancellable at any time, which is what the law contemplates.
+
+The tier is resolved from the **price**, never from checkout metadata. When the schedule moves to
+its monthly phase the price changes, `customer.subscription.updated` fires, and the entitlement
+follows on its own — no expiry column, no sweep job, no second code path.
+
+**Consequences.** Lawful, and better product: the buyer gets the commitment discount without being
+trapped, and the relationship continues instead of hitting a cliff. Also makes the customer portal
+a **requirement** rather than a nicety — the same law requires cancellation to be available in the
+same manner as sign-up, and sign-up here is online.
+
+---
+
+## 2026-08-23 — Stripe Managed Payments: merchant of record, and EU VAT stops being a blocker
+
+**Status.** Accepted.
+
+**Context.** EU VAT was roadmap step 8 and the stated gate on charging anything — an NL sole trader
+selling digital services B2C across the EU needs OSS registration, quarterly returns, and correct
+rates per member state. It was the reason `SHOW_PRICES` stayed `false`.
+
+Stripe's onboarding offered **Managed Payments** (launched Feb 2026, built from the Lemon Squeezy
+acquisition) as a default. It is the only Stripe product where Stripe becomes the **legal seller**:
+it registers, collects and remits VAT in 75+ countries, and takes on fraud, chargebacks and
+payment support.
+
+**Decision.** Take it. The cost is roughly a **3.5% merchant-of-record surcharge** on top of card
+fees — about [amount] on a [amount] subscription. Against the alternative (OSS registration, quarterly
+filings, rate maintenance across 27 states) that is cheap at three users and expensive at scale.
+The crossover is a long way from here.
+
+**Consequences.** Step 8 dissolves rather than completes. The integration is unchanged — checkout,
+webhook, portal and the schedule all work identically; what changed is who is legally selling.
+
+Two follow-ups this creates: **Terms and the privacy policy need a line about merchant-of-record
+status** (Stripe becomes more than a sub-processor), and it may bear on the Wet van Dam analysis
+above, since the consumer contract may now sit with Stripe. Both are counsel questions, recorded
+rather than answered.
+
+---
+
+## 2026-08-23 — Prices are tax-INCLUSIVE, because EU consumer law displays totals
+
+**Status.** Accepted.
+
+**Context.** Stripe prices carry a `tax_behavior` that is effectively one-way once set. The
+published pricing page shows "[amount] / month" to consumers.
+
+**Decision.** `inclusive`. The EU Price Indication Directive requires prices shown to consumers to
+include VAT — the advertised figure must be what they actually pay. `exclusive` would display [amount]
+and charge [amount] which is legal B2B and not legal for consumer-facing display.
+
+**Consequences.** Revenue per subscriber **varies by country**, because the VAT rate does: [amount] ÷
+1.21 = [amount] from a Dutch customer, different from a German (19%) or Italian (22%) one. The
+~[amount] net figure in `docs/21-market-and-tiers.md` already assumed this, so the modelling holds.
+
+---
+
+## 2026-08-23 — Four Stripe bugs, none visible to a green test suite
+
+**Status.** Accepted as a testing lesson.
+
+**Context.** The Stripe integration shipped with 906 passing tests and could not process a single
+webhook. Three defects surfaced only by firing real events at production:
+
+1. **The dependency was never installed.** `stripe` went into `pyproject.toml` but `uv.lock` was
+   never regenerated; the Dockerfile's `uv export --frozen` shipped without it **and the build
+   succeeded**. No test loaded it, because the import is lazy.
+2. **The SDK's return type was never checked.** `construct_event` returns a `stripe.Event`, and
+   `StripeObject` refuses `.get()`. Every fixture in the test file was a dict, so the tests
+   asserted the assumption rather than the SDK.
+3. **Driver semantics were never observed.** `rowcount` on `INSERT … ON CONFLICT DO NOTHING` can
+   return -1, so every event read as a duplicate — **and the early return meant nothing was ever
+   committed**. It returned 200. Stripe stopped retrying. A real payment would have been taken with
+   the customer left on `free` and a webhook log showing success.
+
+**Decision.** Every one lived at the seam between our code and something real, and every test
+mocked exactly that seam. Three guards now exist at those seams specifically: an importability
+check (fails when `uv sync` has not been re-run), tests built from a real `StripeObject` rather
+than dicts, and four `pg_integration` tests against real Postgres.
+
+**Consequences.** Source-inspection guards are useful for wiring but cannot see behaviour — the
+idempotency guard asserted `on_conflict_do_nothing` was present, which was true the whole time it
+was broken.
+
+**Lesson.** *A test is only as good as the fidelity of what it feeds in.* The third bug is the one
+to remember: it did not crash, it returned success. Loud failures get fixed; silent ones get
+shipped. Any remaining unverified claim about an external integration deserves a real event fired
+at it, not another mock.

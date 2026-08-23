@@ -2,7 +2,7 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0196`.**
+**Current migration head: `0198`.**
 
 > `0192` recalibrates the `safety_distress` classifier prompt to v4 — parks normal
 > career-strategy analysis (workplace frustration, recognition grievances, a boundary-
@@ -242,6 +242,51 @@ Per-LLM-call log: agent name, model, input tokens, output tokens, **cache creati
 `input_tokens` is the **uncached** portion only — the Messages API reports cached segments separately, and before `0195` both cache fields were discarded. Eleven agent modules attach `cache_control` to the shared `_strategy_context` block, so the dropped tokens were the large repeated ones; average input per call read ~3.4k on accounts carrying a full career history. Rows written before `0195` therefore **undercount**, and their two new columns read 0 meaning "not recorded", not "none".
 
 `cost_cents` is computed at write time and frozen, so it does not survive a rate change. The 2026-06-21 correction (Opus had been 3x too high, Haiku 4x too low) never backfilled existing rows, which is why one account's all-time cost exceeds what its recorded tokens could cost at any current rate. **Treat the token columns as the durable record and recompute cost from them**; filter to rows after 2026-06-21 for rate-comparable analysis, and after 2026-08-20 for Bedrock. It is also an integer, so sub-cent calls round to zero — several agents log [amount] across multiple real calls.
+
+### Free-tier counters are LIFETIME (migration `0197`)
+
+`monthly_jobs_added` / `monthly_apps_used` / `monthly_coach_sessions` /
+`monthly_cv_uploads` were **renamed** to `lifetime_*`, and `reserve_quota` no longer resets a
+window. A `monthly_` prefix on a counter that is never reset is a lie the next reader has to
+discover by reading the code.
+
+Why: a non-converting free user cost [amount] **every month indefinitely** — cost of goods on
+a non-customer, compounding with every signup. Granted once, the same allowance costs
+~[amount] total. Rationale and measurements in `docs/21-market-and-tiers.md` §7.
+
+`lifetime_coach_turns` is new in the same migration: free coach conversation had **no meter at
+all** (the quota sat on synthesis, not messages), leaving [amount]/hour sustained behind
+nothing but the 30/hr burst cap.
+
+`monthly_quota_reset_at` is **vestigial** — kept because it is the only record of when a window
+last rolled, which a revert would need. Nothing reads it.
+
+### `accounts.stripe_customer_id` / `stripe_subscription_id` (migration `0198`)
+
+Nullable and unique. `stripe_customer_id` is the **only** join between a Stripe event and an
+account — events carry the customer id and never ours — hence the index; the webhook's sole
+lookup is by this column.
+
+Neither is the source of truth for entitlement. `plan_tier` remains that, and `billing_exempt`
+still overrides it. A comp account has no Stripe customer at all, which is precisely why comp
+access could not be a `plan_tier` value.
+
+### `stripe_events` (migration `0198`)
+
+Webhook idempotency ledger. Stripe retries until it gets a 2xx, so a non-idempotent handler
+double-applies. Stripe's own event id is the primary key — the dedup **is** the identity.
+
+**The marker shares one transaction with the work it guards**, and that is the whole design:
+mark-then-handle in separate transactions loses an event whenever handling fails, because the
+marker survives, Stripe retries, and the retry is skipped as a duplicate. Hence no `error`
+column — a failed event must leave nothing behind.
+
+⚠ The claim uses `INSERT … ON CONFLICT DO NOTHING … **RETURNING**`, not `rowcount`. `rowcount`
+is not dependable for that statement — it can return -1, and `-1 > 0` is False, so every event
+read as a duplicate and nothing was ever applied (2026-08-23). Four `pg_integration` tests pin
+this, because the defect only exists against real Postgres.
+
+Reaped after 30 days by `cron.run_maintenance`; Stripe abandons retries long before that.
 
 ### `accounts.billing_exempt`
 Boolean, `NOT NULL DEFAULT false` (migration `0196`). **Comp access — full entitlements, never billed.**

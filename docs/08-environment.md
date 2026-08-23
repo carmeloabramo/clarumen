@@ -49,6 +49,13 @@ Render deploy failed.
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | IAM user `clarumen-bedrock` (invoke + discovery). Bedrock also resolves via the boto3 default chain. |
 | `RESEND_API_KEY` | Sending-only key. |
 | `SENTRY_DSN` | EU project (`ingest.de.sentry.io`), **set 2026-08-22**. Lives in `clarumen-config`, so all three services read it — API, worker and cron each call `init_sentry()` from `app/observability.py`. |
+| `STRIPE_SECRET_KEY` | Sandbox key set 2026-08-23. **Scoped to `clarumen-api` ONLY**, not `clarumen-config` — the worker and cron have no business holding a key that can issue refunds. Same reasoning as the `BACKUP_*` keys on `clarumen-cron`. |
+| `STRIPE_WEBHOOK_SECRET` | Signs every webhook; it is the **only** thing authenticating that public route. Per-endpoint AND per-mode — a sandbox `whsec_` will not verify live traffic. Unset → the webhook 503s, which is correct: an unverifiable webhook is an unauthenticated public write endpoint. |
+| `STRIPE_PRICE_PRO_MONTHLY` | Price id, not an amount. [amount]/month, `tax_behavior: inclusive`. |
+| `STRIPE_PRICE_PRO_QUARTERLY` | [amount] for one 3-month phase, then the schedule rolls to the monthly price. Not a renewing quarterly plan — see the Wet van Dam ADR in `docs/13-decisions.md`. |
+
+All four are optional: unset, checkout returns 503 and the webhook fails closed, rather than the
+service failing to boot.
 
 ### Injected by Render, not set by hand
 
