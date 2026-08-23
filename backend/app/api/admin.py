@@ -1,3 +1,4 @@
+import logging
 import os
 import time
 from datetime import UTC, datetime, timedelta
@@ -35,9 +36,12 @@ from app.models.strategy import (
     PromptTemplateVersion,
 )
 from app.models.usage import LLMUsage
+from app.services import billing
 from app.services.funnel import aggregate as funnel_aggregate
 from app.services.funnel import weekly_cohorts
 from app.services.storage import get_storage
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -492,6 +496,31 @@ def delete_account(
     account = db.get(Account, account_id)
     if not account:
         raise HTTPException(status_code=404, detail="Account not found")
+
+    # Same ordering rule as the self-serve path in accounts.py: close the Stripe
+    # customer FIRST and abort if it fails. Deleting the row drops
+    # `stripe_customer_id`, the only join back to Stripe, so a subscription left
+    # behind would keep charging with nothing to reconcile it against — and an
+    # admin deleting someone else's account is the case where that would go
+    # unnoticed longest.
+    try:
+        outcome = billing.close_customer(account)
+    except billing.BillingNotConfigured as e:
+        log.error(
+            "admin delete: account=%s has a stripe customer but billing is unconfigured",
+            account_id,
+        )
+        raise HTTPException(
+            status_code=503, detail="Cannot close billing right now. Please try again."
+        ) from e
+    except Exception as e:
+        log.exception("admin delete: could not close stripe customer for account=%s", account_id)
+        raise HTTPException(
+            status_code=503, detail="Cannot close billing right now. Please try again."
+        ) from e
+    if outcome != "no-customer":
+        log.info("admin delete: stripe close for account=%s -> %s", account_id, outcome)
+
     db.delete(account)
     db.commit()
 

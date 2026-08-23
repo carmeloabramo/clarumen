@@ -124,6 +124,65 @@ def ensure_customer(db: Session, account: Account) -> str:
     return customer.id
 
 
+def _is_missing_resource(exc: Exception) -> bool:
+    """True when Stripe says the object simply is not there.
+
+    Duck-typed on ``.code`` rather than catching ``stripe.error.InvalidRequestError``
+    so this module keeps its lazy-import contract — see ``_client``.
+    """
+    return getattr(exc, "code", None) == "resource_missing"
+
+
+def close_customer(account: Account) -> str:
+    """Cancel billing for a departing account and erase its Stripe customer.
+
+    Deleting the customer is one call that does both jobs: Stripe cancels every
+    subscription attached to it and emits ``customer.subscription.deleted``,
+    which our own webhook then no-ops on because the account row is gone
+    (``_account_for_customer`` returns None -> "no-account").
+
+    **Delete the customer, do not merely cancel the subscription.** The customer
+    object holds the account's email address, so leaving it behind would make an
+    Art. 17 erasure incomplete — the user deleted their account and their email
+    would still be sitting in Stripe. Invoices survive regardless; retaining them
+    is a tax obligation, not a choice.
+
+    Raises rather than swallowing. The caller must NOT delete the account row if
+    this fails: `stripe_customer_id` lives on that row and is the only join back
+    to Stripe, so losing it strands a live subscription that keeps charging a
+    card with nothing left to reconcile it against. A retryable 503 is strictly
+    better than an unbillable ghost.
+
+    Returns a short outcome string for the audit log:
+      "no-customer"  — the account never reached checkout (every account today)
+      "already-gone" — Stripe has no such customer; nothing to do
+      "deleted"      — customer removed, subscriptions cancelled
+    """
+    customer_id = account.stripe_customer_id
+    if not customer_id:
+        return "no-customer"
+
+    stripe = _client()
+    try:
+        stripe.Customer.delete(customer_id)
+    except Exception as exc:
+        if _is_missing_resource(exc):
+            # Already deleted, or created in the other Stripe mode (a sandbox
+            # customer id does not resolve against a live key). Either way there
+            # is nothing left to cancel, so this is success, not failure.
+            log.warning(
+                "billing: stripe customer %s not found on close for account=%s",
+                customer_id,
+                account.id,
+            )
+            return "already-gone"
+        raise
+
+    log.info(
+        "billing: deleted stripe customer %s for account=%s", customer_id, account.id
+    )
+    return "deleted"
+
 # ── Checkout ────────────────────────────────────────────────────────────────
 
 
@@ -150,9 +209,38 @@ def create_checkout_session(db: Session, account: Account, *, plan: str) -> str:
         # not from here — this is for debugging and for the audit meta.
         "metadata": {"account_id": str(account.id), "plan": plan},
         # Wet van Dam again: cancellation must be available the same way the
-        # customer signed up. Letting Stripe collect the address also makes
-        # Stripe Tax usable once VAT is settled.
+        # customer signed up. Managed Payments also needs a name and a valid
+        # billing address to compute VAT, and collects them itself.
         "billing_address_collection": "auto",
+        # Merchant of record. Stripe registers and remits VAT in 80+ countries,
+        # which is what makes a EUR-denominated B2C product sellable across the
+        # EU without OSS registration and quarterly filings.
+        #
+        # Set explicitly even though the Dashboard has an "Enable by default"
+        # toggle that already applies Managed Payments to every Checkout
+        # Session. Redundant today, deliberately: the flag here survives someone
+        # turning that default off, and it makes merchant-of-record status
+        # auditable in the code rather than in a setting no reader can see.
+        #
+        # The Dashboard toggle is also per-MODE — enabling it in the sandbox
+        # does not enable it live. Both must be on before live checkout works.
+        #
+        # History worth keeping: the roadmap recorded EU VAT as "dissolved" on
+        # the strength of Managed Payments merely existing, when neither the
+        # Dashboard toggle nor this parameter had ever been set. Availability is
+        # not adoption.
+        #
+        # Requires: Managed Payments enabled + ToS accepted on the account, and
+        # an eligible product tax code (`txcd_10105001`, AIaaS cloud/personal).
+        # Without those Stripe rejects the session rather than silently falling
+        # back — the correct failure, since a silent fallback would mean selling
+        # across the EU with nobody remitting the VAT.
+        #
+        # Nothing needs removing from the kwargs above: Stripe forbids
+        # `automatic_tax`, `tax_id_collection`, `payment_method_types`,
+        # `customer_update`, `shipping_*`, `invoice_creation` and the Connect
+        # fields under Managed Payments, and we set none of them.
+        "managed_payments": {"enabled": True},
     }
 
     if plan == "pro_quarterly":

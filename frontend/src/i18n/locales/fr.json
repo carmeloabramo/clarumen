@@ -232,11 +232,7 @@
     "signOut": "Déconnexion",
     "feedback": "Retour",
     "adminMenu": "Administration",
-    "subscriptionInactive": "Votre abonnement n'est pas actif. Les fonctions IA sont en pause.",
-    "previewBanner": {
-      "message": "Avant-premiere privee pour amis et famille — vos donnees sont reelles et sauvegardees, attendez-vous a des imperfections.",
-      "reportBug": "Signaler un bug"
-    }
+    "subscriptionInactive": "Votre abonnement n'est pas actif. Les fonctions IA sont en pause."
   },
   "auth": {
     "processingDisclosure": "Vos contenus sont traités dans l'UE (AWS Bedrock, Francfort) avec les modèles Claude d'Anthropic.",
@@ -1880,20 +1876,43 @@
     "title": "Abonnement",
     "statusActive": "Actif",
     "statusInactive": "Inactif",
-    "currentPlan": "Plan actuel",
-    "manage": "Gérer l'abonnement",
-    "getStarted": "Commencer",
-    "paymentNote": "Paiement géré par email pour le moment. Self-service Stripe à venir.",
     "betaCta": "Gratuit pendant la bêta",
     "betaCtaTooltip": "Nous sommes en bêta privée — la facturation n'est pas encore active.",
-    "betaNote": "Clarumen est gratuit pendant la bêta privée. Nous vous écrirons par email avant tout prélèvement.",
     "faqLabel": "FAQ",
-    "priceAnchor": "Pro Annuel est de 19 €/mois effectif — moins de la moitié de LinkedIn Premium Career, avec un coach qui se souvient de vous.",
+    "priceAnchor": "Le pass 3 mois revient à 23 €/mois, puis 29 €/mois — avec un coach qui se souvient de vous.",
     "checkoutFailed": "Impossible de démarrer le paiement. Réessayez.",
     "manageTitle": "Facturation",
     "manageBody": "Changez d'offre, mettez à jour votre carte, téléchargez vos factures ou résiliez.",
     "manageCta": "Gérer la facturation",
-    "manageNone": "Vous êtes sur l'offre gratuite — rien à gérer pour l'instant."
+    "manageNone": "Vous êtes sur l'offre gratuite — rien à gérer pour l'instant.",
+    "faq": {
+      "items": [
+        {
+          "q": "Que se passe-t-il si je résilie ?",
+          "a": "Votre offre reste active jusqu'à la fin de la période déjà payée, puis revient à Explorer. Rien n'est supprimé : votre career base, votre job tracker et vos documents restent accessibles et exportables."
+        },
+        {
+          "q": "Y a-t-il un prorata ou un remboursement ?",
+          "a": "Les montées en gamme sont calculées au prorata : vous ne payez que le reste de la période en cours. Les passages à une offre inférieure et les résiliations prennent effet à la fin de la période déjà payée, et nous ne remboursons pas le reliquat."
+        },
+        {
+          "q": "Qu'est-ce que le pass 3 mois, exactement ?",
+          "a": "Il couvre vos trois premiers mois, payés d'avance. Ensuite il continue mois par mois et vous pouvez résilier à tout moment. Il ne se reconduit jamais pour une nouvelle période de trois mois."
+        },
+        {
+          "q": "Puis-je changer d'offre ?",
+          "a": "Oui, dans les deux sens. Une montée en gamme prend effet immédiatement. Un passage à une offre inférieure prend effet à la fin de la période en cours : vous gardez ce que vous avez payé."
+        },
+        {
+          "q": "Comment obtenir mes factures ?",
+          "a": "Cette page donne accès au portail de paiement, où vous pouvez télécharger vos factures, changer de carte ou résilier."
+        },
+        {
+          "q": "Et si un paiement échoue ?",
+          "a": "Nous vous envoyons un email et mettons les fonctions IA en pause jusqu'à régularisation. Vos données ne bougent pas : un paiement échoué suspend l'accès, il ne déclasse pas votre offre et ne supprime rien."
+        }
+      ]
+    }
   },
   "landing": {
     "nav": {
@@ -2131,12 +2150,12 @@
           "tagline": "Le prix d'une vraie recherche, pas d'une année dont vous n'avez pas besoin.",
           "includes": [
             "Tout ce que contient Pro Mensuel",
-            "€69 une fois, ~21% de moins que le mensuel",
-            "Pas de reconduction — cela s'arrête, simplement",
+            "~21 % de moins que le tarif mensuel",
+            "Au bout de 3 mois, passe en mensuel — résiliable à tout moment",
             "Calibré sur la durée typique d'une recherche"
           ],
           "cta": "Prendre 3 mois",
-          "quarterNote": "€69 en une fois — sans reconduction"
+          "quarterNote": "69 € les 3 premiers mois, puis 29 €/mois"
         }
       }
     },
