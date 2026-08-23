@@ -208,3 +208,52 @@ class TestNotConfigured:
         monkeypatch.setattr(billing.settings, "stripe_webhook_secret", "")
         with pytest.raises(billing.BillingNotConfigured):
             billing.verify_event(b"{}", "sig")
+
+
+class TestDependencyIsActuallyInstalled:
+    """The gap that let a missing dependency ship green (2026-08-23).
+
+    `stripe` was added to pyproject.toml but `uv.lock` was never regenerated.
+    The Dockerfile builds with `uv export --frozen`, which uses the lock as-is,
+    so the export omitted it, the image shipped without it, and the build
+    succeeded. In production every webhook then failed.
+
+    906 tests passed throughout, because the only import is lazy — inside
+    `_client()`, deliberately, so the worker and cron do not load a payments SDK
+    they never use — and no test ever calls it. Laziness bought a cheaper import
+    and cost the one check that would have caught this.
+
+    So the check is explicit instead. It also fails on a developer machine where
+    `uv sync` has not been re-run, which is the same defect one step earlier.
+    """
+
+    def test_the_stripe_sdk_can_be_imported(self) -> None:
+        import importlib.util
+
+        assert importlib.util.find_spec("stripe") is not None, (
+            "stripe is declared in pyproject.toml but not installed — run "
+            "`uv lock && uv sync --frozen --extra dev`. The Docker build uses "
+            "`uv export --frozen`, so an unregenerated uv.lock ships an image "
+            "without it AND still succeeds."
+        )
+
+    def test_a_missing_sdk_reads_as_not_configured_not_as_a_bad_signature(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """An absent SDK must raise BillingNotConfigured, which the route turns
+        into a 503. Letting ImportError escape produced a 400 "Invalid
+        signature" — an operator fault reported as a caller fault, which points
+        debugging at the signing secret instead of at the build."""
+        import builtins
+
+        monkeypatch.setattr(billing.settings, "stripe_secret_key", "sk_test_x")
+        real_import = builtins.__import__
+
+        def _no_stripe(name, *args, **kwargs):
+            if name == "stripe":
+                raise ImportError("No module named 'stripe'")
+            return real_import(name, *args, **kwargs)
+
+        monkeypatch.setattr(builtins, "__import__", _no_stripe)
+        with pytest.raises(billing.BillingNotConfigured):
+            billing._client()
