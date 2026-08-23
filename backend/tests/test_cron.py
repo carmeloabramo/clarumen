@@ -15,17 +15,25 @@ from sqlalchemy import text
 from app import cron
 from app.db import SessionLocal, engine
 from app.models.rate_limit import RateLimitCounter
+from app.models.stripe_event import StripeEvent
 from app.services import rate_limit as rl
 
 
 @pytest.fixture
 def rl_table():
     RateLimitCounter.__table__.create(bind=engine, checkfirst=True)
+    # `run_maintenance` also reaps the Stripe webhook idempotency ledger, so the
+    # table has to exist for the sweep to run. Created here rather than stubbing
+    # the sweep out: the point of this test is that every step in the composite
+    # actually executes, and a stub would hide a step that had stopped running.
+    StripeEvent.__table__.create(bind=engine, checkfirst=True)
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM rate_limit_counters"))
+        conn.execute(text("DELETE FROM stripe_events"))
     yield
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM rate_limit_counters"))
+        conn.execute(text("DELETE FROM stripe_events"))
 
 
 def test_run_maintenance_runs_retention_and_reaps_counters(rl_table, monkeypatch) -> None:

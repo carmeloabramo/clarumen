@@ -1888,7 +1888,12 @@
     "betaCtaTooltip": "Nous sommes en bêta privée — la facturation n'est pas encore active.",
     "betaNote": "Clarumen est gratuit pendant la bêta privée. Nous vous écrirons par email avant tout prélèvement.",
     "faqLabel": "FAQ",
-    "priceAnchor": "Pro Annuel est de 19 €/mois effectif — moins de la moitié de LinkedIn Premium Career, avec un coach qui se souvient de vous."
+    "priceAnchor": "Pro Annuel est de 19 €/mois effectif — moins de la moitié de LinkedIn Premium Career, avec un coach qui se souvient de vous.",
+    "checkoutFailed": "Impossible de démarrer le paiement. Réessayez.",
+    "manageTitle": "Facturation",
+    "manageBody": "Changez d'offre, mettez à jour votre carte, téléchargez vos factures ou résiliez.",
+    "manageCta": "Gérer la facturation",
+    "manageNone": "Vous êtes sur l'offre gratuite — rien à gérer pour l'instant."
   },
   "landing": {
     "nav": {

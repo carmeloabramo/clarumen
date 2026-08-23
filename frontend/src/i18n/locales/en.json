@@ -1888,7 +1888,12 @@
     "betaCtaTooltip": "We're in private beta — billing isn't active yet.",
     "betaNote": "Clarumen is free while we're in private beta. We'll email you before any charge.",
     "faqLabel": "FAQ",
-    "priceAnchor": "Pro Annual is €19/month effective — less than half of LinkedIn Premium Career, with a coach that remembers you."
+    "priceAnchor": "Pro Annual is €19/month effective — less than half of LinkedIn Premium Career, with a coach that remembers you.",
+    "checkoutFailed": "Couldn't start checkout. Please try again.",
+    "manageTitle": "Billing",
+    "manageBody": "Change your plan, update your card, download invoices, or cancel.",
+    "manageCta": "Manage billing",
+    "manageNone": "You're on the free plan — nothing to manage yet."
   },
   "landing": {
     "nav": {
