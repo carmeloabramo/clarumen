@@ -209,9 +209,38 @@ def create_checkout_session(db: Session, account: Account, *, plan: str) -> str:
         # not from here — this is for debugging and for the audit meta.
         "metadata": {"account_id": str(account.id), "plan": plan},
         # Wet van Dam again: cancellation must be available the same way the
-        # customer signed up. Letting Stripe collect the address also makes
-        # Stripe Tax usable once VAT is settled.
+        # customer signed up. Managed Payments also needs a name and a valid
+        # billing address to compute VAT, and collects them itself.
         "billing_address_collection": "auto",
+        # Merchant of record. Stripe registers and remits VAT in 80+ countries,
+        # which is what makes a EUR-denominated B2C product sellable across the
+        # EU without OSS registration and quarterly filings.
+        #
+        # Set explicitly even though the Dashboard has an "Enable by default"
+        # toggle that already applies Managed Payments to every Checkout
+        # Session. Redundant today, deliberately: the flag here survives someone
+        # turning that default off, and it makes merchant-of-record status
+        # auditable in the code rather than in a setting no reader can see.
+        #
+        # The Dashboard toggle is also per-MODE — enabling it in the sandbox
+        # does not enable it live. Both must be on before live checkout works.
+        #
+        # History worth keeping: the roadmap recorded EU VAT as "dissolved" on
+        # the strength of Managed Payments merely existing, when neither the
+        # Dashboard toggle nor this parameter had ever been set. Availability is
+        # not adoption.
+        #
+        # Requires: Managed Payments enabled + ToS accepted on the account, and
+        # an eligible product tax code (`txcd_10105001`, AIaaS cloud/personal).
+        # Without those Stripe rejects the session rather than silently falling
+        # back — the correct failure, since a silent fallback would mean selling
+        # across the EU with nobody remitting the VAT.
+        #
+        # Nothing needs removing from the kwargs above: Stripe forbids
+        # `automatic_tax`, `tax_id_collection`, `payment_method_types`,
+        # `customer_update`, `shipping_*`, `invoice_creation` and the Connect
+        # fields under Managed Payments, and we set none of them.
+        "managed_payments": {"enabled": True},
     }
 
     if plan == "pro_quarterly":
