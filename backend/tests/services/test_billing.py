@@ -257,3 +257,75 @@ class TestDependencyIsActuallyInstalled:
         monkeypatch.setattr(builtins, "__import__", _no_stripe)
         with pytest.raises(billing.BillingNotConfigured):
             billing._client()
+
+
+class TestVerifyEventReturnsAPlainDict:
+    """The bug the dict fixtures in this file could never catch (2026-08-23).
+
+    `stripe.Webhook.construct_event` returns a `stripe.Event`, and StripeObject
+    deliberately refuses `.get()` — it raises AttributeError telling you to call
+    `.to_dict()`. Every handler here is written against dicts, so the first real
+    webhook 500'd in production while all 906 tests passed: the fixtures were
+    dicts, so they asserted my assumption rather than the SDK's behaviour.
+
+    A test is only as good as the fidelity of what it feeds in. These use a real
+    StripeObject, which is the thing production actually hands the code.
+    """
+
+    def test_a_stripe_object_rejects_dict_access(self) -> None:
+        """Pins the SDK behaviour the handlers must never be handed directly.
+        If a future SDK version makes StripeObject dict-like, this fails and
+        tells us the workaround can be simplified."""
+        from stripe import StripeObject
+
+        obj = StripeObject.construct_from({"id": "evt_1", "type": "x"}, "k")
+        with pytest.raises(AttributeError, match="not a dict"):
+            obj.get("type")
+
+    def test_verify_event_hands_back_something_the_handlers_can_read(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """End to end through verify_event with signature checking stubbed: the
+        return value must support `.get()` AND nested reads, because
+        `_tier_from_subscription` walks data.object.items.data[].price.id."""
+        import json as _json
+
+        monkeypatch.setattr(billing.settings, "stripe_secret_key", "sk_test_x")
+        monkeypatch.setattr(billing.settings, "stripe_webhook_secret", "whsec_x")
+
+        payload = _json.dumps({
+            "id": "evt_1",
+            "type": "customer.subscription.updated",
+            "data": {"object": {
+                "id": "sub_1", "customer": "cus_1",
+                "items": {"data": [{"price": {"id": "price_m"}}]},
+            }},
+        }).encode()
+
+        class _FakeWebhook:
+            @staticmethod
+            def construct_event(*_a, **_kw):
+                from stripe import StripeObject
+                # Returns an OBJECT, exactly as the real SDK does.
+                return StripeObject.construct_from(_json.loads(payload), "k")
+
+        class _FakeStripe:
+            Webhook = _FakeWebhook
+
+        monkeypatch.setattr(billing, "_client", lambda: _FakeStripe)
+
+        event = billing.verify_event(payload, "sig")
+
+        assert isinstance(event, dict)
+        assert event.get("type") == "customer.subscription.updated"
+        # The nested walk that `_tier_from_subscription` performs.
+        obj = event["data"]["object"]
+        assert obj["items"]["data"][0]["price"]["id"] == "price_m"
+
+    def test_verification_runs_before_the_payload_is_parsed(self) -> None:
+        """Parsing first would mean acting on unverified bytes. The
+        construct_event call must precede json.loads in the source."""
+        import inspect
+
+        src = inspect.getsource(billing.verify_event)
+        assert src.index("construct_event") < src.index("json.loads")

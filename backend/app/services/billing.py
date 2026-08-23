@@ -28,6 +28,7 @@ Everything no-ops without keys, matching the backup and Resend blocks: unset
 """
 from __future__ import annotations
 
+import json
 import logging
 from typing import Any
 from uuid import UUID
@@ -262,9 +263,26 @@ def verify_event(payload: bytes, signature: str) -> dict:
     if not settings.stripe_webhook_secret:
         raise BillingNotConfigured("STRIPE_WEBHOOK_SECRET is not set")
     stripe = _client()
-    return stripe.Webhook.construct_event(
-        payload, signature, settings.stripe_webhook_secret
-    )
+
+    # Verify with the SDK, then hand back a PLAIN DICT parsed from the raw
+    # bytes we already hold.
+    #
+    # `construct_event` returns a `stripe.Event`, not a dict, and StripeObject
+    # deliberately refuses `.get()` — it raises AttributeError telling you to
+    # call `.to_dict()`. Every handler below is written against dicts, so
+    # returning the SDK object made the first real webhook 500 in production
+    # (2026-08-23) while every unit test passed, because the fixtures were
+    # dicts and encoded the assumption rather than the SDK's behaviour.
+    #
+    # `to_dict()` is shallow and `to_dict_recursive` is private, so neither is
+    # a safe fix for nested reads like `data.object.items.data[].price.id`.
+    # Parsing the payload sidesteps the object model entirely and yields
+    # exactly what Stripe sent, all the way down.
+    #
+    # Order matters: parse only AFTER construct_event has verified the
+    # signature. Parsing first would mean acting on unverified input.
+    stripe.Webhook.construct_event(payload, signature, settings.stripe_webhook_secret)
+    return json.loads(payload)
 
 
 def _account_for_customer(db: Session, customer_id: str | None) -> Account | None:
