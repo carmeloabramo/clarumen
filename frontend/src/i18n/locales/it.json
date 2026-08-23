@@ -1876,20 +1876,43 @@
     "title": "Abbonamento",
     "statusActive": "Attivo",
     "statusInactive": "Inattivo",
-    "currentPlan": "Piano attuale",
-    "manage": "Gestisci abbonamento",
-    "getStarted": "Inizia",
-    "paymentNote": "Pagamento gestito via email per ora. Self-service Stripe in arrivo.",
     "betaCta": "Gratuito durante la beta",
     "betaCtaTooltip": "Siamo in beta privata — la fatturazione non è ancora attiva.",
-    "betaNote": "Clarumen è gratuito mentre siamo in beta privata. Ti scriveremo via email prima di qualsiasi addebito.",
     "faqLabel": "Domande frequenti",
-    "priceAnchor": "Pro Annuale è €19/mese effettivi — meno della metà di LinkedIn Premium Career, con un coach che ti ricorda.",
+    "priceAnchor": "Il pass di 3 mesi equivale a €23/mese, poi €29/mese — con un coach che si ricorda di te.",
     "checkoutFailed": "Impossibile avviare il pagamento. Riprova.",
     "manageTitle": "Fatturazione",
     "manageBody": "Cambia piano, aggiorna la carta, scarica le fatture o disdici.",
     "manageCta": "Gestisci la fatturazione",
-    "manageNone": "Sei sul piano gratuito — non c'è ancora nulla da gestire."
+    "manageNone": "Sei sul piano gratuito — non c'è ancora nulla da gestire.",
+    "faq": {
+      "items": [
+        {
+          "q": "Cosa succede se disdico?",
+          "a": "Il piano resta attivo fino alla fine del periodo che hai già pagato, poi torna a Explorer. Non viene cancellato nulla: career base, job tracker e documenti restano disponibili ed esportabili."
+        },
+        {
+          "q": "Fate rimborsi o calcoli proporzionali?",
+          "a": "Gli upgrade sono proporzionali: paghi solo la parte restante del periodo in corso. Downgrade e disdette hanno effetto alla fine del periodo già pagato, e non rimborsiamo la parte restante."
+        },
+        {
+          "q": "Cos'è esattamente il pass di 3 mesi?",
+          "a": "Copre i primi tre mesi, pagati in anticipo. Dopodiché prosegue di mese in mese e puoi disdire quando vuoi. Non si rinnova mai come un altro periodo di tre mesi."
+        },
+        {
+          "q": "Posso cambiare piano?",
+          "a": "Sì, in entrambe le direzioni. Un upgrade ha effetto immediato. Un downgrade ha effetto alla fine del periodo in corso, così mantieni ciò che hai pagato."
+        },
+        {
+          "q": "Come ricevo le fatture?",
+          "a": "Da questa pagina si accede al portale dei pagamenti, dove puoi scaricare tutte le fatture, cambiare carta o disdire."
+        },
+        {
+          "q": "Cosa succede se un pagamento fallisce?",
+          "a": "Ti scriviamo via email e mettiamo in pausa le funzioni AI finché non va a buon fine. I tuoi dati restano intatti: un pagamento fallito sospende l'accesso, non declassa il piano né cancella nulla."
+        }
+      ]
+    }
   },
   "landing": {
     "nav": {
@@ -2127,12 +2150,12 @@
           "tagline": "Il prezzo di una ricerca vera, non di un anno che non ti serve.",
           "includes": [
             "Tutto quello di Pro Mensile",
-            "€69 una tantum, ~21% in meno del mensile",
-            "Nessun rinnovo automatico — semplicemente finisce",
+            "~21% in meno del prezzo mensile",
+            "Dopo 3 mesi prosegue come mensile — disdici quando vuoi",
             "Calibrato sulla durata tipica di una ricerca"
           ],
           "cta": "Prendi 3 mesi",
-          "quarterNote": "€69 una tantum — nessun rinnovo automatico"
+          "quarterNote": "€69 per i primi 3 mesi, poi €29/mese"
         }
       }
     },

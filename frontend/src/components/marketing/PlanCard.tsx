@@ -57,6 +57,14 @@ export function PlanCard({
   const isCurrent = currentTier === TIER_TO_BACKEND[tier]
   const showTermNote = tier === 'proQuarterly'
 
+  // Checkout is BUILT but switched off, and `SHOW_PRICES` is the single flag
+  // that says so. Before this existed the price was gated and the button was
+  // not, so /billing offered a live Stripe Checkout while the card read "Free
+  // in private beta" and the Terms said nothing was chargeable. Landing is
+  // unaffected: it passes no `onCheckout`, so cold traffic still reaches
+  // /signup normally.
+  const checkoutBlocked = !!onCheckout && !SHOW_PRICES
+
   return (
     <div
       className={cn(
@@ -126,12 +134,13 @@ export function PlanCard({
 
       <Button
         asChild={!isCurrent && !onCheckout}
-        disabled={isCurrent || pending}
+        disabled={isCurrent || pending || checkoutBlocked}
+        title={checkoutBlocked ? t('billing.betaCtaTooltip') : undefined}
         size="lg"
         variant={featured ? 'default' : 'outline'}
         className="mt-6 h-12 w-full text-[15px]"
         onClick={
-          onCheckout && !isCurrent
+          onCheckout && !isCurrent && !checkoutBlocked
             ? () => {
                 onCtaClick?.(TIER_TO_BACKEND[tier])
                 onCheckout(TIER_TO_BACKEND[tier])
@@ -141,6 +150,8 @@ export function PlanCard({
       >
         {isCurrent ? (
           <span>{t('landing.pricing.currentCta')}</span>
+        ) : checkoutBlocked ? (
+          <span>{t('billing.betaCta')}</span>
         ) : onCheckout ? (
           <>
             {t(k('cta'))}

@@ -51,7 +51,12 @@ export default function Billing() {
     }
   }
 
-  const rawFaq = t('landing.faq.items', { returnObjects: true })
+  // Billing-specific FAQ, deliberately NOT the landing array: /billing is
+  // read by someone deciding whether to pay, and asks mechanical questions
+  // (cancellation, proration, what the pass does) that have no place on the
+  // marketing homepage. Every answer here is checkable against
+  // services/billing.py — keep it that way.
+  const rawFaq = t('billing.faq.items', { returnObjects: true })
   const faqItems: Array<{ q: string; a: string }> = Array.isArray(rawFaq) ? rawFaq : []
 
   return (
@@ -98,8 +103,6 @@ export default function Billing() {
           {t('billing.priceAnchor')}
         </p>
       )}
-
-      <p className="text-center text-xs text-muted-foreground">{t('billing.betaNote')}</p>
 
       {faqItems.length > 0 && (
         <div>

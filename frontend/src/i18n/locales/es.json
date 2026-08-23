@@ -1876,20 +1876,43 @@
     "title": "Suscripción",
     "statusActive": "Activa",
     "statusInactive": "Inactiva",
-    "currentPlan": "Plan actual",
-    "manage": "Gestionar suscripción",
-    "getStarted": "Empezar",
-    "paymentNote": "Pago gestionado por email por ahora. Autoservicio de Stripe próximamente.",
     "betaCta": "Gratis durante la beta",
     "betaCtaTooltip": "Estamos en beta privada — la facturación aún no está activa.",
-    "betaNote": "Clarumen es gratis mientras estamos en beta privada. Te avisaremos por email antes de cualquier cobro.",
     "faqLabel": "Preguntas frecuentes",
-    "priceAnchor": "Pro Anual son €19/mes efectivos — menos de la mitad de LinkedIn Premium Career, con un coach que te recuerda.",
+    "priceAnchor": "El pase de 3 meses equivale a €23/mes, luego €29/mes — con un coach que te recuerda.",
     "checkoutFailed": "No se pudo iniciar el pago. Inténtalo de nuevo.",
     "manageTitle": "Facturación",
     "manageBody": "Cambia de plan, actualiza tu tarjeta, descarga facturas o cancela.",
     "manageCta": "Gestionar facturación",
-    "manageNone": "Estás en el plan gratuito — todavía no hay nada que gestionar."
+    "manageNone": "Estás en el plan gratuito — todavía no hay nada que gestionar.",
+    "faq": {
+      "items": [
+        {
+          "q": "¿Qué pasa si cancelo?",
+          "a": "Tu plan sigue activo hasta el final del periodo que ya has pagado y luego vuelve a Explorer. No se borra nada: tu career base, el job tracker y los documentos siguen disponibles y exportables."
+        },
+        {
+          "q": "¿Hay prorrateo o reembolso?",
+          "a": "Las mejoras de plan se prorratean: solo pagas la parte restante del periodo en curso. Las bajadas de plan y las cancelaciones surten efecto al final del periodo ya pagado, y no reembolsamos la parte restante."
+        },
+        {
+          "q": "¿Qué es exactamente el pase de 3 meses?",
+          "a": "Cubre tus tres primeros meses, pagados por adelantado. Después continúa mes a mes y puedes cancelar cuando quieras. Nunca se renueva como otro periodo de tres meses."
+        },
+        {
+          "q": "¿Puedo cambiar de plan?",
+          "a": "Sí, en ambos sentidos. Una mejora surte efecto de inmediato. Una bajada surte efecto al final del periodo en curso, así conservas lo que has pagado."
+        },
+        {
+          "q": "¿Cómo consigo las facturas?",
+          "a": "Desde esta página se accede al portal de pagos, donde puedes descargar todas las facturas, cambiar de tarjeta o cancelar."
+        },
+        {
+          "q": "¿Y si falla un pago?",
+          "a": "Te escribimos por email y pausamos las funciones de IA hasta que se complete. Tus datos no se tocan: un pago fallido suspende el acceso, no baja tu plan ni borra nada."
+        }
+      ]
+    }
   },
   "landing": {
     "nav": {
@@ -2127,12 +2150,12 @@
           "tagline": "El precio de una búsqueda real, no de un año que no necesitas.",
           "includes": [
             "Todo lo de Pro Mensual",
-            "€69 una vez, ~21% menos que el mensual",
-            "Sin renovación automática — simplemente termina",
+            "~21% menos que el precio mensual",
+            "Tras 3 meses continúa como mensual — cancela cuando quieras",
             "Ajustado a la duración típica de una búsqueda"
           ],
           "cta": "Consigue 3 meses",
-          "quarterNote": "€69 de una vez — sin renovación automática"
+          "quarterNote": "€69 los primeros 3 meses, luego €29/mes"
         }
       }
     },

@@ -1876,20 +1876,43 @@
     "title": "Subscription",
     "statusActive": "Active",
     "statusInactive": "Inactive",
-    "currentPlan": "Current plan",
-    "manage": "Manage subscription",
-    "getStarted": "Get started",
-    "paymentNote": "Payment handled via email for now. Stripe self-service coming soon.",
     "betaCta": "Free during beta",
     "betaCtaTooltip": "We're in private beta — billing isn't active yet.",
-    "betaNote": "Clarumen is free while we're in private beta. We'll email you before any charge.",
     "faqLabel": "FAQ",
-    "priceAnchor": "Pro Annual is €19/month effective — less than half of LinkedIn Premium Career, with a coach that remembers you.",
+    "priceAnchor": "The 3-month pass works out at €23/month, then €29/month rolling — with a coach that remembers you.",
     "checkoutFailed": "Couldn't start checkout. Please try again.",
     "manageTitle": "Billing",
     "manageBody": "Change your plan, update your card, download invoices, or cancel.",
     "manageCta": "Manage billing",
-    "manageNone": "You're on the free plan — nothing to manage yet."
+    "manageNone": "You're on the free plan — nothing to manage yet.",
+    "faq": {
+      "items": [
+        {
+          "q": "What happens when I cancel?",
+          "a": "Your plan stays active until the end of the period you have already paid for, then drops back to Explorer. Nothing is deleted — your career base, job tracker and documents stay available and exportable."
+        },
+        {
+          "q": "Do you pro-rate or refund?",
+          "a": "Upgrades are pro-rated: you pay only for the remainder of the current period. Downgrades and cancellations take effect at the end of the period you have paid for, and we do not refund the remainder."
+        },
+        {
+          "q": "What exactly is the 3-month pass?",
+          "a": "It covers your first three months up front. After that it continues month to month and you can cancel at any time. It never renews as another three-month term."
+        },
+        {
+          "q": "Can I switch plans?",
+          "a": "Yes, both directions. An upgrade takes effect immediately. A downgrade takes effect at the end of your current period, so you keep what you have paid for."
+        },
+        {
+          "q": "How do I get invoices?",
+          "a": "This page links to the payment portal, where you can download every invoice, change your card, or cancel."
+        },
+        {
+          "q": "What if a payment fails?",
+          "a": "We email you and pause the AI features until it goes through. Your data is untouched: a failed payment suspends access, it does not downgrade your plan or delete anything."
+        }
+      ]
+    }
   },
   "landing": {
     "nav": {
@@ -2127,12 +2150,12 @@
           "tagline": "Priced for a real search, not for a year you don't need.",
           "includes": [
             "Everything in Pro Monthly",
-            "€69 once, ~21% off monthly",
-            "No auto-renewal — it simply ends",
+            "~21% off the monthly price",
+            "Rolls to monthly after 3 months — cancel any time",
             "Matched to a typical search window"
           ],
           "cta": "Get 3 months",
-          "quarterNote": "billed €69 once — no auto-renew"
+          "quarterNote": "€69 for the first 3 months, then €29/month"
         }
       }
     },
