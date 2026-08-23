@@ -200,10 +200,10 @@ def test_increment_uses_column_for_kind() -> None:
     """Each QuotaKind hits its own column name in the rendered SQL.
     Catches a regression where the dispatch table dropped or swapped a kind."""
     cases = {
-        "jobs": "monthly_jobs_added",
-        "apps": "monthly_apps_used",
-        "coach_sessions": "monthly_coach_sessions",
-        "cv_uploads": "monthly_cv_uploads",
+        "jobs": "lifetime_jobs_added",
+        "apps": "lifetime_apps_used",
+        "coach_sessions": "lifetime_coach_sessions",
+        "cv_uploads": "lifetime_cv_uploads",
     }
     for kind, expected_column in cases.items():
         db = _make_db_stub([(1,)])
@@ -217,13 +217,12 @@ def test_increment_uses_column_for_kind() -> None:
 
 def test_reserve_quota_free_tier_happy_path() -> None:
     """Free tier under the limit: reset runs (or no-ops), increment succeeds."""
-    db = _make_db_stub([
-        (datetime(2026, 6, 1, tzinfo=UTC),),  # reset returns watermark
-        (1,),                                            # increment returns new value
-    ])
+    # ONE execute since 0197 — free allowances are lifetime, so reserve_quota
+    # no longer resets a window before incrementing.
+    db = _make_db_stub([(1,)])
     new_value = reserve_quota(db, uuid4(), "cv_uploads", account=_acct("free"))
     assert new_value == 1
-    assert db.execute.call_count == 2
+    assert db.execute.call_count == 1
 
 
 def test_reserve_quota_free_tier_at_limit_raises() -> None:
@@ -231,9 +230,8 @@ def test_reserve_quota_free_tier_at_limit_raises() -> None:
     increment guard trips, QuotaExceeded surfaces from the helper to the
     caller — no silent success."""
     db = _make_db_stub([
-        None,         # reset matched no rows (watermark in the future)
-        None,         # increment guard fired
-        (_FREE_LIMITS["cv_uploads"],),  # SELECT for the message
+        None,                            # increment guard fired
+        (_FREE_LIMITS["cv_uploads"],),   # SELECT for the message
     ])
     with pytest.raises(QuotaExceeded):
         reserve_quota(db, uuid4(), "cv_uploads", account=_acct("free"))
@@ -242,10 +240,7 @@ def test_reserve_quota_free_tier_at_limit_raises() -> None:
 def test_reserve_quota_paid_tier_skips_limit_guard() -> None:
     """Paid tier: limit is None, increment is unconditional. Even at
     counter=999 the call succeeds — the WHERE clause has no guard."""
-    db = _make_db_stub([
-        None,          # reset no-op (no need to reset for paid)
-        (1000,),       # unconditional increment
-    ])
+    db = _make_db_stub([(1000,)])  # unconditional increment, no reset
     new_value = reserve_quota(db, uuid4(), "jobs", account=_acct("pro_monthly"))
     assert new_value == 1000
 
@@ -254,17 +249,32 @@ def test_reserve_quota_pro_annual_also_skips_guard() -> None:
     """Both paid tiers (pro_monthly + pro_annual) take the unconditional
     path. Guards the "is_free uses != 'free' not plan_tier=='pro_monthly'"
     invariant — adding a new paid tier later must not silently re-gate it."""
-    db = _make_db_stub([None, (42,)])
+    db = _make_db_stub([(42,)])
     new_value = reserve_quota(db, uuid4(), "apps", account=_acct("pro_annual"))
     assert new_value == 42
 
 
-def test_reserve_quota_passes_now_to_reset() -> None:
-    """Custom ``now`` propagates into the reset call's bound params — lets
-    callers freeze time for deterministic tests of downstream behaviour."""
+def test_reserve_quota_never_resets_the_window() -> None:
+    """The inverse of the test this replaces, and the load-bearing property of
+    the lifetime model (0197).
+
+    Free allowances used to renew every calendar month, so a non-converting free
+    user cost $2.93-4.47 EVERY month indefinitely. They are now granted once. If
+    a reset ever creeps back in, the counters silently start renewing again and
+    the cost model quietly reverts — with nothing failing and nobody noticing
+    until the bill does it for them.
+
+    Asserted as "exactly one statement executes", because that is the shape a
+    reintroduced reset would break.
+    """
+    db = _make_db_stub([(1,)])
+    reserve_quota(db, uuid4(), "jobs", account=_acct("free"))
+    assert db.execute.call_count == 1, "a second statement means the window is resetting again"
+
+
+def test_reserve_quota_still_accepts_now_for_callers_that_pass_it() -> None:
+    """`now` is vestigial after 0197 but kept in the signature so existing
+    callers do not break. It must be inert, not an error."""
     frozen = datetime(2026, 5, 27, 13, 0, 0, tzinfo=UTC)
-    db = _make_db_stub([(datetime(2026, 6, 27, 13, tzinfo=UTC),), (1,)])
-    reserve_quota(db, uuid4(), "jobs", account=_acct("free"), now=frozen)
-    # First call is the reset; verify its `now` bind matches the frozen time.
-    first_call_bound = db.execute.call_args_list[0].args[1]
-    assert first_call_bound["now"] == frozen
+    db = _make_db_stub([(1,)])
+    assert reserve_quota(db, uuid4(), "jobs", account=_acct("free"), now=frozen) == 1

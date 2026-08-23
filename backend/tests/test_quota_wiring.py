@@ -44,6 +44,9 @@ _EXPECTED: list[tuple[str, str, str]] = [
     ("coach.py", "synthesize_session", "coach_sessions"),
     ("career_base.py", "import_from_file", "cv_uploads"),
     ("career_base.py", "import_from_text", "cv_uploads"),
+    # Free coach conversation, metered for the first time in 0197 — the
+    # quota previously sat on synthesis, not on messages.
+    ("coach.py", "send_message", "coach_turns"),
 ]
 
 _TREES: dict[str, ast.Module] = {

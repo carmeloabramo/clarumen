@@ -2080,7 +2080,7 @@
     "pricing": {
       "eyebrow": "Precios",
       "title": "Tres formas de empezar.",
-      "sub": "Gratis para explorar. Mensual cuando buscas trabajo. Anual cuando te comprometes.",
+      "sub": "Gratis para explorar. Mensual mientras buscas. Tres meses si prefieres no pensarlo.",
       "subEyebrow": "No estás pagando por un CV. Estás pagando por mantener y hacer crecer un modelo estructurado de tu carrera.",
       "currencySymbol": "€",
       "betaPriceLabel": "Gratis en la beta privada",
@@ -2093,43 +2093,45 @@
           "name": "Explorer",
           "price": "0",
           "per": "/ mes",
-          "tagline": "Construye tu career base, haz los tests, descubre lo que hace el coach. Gratis para siempre.",
+          "tagline": "Vélo todo una vez — incluida una sesión de coaching completa con síntesis. Sin tarjeta.",
           "includes": [
-            "Career base + 4 tests de personalidad, sin límite",
-            "10 empleos añadidos al mes",
-            "1 CV + carta a medida al mes (PDF)",
-            "1 sesión de coach al mes con síntesis",
-            "1 carga de CV al mes"
+            "Career base + 4 tests de personalidad, ilimitados",
+            "Tracker de candidaturas, tuyo para siempre",
+            "3 ofertas con análisis de encaje",
+            "1 sesión de coaching con síntesis completa",
+            "1 CV adaptado + carta (PDF)",
+            "1 importación de CV"
           ],
-          "cta": "Empezar gratis"
+          "cta": "Empezar gratis",
+          "note": "Cuotas de una sola vez, no mensuales. Tu career base y tu tracker son tuyos para siempre."
         },
         "proMonthly": {
           "name": "Pro · Mensual",
           "price": "29",
           "per": "/ mes",
-          "tagline": "Todo desbloqueado. Coach, CV a medida, preparación, brief — sin límites.",
+          "tagline": "Todo desbloqueado. Coach, adaptación, preparación y brief ilimitados.",
           "includes": [
-            "Sesiones de coach ilimitadas, los cuatro contextos",
-            "CV y cartas de presentación a medida ilimitados",
+            "Sesiones de coaching ilimitadas, los seis contextos",
+            "CV y cartas adaptados ilimitados",
             "Preparación de entrevista + Career Brief PDF",
-            "Generación de variante LinkedIn",
-            "3 slots de CV maestro, exportación PDF + DOCX"
+            "Variante de LinkedIn + recomposición del CV maestro",
+            "Exportación DOCX + reevaluaciones ilimitadas"
           ],
           "cta": "Empezar mensual"
         },
-        "proAnnual": {
-          "name": "Pro · Anual",
-          "price": "19",
+        "proQuarterly": {
+          "name": "Pro · 3 meses",
+          "price": "23",
           "per": "/ mes",
-          "annualNote": "facturado €228/año — ahorra el 34%",
-          "tagline": "Mismo Pro, menor mensual. La mejor relación calidad-precio para una búsqueda activa.",
+          "tagline": "El precio de una búsqueda real, no de un año que no necesitas.",
           "includes": [
-            "Todo el Pro Mensual",
-            "~34% de descuento frente al mensual",
-            "Acceso hasta el final del periodo pagado",
-            "Sin reembolso en caso de cancelación"
+            "Todo lo de Pro Mensual",
+            "€69 una vez, ~21% menos que el mensual",
+            "Sin renovación automática — simplemente termina",
+            "Ajustado a la duración típica de una búsqueda"
           ],
-          "cta": "Empezar anual"
+          "cta": "Consigue 3 meses",
+          "quarterNote": "€69 de una vez — sin renovación automática"
         }
       }
     },

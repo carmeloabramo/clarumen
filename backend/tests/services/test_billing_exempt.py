@@ -24,8 +24,8 @@ from app.services.quotas import _FREE_LIMITS, is_free, monthly_quota
 def _account(*, plan_tier: str = "free", exempt: bool = False) -> Account:
     a = Account(email="x@example.com", plan_tier=plan_tier)
     a.billing_exempt = exempt
-    for attr in ("monthly_jobs_added", "monthly_apps_used",
-                 "monthly_coach_sessions", "monthly_cv_uploads"):
+    for attr in ("lifetime_jobs_added", "lifetime_apps_used",
+                 "lifetime_coach_sessions", "lifetime_cv_uploads"):
         setattr(a, attr, 0)
     return a
 

@@ -333,7 +333,7 @@ class AdminAccountUpdate(BaseModel):
     #: a value outside it would be rejected by Postgres anyway, so validating
     #: here turns a 500 into a 422.
     plan_tier: str | None = Field(
-        default=None, pattern="^(free|pro_monthly|pro_annual)$"
+        default=None, pattern="^(free|pro_monthly|pro_quarterly|pro_annual)$"
     )
     #: Comp access — full entitlements, never billed. Deliberately NOT a
     #: plan_tier value: plan_tier becomes Stripe-owned, and a comp account has

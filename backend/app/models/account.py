@@ -52,15 +52,24 @@ class Account(Base):
     plan_tier: Mapped[str] = mapped_column(
         String(16), nullable=False, default="free", server_default="free"
     )
-    monthly_jobs_added: Mapped[int] = mapped_column(
+    lifetime_jobs_added: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
-    monthly_apps_used: Mapped[int] = mapped_column(
+    lifetime_apps_used: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
-    monthly_coach_sessions: Mapped[int] = mapped_column(
+    lifetime_coach_sessions: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
+    # Free coach conversation, capped for the first time in migration 0197. The
+    # existing quota sat on SYNTHESIS, not on messages, so unlimited turns rode
+    # behind nothing but the 30/hr burst cap — $2.16-3.46/hour sustained.
+    lifetime_coach_turns: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    #: VESTIGIAL since 0197. Free allowances are lifetime, so no window rolls and
+    #: nothing reads this. Kept because it is the only record of when a window
+    #: last reset, which a revert would need; drop it once the model settles.
     monthly_quota_reset_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -70,7 +79,7 @@ class Account(Base):
     # Bucket A A21 (migration 0093). Calendar-month CV upload counter that
     # supersedes `cv_uploads_lifetime` for gating. The lifetime column stays in
     # place as a historical record; only this column drives quota checks.
-    monthly_cv_uploads: Mapped[int] = mapped_column(
+    lifetime_cv_uploads: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
     # Bucket A A18 (migration 0097). Lifetime counter for the

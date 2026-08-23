@@ -60,7 +60,7 @@ export default function Billing() {
       <div className="grid gap-6 md:grid-cols-3">
         <PlanCard tier="free" currentTier={currentTier} onCtaClick={handleUpgradeClick} />
         <PlanCard tier="proMonthly" currentTier={currentTier} onCtaClick={handleUpgradeClick} />
-        <PlanCard tier="proAnnual" featured currentTier={currentTier} onCtaClick={handleUpgradeClick} />
+        <PlanCard tier="proQuarterly" featured currentTier={currentTier} onCtaClick={handleUpgradeClick} />
       </div>
 
       {SHOW_PRICES && (
