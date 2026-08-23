@@ -63,22 +63,36 @@ from sqlalchemy.orm import Session
 
 from app.models.account import Account
 
-QuotaKind = Literal["jobs", "apps", "coach_sessions", "cv_uploads"]
+QuotaKind = Literal["jobs", "apps", "coach_sessions", "cv_uploads", "coach_turns"]
 
 # Free-tier monthly limits. Paid tiers return math.inf so call sites can
 # branch uniformly on the (used, limit) tuple.
+#: Free-tier allowances. **LIFETIME, not monthly, since migration 0197** — a
+#: non-converting free user otherwise costs $2.93-4.47 every month indefinitely,
+#: which is cost of goods on a non-customer rather than acquisition cost. Granted
+#: once, the same allowance costs ~$2.10-3.10 total.
+#:
+#: `jobs` dropped 10 -> 3 because it is where ~70% of free cost sits: `assessor`
+#: fires on every add at a measured $0.087-0.100/call (4.3-5x its old estimate)
+#: and runs on Sonnet, the model with the worst hidden-cache ratio.
+#:
+#: The absolute generosity is otherwise unchanged: a new account still gets a
+#: full coach session WITH synthesis, a tailored CV, and a CV import. The demo
+#: does not shrink; it just is not re-granted every month.
 _FREE_LIMITS: dict[QuotaKind, int] = {
-    "jobs": 10,
+    "jobs": 3,
     "apps": 1,
     "coach_sessions": 1,
     "cv_uploads": 1,
+    "coach_turns": 20,
 }
 
 _USED_ATTR: dict[QuotaKind, str] = {
-    "jobs": "monthly_jobs_added",
-    "apps": "monthly_apps_used",
-    "coach_sessions": "monthly_coach_sessions",
-    "cv_uploads": "monthly_cv_uploads",
+    "jobs": "lifetime_jobs_added",
+    "apps": "lifetime_apps_used",
+    "coach_sessions": "lifetime_coach_sessions",
+    "cv_uploads": "lifetime_cv_uploads",
+    "coach_turns": "lifetime_coach_turns",
 }
 
 # Maps QuotaKind to the DB column name. Identical to _USED_ATTR today but
@@ -87,10 +101,11 @@ _USED_ATTR: dict[QuotaKind, str] = {
 # getattr). Decoupling them lets the model rename one without silently breaking
 # the other — a class of drift the cascade test pattern catches elsewhere.
 _COLUMN_BY_KIND: dict[QuotaKind, str] = {
-    "jobs": "monthly_jobs_added",
-    "apps": "monthly_apps_used",
-    "coach_sessions": "monthly_coach_sessions",
-    "cv_uploads": "monthly_cv_uploads",
+    "jobs": "lifetime_jobs_added",
+    "apps": "lifetime_apps_used",
+    "coach_sessions": "lifetime_coach_sessions",
+    "cv_uploads": "lifetime_cv_uploads",
+    "coach_turns": "lifetime_coach_turns",
 }
 
 
@@ -144,7 +159,7 @@ def monthly_quota(account: Account, kind: QuotaKind) -> tuple[int, int | float]:
 def cv_uploads_remaining(account: Account) -> int | float:
     """Return remaining CV uploads this calendar month. math.inf for paid tiers.
 
-    Post-Bucket-A A21: reads `monthly_cv_uploads` (calendar-month counter), not
+    Post-Bucket-A A21: reads `lifetime_cv_uploads` (calendar-month counter), not
     `cv_uploads_lifetime` (kept on the model for historical interest only).
     """
     if not is_free(account):
@@ -219,10 +234,10 @@ def _maybe_reset_monthly_quota(
         text(
             """
             UPDATE accounts
-            SET monthly_jobs_added = 0,
-                monthly_apps_used = 0,
-                monthly_coach_sessions = 0,
-                monthly_cv_uploads = 0,
+            SET lifetime_jobs_added = 0,
+                lifetime_apps_used = 0,
+                lifetime_coach_sessions = 0,
+                lifetime_cv_uploads = 0,
                 monthly_quota_reset_at = :next_window
             WHERE id = :aid
               AND (monthly_quota_reset_at IS NULL
@@ -331,6 +346,8 @@ def reserve_quota(
     ``require_plan``) while still being METERED at free limits. Taking the row
     makes the bypass unrepresentable rather than merely discouraged.
     """
-    _maybe_reset_monthly_quota(db, aid, now=now)
+    # No reset call since 0197: free allowances are LIFETIME, so there is no
+    # window to roll. `_maybe_reset_monthly_quota` and `should_reset_quota` are
+    # kept for the revert path and have no callers.
     limit: int | None = _FREE_LIMITS[kind] if is_free(account) else None
     return _atomic_increment_counter(db, aid, kind, limit=limit)

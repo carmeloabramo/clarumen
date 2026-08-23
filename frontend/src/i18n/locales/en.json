@@ -2080,7 +2080,7 @@
     "pricing": {
       "eyebrow": "Pricing",
       "title": "Three ways to start.",
-      "sub": "Free forever for exploring. Monthly when you're job-hunting. Annual when you're committed.",
+      "sub": "Free to explore. Monthly while you're searching. Three months if you'd rather not think about it.",
       "subEyebrow": "You're not paying for a CV. You're paying to maintain and grow a structured model of your career.",
       "currencySymbol": "€",
       "betaPriceLabel": "Free in private beta",
@@ -2093,15 +2093,17 @@
           "name": "Explorer",
           "price": "0",
           "per": "/ month",
-          "tagline": "Build your career base, take the assessments, see what the coach can do. Free forever.",
+          "tagline": "See the whole thing once — including a full coach session with synthesis. No card.",
           "includes": [
             "Career base + 4 personality tests, unlimited",
-            "10 job adds per month",
-            "1 tailored CV + cover letter per month (PDF)",
-            "1 coach session per month with synthesis",
-            "1 CV upload per month"
+            "Job tracker, yours to keep",
+            "3 job adds with fit assessment",
+            "1 coach session with full synthesis",
+            "1 tailored CV + cover letter (PDF)",
+            "1 CV import"
           ],
-          "cta": "Start free"
+          "cta": "Start free",
+          "note": "One-time allowances, not monthly. Your career base and tracker stay yours forever."
         },
         "proMonthly": {
           "name": "Pro · Monthly",
@@ -2109,27 +2111,27 @@
           "per": "/ month",
           "tagline": "Everything unlocked. Unlimited coach, tailoring, prep, brief.",
           "includes": [
-            "Unlimited coach sessions, all four contexts",
+            "Unlimited coach sessions, all six contexts",
             "Unlimited tailored CVs + cover letters",
             "Interview prep + Career Brief PDF",
-            "LinkedIn variant generation",
-            "3 master CV slots, PDF + DOCX export"
+            "LinkedIn variant + master CV recompose",
+            "DOCX export + unlimited re-assessment"
           ],
           "cta": "Start monthly"
         },
-        "proAnnual": {
-          "name": "Pro · Annual",
-          "price": "19",
+        "proQuarterly": {
+          "name": "Pro · 3 months",
+          "price": "23",
           "per": "/ month",
-          "annualNote": "billed €228/year — save 34%",
-          "tagline": "Same Pro, lower monthly. Best value for an active search.",
+          "tagline": "Priced for a real search, not for a year you don't need.",
           "includes": [
             "Everything in Pro Monthly",
-            "~34% off vs monthly",
-            "Access continues through your paid period",
-            "No refund on cancellation"
+            "€69 once, ~21% off monthly",
+            "No auto-renewal — it simply ends",
+            "Matched to a typical search window"
           ],
-          "cta": "Start annual"
+          "cta": "Get 3 months",
+          "quarterNote": "billed €69 once — no auto-renew"
         }
       }
     },

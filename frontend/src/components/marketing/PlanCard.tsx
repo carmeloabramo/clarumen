@@ -5,13 +5,15 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { SHOW_PRICES } from '@/lib/pricing'
 
-export type PlanTier = 'free' | 'pro_monthly' | 'pro_annual'
-type TierKey = 'free' | 'proMonthly' | 'proAnnual'
+// pro_annual is retired (not sold) but stays in the union: anyone still
+// holding it must render correctly. See docs/21-market-and-tiers.md.
+export type PlanTier = 'free' | 'pro_monthly' | 'pro_quarterly' | 'pro_annual'
+type TierKey = 'free' | 'proMonthly' | 'proQuarterly'
 
 const TIER_TO_BACKEND: Record<TierKey, PlanTier> = {
   free: 'free',
   proMonthly: 'pro_monthly',
-  proAnnual: 'pro_annual',
+  proQuarterly: 'pro_quarterly',
 }
 
 type Props = {
@@ -40,7 +42,7 @@ export function PlanCard({ tier, featured = false, currentTier = null, ctaTarget
 
   const includes = arr<string>(t(k('includes'), { returnObjects: true }))
   const isCurrent = currentTier === TIER_TO_BACKEND[tier]
-  const showAnnualNote = tier === 'proAnnual'
+  const showTermNote = tier === 'proQuarterly'
 
   return (
     <div
@@ -77,9 +79,9 @@ export function PlanCard({ tier, featured = false, currentTier = null, ctaTarget
             </span>
             <span className="text-[13px] text-muted-foreground ml-1">{t(k('per'))}</span>
           </p>
-          {showAnnualNote && (
+          {showTermNote && (
             <p className="mt-1 text-[12px] text-muted-foreground">
-              {t('landing.pricing.tiers.proAnnual.annualNote')}
+              {t('landing.pricing.tiers.proQuarterly.quarterNote')}
             </p>
           )}
         </>
@@ -90,6 +92,15 @@ export function PlanCard({ tier, featured = false, currentTier = null, ctaTarget
       )}
 
       <p className="mt-4 text-[14px] leading-relaxed text-foreground/80">{t(k('tagline'))}</p>
+
+      {tier === 'free' && (
+        /* The lifetime model is the substantive change and is easy to miss from
+           a bullet list — a user who reads "3 job adds" will assume monthly,
+           because every competitor's free tier renews. Say it explicitly. */
+        <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">
+          {t('landing.pricing.tiers.free.note')}
+        </p>
+      )}
 
       <ul className="mt-5 space-y-2 flex-1">
         {includes.map((line, i) => (

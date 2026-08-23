@@ -403,7 +403,7 @@ export default function Landing() {
           <div className="mt-12 grid gap-6 md:grid-cols-3">
             <PlanCard tier="free" />
             <PlanCard tier="proMonthly" />
-            <PlanCard tier="proAnnual" featured />
+            <PlanCard tier="proQuarterly" featured />
           </div>
           <p className="mt-6 text-center text-[12px] text-muted-foreground">
             {t('landing.pricing.noCard')}

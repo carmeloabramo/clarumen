@@ -295,7 +295,10 @@ require_active_subscription = require_good_standing
 #: legitimately hold a paid tier. So this currently admits ONLY comp accounts —
 #: which is correct. There are no paying customers to admit.
 def require_paid():
-    return require_plan("pro_monthly", "pro_annual")
+    # pro_quarterly is the EUR 69 three-month pass (0197). pro_annual stays
+    # listed although it is no longer sold — retiring a plan means not
+    # offering it, not locking out anyone who already holds it.
+    return require_plan("pro_monthly", "pro_quarterly", "pro_annual")
 
 
 def require_plan(*tiers: str):

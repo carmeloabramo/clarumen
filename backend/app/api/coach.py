@@ -395,8 +395,7 @@ async def send_message(
     session_id: UUID,
     body: MessageIn,
     request: Request,
-    aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_good_standing),
+    account: Account = Depends(account_in_good_standing),
     db: Session = Depends(get_db),
 ) -> StreamingResponse:
     """Stream a coach turn as Server-Sent Events.
@@ -417,8 +416,21 @@ async def send_message(
     HTTPException before opening the stream — content-type stays JSON
     for those, matching the pre-streaming contract.
     """
+    aid = account.id
     session = _get_session_owned_by(db, session_id, aid)
     _require_open(session)
+
+    # Free coach conversation was the last unbounded exposure (0197): the quota
+    # sat on SYNTHESIS, not on messages, so unlimited turns rode behind nothing
+    # but the 30/hr burst cap — $2.16-3.46 per hour sustained at the measured
+    # per-turn cost. Reserved BEFORE the LLM call and before the topic
+    # classifier, so an abandoned or off-topic turn still counts; otherwise the
+    # cap is trivially bypassed by never finishing a turn.
+    try:
+        reserve_quota(db, aid, "coach_turns", account=account)
+        db.commit()
+    except QuotaExceeded as e:
+        raise HTTPException(status_code=402, detail=_quota_detail(e)) from e
 
     # Bucket B B6 — per-account hour cap. Sits before the topic classifier
     # so an attacker can't burn Haiku budget on a tight loop of off-topic
