@@ -434,8 +434,20 @@ def record_event_once(db: Session, event: dict) -> bool:
         pg_insert(StripeEvent)
         .values(id=event.get("id"), event_type=event.get("type", ""))
         .on_conflict_do_nothing(index_elements=["id"])
+        # RETURNING, not rowcount. `rowcount` is not dependable for
+        # INSERT ... ON CONFLICT DO NOTHING — it can come back -1, and `-1 > 0`
+        # is False, so EVERY event read as a duplicate. Worse, that made the
+        # function return early before committing, so nothing was ever written
+        # and the table stayed empty: every event was simultaneously brand new
+        # and permanently "already handled". Nothing errored; entitlements just
+        # silently never applied (2026-08-23).
+        #
+        # With ON CONFLICT DO NOTHING, RETURNING emits a row only when the
+        # insert actually happened. Presence or absence is unambiguous and does
+        # not depend on driver rowcount semantics.
+        .returning(StripeEvent.id)
     )
-    return db.execute(stmt).rowcount > 0
+    return db.execute(stmt).scalar_one_or_none() is not None
 
 
 def sweep_old_events(db: Session, *, days: int = 30) -> int:
