@@ -506,7 +506,10 @@ def delete_account(
     try:
         outcome = billing.close_customer(account)
     except billing.BillingNotConfigured as e:
-        log.error("admin delete: account=%s has a stripe customer but billing is unconfigured", account_id)
+        log.error(
+            "admin delete: account=%s has a stripe customer but billing is unconfigured",
+            account_id,
+        )
         raise HTTPException(
             status_code=503, detail="Cannot close billing right now. Please try again."
         ) from e
