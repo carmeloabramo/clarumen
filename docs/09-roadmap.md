@@ -10,7 +10,43 @@
 > `CLAUDE.md` calls this file canonical; for that period it is not. Backfill from `docs/13`
 > when convenient.
 
-## ▶ CURRENT STATE & WHAT'S NEXT (reviewed 2026-08-22)
+## ▶ CURRENT STATE & WHAT'S NEXT (reviewed 2026-08-23)
+
+### Shipped 2026-08-23
+
+**The day billing became real.** Eight PRs (#92–#99). The morning built and debugged the Stripe
+integration; the afternoon proved it against money and found what the morning had assumed.
+
+- **Tiers enforced, free tier made lifetime, 3-month pass added** (#91–#93). Comp accounts stopped
+  being metered; `billing_exempt` surfaced in admin.
+- **Stripe wired** (#94) — checkout, webhook with signature verification and idempotency, customer
+  portal, tier changes both directions.
+- **Three post-ship bugs, all found by firing real events, none by 900+ green tests** (#95–#97):
+  the SDK was never installed, `construct_event` returns an `Event` not a dict, and `rowcount` on
+  `ON CONFLICT DO NOTHING` made every event read as a duplicate — returning **200** while
+  committing nothing. ADR: `docs/13-decisions.md`, 2026-08-23.
+- **✅ Managed Payments enabled and proven** (#99). Stripe is merchant of record: a real paid
+  invoice shows `automatic_tax.liability: {type: "stripe"}`, VAT computed and withheld.
+- **✅ The real-checkout test finally ran.** `checkout.session.completed` — the one branch of four
+  that had never fired with a real account behind it — logged
+  `billing: applied … tier=pro_monthly` and `plan_tier` moved. All four branches now proven.
+- **✅ Account deletion closes billing** (#99). `delete_account` dropped the row and never touched
+  Stripe, so a live subscription would have kept charging with `stripe_customer_id` — the only
+  join back — deleted along with it. Verified on live data: customer `deleted: true`, subscription
+  `canceled`, and the ordering held under real conditions (customer deleted 673ms before Stripe's
+  own event arrived).
+- **/billing stopped lying** (#99). Four untrue things, all behind `SHOW_PRICES` and all due to go
+  live together: the checkout CTAs were **already reachable in production**; the 3-month card said
+  "No auto-renewal — it simply ends" while the code rolls it to [amount]/month; [amount] leaked past the
+  price gate; `priceAnchor` advertised retired Pro Annual.
+- **Stripe added to the Privacy sub-processor list** (#99) — it had been a live processor since
+  checkout shipped and was never disclosed.
+
+> **The recurring defect, in a third form: availability mistaken for adoption.** Step 8 recorded
+> EU VAT as "✅ Dissolved" because Stripe Managed Payments *exists*. It had never been switched on:
+> `managed_payments` appeared nowhere in the backend, the product carried `tax_code: null`, and
+> the Dashboard toggle was untouched. The research was right; nothing had acted on it. Related to
+> the 08-22 pattern (a claim outliving its context) but distinct — this claim was never true.
 
 ### Shipped 2026-08-22
 
@@ -138,7 +174,7 @@ email via Resend. **3 accounts, invite-gated** (`platform_config.invites_require
 All launch-necessary *application* code is complete. What remains is commercial, legal, and
 operational — not feature work.
 
-### ▶ What's next, in priority order (2026-08-22)
+### ▶ What's next, in priority order (2026-08-23)
 
 **Ordered by decay, not by size.** Billing is the largest undone *build*, but it is not the most
 urgent thing: `plan_tier` is admin-writable, so invoice revenue works today. Only one item gets
@@ -153,7 +189,7 @@ setting, or a decision — none of which any amount of coding resolves.
 | ~~1~~ | ~~**Off-platform backup**~~ — **DONE 2026-08-22** | Shipped and verified end to end. See below. **No longer blocks NAS teardown.** | — |
 | ~~2~~ | ~~**Sentry DSN**~~ — §3 — **DONE 2026-08-22** | Last of the four "detection exists, notification does not" items; all four are now closed. EU project live, DSN in `clarumen-config`, delivery verified against EU ingest. Init moved to `app/observability.py` and extended to the worker + cron. **Successor item:** Sentry *alert rules* are project config and do not exist yet — errors are captured but page no one. | — |
 | **3** | **Decide: cookie consent + anonymous analytics** — §2/§6 | **One decision filed in two sections.** All analytics is `Depends(current_account_id)`, so there is *zero* unauthenticated visibility — which is exactly why consent has been dodgeable. Meanwhile `/for-coaches` and `/for-companies` collect real leads with no conversion data. | **Owner.** A decision, not a build. Gates the only measurement that would inform billing. |
-| ~~4~~ | ~~**Billing (Stripe steps 5–9)**~~ — §1 — **BUILT 2026-08-23, NOT SWITCHED ON** | Checkout, webhook, portal and tier changes both directions all ship and are verified end to end against real signed events in the Stripe sandbox. EU VAT is no longer a blocker: **Stripe Managed Payments** makes Stripe merchant of record and it remits VAT in 75+ countries. What remains is not engineering — see §1 steps 5–9 for the exact list. | **Owner.** One real-checkout test, then activate the live account and flip `SHOW_PRICES`. |
+| ~~4~~ | ~~**Billing (Stripe steps 5–9)**~~ — §1 — **ENGINEERING COMPLETE 2026-08-23, NOT LIVE** | All four webhook branches proven against real signed events with a real account behind them, including `checkout.session.completed`, which had never fired for one until this afternoon. Managed Payments engaged and verified on a paid invoice; `plan_tier` moves; deletion closes billing. ⚠ **This row previously claimed EU VAT was dissolved. It was not** — Managed Payments existed but had never been enabled. It is now, in sandbox only. | **Owner.** Activate live mode (account is `details_submitted: false`), enable Managed Payments for live, then counsel, then `SHOW_PRICES`. |
 | **5** | **Compliance pack** — §2 | DPIA, ROPA, DPAs, `privacy@`. Gates *public* launch, not invite-gated operation. | **Counsel.** |
 | **6** | **Deploy gate on `main`** — §3 | `main` auto-deploys; nothing blocks a push. Cost a week of unmerged safety fixes once. | **Re-scoped:** branch protection *and* rulesets are 403 on this GitHub plan. The free fix gates the **deploy** (`autoDeploy: false` + CI-triggered hook), not the merge — and protects production better anyway. Needs `.github/workflows/` approval. |
 
@@ -266,7 +302,7 @@ while invite-gated at 3 users and revenue is manual; **fix before opening signup
 **Steps 5–8 — the actual billing build.** Everything above was reachable without a payment
 provider. This is not. Sequenced so nothing is half-live:
 
-> ### ▶ Status 2026-08-23 — steps 5, 6, 7 are BUILT; 8 is dissolved; 9 is the only gate left
+> ### ▶ Status 2026-08-23 (afternoon) — 5, 6, 7, 8 DONE; 9 is the only gate left
 >
 > The list below is preserved as written because its reasoning still holds. What changed:
 >
@@ -275,30 +311,57 @@ provider. This is not. Sequenced so nothing is half-live:
 > | **5 Stripe wiring** | ✅ Shipped (#94). Dependency, `STRIPE_*` on `clarumen-api` only, `stripe_customer_id`, checkout endpoint, webhook with signature verification **and** idempotency. |
 > | **6 Downgrade path** | ✅ Shipped. Upgrades apply immediately with proration; downgrades at period end. Dunning moves `subscription_status`, **not** `plan_tier` — a suspension is not a downgrade. |
 > | **7 Customer portal** | ✅ Shipped at Settings → Billing. Not a nicety: Dutch law requires cancellation in the same manner as sign-up, and sign-up is online. |
-> | **8 EU VAT** | ✅ **Dissolved, not done.** Stripe **Managed Payments** makes Stripe merchant of record; it registers and remits VAT in 75+ countries. No OSS registration, no quarterly filings, no per-member-state rates. Cost is a ~3.5% MoR surcharge. |
-> | **9 Flip the switches** | ⬜ **The only remaining gate.** `SHOW_PRICES` is still `false`. |
+> | **8 EU VAT** | ✅ **Done (sandbox) — and this row was wrong for a day.** It read "dissolved" on the strength of Managed Payments *existing*. Nothing had enabled it: `managed_payments` appeared nowhere in the backend, the product carried `tax_code: null`, and the Dashboard toggle was untouched. Now: `managed_payments={"enabled": True}` on every Checkout Session (#99), product tax code `txcd_10105001` (AIaaS, cloud, personal use), Dashboard enabled. **Live mode is separate and still off.** Cost is a 3.5% MoR surcharge. |
+> | **9 Flip the switches** | ⬜ **The only remaining gate.** `SHOW_PRICES` is still `false`, and the CTAs are now correctly gated behind it (they were not — see below). |
 >
-> **Verified end to end** against real signed events in the Clarumen sandbox:
-> signature verification → payload parsing → idempotent claim → handler routing →
-> commit → 200. Two of four branches exercised live (`subscription.updated`,
-> `subscription.deleted`), both logging `billing: applied`.
+> **Verified end to end, with money.** A real [amount] payment on the sandbox produced invoice
+> `XTBKIX8D-0001`, status `paid`:
+>
+> | Field | Value |
+> |---|---|
+> | `total` | 2900 ([amount]) |
+> | `total_excluding_tax` | 2397 ([amount]) |
+> | `total_taxes` | 503 ([amount]), `inclusive`, `standard_rated` |
+> | `automatic_tax.liability` | `{ type: "stripe" }` ← merchant of record |
+> | `automatic_tax.status` | `complete` |
+>
+> **All four webhook branches are now proven** against real signed events with a real account
+> behind them. `checkout.session.completed` was the last one, and it logged
+> `billing: applied checkout.session.completed -> tier=pro_monthly account=b23ef73e…`.
 >
 > **What is genuinely missing**
 >
-> 1. **One real-checkout test.** The last unproven inch is an event whose customer id maps to a
->    real account, so `set_tier` fires and `plan_tier` actually moves. Needs a logged-in session,
->    `SHOW_PRICES` temporarily true, and card `4242 4242 4242 4242`. Everything upstream is proven.
-> 2. **Live-mode activation** — the account is sandbox-only; no live key exists anywhere. Activation
->    is what triggers business verification and bank details.
-> 3. **Counsel review** of two findings recorded 2026-08-23: the Wet van Dam constraint on the
->    3-month pass, and what merchant-of-record status changes for Terms and the sub-processor list.
-> 4. **ES/FR pricing copy** is machine-translated (known i18n QA gap). EN and IT are native.
+> 1. **Live-mode activation.** `details_submitted: false`, `charges_enabled: false`,
+>    `capabilities: {}`, no bank account. Four fields are `past_due`:
+>    `business_profile.product_description`, `business_profile.support_phone`,
+>    `tos_acceptance.date`, `tos_acceptance.ip`. **The account already exists** (`acct_1U7VCDEc…`,
+>    type `standard`, country **NL**, EUR, `owner@example.com`) — this is activation, not
+>    creation. Then Managed Payments enabled for live, a live `whsec_`, and live price ids.
+> 2. **Counsel — two items, one of them new.** The Wet van Dam constraint on the 3-month pass; and
+>    what merchant-of-record status changes for the Terms. The second sharpened once a real
+>    invoice existed: it is issued by **Link, a US entity, under Stripe's tax ID**
+>    (`account_name: "Link"`, `account_country: "US"`, `issuer: {type: "stripe"}`), while the
+>    Terms say the service is "operated by Carmelo Abramo". A B2B buyer wanting a VAT invoice from
+>    *you* does not get one.
+> 3. **Tax-inclusive pricing is a live decision.** `tax_behavior: "inclusive"` on both prices, so
+>    [amount] is the total and [amount] is yours. `docs/14-pricing.md` already nets out VAT; it does
+>    **not** yet net out the 3.5% MoR surcharge.
+> 4. **Stripe product description** still leads on "coach sessions" — the exact phrase Stripe's
+>    eligibility rule is written against ("no human intervention, such as live 1-1 coaching"), and
+>    it is customer-facing on the Checkout page.
+> 5. **ES/FR pricing copy** is machine-translated (known i18n QA gap). EN and IT are native.
 >
 > ⚠ **Four bugs were found by firing real events, none by the test suite.** All three post-ship
 > defects lived at the seam between our code and something real — the SDK's presence, its return
 > type, the driver's rowcount — and every test mocked exactly that seam. 900+ green tests said
 > nothing about whether a single webhook could be processed. Treat any remaining unverified claim
 > about this integration the same way: fire a real event at it.
+>
+> ⚠ **A fifth, found the same way on 08-23 afternoon:** the `/billing` checkout CTAs had **no**
+> `SHOW_PRICES` guard — only the price did. Production was serving a live Stripe Checkout button
+> under a card reading "Free in private beta", while the Terms said nothing was chargeable. The
+> flag was written as a display toggle for a page that had no checkout behind it, and silently
+> inherited a job it never guarded.
 
 5. **Stripe wiring.** Dependency + `STRIPE_*` keys in the `clarumen-config` group (`sync: false`
    — never in git). Migration for `accounts.stripe_customer_id`. Checkout session endpoint. A

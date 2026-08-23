@@ -8537,3 +8537,102 @@ was broken.
 to remember: it did not crash, it returned success. Loud failures get fixed; silent ones get
 shipped. Any remaining unverified claim about an external integration deserves a real event fired
 at it, not another mock.
+
+---
+
+## 2026-08-23 — Managed Payments adopted; "availability is not adoption"
+
+**Status.** Accepted. Sandbox live; live mode pending account activation.
+
+**Context.** Roadmap step 8 recorded EU VAT as **"✅ Dissolved, not done"** on the reasoning that
+Stripe Managed Payments makes Stripe merchant of record and remits VAT in 80+ countries. That
+reasoning was correct. Nothing had acted on it. Checked 2026-08-23: `grep -rn managed_payments
+backend/` returned nothing, the product carried `tax_code: null`, and the Dashboard toggle had
+never been touched. The item had been marked closed on the strength of a *capability existing*.
+
+**Decision.** Enable it properly, in three places, because it takes all three:
+1. `managed_payments={"enabled": True}` on every Checkout Session (`services/billing.py`).
+2. An eligible product tax code — `txcd_10105001` (AIaaS - Cloud Based - Personal Use), which
+   only became Managed-Payments-eligible on 2026-06-02.
+3. The Dashboard toggle plus Managed Payments terms of service, **per mode** — sandbox and live
+   are separate.
+
+Set the parameter explicitly even though the Dashboard now has an "Enable by default" switch
+covering all sessions: the code survives someone flipping that default, and it makes
+merchant-of-record status auditable by reading the source rather than a dashboard.
+
+**Consequences.** Stripe carries the tax liability (`automatic_tax.liability: {type: "stripe"}`,
+confirmed on a paid invoice). Cost is a **3.5% surcharge** per transaction. Adaptive Pricing is
+always on and cannot be disabled. Stripe now sends receipts, invoices and subscription emails —
+watch for duplication with `mailer.send_payment_failed_notice`. Nothing needed removing from our
+Checkout kwargs: Stripe forbids `automatic_tax`, `tax_id_collection`, `payment_method_types`,
+`customer_update`, `shipping_*`, `invoice_creation` and the Connect fields, and we set none.
+Subscription schedules **are** supported (Stripe changelog 2026-02-09), so the Wet van Dam
+two-phase pass is unaffected — this was checked rather than assumed, because the unsupported list
+reads "creating a subscription outside of Checkout" and looked like it might kill it.
+
+**Lesson.** *Availability is not adoption.* This is the third form of the recurring documentation
+defect. 08-22's was a claim that outlived its context; this one was **never true** — it recorded
+research as if it were implementation. The tell is a status marked ✅ with no artefact you can
+grep for. Close an integration item only against something observable: a parameter in the source,
+a field on an API object, a log line.
+
+---
+
+## 2026-08-23 — Deleting an account must close Stripe first, and fail loud if it cannot
+
+**Status.** Accepted. Verified on live data.
+
+**Context.** `delete_account` removed the account row and the R2 artefacts and never touched
+Stripe. `Terms.tsx` already told users that deleting an account "also cancels any active
+subscription". It did not. Two silent consequences: `stripe_customer_id` lives on the deleted row
+and is the **only** join from a Stripe event back to an account
+(`billing._account_for_customer`), so a live subscription would have kept charging the card with
+nothing left to reconcile it against; and the Stripe customer object holds the account's email,
+so it survived an Art. 17 erasure. Not reachable while nothing was chargeable — it would have
+become live the moment `SHOW_PRICES` flipped.
+
+**Decision.** `billing.close_customer(account)` **deletes** the Stripe customer rather than merely
+cancelling the subscription — Stripe cancels every attached subscription as a side effect, and
+deleting is what removes the email. Called from both destruction paths (self-serve and admin)
+**before** `db.delete`, and it raises rather than swallowing: if Stripe fails we do not delete,
+and the caller returns a retryable 503. An unbillable ghost is worse than a failed deletion.
+`resource_missing` counts as success — already gone, or created in the other Stripe mode.
+
+**Consequences.** Accounts with no `stripe_customer_id` never reach `_client()`, so this is a
+no-op for every account today and does not require Stripe to be configured. Ordering is pinned by
+four static AST guards (`tests/test_delete_closes_billing.py`) in the same spirit as
+`test_account_cascade.py`, because the failure mode is a refactor quietly moving the call.
+Verified live: customer `deleted: true`, subscription `canceled`, and the customer was deleted
+**673ms before** Stripe's own `customer.subscription.deleted` arrived — which the webhook then
+resolved to `no-account`, the intended no-op.
+
+**Lesson.** The four Stripe bugs earlier the same day were all found by firing real events at
+green tests. This fix was written the other way round — tests first, then a real event — and
+worked first time. The difference was not luck: these tests were written *at* the seam (SDK
+return shapes, event ordering, driver behaviour) rather than around it.
+
+---
+
+## 2026-08-23 — Merchant of record puts Link, not Clarumen, on the customer's invoice
+
+**Status.** Open — for counsel. Recorded so it is not rediscovered.
+
+**Context.** The first real paid invoice under Managed Payments (`XTBKIX8D-0001`) carries
+`account_name: "Link"`, `account_country: "US"`, `account_tax_ids: ["txi_1SG3ih…"]` and
+`issuer: {type: "stripe"}`. The customer's paperwork does not name Clarumen as the seller.
+`Terms.tsx` says the service is "operated by **Carmelo Abramo**". Both statements are currently
+live and they describe different sellers.
+
+**Decision.** None yet — this is a legal question, not an engineering one. Recorded with the
+evidence attached so counsel gets the artefact rather than a paraphrase.
+
+**Consequences.** For B2C this is the ordinary MoR trade and probably fine. For B2B it is
+friction: a business buyer needing a VAT invoice from their supplier will receive one from Link.
+`/for-companies` is already collecting B2B leads. The trade was accepted on the assumption that
+"Stripe remits VAT" was purely a back-office change; seeing the invoice shows it is also a
+front-of-house one. Revisit alongside the Terms review before public launch.
+
+**Lesson.** A vendor capability described in the vendor's own marketing terms ("we handle tax
+compliance") can be accurate and still hide a consequence you only see in the artefact it
+produces. Read the output, not the brochure.

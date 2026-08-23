@@ -90,14 +90,32 @@ class TestAlerts:
         assert just_under is False and just_over is True
 
 
+def _stale_by(hours: float) -> datetime:
+    """`last_ok` anchored to the REAL clock, for the `check_and_alert` tests.
+
+    Unlike `evaluate`, `check_and_alert` takes no `now` — it calls `evaluate`
+    without one, so the real clock is always used. Anchoring its fixtures to the
+    frozen `NOW` above therefore compares a fixed timestamp against a moving one,
+    and the computed age grows by an hour every real hour.
+
+    That is exactly how this file broke on 2026-08-23: `last_ok=NOW - 60h` with
+    `approx(60, abs=24)` passed for 48 hours and then failed every run
+    afterwards, on a docs-only PR that touched nothing. The wide tolerance was
+    not slack — it was an expiry date.
+    """
+    return datetime.now(UTC) - timedelta(hours=hours)
+
+
 class TestCheckAndAlertIsSafe:
     def test_sends_and_returns_a_new_debounce_stamp(self, monkeypatch) -> None:
         sent: list[dict] = []
         monkeypatch.setattr("app.services.mailer.send_backup_stale_alert",
                             lambda **kw: sent.append(kw))
-        stamp = backup_monitor.check_and_alert(
-            _db(total=9, last_ok=NOW - timedelta(hours=60)))
-        assert len(sent) == 1 and sent[0]["hours"] == pytest.approx(60, abs=24)
+        stamp = backup_monitor.check_and_alert(_db(total=9, last_ok=_stale_by(60)))
+        # abs=1, not abs=24: with both sides on the same clock the only slack
+        # needed is test runtime. A tolerance wide enough to hide a drifting
+        # anchor is a tolerance wide enough to hide a real regression.
+        assert len(sent) == 1 and sent[0]["hours"] == pytest.approx(60, abs=1)
         assert stamp is not None, "the debounce stamp must advance or it will page every check"
 
     def test_a_failed_send_does_not_advance_the_debounce(self, monkeypatch) -> None:
@@ -106,9 +124,9 @@ class TestCheckAndAlertIsSafe:
         entirely."""
         monkeypatch.setattr("app.services.mailer.send_backup_stale_alert",
                             MagicMock(side_effect=RuntimeError("resend down")))
-        prior = NOW - timedelta(hours=48)
+        prior = _stale_by(48)
         stamp = backup_monitor.check_and_alert(
-            _db(total=9, last_ok=NOW - timedelta(hours=60)), last_alert_at=prior)
+            _db(total=9, last_ok=_stale_by(60)), last_alert_at=prior)
         assert stamp == prior
 
     def test_never_raises(self, monkeypatch) -> None:
