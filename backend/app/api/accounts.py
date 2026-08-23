@@ -4,6 +4,7 @@ Replaces the former `/profiles/*` surface from Phase 1.8's profile collapse.
 Every route operates on the current authenticated account.
 """
 import json
+import logging
 import math
 import re
 from datetime import UTC, date, datetime, timedelta
@@ -42,10 +43,12 @@ from app.models.strategy import (
     PersonalityResult,
     PositioningDoc,
 )
-from app.services import injection_filter, rate_limit
+from app.services import billing, injection_filter, rate_limit
 from app.services.seed import CV_SLOTS, DEFAULT_CV_TITLES
 from app.services.session import COOKIE_NAME
 from app.services.storage import get_storage
+
+log = logging.getLogger(__name__)
 
 
 def _iso_monday(d: date) -> date:
@@ -974,6 +977,29 @@ def delete_account(
         raise HTTPException(status_code=404, detail="Account not found")
     if body.confirm_email.strip().lower() != a.email.lower():
         raise HTTPException(status_code=400, detail="Confirmation email does not match")
+
+    # Stripe BEFORE the row, and a hard stop if it fails. `stripe_customer_id`
+    # lives on the row about to be deleted and is the ONLY join from a Stripe
+    # event back to this account (`billing._account_for_customer`), so deleting
+    # the row first would strand any live subscription: it would keep charging
+    # the card with nothing left to reconcile it against, and the Stripe
+    # customer — which holds the email — would survive an Art. 17 erasure.
+    # No-ops for every account that never reached checkout, which is all of
+    # them while `SHOW_PRICES` is false.
+    try:
+        outcome = billing.close_customer(a)
+    except billing.BillingNotConfigured as e:
+        log.error("delete: account=%s has a stripe customer but billing is unconfigured", aid)
+        raise HTTPException(
+            status_code=503, detail="Cannot close billing right now. Please try again."
+        ) from e
+    except Exception as e:
+        log.exception("delete: could not close stripe customer for account=%s", aid)
+        raise HTTPException(
+            status_code=503, detail="Cannot close billing right now. Please try again."
+        ) from e
+    if outcome != "no-customer":
+        log.info("delete: stripe close for account=%s -> %s", aid, outcome)
 
     db.delete(a)
     db.commit()

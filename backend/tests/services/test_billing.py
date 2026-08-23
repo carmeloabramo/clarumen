@@ -329,3 +329,93 @@ class TestVerifyEventReturnsAPlainDict:
 
         src = inspect.getsource(billing.verify_event)
         assert src.index("construct_event") < src.index("json.loads")
+
+
+class _FakeCustomer:
+    """Stand-in for `stripe.Customer`, recording what delete() was called with."""
+
+    def __init__(self, raises: Exception | None = None) -> None:
+        self.raises = raises
+        self.deleted: list[str] = []
+
+    def delete(self, customer_id: str) -> None:
+        self.deleted.append(customer_id)
+        if self.raises is not None:
+            raise self.raises
+
+
+class _FakeStripe:
+    def __init__(self, customer: _FakeCustomer) -> None:
+        self.Customer = customer
+
+
+def _missing(code: str = "resource_missing") -> Exception:
+    exc = RuntimeError("No such customer")
+    exc.code = code  # type: ignore[attr-defined]
+    return exc
+
+
+class TestCloseCustomer:
+    """Deleting an account must also end its billing.
+
+    The failure this guards against is silent and expensive: the account row
+    carries `stripe_customer_id`, which is the only join from a Stripe event
+    back to us. Drop the row without closing Stripe and the subscription keeps
+    charging a card that nothing can be reconciled against — and the customer
+    object, which holds the email, outlives an Art. 17 erasure.
+    """
+
+    def test_account_without_a_customer_never_touches_stripe(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # The common case today: nobody has reached checkout. It must not even
+        # require Stripe to be configured, or deletion would 503 for everyone.
+        def _boom():
+            raise AssertionError("_client() must not be called without a customer id")
+
+        monkeypatch.setattr(billing, "_client", _boom)
+        a = _account(stripe_customer_id=None)
+        assert billing.close_customer(a) == "no-customer"
+
+    def test_deletes_the_customer(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        cust = _FakeCustomer()
+        monkeypatch.setattr(billing, "_client", lambda: _FakeStripe(cust))
+        a = _account(stripe_customer_id="cus_abc")
+        assert billing.close_customer(a) == "deleted"
+        # One call, with the id off the account — not a lookup by email.
+        assert cust.deleted == ["cus_abc"]
+
+    def test_missing_customer_is_success_not_failure(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Already deleted, or created in the other Stripe mode. Nothing left to
+        # cancel, so blocking the user's deletion on it would be wrong.
+        cust = _FakeCustomer(raises=_missing())
+        monkeypatch.setattr(billing, "_client", lambda: _FakeStripe(cust))
+        a = _account(stripe_customer_id="cus_gone")
+        assert billing.close_customer(a) == "already-gone"
+
+    def test_any_other_stripe_error_propagates(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Must NOT be swallowed. The caller relies on this raising to abort the
+        # row delete; swallowing here is exactly how the ghost subscription is
+        # created.
+        cust = _FakeCustomer(raises=_missing(code="api_error"))
+        monkeypatch.setattr(billing, "_client", lambda: _FakeStripe(cust))
+        a = _account(stripe_customer_id="cus_abc")
+        with pytest.raises(RuntimeError):
+            billing.close_customer(a)
+
+    def test_unconfigured_billing_raises_when_a_customer_exists(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # An operator problem, and it must surface as one rather than letting
+        # the account go while the subscription lives on.
+        def _unconfigured():
+            raise billing.BillingNotConfigured("STRIPE_SECRET_KEY is not set")
+
+        monkeypatch.setattr(billing, "_client", _unconfigured)
+        a = _account(stripe_customer_id="cus_abc")
+        with pytest.raises(billing.BillingNotConfigured):
+            billing.close_customer(a)
