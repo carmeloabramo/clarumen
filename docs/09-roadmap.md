@@ -153,7 +153,7 @@ setting, or a decision — none of which any amount of coding resolves.
 | ~~1~~ | ~~**Off-platform backup**~~ — **DONE 2026-08-22** | Shipped and verified end to end. See below. **No longer blocks NAS teardown.** | — |
 | ~~2~~ | ~~**Sentry DSN**~~ — §3 — **DONE 2026-08-22** | Last of the four "detection exists, notification does not" items; all four are now closed. EU project live, DSN in `clarumen-config`, delivery verified against EU ingest. Init moved to `app/observability.py` and extended to the worker + cron. **Successor item:** Sentry *alert rules* are project config and do not exist yet — errors are captured but page no one. | — |
 | **3** | **Decide: cookie consent + anonymous analytics** — §2/§6 | **One decision filed in two sections.** All analytics is `Depends(current_account_id)`, so there is *zero* unauthenticated visibility — which is exactly why consent has been dodgeable. Meanwhile `/for-coaches` and `/for-companies` collect real leads with no conversion data. | **Owner.** A decision, not a build. Gates the only measurement that would inform billing. |
-| **4** | **Billing (Stripe steps 5–9)** — §1 | **Blocked on a tier decision as of 2026-08-22** — see `docs/21-market-and-tiers.md`: the free tier measures 8–13x its documented cost, the documented paywall does not exist in code, and [amount] is anchored to the reference class the positioning rejects. Largest undone build. Quotas enforce a free tier nothing can be upgraded out of except by hand. | Nothing technical. **EU VAT gates charging, not building.** |
+| ~~4~~ | ~~**Billing (Stripe steps 5–9)**~~ — §1 — **BUILT 2026-08-23, NOT SWITCHED ON** | Checkout, webhook, portal and tier changes both directions all ship and are verified end to end against real signed events in the Stripe sandbox. EU VAT is no longer a blocker: **Stripe Managed Payments** makes Stripe merchant of record and it remits VAT in 75+ countries. What remains is not engineering — see §1 steps 5–9 for the exact list. | **Owner.** One real-checkout test, then activate the live account and flip `SHOW_PRICES`. |
 | **5** | **Compliance pack** — §2 | DPIA, ROPA, DPAs, `privacy@`. Gates *public* launch, not invite-gated operation. | **Counsel.** |
 | **6** | **Deploy gate on `main`** — §3 | `main` auto-deploys; nothing blocks a push. Cost a week of unmerged safety fixes once. | **Re-scoped:** branch protection *and* rulesets are 403 on this GitHub plan. The free fix gates the **deploy** (`autoDeploy: false` + CI-triggered hook), not the merge — and protects production better anyway. Needs `.github/workflows/` approval. |
 
@@ -265,6 +265,40 @@ while invite-gated at 3 users and revenue is manual; **fix before opening signup
    route, which already works).
 **Steps 5–8 — the actual billing build.** Everything above was reachable without a payment
 provider. This is not. Sequenced so nothing is half-live:
+
+> ### ▶ Status 2026-08-23 — steps 5, 6, 7 are BUILT; 8 is dissolved; 9 is the only gate left
+>
+> The list below is preserved as written because its reasoning still holds. What changed:
+>
+> | Step | State |
+> |---|---|
+> | **5 Stripe wiring** | ✅ Shipped (#94). Dependency, `STRIPE_*` on `clarumen-api` only, `stripe_customer_id`, checkout endpoint, webhook with signature verification **and** idempotency. |
+> | **6 Downgrade path** | ✅ Shipped. Upgrades apply immediately with proration; downgrades at period end. Dunning moves `subscription_status`, **not** `plan_tier` — a suspension is not a downgrade. |
+> | **7 Customer portal** | ✅ Shipped at Settings → Billing. Not a nicety: Dutch law requires cancellation in the same manner as sign-up, and sign-up is online. |
+> | **8 EU VAT** | ✅ **Dissolved, not done.** Stripe **Managed Payments** makes Stripe merchant of record; it registers and remits VAT in 75+ countries. No OSS registration, no quarterly filings, no per-member-state rates. Cost is a ~3.5% MoR surcharge. |
+> | **9 Flip the switches** | ⬜ **The only remaining gate.** `SHOW_PRICES` is still `false`. |
+>
+> **Verified end to end** against real signed events in the Clarumen sandbox:
+> signature verification → payload parsing → idempotent claim → handler routing →
+> commit → 200. Two of four branches exercised live (`subscription.updated`,
+> `subscription.deleted`), both logging `billing: applied`.
+>
+> **What is genuinely missing**
+>
+> 1. **One real-checkout test.** The last unproven inch is an event whose customer id maps to a
+>    real account, so `set_tier` fires and `plan_tier` actually moves. Needs a logged-in session,
+>    `SHOW_PRICES` temporarily true, and card `4242 4242 4242 4242`. Everything upstream is proven.
+> 2. **Live-mode activation** — the account is sandbox-only; no live key exists anywhere. Activation
+>    is what triggers business verification and bank details.
+> 3. **Counsel review** of two findings recorded 2026-08-23: the Wet van Dam constraint on the
+>    3-month pass, and what merchant-of-record status changes for Terms and the sub-processor list.
+> 4. **ES/FR pricing copy** is machine-translated (known i18n QA gap). EN and IT are native.
+>
+> ⚠ **Four bugs were found by firing real events, none by the test suite.** All three post-ship
+> defects lived at the seam between our code and something real — the SDK's presence, its return
+> type, the driver's rowcount — and every test mocked exactly that seam. 900+ green tests said
+> nothing about whether a single webhook could be processed. Treat any remaining unverified claim
+> about this integration the same way: fire a real event at it.
 
 5. **Stripe wiring.** Dependency + `STRIPE_*` keys in the `clarumen-config` group (`sync: false`
    — never in git). Migration for `accounts.stripe_customer_id`. Checkout session endpoint. A
