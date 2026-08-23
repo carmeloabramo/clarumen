@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api } from '../api'
+import { api, billingApi, type CheckoutPlan } from '../api'
+import { toast } from 'sonner'
 import { Account } from '../types'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -34,6 +35,22 @@ export default function Billing() {
     api.post('/funnel/upgrade-click', { plan, source: 'billing_page' }).catch(() => {})
   }
 
+  // Full-page navigation, not a fetch: Stripe Checkout is its own hosted page.
+  // `pending` blocks a second click — a Checkout session is created per click,
+  // and an impatient double-tap would leave an orphaned one behind.
+  const [pending, setPending] = useState<PlanTier | null>(null)
+  const startCheckout = async (plan: PlanTier) => {
+    if (plan === 'free' || plan === 'pro_annual') return
+    setPending(plan)
+    try {
+      const { url } = await billingApi.checkout(plan as CheckoutPlan)
+      window.location.href = url
+    } catch (e) {
+      setPending(null)
+      toast.error(e instanceof Error ? e.message : t('billing.checkoutFailed'))
+    }
+  }
+
   const rawFaq = t('landing.faq.items', { returnObjects: true })
   const faqItems: Array<{ q: string; a: string }> = Array.isArray(rawFaq) ? rawFaq : []
 
@@ -59,8 +76,21 @@ export default function Billing() {
 
       <div className="grid gap-6 md:grid-cols-3">
         <PlanCard tier="free" currentTier={currentTier} onCtaClick={handleUpgradeClick} />
-        <PlanCard tier="proMonthly" currentTier={currentTier} onCtaClick={handleUpgradeClick} />
-        <PlanCard tier="proQuarterly" featured currentTier={currentTier} onCtaClick={handleUpgradeClick} />
+        <PlanCard
+          tier="proMonthly"
+          currentTier={currentTier}
+          onCtaClick={handleUpgradeClick}
+          onCheckout={startCheckout}
+          pending={pending === 'pro_monthly'}
+        />
+        <PlanCard
+          tier="proQuarterly"
+          featured
+          currentTier={currentTier}
+          onCtaClick={handleUpgradeClick}
+          onCheckout={startCheckout}
+          pending={pending === 'pro_quarterly'}
+        />
       </div>
 
       {SHOW_PRICES && (

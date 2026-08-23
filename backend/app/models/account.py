@@ -41,6 +41,15 @@ class Account(Base):
     # Phase 2.0 pricing tier foundation (migration 0092). Enum enforced via
     # CHECK constraint at the DB layer. Values: 'free' | 'pro_monthly' |
     # 'pro_annual'. Not yet gating any endpoint — see docs/14-pricing.md.
+    #: Stripe's customer id. NULL until the account reaches checkout, which is
+    #: most accounts. Unique — two accounts sharing a customer would make every
+    #: webhook ambiguous about whose entitlement to write — and indexed, because
+    #: it is the webhook's only lookup key: Stripe events carry the customer id,
+    #: never our account id. Migration 0198.
+    stripe_customer_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    #: The active subscription, so a tier change can update it without listing
+    #: the customer's subscriptions first.
+    stripe_subscription_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # Comp access: full entitlements, never billed. A THIRD question, not a
     # plan_tier value — plan_tier belongs to Stripe once billing ships, and a
     # comp account has no subscription for Stripe to reconcile against, so a

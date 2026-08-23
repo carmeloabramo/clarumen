@@ -9,7 +9,11 @@ import MarkdownView from '../components/MarkdownView'
 // liability, governing law. Must be replaced with legally-reviewed copy
 // before public launch.
 //
-// Billing sections describe a FUTURE state and say so. There is no Stripe
+// Billing sections describe a state that is now BUILT but switched off (prices
+// hidden, nothing chargeable) — updated 2026-08-23 when checkout shipped. The
+// self-service cancellation route is live and described accurately; Dutch
+// consumer law requires cancellation in the same manner as sign-up, so that
+// section must not drift back into "contact us" language. Previously: there was no Stripe
 // integration (verified 2026-08-21: no dependency, no STRIPE_* env var, no
 // webhook route), and /billing renders plan status only — no checkout, no
 // portal, no cancel control. Anything here that reads as a live capability is a
@@ -49,21 +53,25 @@ We may suspend or terminate accounts that violate these rules.
 
 Clarumen is currently in **private beta**. The service is free during the beta. Pricing tiers are documented at the public pricing page; charges will begin only after we explicitly notify each affected account by email at least 14 days in advance.
 
-Stripe + checkout integration is **not yet active** (DRAFT). When it is, the published pricing applies:
+Checkout is **built but switched off** — prices are hidden and no card can be charged yet. When it is switched on, the published pricing applies:
 
-- **Free / Explorer** — €0, monthly quotas per the published pricing page.
-- **Pro Monthly** — €29 / month, cancel anytime.
-- **Pro Annual** — €228 / year (no refund on cancellation; access continues through the paid-through period).
+- **Free / Explorer** — €0. One-time allowances, not monthly; your career base, job tracker and documents stay available and exportable regardless.
+- **Pro Monthly** — €29 / month, renews monthly, cancel any time.
+- **Pro · 3 months** — €69 for three months, then **€29 / month rolling**, cancellable any time. It does **not** renew as another three-month term.
 
-We may change pricing for *future* renewals with at least 30 days' notice. Existing annual subscribers are grandfathered for their current term.
+Pro Annual has been **retired** and is no longer sold. Anyone still on it keeps it for their paid-through period.
+
+We may change pricing for *future* renewals with at least 30 days' notice.
 
 ## Cancellation
 
-**There is currently nothing to cancel.** The service is free during the private beta and no payment integration is live, so no subscription exists and no card is on file.
+**While the service is free there is nothing to cancel** — no subscription exists and no card is on file.
 
-If a paid plan has been arranged with you directly (by invoice or bank transfer), tell us through [our contact form](/contact) and we will end it. There is no self-service billing screen yet — Settings → Billing shows your plan status but cannot take or stop payment.
+Once a plan is active, you can cancel it yourself at **Settings → Billing**, which opens our payment provider's portal. There you can cancel, change your card, and download invoices. Cancelling takes effect at the end of the period you have already paid for; we do not pro-rate or refund the remainder, and your access continues until then.
 
-Once checkout is live, these terms apply to it: monthly subscriptions are not pro-rated; annual subscriptions are not refunded, and access continues through the paid-through period. We will publish a self-service cancellation route at that point and update this section.
+Changing plans works both ways. An upgrade takes effect immediately and is charged pro-rata for the rest of the period. A downgrade takes effect at the end of the current period, so you keep what you have paid for.
+
+If a plan was arranged with you directly (by invoice or bank transfer), tell us through [our contact form](/contact) and we will end it.
 
 You may delete your account entirely (which also cancels any active subscription) at Settings → Delete account.
 

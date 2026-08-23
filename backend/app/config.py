@@ -100,6 +100,24 @@ class Settings(BaseSettings):
     # is worthless in the disaster this exists for.
     backup_encryption_key: str = ""
 
+    # ── Stripe (billing) ──────────────────────────────────────────────────
+    # All optional, same house rule as the backup block above: unset → checkout
+    # returns a clear error and the webhook 503s, rather than the app failing to
+    # boot. Scoped to `clarumen-api` in render.yaml, NOT the shared env group —
+    # the worker and cron have no business holding a key that can issue refunds.
+    stripe_secret_key: str = ""
+    # Stripe signs every webhook with this; it is what makes the public route
+    # safe without auth. Different per endpoint, and different between test and
+    # live mode — a mismatch fails closed at signature verification.
+    stripe_webhook_secret: str = ""
+    # Price ids (`price_...`), not amounts. The euro figures live in Stripe so
+    # a price change is a dashboard action, not a deploy.
+    stripe_price_pro_monthly: str = ""
+    # The EUR 69 three-month phase. Its follow-on monthly phase reuses
+    # `stripe_price_pro_monthly` — see services/billing.py for why the pass is a
+    # two-phase schedule rather than a renewing quarterly plan (Wet van Dam).
+    stripe_price_pro_quarterly: str = ""
+
     # Assessment queue (Stage 0 throughput design, 2026-06-06).
     # Global ceiling on in-flight assessments across ALL accounts — the
     # backstop that keeps aggregate Opus concurrency under the org rate

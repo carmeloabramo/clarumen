@@ -132,6 +132,20 @@ export type AccessRequestOut = {
   created_at: string
 }
 
+export type CheckoutPlan = 'pro_monthly' | 'pro_quarterly'
+
+export const billingApi = {
+  // Returns a Stripe Checkout URL for the caller to navigate to. JSON rather
+  // than a 307 because Checkout URLs are single-use and a redirect response is
+  // the kind of thing an intermediary might cache.
+  checkout: (plan: CheckoutPlan) =>
+    api.post<{ url: string }>('/billing/checkout', { plan }),
+  // Stripe Customer Portal — cancel, change card, download invoices. Not a
+  // nicety: Dutch consumer law requires cancellation to be available the same
+  // way the customer signed up, and sign-up here is online.
+  portal: () => api.post<{ url: string }>('/billing/portal', {}),
+}
+
 export const leadApi = {
   requestAccess: (body: RequestAccessPayload) =>
     api.post<{ ok: true }>('/leads/request-access', body),

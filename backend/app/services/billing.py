@@ -1,0 +1,432 @@
+"""Stripe billing — checkout, portal, and the webhook handlers.
+
+Business logic lives here; `api/billing.py` is a thin HTTP shell. Same split as
+`services/backup.py` and `services/spend_anomaly.py`.
+
+**Who writes what.** `plan_tier` becomes Stripe-owned: the webhook is the only
+thing that writes it. `subscription_status` is standing, moved by dunning, and is
+orthogonal — a failed payment is a suspension, not a downgrade.
+`billing_exempt` is admin-only and this module must never write it; a comp
+account has no Stripe customer at all, which is exactly why comp access could
+not be expressed as a `plan_tier` value.
+
+**The three-month pass is a two-phase schedule, not a quarterly plan.** The
+Netherlands' Wet van Dam prohibits silent renewal beyond one month — a EUR 69
+plan auto-renewing into another three months is very likely unlawful for an
+Amsterdam-based trader. So the pass is a subscription *schedule*: one 3-month
+phase at the pass price, then rolling monthly at the standard price, cancellable
+any time. Lawful, and better product — the buyer gets the commitment discount
+without being trapped afterwards, and the relationship continues instead of
+hitting a cliff.
+
+**Upgrades apply immediately with proration; downgrades at period end.** The
+customer gets what they paid more for straight away, and keeps what they already
+paid for until it runs out. Neither direction needs a refund.
+
+Everything no-ops without keys, matching the backup and Resend blocks: unset
+`STRIPE_SECRET_KEY` raises `BillingNotConfigured` rather than failing at import.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.models.account import Account
+
+log = logging.getLogger(__name__)
+
+#: Stripe price id -> our plan_tier. The webhook reads the price off the
+#: subscription rather than trusting checkout metadata, because metadata is
+#: whatever we set at session creation and the price is what the customer
+#: actually bought.
+def _price_to_tier() -> dict[str, str]:
+    return {
+        settings.stripe_price_pro_monthly: "pro_monthly",
+        settings.stripe_price_pro_quarterly: "pro_quarterly",
+    }
+
+
+#: Events we act on. Anything else gets a 200 and is dropped — Stripe retries
+#: non-2xx, so returning an error for an event we simply do not care about
+#: would generate retries forever.
+HANDLED_EVENTS = {
+    "checkout.session.completed",
+    "customer.subscription.updated",
+    "customer.subscription.deleted",
+    "invoice.payment_failed",
+}
+
+
+class BillingNotConfigured(RuntimeError):
+    """Raised when a Stripe key is missing. The caller turns this into a 503 —
+    it is an operator problem, not a user error."""
+
+
+def configured() -> bool:
+    return bool(settings.stripe_secret_key)
+
+
+def _client():
+    """The Stripe SDK, imported lazily.
+
+    Import-time would make the dependency mandatory for the worker and cron,
+    which never touch billing, and would break the test suite on a machine
+    without the package. Same reasoning as the lazy `sentry_sdk` import in
+    `app/observability.py`.
+    """
+    if not configured():
+        raise BillingNotConfigured("STRIPE_SECRET_KEY is not set")
+    import stripe
+
+    stripe.api_key = settings.stripe_secret_key
+    return stripe
+
+
+# ── Customer ────────────────────────────────────────────────────────────────
+
+
+def ensure_customer(db: Session, account: Account) -> str:
+    """Return the account's Stripe customer id, creating one if needed.
+
+    Persisted on our side because it is the only join between a Stripe event and
+    an account — events carry the customer id and never ours. Committed
+    immediately: losing it after Stripe created the customer would orphan the
+    customer and mint a duplicate on the next attempt.
+    """
+    if account.stripe_customer_id:
+        return account.stripe_customer_id
+
+    stripe = _client()
+    customer = stripe.Customer.create(
+        email=account.email,
+        metadata={"account_id": str(account.id)},
+    )
+    account.stripe_customer_id = customer.id
+    db.commit()
+    log.info("billing: created stripe customer for account=%s", account.id)
+    return customer.id
+
+
+# ── Checkout ────────────────────────────────────────────────────────────────
+
+
+def create_checkout_session(db: Session, account: Account, *, plan: str) -> str:
+    """Return a Checkout URL for `plan` ("pro_monthly" | "pro_quarterly")."""
+    stripe = _client()
+    price = {
+        "pro_monthly": settings.stripe_price_pro_monthly,
+        "pro_quarterly": settings.stripe_price_pro_quarterly,
+    }.get(plan)
+    if not price:
+        raise BillingNotConfigured(f"no price configured for plan {plan!r}")
+
+    customer_id = ensure_customer(db, account)
+    base = settings.base_url.rstrip("/")
+
+    kwargs: dict[str, Any] = {
+        "customer": customer_id,
+        "mode": "subscription",
+        "line_items": [{"price": price, "quantity": 1}],
+        "success_url": f"{base}/billing?checkout=success",
+        "cancel_url": f"{base}/billing?checkout=cancelled",
+        # Read back by the webhook. The tier is still resolved from the PRICE,
+        # not from here — this is for debugging and for the audit meta.
+        "metadata": {"account_id": str(account.id), "plan": plan},
+        # Wet van Dam again: cancellation must be available the same way the
+        # customer signed up. Letting Stripe collect the address also makes
+        # Stripe Tax usable once VAT is settled.
+        "billing_address_collection": "auto",
+    }
+
+    if plan == "pro_quarterly":
+        # Marked so the webhook knows to attach the two-phase schedule once the
+        # subscription exists — Checkout cannot create a schedule directly.
+        kwargs["subscription_data"] = {
+            "metadata": {"account_id": str(account.id), "plan": plan},
+        }
+
+    session = stripe.checkout.Session.create(**kwargs)
+    return session.url
+
+
+def attach_quarterly_schedule(subscription_id: str) -> str | None:
+    """Convert a freshly-bought pass into a two-phase schedule.
+
+    Checkout creates a plain subscription, and a plain subscription on the
+    quarterly price would renew as another three-month term — the thing Wet van
+    Dam prohibits. So immediately after purchase the subscription is wrapped in
+    a schedule:
+
+      phase 0  the 3-month term just paid for      (pass price, 1 iteration)
+      phase 1  rolling monthly                     (monthly price, 1 iteration)
+      end_behavior=release  -> the schedule lets go and the subscription simply
+                              continues monthly, cancellable at any time
+
+    `release` rather than `cancel` is the whole point: cancelling would end the
+    relationship at month four, whereas releasing leaves an ordinary monthly
+    subscription behind. Renewal is then by one month at a time, which is what
+    the law allows and what the pricing copy promises.
+
+    Idempotent by necessity — Stripe retries `checkout.session.completed`, and
+    creating a second schedule for the same subscription raises. The existing
+    schedule is detected and returned instead.
+    """
+    stripe = _client()
+
+    try:
+        schedule = stripe.SubscriptionSchedule.create(from_subscription=subscription_id)
+    except Exception as exc:  # already scheduled, or the sub is gone
+        # `from_subscription` fails if a schedule exists. That is the retry
+        # path, not an error: find it and treat the work as already done.
+        existing = stripe.SubscriptionSchedule.list(limit=1, scheduled=False)
+        for s in existing.get("data", []):
+            if s.get("subscription") == subscription_id:
+                log.info("billing: schedule already attached to %s", subscription_id)
+                return s["id"]
+        log.warning("billing: could not attach schedule to %s: %s", subscription_id, exc)
+        return None
+
+    current = schedule["phases"][0]
+    stripe.SubscriptionSchedule.modify(
+        schedule["id"],
+        end_behavior="release",
+        phases=[
+            {
+                # Phase 0 must be restated verbatim — an update unsets any
+                # previously-set parameter that is not passed back.
+                "items": [
+                    {
+                        "price": current["items"][0]["price"],
+                        "quantity": current["items"][0].get("quantity", 1),
+                    }
+                ],
+                "start_date": current["start_date"],
+                "end_date": current["end_date"],
+            },
+            {
+                "items": [{"price": settings.stripe_price_pro_monthly, "quantity": 1}],
+                "iterations": 1,
+                # No proration on the transition: the customer is moving from a
+                # term they fully consumed to a fresh monthly one. Crediting
+                # unused time would be crediting time that was used.
+                "proration_behavior": "none",
+            },
+        ],
+    )
+    log.info("billing: attached quarterly schedule to %s", subscription_id)
+    return schedule["id"]
+
+
+def create_portal_session(db: Session, account: Account) -> str:
+    """Return a Customer Portal URL — cancel, update card, download invoices.
+
+    Not a convenience. Dutch consumer law requires cancellation to be available
+    in the same manner as sign-up, and sign-up here is online.
+    """
+    stripe = _client()
+    customer_id = ensure_customer(db, account)
+    base = settings.base_url.rstrip("/")
+    session = stripe.billing_portal.Session.create(
+        customer=customer_id,
+        return_url=f"{base}/settings#settings-billing",
+    )
+    return session.url
+
+
+# ── Webhook ─────────────────────────────────────────────────────────────────
+
+
+def verify_event(payload: bytes, signature: str) -> dict:
+    """Verify Stripe's signature and return the parsed event.
+
+    The signature is the ONLY thing authenticating this route — it carries no
+    session cookie, and IP filtering is not viable because Stripe retries from a
+    rotating set of addresses. Raises on a bad signature; the caller returns 400.
+    """
+    if not settings.stripe_webhook_secret:
+        raise BillingNotConfigured("STRIPE_WEBHOOK_SECRET is not set")
+    stripe = _client()
+    return stripe.Webhook.construct_event(
+        payload, signature, settings.stripe_webhook_secret
+    )
+
+
+def _account_for_customer(db: Session, customer_id: str | None) -> Account | None:
+    if not customer_id:
+        return None
+    return db.execute(
+        select(Account).where(Account.stripe_customer_id == customer_id)
+    ).scalar_one_or_none()
+
+
+def _tier_from_subscription(sub: dict) -> str | None:
+    """Resolve plan_tier from the subscription's price, not from metadata.
+
+    Metadata is whatever we wrote at checkout; the price is what the customer is
+    actually being billed for. When the pass rolls from its 3-month phase to
+    monthly, the price changes and the tier follows automatically — no extra
+    event handling, no scheduled job.
+    """
+    items = (sub.get("items") or {}).get("data") or []
+    mapping = _price_to_tier()
+    for item in items:
+        price_id = ((item.get("price") or {}).get("id")) or ""
+        if price_id in mapping:
+            return mapping[price_id]
+    return None
+
+
+def apply_event(db: Session, event: dict) -> str:
+    """Apply one verified Stripe event. Returns a short outcome for logging.
+
+    The caller owns the transaction — this only mutates and calls `db.add`, so
+    the idempotency marker, the entitlement write and the audit row all commit
+    together or roll back together.
+    """
+    etype = event.get("type", "")
+    obj = (event.get("data") or {}).get("object") or {}
+
+    if etype == "invoice.payment_failed":
+        account = _account_for_customer(db, obj.get("customer"))
+        if account is None:
+            return "no-account"
+        # Standing, not entitlement. Dunning suspends; it does not downgrade.
+        # `require_good_standing` already gates 21 LLM endpoints on this, so the
+        # suspension needs no new mechanism.
+        account.subscription_status = "inactive"
+
+        # Best-effort, and outside the entitlement change on purpose: a mail
+        # provider outage must not roll back the suspension, and must not make
+        # Stripe retry an event we already applied correctly.
+        try:
+            from app.services import mailer
+
+            mailer.send_payment_failed_notice(
+                to=account.email, language=account.interface_language or "en"
+            )
+        except Exception:
+            log.exception("billing: payment-failed notice not sent to account=%s", account.id)
+
+        return f"suspended account={account.id}"
+
+    if etype in {"checkout.session.completed", "customer.subscription.updated"}:
+        account = _account_for_customer(db, obj.get("customer"))
+        if account is None:
+            return "no-account"
+
+        sub_id = obj.get("subscription") if etype.startswith("checkout") else obj.get("id")
+        if sub_id:
+            account.stripe_subscription_id = sub_id
+
+        # On checkout.session.completed the session carries no line items, so
+        # the tier comes from metadata; on subscription.updated it comes from
+        # the price, which is authoritative.
+        tier = _tier_from_subscription(obj) or (obj.get("metadata") or {}).get("plan")
+        if tier not in {"pro_monthly", "pro_quarterly", "pro_annual"}:
+            return f"unmapped-tier={tier!r}"
+
+        # A cancelled-at-period-end subscription is still ACTIVE until it ends.
+        # Downgrading here would take away time the customer already paid for;
+        # `customer.subscription.deleted` fires when it genuinely ends.
+        set_tier(db, account, tier, event_id=event.get("id"))
+        account.subscription_status = "active"
+
+        # A pass bought through Checkout is a plain subscription and would renew
+        # as another 3-month term. Wrap it now, before the first renewal can
+        # happen. Failure here must not fail the webhook — the entitlement is
+        # already correct; the schedule is a follow-up Stripe call that can be
+        # retried, and Stripe will redeliver this event anyway if we 500.
+        if tier == "pro_quarterly" and etype == "checkout.session.completed" and sub_id:
+            try:
+                attach_quarterly_schedule(sub_id)
+            except Exception:
+                log.exception("billing: schedule attach failed for %s", sub_id)
+
+        return f"tier={tier} account={account.id}"
+
+    if etype == "customer.subscription.deleted":
+        account = _account_for_customer(db, obj.get("customer"))
+        if account is None:
+            return "no-account"
+        set_tier(db, account, "free", event_id=event.get("id"))
+        account.stripe_subscription_id = None
+        return f"downgraded account={account.id}"
+
+    return "ignored"
+
+
+def set_tier(db: Session, account: Account, tier: str, *, event_id: str | None) -> None:
+    """Write `plan_tier` and audit it. The only path Stripe uses to change it.
+
+    **Never touches `billing_exempt`.** A comp account has no Stripe customer, so
+    it should never reach here at all — but if one ever did, its exemption
+    survives, because entitlement resolution short-circuits on the flag before
+    it ever looks at the tier.
+    """
+    if account.plan_tier == tier:
+        return
+
+    from app.models.auth_event import AuthEvent
+
+    db.add(
+        AuthEvent(
+            account_id=account.id,
+            event_type="plan_tier_changed",
+            meta={
+                "from": account.plan_tier,
+                "to": tier,
+                "by": "stripe",
+                "stripe_event_id": event_id,
+            },
+        )
+    )
+    account.plan_tier = tier
+
+
+def record_event_once(db: Session, event: dict) -> bool:
+    """Claim this event id. False means it was already handled.
+
+    `ON CONFLICT DO NOTHING` in one statement, so two concurrent deliveries of
+    the same event cannot both win. Shares the caller's transaction on purpose —
+    see the note in `models/stripe_event.py`: committing the marker separately
+    from the work loses the event whenever the work fails, because the marker
+    survives and Stripe's retry is then skipped as a duplicate.
+    """
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    from app.models.stripe_event import StripeEvent
+
+    stmt = (
+        pg_insert(StripeEvent)
+        .values(id=event.get("id"), event_type=event.get("type", ""))
+        .on_conflict_do_nothing(index_elements=["id"])
+    )
+    return db.execute(stmt).rowcount > 0
+
+
+def sweep_old_events(db: Session, *, days: int = 30) -> int:
+    """Delete idempotency rows older than `days`. Called from cron.run_maintenance.
+
+    Stripe abandons retries after roughly three days, so a month-old row can
+    never be consulted again. Unbounded growth in a table nobody reads is the
+    only thing this prevents.
+    """
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import delete
+
+    from app.models.stripe_event import StripeEvent
+
+    cutoff = datetime.now(UTC) - timedelta(days=days)
+    return db.execute(
+        delete(StripeEvent).where(StripeEvent.received_at < cutoff)
+    ).rowcount
+
+
+def account_by_id(db: Session, account_id: UUID) -> Account | None:
+    return db.get(Account, account_id)

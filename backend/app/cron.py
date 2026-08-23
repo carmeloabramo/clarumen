@@ -17,7 +17,7 @@ import os
 from datetime import UTC, datetime
 
 from app.db import SessionLocal
-from app.services import backup, rate_limit, retention
+from app.services import backup, billing, rate_limit, retention
 
 log = logging.getLogger(__name__)
 
@@ -28,11 +28,17 @@ def run_maintenance(db) -> None:
     is committed here."""
     counts = retention.sweep(db)
     deleted = rate_limit.sweep_expired(db)
+    # Stripe abandons webhook retries after roughly three days, so a month-old
+    # idempotency row can never be consulted again. Reaped here purely to stop a
+    # table nobody reads from growing without bound.
+    stale_events = billing.sweep_old_events(db)
     db.commit()
     log.info(
-        "cron: retention swept %s; reaped %d expired rate-limit counters",
+        "cron: retention swept %s; reaped %d expired rate-limit counters, "
+        "%d old stripe events",
         counts,
         deleted,
+        stale_events,
     )
 
 

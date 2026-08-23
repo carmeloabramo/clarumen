@@ -1888,7 +1888,12 @@
     "betaCtaTooltip": "Estamos en beta privada — la facturación aún no está activa.",
     "betaNote": "Clarumen es gratis mientras estamos en beta privada. Te avisaremos por email antes de cualquier cobro.",
     "faqLabel": "Preguntas frecuentes",
-    "priceAnchor": "Pro Anual son €19/mes efectivos — menos de la mitad de LinkedIn Premium Career, con un coach que te recuerda."
+    "priceAnchor": "Pro Anual son €19/mes efectivos — menos de la mitad de LinkedIn Premium Career, con un coach que te recuerda.",
+    "checkoutFailed": "No se pudo iniciar el pago. Inténtalo de nuevo.",
+    "manageTitle": "Facturación",
+    "manageBody": "Cambia de plan, actualiza tu tarjeta, descarga facturas o cancela.",
+    "manageCta": "Gestionar facturación",
+    "manageNone": "Estás en el plan gratuito — todavía no hay nada que gestionar."
   },
   "landing": {
     "nav": {

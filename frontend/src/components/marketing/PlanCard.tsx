@@ -25,13 +25,26 @@ type Props = {
   // POST /funnel/upgrade-click for the B18 funnel; Landing's PlanCards leave
   // it undefined because the cold-traffic visitor has no account_id yet.
   onCtaClick?: (backendTier: PlanTier) => void
+  // When supplied, the CTA becomes a button that runs this instead of
+  // navigating. Billing.tsx passes it to start Stripe Checkout; Landing leaves
+  // it undefined so cold traffic still gets a plain <Link> to /signup.
+  onCheckout?: (backendTier: PlanTier) => void
+  pending?: boolean
 }
 
 function arr<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : []
 }
 
-export function PlanCard({ tier, featured = false, currentTier = null, ctaTarget = '/signup', onCtaClick }: Props) {
+export function PlanCard({
+  tier,
+  featured = false,
+  currentTier = null,
+  ctaTarget = '/signup',
+  onCtaClick,
+  onCheckout,
+  pending = false,
+}: Props) {
   const { t } = useTranslation()
 
   // Tier-specific translation keys. Cast widens to the free-tier literal so
@@ -112,14 +125,27 @@ export function PlanCard({ tier, featured = false, currentTier = null, ctaTarget
       </ul>
 
       <Button
-        asChild={!isCurrent}
-        disabled={isCurrent}
+        asChild={!isCurrent && !onCheckout}
+        disabled={isCurrent || pending}
         size="lg"
         variant={featured ? 'default' : 'outline'}
         className="mt-6 h-12 w-full text-[15px]"
+        onClick={
+          onCheckout && !isCurrent
+            ? () => {
+                onCtaClick?.(TIER_TO_BACKEND[tier])
+                onCheckout(TIER_TO_BACKEND[tier])
+              }
+            : undefined
+        }
       >
         {isCurrent ? (
           <span>{t('landing.pricing.currentCta')}</span>
+        ) : onCheckout ? (
+          <>
+            {t(k('cta'))}
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </>
         ) : (
           <Link to={ctaTarget} onClick={() => onCtaClick?.(TIER_TO_BACKEND[tier])}>
             {t(k('cta'))}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
-import { api, ApiError, BASE } from '../api'
+import { api, ApiError, BASE, billingApi } from '../api'
 import { invalidateAccount } from '../hooks/useAccount'
 import ActiveSessionsPanel from '../components/ActiveSessionsPanel'
 import DeleteAccountModal from '../components/DeleteAccountModal'
@@ -34,7 +34,7 @@ import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { cn } from '@/lib/utils'
 
-type SectionId = 'profile' | 'language' | 'privacy' | 'danger'
+type SectionId = 'profile' | 'language' | 'billing' | 'privacy' | 'danger'
 
 export default function Settings() {
   const { t, i18n } = useTranslation()
@@ -52,6 +52,7 @@ export default function Settings() {
   const [emailSent, setEmailSent] = useState(false)
   const [emailError, setEmailError] = useState<string | null>(null)
   const [revokingMoodConsent, setRevokingMoodConsent] = useState(false)
+  const [portalPending, setPortalPending] = useState(false)
 
   const revokeMoodConsent = async () => {
     setRevokingMoodConsent(true)
@@ -183,9 +184,23 @@ export default function Settings() {
   const sections: Array<{ id: SectionId; label: string }> = [
     { id: 'profile', label: t('settings.profileSection') },
     { id: 'language', label: t('settings.languageSection') },
+    { id: 'billing', label: t('billing.manageTitle') },
     { id: 'privacy', label: t('settingsPrivacy.heading') },
     { id: 'danger', label: t('settings.dangerSection') },
   ]
+
+  // Full-page navigation — the portal is Stripe-hosted. Guarded against a
+  // double-click, which would mint a second portal session for no reason.
+  const openPortal = async () => {
+    setPortalPending(true)
+    try {
+      const { url } = await billingApi.portal()
+      window.location.href = url
+    } catch (e) {
+      setPortalPending(false)
+      toast.error(e instanceof Error ? e.message : t('billing.checkoutFailed'))
+    }
+  }
 
   const scrollToSection = (id: SectionId) => {
     setActiveSection(id)
@@ -312,6 +327,26 @@ export default function Settings() {
           {/* Privacy — GDPR Art. 9(2)(a) consent management (migration 0186,
               docs/18-dpia-draft.md risk 2). Withdrawal must be as easy as
               granting (Art. 7(3)) — a single button, no confirmation modal. */}
+          {/* Billing. The portal link is not a convenience: Dutch consumer law
+              (Wet van Dam) requires cancellation to be available in the same
+              manner as sign-up, and sign-up here is online. Stripe's portal is
+              also where the card and invoices live. */}
+          <section id="settings-billing" className="scroll-mt-20">
+            <h2 className="t-section text-foreground mb-4">{t('billing.manageTitle')}</h2>
+            {account?.plan_tier && account.plan_tier !== 'free' ? (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">{t('billing.manageBody')}</p>
+                <Button variant="outline" onClick={openPortal} disabled={portalPending}>
+                  {t('billing.manageCta')}
+                </Button>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t('billing.manageNone')}</p>
+            )}
+          </section>
+
+          <div className="border-t border-hairline" />
+
           <section id="settings-privacy" className="scroll-mt-20">
             <h2 className="t-section text-foreground mb-4">
               {t('settingsPrivacy.heading')}

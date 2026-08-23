@@ -420,6 +420,77 @@ def send_spend_anomaly_alert(
     _send(to, subject, body_html, text, what="spend-anomaly")
 
 
+_PAYMENT_FAILED = {
+    "en": {
+        "subject": "We couldn't take your payment — Clarumen",
+        "line": "Your latest payment didn't go through, so your Pro features are paused.",
+        "cta": "Update your payment method",
+        "note": (
+            "Nothing has been deleted. Everything you've written is still there "
+            "and still exportable — only new AI actions are paused until the "
+            "payment clears."
+        ),
+    },
+    "it": {
+        "subject": "Pagamento non riuscito — Clarumen",
+        "line": (
+            "L'ultimo pagamento non è andato a buon fine, quindi le funzioni Pro "
+            "sono in pausa."
+        ),
+        "cta": "Aggiorna il metodo di pagamento",
+        "note": (
+            "Non è stato cancellato nulla. Tutto quello che hai scritto è ancora "
+            "lì ed è ancora esportabile — sono in pausa solo le nuove azioni AI, "
+            "finché il pagamento non va a buon fine."
+        ),
+    },
+    "es": {
+        "subject": "No pudimos procesar tu pago — Clarumen",
+        "line": "Tu último pago no se completó, así que las funciones Pro están en pausa.",
+        "cta": "Actualiza tu método de pago",
+        "note": (
+            "No se ha borrado nada. Todo lo que has escrito sigue ahí y se puede "
+            "exportar — solo están en pausa las nuevas acciones de IA hasta que se "
+            "complete el pago."
+        ),
+    },
+    "fr": {
+        "subject": "Nous n'avons pas pu encaisser votre paiement — Clarumen",
+        "line": "Votre dernier paiement n'a pas abouti, vos fonctions Pro sont donc en pause.",
+        "cta": "Mettre à jour votre moyen de paiement",
+        "note": (
+            "Rien n'a été supprimé. Tout ce que vous avez écrit est toujours là et "
+            "reste exportable — seules les nouvelles actions IA sont en pause "
+            "jusqu'au règlement."
+        ),
+    },
+}
+
+
+def send_payment_failed_notice(*, to: str, language: str = "en") -> None:
+    """Tell a customer their payment failed and their Pro features are paused.
+
+    User-facing, so four languages like every other customer email.
+
+    The copy leads with what has NOT happened. A failed payment moves
+    `subscription_status`, not `plan_tier` — standing, not entitlement — so no
+    data is touched and every GET still works. Someone who reads "paused" and
+    assumes their career history is gone will panic, and a support mail costs
+    more than a sentence of reassurance.
+    """
+    lang = language if language in _PAYMENT_FAILED else "en"
+    d = _PAYMENT_FAILED[lang]
+    base = settings.base_url.rstrip("/")
+    link = f"{base}/settings#settings-billing"
+    body_html = (
+        f"<p>{escape(d['line'])}</p>"
+        f"<p><a href=\"{link}\">{escape(d['cta'])}</a></p>"
+        f"<p>{escape(d['note'])}</p>"
+    )
+    text = "\n".join([d["line"], "", f"{d['cta']}: {link}", "", d["note"]])
+    _send(to, d["subject"], body_html, text, what="payment-failed")
+
+
 def send_backup_failure_alert(*, error: str) -> None:
     """Page the founder when the nightly database backup fails.
 
