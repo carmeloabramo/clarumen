@@ -5,21 +5,25 @@ import { AlertCircle, ArrowLeft } from 'lucide-react'
 import MarkdownView from '../components/MarkdownView'
 
 // DRAFT skeleton terms of service. Generic SaaS template; covers service
-// description, account terms, acceptable use, billing-pending notice, IP,
-// liability, governing law. Must be replaced with legally-reviewed copy
-// before public launch.
+// description, account terms, acceptable use, billing, IP, liability, and
+// governing law. Must be replaced with legally-reviewed copy before public
+// launch.
 //
-// Billing sections describe a state that is now BUILT but switched off (prices
-// hidden, nothing chargeable) — updated 2026-08-23 when checkout shipped. The
-// self-service cancellation route is live and described accurately; Dutch
-// consumer law requires cancellation in the same manner as sign-up, so that
-// section must not drift back into "contact us" language. Previously: there was no Stripe
-// integration (verified 2026-08-21: no dependency, no STRIPE_* env var, no
-// webhook route), and /billing renders plan status only — no checkout, no
-// portal, no cancel control. Anything here that reads as a live capability is a
-// bug: the Cancellation section previously told users to cancel "via Settings →
-// Billing", a screen that cannot stop a payment. Keep claims behind the
-// integration, not ahead of it. Roadmap §1 tracks the build.
+// Billing state as of 2026-08-23: checkout, webhook and customer portal are
+// BUILT and switched OFF — prices hidden behind `SHOW_PRICES`, no live Stripe
+// key, nothing chargeable. The copy tracks that state; it must not run ahead
+// of it.
+//
+// Two rules this file has already broken once each:
+//   1. Cancellation must describe the real self-service route. Dutch consumer
+//      law (Wet van Dam) requires cancellation in the same manner as sign-up,
+//      so this section must not drift back into "contact us" language.
+//   2. Nothing here may describe a capability that is not live. It once told
+//      users to cancel "via Settings -> Billing" months before that screen
+//      could stop a payment.
+//
+// Still open: merchant-of-record wording, pending confirmation that Stripe
+// Managed Payments is enabled. Roadmap §1 tracks the build.
 const DRAFT_TERMS_BODY = `
 ## What Clarumen is
 
@@ -107,7 +111,7 @@ Reach us through [our contact form](/contact).
 
 ---
 
-_Last updated: 2026-06-18. **This is a working draft, not legally-reviewed copy.** It must be reviewed by a qualified lawyer before public launch._
+_Last updated: 2026-08-23. **This is a working draft, not legally-reviewed copy.** It must be reviewed by a qualified lawyer before public launch._
 `.trim()
 
 
