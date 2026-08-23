@@ -81,7 +81,18 @@ def _client():
     """
     if not configured():
         raise BillingNotConfigured("STRIPE_SECRET_KEY is not set")
-    import stripe
+    try:
+        import stripe
+    except ImportError as e:
+        # A missing SDK is an OPERATOR problem, and it must surface as one.
+        # Letting ImportError escape meant the webhook's generic handler caught
+        # it and answered 400 "Invalid signature" — blaming Stripe's payload for
+        # our own broken build, and sending anyone debugging it after the
+        # signing secret instead of after the dependency. It cost exactly that
+        # detour once (2026-08-23): `stripe` was added to pyproject.toml but
+        # uv.lock was never regenerated, so the `--frozen` export shipped
+        # without it and the build succeeded anyway.
+        raise BillingNotConfigured("stripe SDK is not installed") from e
 
     stripe.api_key = settings.stripe_secret_key
     return stripe
