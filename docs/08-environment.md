@@ -57,6 +57,23 @@ Render deploy failed.
 All four are optional: unset, checkout returns 503 and the webhook fails closed, rather than the
 service failing to boot.
 
+> ⚠ **Managed Payments is NOT an environment variable — do not go looking for one.** Stripe acts
+> as merchant of record (and remits EU VAT) only when three things line up, none of them in this
+> file:
+>
+> 1. `managed_payments={"enabled": True}` on the Checkout Session — in
+>    `services/billing.py::create_checkout_session`, not config.
+> 2. An eligible **product tax code** on the Stripe product (`txcd_10105001`, AIaaS - Cloud Based
+>    - Personal Use).
+> 3. The Dashboard toggle + Managed Payments terms of service, at
+>    `dashboard.stripe.com/settings/managed-payments` — **per mode**, like `whsec_`. Enabling it
+>    in the sandbox does nothing for live.
+>
+> Enabled in **sandbox** 2026-08-23 and confirmed on a paid invoice
+> (`automatic_tax.liability: {type: "stripe"}`). **Live is still off**, and cannot be enabled
+> until the account is activated (`details_submitted: false`). Cost is a 3.5% per-transaction
+> surcharge. See the 2026-08-23 "availability is not adoption" ADR in `docs/13-decisions.md`.
+
 ### Injected by Render, not set by hand
 
 | Variable | Source |
