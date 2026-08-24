@@ -8689,3 +8689,125 @@ more than a review that agrees.
 
 **Refs.** Commits `55350e7`, `b001eab`, `d6d6ef1`, `5296184`, `17959c6`, `7a9fc44`, `6868184`,
 `0028340`. Merges `46cb6d8` (#99), `9f818df` (#100).
+
+## 2026-08-24 — Tailoring is slow because the first pass never fits, not because anything is slow
+
+**Status.** Accepted. Efficacy pending — see *How to validate*.
+
+**Context.** A report that CV tailoring "seems slow" turned into a full measurement pass across
+Render logs, `llm_usage` and `job_events`. A tailoring flow takes ~155 s and makes **three**
+sequential LLM calls, not one. Reconstructed from the `llm.call` marker and the fontTools render
+lines sharing each HTTP `request_id` (three consecutive flows, job `2438bb7c`): tailor 51.7–56.2 s,
+condense 1 at 49.8–53.2 s, condense 2 at 46.4–52.5 s — **97% of wall clock is LLM inference**.
+Infrastructure is idle throughout: API CPU 0.002 cpu (~0.2% of a core), memory 192→313 MB on a
+2 GB plan, DB 6 connections at 0.9% CPU, one instance, no warnings or errors in the window. PDF
+render is 300–700 ms.
+
+**What the measurement showed.**
+
+| Finding | Number |
+|---|---|
+| First-pass page count | **69 at 3 pages, 1 at 4, ZERO at ≤2** (n=70) |
+| `from_pages` on every condense event | **3, every time** (n=141) — the overshoot is exactly one page |
+| Condense success, attempt 1 | 4 / 70 = **5.7%** |
+| Condense success, attempt 2 (doubled steer) | 15 / 58 = **25.9%** |
+| Condense success, manual button | **0 / 13** — it never sends `attempt`, so it always gets the weakest steer |
+| Condense success overall | 19 / 141 = **13.5%** |
+| Where flows finally land | 14 jobs at 2 pages, **14 at 3** |
+| Tailoring latency model | **27.1 ms per output token, intercept ≈ 0**, r=0.929 (least squares, n=14) |
+
+That last row is the one to remember. It predicts 49,195 ms against 49,189 ms observed. Latency is
+*entirely* output generation — so output length is the only lever on a single call, and it is linear.
+
+**Decision.** Give the first pass a countable rendered-line budget instead of prose.
+`_length_budget_block` (`agents/tailoring.py`) computes it up front from the same `_LINES_PER_PAGE`
+constant `_overage_steer` already uses, plus career span (<10y ⇒ 1 page), the margin, the chrome
+spent before the first bullet, and what remains for Experience across roles inside the detail
+cutoff. Appended AFTER the `cache_control` breakpoint so the 23,243-token cached prefix stays
+byte-identical. `tailor_cv` only — `condense_cv` derives its own budget from a measured page count,
+and two competing budgets would be worse than either.
+
+The prompt already states the ceiling forcefully ("HARD LENGTH CONSTRAINT (read first, it governs
+every other choice)", "BINDING", "hard limit") and is ignored 70 times out of 70. Its only countable
+figures are per-role bullet caps with no total to add up to, and `_LINES_PER_PAGE` was reachable
+only *after* a render had proven the draft too long. The pass that decides the length never saw it.
+
+**Hypotheses raised and DISPROVED — do not re-investigate these.**
+
+1. *The prompt cache is silently invalidated.* No. The block is exactly 23,243 tokens, 11 of 14
+   calls read it, 3 wrote it (5-min TTL expiries between sessions). The 0.0% on days before
+   2026-08-22 is migration `0195` not existing yet, not a cache failure.
+2. *Bedrock regressed throughput at the cloud migration.* No. Per-token rate for `claude-sonnet-4-6`
+   is 19.5 → 20.6 ms/tok across the cutover. The fast July period was **Sonnet 5** (10.9 ms/tok),
+   ended by migration `0188` on 2026-08-05.
+3. *Bedrock adds large fixed overhead.* No. A 16-token call measured 1,957 / 1,370 / 2,529 ms — a
+   ~2 s floor, ~4% of a real call, with no warm-up effect (first call is not the slowest, so
+   per-call client construction is not material either).
+4. *Prefill of the cached block is the cost.* No. Cache-write calls average 26.9 ms/tok and
+   cache-read calls 27.2 — identical. A write processes all 23k input tokens; a read skips them.
+
+An earlier reading of "37 vs 100 tok/s" was an artefact of comparing two models, and a "~21 s fixed
+overhead" was an artefact of applying a cross-agent slope (15.6 ms/tok, fitted over agents with
+small prompts) to tailoring, which decodes at 27.1 ms/tok because of its 29k-token context. **Group
+slopes do not transfer to a subgroup with a different input profile.**
+
+**How to validate.** Efficacy is deliberately NOT asserted in tests — this is a prompt-side change
+and the model ignored the existing prose ceiling 70/70 times, so it may not work. `job_events`
+already records it; the baseline is 69/1/0.
+
+```sql
+-- first-pass page distribution; any 2s appearing means the budget landed
+SELECT (payload_json->>'pages')::int AS first_pass_pages, count(*) AS n
+FROM job_events WHERE event_type='tailored' AND created_at > now() - interval '2 days'
+GROUP BY 1 ORDER BY 1;
+
+-- condense should fire less; watch to_pages and attempt
+SELECT (payload_json->>'attempt')::int AS attempt, (payload_json->>'from_pages')::int AS from_pages,
+       (payload_json->>'to_pages')::int AS to_pages, count(*) AS n
+FROM job_events WHERE event_type='condensed' AND created_at > now() - interval '2 days'
+GROUP BY 1,2,3 ORDER BY 1,2,3;
+
+-- regression guard: latency per output token must stay ~27, cache_read must stay dominant
+SELECT date_trunc('day',created_at)::date AS day, count(*) AS calls,
+       round(avg(latency_ms::numeric/NULLIF(output_tokens,0)),1) AS ms_per_out_tok,
+       sum(cache_read_tokens) AS cache_reads, round(avg(output_tokens)) AS avg_out
+FROM llm_usage WHERE agent='tailoring' AND created_at > now() - interval '7 days'
+GROUP BY 1 ORDER BY 1 DESC;
+```
+
+Note these must be run from the `clarumen-api` Render shell — external DB access was locked down
+2026-08-21, `psql` is in the image, and `DB_URL` reaches Postgres over the private network. The
+Render MCP's own Postgres tool cannot connect (fails TLS negotiation: `FATAL: SSL/TLS required`).
+
+**Consequences.** Enables: a first pass that aims at a number rather than an adjective; if it lands,
+~155 s → ~35 s by removing two condense calls, with the saving linear in tokens removed. Closes off
+nothing — the block returns `None` when an account has no career roles, degrading to today's
+behaviour. Risk accepted: a model told to fit 84 lines could buy space by dropping a role, which
+manufactures an employment gap on a document sent to a real employer; guarded by
+`tests/evals/test_tailoring_preserves_roles.py` (`-m eval`), which pins roles, start years, the
+markdown contract, and a collapse floor — but NOT efficacy.
+
+**If it does not land**, the fallback is mechanical rather than LLM-based: `render_cv` already
+returns the last page's `fill`, and a 3-page CV whose third page is barely filled could be absorbed
+by a few percent of typographic tightening, re-rendered and re-measured — a 300–700 ms render
+instead of a ~50 s LLM call. That is the next thing to try, not another prompt generation.
+
+**Open follow-ups.**
+- **Sonnet 5 is worth ~1.75× per token** (10.9 vs 19.1 ms/tok) but is gated on the AWS account, and
+  `_BEDROCK_MODEL_MAP_DEFAULT` maps `claude-sonnet-5 → eu.anthropic.claude-sonnet-4-6`. Re-pinning a
+  prompt today is a **no-op that corrupts `llm_usage` telemetry**. Needs a Bedrock model-access
+  request for `eu-central-1`, then a one-line map change.
+- **Migration `0188` reverted 15 prompts off Sonnet 5 with no recorded rationale** — docstring says
+  only "Product decision (2026-08-05)", commit message adds nothing, no ADR. That shipped a 1.75×
+  latency regression. The 2026-07-12 ADR had explicitly *kept* Sonnet 5 and fixed the thinking bug.
+- **Manual Condense never escalates `attempt`** (`TailoringView.tsx::condense`), so it always draws
+  the 5.7% steer. 0 for 13.
+- **Streaming tailoring** (roadmap item, deferred at Phase 1.6.s as a per-agent UX call) — decided
+  shape: markdown into the editor, PDF preview holds a Skeleton until `done`. Worth doing only
+  after we know what wait remains. Keep the handler `def`, not `async def`: `render_cv` runs
+  WeasyPrint + an R2 PUT after the stream, uvicorn runs no `--workers`, and Starlette wraps a sync
+  iterator in `iterate_in_threadpool` — an `async def` handler would put that on the one event loop.
+- **fontTools logs ~250 JSON lines per render** (root logger at INFO, `main.py:54`, no per-library
+  override), ~1,250 lines per tailoring flow. It buried the signal during this investigation.
+
+**Refs.** PR #102, merge `75247ec`; commits `d9acd12` (redundant re-render), `be32649` (line budget).
