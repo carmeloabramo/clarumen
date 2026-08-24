@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type AutoRenderState = 'idle' | 'rendering' | 'done' | 'error'
 
@@ -24,6 +24,10 @@ interface AutoRenderOpts<T> {
  * already rendered, and uses a sequence counter so a slow render's result is
  * discarded when a newer edit has superseded it (no stale overwrite). Mirrors
  * the timer-with-cleanup pattern in hooks/useJobAssessmentPolling.ts.
+ *
+ * Returns `markRendered` alongside the state — see its docstring below. Any
+ * caller that writes SERVER-produced markdown into `value` must call it, or
+ * the debounce re-renders content the server already rendered.
  */
 export function useAutoRender<T>(value: string, opts: AutoRenderOpts<T>) {
   const { initial, ready = true, delayMs = 1200 } = opts
@@ -64,5 +68,26 @@ export function useAutoRender<T>(value: string, opts: AutoRenderOpts<T>) {
     return () => window.clearTimeout(id)
   }, [value, ready, delayMs])
 
-  return { state }
+  /**
+   * Declare `rendered` as already reflected in the preview, without running a
+   * render.
+   *
+   * Callers use this when markdown arrives from the SERVER together with a PDF
+   * the server already rendered (tailor, condense, explicit Prepare PDF).
+   * Without it `lastRendered` still holds the mount-time markdown, so
+   * server-written content is indistinguishable from user typing and the
+   * debounce fires a redundant PUT + WeasyPrint layout + R2 write ~1.2s after
+   * every tailoring flow ends.
+   *
+   * Bumping `seq` is not incidental: an auto-render may already be in flight
+   * (`ready` gates scheduling, not a request that already left), and its page
+   * count is stale the moment the server writes new markdown. The bump makes
+   * that in-flight result fail its own `mySeq !== seq.current` check.
+   */
+  const markRendered = useCallback((rendered: string) => {
+    lastRendered.current = rendered
+    seq.current++
+  }, [])
+
+  return { state, markRendered }
 }

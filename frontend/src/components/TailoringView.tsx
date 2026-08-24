@@ -201,6 +201,12 @@ export default function TailoringView({ job, onChange }: Props) {
     setPdfUrl(
       currentPages !== null ? `${BASE}/jobs/${job.id}/cv.pdf?t=${Date.now()}` : null
     )
+    // Condense ran its own verification render server-side, so the preview
+    // already matches this markdown — tell the debounce, or it fires a
+    // redundant PUT + WeasyPrint render ~1.2s after the flow ends. Skipped
+    // when the render failed (pages null): there we DO want auto-render to
+    // produce the PDF that is missing.
+    if (currentPages !== null) markRendered(currentMd)
     setMd(currentMd)
     setPages(currentPages)
     setDocxReady(false)
@@ -247,6 +253,7 @@ export default function TailoringView({ job, onChange }: Props) {
       } else {
         // Tailor stored the PDF server-side — refresh the preview directly.
         setPdfUrl(`${BASE}/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
+        markRendered(res.markdown)
         setStillTooLong(false)
       }
     } catch (e) {
@@ -297,6 +304,9 @@ export default function TailoringView({ job, onChange }: Props) {
       if (format === 'pdf') {
         setPdfUrl(`${BASE}/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
         setPages(res.pages ?? null)
+        // This handler PUT `md` and rendered exactly it — without marking,
+        // the debounce renders the same markdown again a second later.
+        markRendered(md)
       } else {
         setDocxReady(true)
       }
@@ -323,6 +333,7 @@ export default function TailoringView({ job, onChange }: Props) {
       setDocxReady(false)
       if (res.pages !== null) {
         setPdfUrl(`${BASE}/jobs/${job.id}/cv.pdf?t=${Date.now()}`)
+        markRendered(res.markdown)
         setPages(res.pages)
         if (res.pages > 2) {
           setStillTooLong(true)
@@ -351,7 +362,7 @@ export default function TailoringView({ job, onChange }: Props) {
   // PDF preview so they never have to remember to press "Prepare PDF". Render
   // is free + local (WeasyPrint, no LLM), and `auto: true` keeps it out of the
   // activity log. Paused while a manual op is in flight.
-  const { state: autoState } = useAutoRender(md, {
+  const { state: autoState, markRendered } = useAutoRender(md, {
     initial: job.tailored_cv_md,
     ready: busy === null && !!md.trim(),
     render: async (snapshot) => {
