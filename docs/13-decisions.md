@@ -8636,3 +8636,56 @@ front-of-house one. Revisit alongside the Terms review before public launch.
 **Lesson.** A vendor capability described in the vendor's own marketing terms ("we handle tax
 compliance") can be accurate and still hide a consequence you only see in the artefact it
 produces. Read the output, not the brochure.
+
+---
+
+## 2026-08-23 — Postmortem: the afternoon billing ship (#99, #100)
+
+**Context.** Eight commits across two PRs, reviewed as one unit (`2a8398c..9f818df`) because the
+billing changes shipped to production before anyone reviewed them. `HEAD~1..HEAD` would have
+covered only the last commit, which is not the interesting part.
+
+**What shipped.**
+- `billing.close_customer` — deleting an account now closes its Stripe customer, in both the
+  self-serve and admin paths, *before* the row is deleted, failing loud if Stripe errors.
+- Managed Payments enabled on Checkout Sessions; Stripe is merchant of record.
+- `/billing` corrected: checkout CTAs gated behind `SHOW_PRICES` (they were live in production),
+  3-month pass copy reconciled with `attach_quarterly_schedule`, `priceAnchor` de-Pro-Annualled,
+  a billing-specific FAQ, seven dead i18n keys removed.
+- Stripe disclosed as a Privacy sub-processor; Terms date refreshed after two stale months.
+- Preview banner removed. Four docs files corrected, including step 8's false ✅.
+- A backup-monitor test whose `pytest.approx(60, abs=24)` was an expiry date, not a tolerance.
+
+**What surprised us.** Verdict was 🟢 with no blockers, but the useful part was *how* the review
+reached it: it re-derived the claims rather than accepting them.
+- It read the installed `stripe==15.5.1` source to confirm `StripeError.__init__` really does set
+  `self.code`, rather than trusting that `_is_missing_resource`'s duck-typing works.
+- It grepped for every `db.delete(<Account row>)` call site to prove the AST guard in
+  `test_delete_closes_billing.py` covers all of them and cannot pass vacuously — the specific
+  failure mode a static guard invites.
+- It checked `Landing.tsx` passes no `onCheckout`, independently confirming the "Landing is
+  unaffected" claim in the `PlanCard` comment.
+- It verified i18n key-set parity across all four locales *and* spot-checked that es/fr/it were
+  actually translated rather than copy-pasted English.
+
+Three suggestions, all accepted as non-blocking and recorded here so they are not rediscovered:
+1. The `BillingNotConfigured` and bare `Exception` branches in both `delete_account` handlers
+   return byte-identical 503s, differing only in the log line. Deliberate — the distinction is
+   for the operator reading logs, not the caller — but worth stating.
+2. `PlanCard.tsx` uses a native `title` attribute for the beta-gate tooltip, which does not
+   surface on touch devices. Fine while `SHOW_PRICES` is false; revisit if the tooltip ever
+   matters.
+3. `tests/services/test_billing.py::_missing()` fabricates `.code` on a bare `RuntimeError`
+   rather than constructing a real `InvalidRequestError`. Verified manually against the SDK, but
+   asserting the real exception class carries `.code` would close the loop — and this file's own
+   history (the `StripeObject`-vs-dict bug) is the argument for doing so.
+
+**Lesson.** No new lesson — and that is the finding. The reviewer's own conclusion was that the
+three ADRs written earlier today already cover it, with no gap to add. What the review did add
+was *independent verification of claims that were already believed to be true*, which is the same
+thread as this morning's four bugs and this afternoon's step-8 correction. The recurring shape of
+every defect today was a true-looking claim nobody re-derived. A review that re-derives is worth
+more than a review that agrees.
+
+**Refs.** Commits `55350e7`, `b001eab`, `d6d6ef1`, `5296184`, `17959c6`, `7a9fc44`, `6868184`,
+`0028340`. Merges `46cb6d8` (#99), `9f818df` (#100).
