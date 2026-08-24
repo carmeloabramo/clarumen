@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
@@ -51,6 +52,12 @@ def tailor_cv(
         system, role_cutoff_years, older_roles, instructions,
         placement_block=_role_placement_block(db, account_id, role_placements),
     )
+    # Countable line budget for this pass. tailor_cv only: condense_cv derives
+    # its own budget from a MEASURED page count via _overage_steer, and two
+    # competing budgets in one call would be worse than either alone.
+    budget = _length_budget_block(db, account_id, role_cutoff_years=role_cutoff_years)
+    if budget:
+        system.append({"type": "text", "text": budget})
     # Tailored CVs follow the user's chosen cv_language by default. The API
     # endpoint may pass target_language to override per-call (e.g. when the
     # frontend confirmation modal lets the user pick the JD's language for a
@@ -334,6 +341,96 @@ def _overage_steer(
             "whole-entry deletions. " + steer
         )
     return steer
+
+
+# Rendered lines a CV spends before its first Experience bullet: name +
+# tagline (2), contact band (1), the 3-line summary, the one-line Skills strip
+# (1), ~5 section headings with their spacing, and Education / Certifications /
+# Interests (~5). A two-page CV additionally carries the 2-3 line `Other
+# experiences` paragraph. Approximate by design, exactly like _LINES_PER_PAGE —
+# the budget needs "about 20", not typographic truth.
+_CHROME_LINES_TWO_PAGE = 20
+_CHROME_LINES_ONE_PAGE = 16
+
+# Per-call budget block for the FIRST tailoring pass. The canonical prompt
+# states the page ceiling in prose ("BINDING", "hard limit") but the only
+# countable figures it gives are per-role bullet caps, which have no total to
+# add up to. Production telemetry (2026-08-24) says prose is not enough: of 141
+# condense events, `from_pages` was 3 EVERY time — the first pass overshoots by
+# exactly one page — and only 13.5% of condense passes removed that page
+# (5.7% on attempt 1, 25.9% on the doubled attempt-2 steer). Half of all
+# tailored jobs shipped at 3 pages anyway. Cutting after the fact demonstrably
+# does not work, so the budget has to bind while the model is still drafting.
+_LENGTH_BUDGET_DIRECTIVE = (
+    "# LENGTH BUDGET (computed for THIS run — obey it while drafting)\n"
+    "This CV must render within {pages} page(s). At this project's CV template "
+    "density that is about {total} rendered lines in total. Budget AT MOST "
+    "{target} of them, so the draft lands clearly inside the limit rather than "
+    "exactly on it.\n"
+    "About {chrome} of those lines go before the first Experience bullet — "
+    "name and tagline, the contact band, the summary, the one-line Skills "
+    "strip, the section headings, and Education / Certifications / "
+    "Interests{tail}. That leaves roughly {body} rendered lines for the whole "
+    "Experience section{roles_clause}.\n"
+    "Count RENDERED lines, not markdown lines: a bullet that wraps onto a "
+    "second line costs two, every role header costs 1, and every role-context "
+    "summary costs 1-2 before a single bullet is written.\n"
+    "Spend this budget as you draft. Do NOT write long intending to trim "
+    "afterwards — when the draft is heading past {target} lines, drop bullets "
+    "from the least JD-relevant roles at that moment, following the relevance "
+    "tiering in the main prompt. Overshooting by one rendered line costs a "
+    "whole extra page."
+)
+
+
+def _length_budget_block(
+    db: Session, account_id: UUID, *, role_cutoff_years: int | None = None
+) -> str | None:
+    """Quantified rendered-line budget for `tailor_cv`'s first pass.
+
+    Mirrors what `_overage_steer` gives the condense pass, but computed BEFORE
+    any render exists: the condense path converts a measured page count into a
+    line count, whereas here the target is declared up front from the same
+    `_LINES_PER_PAGE` constant.
+
+    Returns None when the account has no career roles — the <10y / >=10y page
+    branch is then unknowable, and asserting the wrong ceiling is worse than
+    leaving the prompt's own prose rule in charge.
+    """
+    today = date.today()
+    rows = db.execute(
+        select(CareerRole.start_date, CareerRole.end_date).where(
+            CareerRole.account_id == account_id
+        )
+    ).all()
+    if not rows:
+        return None
+
+    years = max(0, (max((r.end_date or today) for r in rows)
+                    - min(r.start_date for r in rows)).days // 365)
+    pages = 1 if years < 10 else 2
+    total = pages * _LINES_PER_PAGE
+    target = total - _STEER_MARGIN_LINES
+    chrome = _CHROME_LINES_ONE_PAGE if pages == 1 else _CHROME_LINES_TWO_PAGE
+    body = max(1, target - chrome)
+
+    # Roles inside the detail cutoff are the ones carrying full bullets, so
+    # they are what the body budget is actually divided across. 365-day years
+    # rather than date.replace(year=...) — the latter raises on 29 February.
+    cutoff = role_cutoff_years if role_cutoff_years is not None else 12
+    boundary = today - timedelta(days=cutoff * 365)
+    n_full = sum(1 for r in rows if (r.end_date or today) >= boundary)
+    roles_clause = f" across the {n_full} role(s) carrying full bullets" if n_full else ""
+
+    return _LENGTH_BUDGET_DIRECTIVE.format(
+        pages=pages,
+        total=total,
+        target=target,
+        chrome=chrome,
+        tail=" plus the `Other experiences` paragraph" if pages == 2 else "",
+        body=body,
+        roles_clause=roles_clause,
+    )
 
 
 def _append_steering(
