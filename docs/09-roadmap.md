@@ -12,6 +12,77 @@
 
 ## ▶ CURRENT STATE & WHAT'S NEXT (reviewed 2026-08-25)
 
+### ⚠ PUBLIC LAUNCH IS THE ORGANIZING EVENT — registered 2026-08-25
+
+*Placed at the top of the section, not filed under §2, because the 2026-08-22 lesson was that
+**warnings only work where readers arrive**. Everything below this block is ordered for a
+pre-launch world.*
+
+**The governing sentence is already in §2:** *"Invite-gating means none of these is currently
+breached, but all gate public launch."* Going public **adds no work to §2** — it converts that
+list from pending to live exposure. Nothing else in this file re-ranks the way that does.
+
+`<PasswordGate>` came off 2026-06-18, so the landing page is *already* public. "Going public"
+therefore means **announcing and opening signups** — which is the act that flips the §2 state.
+
+> ⚠ **Unanswered as of writing:** whether **paid checkout** is in scope for the same moment. If it
+> is, Stripe activation blocks the launch *date* in a way the compliance drafting does not — it
+> needs real identity + banking verification, measured in days rather than hours, and only a
+> sandbox account exists today.
+
+**The launch gate.** Ordered by who is blocked, because that is what determines whether an item
+can move today.
+
+| # | Item | State | Who |
+|---|---|---|---|
+| **L1** | **`privacy@` / `contact@` routed** | Unrouted | **Owner.** Art. 13 contact point *and* the DSAR channel. The cheapest item on this entire list. |
+| **L2** | **Sentry alert rules** | Do not exist | **Owner**, ~15 min of dashboard. Errors from all three services are captured and page nobody — against an Art. 33 **72-hour** clock. |
+| **L3** | **Stripe live activation** | Sandbox only (`details_submitted: false`) | **Owner.** Days, not hours. Blocks the date **iff** paid checkout is in scope. |
+| **L4** | **ROPA (Art. 30)** | Greenfield, no draft | **Draftable now** — from the real processing activities in the codebase rather than a template. |
+| **L5** | **Breach runbook · DSAR procedure** | Neither exists | **Draftable now.** 72-hour and one-month clocks respectively; once public, either can start on any given day. |
+| **L6** | **Privacy Policy + Terms** | Unreviewed drafts that say so in-file | **Counsel.** `Privacy.tsx` carries the Art. 22 disclaimer the AI Act assessment leans on. |
+| **L7** | **DPIA** | Draft concludes it is **mandatory**; no counsel engaged | **Counsel.** Sharpest point unchanged: distress detection runs on every coach message, so bundled consent may not be "freely given". |
+| **L8** | **`/data-handling` + vendor no-training validation** | Not built | **Partly draftable** — the Bedrock research landed 2026-08-22 in `docs/18`. Wording must follow the *contracts*: false claims under EU consumer law are unrecoverable. |
+| **L9** | **Cookie consent** | Undecided | **Owner decision** — but it is three questions, not one. See the decomposition below. |
+| **L10** | **O*NET Developer's Agreement** | Item banks live in product, registration not done | **Owner.** Licensing exposure that predates launch and is worsened by it. |
+| **L11** | **EU AI Act — three confirmations** | Implementation done and test-guarded; sign-off missing | **Counsel.** |
+| **L12** | **Restore drill (A2)** | Never run | **Runnable now.** Otherwise the first real outage is also the first real restore — with strangers' career data in it. |
+| **L13** | **Clean-browser signup walkthrough · `/billing` mailto CTA** | Both still unchecked on the pre-launch checklist below | **Doable now.** |
+| **L14** | **Deploy gate on `main`** | `main` auto-deploys to production, ungated | Needs `.github/workflows/` approval. |
+
+#### Cookie consent, decomposed (2026-08-25)
+
+§2 has carried this as one undecided question since analytics shipped. It is **three**, and only
+one of them needs consent:
+
+| What you want to know | Needs storage on the device? | Consent |
+|---|---|---|
+| Page-view counts on the public pages | No | Consent-light — the audience-measurement exemption shape (first-party, aggregate, no cross-site, retention already capped at 90 days) |
+| **Lead-form submit → signup conversion** | **No** — join `access_requests` to `accounts` on email, server-side | **None** |
+| Visit → form-submit attribution | Yes — cross-session anonymous identity | **Yes** |
+
+The middle row is the one §2 and §6 actually complain about (`/for-coaches` and `/for-companies`
+collecting real leads with no conversion data) and it needs **no client-side identifier at all**.
+
+> **Correction (2026-08-25).** An earlier framing in this session called an in-house path
+> "cookieless by construction" and therefore consent-free. That is wrong and would have misled the
+> decision: **ePrivacy Art. 5(3) covers storage on terminal equipment whether it is a cookie or
+> `localStorage`**, so cross-session anonymous identity requires consent regardless of vendor or
+> implementation. You cannot have identity and consent-exemption at the same time — Plausible
+> avoids consent by giving up identity; PostHog gets identity by needing consent; in-house faces
+> exactly the same fork.
+
+#### Analytics vendors evaluated 2026-08-25 — none adopted
+
+| Vendor | Verdict |
+|---|---|
+| **Tinybird** | **No.** A managed ClickHouse solving a query-volume problem this project does not have. `funnel.py` already documents the scaling path for the current design ("fine at beta volume; add an expression index when it isn't") — one migration. Would add a US-HQ vendor holding raw event data and would not answer the consent question at all. |
+| **Plausible** | **Complementary, not an alternative.** Cookieless, EU-hosted, zero build — but it deliberately has no concept of a user, so it *cannot* do the conversion join that is the actual blocked item. Revisit for top-of-funnel acquisition data (referrers, campaigns) when there is acquisition to measure. |
+| **PostHog** | **Deferred, with the trigger named.** The strongest candidate: the `events` table was schema-mirrored to PostHog's shape in the 2026-05-13 ADR precisely so cutover is "mechanical", and `identify()` is exactly the anonymous→account merge that is missing. Real win is **feature flags + experiments** — `SHOW_PRICES` is a hardcoded const needing a deploy to flip, and `localFlags.ts` is bespoke. **Trigger: pricing experiments at public launch.** ⚠ **If adopted, session replay must be explicitly disabled or hard-masked on coach surfaces** — replay records the DOM, and coach content is what `docs/07-deployment.md:127` classifies as "plausibly special-category-adjacent". That would be a materially worse disclosure failure than the Stripe one, because it is content rather than metadata. |
+
+**Net:** answer the conversion question server-side (email join, no vendor, no consent, no
+sub-processor), and revisit a vendor when experiments — not measurement — become the need.
+
 ### Shipped 2026-08-24 — perf(tailoring): the first pass gets a line budget, because prose never worked (#102)
 
 **Context.** "CV tailoring seems slow." It is: ~155 s per CV, and 97% of that is LLM inference across **three** sequential calls, not one. Render is idle throughout (API CPU ~0.2% of a core, DB 6 connections at 0.9%, PDF render 300–700 ms, no errors).
@@ -189,6 +260,9 @@ All launch-necessary *application* code is complete. What remains is commercial,
 operational — not feature work.
 
 ### ▶ What's next, in priority order (2026-08-25)
+
+> **Superseded for the launch window** by the launch gate at the top of this section. The ordering
+> below is correct for a pre-launch, invite-gated world; going public re-ranks §2 above all of it.
 
 **Ordered by decay, not by size.** Billing is the largest undone *build*, but it is not the most
 urgent thing: `plan_tier` is admin-writable, so invoice revenue works today. The one item that got
@@ -444,7 +518,9 @@ Invite-gating means none of these is currently *breached*, but all gate public l
 - **`contact@` / `privacy@` mailbox** — an Art. 13/DSAR prerequisite, still unrouted.
 - **Cookie consent** — docs defer it "until analytics is added", but in-house analytics *has*
   shipped. Whether first-party pseudonymous analytics trips the trigger was never revisited.
-  **Needs an explicit decision either way.**
+  **Needs an explicit decision either way.** ⚠ **Decomposed 2026-08-25** — it is three questions,
+  and the one that matters (lead → signup conversion) needs no device storage and therefore no
+  consent. See *Cookie consent, decomposed* at the top of this section before deciding.
 
 ### 3. Ops — the backup gap is the only one blocking anything, and the only one decaying
 
@@ -1539,6 +1615,10 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 
 
 ## Pre-launch checklist (before removing password gate)
+
+> ⚠ **Title is now misleading (noted 2026-08-25).** The password gate came off 2026-06-18 — that
+> box is ticked below. The three items still unchecked are not "before removing the gate", they are
+> **before announcing**, and two of them (`L13`) sit on the launch gate at the top of this file.
 
 - [x] Rotate any API keys exposed during development (Anthropic, Resend)
 - [x] DB rename: `jobapplier` → `clarumen`
