@@ -70,6 +70,17 @@ fi
 
 # Frontend ---------------------------------------------------------------------
 
+step "frontend: eslint"
+# Was missing until 2026-08-25 — ci.yml has gated on this since the c2981f2
+# hotfix, so this script was NOT the "local mirror of the CI pipeline" its
+# header claims. Added alongside the test step rather than left drifted.
+( cd frontend && npm run lint ) || fail "frontend lint failed"
+ok "frontend lint"
+
+step "frontend: vitest"
+( cd frontend && npm run test ) || fail "frontend tests failed"
+ok "frontend tests"
+
 step "frontend: typecheck + build"
 ( cd frontend && npm run build ) || fail "frontend build failed"
 ok "frontend build"
