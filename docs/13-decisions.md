@@ -8826,3 +8826,98 @@ instead of a ~50 s LLM call. That is the next thing to try, not another prompt g
   override), ~1,250 lines per tailoring flow. It buried the signal during this investigation.
 
 **Refs.** PR #102, merge `75247ec`; commits `d9acd12` (redundant re-render), `be32649` (line budget).
+
+## 2026-08-25 — Vitest, and a first tier drawn by import-safety rather than taste
+
+**Status.** Accepted. Closes the "adopt one, or state the choice" row that has sat in
+`docs/09-roadmap.md` for months.
+
+**Context.** `frontend/` had no test runner — a genuine greenfield: no `vitest` / `jest` / `jsdom`
+/ `@testing-library` in `package.json` *or* `package-lock.json`, not even transitively. The only
+automated gate on 153 source files was `tsc -b` plus an eslint config scoped to two `react-hooks`
+rules. That proves the code compiles and does not violate Rules of Hooks. It proves nothing about
+behaviour.
+
+Vitest was already the recorded intent — the 2026-06-06 job-board sorting ship logged *"Known gap:
+no frontend test runner — comparator is build-gated only (vitest follow-up recorded)"* against
+`lib/sortJobs.ts`. This executes that, rather than reopening it. The trigger was PR #104 the day
+before: a `condensePasses` ref whose correctness lives in reset semantics spread across three call
+sites, with nothing in CI able to catch a fourth path that forgets to reset.
+
+**Decision.** Vitest 3, config in its own `frontend/vitest.config.ts`, first tier restricted to
+pure logic.
+
+Three choices worth the words:
+
+1. **Separate config file, not a `test` key in `vite.config.ts`.** Putting it there means importing
+   `defineConfig` from `vitest/config`, which makes every production build depend on test tooling
+   being installed. `mergeConfig(viteConfig, …)` inherits `resolve.alias` so `@/…` still resolves,
+   and the build keeps zero coupling to the runner.
+2. **Vitest 3, not 4.** v4 requires Node `^20.19 || >=22.12`; `ci.yml` asks for `node-version: "20"`,
+   which satisfies that only by happening to resolve to a recent enough 20.x. Revisit when CI moves
+   to Node 22 to match `frontend/Dockerfile`.
+3. **No `tsconfig.json` change.** Tests `import { describe, it, expect } from 'vitest'` explicitly
+   rather than using globals. Adding `"types": ["vitest/globals"]` would be a real regression: there
+   is currently **no** `types` key, so TS auto-includes every `@types/*`, and introducing the array
+   would silently drop the implicit `@types/node` that `import path from 'node:path'` needs.
+
+**Where the pure/component line actually falls — and why it is not taste.** `environment: 'node'`,
+`include: ['src/**/*.test.ts']`. Several `lib/` modules *look* pure but import `../i18n`, which runs
+i18next's `LanguageDetector` against `localStorage`/`navigator` at import time and **throws without
+a DOM**. `relativeTime`, `quotaErrors` and `coachErrors` are excluded for that reason, not for lack
+of value. Excluding `.tsx` is deliberate too: a component test added later is not collected rather
+than failing confusingly, which forces the jsdom decision to be made rather than stumbled into.
+
+**The finding that changed the tests: two of them were green against broken code.** Every invariant
+was mutation-tested. Five mutations against `sortJobs` are now caught — inverting either null
+branch, dropping the newest-first tiebreak, sorting in place, and moving collation off
+`sensitivity: 'base'`. Two needed rewriting first:
+
+- The **null-sink** test asserted an exact three-element sequence. Inverting the null branch yields
+  an *inconsistent* comparator, and for small inputs V8's comparison order returns the expected
+  answer anyway. Now asserts the partition property (every null after every scored) over nine
+  interleaved jobs.
+- The **collation** test compared `"Ingénieur"` against `"ingenieur logiciel"`, where a
+  primary-level prefix difference decides the order under `'base'` *and* `'variant'`. Only
+  base-EQUAL strings distinguish the two — and only when the accented one is the newer, since
+  otherwise both settings return the same order.
+
+Generalised: **a test asserting an exact output sequence often passes for reasons unrelated to the
+invariant it names.** Assert the property, and choose inputs where the correct and broken
+implementations genuinely diverge.
+
+`dates.test.ts` applies the same idea to configuration. `fmtMonth` exists to avoid
+`new Date("2020-01-01")` parsing as UTC midnight and rendering "Dec 2019"; that test is vacuous in
+UTC and in all of CET. `vitest.config.ts` pins `env: { TZ: 'America/New_York' }`, and the suite
+opens with a guard asserting `getTimezoneOffset() > 0` — verified to fail when the pin is removed.
+Without it, dropping the pin would leave the timezone test green forever while proving nothing.
+
+**Consequences.** `npm run test` gates in CI, before the build (~0.5s against ~5s). Tests are
+co-located in `src/`, so `tsc -b` typechecks them — meaning a type error in a test fails the build,
+and also blocks `git push` locally via the `build-check.py` hook. Accepted deliberately.
+
+**Still open.**
+- **The component tier.** No jsdom, no RTL, so React behaviour remains build-gated only. The
+  `condensePasses` logic that motivated this is still untested. Scoped and costed: one
+  `MemoryRouter`, module mocks for `api` / `sonner` / `TipTapField`, and the standard Radix-in-jsdom
+  polyfill set (`ResizeObserver`, `scrollIntoView`, `hasPointerCapture`, `DOMRect`).
+
+  > **Do not delete the `onMarkdownChange` reset as dead code.** An exploration pass during this
+  > ship reported it unreachable, reasoning that `setPages(null)` unmounts the Condense button
+  > (`TailoringView.tsx:613` gates the whole banner on `pages != null && pages > 2`) so every route
+  > back to the button passes through `fireTailor`, which already resets. That is **wrong**, and the
+  > check is worth writing down: `renderDoc('pdf')` also restores a non-null page count
+  > (`setPages(res.pages ?? null)`) and does *not* reset. So edit → Render PDF → Condense is a real
+  > path, and without the reset it would send `attempt: 3` for a document that has had zero condense
+  > passes applied to it. This is precisely the wiring a component test should pin, and precisely
+  > the kind of claim that reads as plausible until someone greps for the second caller.
+- **`npm run validate:i18n` is dead automation.** Defined in `package.json` and referenced in three
+  docs, but invoked by **no** workflow, no `verify.sh` step and no hook. The 2026-08-13 i18n ship
+  recorded that this script "**is** the automated check" in the absence of a runner. It has not been
+  running at all. Folding it into the runner is the obvious fix.
+- **`frontend/**` is not in `render.yaml`'s `buildFilter`**, so frontend-only commits rebuild all
+  three backend services including `alembic upgrade head`. Pre-existing; fixing it needs a lockstep
+  edit to `verify-deploy.yml`'s `paths-ignore`.
+
+**Refs.** Branch `chore/frontend-test-runner`; roadmap rows at `docs/09-roadmap.md:244`, `:1762`,
+`:2074`.

@@ -140,7 +140,15 @@ jobs:
         # block; warnings don't. Added after the c2981f2 hotfix.
         run: npm run lint
 
+      - name: Vitest
+        # Pure-logic tier only — `vitest.config.ts` pins `environment: 'node'`
+        # and collects `src/**/*.test.ts`, so there is no jsdom/browser cost
+        # here. Runs before the build because it is ~0.5s and the build is ~5s.
+        run: npm run test
+
       - name: Typecheck + build
         # `npm run build` is `tsc -b && vite build` per package.json — running
         # the real build ensures the same checks CI runs locally via verify.sh.
+        # Note this also typechecks the co-located `*.test.ts` files, since
+        # tsconfig.json's `include` is `["src"]`.
         run: npm run build

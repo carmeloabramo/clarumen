@@ -241,7 +241,7 @@ indefinitely until someone decides, and "carry it forward" has been the default 
 | **`coach_messages` split** | Re-plan against Render | Still unbounded JSONB (`coach_session.py:22`), zero migrations. The original plan said "do it on the NAS before cutover" — **now impossible**. The DB specialist's "lose sleep" item. |
 | **`_PROMPT_CACHE`** | Accept 60s staleness, or fix? | Process-local dict; live topology is 3 processes off one image, so an admin prompt save is invisible to the worker for up to 60s. The trigger was written as "Fly N>1" — **arguably already met**. |
 | **Distress-detection audit log** | Re-anchor or close | Was sequenced behind KMS, which is deferred indefinitely. **It now has no trigger at all.** Compliance-adjacent (`18-dpia-draft.md` risk #3). |
-| **Frontend test runner** | Adopt one, or state the choice | **None exists** — `package.json` has `dev/build/preview/lint/validate:i18n` against 154 source files. Currently an unstated default rather than a decision. |
+| ~~**Frontend test runner**~~ — **DECIDED 2026-08-25** | Vitest, adopted. `npm run test` gates in CI. First tier is pure logic only (`environment: 'node'`, `src/**/*.test.ts`) — 43 cases across `sortJobs` / `dates` / `cv` / `coachStage`, every mutation tried against `sortJobs` caught. **Still open:** the component tier (jsdom + RTL), deferred as its own ship. See the 2026-08-25 ADR. |
 
 ### ▶ Registered 2026-08-22 — carried forward from the Sentry ship
 
@@ -714,7 +714,7 @@ strategy agent, deep interview intelligence, recruiter memory, AI memory UX) —
 launch is complete and first real-user feedback arrives"* · job sourcing (**proposed, not
 committed**) · i18n completion (native ES/FR review, SEO localization, public switcher — trigger
 *"at public launch"*) · anonymous landing-page analytics · customer support tooling (trigger ~50
-users or ~5 feedback items/week — **not yet met at 3 accounts**) · no frontend test runner
+users or ~5 feedback items/week — **not yet met at 3 accounts**) · no frontend *component* tests (runner adopted 2026-08-25; pure logic only)
 (`tsc -b` + eslint only) · Cmd+K palette.
 
 ---
@@ -1759,7 +1759,7 @@ Deferred:
 
 ## Known gaps (not on roadmap yet)
 
-- ~~No automated tests~~ — **stale.** 111 backend test files; CI runs ruff + `pytest -q` + a `pg_integration` Postgres job. The true residual is **no frontend test runner** (`tsc -b` + eslint only).
+- ~~No automated tests~~ — **stale.** 111 backend test files; CI runs ruff + `pytest -q` + a `pg_integration` Postgres job. ~~The true residual is **no frontend test runner**~~ — **closed 2026-08-25**: Vitest adopted, 43 pure-logic cases gating in CI. The residual is now narrower — no *component* tests (no jsdom/RTL), so React behaviour is still build-gated only.
 - No structured logging / observability beyond basic FastAPI logs
 - No artifact versioning (tailored CVs overwrite each other)
 - No async LLM queue (synchronous calls are fine at personal scale; will need rethinking at SaaS scale)
@@ -2071,7 +2071,7 @@ Reassessment (3 agent passes: codebase inventory, licensing research with primar
 - **IPIP-NEO-120 deep profile** (`1544a4d`): optional 120-item / 30-facet sitting on the same `big5` kind (Johnson 2014, items verbatim from the official OSF item key, structure machine-validated 120/30×4). Flat facet keys `O1..N6` alongside OCEAN — no schema change. `_strategy_context` gains a working-style facet line + divergence reading guide. Closes the working-styles gap at facet resolution.
 - **Postmortem dedup fix** (`069cfbc`): `work_agency` IS the IPIP analog of the NEO C1 facet (4 shared verbatim items) — the standalone context line is suppressed when deep facets exist; C1 leads the facet line. WIP Achievement 2-item reliability limitation documented; `0145` downgrade hardened.
 - **Signal-path verification** (`6afb6cb`): `tests/agents/test_strategy_context_personality.py` calls the REAL `_strategy_context` against an entity-dispatched fake session — proves wip top-3, work_agency line + guide, deep facet line, the C1 suppression, and the no-rows cache-stability case. The coach's input layer is now regression-pinned.
-- **Job board sorting** (`f22c2b5`): Sort dropdown on the kanban toolbar (Newest first / Best fit / Title A–Z — trimmed from an agent-proposed six; match/tier sorts rejected as redundant with fit). Pure client-side `lib/sortJobs.ts` (null-sink, stable newest-first tiebreak), persists via localFlags, one apply point for desktop + mobile. Known gap: no frontend test runner — comparator is build-gated only (vitest follow-up recorded).
+- **Job board sorting** (`f22c2b5`): Sort dropdown on the kanban toolbar (Newest first / Best fit / Title A–Z — trimmed from an agent-proposed six; match/tier sorts rejected as redundant with fit). Pure client-side `lib/sortJobs.ts` (null-sink, stable newest-first tiebreak), persists via localFlags, one apply point for desktop + mobile. Known gap: no frontend test runner — comparator is build-gated only (vitest follow-up recorded). **Closed 2026-08-25** — `sortJobs` was the first module tested, and mutation testing found the first draft of its null-sink test passed against a broken comparator.
 
 Migration head: `0145_drop_legacy_personality_results`.
 
