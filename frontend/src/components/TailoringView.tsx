@@ -50,6 +50,9 @@ type Props = { job: JobDetail; onChange: () => void }
 /** Max automatic condense passes after a tailor or manual condense. */
 const MAX_AUTO_PASSES = 2
 
+/** Highest `attempt` the condense endpoint accepts (`Field(ge=1, le=3)`). */
+const MAX_CONDENSE_ATTEMPT = 3
+
 function cutoffToNumber(opt: RoleCutoffOption): number | null {
   if (opt === 'all') return null
   return parseInt(opt, 10)
@@ -120,6 +123,14 @@ export default function TailoringView({ job, onChange }: Props) {
   // Ref so the auto-condense loop can read current control values without
   // closuring over stale state. The loop is called immediately after tailor
   // resolves so these are always in sync with the controlled inputs.
+  // How many condense passes have already run against the document now in `md`.
+  // The manual Condense button reads it to escalate `attempt`; before 2026-08-25
+  // it sent no `attempt` at all, so every click drew the weakest steer — measured
+  // at 5.7% success versus 25.9% for the escalated one, and 0 for 13 on the
+  // button itself (2026-08-24 ADR). Reset whenever `md` stops being the document
+  // those passes were applied to.
+  const condensePasses = useRef(0)
+
   const controlsRef = useRef({ template, roleCutoff, olderRoles, instructions, placements, placementsDirty })
   useEffect(() => {
     controlsRef.current = { template, roleCutoff, olderRoles, instructions, placements, placementsDirty }
@@ -188,6 +199,7 @@ export default function TailoringView({ job, onChange }: Props) {
       toast(t('jobs.tailoring.autoCondensingToast', { count: currentPages }))
       try {
         const res = await runCondensePass(pass)
+        condensePasses.current = pass
         currentMd = res.markdown
         currentPages = res.pages
       } catch {
@@ -222,6 +234,7 @@ export default function TailoringView({ job, onChange }: Props) {
     setBusy('tailor')
     setError(null)
     setStillTooLong(false)
+    condensePasses.current = 0
     try {
       const body: TailorBody = {
         variant,
@@ -322,13 +335,20 @@ export default function TailoringView({ job, onChange }: Props) {
    * Manual condense button handler (visible when pages > 2). Sends current
    * control values, updates pages directly from the response. Does NOT trigger
    * the auto-loop — one intentional pass per click.
+   *
+   * The button is normally reached only after auto-condense has already spent
+   * MAX_AUTO_PASSES and failed, so `attempt` continues that count rather than
+   * restarting at 1 — which is precisely the state `attempt >= 2` describes to
+   * the model ("a previous pass changed nothing").
    */
   const condense = async () => {
     setBusy('condense')
     setError(null)
     setStillTooLong(false)
+    const attempt = Math.min(condensePasses.current + 1, MAX_CONDENSE_ATTEMPT)
     try {
-      const res = await api.post<TailorResponse>(`/jobs/${job.id}/cv/condense`, buildControls())
+      const res = await runCondensePass(attempt)
+      condensePasses.current = attempt
       setMd(res.markdown)
       setDocxReady(false)
       if (res.pages !== null) {
@@ -356,6 +376,7 @@ export default function TailoringView({ job, onChange }: Props) {
     setMd(v)
     setPages(null)
     setStillTooLong(false)
+    condensePasses.current = 0
   }
 
   // Debounced auto-render: after the user stops typing, save + re-render the
