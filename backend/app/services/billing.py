@@ -483,6 +483,27 @@ def apply_event(db: Session, event: dict) -> str:
         # the price, which is authoritative.
         tier = _tier_from_subscription(obj) or (obj.get("metadata") or {}).get("plan")
         if tier not in {"pro_monthly", "pro_quarterly", "pro_annual"}:
+            # A customer has paid and we cannot tell what for — almost always a
+            # price id in Stripe that is not in the two STRIPE_PRICE_* env vars.
+            # The overwhelmingly likely cause is a live cutover: live prices are
+            # new objects, so a stale or unset env var lands every real purchase
+            # here. Until 2026-08-25 this returned quietly at INFO, which meant
+            # a paying customer sat on `free` with nothing surfacing it.
+            #
+            # Deliberately not an exception: raising would 500 the webhook and
+            # make Stripe retry forever against a misconfiguration retries
+            # cannot fix, and would roll back the idempotency marker. Log at
+            # ERROR (so Sentry captures it once alert rules exist) and let the
+            # event be marked handled.
+            log.error(
+                "billing: PAID BUT UNMAPPED — account=%s customer=%s tier=%r event=%s. "
+                "Check STRIPE_PRICE_PRO_MONTHLY / STRIPE_PRICE_PRO_QUARTERLY against "
+                "the price ids in the active Stripe mode.",
+                getattr(account, "id", None),
+                obj.get("customer"),
+                tier,
+                event.get("id"),
+            )
             return f"unmapped-tier={tier!r}"
 
         # A cancelled-at-period-end subscription is still ACTIVE until it ends.

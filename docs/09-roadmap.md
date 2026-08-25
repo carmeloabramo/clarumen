@@ -75,16 +75,17 @@ can move today.
 | **L1** | **`privacy@` / `contact@` routed** | Unrouted | **Owner.** Art. 13 contact point *and* the DSAR channel. The cheapest item on this entire list. |
 | **L2** | **Sentry alert rules** | Do not exist | **Owner**, ~15 min of dashboard. Errors from all three services are captured and page nobody — against an Art. 33 **72-hour** clock. |
 | **L3** | **Stripe live activation** | Sandbox only (`details_submitted: false`) | **Owner.** Days, not hours. Blocks the date **iff** paid checkout is in scope. |
-| **L4** | **ROPA (Art. 30)** | Greenfield, no draft | **Draftable now** — from the real processing activities in the codebase rather than a template. |
-| **L5** | **Breach runbook · DSAR procedure** | Neither exists | **Draftable now.** 72-hour and one-month clocks respectively; once public, either can start on any given day. |
+| ~~**L4**~~ | ~~**ROPA (Art. 30)**~~ — **DRAFTED 2026-08-25** | `docs/22-ropa.md`. Twelve activities, every data category naming a real table. Art. 30(5) confirmed inapplicable on two independent grounds. | ⚖ Counsel review only. |
+| ~~**L5**~~ | ~~**Breach runbook · DSAR procedure**~~ — **DRAFTED 2026-08-25** | `docs/23-breach-runbook.md` (ordered by clock, not topic) and `docs/25-dsar-procedure.md`. ⚠ The runbook opens by stating nothing currently creates awareness, which makes **L2 a prerequisite rather than a parallel task**. | ⚖ Counsel review; **L2 first**. |
 | **L6** | **Privacy Policy + Terms** | Unreviewed drafts that say so in-file | **Counsel.** `Privacy.tsx` carries the Art. 22 disclaimer the AI Act assessment leans on. |
 | **L7** | **DPIA** | Draft concludes it is **mandatory**; no counsel engaged | **Counsel.** Sharpest point unchanged: distress detection runs on every coach message, so bundled consent may not be "freely given". |
 | **L8** | **`/data-handling` + vendor no-training validation** | Not built | **Partly draftable** — the Bedrock research landed 2026-08-22 in `docs/18`. Wording must follow the *contracts*: false claims under EU consumer law are unrecoverable. |
-| **L9** | **Cookie consent** | Undecided | **Owner decision** — but it is three questions, not one. See the decomposition below. |
+| **L9** | **Cookie consent** | Undecided; criteria now known | **Owner decision.** Three questions, not one — see the decomposition below. CNIL's audience-measurement criteria (first-party, aggregate, no cross-site, no profiling, 13-month cookie / 25-month data) are already met by the existing design; `docs/24` §6. |
 | **L10** | **O*NET Developer's Agreement** | Item banks live in product, registration not done | **Owner.** Licensing exposure that predates launch and is worsened by it. |
 | **L11** | **EU AI Act — three confirmations** | Implementation done and test-guarded; sign-off missing | **Counsel.** |
 | **L12** | **Restore drill (A2)** | Never run | **Runnable now.** Otherwise the first real outage is also the first real restore — with strangers' career data in it. |
 | **L13** | **Clean-browser signup walkthrough · `/billing` mailto CTA** | Both still unchecked on the pre-launch checklist below | **Doable now.** |
+| ~~**L15**~~ | ~~**Right of withdrawal**~~ — **BUILT 2026-08-25** | Did not exist as a gate item because nobody had researched it. CJEU *Sky Österreich* (C-234/25, six weeks old) makes this a digital **service**, so the Art. 16(m) waiver is unavailable and the right survives every purchase. Checkout now captures the Art. 8(8) express request; Terms carry the information and the model form. Without both, Art. 14(4)(a) made every withdrawal inside 14 days a **full** refund. | ⚖ Counsel: the merchant-of-record question in `docs/24` §2 decides whether this is mandatory or belt-and-braces. |
 | **L14** | **Deploy gate on `main`** | `main` auto-deploys to production, ungated | Needs `.github/workflows/` approval. |
 
 #### Cookie consent, decomposed (2026-08-25)
