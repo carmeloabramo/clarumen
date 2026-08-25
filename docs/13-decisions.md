@@ -8755,17 +8755,27 @@ slopes do not transfer to a subgroup with a different input profile.**
 and the model ignored the existing prose ceiling 70/70 times, so it may not work. `job_events`
 already records it; the baseline is 69/1/0.
 
+**Split at the deploy, not at a rolling window.** The budget went live with deploy
+`dep-da64m367bikc73c6k85g` at **2026-08-24 13:47:06Z**. A `now() - interval '2 days'` window run
+any time in the following two days straddles that boundary and blends pre-fix flows into the
+result — which reads as "the budget did not land" when it is only the baseline being counted
+again. Bucketing on the deploy timestamp also makes each query self-validating: the `false` row
+must reproduce 69/1/0, and if it does not, the window is wrong rather than the fix.
+
 ```sql
--- first-pass page distribution; any 2s appearing means the budget landed
-SELECT (payload_json->>'pages')::int AS first_pass_pages, count(*) AS n
-FROM job_events WHERE event_type='tailored' AND created_at > now() - interval '2 days'
-GROUP BY 1 ORDER BY 1;
+-- first-pass page distribution, before vs after the budget shipped;
+-- any 2 in the `true` bucket means it landed
+SELECT created_at >= timestamptz '2026-08-24 13:47:06+00' AS after_budget,
+       (payload_json->>'pages')::int AS first_pass_pages, count(*) AS n
+FROM job_events WHERE event_type='tailored'
+GROUP BY 1, 2 ORDER BY 1, 2;
 
 -- condense should fire less; watch to_pages and attempt
-SELECT (payload_json->>'attempt')::int AS attempt, (payload_json->>'from_pages')::int AS from_pages,
+SELECT created_at >= timestamptz '2026-08-24 13:47:06+00' AS after_budget,
+       (payload_json->>'attempt')::int AS attempt, (payload_json->>'from_pages')::int AS from_pages,
        (payload_json->>'to_pages')::int AS to_pages, count(*) AS n
-FROM job_events WHERE event_type='condensed' AND created_at > now() - interval '2 days'
-GROUP BY 1,2,3 ORDER BY 1,2,3;
+FROM job_events WHERE event_type='condensed'
+GROUP BY 1,2,3,4 ORDER BY 1,2,3,4;
 
 -- regression guard: latency per output token must stay ~27, cache_read must stay dominant
 SELECT date_trunc('day',created_at)::date AS day, count(*) AS calls,
@@ -8777,7 +8787,12 @@ GROUP BY 1 ORDER BY 1 DESC;
 
 Note these must be run from the `clarumen-api` Render shell — external DB access was locked down
 2026-08-21, `psql` is in the image, and `DB_URL` reaches Postgres over the private network. The
-Render MCP's own Postgres tool cannot connect (fails TLS negotiation: `FATAL: SSL/TLS required`).
+Render MCP's own Postgres tool cannot connect (fails TLS negotiation: `FATAL: SSL/TLS required`);
+re-confirmed 2026-08-25, so this is a standing constraint, not a transient one.
+
+**A null read is not a negative result.** At 3 users the post-deploy bucket fills slowly, and the
+baseline took n=70 to establish. Fewer than ~10 post-deploy `tailored` events means the question
+is still open — not answered no. Check n before reading the distribution.
 
 **Consequences.** Enables: a first pass that aims at a number rather than an adjective; if it lands,
 ~155 s → ~35 s by removing two condense calls, with the saving linear in tokens removed. Closes off
