@@ -56,6 +56,14 @@ def _configure_structlog() -> None:
         stream=sys.stdout,
         level=os.environ.get("LOG_LEVEL", "INFO").upper(),
     )
+    # fontTools' subsetter reports every glyph decision at INFO — ~250 lines per
+    # PDF render, ~1,250 per tailoring flow, which buried the signal during the
+    # 2026-08-24 latency investigation. Its child loggers set no level of their
+    # own, so raising the parent is enough. API-process only, because `render_cv`
+    # is called only from `api/jobs.py`: if rendering ever moves to the worker,
+    # this moves to a shared helper in `observability.py` rather than being
+    # copied (see the one-copy rationale on `init_sentry`).
+    logging.getLogger("fontTools").setLevel(logging.WARNING)
     structlog.configure(
         processors=[
             *shared_processors,
