@@ -15,7 +15,7 @@ const DRAFT_PRIVACY_BODY = `
 
 Clarumen is operated by **Carmelo Abramo** ("we", "us"), based in Amsterdam, the Netherlands — an individual, not a company — who is the **data controller** for the personal data you provide while using Clarumen. For any privacy question, or to exercise your rights, reach us through [our contact form](/contact).
 
-Clarumen is in invite-only **private beta**. This policy describes our current practices and will be reviewed by a lawyer before public launch.
+This policy describes how Clarumen handles your data today. It was drafted against the GDPR text and current guidance; a review by a qualified lawyer is still outstanding.
 
 ## What data we hold
 
@@ -24,6 +24,10 @@ Clarumen is in invite-only **private beta**. This policy describes our current p
 - **Usage data** — pseudonymous product-analytics events (for example signup, login, job-added, and which screens or tabs you view), per-LLM-call cost and token counts, and error logs.
 
 Some of what you choose to enter — for example mood check-ins, weekly reflections, or details in your career history — may reveal sensitive information such as health or wellbeing. You decide what to share; we process it only to provide the features you use, and you can delete it at any time.
+
+**Mood check-ins are treated as special-category data** (GDPR Art. 9). They are switched off unless you give explicit consent, which we record with a timestamp, and you can withdraw that consent in Settings at any time — withdrawing is as easy as giving it, and both are logged so the history survives. No mood entry is recorded before you consent.
+
+**The coach also runs an automated safety check** on messages you send it, to spot signs of distress and respond with crisis resources rather than ordinary coaching. This runs on every coach message and cannot be switched off separately, because a coach that cannot recognise a crisis is not safe to operate. We are seeking legal advice on the correct basis for this processing and will update this policy with the answer rather than leave it unstated.
 
 We do not use device fingerprinting, cross-site tracking, or third-party advertising cookies.
 
@@ -44,7 +48,7 @@ To run the service we share data with:
 - **Render** — hosting for the application and the primary database. **Frankfurt (EU)** region.
 - **Cloudflare** — DNS, TLS, and edge protection; hosting for the web app; and storage for the documents we generate for you (**EU** jurisdiction).
 - **Resend** — sends magic-link and account email. European Union.
-- **Stripe** — payment processing and subscription management. When billing is active, Stripe receives your email address, an internal account identifier, and any billing address you enter at checkout; card details are entered on Stripe's own payment page and never reach our systems. Billing is currently switched off and no account has been charged.
+- **Stripe** — payment processing and subscription management, acting as **merchant of record**: Stripe is the seller on your invoice and handles VAT. Stripe receives your email address, an internal account identifier, and any billing address you enter at checkout; card details are entered on Stripe's own payment page and never reach our systems.
 - **Sentry** — error diagnostics, hosted in the **European Union**. Sensitive query parameters (including magic-link tokens) are redacted before an event is sent, and personally identifying request data is not attached.
 
 We aim to have a data-processing agreement (GDPR Art. 28) in place with each sub-processor; DPA status for our current beta sub-processors is being confirmed before public launch.
@@ -57,8 +61,10 @@ Several of these providers are US-incorporated companies operating European regi
 
 ## How long we keep it
 
-- **Account and career data** — until you delete it. You can delete individual items in the app, or your whole account (Settings → Delete account).
+- **Account and career data** — for as long as your account exists, then deleted when you delete it. We do not time-expire your Career Base, coach history or documents while the account is open: it is the working material the product is built on, and quietly deleting it would break the thing you came for. You can delete individual items in the app at any time, or the whole account (Settings → Delete account).
+- **Accounts that go quiet** — if an account is unused for a long period we may contact you before deleting it, and will never delete it without telling you first.
 - **Magic-link sign-in tokens** — 15 minutes, then they expire whether used or not.
+- **Backups** — encrypted database backups are kept for at most **56 days**. When you delete your account, your data is removed from the live systems immediately, but a copy remains inside any backup taken beforehand until that backup ages out. Editing one person out of an encrypted backup is not feasible without restoring and rewriting every copy, which would create more risk than it removes, so we bound the window instead. Backups are restored only to recover from a disaster, never to bring back a deleted account.
 - **Authentication audit log** — the link to your account is removed (anonymised) about 90 days after each event; de-identified rows may be kept for security analysis.
 - **Pseudonymous usage analytics** — the link to your account is removed (anonymised) about 90 days after each event, and immediately when you delete your account; de-identified aggregate counts may be kept to understand product usage.
 

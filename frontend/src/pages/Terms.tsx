@@ -9,10 +9,19 @@ import MarkdownView from '../components/MarkdownView'
 // governing law. Must be replaced with legally-reviewed copy before public
 // launch.
 //
-// Billing state as of 2026-08-23: checkout, webhook and customer portal are
-// BUILT and switched OFF — prices hidden behind `SHOW_PRICES`, no live Stripe
-// key, nothing chargeable. The copy tracks that state; it must not run ahead
-// of it.
+// ⚠ THIS COPY IS WRITTEN FOR THE LAUNCHED STATE AND CURRENTLY RUNS AHEAD OF IT.
+// Rewritten 2026-08-25 for the paid public launch: it describes live plans,
+// Stripe as merchant of record, and a right of withdrawal from an actual
+// contract. None of that is true while `SHOW_PRICES` is false and the Stripe
+// key is a sandbox one.
+//
+// So this file MUST ship in the same release as: SHOW_PRICES=true, live Stripe
+// keys on clarumen-api, and Managed Payments enabled for live mode. Shipping it
+// earlier breaks rule 2 below in the opposite direction to the usual — copy
+// promising a contract nobody can enter. Shipping the flag without this file
+// leaves buyers with no withdrawal information at all, which under
+// Art. 14(4)(a) means every withdrawal inside 14 days is refunded in full.
+// Either half alone is worse than neither.
 //
 // Two rules this file has already broken once each:
 //   1. Cancellation must describe the real self-service route. Dutch consumer
@@ -22,8 +31,14 @@ import MarkdownView from '../components/MarkdownView'
 //      users to cancel "via Settings -> Billing" months before that screen
 //      could stop a payment.
 //
-// Still open: merchant-of-record wording, pending confirmation that Stripe
-// Managed Payments is enabled. Roadmap §1 tracks the build.
+//   3. (added 2026-08-25) The right-of-withdrawal section is not boilerplate and
+//      must not be trimmed to look tidier. CJEU Sky Österreich (C-234/25) makes
+//      this a digital SERVICE, so the Art. 16(m) waiver is unavailable and the
+//      right survives every purchase. Reasoning and sources: docs/24.
+//
+// Still open: the Art. 6(1)(b) geographical address. "Amsterdam, the
+// Netherlands" is a city, not the address the CRD requires, and the model
+// withdrawal form points at the contact form as a stand-in.
 const DRAFT_TERMS_BODY = `
 ## What Clarumen is
 
@@ -39,7 +54,7 @@ You are responsible for the email address linked to your account; magic-link sig
 
 One account per person. You may not share your account or sell access.
 
-Clarumen is currently **invite-only**: creating a new account requires a valid invite code during the private beta.
+One account per person is enforced by email address.
 
 ## Acceptable use
 
@@ -53,25 +68,52 @@ You may not use Clarumen to:
 
 We may suspend or terminate accounts that violate these rules.
 
-## Beta and pricing
+## Plans and pricing
 
-Clarumen is currently in **private beta**. The service is free during the beta. Pricing tiers are documented at the public pricing page; charges will begin only after we explicitly notify each affected account by email at least 14 days in advance.
+All prices include VAT. Payments are handled by Stripe, which acts as merchant of record and appears as the seller on your invoice.
 
-Checkout is **built but switched off** — prices are hidden and no card can be charged yet. When it is switched on, the published pricing applies:
-
-- **Free / Explorer** — €0. One-time allowances, not monthly; your career base, job tracker and documents stay available and exportable regardless.
+- **Free / Explorer** — €0. One-time allowances, not monthly; your Career Base, job tracker and documents stay available and exportable regardless.
 - **Pro Monthly** — €29 / month, renews monthly, cancel any time.
 - **Pro · 3 months** — €69 for three months, then **€29 / month rolling**, cancellable any time. It does **not** renew as another three-month term.
 
 Pro Annual has been **retired** and is no longer sold. Anyone still on it keeps it for their paid-through period.
 
-We may change pricing for *future* renewals with at least 30 days' notice.
+We may change pricing for *future* renewals with at least 30 days' notice. We will never start charging an account that is currently on the free plan without at least **14 days' notice by email** first.
+
+## Right of withdrawal
+
+If you are a consumer in the EU, you have **14 days** from the day you subscribe to withdraw from the contract, **without giving any reason**.
+
+**How to withdraw.** Send us a clear statement through [our contact form](/contact). You may use the model form below, but you do not have to. It is enough that you send your message before the 14 days expire.
+
+**What we do.** We refund you within 14 days of receiving your message, using the same payment method you paid with.
+
+**If you asked us to start immediately.** Clarumen is no use to you sitting idle, so checkout asks you to confirm that we should begin supplying during the withdrawal period. If you make that request and then withdraw, you pay a proportionate amount for the time you actually had access and we refund the rest. If you did not make that request, you pay nothing at all.
+
+**This right cannot be signed away.** Clarumen is a personalised digital *service* — the coach adapts to you, and every document is generated from your own data — so the exemption that lets one-off digital content waive withdrawal does not apply. Any term claiming otherwise would be void.
+
+Withdrawal is different from cancellation. See the next section.
+
+### Model withdrawal form
+
+*Complete and return this only if you wish to withdraw. You are not required to use it.*
+
+> To Carmelo Abramo (Clarumen), via the contact form at clarumen.com/contact:
+>
+> I hereby give notice that I withdraw from my contract for the supply of the following service: Clarumen [plan name].
+>
+> Ordered on: [date]
+> Name: [your name]
+> Email address on the account: [your email]
+> Date: [today's date]
 
 ## Cancellation
 
-**While the service is free there is nothing to cancel** — no subscription exists and no card is on file.
+**On the free plan there is nothing to cancel** — no subscription exists and no card is on file.
 
-Once a plan is active, you can cancel it yourself at **Settings → Billing**, which opens our payment provider's portal. There you can cancel, change your card, and download invoices. Cancelling takes effect at the end of the period you have already paid for; we do not pro-rate or refund the remainder, and your access continues until then.
+Once a plan is active, you can cancel it yourself at **Settings → Billing**, which opens our payment provider's portal. There you can cancel, change your card, and download invoices. Cancelling takes effect at the end of the period you have already paid for: your access continues until then, and the remainder of that period is not refunded.
+
+That last sentence is about *cancellation*, and it does not limit the right of withdrawal above. Inside the first 14 days you may withdraw instead of cancelling, and a refund is due — in full, or proportionate if you asked us to start immediately.
 
 Changing plans works both ways. An upgrade takes effect immediately and is charged pro-rata for the rest of the period. A downgrade takes effect at the end of the current period, so you keep what you have paid for.
 
@@ -87,13 +129,13 @@ LLM-generated outputs (tailored CVs, cover letters, interview prep, coach respon
 
 ## Service availability
 
-Clarumen is provided **as is** and **as available**. During private beta there is no SLA. We aim for high uptime but make no guarantees.
+Clarumen is provided **as is** and **as available**. There is no service-level agreement. We aim for high uptime but make no guarantees. This does not affect your statutory rights as a consumer, including the right to a service performed with reasonable care.
 
 If the service is unavailable, you can still export your data at any time (Settings → Data export). Your Career Base is portable JSON.
 
 ## Limitation of liability
 
-To the maximum extent permitted by law, our total liability for any claim arising from your use of Clarumen is limited to the amount you paid us in the 12 months preceding the claim (€0 during the free beta).
+To the maximum extent permitted by law, our total liability for any claim arising from your use of Clarumen is limited to the amount you paid us in the 12 months preceding the claim. Nothing here limits liability that cannot lawfully be limited, including for death or personal injury, fraud, or your mandatory rights as a consumer.
 
 We are not liable for: lost job offers, missed deadlines, hiring decisions, or any consequential damages.
 
@@ -111,7 +153,7 @@ Reach us through [our contact form](/contact).
 
 ---
 
-_Last updated: 2026-08-23. **This is a working draft, not legally-reviewed copy.** It must be reviewed by a qualified lawyer before public launch._
+_Last updated: 2026-08-25. **Not legally-reviewed copy.** These terms were drafted against primary sources and current case law — see \`docs/24-legal-research.md\` — but a review by a qualified lawyer is still outstanding. If anything here conflicts with your mandatory consumer rights, those rights win._
 `.trim()
 
 

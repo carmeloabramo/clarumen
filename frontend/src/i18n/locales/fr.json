@@ -2405,8 +2405,8 @@
   "terms": {
     "title": "Conditions de service",
     "backHome": "Retour à l'accueil",
-    "draftAlertTitle": "Brouillon — nécessite une révision juridique",
-    "draftAlertBody": "Ces conditions sont un squelette destiné à la préparation pré-UAT du Bucket A. Elles doivent être remplacées par un texte révisé juridiquement avant le lancement public."
+    "draftAlertTitle": "Non validés par un juriste",
+    "draftAlertBody": "Ces conditions ont été rédigées à partir de sources primaires et de la jurisprudence européenne actuelle, mais la relecture par un avocat qualifié reste à faire. Vos droits impératifs de consommateur priment toujours sur ce qui est écrit ici."
   },
   "jobsMockInterview": {
     "aiDisclosure": "L'intervieweur et tous les retours sont l'IA de Clarumen, pas un recruteur humain.",

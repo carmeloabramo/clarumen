@@ -2405,8 +2405,8 @@
   "terms": {
     "title": "Terms of service",
     "backHome": "Back to home",
-    "draftAlertTitle": "Draft — needs legal review",
-    "draftAlertBody": "These terms are a skeleton intended for Bucket A pre-UAT readiness. They must be replaced with legally-reviewed copy before public launch."
+    "draftAlertTitle": "Not legally reviewed",
+    "draftAlertBody": "These terms were drafted against primary sources and current EU case law, but a review by a qualified lawyer is still outstanding. Your mandatory consumer rights always take precedence over anything written here."
   },
   "jobsMockInterview": {
     "aiDisclosure": "The interviewer and all feedback are Clarumen's AI, not a human recruiter.",

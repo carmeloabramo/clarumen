@@ -521,6 +521,23 @@ def delete_account(
     if outcome != "no-customer":
         log.info("admin delete: stripe close for account=%s -> %s", account_id, outcome)
 
+    # Same Art. 17 gap as the self-serve path: `access_requests` has no FK to
+    # accounts, so the cascade cannot reach a lead this person submitted before
+    # signing up. Matched on email, the only join that exists.
+    stale_leads = (
+        db.execute(select(AccessRequest).where(AccessRequest.email == account.email))
+        .scalars()
+        .all()
+    )
+    for lead in stale_leads:
+        db.delete(lead)
+    if stale_leads:
+        log.info(
+            "admin delete: purged %d access_request row(s) for account=%s",
+            len(stale_leads),
+            account_id,
+        )
+
     db.delete(account)
     db.commit()
 

@@ -2405,8 +2405,8 @@
   "terms": {
     "title": "Termini di servizio",
     "backHome": "Torna alla home",
-    "draftAlertTitle": "Bozza — richiede revisione legale",
-    "draftAlertBody": "Questi termini sono uno scheletro pensato per la prontezza pre-UAT del Bucket A. Devono essere sostituiti con un testo rivisto legalmente prima del lancio pubblico."
+    "draftAlertTitle": "Non verificati da un legale",
+    "draftAlertBody": "Questi termini sono stati redatti sulla base di fonti primarie e della giurisprudenza UE attuale, ma manca ancora la revisione di un avvocato qualificato. I tuoi diritti inderogabili di consumatore prevalgono sempre su quanto scritto qui."
   },
   "jobsMockInterview": {
     "aiDisclosure": "L'intervistatore e tutti i feedback sono l'AI di Clarumen, non un recruiter umano.",
