@@ -714,8 +714,32 @@ strategy agent, deep interview intelligence, recruiter memory, AI memory UX) —
 launch is complete and first real-user feedback arrives"* · job sourcing (**proposed, not
 committed**) · i18n completion (native ES/FR review, SEO localization, public switcher — trigger
 *"at public launch"*) · anonymous landing-page analytics · customer support tooling (trigger ~50
-users or ~5 feedback items/week — **not yet met at 3 accounts**) · no frontend *component* tests (runner adopted 2026-08-25; pure logic only)
-(`tsc -b` + eslint only) · Cmd+K palette.
+users or ~5 feedback items/week — **not yet met at 3 accounts**) · no frontend *component* tests
+(runner adopted 2026-08-25; pure logic only, so React behaviour is still build-gated) · Cmd+K
+palette · **voice input on coach messages** (proposed 2026-08-25 — see below).
+
+### ▶ Registered 2026-08-25 — voice input on coach messages (proposed, not committed)
+
+Let a user **speak** a coach turn instead of typing it: record in the browser, transcribe, drop the
+text into the composer for review before sending. Surface is `CoachChat.tsx`.
+
+Recorded here rather than just built, because the interesting decision is not the UI — it is
+**where the audio goes**, and this project has a standing rule that already decides most of it.
+
+| Question | What's already settled |
+|---|---|
+| **Browser-native `SpeechRecognition`?** | **Ruled out by existing policy.** Chrome's implementation streams audio to Google, Safari's to Apple. Coach turns are career-coaching content that `docs/07-deployment.md:127` classifies as "plausibly special-category-adjacent", and for which a US intermediary is "a clear no" — the same reasoning that rejected OpenRouter *and* the Vercel AI Gateway. The cheap route is the one we cannot take. |
+| **So what transcribes it?** | An EU server-side path. AWS Transcribe in `eu-central-1` keeps the existing AWS processor relationship and adds no new vendor; self-hosted Whisper adds no vendor at all but adds ops. **Bedrock serves no speech model**, so this is a new service either way — and a new row in the sub-processor table at `docs/01-architecture.md:169`. |
+| **Consent** | Transcription alone is not Art. 9 biometric processing, but recorded voice is one processing change away from it, and `docs/18-dpia-draft.md` would need a pass. Precedent exists and is cheap to copy: mood tracking took explicit Art. 9(2)(a) consent in `0186`, with grant *and* revoke both logged as `AuthEvent`s. |
+| **Retention** | Decide up front whether audio is ever persisted or transcribed-and-discarded in memory. Discarded is dramatically cheaper for Art. 17 and for the backup/retention story in `docs/20`. |
+
+Worth noting the upside is not only convenience: it is an accessibility win, and coach turns are
+precisely the surface where people are more fluent speaking than typing.
+
+**Scope: coach chat only** (decided 2026-08-25). Job notes, the CV editor and the markdown fields
+are explicitly out — notes would widen the recorded content to named employers and change the DPIA
+picture, and the CV editor is long-form dictation rather than short turns, which is a different UX
+problem with different accuracy demands. **Trigger:** unset — this is a proposal, not committed.
 
 ---
 
