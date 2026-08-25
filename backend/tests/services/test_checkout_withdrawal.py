@@ -17,6 +17,8 @@ kwarg was never pinned. Both are covered here.
 
 from __future__ import annotations
 
+from datetime import UTC
+
 import pytest
 
 from app.models.account import Account
@@ -111,7 +113,7 @@ class TestTheEvidenceIsRecorded:
         assert meta["immediate_perf_requested_at"], "the timestamp is the evidence"
 
     def test_the_timestamp_is_parseable_utc(self, stripe) -> None:
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         billing.create_checkout_session(
             None, _account(), plan="pro_monthly", immediate_performance_requested=True
@@ -119,7 +121,7 @@ class TestTheEvidenceIsRecorded:
         stamp = _FakeSession.created["metadata"]["immediate_perf_requested_at"]
         parsed = datetime.fromisoformat(stamp)
         assert parsed.tzinfo is not None, "a naive timestamp is not evidence of when"
-        assert parsed.tzinfo.utcoffset(parsed) == timezone.utc.utcoffset(None)
+        assert parsed.tzinfo.utcoffset(parsed) == UTC.utcoffset(None)
 
     def test_metadata_still_carries_what_the_webhook_reads(self, stripe) -> None:
         # Regression guard: adding the withdrawal keys must not displace the

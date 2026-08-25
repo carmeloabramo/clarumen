@@ -20,8 +20,8 @@ from app.api.auth import _emit_auth_event
 from app.api.deps import current_account_id
 from app.config import settings
 from app.db import get_db
-from app.models.account import Account, compose_full_name
 from app.models.access_request import AccessRequest
+from app.models.account import Account, compose_full_name
 from app.models.achievement import Achievement
 from app.models.background import (
     Credential,

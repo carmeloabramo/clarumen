@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -244,7 +244,7 @@ def create_checkout_session(
             "account_id": str(account.id),
             "plan": plan,
             "immediate_perf_requested": "true",
-            "immediate_perf_requested_at": datetime.now(timezone.utc).isoformat(),
+            "immediate_perf_requested_at": datetime.now(UTC).isoformat(),
         },
         # Wet van Dam again: cancellation must be available the same way the
         # customer signed up. Managed Payments also needs a name and a valid

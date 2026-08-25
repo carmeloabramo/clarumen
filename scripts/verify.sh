@@ -23,15 +23,29 @@ fail() { printf "${RED}FAIL %s${RESET}\n" "$*"; exit 1; }
 
 # Find a Python 3.12 interpreter the backend can actually use. The Dockerfile
 # and CI both pin 3.12; running tests under 3.11 risks false positives.
-find_python312() {
-  for cmd in python3.12 py; do
+# Rewritten 2026-08-25. The previous version hunted only for an exact 3.12 and,
+# finding none, warned and skipped EVERY backend check — so on a box running
+# 3.13/3.14 this script silently verified nothing but the frontend. A ruff
+# failure reached CI that way. A mirror that quietly covers half of CI is worse
+# than no mirror, because it is trusted.
+#
+# Order matters: the project venv first, because it is the interpreter that
+# actually has ruff and pytest installed. `requires-python` is >=3.12, so any
+# 3.12+ is a legitimate fallback rather than a false positive.
+find_backend_python() {
+  if [ -x "backend/.venv/bin/python" ]; then
+    echo "$PWD/backend/.venv/bin/python"; return
+  fi
+  for cmd in python3.13 python3.12 python3 py; do
     if command -v "$cmd" >/dev/null 2>&1; then
       if [ "$cmd" = "py" ]; then
-        py -3.12 --version >/dev/null 2>&1 && { echo "py -3.12"; return; }
+        py -3 --version >/dev/null 2>&1 && { echo "py -3"; return; }
       else
         local ver
         ver="$("$cmd" --version 2>&1 | awk '{print $2}')"
-        case "$ver" in 3.12.*) echo "$cmd"; return ;; esac
+        case "$ver" in
+          3.1[2-9].*|3.[2-9][0-9].*) echo "$cmd"; return ;;
+        esac
       fi
     fi
   done
@@ -54,18 +68,20 @@ fi
 
 # Backend ----------------------------------------------------------------------
 
-if PY312="$(find_python312)"; then
-  step "backend: ruff lint (tests only — app/ has pre-existing debt to triage)"
-  ( cd backend && $PY312 -m ruff check tests ) || fail "ruff lint failed"
+if PYBE="$(find_backend_python)"; then
+  # Scope matches ci.yml exactly. It used to be `tests` only, described as
+  # "app/ has pre-existing debt to triage" — that debt was cleared 2026-06-06
+  # and CI has linted all three since, so the narrower local scope was letting
+  # app/ and alembic/ violations through to CI.
+  step "backend: ruff lint (app + tests + alembic — matches ci.yml)"
+  ( cd backend && $PYBE -m ruff check app tests alembic ) || fail "ruff lint failed"
   ok "ruff lint"
 
-  step "backend: pytest (via $PY312)"
-  ( cd backend && $PY312 -m pytest -q ) || fail "pytest failed"
+  step "backend: pytest (via $PYBE)"
+  ( cd backend && $PYBE -m pytest -q ) || fail "pytest failed"
   ok "pytest"
 else
-  warn "backend: Python 3.12 not found on PATH — skipping backend ruff+pytest locally."
-  warn "       CI runs them on every PR. To run locally, install Python 3.12 and"
-  warn "       'cd backend && py -3.12 -m pip install -e \".[dev]\"'."
+  fail "backend: no Python >=3.12 found and no backend/.venv — cannot mirror CI."
 fi
 
 # Frontend ---------------------------------------------------------------------
