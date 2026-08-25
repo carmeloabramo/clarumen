@@ -25,10 +25,47 @@ list from pending to live exposure. Nothing else in this file re-ranks the way t
 `<PasswordGate>` came off 2026-06-18, so the landing page is *already* public. "Going public"
 therefore means **announcing and opening signups** — which is the act that flips the §2 state.
 
-> ⚠ **Unanswered as of writing:** whether **paid checkout** is in scope for the same moment. If it
-> is, Stripe activation blocks the launch *date* in a way the compliance drafting does not — it
-> needs real identity + banking verification, measured in days rather than hours, and only a
-> sandbox account exists today.
+> ✅ **Answered 2026-08-25: public means PAID.** Checkout is in scope for the same moment. Stripe
+> activation is therefore on the critical path — but it is **not the longest pole**. See below.
+
+#### ⚠ You have already promised a 14-day clock — `Terms.tsx:58`
+
+> *"Clarumen is currently in **private beta**. The service is free during the beta. Pricing tiers
+> are documented at the public pricing page; **charges will begin only after we explicitly notify
+> each affected account by email at least 14 days in advance**."*
+
+That is a **binding commitment to every existing account**. Charging without having sent that email
+breaches your own Terms, which means **the earliest paid launch is 14 days after the notice goes
+out** — very likely a longer lead time than Stripe's identity + banking verification.
+
+**Send the notice first.** It costs nothing, needs no counsel, and runs its clock in parallel with
+every other item on the gate. Doing it last converts it from free into a two-week delay.
+
+The same sentence also goes **false** on day one of paid ("the service is free during the beta"),
+as does `Terms.tsx:60` ("Checkout is **built but switched off** — prices are hidden and no card can
+be charged yet"). This is the recurring defect the 2026-08-22 ADR named — *a claim written for a
+context that later changed, where the words survive the context* — sitting in the document that
+becomes a **contract** the moment money moves.
+
+#### Paid launch adds obligations the gate above does not cover
+
+| Item | State |
+|---|---|
+| **Right of withdrawal / cooling-off** | **Absent.** No withdrawal, cooling-off or waiver language exists in `Terms.tsx` or `Billing.tsx`. Under the EU Consumer Rights Directive a consumer has 14 days to withdraw from a distance contract for digital services *unless* they expressly consent to immediate performance and acknowledge losing the right — a checkout checkbox that does not exist. `Terms.tsx:74` ("we do not pro-rate or refund") may be unenforceable against an EU consumer inside that window without it. ⚠ Managed Payments makes **Stripe** merchant of record, which may shift part of this — a counsel question, not one to settle from the code. |
+| **Terms + Privacy are unreviewed drafts** | Already `L6`, but the exposure **changes category** when the document becomes a contract for money rather than a description of a free beta. |
+| **Auto-renewal disclosure** | ✅ **Verified correct 2026-08-25.** `en.json` 1900 / 2154 describe the 3-month pass accurately ("rolls to monthly", "never renews as another three-month term"). Fixed in #99. |
+| **Refund policy** | Documented in `docs/14-pricing.md:89`+`:295` but **not surfaced to the buyer** anywhere in the checkout path. |
+| **Plan-set drift** | **Found 2026-08-25.** `pro_annual` is retired (`api/billing.py:32`) yet still appears in `api/funnel.py`'s `UpgradePlan` Literal and in `docs/14-pricing.md:89`; `pro_quarterly` is **missing** from that Literal while `Billing.tsx:35` posts it. So every upgrade-click on the 3-month pass 422s — and the POST is fire-and-forget, so it is swallowed. **Zero funnel data on one of the two plans you sell, starting the day you start selling.** |
+
+#### Revised critical path
+
+| Order | Item | Lead time | Why here |
+|---|---|---|---|
+| **1** | **Send the `Terms.tsx:58` 14-day notice email** | **starts a 14-day clock** | Free, no counsel, no code. The only item whose clock runs in parallel with everything else — and the longest pole if left until last. |
+| **2** | **Stripe live activation** | days | Identity + banking verification you cannot compress. Only a sandbox account exists. |
+| **3** | **Terms + Privacy counsel review** | counsel | Now a contract, not a description. Must land before money moves, and should absorb the withdrawal-rights question. |
+| **4** | **`privacy@` routed · Sentry alert rules** | minutes each | `L1`/`L2`. No reason these are not done today. |
+| **5** | **Recreate products/prices in live mode · live webhook secret · enable Managed Payments for live · flip `SHOW_PRICES`** | hours | Mechanical, but all four are sandbox-only today. |
 
 **The launch gate.** Ordered by who is blocked, because that is what determines whether an item
 can move today.
