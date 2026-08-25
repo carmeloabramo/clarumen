@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
@@ -186,8 +187,31 @@ def close_customer(account: Account) -> str:
 # ── Checkout ────────────────────────────────────────────────────────────────
 
 
-def create_checkout_session(db: Session, account: Account, *, plan: str) -> str:
-    """Return a Checkout URL for `plan` ("pro_monthly" | "pro_quarterly")."""
+def create_checkout_session(
+    db: Session,
+    account: Account,
+    *,
+    plan: str,
+    immediate_performance_requested: bool,
+) -> str:
+    """Return a Checkout URL for `plan` ("pro_monthly" | "pro_quarterly").
+
+    `immediate_performance_requested` is the consumer's Art. 8(8) CRD express
+    request that we begin supplying during the 14-day withdrawal period. It is
+    recorded on the session metadata rather than merely trusted, because it is
+    the ONLY thing standing between a pro-rata refund and a full one — see
+    `docs/24-legal-research.md` §1.
+
+    The caller must have already refused the request when it is false. This
+    function asserts rather than branches: a checkout created without the
+    express request is not a degraded checkout, it is a checkout we cannot
+    lawfully charge proportionately against.
+    """
+    if not immediate_performance_requested:
+        raise ValueError(
+            "create_checkout_session requires the Art. 8(8) express request; "
+            "the caller must reject the request before reaching here"
+        )
     stripe = _client()
     price = {
         "pro_monthly": settings.stripe_price_pro_monthly,
@@ -207,7 +231,21 @@ def create_checkout_session(db: Session, account: Account, *, plan: str) -> str:
         "cancel_url": f"{base}/billing?checkout=cancelled",
         # Read back by the webhook. The tier is still resolved from the PRICE,
         # not from here — this is for debugging and for the audit meta.
-        "metadata": {"account_id": str(account.id), "plan": plan},
+        #
+        # `immediate_perf_*` is the evidence of the consumer's Art. 8(8) express
+        # request, stored against the transaction it relates to rather than in
+        # our own tables. Deliberate: `auth_events` has its account link nulled
+        # at 90 days by the retention sweep and `events` is anonymised on the
+        # same schedule, so neither survives long enough to answer a dispute.
+        # Stripe retains session metadata with the payment record, which is
+        # exactly the artefact a withdrawal argument is about. If this ever
+        # needs to be queryable in-product, that is a table, not a column.
+        "metadata": {
+            "account_id": str(account.id),
+            "plan": plan,
+            "immediate_perf_requested": "true",
+            "immediate_perf_requested_at": datetime.now(timezone.utc).isoformat(),
+        },
         # Wet van Dam again: cancellation must be available the same way the
         # customer signed up. Managed Payments also needs a name and a valid
         # billing address to compute VAT, and collects them itself.

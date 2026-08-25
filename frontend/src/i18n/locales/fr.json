@@ -1912,6 +1912,13 @@
           "a": "Nous vous envoyons un email et mettons les fonctions IA en pause jusqu'à régularisation. Vos données ne bougent pas : un paiement échoué suspend l'accès, il ne déclasse pas votre offre et ne supprime rien."
         }
       ]
+    },
+    "withdrawal": {
+      "title": "Votre droit de rétractation de 14 jours",
+      "body": "Vous disposez de 14 jours à compter de votre abonnement pour vous rétracter de ce contrat, sans avoir à vous justifier. Informez-nous via le formulaire de contact et nous vous rembourserons sous 14 jours. Clarumen étant un service personnalisé, il n'est pas possible de renoncer à ce droit.",
+      "vsCancelling": "Ce n'est pas la même chose qu'une résiliation. La résiliation arrête le renouvellement suivant et vous conservez l'accès jusqu'à la fin de la période déjà payée. La rétractation met fin au contrat immédiatement et rembourse la part non utilisée.",
+      "checkbox": "Démarrez mon abonnement immédiatement. Je comprends que si je me rétracte ensuite dans les 14 jours, je paierai un montant proportionnel à la durée pendant laquelle j'ai eu accès.",
+      "ctaBlocked": "Cochez la case ci-dessus pour continuer."
     }
   },
   "landing": {
