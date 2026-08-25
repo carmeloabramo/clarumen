@@ -12,6 +12,114 @@
 
 ## ▶ CURRENT STATE & WHAT'S NEXT (reviewed 2026-08-25)
 
+### ⚠ PUBLIC LAUNCH IS THE ORGANIZING EVENT — registered 2026-08-25
+
+*Placed at the top of the section, not filed under §2, because the 2026-08-22 lesson was that
+**warnings only work where readers arrive**. Everything below this block is ordered for a
+pre-launch world.*
+
+**The governing sentence is already in §2:** *"Invite-gating means none of these is currently
+breached, but all gate public launch."* Going public **adds no work to §2** — it converts that
+list from pending to live exposure. Nothing else in this file re-ranks the way that does.
+
+`<PasswordGate>` came off 2026-06-18, so the landing page is *already* public. "Going public"
+therefore means **announcing and opening signups** — which is the act that flips the §2 state.
+
+> ✅ **Answered 2026-08-25: public means PAID.** Checkout is in scope for the same moment. Stripe
+> activation is therefore on the critical path — but it is **not the longest pole**. See below.
+
+#### ⚠ You have already promised a 14-day clock — `Terms.tsx:58`
+
+> *"Clarumen is currently in **private beta**. The service is free during the beta. Pricing tiers
+> are documented at the public pricing page; **charges will begin only after we explicitly notify
+> each affected account by email at least 14 days in advance**."*
+
+That is a **binding commitment to every existing account**. Charging without having sent that email
+breaches your own Terms, which means **the earliest paid launch is 14 days after the notice goes
+out** — very likely a longer lead time than Stripe's identity + banking verification.
+
+**Send the notice first.** It costs nothing, needs no counsel, and runs its clock in parallel with
+every other item on the gate. Doing it last converts it from free into a two-week delay.
+
+The same sentence also goes **false** on day one of paid ("the service is free during the beta"),
+as does `Terms.tsx:60` ("Checkout is **built but switched off** — prices are hidden and no card can
+be charged yet"). This is the recurring defect the 2026-08-22 ADR named — *a claim written for a
+context that later changed, where the words survive the context* — sitting in the document that
+becomes a **contract** the moment money moves.
+
+#### Paid launch adds obligations the gate above does not cover
+
+| Item | State |
+|---|---|
+| **Right of withdrawal / cooling-off** | **Absent.** No withdrawal, cooling-off or waiver language exists in `Terms.tsx` or `Billing.tsx`. Under the EU Consumer Rights Directive a consumer has 14 days to withdraw from a distance contract for digital services *unless* they expressly consent to immediate performance and acknowledge losing the right — a checkout checkbox that does not exist. `Terms.tsx:74` ("we do not pro-rate or refund") may be unenforceable against an EU consumer inside that window without it. ⚠ Managed Payments makes **Stripe** merchant of record, which may shift part of this — a counsel question, not one to settle from the code. |
+| **Terms + Privacy are unreviewed drafts** | Already `L6`, but the exposure **changes category** when the document becomes a contract for money rather than a description of a free beta. |
+| **Auto-renewal disclosure** | ✅ **Verified correct 2026-08-25.** `en.json` 1900 / 2154 describe the 3-month pass accurately ("rolls to monthly", "never renews as another three-month term"). Fixed in #99. |
+| **Refund policy** | Documented in `docs/14-pricing.md:89`+`:295` but **not surfaced to the buyer** anywhere in the checkout path. |
+| **Plan-set drift** | **Found 2026-08-25.** `pro_annual` is retired (`api/billing.py:32`) yet still appears in `api/funnel.py`'s `UpgradePlan` Literal and in `docs/14-pricing.md:89`; `pro_quarterly` is **missing** from that Literal while `Billing.tsx:35` posts it. So every upgrade-click on the 3-month pass 422s — and the POST is fire-and-forget, so it is swallowed. **Zero funnel data on one of the two plans you sell, starting the day you start selling.** |
+
+#### Revised critical path
+
+| Order | Item | Lead time | Why here |
+|---|---|---|---|
+| **1** | **Send the `Terms.tsx:58` 14-day notice email** | **starts a 14-day clock** | Free, no counsel, no code. The only item whose clock runs in parallel with everything else — and the longest pole if left until last. |
+| **2** | **Stripe live activation** | days | Identity + banking verification you cannot compress. Only a sandbox account exists. |
+| **3** | **Terms + Privacy counsel review** | counsel | Now a contract, not a description. Must land before money moves, and should absorb the withdrawal-rights question. |
+| **4** | **`privacy@` routed · Sentry alert rules** | minutes each | `L1`/`L2`. No reason these are not done today. |
+| **5** | **Recreate products/prices in live mode · live webhook secret · enable Managed Payments for live · flip `SHOW_PRICES`** | hours | Mechanical, but all four are sandbox-only today. |
+
+**The launch gate.** Ordered by who is blocked, because that is what determines whether an item
+can move today.
+
+| # | Item | State | Who |
+|---|---|---|---|
+| **L1** | **`privacy@` / `contact@` routed** | Unrouted | **Owner.** Art. 13 contact point *and* the DSAR channel. The cheapest item on this entire list. |
+| **L2** | **Sentry alert rules** | Do not exist | **Owner**, ~15 min of dashboard. Errors from all three services are captured and page nobody — against an Art. 33 **72-hour** clock. |
+| **L3** | **Stripe live activation** | Sandbox only (`details_submitted: false`) | **Owner.** Days, not hours. Blocks the date **iff** paid checkout is in scope. |
+| **L4** | **ROPA (Art. 30)** | Greenfield, no draft | **Draftable now** — from the real processing activities in the codebase rather than a template. |
+| **L5** | **Breach runbook · DSAR procedure** | Neither exists | **Draftable now.** 72-hour and one-month clocks respectively; once public, either can start on any given day. |
+| **L6** | **Privacy Policy + Terms** | Unreviewed drafts that say so in-file | **Counsel.** `Privacy.tsx` carries the Art. 22 disclaimer the AI Act assessment leans on. |
+| **L7** | **DPIA** | Draft concludes it is **mandatory**; no counsel engaged | **Counsel.** Sharpest point unchanged: distress detection runs on every coach message, so bundled consent may not be "freely given". |
+| **L8** | **`/data-handling` + vendor no-training validation** | Not built | **Partly draftable** — the Bedrock research landed 2026-08-22 in `docs/18`. Wording must follow the *contracts*: false claims under EU consumer law are unrecoverable. |
+| **L9** | **Cookie consent** | Undecided | **Owner decision** — but it is three questions, not one. See the decomposition below. |
+| **L10** | **O*NET Developer's Agreement** | Item banks live in product, registration not done | **Owner.** Licensing exposure that predates launch and is worsened by it. |
+| **L11** | **EU AI Act — three confirmations** | Implementation done and test-guarded; sign-off missing | **Counsel.** |
+| **L12** | **Restore drill (A2)** | Never run | **Runnable now.** Otherwise the first real outage is also the first real restore — with strangers' career data in it. |
+| **L13** | **Clean-browser signup walkthrough · `/billing` mailto CTA** | Both still unchecked on the pre-launch checklist below | **Doable now.** |
+| **L14** | **Deploy gate on `main`** | `main` auto-deploys to production, ungated | Needs `.github/workflows/` approval. |
+
+#### Cookie consent, decomposed (2026-08-25)
+
+§2 has carried this as one undecided question since analytics shipped. It is **three**, and only
+one of them needs consent:
+
+| What you want to know | Needs storage on the device? | Consent |
+|---|---|---|
+| Page-view counts on the public pages | No | Consent-light — the audience-measurement exemption shape (first-party, aggregate, no cross-site, retention already capped at 90 days) |
+| **Lead-form submit → signup conversion** | **No** — join `access_requests` to `accounts` on email, server-side | **None** |
+| Visit → form-submit attribution | Yes — cross-session anonymous identity | **Yes** |
+
+The middle row is the one §2 and §6 actually complain about (`/for-coaches` and `/for-companies`
+collecting real leads with no conversion data) and it needs **no client-side identifier at all**.
+
+> **Correction (2026-08-25).** An earlier framing in this session called an in-house path
+> "cookieless by construction" and therefore consent-free. That is wrong and would have misled the
+> decision: **ePrivacy Art. 5(3) covers storage on terminal equipment whether it is a cookie or
+> `localStorage`**, so cross-session anonymous identity requires consent regardless of vendor or
+> implementation. You cannot have identity and consent-exemption at the same time — Plausible
+> avoids consent by giving up identity; PostHog gets identity by needing consent; in-house faces
+> exactly the same fork.
+
+#### Analytics vendors evaluated 2026-08-25 — none adopted
+
+| Vendor | Verdict |
+|---|---|
+| **Tinybird** | **No.** A managed ClickHouse solving a query-volume problem this project does not have. `funnel.py` already documents the scaling path for the current design ("fine at beta volume; add an expression index when it isn't") — one migration. Would add a US-HQ vendor holding raw event data and would not answer the consent question at all. |
+| **Plausible** | **Complementary, not an alternative.** Cookieless, EU-hosted, zero build — but it deliberately has no concept of a user, so it *cannot* do the conversion join that is the actual blocked item. Revisit for top-of-funnel acquisition data (referrers, campaigns) when there is acquisition to measure. |
+| **PostHog** | **Deferred, with the trigger named.** The strongest candidate: the `events` table was schema-mirrored to PostHog's shape in the 2026-05-13 ADR precisely so cutover is "mechanical", and `identify()` is exactly the anonymous→account merge that is missing. Real win is **feature flags + experiments** — `SHOW_PRICES` is a hardcoded const needing a deploy to flip, and `localFlags.ts` is bespoke. **Trigger: pricing experiments at public launch.** ⚠ **If adopted, session replay must be explicitly disabled or hard-masked on coach surfaces** — replay records the DOM, and coach content is what `docs/07-deployment.md:127` classifies as "plausibly special-category-adjacent". That would be a materially worse disclosure failure than the Stripe one, because it is content rather than metadata. |
+
+**Net:** answer the conversion question server-side (email join, no vendor, no consent, no
+sub-processor), and revisit a vendor when experiments — not measurement — become the need.
+
 ### Shipped 2026-08-24 — perf(tailoring): the first pass gets a line budget, because prose never worked (#102)
 
 **Context.** "CV tailoring seems slow." It is: ~155 s per CV, and 97% of that is LLM inference across **three** sequential calls, not one. Render is idle throughout (API CPU ~0.2% of a core, DB 6 connections at 0.9%, PDF render 300–700 ms, no errors).
@@ -190,6 +298,9 @@ operational — not feature work.
 
 ### ▶ What's next, in priority order (2026-08-25)
 
+> **Superseded for the launch window** by the launch gate at the top of this section. The ordering
+> below is correct for a pre-launch, invite-gated world; going public re-ranks §2 above all of it.
+
 **Ordered by decay, not by size.** Billing is the largest undone *build*, but it is not the most
 urgent thing: `plan_tier` is admin-writable, so invoice revenue works today. The one item that got
 worse every day — off-platform backup — shipped 2026-08-22. **What decays now is unmeasured claims,
@@ -204,9 +315,9 @@ setting, or a decision — none of which any amount of coding resolves.
 |---|---|---|---|
 | ~~1~~ | ~~**Off-platform backup**~~ — **DONE 2026-08-22** | Shipped and verified end to end. See below. **No longer blocks NAS teardown.** | — |
 | ~~2~~ | ~~**Sentry DSN**~~ — §3 — **DONE 2026-08-22** | Last of the four "detection exists, notification does not" items; all four are now closed. EU project live, DSN in `clarumen-config`, delivery verified against EU ingest. Init moved to `app/observability.py` and extended to the worker + cron. **Successor item:** Sentry *alert rules* are project config and do not exist yet — errors are captured but page no one. | — |
-| **3** | **Decide: cookie consent + anonymous analytics** — §2/§6 | **One decision filed in two sections.** All analytics is `Depends(current_account_id)`, so there is *zero* unauthenticated visibility — which is exactly why consent has been dodgeable. Meanwhile `/for-coaches` and `/for-companies` collect real leads with no conversion data. | **Owner.** A decision, not a build. Gates the only measurement that would inform billing. |
-| ~~4~~ | ~~**Billing (Stripe steps 5–9)**~~ — §1 — **ENGINEERING COMPLETE 2026-08-23, NOT LIVE** | All four webhook branches proven against real signed events with a real account behind them, including `checkout.session.completed`, which had never fired for one until this afternoon. Managed Payments engaged and verified on a paid invoice; `plan_tier` moves; deletion closes billing. ⚠ **This row previously claimed EU VAT was dissolved. It was not** — Managed Payments existed but had never been enabled. It is now, in sandbox only. | **Owner.** Activate live mode (account is `details_submitted: false`), enable Managed Payments for live, then counsel, then `SHOW_PRICES`. |
-| **5** | **Compliance pack** — §2 | DPIA, ROPA, DPAs, `privacy@`. Gates *public* launch, not invite-gated operation. | **Counsel.** |
+| **3** | **Decide: cookie consent + anonymous analytics** — §2/§6 — ⚠ **DECOMPOSED 2026-08-25, largely answered** (three questions, only one needs consent; the one that matters needs none — see the launch gate) | **One decision filed in two sections.** All analytics is `Depends(current_account_id)`, so there is *zero* unauthenticated visibility — which is exactly why consent has been dodgeable. Meanwhile `/for-coaches` and `/for-companies` collect real leads with no conversion data. | **Owner.** A decision, not a build. Gates the only measurement that would inform billing. |
+| **4** | **Billing (Stripe steps 5–9)** — §1 — **ENGINEERING COMPLETE 2026-08-23, NOT LIVE** — ⚠ **un-struck 2026-08-25: "public means paid", so this is critical path, not a finished row** | All four webhook branches proven against real signed events with a real account behind them, including `checkout.session.completed`, which had never fired for one until this afternoon. Managed Payments engaged and verified on a paid invoice; `plan_tier` moves; deletion closes billing. ⚠ **This row previously claimed EU VAT was dissolved. It was not** — Managed Payments existed but had never been enabled. It is now, in sandbox only. | **Owner.** Activate live mode (account is `details_submitted: false`), enable Managed Payments for live, then counsel, then `SHOW_PRICES`. |
+| **5** | **Compliance pack** — §2 — ⚠ **NOW BLOCKING, see the launch gate** | DPIA, ROPA, DPAs, `privacy@`. ~~Gates *public* launch, not invite-gated operation~~ — **that phrasing was reassurance written for an invite-gated world and inverts the moment you announce (2026-08-25).** | **Split, not all counsel.** ROPA, breach runbook and DSAR procedure are **draftable now**; `privacy@` routing is minutes. Only policy/Terms/DPIA sign-off is counsel. |
 | **6** | **Deploy gate on `main`** — §3 | `main` auto-deploys; nothing blocks a push. Cost a week of unmerged safety fixes once. | **Re-scoped:** branch protection *and* rulesets are 403 on this GitHub plan. The free fix gates the **deploy** (`autoDeploy: false` + CI-triggered hook), not the merge — and protects production better anyway. Needs `.github/workflows/` approval. |
 | **7** | **Measure the 08-24 line budget** — see *Shipped 2026-08-24* | Shipped with efficacy **deliberately unasserted** against a model that ignored the prose ceiling 70/70 times. The baseline is unambiguous (69 at 3 pages, 1 at 4, **zero at ≤2**), so the read is cheap and unarguable. The answer decides whether the mechanical `fill`-driven fallback gets built or the item closes. | **Engineering.** Three SQL queries from the `clarumen-api` Render shell — 2026-08-24 ADR in `docs/13-decisions.md`. |
 
@@ -255,6 +366,14 @@ them, not just the task.*
 | **Nothing detects Sentry going quiet** | The 2026-08-22 ADR set the house rule *report outcome, not configuration*. A `sentry_last_event_at` row on `/admin/health` would apply that rule to Sentry itself; `admin.py:1269` already has `spend_paging_configured` as the pattern to copy. Same silent-stoppage shape as the backup monitor. | Small build. Trigger: after alert rules exist — a quiet channel is only meaningful once it is a channel. |
 | **Anthropic on AWS's published sub-processor list** | Unconfirmed at DPA-signing time. ⚠ The 2026-08-22 verification found Anthropic has **no access to prompts or completions** (AWS Model Deployment Account), which raises a prior question: is it a sub-processor *of personal data* here at all? Quotes in `docs/18-dpia-draft.md`. | **Counsel**, alongside §2. Trigger: DPA signature. |
 | **`safety-check.py` has never run on this machine** | All three `.claude/hooks` were invoked as `python`, which does not exist on this box, so every one failed open. Fixed to `python3` on 2026-08-22 — which immediately exposed that `build-check.py` had been broken since the dev box left Windows. `path-guard.py` proved itself the same day. **`safety-check.py` is the one still unexercised on Linux.** | Cheap. Trigger: now — a safety hook nobody has watched run is not a safety hook. |
+
+### ▶ Registered 2026-08-25 — found while auditing for launch, none launch-blocking
+
+| Item | Why it matters | Who / trigger |
+|---|---|---|
+| **`npm run validate:i18n` has never run automatically** | Defined in `package.json`, cited in three docs, and invoked by **no** workflow, no `verify.sh` step and no hook. The 2026-08-13 i18n ship recorded that this script "**is** the automated check" in the absence of a test runner — guarding 246 index-locked clinical instrument strings across four locales. It has been guarding nothing. | Small build. Trigger: **now** — a validator nobody runs is not a validator. Fold it into the Vitest runner adopted 2026-08-25. |
+| **`api/funnel.py` plan-set drift** | `pro_annual` retired in `api/billing.py:32` but still in the `UpgradePlan` Literal; `pro_quarterly` missing from it while `Billing.tsx:35` posts it. Upgrade clicks on the 3-month pass 422 and are swallowed by the fire-and-forget `.catch()`. | Small fix + a test pinning the Literal against the plans actually sold. Trigger: **before paid launch** — otherwise one of two sold plans has zero funnel data. |
+| **Frontend component-test tier** | Vitest landed 2026-08-25 with pure logic only. React behaviour is still build-gated, so the `condensePasses` wiring that motivated the runner remains untested. Costed in the 2026-08-25 ADR. | Small-to-medium build. Trigger: next React change with non-trivial state. |
 
 ### 1. Monetization — the largest gap, and closer than it looks
 
@@ -444,7 +563,9 @@ Invite-gating means none of these is currently *breached*, but all gate public l
 - **`contact@` / `privacy@` mailbox** — an Art. 13/DSAR prerequisite, still unrouted.
 - **Cookie consent** — docs defer it "until analytics is added", but in-house analytics *has*
   shipped. Whether first-party pseudonymous analytics trips the trigger was never revisited.
-  **Needs an explicit decision either way.**
+  **Needs an explicit decision either way.** ⚠ **Decomposed 2026-08-25** — it is three questions,
+  and the one that matters (lead → signup conversion) needs no device storage and therefore no
+  consent. See *Cookie consent, decomposed* at the top of this section before deciding.
 
 ### 3. Ops — the backup gap is the only one blocking anything, and the only one decaying
 
@@ -1563,6 +1684,10 @@ Once Phase 1.5 ships, this is the defensible launch sequence:
 
 
 ## Pre-launch checklist (before removing password gate)
+
+> ⚠ **Title is now misleading (noted 2026-08-25).** The password gate came off 2026-06-18 — that
+> box is ticked below. The three items still unchecked are not "before removing the gate", they are
+> **before announcing**, and two of them (`L13`) sit on the launch gate at the top of this file.
 
 - [x] Rotate any API keys exposed during development (Anthropic, Resend)
 - [x] DB rename: `jobapplier` → `clarumen`

@@ -8921,3 +8921,62 @@ and also blocks `git push` locally via the `build-check.py` hook. Accepted delib
 
 **Refs.** Branch `chore/frontend-test-runner`; roadmap rows at `docs/09-roadmap.md:244`, `:1762`,
 `:2074`.
+
+## 2026-08-25 — Analytics: answer the conversion question server-side; defer every vendor
+
+**Status.** Accepted. Triggered by "I am about to go public", which fires the trigger this entry
+also names for revisiting.
+
+**Context.** `/for-coaches` and `/for-companies` collect real leads with no conversion data, and
+§2 of the roadmap has carried "cookie consent + anonymous analytics" as one undecided item since
+in-house analytics shipped. Three vendors were put to it: Plausible, Tinybird, PostHog.
+
+**The reframe that matters: consent is not one question.** It is three, and only one needs consent.
+
+| What you want to know | Storage on the device? | Consent |
+|---|---|---|
+| Page-view counts on public pages | No | Consent-light (audience-measurement exemption shape) |
+| **Lead-form submit → signup conversion** | **No** — join `access_requests` to `accounts` on email | **None** |
+| Visit → form-submit attribution | Yes | **Yes** |
+
+The middle row is the one actually complained about, and it needs no client-side identifier.
+
+**Correction recorded deliberately.** An earlier framing in the same session called an in-house
+path "cookieless by construction" and therefore consent-free. Wrong, and it would have changed the
+decision: **ePrivacy Art. 5(3) covers storage on terminal equipment whether cookie or
+`localStorage`**, so cross-session anonymous identity needs consent regardless of vendor. Identity
+and consent-exemption are mutually exclusive — Plausible avoids consent by giving up identity,
+PostHog gets identity by needing consent, in-house faces the same fork. Recorded because the
+error is the kind that survives as a comfortable assumption.
+
+**Decision.**
+- **Tinybird — no.** A managed ClickHouse solving a query-volume problem this project does not
+  have. `api/funnel.py` already documents the scaling path for the current design ("fine at beta
+  volume; add an expression index in a migration when it isn't") — one migration. Tinybird would
+  replace a Postgres table that is not struggling with a US-HQ vendor holding raw event data, and
+  would not touch the consent question.
+- **Plausible — complementary, not an alternative.** Cookieless, EU-hosted, zero build, and a good
+  fit for the privacy posture. But it deliberately has **no concept of a user**, so it cannot do
+  the conversion join that is the actual blocked item. Right tool for top-of-funnel acquisition
+  (referrers, campaigns) once there is acquisition to measure.
+- **PostHog — deferred, trigger named.** The strongest candidate and the one this codebase was
+  built for: the 2026-05-13 ADR mirrored the `events` schema to PostHog's shape so cutover is
+  "mechanical", and `track()` derives `distinct_id` from `account_id` so `identify()` migrates
+  cleanly. Its real win is not analytics but **feature flags and experiments** — `SHOW_PRICES` is a
+  hardcoded const requiring a deploy to flip, and `localFlags.ts` is bespoke.
+  **Trigger: pricing experiments at public launch.**
+
+**⚠ Hard condition if PostHog is ever adopted.** **Session replay must be explicitly disabled or
+hard-masked on coach surfaces**, and that must be written down rather than left to a dashboard
+default. Replay records the DOM; coach conversations are what `docs/07-deployment.md:127`
+classifies as "plausibly special-category-adjacent". Shipping replay over that content would be a
+materially worse disclosure failure than the Stripe one, because it is content rather than
+metadata.
+
+**Consequences.** No new sub-processor, so no DPIA amendment, no privacy-policy change and no
+consent banner needed to answer the conversion question. Keeps the launch-blocking §2 work
+uncontaminated by a vendor decision. Costs the visit→submit attribution step, which is the only
+part that genuinely needs consent and is the least valuable of the three at invite-only volume.
+
+**Refs.** `docs/09-roadmap.md` launch gate (2026-08-25); the 2026-05-13 in-house events ADR above;
+`docs/13-decisions.md` PostHog-vs-in-house rationale cited from `api/funnel.py`.
