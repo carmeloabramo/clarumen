@@ -40,6 +40,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 // Onboarding lives outside Layout, so it gets its own boundary below.
 const Onboarding = lazy(() => import('./pages/Onboarding'))
 const PersonalityTests = lazy(() => import('./pages/PersonalityTests'))
+const PersonalityAttributions = lazy(() => import('./pages/PersonalityAttributions'))
 // P1 session history detail — rarely visited relative to the live coach,
 // and it pulls in all four program synthesis renderers; lazy keeps them
 // out of the initial bundle for users who never open history.
@@ -124,6 +125,9 @@ export default function App() {
             <Route path="/coach/sessions/:id" element={<CoachSessionView />} />
             <Route path="/programs" element={<ProgramsView />} />
             <Route path="/personality" element={<PersonalityTests />} />
+            {/* Required by the O*NET Tools Developer License: a description of
+                our modifications, readily accessible to the end user. */}
+            <Route path="/personality/attributions" element={<PersonalityAttributions />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/billing" element={<Billing />} />
             <Route path="/help" element={<Help />} />
