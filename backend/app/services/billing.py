@@ -523,6 +523,42 @@ def apply_event(db: Session, event: dict) -> str:
             except Exception:
                 log.exception("billing: schedule attach failed for %s", sub_id)
 
+        # Art. 8(7) CRD: confirm the concluded contract on a durable medium. The
+        # rewritten Terms carry the Art. 6(1) information, but CJEU *Content
+        # Services* (C-49/11) held a website is not a durable medium — the trader
+        # can edit it, so the consumer cannot possess and reproduce it unchanged.
+        # Only something delivered to them counts.
+        #
+        # `checkout.session.completed` ONLY. `customer.subscription.updated` fires
+        # for card changes and metadata edits, and confirming a contract that was
+        # not just concluded is both wrong and spam.
+        #
+        # Best-effort, like the payment-failed notice: a mail outage must not roll
+        # back a correct entitlement, and must not make Stripe retry an event we
+        # applied properly. But logged at ERROR rather than swallowed, because a
+        # silent failure here leaves the consumer without the Art. 6(1)
+        # information on a durable medium — one of the two conditions in
+        # Art. 14(4)(a) that turn a withdrawal into a FULL refund.
+        if etype == "checkout.session.completed":
+            try:
+                from app.services import mailer
+
+                mailer.send_purchase_confirmation(
+                    to=account.email,
+                    plan=tier,
+                    language=account.interface_language or "en",
+                )
+            except Exception:
+                log.error(
+                    "billing: CONTRACT CONFIRMATION NOT SENT to account=%s (%s). The "
+                    "Art. 6(1) information has not reached the consumer on a durable "
+                    "medium; a withdrawal within 14 days would be refunded in full. "
+                    "Send it by hand.",
+                    account.id,
+                    tier,
+                    exc_info=True,
+                )
+
         return f"tier={tier} account={account.id}"
 
     if etype == "customer.subscription.deleted":
