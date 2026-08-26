@@ -86,7 +86,47 @@ can move today.
 | **L12** | **Restore drill (A2)** | Never run | **Runnable now.** Otherwise the first real outage is also the first real restore — with strangers' career data in it. |
 | **L13** | **Clean-browser signup walkthrough · `/billing` mailto CTA** | Both still unchecked on the pre-launch checklist below | **Doable now.** |
 | ~~**L15**~~ | ~~**Right of withdrawal**~~ — **BUILT 2026-08-25** | Did not exist as a gate item because nobody had researched it. CJEU *Sky Österreich* (C-234/25, six weeks old) makes this a digital **service**, so the Art. 16(m) waiver is unavailable and the right survives every purchase. Checkout now captures the Art. 8(8) express request; Terms carry the information and the model form. Without both, Art. 14(4)(a) made every withdrawal inside 14 days a **full** refund. | ⚖ Counsel: the merchant-of-record question in `docs/24` §2 decides whether this is mandatory or belt-and-braces. |
+| **L16** | **Retire the invite gate on the public surfaces** | Homepage still says *join the waiting list*; signup still demands an invite code | **Blocking the announcement, not the code.** Flip `platform_config.invites_required` to FALSE and replace the waitlist CTA with signup. Both are false the moment you announce. See the teardown below — the rest of it is **not** launch-blocking, and one part of it must not happen yet. |
 | **L14** | **Deploy gate on `main`** | `main` auto-deploys to production, ungated | Needs `.github/workflows/` approval. |
+
+#### Invite-gate and waitlist teardown — registered 2026-08-26
+
+Once signups are open, the friends-and-family machinery is either false, vestigial, or both. It is
+**four separate things** with different urgency, and they are listed apart because doing them as one
+sweep breaks something that matters.
+
+**Launch-blocking (these become untrue on announcement day):**
+
+| Surface | What | Where |
+|---|---|---|
+| Homepage waitlist CTA | *"Join the waiting list"* → sign up | `Landing.tsx:482` (`<WaitlistForm sourcePage="landing" />`), `MarketingHeader.tsx`, and the `landing.*` waitlist copy in all four locales |
+| Invite gate at signup | Flip `platform_config.invites_required` → FALSE | Runtime flag, admin settings. **No code change** — `auth.py:168` already skips the whole branch when it is off |
+
+**Not launch-blocking, and safe to leave dormant:** the invite *minting* UI (`AdminInvites.tsx`,
+`/admin/invites`), `services/invites.py`, `invite_codes`, and `accounts.invite_code_id`. With the
+flag off these are inert. Keeping them costs nothing and preserves the one-line kill switch — the
+same reasoning that retained `VITE_SITE_PASSWORD` after the password gate came off. Delete them
+only if the gate is never coming back.
+
+> ### 🔴 Do **not** remove `/admin/leads` yet — it is the DSAR channel
+>
+> `access_requests` is not a waitlist table. It carries **four** segments: `waitlist`, `coach`,
+> `company`, and **`contact`** — and `Contact.tsx`'s own comment says so: *"segment=\"contact\" and
+> surfaces in Admin → Leads."*
+>
+> Both `Privacy.tsx` and `Terms.tsx` tell users to exercise their rights *"through our contact
+> form"*, and `docs/25-dsar-procedure.md` names it as the arrival route precisely because
+> **`privacy@` is unrouted (L1)**. Removing the admin page would leave access, erasure and
+> withdrawal requests landing in a table nobody opens — while a **one-month statutory clock** runs
+> and a **14-day withdrawal window** expires.
+>
+> **Ordering:** route `privacy@` (L1) **first**. Only then is `/admin/leads` safe to touch, and even
+> then the `coach` / `company` segments are live B2B leads the roadmap elsewhere complains about
+> having *no* conversion data for — so the honest change is to drop the `waitlist` segment from the
+> view, not the page.
+>
+> Knock-on: `docs/22-ropa.md` A12 and `docs/25-dsar-procedure.md` both describe `access_requests`,
+> and both erasure paths purge it by email. Anything that changes the table changes those.
 
 #### Cookie consent, decomposed (2026-08-25)
 
