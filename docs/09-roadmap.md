@@ -80,14 +80,14 @@ can move today.
 | ~~**L5**~~ | ~~**Breach runbook · DSAR procedure**~~ — **DRAFTED 2026-08-25** | `docs/23-breach-runbook.md` (ordered by clock, not topic) and `docs/25-dsar-procedure.md`. ⚠ The runbook opens by stating nothing currently creates awareness, which makes **L2 a prerequisite rather than a parallel task**. | ⚖ Counsel review; **L2 first**. |
 | **L6b** | **Independent review of the legal work** | Pack written 2026-08-26, not yet run | **Cheap first, then counsel.** Everything in `docs/22`–`27` came from one model in one pass, so it is internally consistent whether or not it is right. `docs/28-legal-review-pack.md` lists the load-bearing claims, what each rests on, and how to falsify it — including five gaps already suspected in our own work (Art. 8(7) durable medium, whether a checkbox before the Stripe redirect is a valid Art. 8(8) request, model-form completeness). Run it past a different model before paying for an hour. |
 | **L6** | **Privacy Policy + Terms** | **Rewritten 2026-08-25, HELD OUT OF `main` on purpose** | The rewrite exists and is reviewed-ready — every false state claim gone, Art. 9 mood basis stated, backup window disclosed, withdrawal section added. It is **deliberately not merged**: the copy describes live plans and a contract nobody can enter while `SHOW_PRICES` is false, so it ships in the **same release** as the flag and live Stripe keys. Recoverable from commit `c2e2835`. ⚠ Shipping either half alone is worse than neither — see the coupling note under L3. |
-| **L7** | **DPIA** | Draft concludes it is **mandatory**; no counsel engaged | **Counsel.** Sharpest point unchanged: distress detection runs on every coach message, so bundled consent may not be "freely given". |
+| **L7** | **DPIA** — ⚠ **the Art. 9 question got HARDER on 2026-08-26** | Draft concludes a DPIA is mandatory; no counsel engaged. The distress-detection basis was re-read against the GDPR text and the optimistic route closed: storage is not the test (Art. 4(15), Recital 35 turn on whether data *reveals* health status), and Art. 9(2)(c) is unavailable because it needs the subject *"incapable of giving consent"*. **No Art. 9(2) exception fits cleanly.** Now the largest unresolved item anywhere in this work. `docs/24` §5. | **Counsel.** Sharpest point unchanged: distress detection runs on every coach message, so bundled consent may not be "freely given". |
 | **L8** | **`/data-handling` + vendor no-training validation** | Not built | **Partly draftable** — the Bedrock research landed 2026-08-22 in `docs/18`. Wording must follow the *contracts*: false claims under EU consumer law are unrecoverable. |
 | **L9** | **Cookie consent** | Undecided; criteria now known | **Owner decision.** Three questions, not one — see the decomposition below. CNIL's audience-measurement criteria (first-party, aggregate, no cross-site, no profiling, 13-month cookie / 25-month data) are already met by the existing design; `docs/24` §6. |
-| ~~**L10**~~ | ~~**O*NET Developer's Agreement**~~ — **RESOLVED 2026-08-26** | The licence was read: it is worldwide and royalty-free with **no registration, no approval and no fee**, so there was nothing to register — L10 rested on a misreading. The real obligation was the attribution notice, which existed only as a *source comment* and discharged nothing. Now displayed on the assessments page in four locales, with the required "modifications and disclaimers" description at `/personality/attributions`. ⚠ One open point for counsel: the licence requires validation studies where the *purpose or content* is modified, and we translated and re-narrated. | **Owner.** Licensing exposure that predates launch and is worsened by it. |
-| **L11** | **EU AI Act — three confirmations** | Implementation done and test-guarded; sign-off missing | **Counsel.** |
+| **L10** | **O*NET — validation study (§3(b)(2))** ⚠ **RE-OPENED same day, as a different item** | The registration worry was a misreading — the licence is royalty-free with nothing to register, and #113 shipped the §3(b)(3) attribution notice. **But §3(b)(2) is a separate, unmet condition**: a Validation Study to AERA/APA/NCME standards is required where content is *"modified or revised"*, **"prior to introduction"**. The software carve-out covers wrapping items in our UI; it does not cover translating them into four languages. | **Owner — ask the O*NET Center first.** It is a licence question with a licensor who answers them; do not commission a study on our reading. Options in `docs/24` §5b. |
+| **L11** | **EU AI Act — three confirmations** | Implementation done and test-guarded; sign-off missing. ✅ **Citations verified against the Regulation 2026-08-26** — `docs/17` holds up and the text strengthens it. Two additions: the Art. 6(3) derogation is closed to us by the profiling override *and* would cost Art. 49(2) registration anyway, so there is **no middle position** between outside-Annex-III and high-risk; and Art. 5(1)(f) gains a third escape, since self-reported mood is not *inference*. | **Counsel.** |
 | **L12** | **Restore drill (A2)** | Never run | **Runnable now.** Otherwise the first real outage is also the first real restore — with strangers' career data in it. |
 | **L13** | **Clean-browser signup walkthrough · `/billing` mailto CTA** | Both still unchecked on the pre-launch checklist below | **Doable now.** |
-| **L17** | **Withdrawal function (art. 6:230oa BW)** | Does not exist | ⚠ **NEW 2026-08-26, and it blocks paid launch.** Dutch law requires a clearly visible, always-available control on the online interface for submitting a withdrawal — prescribed fields, a confirm step, and a receipt restating the content and the date/time. A contact-form link satisfies none of it. Found only by reading the Dutch transposition; the Directive alone does not surface it. **A UI build.** `docs/24` §1.8. |
+| ~~**L17**~~ | ~~**Withdrawal function (art. 6:230oa BW)**~~ — **BUILT 2026-08-26 (#111)** | Shipped with migration `0199`; all five prescribed parts including the receipt restating content and submission time. | ⚠ **NEW 2026-08-26, and it blocks paid launch.** Dutch law requires a clearly visible, always-available control on the online interface for submitting a withdrawal — prescribed fields, a confirm step, and a receipt restating the content and the date/time. A contact-form link satisfies none of it. Found only by reading the Dutch transposition; the Directive alone does not surface it. **A UI build.** `docs/24` §1.8. |
 | **L14** | **Deploy gate on `main`** | `main` auto-deploys to production, ungated | Needs `.github/workflows/` approval. |
 | ~~**L15**~~ | ~~**Right of withdrawal**~~ — **BUILT 2026-08-25** | Did not exist as a gate item because nobody had researched it. CJEU *Sky Österreich* (C-234/25, six weeks old) makes this a digital **service**, so the Art. 16(m) waiver is unavailable and the right survives every purchase. Checkout now captures the Art. 8(8) express request; Terms carry the information and the model form. Without both, Art. 14(4)(a) made every withdrawal inside 14 days a **full** refund. | ✅ **Counsel question resolved 2026-08-26 from the Stripe contract itself**: SMP is merchant of record but *not* the seller of record, acts on our behalf, and is a deemed supplier for indirect tax **only**. The withdrawal right runs against us, so this build was **mandatory**. |
 | **L16** | **Retire the invite gate on the public surfaces** | Homepage still says *join the waiting list*; signup still demands an invite code | **Blocking the announcement, not the code.** Flip `platform_config.invites_required` to FALSE and replace the waitlist CTA with signup. Both are false the moment you announce. See the teardown below — the rest of it is **not** launch-blocking, and one part of it must not happen yet. |
@@ -130,6 +130,45 @@ only if the gate is never coming back.
 >
 > Knock-on: `docs/22-ropa.md` A12 and `docs/25-dsar-procedure.md` both describe `access_requests`,
 > and both erasure paths purge it by email. Anything that changes the table changes those.
+
+#### Where the legal work stands — 2026-08-26
+
+Two days of research, seven primary sources read, four PRs merged. **The pattern worth recording:
+every single source corrected something.** Not once did opening a document merely confirm what had
+been reasoned. Two of the corrections were against my own earlier conclusions.
+
+**Built and merged**
+
+| Shipped | Why it existed |
+|---|---|
+| Art. 8(8) express request at checkout (#108) | Without it, Art. 14(4)(a) makes every withdrawal a **full** refund |
+| Art. 8(7) durable-medium purchase confirmation (#111) | A website is not a durable medium — *Content Services* C-49/11 |
+| Contact-form acknowledgement of receipt (#111) | art. 6:230o(4) BW — a statutory duty, not an Annex suggestion |
+| Withdrawal function + migration `0199` (#111) | art. 6:230oa BW — a control, not a contact link |
+| O*NET notice, scope disclaimer, one claim dropped (#113) | Licence §3(b)(3); Wet BIG scope; UCPD Art. 6 |
+| Five compliance documents (`22`–`28`) | Three of them the roadmap listed as "none exist" |
+
+**Resolved without counsel, from the contracts and statutes themselves**
+
+- **Merchant of record.** Stripe SSA §2.1(a): SMP is merchant of record but *"not the seller of
+  record"*, acts *"on User's behalf"*, deemed supplier *"for Indirect Tax purposes only"*. **The
+  withdrawal right runs against us** — the build was mandatory, not belt-and-braces.
+- **Professional regulation.** Wet BIG arts. 25/27 reserve by reference to the **subject's health**,
+  not the technique. A career purpose keeps us outside — and the distress handoff is what keeps the
+  coach outside art. 27.
+- **AI Act.** `docs/17`'s citations verified; the text strengthens its conclusion.
+
+**Got harder, not easier**
+
+- 🔴 **Art. 9 basis for distress detection.** The optimistic route ("nothing is stored") fails, and
+  Art. 9(2)(c) is closed by its incapacity condition. **No Art. 9(2) exception fits cleanly.** This
+  is now the single largest open item in the entire body of work. See L7.
+- 🔴 **O*NET validation study.** A live unmet condition precedent, not a hypothetical. See L10.
+
+**Still never examined**
+
+Accessibility beyond the microenterprise exemption, and insurance. Both recorded with triggers;
+neither is a compliance gap today.
 
 #### Cookie consent, decomposed (2026-08-25)
 
