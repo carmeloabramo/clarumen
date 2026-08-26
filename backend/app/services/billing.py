@@ -326,7 +326,19 @@ def attach_quarterly_schedule(subscription_id: str) -> str | None:
             if s.get("subscription") == subscription_id:
                 log.info("billing: schedule already attached to %s", subscription_id)
                 return s["id"]
-        log.warning("billing: could not attach schedule to %s: %s", subscription_id, exc)
+        # ERROR, not WARNING (raised 2026-08-26). Without the schedule the
+        # customer sits on a plain quarterly subscription that renews as another
+        # three-month term — precisely what Wet van Dam prohibits and what this
+        # function exists to prevent. The subscription is live and paid, so the
+        # outcome is not a broken checkout but an unlawful one, and it is
+        # invisible unless someone reads the logs. Sentry picks ERROR up once
+        # alert rules exist.
+        log.error(
+            "billing: QUARTERLY SCHEDULE NOT ATTACHED to %s — this subscription will "
+            "auto-renew as another 3-month term unless fixed by hand: %s",
+            subscription_id,
+            exc,
+        )
         return None
 
     current = schedule["phases"][0]
