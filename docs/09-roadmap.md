@@ -77,7 +77,7 @@ can move today.
 | **L3** | **Stripe live activation** | Sandbox only (`details_submitted: false`) | **Owner.** Days, not hours. Blocks the date **iff** paid checkout is in scope. |
 | ~~**L4**~~ | ~~**ROPA (Art. 30)**~~ — **DRAFTED 2026-08-25** | `docs/22-ropa.md`. Twelve activities, every data category naming a real table. Art. 30(5) confirmed inapplicable on two independent grounds. | ⚖ Counsel review only. |
 | ~~**L5**~~ | ~~**Breach runbook · DSAR procedure**~~ — **DRAFTED 2026-08-25** | `docs/23-breach-runbook.md` (ordered by clock, not topic) and `docs/25-dsar-procedure.md`. ⚠ The runbook opens by stating nothing currently creates awareness, which makes **L2 a prerequisite rather than a parallel task**. | ⚖ Counsel review; **L2 first**. |
-| **L6** | **Privacy Policy + Terms** | **Rewritten 2026-08-25** for a live paid product; still not lawyer-reviewed | **Counsel** — but a much shorter review than before. Every false state claim is gone, the Art. 9 mood basis is stated, the backup window is disclosed, and the withdrawal section exists. `Privacy.tsx` still carries the Art. 22 disclaimer the AI Act assessment leans on. ⚠ **Must ship in the same release as `SHOW_PRICES`** — see L3. |
+| **L6** | **Privacy Policy + Terms** | **Rewritten 2026-08-25, HELD OUT OF `main` on purpose** | The rewrite exists and is reviewed-ready — every false state claim gone, Art. 9 mood basis stated, backup window disclosed, withdrawal section added. It is **deliberately not merged**: the copy describes live plans and a contract nobody can enter while `SHOW_PRICES` is false, so it ships in the **same release** as the flag and live Stripe keys. Recoverable from commit `c2e2835`. ⚠ Shipping either half alone is worse than neither — see the coupling note under L3. |
 | **L7** | **DPIA** | Draft concludes it is **mandatory**; no counsel engaged | **Counsel.** Sharpest point unchanged: distress detection runs on every coach message, so bundled consent may not be "freely given". |
 | **L8** | **`/data-handling` + vendor no-training validation** | Not built | **Partly draftable** — the Bedrock research landed 2026-08-22 in `docs/18`. Wording must follow the *contracts*: false claims under EU consumer law are unrecoverable. |
 | **L9** | **Cookie consent** | Undecided; criteria now known | **Owner decision.** Three questions, not one — see the decomposition below. CNIL's audience-measurement criteria (first-party, aggregate, no cross-site, no profiling, 13-month cookie / 25-month data) are already met by the existing design; `docs/24` §6. |
@@ -177,9 +177,12 @@ six weeks old that closed the option every SaaS checkout uses.
   enforced server-side; evidence on the Stripe session metadata rather than our tables, because the
   retention sweep anonymises `auth_events` and `events` at 90 days and neither would survive a
   dispute.
-- **Terms + Privacy rewritten.** Every beta / switched-off / nobody-charged claim gone; the Art. 9
-  mood basis finally stated in the policy after shipping in `0186`; the 56-day backup window
-  disclosed as `docs/20` §5 required.
+- **Terms + Privacy rewritten — and deliberately held back.** Every beta / switched-off /
+  nobody-charged claim gone; the Art. 9 mood basis finally stated in the policy after shipping in
+  `0186`; the 56-day backup window disclosed as `docs/20` §5 required. **Not merged to `main`**:
+  that copy describes a contract nobody can enter until `SHOW_PRICES` flips, so it waits for the
+  coupled deploy rather than making the live site inaccurate in the other direction. The work is in
+  `c2e2835` and comes back as its own PR at cutover.
 - **Three compliance documents** that the roadmap listed as "none exist": `docs/22-ropa.md`,
   `docs/23-breach-runbook.md`, `docs/25-dsar-procedure.md`. Plus `docs/26-stripe-go-live.md`.
 - **A real Art. 17 gap closed.** `access_requests` has no FK to accounts, so the cascade never
