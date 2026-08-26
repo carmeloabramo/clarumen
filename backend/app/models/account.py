@@ -50,6 +50,15 @@ class Account(Base):
     #: The active subscription, so a tier change can update it without listing
     #: the customer's subscriptions first.
     stripe_subscription_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # When the current paid contract was concluded (migration 0199). The
+    # withdrawal period runs 14 days from `de dag waarop de overeenkomst wordt
+    # gesloten` (art. 6:230o(1)(a) BW), so the withdrawal function art. 6:230oa
+    # requires cannot decide whether to show itself without this. `plan_tier`
+    # says what they have and never when it started. NULL for anyone who has
+    # never bought.
+    subscription_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # Comp access: full entitlements, never billed. A THIRD question, not a
     # plan_tier value — plan_tier belongs to Stripe once billing ships, and a
     # comp account has no subscription for Stripe to reconcile against, so a

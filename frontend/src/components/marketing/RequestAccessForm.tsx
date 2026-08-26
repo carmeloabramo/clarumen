@@ -33,7 +33,7 @@ export function RequestAccessForm({
   successTitle?: string
   successBody?: string
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const cta = submitLabel ?? t('requestAccess.submit')
   const sendingCopy = sendingLabel ?? t('requestAccess.sending')
   const successTitleCopy = successTitle ?? t('requestAccess.successTitle')
@@ -59,6 +59,11 @@ export function RequestAccessForm({
         message: message.trim() || undefined,
         source_page: sourcePage,
         company_website: website,
+        // Drives the acknowledgement email's language. That email is not a
+        // courtesy: CRD Annex I(A) instruction 3 requires acknowledging receipt
+        // of a withdrawal submitted through our own site, and this form is the
+        // route the Terms name.
+        language: i18n.language,
       })
       setDone(true)
     } catch (err) {

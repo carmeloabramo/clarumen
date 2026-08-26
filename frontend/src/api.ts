@@ -120,6 +120,10 @@ export type RequestAccessPayload = {
   // Honeypot — real users leave it empty; bots that auto-fill every field
   // get silently dropped server-side. Always sent (usually "").
   company_website?: string
+  // UI language, so the acknowledgement email comes back in the language the
+  // person was reading. They are unauthenticated, so there is no account row
+  // to read it from. Only acted on for segment='contact'.
+  language?: string
 }
 
 export type AccessRequestOut = {
@@ -153,6 +157,22 @@ export const billingApi = {
   // nicety: Dutch consumer law requires cancellation to be available the same
   // way the customer signed up, and sign-up here is online.
   portal: () => api.post<{ url: string }>('/billing/portal', {}),
+  // art. 6:230oa BW requires a clearly visible, ALWAYS-AVAILABLE withdrawal
+  // function during the period. Fetched on its own rather than read off a
+  // cached /accounts/me payload — a stale cache is exactly how a control that
+  // must always be available silently stops being available.
+  withdrawalEligibility: () => api.get<WithdrawalEligibility>('/billing/withdrawal'),
+  withdraw: (body: { consumer_name: string; confirm_email: string; confirmed: boolean }) =>
+    api.post<{ ok: true; submitted_at: string }>('/billing/withdraw', body),
+}
+
+export type WithdrawalEligibility = {
+  open: boolean
+  deadline?: string | null
+  plan_tier?: string | null
+  contract_started_at?: string | null
+  suggested_name?: string | null
+  suggested_email?: string | null
 }
 
 export const leadApi = {

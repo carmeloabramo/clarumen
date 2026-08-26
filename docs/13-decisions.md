@@ -8980,3 +8980,45 @@ part that genuinely needs consent and is the least valuable of the three at invi
 
 **Refs.** `docs/09-roadmap.md` launch gate (2026-08-25); the 2026-05-13 in-house events ADR above;
 `docs/13-decisions.md` PostHog-vs-in-house rationale cited from `api/funnel.py`.
+
+## 2026-08-26 — Withdrawal compensation stays time-based, though the law allows more
+
+**Status.** Accepted.
+
+**Context.** CJEU *Sky Österreich Fernsehen* (C-234/25, 9 July 2026) was read in full on 2026-08-26
+after three failed automated retrievals. Paras 49–52 answer a question `docs/24` had left open for
+counsel: what "in proportion to what has been provided" means when a consumer withdraws after
+asking us to begin immediately.
+
+The answer is broader than assumed. Para. 50 restates *pro rata temporis* (per *PE Digital*,
+C-641/19), but para. 51 declines to make it exclusive — compensation *"cannot be inferred … [to be]
+calculated only on the basis of the period"*, and a trader *"may therefore also determine the amount
+… on the basis, inter alia, of the economic value of the content which … was made available to and
+viewed"*. Para. 52 permits market-value reasoning.
+
+**The commercial temptation.** Clarumen's marginal cost is per-LLM-call, not per-day. Someone who
+buys the [amount] three-month pass, generates thirty tailored CVs in nine days and withdraws has consumed
+far more than 9/90ths of the price. The judgment permits charging accordingly.
+
+**Decision: keep the narrower, time-based promise already in `Terms.tsx`** — *"a proportionate amount
+for the time you actually had access"*.
+
+**Why the simpler option is also the safer one**, which is the part worth recording:
+
+1. **A valuation is a thing you have to defend.** Economic-value compensation means computing the
+   market value of AI-generated coaching output, against a consumer, with no external benchmark.
+   Every withdrawal becomes a potential argument.
+2. **Discretionary compensation terms are what unfair-terms law looks for.** A clause letting the
+   trader determine the amount on its own assessment is the classic shape caught by the Unfair
+   Terms Directive (93/13/EEC) — a significant imbalance decided unilaterally by the beneficiary.
+   Time elapsed over total period is objective and independently checkable by the consumer.
+3. **Conceding more than the law requires cannot be attacked.** Over-reaching can. The asymmetry
+   favours the narrower promise.
+
+**Consequences.** No code change — `Terms.tsx` and `mailer.send_purchase_confirmation` already say
+this, so the decision is to *stop treating it as provisional*. We under-recover from front-loaded
+usage; at current volume that is a rounding error against the cost of ever arguing a valuation.
+Revisit only if withdrawal-after-heavy-use appears as a real pattern rather than a hypothetical.
+
+**Refs.** `docs/24-legal-research.md` §1.4a; `docs/28-legal-review-pack.md` item 6; C-234/25
+paras 49–52; *PE Digital* C-641/19 para. 32.

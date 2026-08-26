@@ -491,6 +491,436 @@ def send_payment_failed_notice(*, to: str, language: str = "en") -> None:
     _send(to, d["subject"], body_html, text, what="payment-failed")
 
 
+# Art. 8(7) CRD confirmation of the concluded contract, on a durable medium.
+#
+# Why an email and not the Terms page: CJEU *Content Services* (C-49/11) held
+# that information behind a website hyperlink is NOT "provided on a durable
+# medium" — a page the trader can silently edit fails the test, which requires
+# the consumer to possess, store and reproduce the information unchanged. So the
+# rewritten Terms satisfy Art. 6(1) at the point of sale but do NOT satisfy
+# Art. 8(7); only something delivered to the consumer does.
+#
+# Art. 8(7)(b) (confirming the Art. 16(m) waiver) is deliberately absent: that
+# waiver is unavailable to us — a personalised subscription is a digital SERVICE
+# per CJEU C-234/25 — so there is no waiver to confirm. What IS confirmed is the
+# Art. 8(8) express request, which is what converts a withdrawal from a full
+# refund into a proportionate one.
+#
+# ⚠ Incomplete until the trader's geographical address exists (Art. 6(1)(b)).
+# See docs/27-business-setup.md — the KVK registration supplies it.
+_PURCHASE_CONFIRMATION: dict[str, dict[str, str]] = {
+    "en": {
+        "subject": "Your Clarumen subscription — confirmation and your right to withdraw",
+        "intro": (
+            "Thanks for subscribing to Clarumen. This email confirms your "
+            "contract; keep it."
+        ),
+        "planLabel": "Plan",
+        "withdrawTitle": "Your right to withdraw, within 14 days",
+        "withdrawBody": (
+            "You may withdraw from this contract within 14 days of subscribing, without "
+            "giving any reason. Tell us through the contact form and we will refund you "
+            "within 14 days, using the same payment method."
+        ),
+        "proRata": (
+            "You asked us to start immediately at checkout. Because of that, if you "
+            "withdraw you pay a proportionate amount for the time you actually had "
+            "access, and we refund the rest."
+        ),
+        "cancelTitle": "Cancelling is different",
+        "cancelBody": (
+            "Cancelling stops the next renewal and you keep access until the period you "
+            "have paid for ends. Withdrawing ends the contract now. You can cancel any "
+            "time at Settings > Billing."
+        ),
+        "formTitle": "Model withdrawal form",
+        "formIntro": (
+            "Complete and return this form only if you wish to withdraw from the contract."
+        ),
+    },
+    "it": {
+        "subject": "Il tuo abbonamento Clarumen — conferma e diritto di recesso",
+        "intro": (
+            "Grazie per esserti abbonato a Clarumen. Questa email conferma il "
+            "contratto: conservala."
+        ),
+        "planLabel": "Piano",
+        "withdrawTitle": "Il tuo diritto di recesso, entro 14 giorni",
+        "withdrawBody": (
+            "Puoi recedere da questo contratto entro 14 giorni dall'attivazione, senza "
+            "doverne indicare il motivo. Comunicacelo tramite il modulo di contatto e ti "
+            "rimborseremo entro 14 giorni, con lo stesso metodo di pagamento."
+        ),
+        "proRata": (
+            "Al momento dell'acquisto hai chiesto di iniziare subito. Per questo, se "
+            "recederai, pagherai un importo proporzionale al periodo in cui hai avuto "
+            "accesso e ti rimborseremo il resto."
+        ),
+        "cancelTitle": "La disdetta e' un'altra cosa",
+        "cancelBody": (
+            "La disdetta interrompe il rinnovo successivo e mantieni l'accesso fino alla "
+            "fine del periodo gia' pagato. Il recesso chiude subito il contratto. Puoi "
+            "disdire quando vuoi da Impostazioni > Fatturazione."
+        ),
+        "formTitle": "Modulo di recesso tipo",
+        "formIntro": (
+            "Compila e restituisci questo modulo solo se desideri recedere dal contratto."
+        ),
+    },
+    "es": {
+        "subject": "Tu suscripcion a Clarumen — confirmacion y derecho de desistimiento",
+        "intro": (
+            "Gracias por suscribirte a Clarumen. Este correo confirma tu "
+            "contrato: consérvalo."
+        ),
+        "planLabel": "Plan",
+        "withdrawTitle": "Tu derecho de desistimiento, en 14 dias",
+        "withdrawBody": (
+            "Puedes desistir de este contrato en un plazo de 14 dias desde la suscripcion, "
+            "sin necesidad de justificacion. Comunicanoslo a traves del formulario de "
+            "contacto y te reembolsaremos en 14 dias, con el mismo metodo de pago."
+        ),
+        "proRata": (
+            "Al contratar pediste que empezaramos de inmediato. Por eso, si desistes, "
+            "pagaras un importe proporcional al tiempo que hayas tenido acceso y te "
+            "reembolsaremos el resto."
+        ),
+        "cancelTitle": "Cancelar es distinto",
+        "cancelBody": (
+            "Cancelar detiene la siguiente renovacion y conservas el acceso hasta que "
+            "termine el periodo ya pagado. Desistir finaliza el contrato de inmediato. "
+            "Puedes cancelar cuando quieras en Ajustes > Facturacion."
+        ),
+        "formTitle": "Formulario de desistimiento modelo",
+        "formIntro": (
+            "Complete y envie este formulario solo si desea desistir del contrato."
+        ),
+    },
+    "fr": {
+        "subject": "Votre abonnement Clarumen — confirmation et droit de retractation",
+        "intro": (
+            "Merci de votre abonnement a Clarumen. Cet e-mail confirme votre "
+            "contrat : conservez-le."
+        ),
+        "planLabel": "Formule",
+        "withdrawTitle": "Votre droit de retractation, sous 14 jours",
+        "withdrawBody": (
+            "Vous pouvez vous retracter de ce contrat dans les 14 jours suivant "
+            "l'abonnement, sans avoir a vous justifier. Informez-nous via le formulaire "
+            "de contact et nous vous rembourserons sous 14 jours, par le meme moyen de "
+            "paiement."
+        ),
+        "proRata": (
+            "Vous avez demande a la commande que nous commencions immediatement. De ce "
+            "fait, si vous vous retractez, vous paierez un montant proportionnel a la "
+            "duree pendant laquelle vous avez eu acces, et nous vous rembourserons le reste."
+        ),
+        "cancelTitle": "La resiliation est autre chose",
+        "cancelBody": (
+            "La resiliation arrete le renouvellement suivant et vous conservez l'acces "
+            "jusqu'a la fin de la periode deja payee. La retractation met fin au contrat "
+            "immediatement. Vous pouvez resilier a tout moment dans Parametres > Facturation."
+        ),
+        "formTitle": "Formulaire de retractation type",
+        "formIntro": (
+            "Ne completez et ne renvoyez ce formulaire que si vous souhaitez "
+            "vous retracter."
+        ),
+    },
+}
+
+#: Plan names as they appear to the buyer. Deliberately not derived from the
+#: price nickname: this goes in a contract confirmation, so it must match the
+#: published pricing copy rather than whatever a Stripe object is called.
+_PLAN_LABELS = {
+    "pro_monthly": "Clarumen Pro — monthly",
+    "pro_quarterly": "Clarumen Pro — 3-month pass",
+    "pro_annual": "Clarumen Pro — annual (retired)",
+}
+
+
+def send_purchase_confirmation(*, to: str, plan: str, language: str = "en") -> None:
+    """Confirm a concluded subscription contract on a durable medium (Art. 8(7)).
+
+    Best-effort like `send_payment_failed_notice`: the caller must not let a mail
+    failure roll back the entitlement, because Stripe would then retry an event
+    that was applied correctly. But note what a silent failure costs here — the
+    Art. 6(1) information would never reach the consumer on a durable medium,
+    which is one of the two conditions in Art. 14(4)(a) that turn a withdrawal
+    into a FULL refund rather than a proportionate one. So the caller logs it at
+    a level someone will see.
+    """
+    lang = language if language in _PURCHASE_CONFIRMATION else "en"
+    d = _PURCHASE_CONFIRMATION[lang]
+    base = settings.base_url.rstrip("/")
+    contact = f"{base}/contact"
+    plan_label = _PLAN_LABELS.get(plan, plan)
+
+    # Annex I(B) model form. Field order and wording follow the Annex rather than
+    # being paraphrased — a form that reads better but omits a required field is
+    # not the model form.
+    form_lines = [
+        d["formIntro"],
+        "",
+        "To Carmelo Abramo (Clarumen), via " + contact + ":",
+        "",
+        "I/We hereby give notice that I/We withdraw from my/our contract for the "
+        "provision of the following service: " + plan_label,
+        "",
+        "Ordered on: ______________________",
+        "Name of consumer(s): ______________________",
+        "Address of consumer(s): ______________________",
+        "Signature of consumer(s) (only if this form is notified on paper): ______",
+        "Date: ______________________",
+    ]
+
+    body_html = (
+        f"<p>{escape(d['intro'])}</p>"
+        f"<p><strong>{escape(d['planLabel'])}:</strong> {escape(plan_label)}</p>"
+        f"<h3>{escape(d['withdrawTitle'])}</h3>"
+        f"<p>{escape(d['withdrawBody'])}</p>"
+        f"<p>{escape(d['proRata'])}</p>"
+        f"<h3>{escape(d['cancelTitle'])}</h3>"
+        f"<p>{escape(d['cancelBody'])}</p>"
+        f"<h3>{escape(d['formTitle'])}</h3>"
+        "<pre>" + escape("\n".join(form_lines)) + "</pre>"
+    )
+    text = "\n".join(
+        [
+            d["intro"],
+            "",
+            f"{d['planLabel']}: {plan_label}",
+            "",
+            d["withdrawTitle"],
+            d["withdrawBody"],
+            d["proRata"],
+            "",
+            d["cancelTitle"],
+            d["cancelBody"],
+            "",
+            d["formTitle"],
+            *form_lines,
+        ]
+    )
+    _send(to, d["subject"], body_html, text, what="purchase-confirmation")
+
+
+# Acknowledgement of receipt for anything submitted through the contact form.
+#
+# Required, not courtesy. Annex I(A) instruction 3 of the CRD: where a trader
+# offers electronic submission of a withdrawal on its website — which we do, both
+# Terms and Privacy point at /contact — the withdrawal instructions must promise
+# "an acknowledgement of receipt of such a withdrawal on a durable medium (e.g.
+# by e-mail) without delay". Until 2026-08-26 the contact form mailed the founder
+# and sent the submitter nothing at all.
+#
+# Deliberately sent for EVERY contact submission rather than only ones labelled
+# as a withdrawal. A withdrawal needs no particular form of words — "any other
+# unequivocal statement" counts — so asking the user to self-classify would make
+# our compliance depend on their phrasing. Acknowledging everything is both
+# simpler and strictly safer, and it serves the Art. 12 DSAR clock too, since
+# data-subject requests arrive through the same form.
+#
+# The timestamp matters: for a withdrawal the consumer meets the deadline by
+# SENDING before it expires, while our 14-day refund clock runs from receipt.
+# Stating the received date pins both.
+_CONTACT_ACK: dict[str, dict[str, str]] = {
+    "en": {
+        "subject": "We received your message — Clarumen",
+        "line": "Thanks for writing. We have your message and will reply as soon as we can.",
+        "withdrawal": (
+            "If your message was a withdrawal from your subscription, or a request "
+            "about your personal data, treat this email as your acknowledgement of "
+            "receipt. We received it on the date this email was sent."
+        ),
+        "note": "You do not need to do anything else.",
+    },
+    "it": {
+        "subject": "Abbiamo ricevuto il tuo messaggio — Clarumen",
+        "line": (
+            "Grazie per averci scritto. Abbiamo il tuo messaggio e ti risponderemo "
+            "il prima possibile."
+        ),
+        "withdrawal": (
+            "Se il tuo messaggio era un recesso dall'abbonamento, o una richiesta "
+            "relativa ai tuoi dati personali, considera questa email come conferma "
+            "di ricezione. L'abbiamo ricevuto nella data di invio di questa email."
+        ),
+        "note": "Non devi fare altro.",
+    },
+    "es": {
+        "subject": "Hemos recibido tu mensaje — Clarumen",
+        "line": (
+            "Gracias por escribirnos. Tenemos tu mensaje y te responderemos lo "
+            "antes posible."
+        ),
+        "withdrawal": (
+            "Si tu mensaje era un desistimiento de tu suscripcion, o una solicitud "
+            "sobre tus datos personales, considera este correo como tu acuse de "
+            "recibo. Lo recibimos en la fecha de envio de este correo."
+        ),
+        "note": "No necesitas hacer nada mas.",
+    },
+    "fr": {
+        "subject": "Nous avons bien recu votre message — Clarumen",
+        "line": (
+            "Merci de nous avoir ecrit. Nous avons votre message et vous repondrons "
+            "des que possible."
+        ),
+        "withdrawal": (
+            "Si votre message etait une retractation de votre abonnement, ou une "
+            "demande concernant vos donnees personnelles, considerez cet e-mail "
+            "comme votre accuse de reception. Nous l'avons recu a la date d'envoi "
+            "de cet e-mail."
+        ),
+        "note": "Vous n'avez rien d'autre a faire.",
+    },
+}
+
+
+def send_contact_acknowledgement(*, to: str, language: str = "en") -> None:
+    """Acknowledge receipt of a contact-form submission, on a durable medium.
+
+    Best-effort like the other transactional senders — the lead row is the source
+    of truth and a mail outage must not fail the submission. But the caller logs
+    a failure at ERROR rather than swallowing it: a missed acknowledgement is a
+    compliance gap under Annex I(A) instruction 3, not a cosmetic one.
+    """
+    lang = language if language in _CONTACT_ACK else "en"
+    d = _CONTACT_ACK[lang]
+    body_html = (
+        f"<p>{escape(d['line'])}</p>"
+        f"<p>{escape(d['withdrawal'])}</p>"
+        f"<p>{escape(d['note'])}</p>"
+    )
+    text = "\n\n".join([d["line"], d["withdrawal"], d["note"]])
+    _send(to, d["subject"], body_html, text, what="contact-ack")
+
+
+# Receipt for a withdrawal submitted through the function art. 6:230oa BW
+# requires us to provide.
+#
+# Distinct from `send_contact_acknowledgement`, which covers anything arriving
+# through the contact form. This one answers a stricter provision: art. 6:230oa(4)
+# requires confirmation "onverwijld op een duurzame gegevensdrager, onder
+# vermelding van informatie over de inhoud van de verklaring en de datum en het
+# tijdstip van indiening" — so it must restate WHAT was declared and WHEN, not
+# merely acknowledge that something arrived.
+_WITHDRAWAL_RECEIPT: dict[str, dict[str, str]] = {
+    "en": {
+        "subject": "Your withdrawal has been received — Clarumen",
+        "intro": (
+            "We have received your withdrawal from your Clarumen subscription. "
+            "This email is your confirmation of receipt. Keep it."
+        ),
+        "declared": "What you declared",
+        "nameLabel": "Name",
+        "contractLabel": "Contract withdrawn from",
+        "submittedLabel": "Submitted",
+        "next": (
+            "Your subscription has been cancelled. We will refund you within 14 "
+            "days, using the same payment method you paid with. If you asked us to "
+            "start immediately, you pay a proportionate amount for the time you had "
+            "access and we refund the rest."
+        ),
+        "stopUse": "Please stop using the paid features from now on.",
+    },
+    "it": {
+        "subject": "Abbiamo ricevuto il tuo recesso — Clarumen",
+        "intro": (
+            "Abbiamo ricevuto il tuo recesso dall'abbonamento Clarumen. Questa "
+            "email è la tua conferma di ricezione: conservala."
+        ),
+        "declared": "Cosa hai dichiarato",
+        "nameLabel": "Nome",
+        "contractLabel": "Contratto oggetto di recesso",
+        "submittedLabel": "Inviato il",
+        "next": (
+            "Il tuo abbonamento è stato disdetto. Ti rimborseremo entro 14 giorni "
+            "con lo stesso metodo di pagamento. Se ci avevi chiesto di iniziare "
+            "subito, pagherai un importo proporzionale al periodo in cui hai avuto "
+            "accesso e ti rimborseremo il resto."
+        ),
+        "stopUse": "Ti chiediamo di non utilizzare più le funzioni a pagamento.",
+    },
+    "es": {
+        "subject": "Hemos recibido tu desistimiento — Clarumen",
+        "intro": (
+            "Hemos recibido tu desistimiento de la suscripcion a Clarumen. Este "
+            "correo es tu confirmacion de recepcion: consérvalo."
+        ),
+        "declared": "Lo que has declarado",
+        "nameLabel": "Nombre",
+        "contractLabel": "Contrato del que desistes",
+        "submittedLabel": "Enviado el",
+        "next": (
+            "Tu suscripcion ha sido cancelada. Te reembolsaremos en un plazo de 14 "
+            "dias con el mismo metodo de pago. Si nos pediste empezar de inmediato, "
+            "pagaras un importe proporcional al tiempo que tuviste acceso y te "
+            "reembolsaremos el resto."
+        ),
+        "stopUse": "Te pedimos que dejes de usar las funciones de pago.",
+    },
+    "fr": {
+        "subject": "Votre retractation a bien ete recue — Clarumen",
+        "intro": (
+            "Nous avons recu votre retractation de votre abonnement Clarumen. Cet "
+            "e-mail constitue votre accuse de reception : conservez-le."
+        ),
+        "declared": "Ce que vous avez declare",
+        "nameLabel": "Nom",
+        "contractLabel": "Contrat concerne",
+        "submittedLabel": "Envoye le",
+        "next": (
+            "Votre abonnement a ete resilie. Nous vous rembourserons sous 14 jours "
+            "par le meme moyen de paiement. Si vous nous aviez demande de commencer "
+            "immediatement, vous paierez un montant proportionnel a la duree "
+            "pendant laquelle vous avez eu acces et nous vous rembourserons le reste."
+        ),
+        "stopUse": "Nous vous demandons de ne plus utiliser les fonctions payantes.",
+    },
+}
+
+
+def send_withdrawal_receipt(
+    *,
+    to: str,
+    consumer_name: str,
+    contract: str,
+    submitted_at: str,
+    language: str = "en",
+) -> None:
+    """Confirm receipt of a withdrawal, restating its content and timestamp.
+
+    `submitted_at` is passed in rather than generated here: art. 6:230oa(4) wants
+    the time of *submission*, and the value the consumer is told must be the value
+    persisted on the `withdrawal_requests` row. Formatting it at send time from a
+    fresh clock would quietly produce a different one.
+    """
+    lang = language if language in _WITHDRAWAL_RECEIPT else "en"
+    d = _WITHDRAWAL_RECEIPT[lang]
+    rows = [
+        (d["nameLabel"], consumer_name),
+        (d["contractLabel"], contract),
+        (d["submittedLabel"], submitted_at),
+    ]
+    body_html = (
+        f"<p>{escape(d['intro'])}</p>"
+        f"<h3>{escape(d['declared'])}</h3>"
+        "<ul>"
+        + "".join(f"<li><strong>{escape(k)}:</strong> {escape(v)}</li>" for k, v in rows)
+        + "</ul>"
+        f"<p>{escape(d['next'])}</p>"
+        f"<p>{escape(d['stopUse'])}</p>"
+    )
+    text = "\n".join(
+        [d["intro"], "", d["declared"]]
+        + [f"{k}: {v}" for k, v in rows]
+        + ["", d["next"], "", d["stopUse"]]
+    )
+    _send(to, d["subject"], body_html, text, what="withdrawal-receipt")
+
+
 def send_backup_failure_alert(*, error: str) -> None:
     """Page the founder when the nightly database backup fails.
 

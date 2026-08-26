@@ -2510,5 +2510,20 @@
       "body": "L'écriture est en cours. Du début à la fin, cela prend généralement une à trois minutes."
     },
     "elapsed": "{{time}} écoulées"
+  },
+  "withdrawal": {
+    "title": "Vous rétracter de votre abonnement",
+    "intro": "Vous êtes dans le délai de rétractation de 14 jours. La rétractation met fin au contrat immédiatement et nous vous remboursons — c'est différent de la résiliation, qui conserve votre accès jusqu'à la fin de la période payée.",
+    "introWithDeadline": "Vous pouvez vous rétracter de ce contrat jusqu'au {{date}}. La rétractation met fin au contrat immédiatement et nous vous remboursons — c'est différent de la résiliation, qui conserve votre accès jusqu'à la fin de la période payée.",
+    "startCta": "Me rétracter du contrat",
+    "nameLabel": "Votre nom",
+    "contractLabel": "Contrat concerné",
+    "emailLabel": "Où vous confirmer",
+    "confirmCta": "Confirmer la rétractation",
+    "cancelCta": "Pas maintenant",
+    "submitting": "Envoi…",
+    "doneTitle": "Rétractation reçue",
+    "doneBody": "Nous vous avons envoyé votre accusé de réception par e-mail. Votre abonnement est résilié et nous vous rembourserons sous 14 jours.",
+    "error": "Nous n'avons pas pu envoyer votre rétractation. Réessayez ou utilisez le formulaire de contact."
   }
 }

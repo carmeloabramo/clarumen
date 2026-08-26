@@ -40,3 +40,4 @@ from app.models.strategy import (  # noqa: F401
 )
 from app.models.stripe_event import StripeEvent  # noqa: F401
 from app.models.usage import LLMUsage  # noqa: F401
+from app.models.withdrawal import WithdrawalRequest  # noqa: F401

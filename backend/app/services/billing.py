@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -183,6 +183,72 @@ def close_customer(account: Account) -> str:
         "billing: deleted stripe customer %s for account=%s", customer_id, account.id
     )
     return "deleted"
+
+# ── Right of withdrawal (art. 6:230o / 6:230oa BW) ───────────────────────────
+
+#: Statutory withdrawal period. 14 days from conclusion of the contract for a
+#: services contract — art. 6:230o(1)(a) BW.
+WITHDRAWAL_PERIOD_DAYS = 14
+
+
+def withdrawal_deadline(account: Account) -> datetime | None:
+    """When this account's withdrawal period expires, or None if it never began.
+
+    The *statutory* window only. Art. 6:230o(2) extends it by up to twelve months
+    where the withdrawal information was never supplied, which is a fact about
+    what we sent rather than anything derivable from this row. Anyone in that
+    situation is handled by hand.
+    """
+    if account.subscription_started_at is None:
+        return None
+    return account.subscription_started_at + timedelta(days=WITHDRAWAL_PERIOD_DAYS)
+
+
+def withdrawal_open(account: Account, *, now: datetime | None = None) -> bool:
+    """Whether the withdrawal function must currently be offered.
+
+    art. 6:230oa(5) requires the function to be available *at all times* during
+    the period, so this is the single predicate both the UI and the endpoint
+    use — two independent readings of "is it open" would eventually disagree.
+    """
+    deadline = withdrawal_deadline(account)
+    if deadline is None:
+        return False
+    if account.plan_tier == "free":
+        # Nothing to withdraw from: a free account concluded no paid contract,
+        # whatever a stale timestamp might say.
+        return False
+    return (now or datetime.now(UTC)) < deadline
+
+
+def cancel_subscription_now(account: Account) -> str:
+    """Cancel immediately, not at period end — a withdrawal unwinds the contract.
+
+    Distinct from the Customer Portal's cancel, which is `cancel_at_period_end`
+    and correct for an ordinary cancellation: there the consumer keeps what they
+    paid for. A withdrawal is the opposite — the contract is treated as never
+    having bound them, so access ends now and the money goes back.
+
+    Returns a short outcome. Raises `BillingNotConfigured` when Stripe is unset
+    so the caller can record the withdrawal and report the failure loudly, rather
+    than silently appearing to have cancelled.
+    """
+    if not account.stripe_subscription_id:
+        return "no-subscription"
+    stripe = _client()
+    try:
+        stripe.Subscription.delete(account.stripe_subscription_id)
+    except Exception as exc:
+        if _is_missing_resource(exc):
+            # Already gone — a sandbox id against a live key, or cancelled by
+            # hand. Nothing left to cancel is the outcome we wanted.
+            return "already-gone"
+        raise
+    account.subscription_status = "inactive"
+    account.plan_tier = "free"
+    account.stripe_subscription_id = None
+    return "cancelled"
+
 
 # ── Checkout ────────────────────────────────────────────────────────────────
 
@@ -524,6 +590,14 @@ def apply_event(db: Session, event: dict) -> str:
         set_tier(db, account, tier, event_id=event.get("id"))
         account.subscription_status = "active"
 
+        # The withdrawal period runs 14 days from conclusion of the contract
+        # (art. 6:230o(1)(a) BW), and the function art. 6:230oa requires cannot
+        # decide whether to show itself without knowing when that was. Stamped
+        # on checkout only: `customer.subscription.updated` fires for card
+        # changes, and a new card does not restart a withdrawal window.
+        if etype == "checkout.session.completed":
+            account.subscription_started_at = datetime.now(UTC)
+
         # A pass bought through Checkout is a plain subscription and would renew
         # as another 3-month term. Wrap it now, before the first renewal can
         # happen. Failure here must not fail the webhook — the entitlement is
@@ -534,6 +608,42 @@ def apply_event(db: Session, event: dict) -> str:
                 attach_quarterly_schedule(sub_id)
             except Exception:
                 log.exception("billing: schedule attach failed for %s", sub_id)
+
+        # Art. 8(7) CRD: confirm the concluded contract on a durable medium. The
+        # rewritten Terms carry the Art. 6(1) information, but CJEU *Content
+        # Services* (C-49/11) held a website is not a durable medium — the trader
+        # can edit it, so the consumer cannot possess and reproduce it unchanged.
+        # Only something delivered to them counts.
+        #
+        # `checkout.session.completed` ONLY. `customer.subscription.updated` fires
+        # for card changes and metadata edits, and confirming a contract that was
+        # not just concluded is both wrong and spam.
+        #
+        # Best-effort, like the payment-failed notice: a mail outage must not roll
+        # back a correct entitlement, and must not make Stripe retry an event we
+        # applied properly. But logged at ERROR rather than swallowed, because a
+        # silent failure here leaves the consumer without the Art. 6(1)
+        # information on a durable medium — one of the two conditions in
+        # Art. 14(4)(a) that turn a withdrawal into a FULL refund.
+        if etype == "checkout.session.completed":
+            try:
+                from app.services import mailer
+
+                mailer.send_purchase_confirmation(
+                    to=account.email,
+                    plan=tier,
+                    language=account.interface_language or "en",
+                )
+            except Exception:
+                log.error(
+                    "billing: CONTRACT CONFIRMATION NOT SENT to account=%s (%s). The "
+                    "Art. 6(1) information has not reached the consumer on a durable "
+                    "medium; a withdrawal within 14 days would be refunded in full. "
+                    "Send it by hand.",
+                    account.id,
+                    tier,
+                    exc_info=True,
+                )
 
         return f"tier={tier} account={account.id}"
 
