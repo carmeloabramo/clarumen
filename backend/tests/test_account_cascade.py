@@ -139,6 +139,13 @@ def test_every_account_fk_uses_allowed_ondelete() -> None:
             "refusal.py",
             "strategy.py",
             "usage.py",
+            # SET NULL, not CASCADE: a withdrawal is a record of a contractual
+            # act between two parties and must survive the consumer erasing
+            # their account. `account_email` is retained for the same reason —
+            # a deliberate residual identifier through Art. 17, on the same
+            # footing as `api_write_flags.account_ref`, and recorded as such in
+            # docs/22-ropa.md and docs/25-dsar-procedure.md.
+            "withdrawal.py",
         ]
     ],
 )

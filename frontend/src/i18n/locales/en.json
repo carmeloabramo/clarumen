@@ -2510,5 +2510,20 @@
       "body": "Writing now. Start to finish this usually takes one to three minutes."
     },
     "elapsed": "{{time}} elapsed"
+  },
+  "withdrawal": {
+    "title": "Withdraw from your subscription",
+    "intro": "You are within the 14-day withdrawal period. Withdrawing ends the contract now and we refund you — this is different from cancelling, which keeps your access until the end of the period you paid for.",
+    "introWithDeadline": "You can withdraw from this contract until {{date}}. Withdrawing ends the contract now and we refund you — this is different from cancelling, which keeps your access until the end of the period you paid for.",
+    "startCta": "Withdraw from the contract",
+    "nameLabel": "Your name",
+    "contractLabel": "Contract you are withdrawing from",
+    "emailLabel": "Where we should confirm",
+    "confirmCta": "Confirm withdrawal",
+    "cancelCta": "Not now",
+    "submitting": "Submitting…",
+    "doneTitle": "Withdrawal received",
+    "doneBody": "We have sent your confirmation of receipt by email. Your subscription is cancelled and we will refund you within 14 days.",
+    "error": "We could not submit your withdrawal. Please try again, or use the contact form."
   }
 }

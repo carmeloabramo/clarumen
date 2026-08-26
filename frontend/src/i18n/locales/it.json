@@ -2510,5 +2510,20 @@
       "body": "Ora sta scrivendo. Dall'inizio alla fine di solito ci vogliono da uno a tre minuti."
     },
     "elapsed": "{{time}} trascorsi"
+  },
+  "withdrawal": {
+    "title": "Recedi dal tuo abbonamento",
+    "intro": "Sei entro i 14 giorni per il recesso. Il recesso chiude subito il contratto e ti rimborsiamo — è diverso dalla disdetta, che mantiene l'accesso fino alla fine del periodo già pagato.",
+    "introWithDeadline": "Puoi recedere da questo contratto fino al {{date}}. Il recesso chiude subito il contratto e ti rimborsiamo — è diverso dalla disdetta, che mantiene l'accesso fino alla fine del periodo già pagato.",
+    "startCta": "Recedi dal contratto",
+    "nameLabel": "Il tuo nome",
+    "contractLabel": "Contratto oggetto di recesso",
+    "emailLabel": "Dove inviare la conferma",
+    "confirmCta": "Conferma il recesso",
+    "cancelCta": "Non ora",
+    "submitting": "Invio in corso…",
+    "doneTitle": "Recesso ricevuto",
+    "doneBody": "Ti abbiamo inviato la conferma di ricezione via email. Il tuo abbonamento è disdetto e ti rimborseremo entro 14 giorni.",
+    "error": "Non siamo riusciti a inviare il recesso. Riprova, oppure usa il modulo di contatto."
   }
 }

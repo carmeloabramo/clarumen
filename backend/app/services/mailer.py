@@ -797,6 +797,130 @@ def send_contact_acknowledgement(*, to: str, language: str = "en") -> None:
     _send(to, d["subject"], body_html, text, what="contact-ack")
 
 
+# Receipt for a withdrawal submitted through the function art. 6:230oa BW
+# requires us to provide.
+#
+# Distinct from `send_contact_acknowledgement`, which covers anything arriving
+# through the contact form. This one answers a stricter provision: art. 6:230oa(4)
+# requires confirmation "onverwijld op een duurzame gegevensdrager, onder
+# vermelding van informatie over de inhoud van de verklaring en de datum en het
+# tijdstip van indiening" — so it must restate WHAT was declared and WHEN, not
+# merely acknowledge that something arrived.
+_WITHDRAWAL_RECEIPT: dict[str, dict[str, str]] = {
+    "en": {
+        "subject": "Your withdrawal has been received — Clarumen",
+        "intro": (
+            "We have received your withdrawal from your Clarumen subscription. "
+            "This email is your confirmation of receipt. Keep it."
+        ),
+        "declared": "What you declared",
+        "nameLabel": "Name",
+        "contractLabel": "Contract withdrawn from",
+        "submittedLabel": "Submitted",
+        "next": (
+            "Your subscription has been cancelled. We will refund you within 14 "
+            "days, using the same payment method you paid with. If you asked us to "
+            "start immediately, you pay a proportionate amount for the time you had "
+            "access and we refund the rest."
+        ),
+        "stopUse": "Please stop using the paid features from now on.",
+    },
+    "it": {
+        "subject": "Abbiamo ricevuto il tuo recesso — Clarumen",
+        "intro": (
+            "Abbiamo ricevuto il tuo recesso dall'abbonamento Clarumen. Questa "
+            "email è la tua conferma di ricezione: conservala."
+        ),
+        "declared": "Cosa hai dichiarato",
+        "nameLabel": "Nome",
+        "contractLabel": "Contratto oggetto di recesso",
+        "submittedLabel": "Inviato il",
+        "next": (
+            "Il tuo abbonamento è stato disdetto. Ti rimborseremo entro 14 giorni "
+            "con lo stesso metodo di pagamento. Se ci avevi chiesto di iniziare "
+            "subito, pagherai un importo proporzionale al periodo in cui hai avuto "
+            "accesso e ti rimborseremo il resto."
+        ),
+        "stopUse": "Ti chiediamo di non utilizzare più le funzioni a pagamento.",
+    },
+    "es": {
+        "subject": "Hemos recibido tu desistimiento — Clarumen",
+        "intro": (
+            "Hemos recibido tu desistimiento de la suscripcion a Clarumen. Este "
+            "correo es tu confirmacion de recepcion: consérvalo."
+        ),
+        "declared": "Lo que has declarado",
+        "nameLabel": "Nombre",
+        "contractLabel": "Contrato del que desistes",
+        "submittedLabel": "Enviado el",
+        "next": (
+            "Tu suscripcion ha sido cancelada. Te reembolsaremos en un plazo de 14 "
+            "dias con el mismo metodo de pago. Si nos pediste empezar de inmediato, "
+            "pagaras un importe proporcional al tiempo que tuviste acceso y te "
+            "reembolsaremos el resto."
+        ),
+        "stopUse": "Te pedimos que dejes de usar las funciones de pago.",
+    },
+    "fr": {
+        "subject": "Votre retractation a bien ete recue — Clarumen",
+        "intro": (
+            "Nous avons recu votre retractation de votre abonnement Clarumen. Cet "
+            "e-mail constitue votre accuse de reception : conservez-le."
+        ),
+        "declared": "Ce que vous avez declare",
+        "nameLabel": "Nom",
+        "contractLabel": "Contrat concerne",
+        "submittedLabel": "Envoye le",
+        "next": (
+            "Votre abonnement a ete resilie. Nous vous rembourserons sous 14 jours "
+            "par le meme moyen de paiement. Si vous nous aviez demande de commencer "
+            "immediatement, vous paierez un montant proportionnel a la duree "
+            "pendant laquelle vous avez eu acces et nous vous rembourserons le reste."
+        ),
+        "stopUse": "Nous vous demandons de ne plus utiliser les fonctions payantes.",
+    },
+}
+
+
+def send_withdrawal_receipt(
+    *,
+    to: str,
+    consumer_name: str,
+    contract: str,
+    submitted_at: str,
+    language: str = "en",
+) -> None:
+    """Confirm receipt of a withdrawal, restating its content and timestamp.
+
+    `submitted_at` is passed in rather than generated here: art. 6:230oa(4) wants
+    the time of *submission*, and the value the consumer is told must be the value
+    persisted on the `withdrawal_requests` row. Formatting it at send time from a
+    fresh clock would quietly produce a different one.
+    """
+    lang = language if language in _WITHDRAWAL_RECEIPT else "en"
+    d = _WITHDRAWAL_RECEIPT[lang]
+    rows = [
+        (d["nameLabel"], consumer_name),
+        (d["contractLabel"], contract),
+        (d["submittedLabel"], submitted_at),
+    ]
+    body_html = (
+        f"<p>{escape(d['intro'])}</p>"
+        f"<h3>{escape(d['declared'])}</h3>"
+        "<ul>"
+        + "".join(f"<li><strong>{escape(k)}:</strong> {escape(v)}</li>" for k, v in rows)
+        + "</ul>"
+        f"<p>{escape(d['next'])}</p>"
+        f"<p>{escape(d['stopUse'])}</p>"
+    )
+    text = "\n".join(
+        [d["intro"], "", d["declared"]]
+        + [f"{k}: {v}" for k, v in rows]
+        + ["", d["next"], "", d["stopUse"]]
+    )
+    _send(to, d["subject"], body_html, text, what="withdrawal-receipt")
+
+
 def send_backup_failure_alert(*, error: str) -> None:
     """Page the founder when the nightly database backup fails.
 
