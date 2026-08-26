@@ -119,7 +119,7 @@
         {
           "num": "03",
           "title": "They land well",
-          "body": "Direction, positioning, and tailored applications help them move on with dignity — and faster."
+          "body": "Direction, positioning, and tailored applications help them move on with dignity."
         }
       ]
     },
@@ -1682,7 +1682,12 @@
           }
         }
       }
-    }
+    },
+    "scopeDisclaimer": "These are self-report career instruments — not clinical or diagnostic tools, not psychological or medical advice, and not a substitute for support from a qualified professional.",
+    "onetNotice": "This application includes information from the O*NET Career Exploration Tools by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Used under the O*NET Tools Developer License. O*NET® is a trademark of USDOL/ETA. Clarumen has modified all or some of this information. USDOL/ETA has not approved, endorsed, or tested these modifications.",
+    "onetModificationsLink": "Modifications and disclaimers",
+    "attributionsTitle": "Instrument attributions",
+    "attributionsBack": "Back to assessments"
   },
   "strategyLibrary": {
     "title": "Strategy Library",

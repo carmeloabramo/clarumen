@@ -119,7 +119,7 @@
         {
           "num": "03",
           "title": "Ils rebondissent bien",
-          "body": "Direction, positionnement et candidatures sur mesure les aident à avancer avec dignité — et plus vite."
+          "body": "Direction, positionnement et candidatures sur mesure les aident à avancer avec dignité."
         }
       ]
     },
@@ -1682,7 +1682,12 @@
           }
         }
       }
-    }
+    },
+    "scopeDisclaimer": "Ce sont des instruments d'auto-évaluation à visée professionnelle : ni outils cliniques ou diagnostiques, ni conseil psychologique ou médical, et ils ne remplacent pas l'accompagnement d'un professionnel qualifié.",
+    "onetNotice": "Cette application inclut des informations provenant des O*NET Career Exploration Tools du U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Utilisées sous la O*NET Tools Developer License. O*NET® est une marque de l'USDOL/ETA. Clarumen a modifié tout ou partie de ces informations. L'USDOL/ETA n'a ni approuvé, ni avalisé, ni testé ces modifications.",
+    "onetModificationsLink": "Modifications et avertissements",
+    "attributionsTitle": "Attributions des instruments",
+    "attributionsBack": "Retour aux questionnaires"
   },
   "strategyLibrary": {
     "title": "Bibliothèque de stratégie",

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { api } from '../api'
 import type { PersonalityResult, TestKind } from '../types'
 import {
@@ -644,6 +645,18 @@ function ResultBars({
       <p className="text-xs italic text-muted-foreground leading-snug">
         {t('personalityTests.reliabilityDisclaimer')}
       </p>
+      {/* Scope, as distinct from reliability. The disclaimer above says the
+          scores move; this one says what the instruments ARE NOT.
+          Load-bearing rather than decorative: Wet BIG art. 25 reserves
+          "psychologisch onderzoek ... met het oog op diens gezondheidstoestand"
+          to registered gezondheidszorgpsychologen — the reservation turns on
+          the HEALTH purpose, not on the technique. Stating a career purpose
+          plainly is what keeps these instruments on the right side of it, and
+          the Neuroticism narratives discuss anxiety and rumination, so the
+          reader could otherwise reasonably infer otherwise. See docs/24 §5a. */}
+      <p className="text-xs italic text-muted-foreground leading-snug">
+        {t('personalityTests.scopeDisclaimer')}
+      </p>
       {dims.map((dim) => {
         const score = scores[dim] ?? 0
         // High = ≥66, low = ≤33, mid otherwise. Each band has its own
@@ -856,6 +869,24 @@ export default function PersonalityTests() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* O*NET attribution. Required by the O*NET Tools Developer License, which
+          applies because we ADAPTED the instruments (four languages, our own
+          scoring bands and narratives) rather than reproducing them verbatim —
+          the verbatim route would be CC BY-ND instead.
+          The licence wants the notice "in a conspicuous manner directly on the
+          Adapted Material", so it belongs on this page and not only in a
+          comment: it lived at PersonalityTests.tsx:240 as source documentation
+          until 2026-08-26, which discharged nothing. Wording follows the
+          licence's prescribed text — do not paraphrase it for tone.
+          No registration, approval or fee is involved; the licence is worldwide
+          and royalty-free. See docs/24. */}
+      <p className="mt-10 border-t border-hairline pt-5 text-[11px] leading-relaxed text-muted-foreground">
+        {t('personalityTests.onetNotice')}{' '}
+        <Link to="/personality/attributions" className="underline hover:text-foreground">
+          {t('personalityTests.onetModificationsLink')}
+        </Link>
+      </p>
     </PageContainer>
   )
 }

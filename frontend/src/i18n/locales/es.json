@@ -119,7 +119,7 @@
         {
           "num": "03",
           "title": "Aterrizan bien",
-          "body": "Dirección, posicionamiento y candidaturas a medida les ayudan a seguir adelante con dignidad — y más rápido."
+          "body": "Dirección, posicionamiento y candidaturas a medida les ayudan a seguir adelante con dignidad."
         }
       ]
     },
@@ -1682,7 +1682,12 @@
           }
         }
       }
-    }
+    },
+    "scopeDisclaimer": "Son instrumentos de autoevaluación con fines profesionales: no son herramientas clínicas ni diagnósticas, no constituyen asesoramiento psicológico o médico y no sustituyen el apoyo de un profesional cualificado.",
+    "onetNotice": "Esta aplicación incluye información de las O*NET Career Exploration Tools del U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Utilizada bajo la O*NET Tools Developer License. O*NET® es una marca de USDOL/ETA. Clarumen ha modificado toda o parte de esta información. USDOL/ETA no ha aprobado, respaldado ni probado estas modificaciones.",
+    "onetModificationsLink": "Modificaciones y advertencias",
+    "attributionsTitle": "Atribuciones de los instrumentos",
+    "attributionsBack": "Volver a las evaluaciones"
   },
   "strategyLibrary": {
     "title": "Biblioteca de estrategia",
