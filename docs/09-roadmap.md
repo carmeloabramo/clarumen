@@ -77,7 +77,7 @@ can move today.
 | **L3** | **Stripe live activation** | Sandbox only (`details_submitted: false`) | **Owner.** Days, not hours. Blocks the date **iff** paid checkout is in scope. |
 | ~~**L4**~~ | ~~**ROPA (Art. 30)**~~ — **DRAFTED 2026-08-25** | `docs/22-ropa.md`. Twelve activities, every data category naming a real table. Art. 30(5) confirmed inapplicable on two independent grounds. | ⚖ Counsel review only. |
 | ~~**L5**~~ | ~~**Breach runbook · DSAR procedure**~~ — **DRAFTED 2026-08-25** | `docs/23-breach-runbook.md` (ordered by clock, not topic) and `docs/25-dsar-procedure.md`. ⚠ The runbook opens by stating nothing currently creates awareness, which makes **L2 a prerequisite rather than a parallel task**. | ⚖ Counsel review; **L2 first**. |
-| **L6** | **Privacy Policy + Terms** | Unreviewed drafts that say so in-file | **Counsel.** `Privacy.tsx` carries the Art. 22 disclaimer the AI Act assessment leans on. |
+| **L6** | **Privacy Policy + Terms** | **Rewritten 2026-08-25** for a live paid product; still not lawyer-reviewed | **Counsel** — but a much shorter review than before. Every false state claim is gone, the Art. 9 mood basis is stated, the backup window is disclosed, and the withdrawal section exists. `Privacy.tsx` still carries the Art. 22 disclaimer the AI Act assessment leans on. ⚠ **Must ship in the same release as `SHOW_PRICES`** — see L3. |
 | **L7** | **DPIA** | Draft concludes it is **mandatory**; no counsel engaged | **Counsel.** Sharpest point unchanged: distress detection runs on every coach message, so bundled consent may not be "freely given". |
 | **L8** | **`/data-handling` + vendor no-training validation** | Not built | **Partly draftable** — the Bedrock research landed 2026-08-22 in `docs/18`. Wording must follow the *contracts*: false claims under EU consumer law are unrecoverable. |
 | **L9** | **Cookie consent** | Undecided; criteria now known | **Owner decision.** Three questions, not one — see the decomposition below. CNIL's audience-measurement criteria (first-party, aggregate, no cross-site, no profiling, 13-month cookie / 25-month data) are already met by the existing design; `docs/24` §6. |
@@ -85,9 +85,9 @@ can move today.
 | **L11** | **EU AI Act — three confirmations** | Implementation done and test-guarded; sign-off missing | **Counsel.** |
 | **L12** | **Restore drill (A2)** | Never run | **Runnable now.** Otherwise the first real outage is also the first real restore — with strangers' career data in it. |
 | **L13** | **Clean-browser signup walkthrough · `/billing` mailto CTA** | Both still unchecked on the pre-launch checklist below | **Doable now.** |
+| **L14** | **Deploy gate on `main`** | `main` auto-deploys to production, ungated | Needs `.github/workflows/` approval. |
 | ~~**L15**~~ | ~~**Right of withdrawal**~~ — **BUILT 2026-08-25** | Did not exist as a gate item because nobody had researched it. CJEU *Sky Österreich* (C-234/25, six weeks old) makes this a digital **service**, so the Art. 16(m) waiver is unavailable and the right survives every purchase. Checkout now captures the Art. 8(8) express request; Terms carry the information and the model form. Without both, Art. 14(4)(a) made every withdrawal inside 14 days a **full** refund. | ⚖ Counsel: the merchant-of-record question in `docs/24` §2 decides whether this is mandatory or belt-and-braces. |
 | **L16** | **Retire the invite gate on the public surfaces** | Homepage still says *join the waiting list*; signup still demands an invite code | **Blocking the announcement, not the code.** Flip `platform_config.invites_required` to FALSE and replace the waitlist CTA with signup. Both are false the moment you announce. See the teardown below — the rest of it is **not** launch-blocking, and one part of it must not happen yet. |
-| **L14** | **Deploy gate on `main`** | `main` auto-deploys to production, ungated | Needs `.github/workflows/` approval. |
 
 #### Invite-gate and waitlist teardown — registered 2026-08-26
 
@@ -160,6 +160,49 @@ collecting real leads with no conversion data) and it needs **no client-side ide
 
 **Net:** answer the conversion question server-side (email join, no vendor, no consent, no
 sub-processor), and revisit a vendor when experiments — not measurement — become the need.
+
+### Shipped 2026-08-25 — the launch-legal day (#108)
+
+**Started as "fix Terms and docs", became a build change.** The research turned up a CJEU judgment
+six weeks old that closed the option every SaaS checkout uses.
+
+- **`docs/24-legal-research.md`** — eight areas against primary text, claim/citation/verdict.
+  **The finding:** *Sky Österreich Fernsehen* (C-234/25, 2026-07-09) makes a dynamic personalised
+  subscription a digital **service**, so Art. 16(m)'s waiver is unavailable and the 14-day
+  withdrawal right survives every purchase. Art. 16(a) doesn't help — it exempts services only once
+  **fully performed**. And it was costing *full* price, not pro-rata: Art. 14(4)(a) gives the
+  consumer a total refund where the trader supplied no withdrawal information **and** captured no
+  express request. We did neither.
+- **Checkout now captures the Art. 8(8) express request** (#108). Required field, no default,
+  enforced server-side; evidence on the Stripe session metadata rather than our tables, because the
+  retention sweep anonymises `auth_events` and `events` at 90 days and neither would survive a
+  dispute.
+- **Terms + Privacy rewritten.** Every beta / switched-off / nobody-charged claim gone; the Art. 9
+  mood basis finally stated in the policy after shipping in `0186`; the 56-day backup window
+  disclosed as `docs/20` §5 required.
+- **Three compliance documents** that the roadmap listed as "none exist": `docs/22-ropa.md`,
+  `docs/23-breach-runbook.md`, `docs/25-dsar-procedure.md`. Plus `docs/26-stripe-go-live.md`.
+- **A real Art. 17 gap closed.** `access_requests` has no FK to accounts, so the cascade never
+  reached it — anyone who submitted a lead form and later signed up kept their name, email and
+  message after an erasure that said otherwise. Both delete paths purge on email now.
+- **Two silent failures made loud.** A paid subscription with an unmapped price left the customer on
+  `free` at INFO — now ERROR, and the likeliest trigger is the live cutover itself. The funnel's
+  `UpgradePlan` listed retired `pro_annual` and omitted `pro_quarterly`, so every 3-month-pass
+  upgrade click 422'd into a fire-and-forget `.catch()`.
+
+> **The recurring defect, in its fourth form: a mirror that covers less than it claims.**
+> `verify.sh` calls itself "local mirror of the CI pipeline" and was **skipping every backend
+> check** on this machine — it hunted for an exact Python 3.12 while the box runs 3.14, then warned
+> and continued. That is how a ruff violation reached CI behind a green local run. It also linted
+> `tests` only while CI lints `app tests alembic`, against a "pre-existing debt" note that stopped
+> being true in June. Fixed to prefer `backend/.venv`, match CI's scope, and **fail** rather than
+> warn. Related to the 08-22 "report outcome, not configuration" rule: a check that skips silently
+> reports its own absence as success.
+
+> **Also worth keeping:** `create_checkout_session` had **zero** test coverage before this — which
+> is why the `managed_payments` kwarg was never pinned either. The new tests use a fake that returns
+> an *object*, not a dict, because a dict-shaped fake is precisely how the `construct_event` bug
+> reached production in #96 behind 900+ green tests.
 
 ### Shipped 2026-08-24 — perf(tailoring): the first pass gets a line budget, because prose never worked (#102)
 
