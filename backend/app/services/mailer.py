@@ -705,6 +705,98 @@ def send_purchase_confirmation(*, to: str, plan: str, language: str = "en") -> N
     _send(to, d["subject"], body_html, text, what="purchase-confirmation")
 
 
+# Acknowledgement of receipt for anything submitted through the contact form.
+#
+# Required, not courtesy. Annex I(A) instruction 3 of the CRD: where a trader
+# offers electronic submission of a withdrawal on its website — which we do, both
+# Terms and Privacy point at /contact — the withdrawal instructions must promise
+# "an acknowledgement of receipt of such a withdrawal on a durable medium (e.g.
+# by e-mail) without delay". Until 2026-08-26 the contact form mailed the founder
+# and sent the submitter nothing at all.
+#
+# Deliberately sent for EVERY contact submission rather than only ones labelled
+# as a withdrawal. A withdrawal needs no particular form of words — "any other
+# unequivocal statement" counts — so asking the user to self-classify would make
+# our compliance depend on their phrasing. Acknowledging everything is both
+# simpler and strictly safer, and it serves the Art. 12 DSAR clock too, since
+# data-subject requests arrive through the same form.
+#
+# The timestamp matters: for a withdrawal the consumer meets the deadline by
+# SENDING before it expires, while our 14-day refund clock runs from receipt.
+# Stating the received date pins both.
+_CONTACT_ACK: dict[str, dict[str, str]] = {
+    "en": {
+        "subject": "We received your message — Clarumen",
+        "line": "Thanks for writing. We have your message and will reply as soon as we can.",
+        "withdrawal": (
+            "If your message was a withdrawal from your subscription, or a request "
+            "about your personal data, treat this email as your acknowledgement of "
+            "receipt. We received it on the date this email was sent."
+        ),
+        "note": "You do not need to do anything else.",
+    },
+    "it": {
+        "subject": "Abbiamo ricevuto il tuo messaggio — Clarumen",
+        "line": (
+            "Grazie per averci scritto. Abbiamo il tuo messaggio e ti risponderemo "
+            "il prima possibile."
+        ),
+        "withdrawal": (
+            "Se il tuo messaggio era un recesso dall'abbonamento, o una richiesta "
+            "relativa ai tuoi dati personali, considera questa email come conferma "
+            "di ricezione. L'abbiamo ricevuto nella data di invio di questa email."
+        ),
+        "note": "Non devi fare altro.",
+    },
+    "es": {
+        "subject": "Hemos recibido tu mensaje — Clarumen",
+        "line": (
+            "Gracias por escribirnos. Tenemos tu mensaje y te responderemos lo "
+            "antes posible."
+        ),
+        "withdrawal": (
+            "Si tu mensaje era un desistimiento de tu suscripcion, o una solicitud "
+            "sobre tus datos personales, considera este correo como tu acuse de "
+            "recibo. Lo recibimos en la fecha de envio de este correo."
+        ),
+        "note": "No necesitas hacer nada mas.",
+    },
+    "fr": {
+        "subject": "Nous avons bien recu votre message — Clarumen",
+        "line": (
+            "Merci de nous avoir ecrit. Nous avons votre message et vous repondrons "
+            "des que possible."
+        ),
+        "withdrawal": (
+            "Si votre message etait une retractation de votre abonnement, ou une "
+            "demande concernant vos donnees personnelles, considerez cet e-mail "
+            "comme votre accuse de reception. Nous l'avons recu a la date d'envoi "
+            "de cet e-mail."
+        ),
+        "note": "Vous n'avez rien d'autre a faire.",
+    },
+}
+
+
+def send_contact_acknowledgement(*, to: str, language: str = "en") -> None:
+    """Acknowledge receipt of a contact-form submission, on a durable medium.
+
+    Best-effort like the other transactional senders — the lead row is the source
+    of truth and a mail outage must not fail the submission. But the caller logs
+    a failure at ERROR rather than swallowing it: a missed acknowledgement is a
+    compliance gap under Annex I(A) instruction 3, not a cosmetic one.
+    """
+    lang = language if language in _CONTACT_ACK else "en"
+    d = _CONTACT_ACK[lang]
+    body_html = (
+        f"<p>{escape(d['line'])}</p>"
+        f"<p>{escape(d['withdrawal'])}</p>"
+        f"<p>{escape(d['note'])}</p>"
+    )
+    text = "\n\n".join([d["line"], d["withdrawal"], d["note"]])
+    _send(to, d["subject"], body_html, text, what="contact-ack")
+
+
 def send_backup_failure_alert(*, error: str) -> None:
     """Page the founder when the nightly database backup fails.
 

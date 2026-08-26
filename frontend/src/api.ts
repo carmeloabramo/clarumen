@@ -120,6 +120,10 @@ export type RequestAccessPayload = {
   // Honeypot — real users leave it empty; bots that auto-fill every field
   // get silently dropped server-side. Always sent (usually "").
   company_website?: string
+  // UI language, so the acknowledgement email comes back in the language the
+  // person was reading. They are unauthenticated, so there is no account row
+  // to read it from. Only acted on for segment='contact'.
+  language?: string
 }
 
 export type AccessRequestOut = {

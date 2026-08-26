@@ -33,6 +33,11 @@ class RequestAccessBody(BaseModel):
     # Honeypot: a real user never sees or fills this. A bot that auto-fills
     # every field will, so a non-empty value is silently dropped as spam.
     company_website: str = ""
+    # UI language, for the acknowledgement below. The submitter is
+    # unauthenticated, so there is no account row to read it from — the frontend
+    # sends whatever i18next resolved. Not persisted: it is used once, and a
+    # column would need a migration for a value that only matters for seconds.
+    language: str | None = Field(default=None, max_length=5)
 
     @model_validator(mode="after")
     def _name_required_unless_waitlist(self) -> "RequestAccessBody":
@@ -90,5 +95,32 @@ def request_access(
         )
     except Exception:  # pragma: no cover — notification is non-critical
         log.warning("access-request notification email failed", exc_info=True)
+
+    # Acknowledge receipt to the SUBMITTER. Required by Annex I(A) instruction 3
+    # of the Consumer Rights Directive: we offer electronic submission of a
+    # withdrawal on our website — Terms and Privacy both point here — so we owe
+    # "an acknowledgement of receipt ... on a durable medium ... without delay".
+    #
+    # Scoped to the contact segment because that is the route the Terms and the
+    # privacy policy actually name. The other three are marketing lead capture,
+    # where no such obligation arises. If a withdrawal ever arrives through one
+    # of those, widen this rather than arguing about it.
+    #
+    # ERROR, not WARNING, unlike the founder notification above: that one losing
+    # a lead is a business annoyance, whereas this one failing silently is a
+    # compliance gap on a statutory clock.
+    if body.segment == "contact":
+        try:
+            mailer.send_contact_acknowledgement(
+                to=str(body.email), language=body.language or "en"
+            )
+        except Exception:
+            log.error(
+                "contact acknowledgement NOT sent to %s — if this was a withdrawal or a "
+                "data-subject request, receipt is unacknowledged and the clock is running. "
+                "Send it by hand.",
+                str(body.email),
+                exc_info=True,
+            )
 
     return {"ok": True}
