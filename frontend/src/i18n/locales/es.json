@@ -1912,6 +1912,13 @@
           "a": "Te escribimos por email y pausamos las funciones de IA hasta que se complete. Tus datos no se tocan: un pago fallido suspende el acceso, no baja tu plan ni borra nada."
         }
       ]
+    },
+    "withdrawal": {
+      "title": "Tu derecho de desistimiento de 14 días",
+      "body": "Dispones de 14 días desde la suscripción para desistir de este contrato, sin necesidad de justificación. Comunícanoslo a través del formulario de contacto y te reembolsaremos en un plazo de 14 días. Al ser Clarumen un servicio personalizado, no se puede renunciar a este derecho.",
+      "vsCancelling": "No es lo mismo que cancelar. Cancelar detiene la siguiente renovación y conservas el acceso hasta que termine el periodo ya pagado. Desistir finaliza el contrato de inmediato y reembolsa la parte no utilizada.",
+      "checkbox": "Quiero que mi suscripción empiece de inmediato. Entiendo que, si desisto dentro de los 14 días, pagaré un importe proporcional al tiempo que haya tenido acceso.",
+      "ctaBlocked": "Marca la casilla de arriba para continuar."
     }
   },
   "landing": {

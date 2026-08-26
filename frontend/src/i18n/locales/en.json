@@ -1912,6 +1912,13 @@
           "a": "We email you and pause the AI features until it goes through. Your data is untouched: a failed payment suspends access, it does not downgrade your plan or delete anything."
         }
       ]
+    },
+    "withdrawal": {
+      "title": "Your 14-day right to withdraw",
+      "body": "You have 14 days from subscribing to withdraw from this contract, without giving a reason. Tell us through the contact form and we will refund you within 14 days. Because Clarumen is a personalised service, this right cannot be signed away.",
+      "vsCancelling": "This is not the same as cancelling. Cancelling stops the next renewal and you keep access until the period you have paid for ends. Withdrawing ends the contract now and refunds the part you have not used.",
+      "checkbox": "Start my subscription straight away. I understand that if I then withdraw within 14 days, I pay a proportionate amount for the time I had access.",
+      "ctaBlocked": "Tick the box above to continue."
     }
   },
   "landing": {

@@ -34,6 +34,12 @@ class CheckoutBody(BaseModel):
     #: answer than a Stripe error about a missing price.
     plan: str = Field(..., pattern="^(pro_monthly|pro_quarterly)$")
 
+    #: The consumer's Art. 8(8) CRD express request that supply begin during the
+    #: 14-day withdrawal period. REQUIRED, with no default: a missing field must
+    #: 422 rather than silently resolve to False and start a checkout we cannot
+    #: charge proportionately against. See `docs/24-legal-research.md` §1.
+    immediate_performance_requested: bool = Field(...)
+
 
 @router.post("/checkout")
 def create_checkout(
@@ -47,13 +53,36 @@ def create_checkout(
     Checkout URLs are single-use, and a redirect response is the kind of thing an
     intermediary might cache.
     """
+    if not body.immediate_performance_requested:
+        # CJEU Sky Österreich (C-234/25, 2026-07-09) puts a personalised
+        # subscription on the "digital service" side of the line, so Art. 16(m)'s
+        # waiver is unavailable and the 14-day withdrawal right survives every
+        # purchase. Art. 14(3) lets us keep a proportionate amount when the
+        # consumer withdraws — but ONLY where they expressly asked us to begin
+        # during the period. Without it, Art. 14(4)(a) says they bear no cost at
+        # all, so we would refund in full however much of the month they used.
+        #
+        # Refusing here rather than defaulting to False: the frontend gates the
+        # CTA on the same checkbox, and a request arriving without it means the
+        # two have drifted, which should be loud.
+        raise HTTPException(
+            status_code=422,
+            detail="Checkout requires the express request to begin service immediately.",
+        )
     if account.billing_exempt:
         # A comp account has nothing to buy. Letting one reach Checkout would
         # create a Stripe customer for an account whose entitlement Stripe must
         # never manage — the exact coupling `billing_exempt` exists to avoid.
         raise HTTPException(status_code=409, detail="This account is not billed.")
     try:
-        return {"url": billing.create_checkout_session(db, account, plan=body.plan)}
+        return {
+            "url": billing.create_checkout_session(
+                db,
+                account,
+                plan=body.plan,
+                immediate_performance_requested=body.immediate_performance_requested,
+            )
+        }
     except billing.BillingNotConfigured as e:
         log.error("billing: checkout requested but not configured: %s", e)
         raise HTTPException(status_code=503, detail="Billing is not available yet.") from e

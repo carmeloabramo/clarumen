@@ -138,8 +138,17 @@ export const billingApi = {
   // Returns a Stripe Checkout URL for the caller to navigate to. JSON rather
   // than a 307 because Checkout URLs are single-use and a redirect response is
   // the kind of thing an intermediary might cache.
-  checkout: (plan: CheckoutPlan) =>
-    api.post<{ url: string }>('/billing/checkout', { plan }),
+  // `immediatePerformanceRequested` is the consumer's Art. 8(8) express request
+  // that we begin supplying during the 14-day withdrawal period. Passed
+  // explicitly with no default so a caller cannot start a checkout without it —
+  // the backend 422s if it is false or missing. Without it Art. 14(4)(a) means a
+  // withdrawing customer owes nothing at all, however much they used.
+  // See docs/24-legal-research.md §1.
+  checkout: (plan: CheckoutPlan, immediatePerformanceRequested: boolean) =>
+    api.post<{ url: string }>('/billing/checkout', {
+      plan,
+      immediate_performance_requested: immediatePerformanceRequested,
+    }),
   // Stripe Customer Portal — cancel, change card, download invoices. Not a
   // nicety: Dutch consumer law requires cancellation to be available the same
   // way the customer signed up, and sign-up here is online.

@@ -27,8 +27,15 @@ router = APIRouter(prefix="/funnel", tags=["funnel"])
 
 # Plan enum — keeps the property values controlled so the cohort report
 # doesn't fan out across typos like "pro-monthly" / "pro_monthly" /
-# "promonthly". Source of truth: docs/14-pricing.md.
-UpgradePlan = Literal["pro_monthly", "pro_annual"]
+# "promonthly".
+#
+# MUST match the plans `api/billing.py::CheckoutBody` actually sells. It did not
+# until 2026-08-25: this listed retired `pro_annual` and omitted
+# `pro_quarterly`, while `Billing.tsx` posts `pro_quarterly` — so every
+# upgrade-click on the 3-month pass 422'd into the frontend's fire-and-forget
+# `.catch()`, losing the funnel data for one of the two plans silently.
+# `tests/api/test_funnel_plans_match_billing.py` pins the two together.
+UpgradePlan = Literal["pro_monthly", "pro_quarterly"]
 
 
 class UpgradeClickIn(BaseModel):

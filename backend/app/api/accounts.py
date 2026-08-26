@@ -20,6 +20,7 @@ from app.api.auth import _emit_auth_event
 from app.api.deps import current_account_id
 from app.config import settings
 from app.db import get_db
+from app.models.access_request import AccessRequest
 from app.models.account import Account, compose_full_name
 from app.models.achievement import Achievement
 from app.models.background import (
@@ -1000,6 +1001,26 @@ def delete_account(
         ) from e
     if outcome != "no-customer":
         log.info("delete: stripe close for account=%s -> %s", aid, outcome)
+
+    # GDPR Art. 17: `access_requests` has NO foreign key to accounts — the
+    # submitter is unauthenticated and usually has no account — so the
+    # cascade cannot reach it. Someone who filled in a lead form and later
+    # signed up with the same address would have their name, email and
+    # message survive an erasure that told them everything was gone.
+    # Matched on email because that is the only join that exists.
+    stale_leads = (
+        db.execute(select(AccessRequest).where(AccessRequest.email == a.email))
+        .scalars()
+        .all()
+    )
+    for lead in stale_leads:
+        db.delete(lead)
+    if stale_leads:
+        log.info(
+            "delete: purged %d access_request row(s) for account=%s",
+            len(stale_leads),
+            aid,
+        )
 
     db.delete(a)
     db.commit()

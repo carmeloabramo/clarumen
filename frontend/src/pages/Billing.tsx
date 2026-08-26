@@ -15,6 +15,8 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { SHOW_PRICES } from '@/lib/pricing'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
 
 export default function Billing() {
   const { t } = useTranslation()
@@ -39,11 +41,26 @@ export default function Billing() {
   // `pending` blocks a second click — a Checkout session is created per click,
   // and an impatient double-tap would leave an orphaned one behind.
   const [pending, setPending] = useState<PlanTier | null>(null)
+
+  // Art. 8(8) CRD express request. CJEU Sky Österreich (C-234/25, 2026-07-09)
+  // makes a personalised subscription a digital SERVICE, so the Art. 16(m)
+  // waiver most SaaS checkouts use is unavailable and the 14-day withdrawal
+  // right survives every purchase. What this checkbox buys is not the waiver —
+  // it is the difference between refunding a withdrawing customer pro-rata
+  // (Art. 14(3)) and refunding them in full however much they used
+  // (Art. 14(4)(a)). Unticked by default, and it must stay that way: a
+  // pre-ticked box is not an express request.
+  // Full reasoning: docs/24-legal-research.md §1.
+  const [immediatePerformance, setImmediatePerformance] = useState(false)
+
   const startCheckout = async (plan: PlanTier) => {
     if (plan === 'free' || plan === 'pro_annual') return
+    // Belt-and-braces: the CTA is already disabled without it and the backend
+    // 422s, but a checkout must never start from this page unrequested.
+    if (!immediatePerformance) return
     setPending(plan)
     try {
-      const { url } = await billingApi.checkout(plan as CheckoutPlan)
+      const { url } = await billingApi.checkout(plan as CheckoutPlan, immediatePerformance)
       window.location.href = url
     } catch (e) {
       setPending(null)
@@ -86,6 +103,7 @@ export default function Billing() {
           currentTier={currentTier}
           onCtaClick={handleUpgradeClick}
           onCheckout={startCheckout}
+          consentPending={!immediatePerformance}
           pending={pending === 'pro_monthly'}
         />
         <PlanCard
@@ -94,9 +112,41 @@ export default function Billing() {
           currentTier={currentTier}
           onCtaClick={handleUpgradeClick}
           onCheckout={startCheckout}
+          consentPending={!immediatePerformance}
           pending={pending === 'pro_quarterly'}
         />
       </div>
+
+      {/* Art. 6(1)(h) pre-contractual information + the Art. 8(8) express
+          request. Rendered only when checkout is actually reachable — before
+          SHOW_PRICES the CTAs read "Free during beta" and there is no contract
+          to withdraw from, so this block would be describing a right nobody
+          can yet exercise. */}
+      {SHOW_PRICES && (
+        <div className="rounded-xl border border-hairline bg-muted/30 p-5 max-w-[68ch] mx-auto space-y-3">
+          <h2 className="t-section text-foreground">{t('billing.withdrawal.title')}</h2>
+          <p className="text-[13px] leading-relaxed text-foreground/85">
+            {t('billing.withdrawal.body')}
+          </p>
+          <p className="text-[13px] leading-relaxed text-muted-foreground">
+            {t('billing.withdrawal.vsCancelling')}
+          </p>
+          <div className="flex items-start gap-3 pt-1">
+            <Checkbox
+              id="immediate-performance"
+              checked={immediatePerformance}
+              onCheckedChange={(v) => setImmediatePerformance(v === true)}
+              className="mt-0.5"
+            />
+            <Label
+              htmlFor="immediate-performance"
+              className="text-[13px] leading-relaxed font-normal text-foreground cursor-pointer"
+            >
+              {t('billing.withdrawal.checkbox')}
+            </Label>
+          </div>
+        </div>
+      )}
 
       {SHOW_PRICES && (
         <p className="text-center text-[13px] text-foreground/85 max-w-[60ch] mx-auto">

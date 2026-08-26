@@ -29,6 +29,9 @@ type Props = {
   // navigating. Billing.tsx passes it to start Stripe Checkout; Landing leaves
   // it undefined so cold traffic still gets a plain <Link> to /signup.
   onCheckout?: (backendTier: PlanTier) => void
+  // Disables the checkout CTA until the buyer has made the Art. 8(8) express
+  // request. Only meaningful alongside `onCheckout`.
+  consentPending?: boolean
   pending?: boolean
 }
 
@@ -43,6 +46,7 @@ export function PlanCard({
   ctaTarget = '/signup',
   onCtaClick,
   onCheckout,
+  consentPending = false,
   pending = false,
 }: Props) {
   const { t } = useTranslation()
@@ -64,6 +68,14 @@ export function PlanCard({
   // unaffected: it passes no `onCheckout`, so cold traffic still reaches
   // /signup normally.
   const checkoutBlocked = !!onCheckout && !SHOW_PRICES
+
+  // Second, separate gate: the Art. 8(8) express request. Billing.tsx owns the
+  // checkbox and this only reflects it. Deliberately NOT folded into
+  // `checkoutBlocked` — that one hides an unlaunched product and relabels the
+  // CTA "Free during beta", whereas this keeps the real CTA visible and simply
+  // refuses to start until the request has been made. Collapsing them would
+  // tell a paying customer the product is in beta.
+  const consentBlocked = !!onCheckout && !checkoutBlocked && !!consentPending
 
   return (
     <div
@@ -134,13 +146,19 @@ export function PlanCard({
 
       <Button
         asChild={!isCurrent && !onCheckout}
-        disabled={isCurrent || pending || checkoutBlocked}
-        title={checkoutBlocked ? t('billing.betaCtaTooltip') : undefined}
+        disabled={isCurrent || pending || checkoutBlocked || consentBlocked}
+        title={
+          checkoutBlocked
+            ? t('billing.betaCtaTooltip')
+            : consentBlocked
+              ? t('billing.withdrawal.ctaBlocked')
+              : undefined
+        }
         size="lg"
         variant={featured ? 'default' : 'outline'}
         className="mt-6 h-12 w-full text-[15px]"
         onClick={
-          onCheckout && !isCurrent && !checkoutBlocked
+          onCheckout && !isCurrent && !checkoutBlocked && !consentBlocked
             ? () => {
                 onCtaClick?.(TIER_TO_BACKEND[tier])
                 onCheckout(TIER_TO_BACKEND[tier])

@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -186,8 +187,31 @@ def close_customer(account: Account) -> str:
 # ── Checkout ────────────────────────────────────────────────────────────────
 
 
-def create_checkout_session(db: Session, account: Account, *, plan: str) -> str:
-    """Return a Checkout URL for `plan` ("pro_monthly" | "pro_quarterly")."""
+def create_checkout_session(
+    db: Session,
+    account: Account,
+    *,
+    plan: str,
+    immediate_performance_requested: bool,
+) -> str:
+    """Return a Checkout URL for `plan` ("pro_monthly" | "pro_quarterly").
+
+    `immediate_performance_requested` is the consumer's Art. 8(8) CRD express
+    request that we begin supplying during the 14-day withdrawal period. It is
+    recorded on the session metadata rather than merely trusted, because it is
+    the ONLY thing standing between a pro-rata refund and a full one — see
+    `docs/24-legal-research.md` §1.
+
+    The caller must have already refused the request when it is false. This
+    function asserts rather than branches: a checkout created without the
+    express request is not a degraded checkout, it is a checkout we cannot
+    lawfully charge proportionately against.
+    """
+    if not immediate_performance_requested:
+        raise ValueError(
+            "create_checkout_session requires the Art. 8(8) express request; "
+            "the caller must reject the request before reaching here"
+        )
     stripe = _client()
     price = {
         "pro_monthly": settings.stripe_price_pro_monthly,
@@ -207,7 +231,21 @@ def create_checkout_session(db: Session, account: Account, *, plan: str) -> str:
         "cancel_url": f"{base}/billing?checkout=cancelled",
         # Read back by the webhook. The tier is still resolved from the PRICE,
         # not from here — this is for debugging and for the audit meta.
-        "metadata": {"account_id": str(account.id), "plan": plan},
+        #
+        # `immediate_perf_*` is the evidence of the consumer's Art. 8(8) express
+        # request, stored against the transaction it relates to rather than in
+        # our own tables. Deliberate: `auth_events` has its account link nulled
+        # at 90 days by the retention sweep and `events` is anonymised on the
+        # same schedule, so neither survives long enough to answer a dispute.
+        # Stripe retains session metadata with the payment record, which is
+        # exactly the artefact a withdrawal argument is about. If this ever
+        # needs to be queryable in-product, that is a table, not a column.
+        "metadata": {
+            "account_id": str(account.id),
+            "plan": plan,
+            "immediate_perf_requested": "true",
+            "immediate_perf_requested_at": datetime.now(UTC).isoformat(),
+        },
         # Wet van Dam again: cancellation must be available the same way the
         # customer signed up. Managed Payments also needs a name and a valid
         # billing address to compute VAT, and collects them itself.
@@ -445,6 +483,27 @@ def apply_event(db: Session, event: dict) -> str:
         # the price, which is authoritative.
         tier = _tier_from_subscription(obj) or (obj.get("metadata") or {}).get("plan")
         if tier not in {"pro_monthly", "pro_quarterly", "pro_annual"}:
+            # A customer has paid and we cannot tell what for — almost always a
+            # price id in Stripe that is not in the two STRIPE_PRICE_* env vars.
+            # The overwhelmingly likely cause is a live cutover: live prices are
+            # new objects, so a stale or unset env var lands every real purchase
+            # here. Until 2026-08-25 this returned quietly at INFO, which meant
+            # a paying customer sat on `free` with nothing surfacing it.
+            #
+            # Deliberately not an exception: raising would 500 the webhook and
+            # make Stripe retry forever against a misconfiguration retries
+            # cannot fix, and would roll back the idempotency marker. Log at
+            # ERROR (so Sentry captures it once alert rules exist) and let the
+            # event be marked handled.
+            log.error(
+                "billing: PAID BUT UNMAPPED — account=%s customer=%s tier=%r event=%s. "
+                "Check STRIPE_PRICE_PRO_MONTHLY / STRIPE_PRICE_PRO_QUARTERLY against "
+                "the price ids in the active Stripe mode.",
+                getattr(account, "id", None),
+                obj.get("customer"),
+                tier,
+                event.get("id"),
+            )
             return f"unmapped-tier={tier!r}"
 
         # A cancelled-at-period-end subscription is still ACTIVE until it ends.

@@ -1912,6 +1912,13 @@
           "a": "Ti scriviamo via email e mettiamo in pausa le funzioni AI finché non va a buon fine. I tuoi dati restano intatti: un pagamento fallito sospende l'accesso, non declassa il piano né cancella nulla."
         }
       ]
+    },
+    "withdrawal": {
+      "title": "Il tuo diritto di recesso entro 14 giorni",
+      "body": "Hai 14 giorni dall'attivazione per recedere da questo contratto, senza doverne indicare il motivo. Comunicacelo tramite il modulo di contatto e ti rimborseremo entro 14 giorni. Poiché Clarumen è un servizio personalizzato, non è possibile rinunciare a questo diritto.",
+      "vsCancelling": "Non è la stessa cosa della disdetta. La disdetta interrompe il rinnovo successivo e mantieni l'accesso fino alla fine del periodo già pagato. Il recesso chiude il contratto subito e rimborsa la parte non utilizzata.",
+      "checkbox": "Attiva subito il mio abbonamento. Se poi recederò entro 14 giorni, pagherò un importo proporzionale al periodo in cui ho avuto accesso.",
+      "ctaBlocked": "Seleziona la casella qui sopra per continuare."
     }
   },
   "landing": {
