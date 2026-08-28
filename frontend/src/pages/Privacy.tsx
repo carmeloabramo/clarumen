@@ -59,8 +59,8 @@ Several of these providers are US-incorporated companies operating European regi
 
 - **Account and career data** — until you delete it. You can delete individual items in the app, or your whole account (Settings → Delete account).
 - **Magic-link sign-in tokens** — 15 minutes, then they expire whether used or not.
-- **Authentication audit log** — the link to your account is removed (anonymised) about 90 days after each event; de-identified rows may be kept for security analysis.
-- **Pseudonymous usage analytics** — the link to your account is removed (anonymised) about 90 days after each event, and immediately when you delete your account; de-identified aggregate counts may be kept to understand product usage.
+- **Authentication audit log** — the link to your account is removed about 90 days after each event. The row that remains still contains the IP address and browser user-agent, so we describe it as **pseudonymised, not anonymous**, and we keep it for security analysis.
+- **Pseudonymous usage analytics** — both the link to your account and the device identifier are removed about 90 days after each event, and immediately when you delete your account. The rows that remain carry no direct identifier and are used for aggregate product-usage counts.
 
 ## Your rights
 
@@ -68,7 +68,7 @@ Under the GDPR you can:
 
 - **Access** (Art. 15) — download a full copy of your data as JSON at any time (Settings → Data export).
 - **Rectify** (Art. 16) — edit any field directly in the app.
-- **Erase** (Art. 17) — delete your account (Settings → Delete account). This removes your personal data; we keep only the de-identified security and usage records described above.
+- **Erase** (Art. 17) — delete your account (Settings → Delete account). This removes your personal data; we keep only the security and usage records described above, unlinked from your account in the way that section sets out.
 - **Restrict or object** (Art. 18 and 21) — ask us to pause or stop a particular processing.
 - **Portability** (Art. 20) — your JSON export is machine-readable and portable.
 - **Complain** — you can lodge a complaint with your national data-protection supervisory authority (in the Netherlands, the Autoriteit Persoonsgegevens).

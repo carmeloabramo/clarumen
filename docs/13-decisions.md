@@ -9022,3 +9022,31 @@ Revisit only if withdrawal-after-heavy-use appears as a real pattern rather than
 
 **Refs.** `docs/24-legal-research.md` §1.4a; `docs/28-legal-review-pack.md` item 6; C-234/25
 paras 49–52; *PE Digital* C-641/19 para. 32.
+
+---
+
+## 2026-08-28 — Read the storage layer before the statute: the Art. 9 question was about the wrong table
+
+**Status.** Accepted.
+
+**Context.** A closing pass over the legal register (`docs/09-roadmap.md`) asked one question: what still genuinely needs a lawyer? Three of ten items closed without counsel, one flipped against our own doc, and the largest item — LR1, the Art. 9 basis for distress detection — stopped being a research question.
+
+Two things produced that. First, case law that already existed and had simply never been checked: `docs/24` §5 carried the key premise as `[model knowledge — verify]` for two days. *OT* (C-184/20) holds that revealing a special category *"by means of an intellectual operation involving comparison or deduction"* is Art. 9 processing; *Lindenapotheke* (C-21/23) sets the health-data threshold at data permitting *"conclusions to be drawn as to the health status"* at a *"certain degree of probability"* — applied to over-the-counter pharmacy orders. Both answer LR1's stated question, and answer it against us.
+
+Second, and more instructive: **three successive passes of legal reasoning all rested on "nothing is retained", and none of them checked.** `coach_sessions.messages` stores full coach transcripts as JSONB for the life of the account. `services/retention.py` implements exactly three policies — `auth_events`, `auth_sessions`, `events` — and none touches it. The claim was true of the classifier's output and false of its input, which is where any actual health disclosure lives.
+
+**Decision.**
+
+1. **Retire the hedges.** Distress classification is Art. 9 data, not "health-adjacent". `docs/18`, `docs/22`, `docs/24`, `docs/28` and the register all updated to say so.
+2. **Re-pose LR1** as the narrow question that survives: can Art. 9(2)(a) consent be *freely given* where refusing it removes the coach but leaves CVs, assessments and job-fit fully usable? EDPB 05/2020 paras 46–49 forbid *degrading* a service on withdrawal; whether cleanly removing one feature is the same thing is unanswered, and no case law was found on point. **Every prior framing assumed the alternative was a degraded coach — removing the coach entirely was never considered.**
+3. **Record risk 2c in the DPIA**: coach transcripts have no retention policy at all. Split into the Art. 9 half (folds into LR1) and an **Art. 5(1)(e) storage-limitation half that has no counsel dependency and must not be sequenced behind one.**
+4. **Correct LR7 rather than defend it.** *EDPS v SRB* (C-413/23 P) settled the relative test; we retain the IP and hold account-linked IPs in un-swept rows, so it is pseudonymisation. `Privacy.tsx` reworded — the claim was fixed, not the retention.
+5. **Correct LR9** — `docs/28` called the Data Act's Chapter VI "infrastructure-oriented"; commentary puts SaaS squarely in scope, and the Art. 31 carve-out is for custom-built services. Comply cheaply rather than research.
+
+**Consequences.**
+
+- The counsel brief is materially shorter: LR1's narrowed question plus sign-off on Terms/Privacy (LR2) and the DPIA (LR3). LR5/LR6/LR10 fold in for free. LR7 is closed, LR8 and LR9 became owner actions.
+- **Three conclusions above are `[commentary-derived — verify]`.** EUR-Lex and Curia are JavaScript-gated and `curl` returns HTTP 202 with an empty body, so C-184/20, C-21/23 and C-413/23 P were read through four independent law-firm summaries rather than the judgments. The holdings are reported consistently and the conclusions are safe; the paragraph numbers are not yet ours to cite. Same retrieval failure as C-234/25, which a human resolved by opening a browser.
+- Consent for the classifier alone would address the smaller half of the exposure. Any design that answers LR1 has to cover the stored transcript too.
+
+**The lesson worth inheriting.** `docs/28` §8 names the failure mode as *"not a wrong answer to a question we asked — a question we never asked."* This is its purest instance so far: three increasingly careful passes of statutory reasoning, none of which ran `grep` against the retention sweep. The legal question was well-posed and the analysis was sound; it was about the wrong table. **When a legal question turns on stored data, read the storage layer before the statute.** The cheapest check in this entire body of work would have been `grep -n "def sweep" -A40 services/retention.py`.
