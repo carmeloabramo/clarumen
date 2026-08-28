@@ -70,6 +70,10 @@ becomes a **contract** the moment money moves.
 **The launch gate.** Ordered by who is blocked, because that is what determines whether an item
 can move today.
 
+> ⚖ **Everything needing a lawyer is in one place** — see *NEEDS A LAWYER — the register* below,
+> which also lists what has already been resolved from primary sources so nobody pays to re-answer
+> it. Rows tagged **LR1**–**LR10** point there.
+
 | # | Item | State | Who |
 |---|---|---|---|
 | **L1** | **`privacy@` / `contact@` routed** | Unrouted | **Owner.** Art. 13 contact point *and* the DSAR channel. The cheapest item on this entire list. |
@@ -79,12 +83,12 @@ can move today.
 | ~~**L4**~~ | ~~**ROPA (Art. 30)**~~ — **DRAFTED 2026-08-25** | `docs/22-ropa.md`. Twelve activities, every data category naming a real table. Art. 30(5) confirmed inapplicable on two independent grounds. | ⚖ Counsel review only. |
 | ~~**L5**~~ | ~~**Breach runbook · DSAR procedure**~~ — **DRAFTED 2026-08-25** | `docs/23-breach-runbook.md` (ordered by clock, not topic) and `docs/25-dsar-procedure.md`. ⚠ The runbook opens by stating nothing currently creates awareness, which makes **L2 a prerequisite rather than a parallel task**. | ⚖ Counsel review; **L2 first**. |
 | **L6b** | **Independent review of the legal work** | Pack written 2026-08-26, not yet run | **Cheap first, then counsel.** Everything in `docs/22`–`27` came from one model in one pass, so it is internally consistent whether or not it is right. `docs/28-legal-review-pack.md` lists the load-bearing claims, what each rests on, and how to falsify it — including five gaps already suspected in our own work (Art. 8(7) durable medium, whether a checkbox before the Stripe redirect is a valid Art. 8(8) request, model-form completeness). Run it past a different model before paying for an hour. |
-| **L6** | **Privacy Policy + Terms** | **Rewritten 2026-08-25, HELD OUT OF `main` on purpose** | The rewrite exists and is reviewed-ready — every false state claim gone, Art. 9 mood basis stated, backup window disclosed, withdrawal section added. It is **deliberately not merged**: the copy describes live plans and a contract nobody can enter while `SHOW_PRICES` is false, so it ships in the **same release** as the flag and live Stripe keys. Recoverable from commit `c2e2835`. ⚠ Shipping either half alone is worse than neither — see the coupling note under L3. |
-| **L7** | **DPIA** — ⚠ **the Art. 9 question got HARDER on 2026-08-26** | Draft concludes a DPIA is mandatory; no counsel engaged. The distress-detection basis was re-read against the GDPR text and the optimistic route closed: storage is not the test (Art. 4(15), Recital 35 turn on whether data *reveals* health status), and Art. 9(2)(c) is unavailable because it needs the subject *"incapable of giving consent"*. **No Art. 9(2) exception fits cleanly.** Now the largest unresolved item anywhere in this work. `docs/24` §5. | **Counsel.** Sharpest point unchanged: distress detection runs on every coach message, so bundled consent may not be "freely given". |
+| **L6** | **Privacy Policy + Terms** — ⚖ **LR2** | **Rewritten 2026-08-25, HELD OUT OF `main` on purpose** | The rewrite exists and is reviewed-ready — every false state claim gone, Art. 9 mood basis stated, backup window disclosed, withdrawal section added. It is **deliberately not merged**: the copy describes live plans and a contract nobody can enter while `SHOW_PRICES` is false, so it ships in the **same release** as the flag and live Stripe keys. Recoverable from commit `c2e2835`. ⚠ Shipping either half alone is worse than neither — see the coupling note under L3. |
+| **L7** | **DPIA** — ⚖ **LR3**, and ⚠ **the Art. 9 question (LR1) got HARDER on 2026-08-26** | Draft concludes a DPIA is mandatory; no counsel engaged. The distress-detection basis was re-read against the GDPR text and the optimistic route closed: storage is not the test (Art. 4(15), Recital 35 turn on whether data *reveals* health status), and Art. 9(2)(c) is unavailable because it needs the subject *"incapable of giving consent"*. **No Art. 9(2) exception fits cleanly.** Now the largest unresolved item anywhere in this work. `docs/24` §5. | **Counsel.** Sharpest point unchanged: distress detection runs on every coach message, so bundled consent may not be "freely given". |
 | **L8** | **`/data-handling` + vendor no-training validation** | Not built | **Partly draftable** — the Bedrock research landed 2026-08-22 in `docs/18`. Wording must follow the *contracts*: false claims under EU consumer law are unrecoverable. |
 | **L9** | **Cookie consent** | Undecided; criteria now known | **Owner decision.** Three questions, not one — see the decomposition below. CNIL's audience-measurement criteria (first-party, aggregate, no cross-site, no profiling, 13-month cookie / 25-month data) are already met by the existing design; `docs/24` §6. |
 | **L10** | **O*NET — validation study (§3(b)(2))** ⚠ **RE-OPENED same day, as a different item** | The registration worry was a misreading — the licence is royalty-free with nothing to register, and #113 shipped the §3(b)(3) attribution notice. **But §3(b)(2) is a separate, unmet condition**: a Validation Study to AERA/APA/NCME standards is required where content is *"modified or revised"*, **"prior to introduction"**. The software carve-out covers wrapping items in our UI; it does not cover translating them into four languages. | **Owner — ask the O*NET Center first.** It is a licence question with a licensor who answers them; do not commission a study on our reading. Options in `docs/24` §5b. |
-| **L11** | **EU AI Act — three confirmations** | Implementation done and test-guarded; sign-off missing. ✅ **Citations verified against the Regulation 2026-08-26** — `docs/17` holds up and the text strengthens it. Two additions: the Art. 6(3) derogation is closed to us by the profiling override *and* would cost Art. 49(2) registration anyway, so there is **no middle position** between outside-Annex-III and high-risk; and Art. 5(1)(f) gains a third escape, since self-reported mood is not *inference*. | **Counsel.** |
+| **L11** | **EU AI Act — three confirmations** — ⚖ **LR4** | Implementation done and test-guarded; sign-off missing. ✅ **Citations verified against the Regulation 2026-08-26** — `docs/17` holds up and the text strengthens it. Two additions: the Art. 6(3) derogation is closed to us by the profiling override *and* would cost Art. 49(2) registration anyway, so there is **no middle position** between outside-Annex-III and high-risk; and Art. 5(1)(f) gains a third escape, since self-reported mood is not *inference*. | **Counsel.** |
 | **L12** | **Restore drill (A2)** | Never run | **Runnable now.** Otherwise the first real outage is also the first real restore — with strangers' career data in it. |
 | **L13** | **Clean-browser signup walkthrough · `/billing` mailto CTA** | Both still unchecked on the pre-launch checklist below | **Doable now.** |
 | ~~**L17**~~ | ~~**Withdrawal function (art. 6:230oa BW)**~~ — **BUILT 2026-08-26 (#111)** | Shipped with migration `0199`; all five prescribed parts including the receipt restating content and submission time. | ⚠ **NEW 2026-08-26, and it blocks paid launch.** Dutch law requires a clearly visible, always-available control on the online interface for submitting a withdrawal — prescribed fields, a confirm step, and a receipt restating the content and the date/time. A contact-form link satisfies none of it. Found only by reading the Dutch transposition; the Directive alone does not surface it. **A UI build.** `docs/24` §1.8. |
@@ -169,6 +173,63 @@ been reasoned. Two of the corrections were against my own earlier conclusions.
 
 Accessibility beyond the microenterprise exemption, and insurance. Both recorded with triggers;
 neither is a compliance gap today.
+
+### ⚖ NEEDS A LAWYER — the register
+
+*The single place to look. If a legal question is not on this list, it does not need counsel — it
+has either been answered from a primary source or it is a decision for the owner.*
+
+**Give a lawyer `docs/28-legal-review-pack.md` §6 and §7 and this table. Everything below is already
+narrowed to a question, with the reading that produced it, so an hour of someone's time is spent
+answering rather than orienting.**
+
+#### 🔴 Blocks nothing technically, but is the one I would not launch quietly with
+
+| # | Question | Why it is here | What it blocks |
+|---|---|---|---|
+| **LR1** | **Is a transient distress classification "data concerning health" under Art. 4(15) GDPR?** | Read the text and the optimistic route closed. Storage is not the test — Art. 4(15) and Recital 35 turn on whether data *reveals* health status, and Art. 4(2) makes mere *use* processing. Art. 9(2)(c) is unavailable because it requires the subject be *"physically or legally incapable of giving consent"*. **Walking all of Art. 9(2), none of the exceptions fits cleanly.** | Public launch, not paid launch. It exists identically whether or not anyone is charged. `docs/24` §5 |
+
+**If the answer is no**, Art. 6(1)(b) carries the whole feature (EDPB Guidelines 05/2020 para. 31)
+and the largest open item in this work closes outright. **If yes**, the feature needs a different
+design or a reading nobody here has found. Put the substance alongside the question: nothing is
+retained, the output routes someone to crisis resources, and the alternative is a coach that does
+not notice a crisis at all.
+
+#### 🟠 Sign-off on work already done
+
+| # | Question | State |
+|---|---|---|
+| **LR2** | **Terms and Privacy** — read as written | Rewritten from primary sources; every false state claim gone; six corrections applied; all seventeen unfair-terms Annex items walked, six of which landed (`docs/24` §5c). **A much shorter review than it would have been a week ago.** Held in #112 until Stripe is live. |
+| **LR3** | **DPIA** — the draft concludes a DPIA is *mandatory* | `docs/18-dpia-draft.md`. No counsel has ever seen it. Depends on LR1 for its sharpest section. |
+| **LR4** | **EU AI Act — the three confirmations** | `docs/17` §2d. Implementation shipped and test-guarded. ✅ Citations verified against the Regulation 2026-08-26 and the text *strengthens* the conclusion — but "outside Annex III at ~70%" is a judgement call, and there is **no middle position**: the Art. 6(3) derogation is closed to us by the profiling override. |
+
+#### 🟡 Narrow questions, cheap to answer
+
+| # | Question | Source |
+|---|---|---|
+| **LR5** | Does the [amount] three-month pass change the pro-rata calculation on withdrawal? | Partly answered by C-234/25 paras 49–52; we chose the narrower time-based promise deliberately. Confirm the choice is safe. `docs/24` §1.4a |
+| **LR6** | Is `api_write_flags.account_ref` surviving erasure defensible under Art. 17? | `docs/22-ropa.md` open item 4 |
+| **LR7** | Does nulling `account_id` while retaining IP and user-agent amount to *anonymisation*, as the privacy policy implies? | An IP is personal data on its own. `docs/22` A10 |
+| **LR8** | Do we need a DPO? | Art. 37(1)(b)/(c) turn on *large-scale*; neither is met at current volume, but the assessment should be recorded rather than assumed. `docs/22` |
+| **LR9** | Does the Data Act's cloud-switching chapter bind a vertical SaaS? | Reads as infrastructure-oriented, but the boundary is not crisp. `docs/28` |
+| **LR10** | Is administering psychometrics for career purposes outside *"psychologisch onderzoek … met het oog op diens gezondheidstoestand"*? | Wet BIG art. 25. Our reading says yes — the reservation turns on the **subject's health**, not the technique. `docs/24` §5a |
+
+#### ✅ Resolved from primary sources — do NOT pay anyone to re-answer these
+
+| Was | Answer |
+|---|---|
+| Does the withdrawal obligation run against Stripe or us? | **Us.** Stripe SSA §2.1(a): merchant of record but *"not the seller of record"*, acting *"on User's behalf"*, deemed supplier *"for Indirect Tax purposes only"*. |
+| Is a personalised subscription "digital content" (waivable) or a "digital service"? | **Service.** CJEU C-234/25, read in full. |
+| Does Art. 30(5) exempt us from a ROPA? | **No** — two independent grounds. |
+| Is career coaching a Wet BIG regulated profession? | **No** — not on the art. 3 list. |
+| Do we owe an ODR platform link? | **No** — repealed; the platform closed July 2025. Do not add one. |
+| Are we caught by the European Accessibility Act? | **No** — microenterprise exemption, with the trigger recorded. |
+| Is O*NET registration outstanding? | **No** — the licence is royalty-free with nothing to register. *(A separate validation-study condition is open — see L10, and it goes to the licensor, not a lawyer.)* |
+
+#### 🚫 Not legal questions — owner decisions
+
+Cookie consent (L9, decomposed and largely answered), insurance, accessibility beyond the exemption,
+and which way to resolve the O*NET translation issue.
 
 #### Cookie consent, decomposed (2026-08-25)
 
