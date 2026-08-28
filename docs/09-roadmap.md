@@ -84,7 +84,7 @@ can move today.
 | ~~**L5**~~ | ~~**Breach runbook · DSAR procedure**~~ — **DRAFTED 2026-08-25** | `docs/23-breach-runbook.md` (ordered by clock, not topic) and `docs/25-dsar-procedure.md`. ⚠ The runbook opens by stating nothing currently creates awareness, which makes **L2 a prerequisite rather than a parallel task**. | ⚖ Counsel review; **L2 first**. |
 | **L6b** | **Independent review of the legal work** | Pack written 2026-08-26, not yet run | **Cheap first, then counsel.** Everything in `docs/22`–`27` came from one model in one pass, so it is internally consistent whether or not it is right. `docs/28-legal-review-pack.md` lists the load-bearing claims, what each rests on, and how to falsify it — including five gaps already suspected in our own work (Art. 8(7) durable medium, whether a checkbox before the Stripe redirect is a valid Art. 8(8) request, model-form completeness). Run it past a different model before paying for an hour. |
 | **L6** | **Privacy Policy + Terms** — ⚖ **LR2** | **Rewritten 2026-08-25, HELD OUT OF `main` on purpose** | The rewrite exists and is reviewed-ready — every false state claim gone, Art. 9 mood basis stated, backup window disclosed, withdrawal section added. It is **deliberately not merged**: the copy describes live plans and a contract nobody can enter while `SHOW_PRICES` is false, so it ships in the **same release** as the flag and live Stripe keys. Recoverable from commit `c2e2835`. ⚠ Shipping either half alone is worse than neither — see the coupling note under L3. |
-| **L7** | **DPIA** — ⚖ **LR3**, and ⚠ **the Art. 9 question (LR1) got HARDER on 2026-08-26** | Draft concludes a DPIA is mandatory; no counsel engaged. The distress-detection basis was re-read against the GDPR text and the optimistic route closed: storage is not the test (Art. 4(15), Recital 35 turn on whether data *reveals* health status), and Art. 9(2)(c) is unavailable because it needs the subject *"incapable of giving consent"*. **No Art. 9(2) exception fits cleanly.** Now the largest unresolved item anywhere in this work. `docs/24` §5. | **Counsel.** Sharpest point unchanged: distress detection runs on every coach message, so bundled consent may not be "freely given". |
+| **L7** | **DPIA** — ⚖ **LR3**, and ⚠ **the Art. 9 question (LR1) was ANSWERED on 2026-08-28 — and widened** | Draft concludes a DPIA is mandatory; no counsel engaged. **Whether distress detection is Art. 9 data is no longer open**: *OT* (C-184/20) and *Lindenapotheke* (C-21/23) make inference-based health classification special-category processing, and the OTC-pharmacy threshold is far below ours. What remains is **consent quality**, not classification. ⚠ **And the exposure is bigger than the DPIA says**: `coach_sessions.messages` retains full transcripts for the life of the account with **no retention sweep**, so the *"nothing is stored"* argument never covered the larger half. `docs/24` §5. | **Owner decides the design; counsel confirms one narrow point.** Not the other way round any more. |
 | **L8** | **`/data-handling` + vendor no-training validation** | Not built | **Partly draftable** — the Bedrock research landed 2026-08-22 in `docs/18`. Wording must follow the *contracts*: false claims under EU consumer law are unrecoverable. |
 | **L9** | **Cookie consent** | Undecided; criteria now known | **Owner decision.** Three questions, not one — see the decomposition below. CNIL's audience-measurement criteria (first-party, aggregate, no cross-site, no profiling, 13-month cookie / 25-month data) are already met by the existing design; `docs/24` §6. |
 | **L10** | **O*NET — validation study (§3(b)(2))** ⚠ **RE-OPENED same day, as a different item** | The registration worry was a misreading — the licence is royalty-free with nothing to register, and #113 shipped the §3(b)(3) attribution notice. **But §3(b)(2) is a separate, unmet condition**: a Validation Study to AERA/APA/NCME standards is required where content is *"modified or revised"*, **"prior to introduction"**. The software carve-out covers wrapping items in our UI; it does not cover translating them into four languages. | **Owner — ask the O*NET Center first.** It is a licence question with a licensor who answers them; do not commission a study on our reading. Options in `docs/24` §5b. |
@@ -174,6 +174,59 @@ been reasoned. Two of the corrections were against my own earlier conclusions.
 Accessibility beyond the microenterprise exemption, and insurance. Both recorded with triggers;
 neither is a compliance gap today.
 
+#### Update — 2026-08-28: the register shrank, and one item changed shape
+
+A pass whose only goal was to ask *what still genuinely needs a lawyer.* **Three of ten register
+items closed without counsel, one flipped against our own doc, and the largest item stopped being a
+research question.**
+
+| Item | Before | After |
+|---|---|---|
+| **LR1** | "Is this Art. 9 data?" — open, largest item in the work | **Answered: yes.** Replaced by a narrow consent-quality question. `docs/24` §5 |
+| **LR7** | "Anonymisation or pseudonymisation?" — ⚖ counsel | **Closed: pseudonymisation.** `Privacy.tsx` corrected |
+| **LR8** | "Do we need a DPO?" — ⚖ counsel | **Owner records the assessment.** Now coupled to LR1 |
+| **LR9** | "Reads as infrastructure-oriented" | **Corrected** — commentary puts SaaS squarely in Chapter VI |
+
+**The pattern from 2026-08-26 held again: every source corrected something.** But the correction
+that matters most this time came from the **codebase**, not a statute.
+
+> 🔴 **The finding worth remembering.** Every previous version of the Art. 9 analysis — including
+> two corrections that each thought they were the harsh one — rested on *"nothing is retained."*
+> That is true of the classifier and **false of its input.** `coach_sessions.messages` stores full
+> transcripts indefinitely; `services/retention.py` implements exactly three policies and none of
+> them touches it. The argument was never wrong about the classifier. It was answering about the
+> wrong table.
+>
+> This is `docs/28` §8's failure mode in its purest form so far: **not a wrong answer to a question
+> asked, but a question never asked** — three passes of increasingly careful legal reasoning, none
+> of which ran `grep` against the retention sweep. **When the legal question is about stored data,
+> read the storage layer before the statute.**
+
+**What this leaves for an actual lawyer:** LR1's narrowed consent question, plus sign-off on
+Terms/Privacy (LR2) and the DPIA (LR3). One engagement, and LR5/LR6/LR10 fold into it for free if
+they are already reading. That is a materially shorter brief than the register described two days
+ago.
+
+> ### 🔴 One Art. 13 disclosure was decoupled from the Stripe launch — deliberately
+>
+> The standing rule under L6 is that the Terms and Privacy rewrite ships **in the same release** as
+> `SHOW_PRICES`, because that copy describes a contract nobody can enter yet. **That rule is right
+> for the pricing half and wrong for one paragraph.**
+>
+> The live policy on `main` disclosed **neither** the automated safety check **nor** the Art. 9
+> basis for mood check-ins — though `accounts.mood_tracking_consent_at` shipped in migration `0186`
+> and `agents/safety.py` runs on every coach message. Both disclosures existed only inside the held
+> rewrite. So users in the beta today are screened by a health-signal classifier that the policy
+> they were shown does not mention, and the fix was sitting behind a **pricing** flag.
+>
+> **Art. 13 transparency has nothing to do with whether anyone can be charged.** The two paragraphs
+> were lifted out of the held branch and shipped on their own. The rest of the rewrite stays coupled
+> to `SHOW_PRICES` exactly as before.
+>
+> **Generalise it:** the coupling rule protects against describing a contract that does not exist.
+> It was never meant to hold back a statement about processing that *does*. When something is held
+> back as a bundle, check each part for whether it shares the reason for the hold.
+
 ### ⚖ NEEDS A LAWYER — the register
 
 *The single place to look. If a legal question is not on this list, it does not need counsel — it
@@ -187,13 +240,37 @@ answering rather than orienting.**
 
 | # | Question | Why it is here | What it blocks |
 |---|---|---|---|
-| **LR1** | **Is a transient distress classification "data concerning health" under Art. 4(15) GDPR?** | Read the text and the optimistic route closed. Storage is not the test — Art. 4(15) and Recital 35 turn on whether data *reveals* health status, and Art. 4(2) makes mere *use* processing. Art. 9(2)(c) is unavailable because it requires the subject be *"physically or legally incapable of giving consent"*. **Walking all of Art. 9(2), none of the exceptions fits cleanly.** | Public launch, not paid launch. It exists identically whether or not anyone is charged. `docs/24` §5 |
+| **LR1** | ✅ **BUILT 2026-08-28 (migration 0200)** — the design is chosen and shipped; what remains is confirmation, not design. ⚠ **RE-POSED 2026-08-28 — the old question is answered, and it is a smaller question now.** **Can Art. 9(2)(a) explicit consent be *"freely given"* where refusing it makes the coach unavailable but leaves the rest of the product fully usable?** | The register previously asked whether a distress classification is health data at all. **The case law answers that without a lawyer, and the answer is yes** — *OT* (C-184/20) holds that inference *"by means of an intellectual operation involving comparison or deduction"* is Art. 9 processing, and *Lindenapotheke* (C-21/23) sets the health-data threshold at data allowing *"conclusions to be drawn as to the health status"* with a *"certain degree of probability"* — applied to over-the-counter pharmacy orders. A classifier built to output "is this person in crisis" clears that comfortably. What survives is consent quality under EDPB 05/2020 paras 46–49, where **no case law was found on point**. | Public launch, not paid launch. It exists identically whether or not anyone is charged. `docs/24` §5 |
 
-**If the answer is no**, Art. 6(1)(b) carries the whole feature (EDPB Guidelines 05/2020 para. 31)
-and the largest open item in this work closes outright. **If yes**, the feature needs a different
-design or a reading nobody here has found. Put the substance alongside the question: nothing is
-retained, the output routes someone to crisis resources, and the alternative is a coach that does
-not notice a crisis at all.
+**Do not pay anyone to answer the old question.** It is closed. The live question is narrow: paras
+46–49 forbid *degrading* the service on withdrawal, and Example 9 treats an app working *"only to a
+limited extent"* as detriment. **Removing one feature cleanly is not obviously the same thing**, and
+Art. 9(2)(a) is the only door that does not need a Member State law we do not have.
+
+**The answer is now built, so counsel confirms rather than designs.** Migration `0200` adds
+`accounts.coach_consent_at`, mirroring the mood-consent pattern from `0186` — same auth-events
+history, same one-click withdrawal. `api/coach.py::_require_coach_consent` gates create, message and
+synthesize; **reads are deliberately not gated**, so withdrawal never removes Art. 15 access to your
+own history. `CoachConsentGate` wraps every coach route so a sixth coach surface cannot quietly skip
+it. What refusal costs is bounded to the coach — Career Base, CVs, job-fit, achievements and
+psychometrics all keep working — and **that bound is the legal argument expressed as a routing
+decision**, which is why the gate must not be widened to non-coach routes.
+
+> 🔴 **And it got wider in the same pass — the classifier was never the main exposure.**
+> Every previous version of this item leaned on *"nothing is retained"*. That is true of the
+> classifier and **false of its input**. `coach_sessions.messages` stores full transcripts as JSONB
+> **for the life of the account**, and `services/retention.py` sweeps only `auth_events`,
+> `auth_sessions` and `events` — nothing touches coach transcripts. `docs/22` A3 covered this with
+> one line calling such disclosures *"incidental"*, which is the standard unsolicited-special-
+> category argument. **That argument is weakened by the classifier itself**: a controller that
+> screens every message for health signal cannot easily call what it finds incidental. Whatever
+> design answers LR1 has to cover the transcript too — fixing consent for the classifier alone
+> addresses the smaller half.
+
+Put the substance alongside the question: the classifier output is retained nowhere, it exists only
+to route someone to crisis resources, and the alternative is a coach that does not notice a crisis
+at all. Note also that several US states now **mandate** this detection in companion chatbots (New
+York S. 3008, in force 5 Nov 2025). Not EU law, not a lawful basis — but the feature is not exotic.
 
 #### 🟠 Sign-off on work already done
 
@@ -209,15 +286,17 @@ not notice a crisis at all.
 |---|---|---|
 | **LR5** | Does the [amount] three-month pass change the pro-rata calculation on withdrawal? | Partly answered by C-234/25 paras 49–52; we chose the narrower time-based promise deliberately. Confirm the choice is safe. `docs/24` §1.4a |
 | **LR6** | Is `api_write_flags.account_ref` surviving erasure defensible under Art. 17? | `docs/22-ropa.md` open item 4 |
-| **LR7** | Does nulling `account_id` while retaining IP and user-agent amount to *anonymisation*, as the privacy policy implies? | An IP is personal data on its own. `docs/22` A10 |
-| **LR8** | Do we need a DPO? | Art. 37(1)(b)/(c) turn on *large-scale*; neither is met at current volume, but the assessment should be recorded rather than assumed. `docs/22` |
-| **LR9** | Does the Data Act's cloud-switching chapter bind a vertical SaaS? | Reads as infrastructure-oriented, but the boundary is not crisp. `docs/28` |
+| ~~**LR7**~~ | ~~Does nulling `account_id` while retaining IP and user-agent amount to *anonymisation*?~~ | ✅ **CLOSED 2026-08-28 — no counsel needed, and it was an overclaim.** *EDPS v SRB* (C-413/23 P, 4 Sept 2025) settled the test as **relative and contextual**: personal where *this* controller can reidentify by means reasonably likely to be used. We keep the IP **and** hold account-linked IPs in un-swept rows under 90 days old, so correlation is within our means. It is **pseudonymisation**. `Privacy.tsx` fixed to say so. ⚠ Knock-on: the stage-2 `auth_events` purge is now the live gap — honest wording does not shorten retention. |
+| **LR8** | Do we need a DPO? ⚠ **Coupled to LR1 — the register did not say so.** | WP243 makes a DPO mandatory where a **core activity** is large-scale processing of special categories. With LR1's first half answered as *yes, Art. 9*, that limb **is** engaged and only *"large scale"* keeps a DPO unnecessary — plainly correct at current volume. **Owner action: record the assessment and the trigger**, rather than a counsel question. `docs/22` open item 6 |
+| **LR9** | Does the Data Act's cloud-switching chapter bind a vertical SaaS? | ⚠ **CORRECTED 2026-08-28 — `docs/28` leans the wrong way.** It called Chapter VI *"infrastructure-oriented"*. Commentary on Art. 2(8) is consistent that it covers cloud services *"in the broadest sense, in particular IaaS, PaaS and **SaaS**"*, and the Art. 31 / Recital 98 carve-out is for **custom-built** services not sold from a catalogue — which is not us. The genuine uncertainty is narrower: whether a vertical application supplies *"configurable, scalable and elastic computing resources"* at all. **Still low urgency** — the duties are contractual transparency and switching assistance, and complying is cheaper than researching. |
 | **LR10** | Is administering psychometrics for career purposes outside *"psychologisch onderzoek … met het oog op diens gezondheidstoestand"*? | Wet BIG art. 25. Our reading says yes — the reservation turns on the **subject's health**, not the technique. `docs/24` §5a |
 
 #### ✅ Resolved from primary sources — do NOT pay anyone to re-answer these
 
 | Was | Answer |
 |---|---|
+| **Is a distress classification "data concerning health" under Art. 4(15)?** — *the old LR1* | **Yes.** ✅ **Verified against CJEU Press Release 159/24** (*Lindenapotheke*, C-21/23, 4 Oct 2024), verbatim: data *"capable of revealing information about the health status … **by means of an intellectual operation involving comparison or deduction**"*, and *"it is **immaterial whether it is only with a certain degree of probability and not with absolute certainty**"*. Met by over-the-counter pharmacy orders, so met here many times over. 🔑 **The Court's own remedy in that case was explicit consent** — the instrument migration `0200` implements. Note this release quotes *OT* (C-184/20)'s formula directly, so that case is corroborated without its own press release. |
+| **Is nulling `account_id` while keeping IP anonymisation?** — *the old LR7* | **No — pseudonymisation.** ✅ **Verified against CJEU Press Release 107/25** (*EDPS v SRB*, C-413/23 P, 4 Sept 2025), verbatim: pseudonymisation may *"prevent **persons other than the controller** from identifying the data subject"*, and identifiability turns on *"the circumstances of the processing of the data in each individual case"*. **We are the controller and we keep the IP.** Policy corrected rather than defended. |
 | Does the withdrawal obligation run against Stripe or us? | **Us.** Stripe SSA §2.1(a): merchant of record but *"not the seller of record"*, acting *"on User's behalf"*, deemed supplier *"for Indirect Tax purposes only"*. |
 | Is a personalised subscription "digital content" (waivable) or a "digital service"? | **Service.** CJEU C-234/25, read in full. |
 | Does Art. 30(5) exempt us from a ROPA? | **No** — two independent grounds. |

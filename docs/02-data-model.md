@@ -2,7 +2,22 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0198`.**
+**Current migration head: `0200`.**
+
+> ⚠ This line read `0198` until 2026-08-28 while `0199` was already on `main` — the
+> same drift `CLAUDE.md` records as the reason it stopped pinning the number itself.
+> This file is the single source of truth for the head, so it is the one that has to
+> be updated in the migration's own commit.
+
+> `0200` adds `accounts.coach_consent_at` — GDPR Art. 9(2)(a) explicit consent for the
+> coach, covering **both** the distress classifier (`agents/safety.py`) and the stored
+> transcript (`coach_sessions.messages`). Mirrors `0186`'s mood-consent shape. Gates
+> the coach write paths only; reads stay open so withdrawal never removes Art. 15
+> access. Shipped alongside `COACH_SESSION_RETENTION_DAYS = 365` in
+> `services/retention.py`, the first retention policy coach transcripts have ever had.
+> See the 2026-08-28 ADR in `docs/13-decisions.md`.
+
+> `0199` adds `withdrawal_requests` — the art. 6:230oa BW withdrawal function.
 
 > `0192` recalibrates the `safety_distress` classifier prompt to v4 — parks normal
 > career-strategy analysis (workplace frustration, recognition grievances, a boundary-

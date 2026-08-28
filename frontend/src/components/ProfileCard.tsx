@@ -57,6 +57,11 @@ export default function ProfileCard() {
       })
       hydrate(updated)
       invalidateAccount({
+        // coach_consent must be carried through: invalidateAccount REPLACES
+        // the cached summary, so omitting it would drop a consented user's
+        // flag and the route gate would lock them out of their own coach
+        // until reload. TypeScript enforces this — see AccountSummary.
+        coach_consent: updated.coach_consent,
         id: updated.id,
         email: updated.email,
         name: updated.name,

@@ -2456,7 +2456,13 @@
     "moodConsentOn": "On",
     "moodConsentOff": "Off — not yet agreed to",
     "moodConsentRevokeCta": "Turn off",
-    "moodConsentRevoked": "Mood tracking turned off. Past entries are kept; nothing new will be logged until you agree again."
+    "moodConsentRevoked": "Mood tracking turned off. Past entries are kept; nothing new will be logged until you agree again.",
+    "coachConsentLabel": "Coaching conversations",
+    "coachConsentHint": "Whether Clarumen can run the coach. This covers the automated safety check on your messages and the storage of the conversation itself. Turning it off leaves everything else — Career Base, CVs, job fit, achievements, personality tests — working normally.",
+    "coachConsentOn": "On",
+    "coachConsentOff": "Off — not yet agreed to",
+    "coachConsentRevokeCta": "Turn off",
+    "coachConsentRevoked": "Coaching turned off. Your past conversations are kept and still readable; no new coaching will run until you agree again."
   },
   "roleFit": {
     "title": "Should you pursue this role?",
@@ -2530,5 +2536,15 @@
     "doneTitle": "Withdrawal received",
     "doneBody": "We have sent your confirmation of receipt by email. Your subscription is cancelled and we will refund you within 14 days.",
     "error": "We could not submit your withdrawal. Please try again, or use the contact form."
+  },
+  "coachConsent": {
+    "heading": "Before we start coaching",
+    "what": "Coaching conversations are stored on your account so the coach can pick up where you left off. You can read, export and delete them at any time, and closed conversations are removed automatically after twelve months.",
+    "safety": "Every message you send the coach also passes an automated safety check, which looks for signs that you are in distress and answers with crisis resources instead of ordinary coaching. It reads only your most recent messages, and its result is never stored.",
+    "stored": "Because both of those can touch information about your health or wellbeing, we treat them as special-category data under GDPR Article 9, and we need your explicit consent before either can run.",
+    "optional": "The coach is optional. If you would rather not agree, everything else in Clarumen keeps working — your Career Base, CVs and cover letters, job fit, achievements and personality tests are all unaffected.",
+    "cta": "I agree — start coaching",
+    "withdrawHint": "You can withdraw this at any time in Settings → Privacy.",
+    "granted": "Coaching is on."
   }
 }

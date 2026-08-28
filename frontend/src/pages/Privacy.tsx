@@ -25,6 +25,12 @@ Clarumen is in invite-only **private beta**. This policy describes our current p
 
 Some of what you choose to enter — for example mood check-ins, weekly reflections, or details in your career history — may reveal sensitive information such as health or wellbeing. You decide what to share; we process it only to provide the features you use, and you can delete it at any time.
 
+**Mood check-ins are treated as special-category data** (GDPR Art. 9). They are switched off unless you give explicit consent, which we record with a timestamp, and you can withdraw that consent in Settings at any time — withdrawing is as easy as giving it, and both are logged so the history survives. No mood entry is recorded before you consent.
+
+**The coach also runs an automated safety check** on messages you send it, to spot signs of distress and respond with crisis resources rather than ordinary coaching. It looks at your most recent messages only, it decides one thing — whether to answer with crisis resources instead of coaching — and **its result is never stored**. This runs on every coach message and cannot be switched off separately today, because a coach that cannot recognise a crisis is not safe to operate. **We treat what that check infers as special-category data** (GDPR Art. 9), on the same footing as mood check-ins. We rely on performance of our contract with you (Art. 6(1)(b)) to run the coach at all, and we are taking legal advice on the Art. 9 condition specifically; we will state the answer here rather than leave it unstated.
+
+**The coach conversation itself is stored** for as long as your account exists, so anything you write to the coach is kept until you delete that session or your account.
+
 We do not use device fingerprinting, cross-site tracking, or third-party advertising cookies.
 
 ## Why we process it, and our legal basis
@@ -59,8 +65,8 @@ Several of these providers are US-incorporated companies operating European regi
 
 - **Account and career data** — until you delete it. You can delete individual items in the app, or your whole account (Settings → Delete account).
 - **Magic-link sign-in tokens** — 15 minutes, then they expire whether used or not.
-- **Authentication audit log** — the link to your account is removed (anonymised) about 90 days after each event; de-identified rows may be kept for security analysis.
-- **Pseudonymous usage analytics** — the link to your account is removed (anonymised) about 90 days after each event, and immediately when you delete your account; de-identified aggregate counts may be kept to understand product usage.
+- **Authentication audit log** — the link to your account is removed about 90 days after each event. The row that remains still contains the IP address and browser user-agent, so we describe it as **pseudonymised, not anonymous**, and we keep it for security analysis.
+- **Pseudonymous usage analytics** — both the link to your account and the device identifier are removed about 90 days after each event, and immediately when you delete your account. The rows that remain carry no direct identifier and are used for aggregate product-usage counts.
 
 ## Your rights
 
@@ -68,7 +74,7 @@ Under the GDPR you can:
 
 - **Access** (Art. 15) — download a full copy of your data as JSON at any time (Settings → Data export).
 - **Rectify** (Art. 16) — edit any field directly in the app.
-- **Erase** (Art. 17) — delete your account (Settings → Delete account). This removes your personal data; we keep only the de-identified security and usage records described above.
+- **Erase** (Art. 17) — delete your account (Settings → Delete account). This removes your personal data; we keep only the security and usage records described above, unlinked from your account in the way that section sets out.
 - **Restrict or object** (Art. 18 and 21) — ask us to pause or stop a particular processing.
 - **Portability** (Art. 20) — your JSON export is machine-readable and portable.
 - **Complain** — you can lodge a complaint with your national data-protection supervisory authority (in the Netherlands, the Autoriteit Persoonsgegevens).

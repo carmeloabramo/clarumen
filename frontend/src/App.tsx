@@ -20,6 +20,7 @@ import RoleFitView from './pages/RoleFitView'
 import CareerBase from './pages/CareerBase'
 import StrategyLibrary from './pages/StrategyLibrary'
 import CareerCoach from './pages/CareerCoach'
+import CoachConsentGate from './components/CoachConsentGate'
 import Settings from './pages/Settings'
 import Layout from './components/Layout'
 import RequireAccount from './components/RequireAccount'
@@ -115,14 +116,20 @@ export default function App() {
             <Route path="/home" element={<Home />} />
             <Route path="/board" element={<KanbanBoard />} />
             <Route path="/jobs/:id" element={<JobDetail />} />
-            <Route path="/decide-offer" element={<OfferDecisionView />} />
-            <Route path="/grow-here" element={<PromotionCoachView />} />
-            <Route path="/negotiate-salary" element={<NegotiationCoachView />} />
             <Route path="/role-fit" element={<RoleFitView />} />
             <Route path="/career-base" element={<CareerBase />} />
             <Route path="/strategy" element={<StrategyLibrary />} />
-            <Route path="/coach" element={<CareerCoach />} />
-            <Route path="/coach/sessions/:id" element={<CoachSessionView />} />
+            {/* GDPR Art. 9(2)(a) — every coach surface sits behind the consent
+                gate (migration 0200). Adding a coach route OUTSIDE this wrapper
+                is the mistake it exists to prevent; the backend gate in
+                api/coach.py is the backstop if one slips through. */}
+            <Route element={<CoachConsentGate />}>
+              <Route path="/decide-offer" element={<OfferDecisionView />} />
+              <Route path="/grow-here" element={<PromotionCoachView />} />
+              <Route path="/negotiate-salary" element={<NegotiationCoachView />} />
+              <Route path="/coach" element={<CareerCoach />} />
+              <Route path="/coach/sessions/:id" element={<CoachSessionView />} />
+            </Route>
             <Route path="/programs" element={<ProgramsView />} />
             <Route path="/personality" element={<PersonalityTests />} />
             {/* Required by the O*NET Tools Developer License: a description of

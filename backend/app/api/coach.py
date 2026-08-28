@@ -188,6 +188,32 @@ def _require_open(session: CoachSession) -> None:
         )
 
 
+def _require_coach_consent(account: Account) -> None:
+    """GDPR Art. 9(2)(a) gate (migration 0200, docs/18 risks 2b + 2c).
+
+    The coach is Art. 9 processing twice over: `agents/safety.py` classifies
+    every message for distress signal, and `coach_sessions.messages` stores
+    the text it reads for the life of the account. Both need an Art. 9(2)
+    condition, and walking Art. 9(2) leaves only (a) explicit consent.
+
+    Applied to the three write paths that create new coach processing —
+    create, message, synthesize. **Reads are deliberately NOT gated**: a user
+    who withdraws consent keeps access to their own history, which Art. 15
+    requires and which withdrawal is not meant to take away. Withdrawal stops
+    future processing; it is not an erasure request.
+
+    403 rather than 402: this is a lawful-basis gate, not a billing one, and
+    the frontend routes the two to different surfaces."""
+    if account.coach_consent_at is None:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "coach_consent_required",
+                "message": "Coaching needs your explicit consent before it can run.",
+            },
+        )
+
+
 @router.get("/sessions/current", response_model=CoachSessionOut)
 def get_current_session(
     aid: UUID = Depends(current_account_id),
@@ -334,6 +360,7 @@ def create_session(
     db: Session = Depends(get_db),
 ) -> CoachSession:
     aid = account.id
+    _require_coach_consent(account)
     if body.context not in _ALLOWED_CONTEXTS:
         raise HTTPException(status_code=422, detail=f"Unknown context: {body.context}")
     # Checked at CREATION, the single point where a context is chosen — every
@@ -417,6 +444,7 @@ async def send_message(
     for those, matching the pre-streaming contract.
     """
     aid = account.id
+    _require_coach_consent(account)
     session = _get_session_owned_by(db, session_id, aid)
     _require_open(session)
 
@@ -727,6 +755,7 @@ async def synthesize_session(
     Pre-stream guards (auth, session existence) raise HTTPException before
     opening the stream — content-type stays JSON for those.
     """
+    _require_coach_consent(account)
     session = _get_session_owned_by(db, session_id, aid)
     _require_open(session)
 

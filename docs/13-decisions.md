@@ -9022,3 +9022,78 @@ Revisit only if withdrawal-after-heavy-use appears as a real pattern rather than
 
 **Refs.** `docs/24-legal-research.md` §1.4a; `docs/28-legal-review-pack.md` item 6; C-234/25
 paras 49–52; *PE Digital* C-641/19 para. 32.
+
+---
+
+## 2026-08-28 — Read the storage layer before the statute: the Art. 9 question was about the wrong table
+
+**Status.** Accepted.
+
+**Context.** A closing pass over the legal register (`docs/09-roadmap.md`) asked one question: what still genuinely needs a lawyer? Three of ten items closed without counsel, one flipped against our own doc, and the largest item — LR1, the Art. 9 basis for distress detection — stopped being a research question.
+
+Two things produced that. First, case law that already existed and had simply never been checked: `docs/24` §5 carried the key premise as `[model knowledge — verify]` for two days. *OT* (C-184/20) holds that revealing a special category *"by means of an intellectual operation involving comparison or deduction"* is Art. 9 processing; *Lindenapotheke* (C-21/23) sets the health-data threshold at data permitting *"conclusions to be drawn as to the health status"* at a *"certain degree of probability"* — applied to over-the-counter pharmacy orders. Both answer LR1's stated question, and answer it against us.
+
+Second, and more instructive: **three successive passes of legal reasoning all rested on "nothing is retained", and none of them checked.** `coach_sessions.messages` stores full coach transcripts as JSONB for the life of the account. `services/retention.py` implements exactly three policies — `auth_events`, `auth_sessions`, `events` — and none touches it. The claim was true of the classifier's output and false of its input, which is where any actual health disclosure lives.
+
+**Decision.**
+
+1. **Retire the hedges.** Distress classification is Art. 9 data, not "health-adjacent". `docs/18`, `docs/22`, `docs/24`, `docs/28` and the register all updated to say so.
+2. **Re-pose LR1** as the narrow question that survives: can Art. 9(2)(a) consent be *freely given* where refusing it removes the coach but leaves CVs, assessments and job-fit fully usable? EDPB 05/2020 paras 46–49 forbid *degrading* a service on withdrawal; whether cleanly removing one feature is the same thing is unanswered, and no case law was found on point. **Every prior framing assumed the alternative was a degraded coach — removing the coach entirely was never considered.**
+3. **Record risk 2c in the DPIA**: coach transcripts have no retention policy at all. Split into the Art. 9 half (folds into LR1) and an **Art. 5(1)(e) storage-limitation half that has no counsel dependency and must not be sequenced behind one.**
+4. **Correct LR7 rather than defend it.** *EDPS v SRB* (C-413/23 P) settled the relative test; we retain the IP and hold account-linked IPs in un-swept rows, so it is pseudonymisation. `Privacy.tsx` reworded — the claim was fixed, not the retention.
+5. **Correct LR9** — `docs/28` called the Data Act's Chapter VI "infrastructure-oriented"; commentary puts SaaS squarely in scope, and the Art. 31 carve-out is for custom-built services. Comply cheaply rather than research.
+
+**Consequences.**
+
+- The counsel brief is materially shorter: LR1's narrowed question plus sign-off on Terms/Privacy (LR2) and the DPIA (LR3). LR5/LR6/LR10 fold in for free. LR7 is closed, LR8 and LR9 became owner actions.
+- **Three conclusions above are `[commentary-derived — verify]`.** EUR-Lex and Curia are JavaScript-gated and `curl` returns HTTP 202 with an empty body, so C-184/20, C-21/23 and C-413/23 P were read through four independent law-firm summaries rather than the judgments. The holdings are reported consistently and the conclusions are safe; the paragraph numbers are not yet ours to cite. Same retrieval failure as C-234/25, which a human resolved by opening a browser.
+- Consent for the classifier alone would address the smaller half of the exposure. Any design that answers LR1 has to cover the stored transcript too.
+
+**The lesson worth inheriting.** `docs/28` §8 names the failure mode as *"not a wrong answer to a question we asked — a question we never asked."* This is its purest instance so far: three increasingly careful passes of statutory reasoning, none of which ran `grep` against the retention sweep. The legal question was well-posed and the analysis was sound; it was about the wrong table. **When a legal question turns on stored data, read the storage layer before the statute.** The cheapest check in this entire body of work would have been `grep -n "def sweep" -A40 services/retention.py`.
+
+---
+
+## 2026-08-28 — Coach consent (Art. 9(2)(a)) and the first retention policy coach transcripts ever had
+
+**Status.** Accepted. Implements the decision recorded in the ADR above.
+
+**Context.** With the Art. 9 classification question answered (a distress classification *is* data concerning health), only Art. 9(2)(a) explicit consent remained available: (c) is closed by its incapacity condition, and (g)/(h)/(i) all need a Union or Member State law we do not have. Separately, coach transcripts had no retention policy at all.
+
+**Decision.**
+
+1. **Migration `0200` — `accounts.coach_consent_at`**, deliberately mirroring `0186`'s mood consent: same nullable-timestamp shape, same `auth_events` grant/revoke history, same one-click withdrawal. One consent covers **both** the classifier and the transcript, because they are one Art. 9 problem.
+2. **Gate the write paths only.** `_require_coach_consent` guards create, message and synthesize. **Reads are deliberately ungated** — withdrawing consent stops future processing; it is not an erasure request, and taking away someone's access to their own history would violate Art. 15 while pretending to protect them.
+3. **Bound what refusal costs.** Refusing removes the coach and nothing else. Career Base, master CVs, job-fit, achievements, documents and psychometrics all keep working. **This bound is the legal argument expressed as a routing decision** — it is what makes the consent arguably free under EDPB 05/2020 paras 46–49 — so `CoachConsentGate` must never be widened to non-coach routes.
+4. **Gate at the route, not in each page.** Five coach entry points exist. A route wrapper makes the gate the default and omission the deliberate act; the backend gate is the backstop for anything that slips through, and for direct API callers.
+5. **`COACH_SESSION_RETENTION_DAYS = 365`** — closed sessions deleted 12 months after last activity, open sessions never swept at any age. **Deletion, not anonymisation**, unlike the other three policies: the transcript *is* the personal data, and a de-identified coaching conversation is still a coaching conversation.
+
+**Why 12 months is the defensible number.** Continuity — the stated purpose for retaining transcripts — is served by `coach_memory`, a rolling LLM-distilled digest compacted on session close and injected into the coach's system blocks. The raw transcript is **not** the continuity mechanism, so it is not "necessary" past the point the digest exists. That fact is what collapses the "working material" justification which legitimately covers Career Base but not a closed transcript from 14 months ago. 12 months also matches the promised stage-2 `auth_events` purge, so one number covers both.
+
+**Consequences.**
+
+- Existing accounts read as NULL — not consented — and must grant before sending another message. Same conservative default `0186` chose. They keep and can still read their history.
+- `coach_consent` rides on the lightweight `/auth/me` payload because the route gate reads it on every coach page load and `useAccount` caches it at module scope.
+- ⚠ **Known gap, deliberate:** `coach_memory` / `coach_memory_entries` are *derived* from these transcripts and are **not** swept. Expiring a transcript does not expire the digest distilled from it. Do not describe this as "coach data expires after 12 months" — the transcripts expire. The digest needs its own position (`docs/22` open item 8).
+- ⚖ One question still goes to counsel: whether bounding refusal to the coach makes the consent *free* under paras 46–49. It is now a confirmation, not a design question.
+
+**Two defects the change surfaced, both caught by tooling rather than reasoning.**
+
+- `AccountOut` was constructed in three places in `api/auth.py`, and one — the no-op branch of `PATCH /auth/me` — **omitted the required `name` field entirely**, so it would have raised a `ValidationError` rather than returning. Latent, and found only because adding a field forced a reading of every construction site.
+- TypeScript caught two `invalidateAccount()` calls building an `AccountSummary` literal without the new flag. Because `invalidateAccount` **replaces** the cached summary rather than merging, either would have dropped a consented user's flag and locked them out of their own coach on a mere language change. **Making the field required rather than optional is what turned a silent runtime bug into a compile error** — the reason not to reach for `?:` when adding to a cached shape.
+
+---
+
+## 2026-08-28 — Curia press-release PDFs are fetchable when the judgment viewers are not
+
+**Status.** Accepted. A retrieval note, recorded because it cost three sessions to find.
+
+**Context.** EUR-Lex and Curia both defeat automated retrieval of judgment texts: the viewers are JavaScript-gated, `WebFetch` returns an empty document, and `curl` returns HTTP 202 with a zero-byte body. This blocked C-234/25 in an earlier session (resolved only by a human opening a browser) and then blocked C-184/20, C-21/23 and C-413/23 P here — leaving three load-bearing conclusions resting on law-firm commentary.
+
+**Decision.** Try `https://curia.europa.eu/site/upload/docs/application/pdf/{YYYY-MM}/cp{YYNNN}en.pdf` before asking a human. Curia's **press releases** sit on a static path with no JavaScript gate and fetch cleanly. Find the release number by searching for the case name plus the judgment month; the PDF then reads directly.
+
+**Consequences.**
+
+- Two of three citations upgraded from law-firm commentary to official CJEU publications quoting the operative reasoning — Press Release 159/24 (*Lindenapotheke*) and 107/25 (*EDPS v SRB*).
+- **The upgrade changed the substance, not just the footnote.** The commentary reported that a *"certain degree of probability"* suffices for health data; the Court's actual wording is that the uncertainty is *"immaterial"*. And the operative remedy in *Lindenapotheke* was **explicit consent** — meaning migration `0200` implements the instrument the CJEU itself named, rather than the one we reached by eliminating the other Art. 9(2) doors. That is a materially stronger position and nobody would have known it from the summaries.
+- A press release is **not** the judgment. Both carry *"Unofficial document for media use, not binding on the Court of Justice."* Paragraph-level citation still needs the full text. Treat this as a way to raise the floor, not to close the question.
+- Corollary worth keeping: one press release can corroborate another case. *Lindenapotheke*'s release quotes *OT*'s *"intellectual operation involving comparison or deduction"* formula verbatim, so C-184/20's proposition is supported by an official document without ever locating C-184/20's own release.

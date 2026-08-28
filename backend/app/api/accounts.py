@@ -152,6 +152,7 @@ class AccountMeOut(BaseModel):
     interface_language: str
     cv_language: str
     mood_tracking_consent: bool
+    coach_consent: bool
 
     @classmethod
     def from_model(cls, a: Account) -> "AccountMeOut":
@@ -177,6 +178,7 @@ class AccountMeOut(BaseModel):
             interface_language=a.interface_language,
             cv_language=a.cv_language,
             mood_tracking_consent=a.mood_tracking_consent_at is not None,
+            coach_consent=a.coach_consent_at is not None,
         )
 
 
@@ -562,6 +564,57 @@ def revoke_mood_consent(
     if a.mood_tracking_consent_at is not None:
         a.mood_tracking_consent_at = None
         _emit_auth_event(db, account_id=aid, event_type="mood_consent_revoked", request=request)
+        db.commit()
+    return Response(status_code=204)
+
+
+@router.post("/me/coach-consent", response_model=AccountMeOut)
+def grant_coach_consent(
+    request: Request,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> AccountMeOut:
+    """GDPR Art. 9(2)(a) explicit consent for the coach (docs/18-dpia-draft.md
+    risks 2b + 2c, migration 0200). Covers the distress classifier in
+    `agents/safety.py` AND the stored transcript in `coach_sessions.messages`
+    — one consent, because they are one Art. 9 problem. Idempotent: re-granting
+    when already consented just refreshes the timestamp, matching
+    grant_mood_consent."""
+    a = db.get(Account, aid)
+    if not a:
+        raise HTTPException(status_code=404, detail="Account not found")
+    a.coach_consent_at = datetime.now(UTC)
+    _emit_auth_event(db, account_id=aid, event_type="coach_consent_granted", request=request)
+    db.commit()
+    db.refresh(a)
+    return AccountMeOut.from_model(a)
+
+
+@router.delete("/me/coach-consent", status_code=204)
+def revoke_coach_consent(
+    request: Request,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Withdrawal must be as easy as granting (GDPR Art. 7(3)) — a plain DELETE.
+
+    Existing `coach_sessions` rows are NOT deleted. Withdrawing consent stops
+    future processing; it is not an erasure request, and conflating the two
+    would destroy the user's coaching history on what is meant to be a
+    reversible toggle. Art. 17 erasure remains available separately, and the
+    transcripts age out on their own via `services/retention.py`.
+
+    What withdrawal removes is the coach, not the product: Career Base, master
+    CVs, job-fit assessment, achievements, documents and psychometrics are all
+    untouched. That is deliberate and load-bearing — it is what the
+    free-consent argument rests on (EDPB 05/2020 paras 46-49). Read the
+    migration 0200 docstring before widening this."""
+    a = db.get(Account, aid)
+    if not a:
+        raise HTTPException(status_code=404, detail="Account not found")
+    if a.coach_consent_at is not None:
+        a.coach_consent_at = None
+        _emit_auth_event(db, account_id=aid, event_type="coach_consent_revoked", request=request)
         db.commit()
     return Response(status_code=204)
 

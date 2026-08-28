@@ -1,6 +1,7 @@
-"""Time-based retention sweep for auth audit data and product analytics.
+"""Time-based retention sweep for auth audit data, product analytics and
+closed coach transcripts.
 
-Three policies, all 90 days:
+Four policies. Three at 90 days, one at 12 months:
 
   - auth_events: anonymise (account_id -> NULL) rows older than 90 days. The
     row itself (event_type, ip, ua, timeline) stays for aggregate forensics;
@@ -14,6 +15,35 @@ Three policies, all 90 days:
     the explicit retention position the DPIA draft flags as open, and keeps
     the Privacy page's "aggregated, pseudonymous" claim honest as P4's
     surface-view telemetry multiplies event volume.
+
+  - coach_sessions (GDPR Art. 5(1)(e), added 2026-08-28): delete CLOSED
+    sessions whose last activity is older than 12 months. Open sessions are
+    never touched at any age — an open session is work in progress.
+
+    Why this exists at all: until 2026-08-28 coach transcripts had no
+    retention policy, and three passes of legal analysis missed it because
+    each argued about the distress classifier (which stores nothing) rather
+    than the transcript it reads (which stored everything, forever). See the
+    2026-08-28 ADR in docs/13-decisions.md.
+
+    Why deletion rather than anonymisation, unlike the three policies above:
+    the transcript IS the personal data. There is no useful residue to keep
+    once the link is dropped, and a de-identified coaching conversation is
+    still a coaching conversation.
+
+    Why 12 months is defensible: continuity — the stated purpose for keeping
+    transcripts — is served by `coach_memory`, a rolling LLM-distilled digest
+    compacted on session close and injected into the coach's system blocks.
+    The raw transcript is not the continuity mechanism, so it is not
+    "necessary" past the point the digest exists. 12 months also matches the
+    stage-2 auth_events purge, so one number covers both.
+
+    ⚠ KNOWN GAP: `coach_memory` / `coach_memory_entries` are DERIVED from
+    these transcripts and are NOT swept here. Expiring the transcript does
+    not expire the digest distilled from it. That is a deliberate scope
+    boundary, not an oversight — the digest needs its own retention position
+    (docs/22-ropa.md A3). Do not describe this sweep as "coach data expires
+    after 12 months"; it is the transcripts that expire.
 
 Idempotent and safe to run on any schedule — the worker calls it daily. If the
 worker is scaled to N replicas each runs it; the second pass simply matches
@@ -29,6 +59,7 @@ from sqlalchemy.orm import Session
 
 from app.models.auth_event import AuthEvent
 from app.models.auth_session import AuthSession
+from app.models.coach_session import CoachSession
 from app.models.event import Event
 
 log = logging.getLogger(__name__)
@@ -36,6 +67,10 @@ log = logging.getLogger(__name__)
 AUTH_EVENT_RETENTION_DAYS = 90
 REVOKED_SESSION_RETENTION_DAYS = 90
 EVENTS_RETENTION_DAYS = 90
+# GDPR Art. 5(1)(e). 12 months, not 90 days: a coach transcript is the working
+# record of a real conversation, and continuity is carried by `coach_memory`
+# rather than the raw text. Closed sessions only.
+COACH_SESSION_RETENTION_DAYS = 365
 
 
 def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
@@ -79,12 +114,37 @@ def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         or 0
     )
 
+    # GDPR Art. 5(1)(e) — closed coach transcripts. `status != "open"` rather
+    # than `== "closed"` so any future terminal status is swept by default:
+    # forgetting to add a status here would silently retain forever, which is
+    # the failure this policy exists to end. `updated_at` rather than
+    # `created_at` — a long-running session should age from its last activity,
+    # not from when it was opened.
+    #
+    # Relies on DB-level ondelete for the three tables that reference
+    # coach_sessions.id — coach_extraction_proposals (CASCADE),
+    # coach_commitments (CASCADE), agent_refusals (SET NULL). A bulk delete
+    # bypasses ORM-level cascades, so if a future FK is added WITHOUT an
+    # ondelete clause this sweep starts raising IntegrityError rather than
+    # silently orphaning. That is the correct failure direction.
+    coach_cutoff = now - timedelta(days=COACH_SESSION_RETENTION_DAYS)
+    coach_sessions_deleted = (
+        db.execute(
+            delete(CoachSession).where(
+                CoachSession.status != "open",
+                CoachSession.updated_at < coach_cutoff,
+            )
+        ).rowcount
+        or 0
+    )
+
     db.commit()
     counts = {
         "auth_events_anonymised": anonymised,
         "revoked_sessions_deleted": deleted_sessions,
         "analytics_events_anonymised": analytics_anonymised,
+        "coach_sessions_deleted": coach_sessions_deleted,
     }
-    if anonymised or deleted_sessions or analytics_anonymised:
+    if anonymised or deleted_sessions or analytics_anonymised or coach_sessions_deleted:
         log.info("retention sweep: %s", counts)
     return counts
