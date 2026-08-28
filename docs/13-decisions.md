@@ -9080,3 +9080,20 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 
 - `AccountOut` was constructed in three places in `api/auth.py`, and one — the no-op branch of `PATCH /auth/me` — **omitted the required `name` field entirely**, so it would have raised a `ValidationError` rather than returning. Latent, and found only because adding a field forced a reading of every construction site.
 - TypeScript caught two `invalidateAccount()` calls building an `AccountSummary` literal without the new flag. Because `invalidateAccount` **replaces** the cached summary rather than merging, either would have dropped a consented user's flag and locked them out of their own coach on a mere language change. **Making the field required rather than optional is what turned a silent runtime bug into a compile error** — the reason not to reach for `?:` when adding to a cached shape.
+
+---
+
+## 2026-08-28 — Curia press-release PDFs are fetchable when the judgment viewers are not
+
+**Status.** Accepted. A retrieval note, recorded because it cost three sessions to find.
+
+**Context.** EUR-Lex and Curia both defeat automated retrieval of judgment texts: the viewers are JavaScript-gated, `WebFetch` returns an empty document, and `curl` returns HTTP 202 with a zero-byte body. This blocked C-234/25 in an earlier session (resolved only by a human opening a browser) and then blocked C-184/20, C-21/23 and C-413/23 P here — leaving three load-bearing conclusions resting on law-firm commentary.
+
+**Decision.** Try `https://curia.europa.eu/site/upload/docs/application/pdf/{YYYY-MM}/cp{YYNNN}en.pdf` before asking a human. Curia's **press releases** sit on a static path with no JavaScript gate and fetch cleanly. Find the release number by searching for the case name plus the judgment month; the PDF then reads directly.
+
+**Consequences.**
+
+- Two of three citations upgraded from law-firm commentary to official CJEU publications quoting the operative reasoning — Press Release 159/24 (*Lindenapotheke*) and 107/25 (*EDPS v SRB*).
+- **The upgrade changed the substance, not just the footnote.** The commentary reported that a *"certain degree of probability"* suffices for health data; the Court's actual wording is that the uncertainty is *"immaterial"*. And the operative remedy in *Lindenapotheke* was **explicit consent** — meaning migration `0200` implements the instrument the CJEU itself named, rather than the one we reached by eliminating the other Art. 9(2) doors. That is a materially stronger position and nobody would have known it from the summaries.
+- A press release is **not** the judgment. Both carry *"Unofficial document for media use, not binding on the Court of Justice."* Paragraph-level citation still needs the full text. Treat this as a way to raise the floor, not to close the question.
+- Corollary worth keeping: one press release can corroborate another case. *Lindenapotheke*'s release quotes *OT*'s *"intellectual operation involving comparison or deduction"* formula verbatim, so C-184/20's proposition is supported by an official document without ever locating C-184/20's own release.
