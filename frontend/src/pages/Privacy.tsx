@@ -25,6 +25,12 @@ Clarumen is in invite-only **private beta**. This policy describes our current p
 
 Some of what you choose to enter — for example mood check-ins, weekly reflections, or details in your career history — may reveal sensitive information such as health or wellbeing. You decide what to share; we process it only to provide the features you use, and you can delete it at any time.
 
+**Mood check-ins are treated as special-category data** (GDPR Art. 9). They are switched off unless you give explicit consent, which we record with a timestamp, and you can withdraw that consent in Settings at any time — withdrawing is as easy as giving it, and both are logged so the history survives. No mood entry is recorded before you consent.
+
+**The coach also runs an automated safety check** on messages you send it, to spot signs of distress and respond with crisis resources rather than ordinary coaching. It looks at your most recent messages only, it decides one thing — whether to answer with crisis resources instead of coaching — and **its result is never stored**. This runs on every coach message and cannot be switched off separately today, because a coach that cannot recognise a crisis is not safe to operate. **We treat what that check infers as special-category data** (GDPR Art. 9), on the same footing as mood check-ins. We rely on performance of our contract with you (Art. 6(1)(b)) to run the coach at all, and we are taking legal advice on the Art. 9 condition specifically; we will state the answer here rather than leave it unstated.
+
+**The coach conversation itself is stored** for as long as your account exists, so anything you write to the coach is kept until you delete that session or your account.
+
 We do not use device fingerprinting, cross-site tracking, or third-party advertising cookies.
 
 ## Why we process it, and our legal basis

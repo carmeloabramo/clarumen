@@ -207,6 +207,26 @@ Terms/Privacy (LR2) and the DPIA (LR3). One engagement, and LR5/LR6/LR10 fold in
 they are already reading. That is a materially shorter brief than the register described two days
 ago.
 
+> ### 🔴 One Art. 13 disclosure was decoupled from the Stripe launch — deliberately
+>
+> The standing rule under L6 is that the Terms and Privacy rewrite ships **in the same release** as
+> `SHOW_PRICES`, because that copy describes a contract nobody can enter yet. **That rule is right
+> for the pricing half and wrong for one paragraph.**
+>
+> The live policy on `main` disclosed **neither** the automated safety check **nor** the Art. 9
+> basis for mood check-ins — though `accounts.mood_tracking_consent_at` shipped in migration `0186`
+> and `agents/safety.py` runs on every coach message. Both disclosures existed only inside the held
+> rewrite. So users in the beta today are screened by a health-signal classifier that the policy
+> they were shown does not mention, and the fix was sitting behind a **pricing** flag.
+>
+> **Art. 13 transparency has nothing to do with whether anyone can be charged.** The two paragraphs
+> were lifted out of the held branch and shipped on their own. The rest of the rewrite stays coupled
+> to `SHOW_PRICES` exactly as before.
+>
+> **Generalise it:** the coupling rule protects against describing a contract that does not exist.
+> It was never meant to hold back a statement about processing that *does*. When something is held
+> back as a bundle, check each part for whether it shares the reason for the hold.
+
 ### ⚖ NEEDS A LAWYER — the register
 
 *The single place to look. If a legal question is not on this list, it does not need counsel — it
