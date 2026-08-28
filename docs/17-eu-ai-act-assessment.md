@@ -446,3 +446,99 @@ counsel review:
   Vertex/direct-Anthropic/OpenRouter re-evaluation.
 - `docs/05-agents.md` — the guardrail architecture (`call()` wrapper,
   bypass roster, fail-open observability) referenced throughout §2/§4.
+
+---
+
+## Verification against the Regulation text — 2026-08-26
+
+**Why this section exists.** Everything above was reasoned from knowledge of the Act, adversarially
+reviewed, and honest about its confidence — but the Regulation text itself had never been opened.
+It has now been read (OJ L, 2024/1689). **Every citation checks out**, and the primary text
+strengthens two of the conclusions rather than weakening them.
+
+Recorded because "70% from careful reasoning" and "70% with the wording confirmed" are different
+things to hand a lawyer.
+
+### Annex III(4) — confirmed, and the employer-side framing is clearer in the text
+
+Verbatim:
+
+> **(a)** *"AI systems intended to be used for the **recruitment or selection of natural persons**, in
+> particular to place targeted job advertisements, to analyse and filter job applications, and to
+> evaluate candidates;"*
+>
+> **(b)** *"AI systems intended to be used to **make decisions** affecting terms of work-related
+> relationships, the promotion or termination of work-related contractual relationships, to allocate
+> tasks based on individual behaviour or personal traits or characteristics or to monitor and
+> evaluate the performance and behaviour of persons in such relationships."*
+
+**Every verb in both limbs is something done *to* a worker by whoever holds power over the
+relationship** — recruit, select, filter, evaluate candidates, make decisions, promote, terminate,
+allocate, monitor. Clarumen is used *by* the candidate, about opportunities they are choosing
+between. Nobody is recruited or selected by it, and it makes no decisions.
+
+§2a's concern that the salary-negotiation feature maps onto (b) is worth restating precisely: (b)
+catches systems *"intended to be used to make decisions affecting terms"*. Advising the employee
+what to ask for is not making the decision — the employer makes it. That reads as further from (b)
+than §2a allowed, though it does not move the call by itself.
+
+### Art. 6(3) — the override is confirmed, and the fallback is worse than §2a says
+
+Verbatim: *"Notwithstanding the first subparagraph, an AI system referred to in Annex III shall
+**always** be considered to be high-risk where the AI system performs profiling of natural persons."*
+
+§2a already caught this. What it does not say is what **Art. 6(4)** adds:
+
+> *"A provider who considers that an AI system referred to in Annex III is not high-risk shall
+> **document its assessment** before that system is placed on the market or put into service. Such
+> provider shall be subject to the **registration obligation set out in Article 49(2)**."*
+
+So there are three positions, not two, and the middle one is not free:
+
+| Position | Consequence |
+|---|---|
+| **Outside Annex III** — what §2a argues | No AI Act high-risk duties |
+| **Inside Annex III, relying on the Art. 6(3) derogation** | Documented assessment **and** Art. 49(2) registration — and **unavailable to us anyway**, because we profile |
+| **Inside Annex III** | Full high-risk regime |
+
+**The practical effect: there is no soft landing.** The derogation is closed to us by the profiling
+override, so "outside Annex III" is not merely the preferred reading — it is the only non-high-risk
+reading available. §2a's *"no partial credit"* is right, and the text makes it starker.
+
+### Art. 5(1)(f) — confirmed, and there is a third escape §2b does not use
+
+Verbatim: *"the use of AI systems to infer emotions of a natural person **in the areas of workplace
+and education institutions**, except where the use of the AI system is intended to be put in place or
+into the market for **medical or safety reasons**."*
+
+Two escapes were already identified. A third sits in the word **"infer"**:
+
+- **Scope.** The prohibition is bounded to workplaces and education institutions. Clarumen is a
+  personal tool a person uses about their own career, not a system deployed in their workplace.
+- **Carve-out.** Distress detection exists for safety, which is expressly excepted.
+- **🆕 Mood check-ins are not inference at all.** The user *tells* us a 1–5 score. Art. 5(1)(f)
+  catches systems that **infer** emotions; a self-report is a statement, not a deduction. Only the
+  distress classifier infers anything — and that one has the safety carve-out.
+
+This narrows the exposure to a single feature that is independently excepted, which supports §2b's
+78% rather than undercutting it.
+
+### Art. 50 — the obligations, verbatim
+
+> **50(1):** *"Providers shall ensure that AI systems intended to interact directly with natural
+> persons are designed and developed in such a way that the natural persons concerned are informed
+> that they are interacting with an AI system, unless this is obvious…"*
+>
+> **50(2):** *"Providers of AI systems … generating synthetic audio, image, video or text content,
+> shall ensure that the outputs … are marked in a machine-readable format and detectable as
+> artificially generated or manipulated."*
+
+Both match what shipped: disclosure footers on every AI surface, and machine-readable marking in
+PDF/DOCX metadata, test-guarded. **Note 50(2) says "text content" without qualification** — worth
+confirming the marking covers generated markdown surfaced in-app, not only exported documents.
+
+### What did not change
+
+The confidence figures. Verifying wording does not make a judgement call about scope more certain,
+and §2d remains the right question for counsel. What has changed is that the citations underneath
+it are now quoted rather than recalled.
