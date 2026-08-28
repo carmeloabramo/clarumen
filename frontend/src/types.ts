@@ -19,6 +19,11 @@ export type Account = {
   // GDPR Art. 9(2)(a) explicit consent for mood-tracking (migration 0186,
   // docs/18-dpia-draft.md risk 2). Gates whether MoodCheckIn can submit.
   mood_tracking_consent: boolean
+  // GDPR Art. 9(2)(a) explicit consent for the coach (migration 0200,
+  // docs/18-dpia-draft.md risks 2b + 2c). Covers BOTH the distress
+  // classifier and the stored transcript. Gates the coach write paths;
+  // reads stay open so withdrawal never removes access to your own history.
+  coach_consent: boolean
 }
 
 /** Subset returned by GET /auth/me — auth identity + language prefs only.
@@ -26,7 +31,7 @@ export type Account = {
  * CoverLetterView read `cv_language` without pulling the full account row. */
 export type AccountSummary = Pick<
   Account,
-  'id' | 'email' | 'name' | 'interface_language' | 'cv_language'
+  'id' | 'email' | 'name' | 'interface_language' | 'cv_language' | 'coach_consent'
 >
 
 export type Education = {

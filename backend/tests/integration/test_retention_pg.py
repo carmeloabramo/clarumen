@@ -1,4 +1,4 @@
-"""Real-Postgres integration tests for the auth-data retention sweep.
+"""Real-Postgres integration tests for the retention sweep.
 
 services/retention.py implements the 90-day policies documented in
 docs/06-auth.md and the auth_events / auth_sessions model docstrings but
@@ -20,6 +20,7 @@ from app.db import SessionLocal
 from app.models.account import Account
 from app.models.auth_event import AuthEvent
 from app.models.auth_session import AuthSession
+from app.models.coach_session import CoachSession
 from app.services import retention
 
 pytestmark = pytest.mark.pg_integration
@@ -86,5 +87,67 @@ def test_sweep_anonymises_old_events_and_deletes_old_revoked_sessions(db) -> Non
     assert again["revoked_sessions_deleted"] == 0
 
     # Cleanup (Account CASCADE wipes the remaining sessions/events).
+    db.delete(db.get(Account, aid))
+    db.commit()
+
+
+def test_sweep_deletes_old_closed_coach_sessions_only(db) -> None:
+    """GDPR Art. 5(1)(e) — closed transcripts expire at 12 months.
+
+    The three cases that matter are the three ways this could go wrong:
+    an open session deleted at any age (data loss on work in progress), a
+    recently-closed session deleted (loss of usable history), and an old
+    closed session surviving (the gap this policy closes). Ages are chosen
+    either side of COACH_SESSION_RETENTION_DAYS rather than hardcoded, so
+    changing the constant does not silently un-test the boundary.
+    """
+    now = datetime.now(UTC)
+    beyond = now - timedelta(days=retention.COACH_SESSION_RETENTION_DAYS + 30)
+    within = now - timedelta(days=retention.COACH_SESSION_RETENTION_DAYS - 30)
+
+    acct = Account(email=f"coach-retention-it-{uuid4().hex[:10]}@example.test")
+    db.add(acct)
+    db.commit()
+    aid = acct.id
+
+    old_closed = CoachSession(
+        account_id=aid, messages=[{"role": "user", "content": "old"}], status="closed"
+    )
+    recent_closed = CoachSession(
+        account_id=aid, messages=[{"role": "user", "content": "recent"}], status="closed"
+    )
+    old_open = CoachSession(
+        account_id=aid, messages=[{"role": "user", "content": "still going"}], status="open"
+    )
+    db.add_all([old_closed, recent_closed, old_open])
+    db.commit()
+
+    # updated_at carries a server_default AND onupdate, so it cannot be set
+    # via the constructor — it is stamped by the DB on INSERT. Backdating has
+    # to be a separate UPDATE, and `synchronize_session=False` keeps SQLAlchemy
+    # from trying to reconcile the in-session objects with a value it did not
+    # produce.
+    db.query(CoachSession).filter(CoachSession.id.in_([old_closed.id, old_open.id])).update(
+        {"updated_at": beyond}, synchronize_session=False
+    )
+    db.query(CoachSession).filter(CoachSession.id == recent_closed.id).update(
+        {"updated_at": within}, synchronize_session=False
+    )
+    db.commit()
+
+    old_closed_id, recent_closed_id, old_open_id = old_closed.id, recent_closed.id, old_open.id
+
+    counts = retention.sweep(db, now=now)
+    assert counts["coach_sessions_deleted"] >= 1
+
+    db.expire_all()
+    assert db.get(CoachSession, old_closed_id) is None, "old closed session should be swept"
+    assert db.get(CoachSession, recent_closed_id) is not None, "within-window closed must survive"
+    assert db.get(CoachSession, old_open_id) is not None, "an OPEN session is never swept by age"
+
+    # Idempotent, like the policies above it.
+    again = retention.sweep(db, now=now)
+    assert again["coach_sessions_deleted"] == 0
+
     db.delete(db.get(Account, aid))
     db.commit()

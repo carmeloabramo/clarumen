@@ -9050,3 +9050,33 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 - Consent for the classifier alone would address the smaller half of the exposure. Any design that answers LR1 has to cover the stored transcript too.
 
 **The lesson worth inheriting.** `docs/28` §8 names the failure mode as *"not a wrong answer to a question we asked — a question we never asked."* This is its purest instance so far: three increasingly careful passes of statutory reasoning, none of which ran `grep` against the retention sweep. The legal question was well-posed and the analysis was sound; it was about the wrong table. **When a legal question turns on stored data, read the storage layer before the statute.** The cheapest check in this entire body of work would have been `grep -n "def sweep" -A40 services/retention.py`.
+
+---
+
+## 2026-08-28 — Coach consent (Art. 9(2)(a)) and the first retention policy coach transcripts ever had
+
+**Status.** Accepted. Implements the decision recorded in the ADR above.
+
+**Context.** With the Art. 9 classification question answered (a distress classification *is* data concerning health), only Art. 9(2)(a) explicit consent remained available: (c) is closed by its incapacity condition, and (g)/(h)/(i) all need a Union or Member State law we do not have. Separately, coach transcripts had no retention policy at all.
+
+**Decision.**
+
+1. **Migration `0200` — `accounts.coach_consent_at`**, deliberately mirroring `0186`'s mood consent: same nullable-timestamp shape, same `auth_events` grant/revoke history, same one-click withdrawal. One consent covers **both** the classifier and the transcript, because they are one Art. 9 problem.
+2. **Gate the write paths only.** `_require_coach_consent` guards create, message and synthesize. **Reads are deliberately ungated** — withdrawing consent stops future processing; it is not an erasure request, and taking away someone's access to their own history would violate Art. 15 while pretending to protect them.
+3. **Bound what refusal costs.** Refusing removes the coach and nothing else. Career Base, master CVs, job-fit, achievements, documents and psychometrics all keep working. **This bound is the legal argument expressed as a routing decision** — it is what makes the consent arguably free under EDPB 05/2020 paras 46–49 — so `CoachConsentGate` must never be widened to non-coach routes.
+4. **Gate at the route, not in each page.** Five coach entry points exist. A route wrapper makes the gate the default and omission the deliberate act; the backend gate is the backstop for anything that slips through, and for direct API callers.
+5. **`COACH_SESSION_RETENTION_DAYS = 365`** — closed sessions deleted 12 months after last activity, open sessions never swept at any age. **Deletion, not anonymisation**, unlike the other three policies: the transcript *is* the personal data, and a de-identified coaching conversation is still a coaching conversation.
+
+**Why 12 months is the defensible number.** Continuity — the stated purpose for retaining transcripts — is served by `coach_memory`, a rolling LLM-distilled digest compacted on session close and injected into the coach's system blocks. The raw transcript is **not** the continuity mechanism, so it is not "necessary" past the point the digest exists. That fact is what collapses the "working material" justification which legitimately covers Career Base but not a closed transcript from 14 months ago. 12 months also matches the promised stage-2 `auth_events` purge, so one number covers both.
+
+**Consequences.**
+
+- Existing accounts read as NULL — not consented — and must grant before sending another message. Same conservative default `0186` chose. They keep and can still read their history.
+- `coach_consent` rides on the lightweight `/auth/me` payload because the route gate reads it on every coach page load and `useAccount` caches it at module scope.
+- ⚠ **Known gap, deliberate:** `coach_memory` / `coach_memory_entries` are *derived* from these transcripts and are **not** swept. Expiring a transcript does not expire the digest distilled from it. Do not describe this as "coach data expires after 12 months" — the transcripts expire. The digest needs its own position (`docs/22` open item 8).
+- ⚖ One question still goes to counsel: whether bounding refusal to the coach makes the consent *free* under paras 46–49. It is now a confirmation, not a design question.
+
+**Two defects the change surfaced, both caught by tooling rather than reasoning.**
+
+- `AccountOut` was constructed in three places in `api/auth.py`, and one — the no-op branch of `PATCH /auth/me` — **omitted the required `name` field entirely**, so it would have raised a `ValidationError` rather than returning. Latent, and found only because adding a field forced a reading of every construction site.
+- TypeScript caught two `invalidateAccount()` calls building an `AccountSummary` literal without the new flag. Because `invalidateAccount` **replaces** the cached summary rather than merging, either would have dropped a consented user's flag and locked them out of their own coach on a mere language change. **Making the field required rather than optional is what turned a silent runtime bug into a compile error** — the reason not to reach for `?:` when adding to a cached shape.

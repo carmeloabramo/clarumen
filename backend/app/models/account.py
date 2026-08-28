@@ -133,6 +133,23 @@ class Account(Base):
     # so consent history survives a later withdrawal (the column itself only
     # holds current state).
     mood_tracking_consent_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    # GDPR Art. 9(2)(a) explicit consent for the coach (migration 0200,
+    # docs/18-dpia-draft.md risks 2b + 2c). Covers BOTH the distress
+    # classifier in `agents/safety.py` and the stored transcript in
+    # `coach_sessions.messages` — they are one Art. 9 problem, not two.
+    # Earlier analysis exempted the classifier because nothing is retained;
+    # that was true of its output and false of its input. NULL = not
+    # consented (or withdrawn), and POST /coach/sessions and
+    # POST /coach/sessions/{id}/message are both gated on it.
+    #
+    # Withdrawing removes the COACH, not the product — Career Base, CVs,
+    # job-fit, achievements and psychometrics all keep working. That is what
+    # the free-consent argument rests on (EDPB 05/2020 paras 46-49 forbid
+    # *degrading* a service; removing one feature cleanly is a different
+    # thing), so do not extend this gate to non-coach surfaces without
+    # re-reading that reasoning. Granting/revoking both emit an AuthEvent so
+    # the history survives withdrawal.
+    coach_consent_at: Mapped[datetime | None] = mapped_column(nullable=True)
     # Which invite code (if any) this account redeemed at signup — attribution
     # for the friends-and-family gate (migration 0174). SET NULL so revoking or
     # deleting a code never blocks account deletion / GDPR erasure.

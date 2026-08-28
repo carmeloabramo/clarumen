@@ -53,6 +53,7 @@ export default function Settings() {
   const [emailSent, setEmailSent] = useState(false)
   const [emailError, setEmailError] = useState<string | null>(null)
   const [revokingMoodConsent, setRevokingMoodConsent] = useState(false)
+  const [revokingCoachConsent, setRevokingCoachConsent] = useState(false)
   const [portalPending, setPortalPending] = useState(false)
 
   const revokeMoodConsent = async () => {
@@ -65,6 +66,19 @@ export default function Settings() {
       toast.error(e instanceof Error ? e.message : t('common.error'))
     } finally {
       setRevokingMoodConsent(false)
+    }
+  }
+
+  const revokeCoachConsent = async () => {
+    setRevokingCoachConsent(true)
+    try {
+      await api.delete('/accounts/me/coach-consent')
+      setAccount((prev) => (prev ? { ...prev, coach_consent: false } : prev))
+      toast.success(t('settingsPrivacy.coachConsentRevoked'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('common.error'))
+    } finally {
+      setRevokingCoachConsent(false)
     }
   }
 
@@ -122,12 +136,18 @@ export default function Settings() {
         name: string
         interface_language: string
         cv_language: string
+        coach_consent: boolean
       }>('/auth/me', {
         interface_language: interfaceLanguage,
         cv_language: cvLanguage,
       })
       setAccount({ ...account, interface_language: updated.interface_language, cv_language: updated.cv_language })
       invalidateAccount({
+        // Carried through deliberately: invalidateAccount REPLACES the cached
+        // summary, so dropping coach_consent here would revoke a consented
+        // user's coach access on a mere language change. /auth/me returns it
+        // for exactly this reason (see AccountOut in api/auth.py).
+        coach_consent: updated.coach_consent,
         id: updated.id,
         email: updated.email,
         name: updated.name,
@@ -379,6 +399,30 @@ export default function Settings() {
                   >
                     {revokingMoodConsent && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     {t('settingsPrivacy.moodConsentRevokeCta')}
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-1.5 pt-6">
+              <Label>{t('settingsPrivacy.coachConsentLabel')}</Label>
+              <p className="text-xs text-muted-foreground">{t('settingsPrivacy.coachConsentHint')}</p>
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <span className="text-sm text-foreground">
+                  {account?.coach_consent
+                    ? t('settingsPrivacy.coachConsentOn')
+                    : t('settingsPrivacy.coachConsentOff')}
+                </span>
+                {account?.coach_consent && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
+                    onClick={revokeCoachConsent}
+                    disabled={revokingCoachConsent}
+                  >
+                    {revokingCoachConsent && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {t('settingsPrivacy.coachConsentRevokeCta')}
                   </Button>
                 )}
               </div>

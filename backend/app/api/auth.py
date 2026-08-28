@@ -123,6 +123,18 @@ class AccountOut(BaseModel):
     name: str
     interface_language: str
     cv_language: str
+    # GDPR Art. 9(2)(a) coach consent (migration 0200). Carried on the
+    # lightweight /auth/me payload — not only /accounts/me — because the
+    # route-level CoachConsentGate reads it on every coach page load and
+    # `hooks/useAccount.ts` caches this response at module scope. Putting it
+    # only on the heavier endpoint would mean a second fetch per coach render.
+    #
+    # EVERY construction of this model must pass it explicitly. The default
+    # exists for schema compatibility, and defaulting to False is the safe
+    # direction (gate closed), but a PATCH /auth/me that omitted it would
+    # write `coach_consent: false` into the module-scoped cache and lock a
+    # consented user out of their own coach until reload.
+    coach_consent: bool = False
 
 
 @router.post("/request", status_code=200)
@@ -821,6 +833,7 @@ def me(
         name=account.name,
         interface_language=account.interface_language,
         cv_language=account.cv_language,
+        coach_consent=account.coach_consent_at is not None,
     )
 
 
@@ -842,8 +855,14 @@ def update_me(
         return AccountOut(
             id=account.id,
             email=account.email,
+            # `name` was missing here and is a required field — this no-op
+            # branch (both language fields None) would have raised a
+            # ValidationError rather than returning. Found 2026-08-28 while
+            # adding coach_consent to all three construction sites.
+            name=account.name,
             interface_language=account.interface_language,
             cv_language=account.cv_language,
+            coach_consent=account.coach_consent_at is not None,
         )
     if body.interface_language is not None:
         account.interface_language = body.interface_language
@@ -857,4 +876,5 @@ def update_me(
         name=account.name,
         interface_language=account.interface_language,
         cv_language=account.cv_language,
+        coach_consent=account.coach_consent_at is not None,
     )

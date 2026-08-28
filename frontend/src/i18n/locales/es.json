@@ -2456,7 +2456,13 @@
     "moodConsentOn": "Activado",
     "moodConsentOff": "Desactivado — aún no aceptado",
     "moodConsentRevokeCta": "Desactivar",
-    "moodConsentRevoked": "Seguimiento del estado de ánimo desactivado. Los registros anteriores se conservan; no se registrará nada nuevo hasta que vuelvas a aceptar."
+    "moodConsentRevoked": "Seguimiento del estado de ánimo desactivado. Los registros anteriores se conservan; no se registrará nada nuevo hasta que vuelvas a aceptar.",
+    "coachConsentLabel": "Conversaciones de coaching",
+    "coachConsentHint": "Si Clarumen puede ejecutar el coach. Incluye la comprobación de seguridad automática de tus mensajes y el almacenamiento de la conversación. Al desactivarlo, todo lo demás — Career Base, CV, ajuste al puesto, logros, tests de personalidad — sigue funcionando con normalidad.",
+    "coachConsentOn": "Activado",
+    "coachConsentOff": "Desactivado — aún no aceptado",
+    "coachConsentRevokeCta": "Desactivar",
+    "coachConsentRevoked": "Coaching desactivado. Tus conversaciones anteriores se conservan y siguen siendo legibles; no se ejecutará ningún coaching nuevo hasta que vuelvas a aceptar."
   },
   "roleFit": {
     "title": "¿Deberías postularte a este puesto?",
@@ -2530,5 +2536,15 @@
     "doneTitle": "Desistimiento recibido",
     "doneBody": "Te hemos enviado el acuse de recibo por correo. Tu suscripción está cancelada y te reembolsaremos en un plazo de 14 días.",
     "error": "No hemos podido enviar tu desistimiento. Inténtalo de nuevo o usa el formulario de contacto."
+  },
+  "coachConsent": {
+    "heading": "Antes de empezar el coaching",
+    "what": "Las conversaciones de coaching se guardan en tu cuenta para que el coach pueda retomar donde lo dejaste. Puedes leerlas, exportarlas y eliminarlas cuando quieras, y las conversaciones cerradas se eliminan automáticamente a los doce meses.",
+    "safety": "Cada mensaje que envías al coach pasa además por una comprobación de seguridad automática, que busca señales de que estás en dificultad y responde con recursos de crisis en lugar del coaching habitual. Solo lee tus mensajes más recientes, y su resultado nunca se almacena.",
+    "stored": "Como ambas cosas pueden afectar a información sobre tu salud o bienestar, las tratamos como categorías especiales de datos según el artículo 9 del RGPD, y necesitamos tu consentimiento explícito antes de poder ejecutarlas.",
+    "optional": "El coach es opcional. Si prefieres no aceptar, todo lo demás en Clarumen sigue funcionando: tu Career Base, CV y cartas de presentación, ajuste al puesto, logros y tests de personalidad no se ven afectados.",
+    "cta": "Acepto — empezar el coaching",
+    "withdrawHint": "Puedes retirarlo cuando quieras en Ajustes → Privacidad.",
+    "granted": "Coaching activado."
   }
 }

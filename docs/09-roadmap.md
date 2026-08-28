@@ -240,12 +240,21 @@ answering rather than orienting.**
 
 | # | Question | Why it is here | What it blocks |
 |---|---|---|---|
-| **LR1** | ⚠ **RE-POSED 2026-08-28 — the old question is answered, and it is a smaller question now.** **Can Art. 9(2)(a) explicit consent be *"freely given"* where refusing it makes the coach unavailable but leaves the rest of the product fully usable?** | The register previously asked whether a distress classification is health data at all. **The case law answers that without a lawyer, and the answer is yes** — *OT* (C-184/20) holds that inference *"by means of an intellectual operation involving comparison or deduction"* is Art. 9 processing, and *Lindenapotheke* (C-21/23) sets the health-data threshold at data allowing *"conclusions to be drawn as to the health status"* with a *"certain degree of probability"* — applied to over-the-counter pharmacy orders. A classifier built to output "is this person in crisis" clears that comfortably. What survives is consent quality under EDPB 05/2020 paras 46–49, where **no case law was found on point**. | Public launch, not paid launch. It exists identically whether or not anyone is charged. `docs/24` §5 |
+| **LR1** | ✅ **BUILT 2026-08-28 (migration 0200)** — the design is chosen and shipped; what remains is confirmation, not design. ⚠ **RE-POSED 2026-08-28 — the old question is answered, and it is a smaller question now.** **Can Art. 9(2)(a) explicit consent be *"freely given"* where refusing it makes the coach unavailable but leaves the rest of the product fully usable?** | The register previously asked whether a distress classification is health data at all. **The case law answers that without a lawyer, and the answer is yes** — *OT* (C-184/20) holds that inference *"by means of an intellectual operation involving comparison or deduction"* is Art. 9 processing, and *Lindenapotheke* (C-21/23) sets the health-data threshold at data allowing *"conclusions to be drawn as to the health status"* with a *"certain degree of probability"* — applied to over-the-counter pharmacy orders. A classifier built to output "is this person in crisis" clears that comfortably. What survives is consent quality under EDPB 05/2020 paras 46–49, where **no case law was found on point**. | Public launch, not paid launch. It exists identically whether or not anyone is charged. `docs/24` §5 |
 
 **Do not pay anyone to answer the old question.** It is closed. The live question is narrow: paras
 46–49 forbid *degrading* the service on withdrawal, and Example 9 treats an app working *"only to a
 limited extent"* as detriment. **Removing one feature cleanly is not obviously the same thing**, and
 Art. 9(2)(a) is the only door that does not need a Member State law we do not have.
+
+**The answer is now built, so counsel confirms rather than designs.** Migration `0200` adds
+`accounts.coach_consent_at`, mirroring the mood-consent pattern from `0186` — same auth-events
+history, same one-click withdrawal. `api/coach.py::_require_coach_consent` gates create, message and
+synthesize; **reads are deliberately not gated**, so withdrawal never removes Art. 15 access to your
+own history. `CoachConsentGate` wraps every coach route so a sixth coach surface cannot quietly skip
+it. What refusal costs is bounded to the coach — Career Base, CVs, job-fit, achievements and
+psychometrics all keep working — and **that bound is the legal argument expressed as a routing
+decision**, which is why the gate must not be widened to non-coach routes.
 
 > 🔴 **And it got wider in the same pass — the classifier was never the main exposure.**
 > Every previous version of this item leaned on *"nothing is retained"*. That is true of the
