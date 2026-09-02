@@ -143,7 +143,11 @@ export default function Landing() {
             </span>
           </span>
 
-          <h1 className="mt-6 text-[44px] md:text-[64px] leading-[1.05] tracking-display font-medium text-foreground max-w-[18ch]">
+          {/* Desktop step raised 64 → 72px with tighter tracking; the 44px
+              mobile step is unchanged, it is already right for narrow
+              viewports. `leading` drops slightly because larger display type
+              needs proportionally less line height to stay tight. */}
+          <h1 className="mt-6 text-[44px] md:text-[72px] leading-[1.05] md:leading-[1.02] tracking-display md:-tracking-[0.028em] font-medium text-foreground max-w-[18ch]">
             {t('landing.hero.titleLine1')}
             <br />
             <span className="text-primary">{t('landing.hero.titleLine2')}</span>
@@ -333,22 +337,33 @@ export default function Landing() {
             title={t('landing.process.title')}
             sub={t('landing.process.sub')}
           />
-          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* A rail, not four equal cards. The step bodies run two to three
+              lines each and were cramped at quarter width; giving the body its
+              own wider column lets the copy breathe without making the section
+              taller than the card grid was. Stacks on mobile.
+              The numbering stays because these steps are a real sequence — you
+              cannot coach against a base you have not built yet. */}
+          <div className="mt-12 border-b border-hairline">
             {processSteps.map((step, i) => (
               <article
                 key={i}
                 className={cn(
-                  'rounded-xl border border-hairline bg-card p-5 shadow-xs',
-                  i === 0 && 'ring-1 ring-primary/30 border-primary/40',
+                  'grid grid-cols-1 md:grid-cols-[7rem_1fr_1.35fr] gap-2 md:gap-8',
+                  'border-t border-hairline py-6 md:py-7 md:items-baseline',
+                  // Step 1 keeps the emphasis it had as a card, restated as a
+                  // rail: a left accent edge rather than a ring around a box.
+                  i === 0 && 'md:border-l-2 md:border-l-primary md:pl-5 md:-ml-5',
                 )}
               >
                 <p className="text-[10.5px] uppercase tracking-wider text-muted-foreground font-mono">
                   {step.num}
                 </p>
-                <h3 className="mt-2 text-[17px] font-medium tracking-tight text-foreground">
+                <h3 className="text-[17px] md:text-[19px] font-medium tracking-tight text-foreground">
                   {step.title}
                 </h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-foreground/80">{step.body}</p>
+                <p className="text-[14px] md:text-[14.5px] leading-relaxed text-foreground/80">
+                  {step.body}
+                </p>
               </article>
             ))}
           </div>
