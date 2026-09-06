@@ -14,6 +14,7 @@ from app.agents import (
     BudgetExceeded,
     LLMError,
     cover_letter,
+    cv_provenance,
     interview,
     normalizer,
     tailoring,
@@ -37,10 +38,12 @@ from app.services import (
     assessment_queue,
     cv_header,
     injection_filter,
+    job_outcomes,
     pdf,
     rate_limit,
     url_fetch,
 )
+from app.services.job_outcomes import OutcomeReason, PassDriver
 from app.services.match_score import compute_match_score
 from app.services.quotas import QuotaExceeded, is_free, reserve_quota
 
@@ -85,6 +88,13 @@ class JobOut(BaseModel):
     assessment_status: Literal["idle", "pending", "running", "succeeded", "failed"]
     assessment_at: datetime | None
     assessment_error: str | None
+    # Outcome record (migration 0201, plan Step 1). `rejected_at` was
+    # write-only for two years — never in JobOut, never exported.
+    rejected_at: datetime | None
+    outcome_reason: OutcomeReason | None
+    pass_driver: PassDriver | None
+    outcome_note: str | None
+    outcome_recorded_at: datetime | None
 
     @classmethod
     def from_model(cls, j: Job) -> "JobOut":
@@ -109,6 +119,11 @@ class JobOut(BaseModel):
             assessment_status=j.assessment_status,
             assessment_at=j.assessment_at,
             assessment_error=j.assessment_error,
+            rejected_at=j.rejected_at,
+            outcome_reason=j.outcome_reason,
+            pass_driver=j.pass_driver,
+            outcome_note=j.outcome_note,
+            outcome_recorded_at=j.outcome_recorded_at,
         )
 
 
@@ -132,15 +147,26 @@ class JobDetailOut(JobOut):
     # Per-role tailoring placement overrides ({career_role_id: state});
     # the TailoringView panel initializes from this stored value.
     role_placements: dict[str, str] | None = None
+    # Claim provenance (migration 0202, plan Step 3): the verifier's read
+    # with its summary counts, and whether the tailored markdown has changed
+    # since it was checked (derived here, never stored).
+    cv_provenance: dict[str, Any] | None = None
+    cv_provenance_stale: bool = False
 
     @classmethod
     def from_model(  # type: ignore[override]
         cls, j: Job, queue_position: int | None = None
     ) -> "JobDetailOut":
         base = JobOut.from_model(j).model_dump()
+        prov = _provenance_out(j)
         return cls(
             **base,
             queue_position=queue_position,
+            cv_provenance=prov,
+            cv_provenance_stale=(
+                prov is not None
+                and prov.get("source_md_sha256") != cv_provenance.sha256_of(j.tailored_cv_md)
+            ),
             raw_text=j.raw_text,
             normalized_json=j.normalized_json,
             assessment_json=j.assessment_json,
@@ -189,6 +215,20 @@ class ExtractUrlResponse(BaseModel):
 class StatusUpdate(BaseModel):
     status: str
     note: str | None = None
+    # Optional outcome recorded in the same PATCH as the move (plan Step 1).
+    # The status change never requires one; pairing rules are enforced by
+    # services/job_outcomes.validate_outcome → 422.
+    outcome_reason: OutcomeReason | None = None
+    pass_driver: PassDriver | None = None
+    outcome_note: str | None = Field(default=None, max_length=200)
+
+
+class OutcomeUpdate(BaseModel):
+    """Record or edit an outcome without changing the status."""
+
+    outcome_reason: OutcomeReason
+    pass_driver: PassDriver | None = None
+    outcome_note: str | None = Field(default=None, max_length=200)
 
 
 class JobUpdate(BaseModel):
@@ -365,6 +405,9 @@ def update_status(
 ) -> JobOut:
     if body.status not in VALID_STATUS:
         raise HTTPException(status_code=400, detail=f"Invalid status '{body.status}'")
+    problem = job_outcomes.validate_outcome(body.status, body.outcome_reason, body.pass_driver)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
     j = db.get(Job, job_id)
     if not j or j.account_id != aid:
         raise HTTPException(status_code=404, detail="Not found")
@@ -375,13 +418,125 @@ def update_status(
         j.applied_at = now
     if body.status == "rejected":
         j.rejected_at = now
+    # Outcome record (plan Step 1). Any real move clears the previous
+    # outcome — a re-opened job, or one that went Closed → Offer, has no
+    # outcome until a new one is recorded. A reason in the same PATCH
+    # writes it straight away (the inline chips do this).
+    if prev != body.status:
+        _clear_outcome(j)
+    note = (body.outcome_note or "").strip() or None
+    if body.outcome_reason is not None:
+        _write_outcome(j, body.outcome_reason, body.pass_driver, note, now)
     db.add(JobEvent(
         job_id=j.id,
         event_type="status_change",
-        payload_json={"from": prev, "to": body.status, "note": body.note},
+        payload_json={
+            "from": prev,
+            "to": body.status,
+            "note": body.note,
+            "reason": body.outcome_reason,
+        },
     ))
     db.commit()
     db.refresh(j)
+    if note:
+        _flag_outcome_note(db, aid, "PATCH /jobs/{id}/status", note)
+    # Deferred import (docs/10-conventions.md): analytics after commit.
+    from app.services.analytics import track
+
+    if prev != body.status:
+        track(
+            "job_status_changed",
+            account_id=aid,
+            properties={"from": prev, "to": body.status},
+        )
+    if body.outcome_reason is not None:
+        track(
+            "job_outcome_recorded",
+            account_id=aid,
+            properties={
+                "status": body.status,
+                "reason": body.outcome_reason,
+                "has_note": note is not None,
+                "trigger": "status",
+            },
+        )
+    return JobOut.from_model(j)
+
+
+def _clear_outcome(j: Job) -> None:
+    j.outcome_reason = None
+    j.pass_driver = None
+    j.outcome_note = None
+    j.outcome_recorded_at = None
+
+
+def _write_outcome(
+    j: Job, reason: str, pass_driver: str | None, note: str | None, now: datetime
+) -> None:
+    j.outcome_reason = reason
+    j.pass_driver = pass_driver if reason == "passed" else None
+    j.outcome_note = note
+    j.outcome_recorded_at = now
+
+
+def _flag_outcome_note(db: Session, aid: UUID, endpoint: str, note: str) -> None:
+    """Outcome notes are user-authored career data that reaches the coach
+    (Step 4), so they pass the same injection filter as weekly reflections.
+    Flag, never block."""
+    matched = injection_filter.scan(note)
+    if matched:
+        injection_filter.flag(db, aid, endpoint, "outcome_note", note, matched)
+
+
+@router.patch("/{job_id}/outcome", response_model=JobOut)
+def set_outcome(
+    job_id: UUID,
+    body: OutcomeUpdate,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> JobOut:
+    """Record or edit the outcome of a job already in a terminal column
+    (Closed / Offer). JobDetail, the Closed view and Home's open loops use
+    this; the board's inline chips use it too when the card was moved
+    earlier without a reason."""
+    j = _job_for_account(db, job_id, aid)
+    if not job_outcomes.is_terminal(j.status):
+        raise HTTPException(
+            status_code=409,
+            detail="Outcomes are recorded on closed roles and offers only.",
+        )
+    problem = job_outcomes.validate_outcome(j.status, body.outcome_reason, body.pass_driver)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+    now = datetime.now(UTC)
+    note = (body.outcome_note or "").strip() or None
+    _write_outcome(j, body.outcome_reason, body.pass_driver, note, now)
+    db.add(JobEvent(
+        job_id=j.id,
+        event_type="outcome_recorded",
+        payload_json={
+            "status": j.status,
+            "reason": body.outcome_reason,
+            "pass_driver": j.pass_driver,
+        },
+    ))
+    db.commit()
+    db.refresh(j)
+    if note:
+        _flag_outcome_note(db, aid, "PATCH /jobs/{id}/outcome", note)
+    from app.services.analytics import track
+
+    track(
+        "job_outcome_recorded",
+        account_id=aid,
+        properties={
+            "status": j.status,
+            "reason": body.outcome_reason,
+            "has_note": note is not None,
+            "trigger": "outcome",
+        },
+    )
     return JobOut.from_model(j)
 
 
@@ -803,6 +958,61 @@ def condense_tailored_cv(
     ))
     db.commit()
     return CondenseResp(markdown=j.tailored_cv_md, pages=pages)
+
+
+def _provenance_out(j: Job) -> dict[str, Any] | None:
+    if not j.cv_provenance:
+        return None
+    return {**j.cv_provenance, "summary": cv_provenance.summarise(j.cv_provenance)}
+
+
+class ProvenanceBody(BaseModel):
+    # Analytics only: what fired the check.
+    trigger: Literal["tailor", "condense", "manual"] = "manual"
+
+
+@router.post("/{job_id}/cv/provenance")
+def check_provenance(
+    job_id: UUID,
+    body: ProvenanceBody | None = None,
+    aid: UUID = Depends(current_account_id),
+    account: Account = Depends(account_in_good_standing),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Run the claim-provenance verifier over the current tailored CV and
+    store its read (plan Step 3). A second pass after tailoring returns —
+    tailoring latency does not move. Budget-gated like every interactive
+    call; no quota (it is a check on an output the user already paid for).
+    No AuthEvent / moderation row: this is a quality signal, not a
+    security one — the analytics event carries the metric."""
+    rate_limit.check(aid)
+    j = _job_for_account(db, job_id, aid)
+    if not (j.tailored_cv_md or "").strip():
+        raise HTTPException(status_code=409, detail="Tailor a CV first.")
+    try:
+        result = cv_provenance.check_cv_provenance(db, aid, j.tailored_cv_md)
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
+    except LLMError as e:
+        log.warning("Provenance check failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
+    summary = result.pop("summary")
+    j.cv_provenance = result
+    db.commit()
+    db.refresh(j)
+    from app.services.analytics import track
+
+    track(
+        "cv_provenance_checked",
+        account_id=aid,
+        properties={
+            "bullets": summary["bullets"],
+            "unsourced": summary["unsourced"],
+            "overreach": summary["overreach"],
+            "trigger": (body.trigger if body else "manual"),
+        },
+    )
+    return {**j.cv_provenance, "summary": summary}
 
 
 class CoverLetterUpdate(BaseModel):

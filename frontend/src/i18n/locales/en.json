@@ -232,9 +232,8 @@
       "home": "Today",
       "board": "Applications",
       "careerBase": "Your Career",
-      "strategy": "Strategy Library",
+      "strategy": "Your direction",
       "coach": "Coach",
-      "personality": "Assessments",
       "admin": "Admin"
     },
     "accountMenu": "Account menu",
@@ -458,6 +457,19 @@
     },
     "reflect": {
       "title": "This week"
+    },
+    "openLoops": {
+      "title": "Open loops",
+      "commitmentEyebrow": "You said",
+      "lastTime": "Last time you said you'd",
+      "done": "Done",
+      "partly": "Partly",
+      "dropped": "Dropped",
+      "notePlaceholder": "What got in the way, or what changed (optional)",
+      "save": "Save",
+      "closed": "closed",
+      "reachedOffer": "reached Offer",
+      "allClosed": "All closed roles"
     }
   },
   "help": {
@@ -548,7 +560,7 @@
         "applied": "Applied",
         "interview": "Interview",
         "offer": "Offer",
-        "rejected": "Rejected"
+        "rejected": "Closed"
       },
       "fitBadge": "Fit {{score}}/10",
       "tierBadge": "Tier {{tier}}",
@@ -559,6 +571,11 @@
         "body": "You have {{count}} offers in play right now. The coach can help you compare them — value-fit, risks, pre-mortem, and a reasoned lean.",
         "cta": "Compare these offers",
         "dismiss": "Dismiss"
+      },
+      "view": {
+        "board": "Board",
+        "closed": "Closed",
+        "viewAll": "view all"
       }
     },
     "detail": {
@@ -659,6 +676,21 @@
         "blocker": "blocker",
         "soft": "soft",
         "nice_to_have": "nice to have"
+      },
+      "read": {
+        "heading": "The read",
+        "evidenceLine": "Evidence match {{score}} of 10 — not a prediction of hiring, and not a measure of you.",
+        "honestHeading": "The one thing to be honest about",
+        "cleanFit": "Where you fit cleanly: {{count}} of {{total}} asks",
+        "otherGaps": "Other gaps, none fatal: {{count}}",
+        "worthProbing": "Worth probing: {{count}}",
+        "pass": "Pass — and say why",
+        "talk": "Talk it through with Coach",
+        "apply": "I'll apply",
+        "confirmPass": "Record the pass",
+        "fullReport": "Full report",
+        "passedToast": "Recorded: you passed on this role.",
+        "appliedToast": "Moved to Applied."
       }
     },
     "languageConfirm": {
@@ -719,12 +751,77 @@
       "rolePlacementAuto": "Auto",
       "rolePlacementMain": "Main",
       "rolePlacementOther": "Other experiences",
-      "rolePlacementExclude": "Exclude"
+      "rolePlacementExclude": "Exclude",
+      "sources": {
+        "title": "Sources",
+        "summary": "{{sourced}} of {{count}} lines trace to your Career Base",
+        "clean": "All {{count}} lines trace to your Career Base.",
+        "none": "No Experience bullets to check yet.",
+        "check": "Check sources",
+        "checking": "Checking…",
+        "stale": "Sources may be out of date — check again.",
+        "unsourcedHeading": "No source in your Career Base",
+        "overreachHeading": "Says more than the source",
+        "editedByYou": "edited by you",
+        "showAll": "Show all {{count}} lines",
+        "hideAll": "Hide sourced lines",
+        "sourced": "traces to your Career Base",
+        "confidence": {
+          "high": "confident",
+          "medium": "likely",
+          "low": "unsure"
+        },
+        "gateTitle": "{{count}} lines have no source in your Career Base",
+        "gateBody": "They may be right, but nothing on file backs them. Review the Sources panel, or export anyway.",
+        "gateReview": "Review first",
+        "gateExport": "Export anyway"
+      }
     },
     "tailorEmpty": "Tailored CV markdown will appear here. Edit freely.",
     "pdfEmpty": "PDF preview will appear here after Render PDF.",
     "interviewPrepHint": "Generates likely questions, concerns, and stories drawn from your achievement library.",
-    "nothingYet": "Nothing yet."
+    "nothingYet": "Nothing yet.",
+    "outcome": {
+      "prompt": "What happened?",
+      "passDriverPrompt": "What tipped it? (optional)",
+      "add": "add outcome",
+      "skip": "Not now",
+      "addNote": "add a note",
+      "notePlaceholder": "One line, for your own record",
+      "record": "Record",
+      "recordedOn": "Recorded {{date}}",
+      "edit": "Change",
+      "line": "Outcome",
+      "reasons": {
+        "passed": "Passed",
+        "withdrew": "Withdrew",
+        "no_reply": "No reply",
+        "after_cv": "Rejected at CV",
+        "after_interview": "Rejected after interview",
+        "accepted": "Accepted",
+        "declined": "Declined"
+      },
+      "drivers": {
+        "fit": "Fit",
+        "compensation": "Compensation",
+        "location": "Location",
+        "energy": "Energy",
+        "timing": "Timing",
+        "other": "Other"
+      }
+    },
+    "closed": {
+      "title": "Closed roles",
+      "empty": "Nothing closed yet.",
+      "groups": {
+        "passed": "You passed",
+        "withdrew": "Not now",
+        "employer": "They said no",
+        "offer": "Offers",
+        "unrecorded": "Still to record"
+      },
+      "back": "Back to board"
+    }
   },
   "careerCoach": {
     "title": "Career Coach",
@@ -782,7 +879,29 @@
       "empty": "Your coach will start remembering once you close your first session.",
       "fromSessions_one": "from {{count}} session",
       "fromSessions_other": "from {{count}} sessions",
-      "updated": "updated {{date}}"
+      "updated": "updated {{date}}",
+      "explainer": "The coach reads this before every session. Lines you edit or pin are kept exactly as you wrote them.",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "edit": "Edit",
+      "forget": "Forget",
+      "forgetConfirmTitle": "Forget this?",
+      "forgetConfirmBody": "The coach will no longer remember it. This cannot be undone.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "add": "Add",
+      "addPlaceholder": "Tell the coach something to remember",
+      "full": "Memory for this context is full — shorten this line or forget another one.",
+      "pinnedHint": "pinned",
+      "youWrote": "kept as you wrote it",
+      "fromSession": "from a session",
+      "fromSessionsCount_one": "from {{count}} session",
+      "fromSessionsCount_other": "from {{count}} sessions",
+      "menu": "Memory line actions",
+      "charCount": "{{count}} / 400",
+      "forgotten": "Forgotten.",
+      "saved": "Saved — the coach will keep it as you wrote it.",
+      "added": "Added — the coach will read it next session."
     },
     "errors": {
       "sessionCapDefault": "Session limit reached.",
@@ -810,6 +929,9 @@
       "confirmReplaceBody": "This replaces your current: {{sections}}. Your edits here become the new content.",
       "confirmReplaceGeneric": "This may replace existing content in your Strategy Library. Your edits here become the new content.",
       "confirmReplaceCta": "Replace"
+    },
+    "programs": {
+      "heading": "Or pick a moment"
     }
   },
   "careerBase": {
@@ -914,8 +1036,10 @@
     "emptyAlertLink": "Import",
     "emptyAlertSuffix": " to upload your CV or paste your career history, then edit and refine here.",
     "tabs": {
-      "edit": "Edit",
-      "import": "Import"
+      "import": "Import",
+      "roles": "Roles & proof",
+      "how": "How you work",
+      "background": "Background"
     },
     "roleCard": {
       "achievementsToggle": "Linked achievements ({{count}})",
@@ -1025,7 +1149,8 @@
       "errorRequired": "Company, title, and start date are required.",
       "errorDateOrder": "End date cannot be before start date.",
       "errorSaveFailed": "Failed to save role"
-    }
+    },
+    "howIntro": "Conditions you prefer, not a type. The coach reads these before every session."
   },
   "coachProposals": {
     "title": "Suggestions from your coach chat",

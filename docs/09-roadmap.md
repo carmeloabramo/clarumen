@@ -372,6 +372,140 @@ sell the application grind as well as the intake. All three are in. App palette 
   and cover letters, interview prep, every line traceable to the client's evidence), step 03 "They apply;
   Clarumen does the grind". For companies gets the outplacement-alternative framing in the eyebrow and sub.
 - Four locales for every new string (machine-translated IT/ES/FR, per the i18n ADR).
+### Shipped 2026-09-06 — feat(provenance): every tailored-CV line is checked against the Career Base (compounding-loop PR 3, #120)
+
+**The first fabrication control on the output that reaches an employer.** `tailoring` forbids invention in
+its prompt; nothing after generation checked it, and the user never saw which lines were unsourced.
+
+- **An independent verifier, not markers.** `agents/cv_provenance.py` runs a second Haiku pass over the
+  finished CV against an evidence index of the account's achievements (`A1..`) and roles (`R1..`) — per
+  bullet: the one source item or null, confidence, and `overreach` when the bullet states a number, title,
+  scope or date the source lacks. Markers in the markdown would show in the editor, break on the first edit
+  and rely on the generating model's self-report. **The tailoring call, its cached prefix and its output are
+  untouched** — `test_cv_provenance_wiring.py` pins that tailor and condense never call the verifier.
+- **Migration `0202`**: `jobs.cv_provenance` JSONB + the new prompt kind `cv_provenance` v1 with Haiku
+  pinned in the INSERT (the 0065→0066 lesson). A new agent with a new kind; **no existing prompt edited**,
+  and a new AST test makes the owner's rule mechanical: no migration after `0200` may set `_KIND` to a
+  kind an earlier migration seeded.
+- **The code disposes.** The model only sees short keys; unknown keys resolve to null with
+  `note="unresolved"`, confidence is normalised, counts are computed in Python. Stored with the sha of the
+  checked markdown; `JobDetailOut` derives `cv_provenance_stale`.
+- **`POST /jobs/{id}/cv/provenance`** — budget-gated, no quota, 409 without a tailored CV,
+  `cv_provenance_checked` after commit. The frontend fires it after tailor and condense **return**, so
+  tailoring latency does not move.
+- **Sources panel** next to the role placements: collapsed with one line ("n of m lines trace to your
+  Career Base"; a clean CV gets a quiet positive line, not a warning), overreach and confident-unsourced
+  bullets listed with the verifier's note, "edited by you" when a line no longer appears in the editor,
+  low-confidence lines under "unsure" and never counted, sourced lines under "show all", a Check sources
+  button, and a stale notice after any edit.
+- **Flag-don't-block at export.** Only for `overreach + high-confidence unsourced > 0`, only once per CV
+  version (localStorage by job + sha): "n lines have no source in your Career Base — Review first / Export
+  anyway". Export anyway proceeds.
+- **Eval** (`-m eval`, opt-in): a fixture Career Base plus a CV with one fabricated bullet and one
+  overreaching number must flag exactly those two and leave the faithful paraphrases alone. **Passed on
+  Bedrock** (Haiku, `eu-central-1`, 2026-09-06). Unlike the older evals it goes through
+  `app.agents.make_sync_client` + `resolve_model`, so it needs no Anthropic key — marked `bedrock_ok`,
+  and the eval conftest now distinguishes "no key" from "no provider at all".
+
+> **Worth keeping:** the local `.env` had no `LLM_PROVIDER=bedrock`, so the first live attempt hit the
+> direct provider and 502'd on a missing Anthropic key that production never needs. The repo's evals were
+> all written for that direct client and have been silently unrunnable since the Bedrock move; this PR
+> fixes the gate for the new one and leaves the older ones honestly skipped with the reason.
+
+### Shipped 2026-09-06 — feat(memory): the coach's memory is visible, editable and exported (compounding-loop PR 2, #119)
+
+**The June review's P1, finally closed on the visible half.** Memory has been entry-based with per-entry
+ids and a `pinned` flag since `0193`, but the card only ever rendered the joined digest, read-only. No
+migration here; the primitives existed.
+
+- **Three write routes** on `api/coach.py`: `PATCH /coach/memory/entries/{id}` (`text` and/or
+  `pinned`), `DELETE` (forget — a hard delete), `POST /coach/memory/entries` ("tell the coach something
+  to remember", `_core` allowed because identity-level facts are exactly what should travel everywhere).
+  All three are Art. 9 consent-gated; text passes the injection filter; analytics after commit.
+- **A text edit auto-pins.** An edited or added line is the user's, and `_plan_operations` already
+  refuses to `replace` / `remove` a pinned row, so the compactor can never overwrite what the user
+  wrote. The card says so.
+- **Budget is enforced, not hoped for.** New pure helper `edit_fits_budget` in `agents/coach_memory.py`
+  reuses the compactor's per-layer maths; an edit or add that would push a layer over returns 422 with
+  the fix in the message ("shorten this line or forget another one"). Without this, the next compaction
+  would refuse and memory would silently stop compounding.
+- **No ordering change.** `(created_at, id)` stays load-bearing for the cached memory block; a test now
+  pins all three ORDER BY sites. An edit changes bytes once, which is a legitimate cache invalidation.
+- **The card** lists one line per entry with a pin marker, "from n sessions" linking to the first source
+  session, a kebab (Pin / Edit / Forget with a confirm), inline edit with a 400-char counter, and the
+  add row — in the empty state too, so the first memory can be the user's. All three mount points
+  (`_core` on the Coach page, per-context in chat and the floating coach) get it for free.
+- **Export schema v3**: `coach_memory` and `coach_commitments` join the payload (Art. 20 — continuity is
+  the moat, not the text).
+
+### Shipped 2026-09-06 — feat(outcomes): the first outcome data Clarumen has ever held (compounding-loop PR 1, #118)
+
+**Before this, the product captured evidence and patterns and held zero outcome data.** `_strategy_context`
+filtered rejected jobs out of every pipeline summary, `Job.rejected_at` was write-only for two years, and
+`coach_commitments.status = 'reviewed'` sat in a CHECK constraint that nothing wrote. Step 1 captures the
+outcome at the moment it happens so the launch cohort's first 90 days are not lost; Step 4 consumes it.
+
+- **Migration `0201`.** `jobs.outcome_reason` — who decided: `passed` | `withdrew` (candidate) /
+  `no_reply` | `after_cv` | `after_interview` (employer) on Closed; `accepted` | `declined` on Offer —
+  plus `pass_driver` (only with `passed`), a ≤200-char `outcome_note` through the injection filter, and
+  `outcome_recorded_at`; `coach_commitments.review_kind` / `review_note`. **No new statuses.** The pairing
+  rules live once, in `services/job_outcomes.py`, mirrored in `src/lib/outcomes.ts`; both are unit-tested.
+- **Two write paths, one table.** `PATCH /jobs/{id}/status` accepts an optional reason in the same call
+  and clears the record on any real move (a re-opened job has no outcome); new `PATCH /jobs/{id}/outcome`
+  records or edits without a move and 409s on an open job. `JobOut` and the export finally expose
+  `rejected_at` and the four outcome fields. Analytics: `job_status_changed`, `job_outcome_recorded`,
+  `coach_commitment_reviewed` — all after commit.
+- **No modal on drag.** The card moves exactly as before; a chip row appears inside it, ordered by the
+  column it came from (To assess → *Passed* first, Applied → *No reply* first). One × collapses it to
+  "+ add outcome" per job. Every pointer event stops at the row, so a tap never starts a drag.
+- **The four-block read + decision bar** on the Fit report tab, built from `assessment_json` only: the
+  read, the one thing to be honest about, three rows that expand in place, then *Pass — and say why* /
+  *Talk it through with Coach* / *I'll apply*. The full report sits under one disclosure with every
+  control it had. "Talk it through" now shares one implementation with AssessmentView
+  (`lib/roleFitSession.ts`).
+- **Open loops on Today**, between the hero and the progress strip: the coach's own next-session question
+  asked one screen earlier (Done / Partly / Dropped, `POST /coach/commitments/{id}/review`), and the
+  closed/offer roles still without a reason (30 days, max 5). Hidden when empty; a new user sees nothing.
+- **Board / Closed switch** in the Applications header and *view all* on the Closed column: closed roles
+  grouped by who decided (You passed · Not now · They said no · Offers · Still to record). An undecided
+  offer stays on the board.
+- **No agent prompt touched.** A reviewed commitment simply stops being `open`, so `_commitment_block`
+  stops asking; `coach_system` stays at v13.
+
+> **Worth keeping:** the smoke found one real bug in my own transition table — Offer → Closed defaulted
+> to `declined`, a reason the Closed column does not admit; the vocabulary test caught it before any UI
+> did. And a headless assertion on `innerText` sees CSS `text-transform`: every eyebrow reads back in
+> capitals, which cost one false failure. The magic-link request endpoint rate-limits per email inside an
+> hour — clear `rate_limit_counters` on the throwaway database between smoke runs rather than waiting.
+
+### Shipped 2026-09-06 — feat(nav): the rail becomes the loop; nothing leaves the product (compounding-loop PR 0, #117)
+
+**The first PR of the compounding-loop plan** (`~/.claude/plans/eager-fluttering-flute.md`, Steps 0–4 + L),
+frontend only, no backend change. The 2026-09-05 Replit comparison found no code worth porting, but the
+Claude Design "Clarumen Journey v3" canvas made one navigation critique concrete and the owner approved the
+structure after reviewing a 34-artboard mockup rendered in the shipped sage system.
+
+- **Rail = the loop, in order.** Today · Your Career · Your direction · Applications, then **Talk to Coach**
+  as the one filled control (`CoachRailLink`; accent tint when active so the rail never shows two filled
+  items). The Sheet on mobile mirrors it.
+- **Assessments moved indoors.** The Career Base "How you work" tab hosts the same `PersonalityTests` body
+  (`embedded`), O*NET notice included; `/personality` redirects there, so Help, the journey strip, the Home
+  tiles and every bookmark still land. Career Base tabs: Roles & proof · How you work · Background · Import.
+- **Programs moved onto the Coach page** as four state-aware cards under Start coaching session
+  (`components/ProgramCards.tsx`, shared with the `/programs` index, which stays and is linked from the
+  section heading). Same gates as before, so a card never says "ready" where the target would bounce.
+- **Zero is never a stat.** Today hides count tiles at 0; Career foundation is a state and always shows.
+- **Closed, not Rejected.** Column label in four locales; the `rejected` status value is untouched. Step 1's
+  "Passed / No reply" chips will carry the distinction inside the column.
+- **Not adopted, on record** (ADR 2026-09-06): the indigo/lime/Fraunces re-skin, the permanently dark
+  sidebar, a triage list instead of the Kanban, the nine-item rail, "Want it" dots, a Career Map page.
+
+> **Worth keeping:** `docs/04-frontend.md`'s "Layout shell" paragraph still described a top-tab header with a
+> Framer underline that no longer exists — rewritten in the same PR. And the local stack had no database at
+> head anywhere (the `.env` pointed at an empty sqlite file, the Docker Postgres held a foreign schema), so the
+> smoke ran on a throwaway `clarumen_smoke` database migrated to `0200` — 18 headless checks, one of which
+> first failed because a fresh account meets the Art. 9 consent gate before the coach page. That gate is the
+> product working as designed; the smoke now accepts it.
 
 ### Shipped 2026-08-25 — the launch-legal day (#108)
 
@@ -631,9 +765,10 @@ on Render is not off-platform, and Render keeps them 7 days.
 
 **Unblocked 2026-08-21, still not scheduled:**
 
-- **AI memory UX layer (forget / pin / edit).** This file used to name the opaque `digest_md`
-  column as the blocker. Migration `0193` replaced it with addressable entries carrying a
-  `pinned` flag, so the primitives now exist. Only the UI is missing.
+- ~~**AI memory UX layer (forget / pin / edit).**~~ **Shipped 2026-09-06** (compounding-loop
+  PR 2): per-line pin / edit / forget, "tell the coach something to remember", source sessions,
+  and memory + commitments in the export (schema v3). An edited line is user-locked. See the
+  shipped entry above.
 - **Synthesis speed.** The 08-21 fix addressed the *perception* of a 90–250s wait (elapsed
   timer, `analysing → drafting`). The call itself is still 90–250s. Making it genuinely faster
   means revisiting `thinking_effort` / `max_tokens` on `coach_synthesis`, or emitting sections
@@ -673,6 +808,15 @@ them, not just the task.*
 | **`npm run validate:i18n` has never run automatically** | Defined in `package.json`, cited in three docs, and invoked by **no** workflow, no `verify.sh` step and no hook. The 2026-08-13 i18n ship recorded that this script "**is** the automated check" in the absence of a test runner — guarding 246 index-locked clinical instrument strings across four locales. It has been guarding nothing. | Small build. Trigger: **now** — a validator nobody runs is not a validator. Fold it into the Vitest runner adopted 2026-08-25. |
 | **`api/funnel.py` plan-set drift** | `pro_annual` retired in `api/billing.py:32` but still in the `UpgradePlan` Literal; `pro_quarterly` missing from it while `Billing.tsx:35` posts it. Upgrade clicks on the 3-month pass 422 and are swallowed by the fire-and-forget `.catch()`. | Small fix + a test pinning the Literal against the plans actually sold. Trigger: **before paid launch** — otherwise one of two sold plans has zero funnel data. |
 | **Frontend component-test tier** | Vitest landed 2026-08-25 with pure logic only. React behaviour is still build-gated, so the `condensePasses` wiring that motivated the runner remains untested. Costed in the 2026-08-25 ADR. | Small-to-medium build. Trigger: next React change with non-trivial state. |
+
+### ▶ Registered 2026-09-06 — next iteration, recorded during the compounding-loop plan review
+
+*Two items the owner asked to keep on the record. Neither is in the current plan (`~/.claude/plans/eager-fluttering-flute.md`, Steps 0–4 + L); both are the next iteration. Recorded with what they touch, so the estimate survives the person who made it.*
+
+| Item | Why it matters | Who / trigger |
+|---|---|---|
+| **Account provisioning for coaches and companies (segments 5 and 7)** | Today: one person, one magic-link account; admin-minted `invite_codes` behind `invites_required`; coach and company interest lands in `access_requests` from `/for-coaches` and `/for-companies` and is read on `/admin/leads`. There is no organisation, no seat, and no way to give a coach's client or a company's employee an account except one by one. Needed: an `organisations` table (`kind` coach \| company, name, billing owner, seat count) and an `organisation_members` link (account ↔ organisation, role owner \| member, joined/left) — members keep a normal personal account, the data stays theirs and the organisation pays; bulk provisioning (owner or admin enters N emails → magic-link invites carrying the organisation; acceptance consumes a seat; offboarding removes the membership and leaves the account intact); seat billing on Stripe (quantity subscription or invoice per organisation, separate from consumer plans; Pro entitlements granted by an active seat); a coach view of their clients with the shared Career Brief only on the client's explicit permission (ties to the Quarter-2 coach tier); a company view of usage aggregates only — never content, because the employee is the data subject; and, before the first contract, the controller/processor split recorded in `docs/22-ropa.md` and the DPA register plus an outplacement contract template. | **Engineering, L.** Trigger: the first signed coach or company lead. Depends on Stripe live. Consent flows unchanged. |
+| **Email provider: Resend → Lettermint** | Owner's decision to reduce US exposure: Resend is US-headquartered with an EU region, and the CLOUD Act reach follows the entity, not the server region. Email is the smallest US surface in the stack (Bedrock, Cloudflare and Render remain), so this **reduces** exposure rather than removing it — the ADR must say so. Before signing: verify Lettermint's incorporation, DPA, data residency and parent ownership from their contract documents, not their marketing, and record it in `docs/24` and the DPA register. Touches `backend/app/services/mailer.py` (provider abstraction, Resend kept as fallback during cutover), `RESEND_API_KEY` → new key in `docs/08` and the Render `clarumen-config` group, sender-domain DNS (SPF, DKIM, DMARC on Cloudflare — **explicit confirmation before touching DNS**, per `CLAUDE.md`), `docs/07`, the `docs/22` processor row, the `docs/18` vendor list, and the privacy policy sub-processor list (a change to a live disclosure). Re-verify after cutover: magic-link sign-in, email-change verification, the Art. 8(7) durable-medium purchase confirmation, the withdrawal receipt, the contact-form acknowledgement, and deliverability to Outlook/Gmail. | **Engineering, S–M.** Trigger: after the launch gate — it changes a live disclosure and the deliverability of every legal email. |
 
 ### 1. Monetization — the largest gap, and closer than it looks
 

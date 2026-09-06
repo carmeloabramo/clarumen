@@ -137,8 +137,11 @@ frontend/
     /jobs/:id          JobDetail
     /career-base       CareerBase
     /strategy          StrategyLibrary
-    /coach             CareerCoach
-    /personality       PersonalityTests
+    /coach             CareerCoach          (pre-session screen also hosts the four program cards)
+    /programs          ProgramsView         (full index; reached from the Coach page, not the rail)
+    /personality       → redirect to /career-base?tab=how (assessments are the Career Base
+                       "How you work" tab since 2026-09-06; PersonalityTests body is embedded there)
+    /personality/attributions  PersonalityAttributions (O*NET modifications notice)
     /settings          Settings
     /billing           Billing
     /decide-offer      OfferDecisionView   (situational: multi-offer banner on Board)
@@ -202,7 +205,7 @@ For non-shadcn third-party components that need explicit theme attributes (MDEdi
 - `marketing/` — landing-only, current contents: `MarketingFooter`, `MarketingHeader`, `PlanCard`, `RequestAccessForm`, `SegmentPage`, `WaitlistForm`, plus `bold.ts` (the shared "Bold signature" vocabulary: container, eyebrow, display heading, the two pill calls). Since 2026-09-06 the three public pages (`/`, `/for-coaches`, `/for-companies`) share one dark header and footer and the marketing tokens `--marketing-dark` / `--marketing-dark-2` / `--marketing-cream` / `--marketing-mint` (Tailwind `bg-marketing-dark` etc.) — **marketing only; nothing in the app reads them**. `PlanCard` and `WaitlistForm` take a `tone="dark"` for the dark sheets; `PlanCard` also takes `ctaLabel` / `ctaTarget="#waitlist"` so the landing's cards read "Join the waitlist" while Billing keeps its checkout CTA. Per-route `<title>` / description / Open Graph come from `hooks/useDocumentMeta.ts` (no head-manager dependency; restores on unmount). The landing emits FAQPage JSON-LD from the FAQ items. (The previously-documented `<Section>/<Eyebrow>/<DisplayHeading>/…` family never survived the Landing rebuild — drift fixed 2026-08-04.)
 - `app/` — product-only: `<PageContainer>`, `<PageHeader>`, `<SectionCard>`, `<EmptyState>`. New pages should start with `<PageContainer>` + `<PageHeader>` for consistent rhythm.
 
-**Layout shell.** `src/components/Layout.tsx` uses a sticky `backdrop-blur` header with a hairline bottom, text-only nav tabs, and a sliding 2px primary underline via Framer Motion `layoutId="nav-underline"` (the underline element is the *same* React component shared across tabs, so Framer animates position+width between previous and new active tab). Subscription alert bar is wrapped in `<AnimatePresence>` (height-collapse on dismiss). Route transitions are intentionally NOT wrapped in `<AnimatePresence>` — would remount streaming routes like `CareerCoach`.
+**Layout shell.** `src/components/Layout.tsx` is a left rail on desktop (a `Sheet` drawer behind a top bar on mobile), not the earlier top-tab header this paragraph used to describe. Since 2026-09-06 the rail is grouped as the loop the product walks: **Today · Your Career · Your direction · Applications** (`NAV`), then **Talk to Coach** as the one filled control (`CoachRailLink`, `bg-primary`, flips to the accent tint when any `/coach` route is active — the rail never shows two filled items), then the quiet bottom group (Help · Settings · Billing · Feedback · Admin for admins). Assessments and Programs left the rail: assessments are the Career Base "How you work" tab (`PersonalityTestsBody embedded`), programs are cards on the Coach page (`ProgramCardsSection`), and both old routes still resolve. Structure taken from the Claude Design "Clarumen Journey v3" canvas; **palette, type and the light rail are unchanged by decision** (see the 2026-09-06 ADR). Subscription alert bar is wrapped in `<AnimatePresence>` (height-collapse on dismiss). Route transitions are intentionally NOT wrapped in `<AnimatePresence>` — would remount streaming routes like `CareerCoach`.
 
 **Text width.** Cap long-form copy at a readable measure with `max-w-prose` (~65ch) only in narrow or secondary contexts. Don't cap text that fills a **full-width content card** whose sibling cards span edge to edge — the empty right gutter reads as a layout bug, not as deliberate typography. (Fixed 2026-06-08: the assessment rationale `<p>` in `AssessmentView.tsx` carried `max-w-prose` while its matches/gaps siblings spanned the full row, so it looked truncated. The short tier line in the same view keeps `max-w-prose` — there the cap is invisible.)
 

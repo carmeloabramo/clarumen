@@ -232,9 +232,8 @@
       "home": "Hoy",
       "board": "Candidaturas",
       "careerBase": "Tu carrera",
-      "strategy": "Biblioteca de estrategia",
+      "strategy": "Tu dirección",
       "coach": "Coach",
-      "personality": "Evaluaciones",
       "admin": "Admin"
     },
     "accountMenu": "Menú de cuenta",
@@ -458,6 +457,19 @@
     },
     "reflect": {
       "title": "Esta semana"
+    },
+    "openLoops": {
+      "title": "Asuntos abiertos",
+      "commitmentEyebrow": "Dijiste",
+      "lastTime": "La última vez dijiste que ibas a",
+      "done": "Hecho",
+      "partly": "En parte",
+      "dropped": "Lo dejé",
+      "notePlaceholder": "Qué se interpuso, o qué cambió (opcional)",
+      "save": "Guardar",
+      "closed": "cerrada",
+      "reachedOffer": "llegó a Oferta",
+      "allClosed": "Todas las ofertas cerradas"
     }
   },
   "help": {
@@ -548,7 +560,7 @@
         "applied": "Postulada",
         "interview": "Entrevista",
         "offer": "Oferta",
-        "rejected": "Rechazada"
+        "rejected": "Cerrada"
       },
       "fitBadge": "Encaje {{score}}/10",
       "tierBadge": "Tier {{tier}}",
@@ -559,6 +571,11 @@
         "body": "Tienes {{count}} ofertas en juego ahora mismo. El coach puede ayudarte a compararlas — encaje con tus valores, riesgos, pre-mortem y una recomendación razonada.",
         "cta": "Comparar estas ofertas",
         "dismiss": "Cerrar"
+      },
+      "view": {
+        "board": "Tablero",
+        "closed": "Cerradas",
+        "viewAll": "ver todas"
       }
     },
     "detail": {
@@ -659,6 +676,21 @@
         "blocker": "bloqueante",
         "soft": "blanda",
         "nice_to_have": "deseable"
+      },
+      "read": {
+        "heading": "La lectura",
+        "evidenceLine": "Coincidencia con la evidencia {{score}} de 10 — no predice la contratación ni te mide a ti.",
+        "honestHeading": "Lo único sobre lo que ser honesto",
+        "cleanFit": "Donde encajas claramente: {{count}} de {{total}} requisitos",
+        "otherGaps": "Otras carencias, ninguna decisiva: {{count}}",
+        "worthProbing": "Vale la pena indagar: {{count}}",
+        "pass": "Lo descarto — y digo por qué",
+        "talk": "Hablarlo con el Coach",
+        "apply": "Me postulo",
+        "confirmPass": "Registrar el descarte",
+        "fullReport": "Informe completo",
+        "passedToast": "Registrado: descartaste este puesto.",
+        "appliedToast": "Movido a Postulaciones."
       }
     },
     "languageConfirm": {
@@ -719,12 +751,77 @@
       "rolePlacementAuto": "Automático",
       "rolePlacementMain": "Principal",
       "rolePlacementOther": "Otras experiencias",
-      "rolePlacementExclude": "Excluir"
+      "rolePlacementExclude": "Excluir",
+      "sources": {
+        "title": "Fuentes",
+        "summary": "{{sourced}} de {{count}} líneas se remontan a tu Career Base",
+        "clean": "Las {{count}} líneas se remontan a tu Career Base.",
+        "none": "Aún no hay viñetas de experiencia que comprobar.",
+        "check": "Comprobar fuentes",
+        "checking": "Comprobando…",
+        "stale": "Las fuentes pueden estar desactualizadas: comprueba de nuevo.",
+        "unsourcedHeading": "Sin fuente en tu Career Base",
+        "overreachHeading": "Dice más que la fuente",
+        "editedByYou": "editada por ti",
+        "showAll": "Mostrar las {{count}} líneas",
+        "hideAll": "Ocultar las líneas con fuente",
+        "sourced": "se remonta a tu Career Base",
+        "confidence": {
+          "high": "seguro",
+          "medium": "probable",
+          "low": "dudoso"
+        },
+        "gateTitle": "{{count}} líneas no tienen fuente en tu Career Base",
+        "gateBody": "Pueden ser ciertas, pero nada en tu archivo las respalda. Revisa el panel de Fuentes o exporta de todos modos.",
+        "gateReview": "Revisar primero",
+        "gateExport": "Exportar de todos modos"
+      }
     },
     "tailorEmpty": "El CV adaptado en Markdown aparecerá aquí. Edítalo libremente.",
     "pdfEmpty": "La vista previa del PDF aparecerá aquí después de renderizar.",
     "interviewPrepHint": "Genera preguntas probables, posibles objeciones e historias extraídas de tu biblioteca de logros.",
-    "nothingYet": "Nada todavía."
+    "nothingYet": "Nada todavía.",
+    "outcome": {
+      "prompt": "¿Qué pasó?",
+      "passDriverPrompt": "¿Qué pesó más? (opcional)",
+      "add": "añadir resultado",
+      "skip": "Ahora no",
+      "addNote": "añadir una nota",
+      "notePlaceholder": "Una línea, para tu propio registro",
+      "record": "Registrar",
+      "recordedOn": "Registrado el {{date}}",
+      "edit": "Cambiar",
+      "line": "Resultado",
+      "reasons": {
+        "passed": "Lo descarté",
+        "withdrew": "Me retiré",
+        "no_reply": "Sin respuesta",
+        "after_cv": "Rechazado en el CV",
+        "after_interview": "Rechazado tras la entrevista",
+        "accepted": "Aceptada",
+        "declined": "Rechazada"
+      },
+      "drivers": {
+        "fit": "Encaje",
+        "compensation": "Retribución",
+        "location": "Ubicación",
+        "energy": "Energía",
+        "timing": "Momento",
+        "other": "Otro"
+      }
+    },
+    "closed": {
+      "title": "Ofertas cerradas",
+      "empty": "Nada cerrado todavía.",
+      "groups": {
+        "passed": "Las descartaste",
+        "withdrew": "Ahora no",
+        "employer": "Dijeron que no",
+        "offer": "Ofertas",
+        "unrecorded": "Pendientes de registrar"
+      },
+      "back": "Volver al tablero"
+    }
   },
   "careerCoach": {
     "title": "Career Coach",
@@ -809,7 +906,32 @@
       "empty": "El coach empezará a recordar cuando cierres tu primera sesión.",
       "fromSessions_one": "de {{count}} sesión",
       "fromSessions_other": "de {{count}} sesiones",
-      "updated": "actualizado el {{date}}"
+      "updated": "actualizado el {{date}}",
+      "explainer": "El coach lee esto antes de cada sesión. Las líneas que editas o fijas se conservan tal como las escribiste.",
+      "pin": "Fijar",
+      "unpin": "Desfijar",
+      "edit": "Editar",
+      "forget": "Olvidar",
+      "forgetConfirmTitle": "¿Olvidar esta línea?",
+      "forgetConfirmBody": "El coach dejará de recordarla. No se puede deshacer.",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "add": "Añadir",
+      "addPlaceholder": "Dile al coach algo que deba recordar",
+      "full": "La memoria de este contexto está llena: acorta esta línea u olvida otra.",
+      "pinnedHint": "fijada",
+      "youWrote": "conservada tal como la escribiste",
+      "fromSession": "de una sesión",
+      "fromSessionsCount_one": "de {{count}} sesión",
+      "fromSessionsCount_other": "de {{count}} sesiones",
+      "menu": "Acciones de la línea",
+      "charCount": "{{count}} / 400",
+      "forgotten": "Olvidada.",
+      "saved": "Guardada: el coach la conservará tal como la escribiste.",
+      "added": "Añadida: el coach la leerá en la próxima sesión."
+    },
+    "programs": {
+      "heading": "O elige un momento"
     }
   },
   "careerBase": {
@@ -914,8 +1036,10 @@
     "emptyAlertLink": "Importar",
     "emptyAlertSuffix": " para subir tu CV o pegar tu historia profesional, luego edítala y refínala aquí.",
     "tabs": {
-      "edit": "Editar",
-      "import": "Importar"
+      "import": "Importar",
+      "roles": "Roles y pruebas",
+      "how": "Cómo trabajas",
+      "background": "Formación y más"
     },
     "roleCard": {
       "achievementsToggle": "Logros vinculados ({{count}})",
@@ -1025,7 +1149,8 @@
       "errorRequired": "Empresa, título y fecha de inicio son obligatorios.",
       "errorDateOrder": "La fecha de fin no puede ser anterior a la de inicio.",
       "errorSaveFailed": "No se pudo guardar el rol"
-    }
+    },
+    "howIntro": "Las condiciones que prefieres, no un tipo. El coach las lee antes de cada sesión."
   },
   "coachProposals": {
     "title": "Sugerencias de tu chat con el coach",

@@ -182,6 +182,53 @@ export type PersonalityResult = {
 
 export type JobStatus = 'to_assess' | 'applied' | 'interview' | 'offer' | 'rejected'
 
+/** Outcome record (migration 0201, plan Step 1). Who decided, on a job in a
+ * terminal column. Pairing rules mirror backend/app/services/job_outcomes.py
+ * in src/lib/outcomes.ts — keep the three in step. */
+export type OutcomeReason =
+  | 'passed'
+  | 'withdrew'
+  | 'no_reply'
+  | 'after_cv'
+  | 'after_interview'
+  | 'accepted'
+  | 'declined'
+export type PassDriver = 'fit' | 'compensation' | 'location' | 'energy' | 'timing' | 'other'
+
+/** Coach memory (GET /coach/memory?context=…), entry-based since migration 0193;
+ * per-entry pin / edit / forget since plan Step 2 (2026-09-06). */
+export type CoachMemorySource = { id: string; title: string | null; closed_at: string | null }
+export type CoachMemoryEntry = {
+  id: string
+  text: string
+  pinned: boolean
+  updated_at: string
+  source_session_count: number
+  source_sessions: CoachMemorySource[]
+}
+export type CoachMemory = {
+  digest_md: string
+  entries: CoachMemoryEntry[]
+  updated_at: string
+  source_session_count: number
+  context: string
+}
+
+/** A coach commitment (coach_commitments), as returned by GET /coach/commitments. */
+export type CoachCommitment = {
+  id: string
+  context: string
+  next_step: string
+  due: string | null
+  obstacle: string | null
+  accountability: string | null
+  status: 'open' | 'superseded' | 'reviewed'
+  review_kind: 'done' | 'partial' | 'dropped' | null
+  review_note: string | null
+  created_at: string
+  resolved_at: string | null
+}
+
 export type AssessmentStatus = 'idle' | 'pending' | 'running' | 'succeeded' | 'failed'
 
 export type Job = {
@@ -208,6 +255,11 @@ export type Job = {
   assessment_status: AssessmentStatus
   assessment_at: string | null
   assessment_error: string | null
+  rejected_at: string | null
+  outcome_reason: OutcomeReason | null
+  pass_driver: PassDriver | null
+  outcome_note: string | null
+  outcome_recorded_at: string | null
 }
 
 export type RolePlacementValue = 'main' | 'other' | 'exclude'
@@ -219,6 +271,25 @@ export type CareerRole = {
   title: string
   start_date: string | null
   end_date: string | null
+}
+
+/** Claim provenance (migration 0202, plan Step 3): the verifier's read of
+ * the tailored CV. `summary.unsourced` counts high/medium-confidence
+ * unsourced bullets only. */
+export type ProvenanceBullet = {
+  text: string
+  role_heading: string
+  source_kind: 'achievement' | 'role' | null
+  source_id: string | null
+  confidence: 'high' | 'medium' | 'low'
+  overreach: boolean
+  note: string
+}
+export type CvProvenance = {
+  checked_at: string
+  source_md_sha256: string
+  bullets: ProvenanceBullet[]
+  summary: { bullets: number; sourced: number; unsourced: number; overreach: number }
 }
 
 export type JobDetail = Job & {
@@ -241,6 +312,8 @@ export type JobDetail = Job & {
   // Per-role placement overrides for tailoring. Absent id = Auto.
   // null means not set; otherwise a map of role_id → placement.
   role_placements: Record<string, RolePlacementValue> | null
+  cv_provenance: CvProvenance | null
+  cv_provenance_stale: boolean
 }
 
 export type AssessmentEvidence = {

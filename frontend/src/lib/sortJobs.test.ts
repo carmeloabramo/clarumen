@@ -29,6 +29,11 @@ function job(overrides: Partial<Job> & { id: string }): Job {
     assessment_status: 'none' as Job['assessment_status'],
     assessment_at: null,
     assessment_error: null,
+    rejected_at: null,
+    outcome_reason: null,
+    pass_driver: null,
+    outcome_note: null,
+    outcome_recorded_at: null,
     ...overrides,
   }
 }

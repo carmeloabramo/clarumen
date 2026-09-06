@@ -1,11 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
+import SourcesPanel, { confidentUnsourced } from './jobs/SourcesPanel'
+import type { CvProvenance } from '../types'
+import { getLocalFlag, setLocalFlag } from '../lib/localFlags'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import UpgradePrompt from './UpgradePrompt'
 import { parseQuotaError, type QuotaError } from '../lib/quotaErrors'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronRight, Download, Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { api, BASE } from '../api'
+import { api, BASE, jobsApi } from '../api'
 import { CareerRole, CV_SLOTS, CVSlot, JobDetail, MasterCV, RolePlacementValue } from '../types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -120,6 +133,60 @@ export default function TailoringView({ job, onChange }: Props) {
   const [stillTooLong, setStillTooLong] = useState(false)
   const { account } = useAccount()
 
+  // Claim provenance (plan Step 3): the verifier's read, fired after tailor
+  // and condense return (never inside them — tailoring latency stays put),
+  // marked stale on any local edit, re-runnable from the panel. The export
+  // interstitial fires once per CV version (sha) for overreach + confident
+  // unsourced lines, and is remembered in localStorage.
+  const mdRef = useRef<string>(job.tailored_cv_md)
+  const [provenance, setProvenance] = useState<CvProvenance | null>(job.cv_provenance ?? null)
+  const [provenanceStale, setProvenanceStale] = useState<boolean>(job.cv_provenance_stale)
+  const [provBusy, setProvBusy] = useState(false)
+  const [sourcesOpen, setSourcesOpen] = useState(false)
+  const [gate, setGate] = useState<'pdf' | 'docx' | null>(null)
+  const ackKey = (sha: string) => `clarumen_provenance_ack_${job.id}_${sha}`
+  // The markdown the current read was computed on. Staleness compares TEXT,
+  // not raw markdown: TipTap normalises formatting on mount and on every
+  // keystroke, and a formatting-only change must not invalidate the read.
+  const checkedMdRef = useRef<string>(job.tailored_cv_md)
+  const textOf = (v: string) => v.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+  const runProvenance = async (trigger: 'tailor' | 'condense' | 'manual') => {
+    const mdAtCall = mdRef.current
+    setProvBusy(true)
+    try {
+      const p = await jobsApi.checkProvenance(job.id, trigger)
+      checkedMdRef.current = mdAtCall
+      setProvenance(p)
+      setProvenanceStale(false)
+      if (confidentUnsourced(p) > 0 && trigger === 'manual') setSourcesOpen(true)
+    } catch {
+      // Supplemental: keep the last read; the panel's button allows a retry.
+    } finally {
+      setProvBusy(false)
+    }
+  }
+
+  const exportNeedsGate = (): boolean =>
+    provenance !== null &&
+    !provenanceStale &&
+    confidentUnsourced(provenance) > 0 &&
+    getLocalFlag(ackKey(provenance.source_md_sha256)) === null
+
+  const guardExport = (e: React.MouseEvent, kind: 'pdf' | 'docx') => {
+    if (!exportNeedsGate()) return
+    e.preventDefault()
+    setGate(kind)
+  }
+
+  const exportAnyway = () => {
+    if (provenance) setLocalFlag(ackKey(provenance.source_md_sha256))
+    const kind = gate
+    setGate(null)
+    if (kind === 'pdf') window.location.assign(`${BASE}/jobs/${job.id}/cv.pdf?download=1&t=${Date.now()}`)
+    if (kind === 'docx') window.location.assign(`${BASE}/jobs/${job.id}/cv.docx?t=${Date.now()}`)
+  }
+
   // Ref so the auto-condense loop can read current control values without
   // closuring over stale state. The loop is called immediately after tailor
   // resolves so these are always in sync with the controlled inputs.
@@ -131,6 +198,7 @@ export default function TailoringView({ job, onChange }: Props) {
   // those passes were applied to.
   const condensePasses = useRef(0)
 
+  useEffect(() => { mdRef.current = md }, [md])
   const controlsRef = useRef({ template, roleCutoff, olderRoles, instructions, placements, placementsDirty })
   useEffect(() => {
     controlsRef.current = { template, roleCutoff, olderRoles, instructions, placements, placementsDirty }
@@ -269,6 +337,7 @@ export default function TailoringView({ job, onChange }: Props) {
         markRendered(res.markdown)
         setStillTooLong(false)
       }
+      void runProvenance('tailor')
     } catch (e) {
       const q = parseQuotaError(e)
       if (q) setQuota(q)
@@ -364,6 +433,7 @@ export default function TailoringView({ job, onChange }: Props) {
         setPages(null)
       }
       onChange()
+      void runProvenance('condense')
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -377,6 +447,7 @@ export default function TailoringView({ job, onChange }: Props) {
     setPages(null)
     setStillTooLong(false)
     condensePasses.current = 0
+    if (provenance) setProvenanceStale(textOf(v) !== textOf(checkedMdRef.current))
   }
 
   // Debounced auto-render: after the user stops typing, save + re-render the
@@ -559,6 +630,18 @@ export default function TailoringView({ job, onChange }: Props) {
         )
       })()}
 
+      {/* ── Sources panel (claim provenance) ── */}
+      <SourcesPanel
+        provenance={provenance}
+        stale={provenanceStale}
+        md={md}
+        busy={provBusy}
+        hasCv={!!md.trim()}
+        open={sourcesOpen}
+        onOpenChange={setSourcesOpen}
+        onCheck={() => void runProvenance('manual')}
+      />
+
       {/* ── Instructions textarea ── */}
       <div className="mb-3">
         <Label className="text-sm text-muted-foreground mb-1 block">
@@ -589,7 +672,7 @@ export default function TailoringView({ job, onChange }: Props) {
             <Button asChild variant="ghost" size="sm">
               {/* download=1 → attachment disposition; the iframe preview uses
                   the inline default so reloads never trigger downloads. */}
-              <a href={`${BASE}/jobs/${job.id}/cv.pdf?download=1&t=${Date.now()}`}>
+              <a href={`${BASE}/jobs/${job.id}/cv.pdf?download=1&t=${Date.now()}`} onClick={(e) => guardExport(e, 'pdf')}>
                 <Download className="h-4 w-4" />
                 {t('jobs.downloads.downloadPdf')}
               </a>
@@ -597,7 +680,7 @@ export default function TailoringView({ job, onChange }: Props) {
           )}
           {docxReady && (
             <Button asChild variant="ghost" size="sm">
-              <a href={`${BASE}/jobs/${job.id}/cv.docx?t=${Date.now()}`}>
+              <a href={`${BASE}/jobs/${job.id}/cv.docx?t=${Date.now()}`} onClick={(e) => guardExport(e, 'docx')}>
                 <Download className="h-4 w-4" />
                 {t('jobs.downloads.downloadDocx')}
               </a>
@@ -679,6 +762,23 @@ export default function TailoringView({ job, onChange }: Props) {
           </CardContent>
         </Card>
       </div>
+
+      <AlertDialog open={gate !== null} onOpenChange={(o) => { if (!o) setGate(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t('jobs.tailoring.sources.gateTitle', { count: confidentUnsourced(provenance) })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>{t('jobs.tailoring.sources.gateBody')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => { setGate(null); setSourcesOpen(true) }}>
+              {t('jobs.tailoring.sources.gateReview')}
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={exportAnyway}>{t('jobs.tailoring.sources.gateExport')}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {job.detected_language && account && (
         <LanguageConfirmDialog

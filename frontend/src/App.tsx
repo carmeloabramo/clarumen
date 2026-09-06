@@ -40,7 +40,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 // /help shows the nav header rather than a layoutless skeleton flash.
 // Onboarding lives outside Layout, so it gets its own boundary below.
 const Onboarding = lazy(() => import('./pages/Onboarding'))
-const PersonalityTests = lazy(() => import('./pages/PersonalityTests'))
 const PersonalityAttributions = lazy(() => import('./pages/PersonalityAttributions'))
 // P1 session history detail — rarely visited relative to the live coach,
 // and it pulls in all four program synthesis renderers; lazy keeps them
@@ -131,7 +130,9 @@ export default function App() {
               <Route path="/coach/sessions/:id" element={<CoachSessionView />} />
             </Route>
             <Route path="/programs" element={<ProgramsView />} />
-            <Route path="/personality" element={<PersonalityTests />} />
+            {/* Assessments live on the Career Base "How you work" tab since
+                2026-09-06; the old route stays so bookmarks keep working. */}
+            <Route path="/personality" element={<Navigate to="/career-base?tab=how" replace />} />
             {/* Required by the O*NET Tools Developer License: a description of
                 our modifications, readily accessible to the end user. */}
             <Route path="/personality/attributions" element={<PersonalityAttributions />} />

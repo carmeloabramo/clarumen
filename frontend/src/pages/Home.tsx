@@ -17,6 +17,7 @@ import ActivityFeed from '../components/home/ActivityFeed'
 import WeeklyReflection from '../components/home/WeeklyReflection'
 import OnboardingChecklist, { shouldShowChecklist } from '../components/home/OnboardingChecklist'
 import JourneyStrip from '../components/home/JourneyStrip'
+import OpenLoops, { type OpenCommitment, type PendingOutcome } from '../components/home/OpenLoops'
 import { useSurfaceView } from '../hooks/useSurfaceView'
 import { PageContainer } from '@/components/app/PageContainer'
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
@@ -57,6 +58,10 @@ type HomeSummary = {
     current_content: string | null
     last_week_content: string | null
   }
+  // Plan Step 1 (2026-09-06): open commitments (max 3, consent-gated) and
+  // closed/offer roles with no outcome yet (30 days, max 5).
+  open_commitments: OpenCommitment[]
+  pending_outcomes: PendingOutcome[]
 }
 
 function greetingKey(): 'home.greetingMorning' | 'home.greetingAfternoon' | 'home.greetingEvening' {
@@ -158,7 +163,7 @@ function buildCoachHero(account: Account, summary: HomeSummary, t: TFunction): C
     allTiles.push({
       label: t('home.actions.takeAssessment'),
       sub: t('home.actions.takeAssessmentSub'),
-      href: '/personality',
+      href: '/career-base?tab=how',
     })
   }
 
@@ -358,7 +363,7 @@ export default function Home() {
         summary.career_model.assessments >= ASSESSMENT_KINDS_TOTAL
           ? t('home.stats.allComplete')
           : null,
-      href: '/personality',
+      href: '/career-base?tab=how',
       ok: summary.career_model.assessments >= ASSESSMENT_KINDS_TOTAL,
     },
     {
@@ -369,6 +374,18 @@ export default function Home() {
       ok: summary.career_base_filled,
     },
   ]
+
+  // Zero is never a stat (2026-09-06, plan Step 0b): a count of 0 renders as
+  // an accusation, so count tiles hide until they have something to count.
+  // Career foundation is a state (Ready / Empty), not a count — it always
+  // shows. The strip itself is still gated on hasAnyData || hasModelData.
+  const visibleStats = stats.filter((s) => typeof s.value !== 'number' || s.value > 0)
+  const statsGridCols =
+    visibleStats.length >= 4
+      ? 'md:grid-cols-4'
+      : visibleStats.length === 3
+      ? 'md:grid-cols-3'
+      : 'md:grid-cols-2'
 
   const showReflection =
     summary.weekly_reflection.current_content === null && isWeekendUtc(new Date())
@@ -452,6 +469,10 @@ export default function Home() {
         )}
       </section>
 
+      {/* 2b. Open loops (plan Step 1): the coach's check-in and the roles
+          waiting for an outcome, one tap each. Renders nothing when empty. */}
+      <OpenLoops commitments={summary.open_commitments ?? []} outcomes={summary.pending_outcomes ?? []} />
+
       {/* 3. First-run only: onboarding checklist + the 7-stage map.
           The JourneyStrip is deliberately gated to first-run (P2): it's
           orientation for users still forming a mental model; a permanent
@@ -475,7 +496,7 @@ export default function Home() {
             </h2>
           </header>
           <motion.div
-            className="grid grid-cols-2 md:grid-cols-4 gap-4"
+            className={cn('grid grid-cols-2 gap-4', statsGridCols)}
             {...(reduce ? {} : {
               initial: 'hidden',
               whileInView: 'show',
@@ -483,7 +504,7 @@ export default function Home() {
               variants: STAGGER_CONTAINER,
             })}
           >
-            {stats.map(stat => (
+            {visibleStats.map(stat => (
               <motion.div key={stat.label} variants={reduce ? undefined : STAGGER_ITEM}>
                 <Link to={stat.href} className="block h-full">
                   <Card className="shadow-xs border-0 hover:shadow-sm transition-shadow h-full">

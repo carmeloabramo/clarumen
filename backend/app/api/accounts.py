@@ -7,13 +7,14 @@ import json
 import logging
 import math
 import re
+from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.api.auth import _emit_auth_event
@@ -32,6 +33,8 @@ from app.models.background import (
     Volunteering,
 )
 from app.models.career_role import CareerRole
+from app.models.coach_commitment import CoachCommitment
+from app.models.coach_memory import CoachMemoryEntry
 from app.models.coach_session import CoachSession
 from app.models.job import Job, JobEvent
 from app.models.mood import MoodLog
@@ -71,6 +74,28 @@ def _utc_day_window(d: date) -> tuple[datetime, datetime]:
     """
     start = datetime.combine(d, datetime.min.time(), tzinfo=UTC)
     return start, start + timedelta(days=1)
+
+
+def _prev_status_by_job(
+    rows: Iterable[tuple[UUID, dict | None]],
+) -> dict[UUID, str | None]:
+    """First status_change payload per job wins — feed rows newest-first.
+
+    Pure so the Home open-loops shape is unit-testable: the chips lead with
+    the reason the previous column implies (To assess → passed,
+    Applied → no_reply, Interview → after_interview)."""
+    out: dict[UUID, str | None] = {}
+    for job_id, payload in rows:
+        if job_id in out:
+            continue
+        prev = payload.get("from") if isinstance(payload, dict) else None
+        out[job_id] = prev if isinstance(prev, str) else None
+    return out
+
+
+_OPEN_LOOP_WINDOW = timedelta(days=30)
+_OPEN_LOOP_MAX_OUTCOMES = 5
+_OPEN_LOOP_MAX_COMMITMENTS = 3
 
 
 def _json_serial(obj: object) -> object:
@@ -436,6 +461,74 @@ def get_home_summary(
     wins.sort(key=lambda w: w["ts"], reverse=True)
     wins = wins[:8]
 
+    # ── Open loops (plan Step 1, 2026-09-06) ─────────────────────────────
+    # Two lists Home shows between the hero and the progress strip, hidden
+    # when both are empty. Commitments: the coach's own next-session
+    # question ("you said you'd … — how did it go?") asked one screen
+    # earlier; empty when consent is withdrawn (no coach writes from Home).
+    # Outcomes: closed/offer jobs with no reason yet, last 30 days, max 5,
+    # so it never becomes a permanent nag.
+    open_commitments: list[dict] = []
+    if a.coach_consent_at is not None:
+        commitment_rows = db.execute(
+            select(CoachCommitment)
+            .where(
+                CoachCommitment.account_id == aid,
+                CoachCommitment.status == "open",
+            )
+            .order_by(CoachCommitment.created_at.desc())
+            .limit(_OPEN_LOOP_MAX_COMMITMENTS)
+        ).scalars().all()
+        open_commitments = [
+            {
+                "id": str(c.id),
+                "next_step": c.next_step,
+                "due": c.due,
+                "context": c.context,
+                "created_at": c.created_at.isoformat() if c.created_at else None,
+            }
+            for c in commitment_rows
+        ]
+    # `rejected_at` only dates a rejection; an offer's "since" is its last
+    # update. A job that was rejected, then re-opened, then reached Offer
+    # would otherwise carry a stale rejection date.
+    since_col = func.coalesce(
+        case((Job.status == "rejected", Job.rejected_at), else_=None), Job.updated_at
+    )
+    pending_rows = db.execute(
+        select(Job.id, Job.title, Job.company, Job.status, since_col)
+        .where(
+            Job.account_id == aid,
+            Job.status.in_(("rejected", "offer")),
+            Job.outcome_reason.is_(None),
+            since_col >= now - _OPEN_LOOP_WINDOW,
+        )
+        .order_by(since_col.desc())
+        .limit(_OPEN_LOOP_MAX_OUTCOMES)
+    ).all()
+    prev_by_job: dict[UUID, str | None] = {}
+    if pending_rows:
+        event_rows = db.execute(
+            select(JobEvent.job_id, JobEvent.payload_json)
+            .where(
+                JobEvent.job_id.in_([r[0] for r in pending_rows]),
+                JobEvent.event_type == "status_change",
+            )
+            .order_by(JobEvent.created_at.desc())
+        ).all()
+        prev_by_job = _prev_status_by_job(event_rows)
+    pending_outcomes = [
+        {
+            "id": str(jid),
+            "title": title,
+            "company": company,
+            "status": status,
+            "prev_status": prev_by_job.get(jid),
+            "since": since.isoformat() if since else None,
+        }
+        for jid, title, company, status, since in pending_rows
+    ]
+
     # ── Weekly reflection ───────────────────────────────────────────────
     current_refl = db.execute(
         select(WeeklyReflection).where(
@@ -520,6 +613,8 @@ def get_home_summary(
             "current_content": current_refl.content if current_refl else None,
             "last_week_content": last_refl.content if last_refl else None,
         },
+        "open_commitments": open_commitments,
+        "pending_outcomes": pending_outcomes,
     }
 
 
@@ -917,9 +1012,31 @@ def export_account(
         .scalars()
         .all()
     )
+    # Plan Step 2 (2026-09-06): continuity is the moat, not the text — memory
+    # entries and commitments are the user's (Art. 20), and the June review
+    # flagged their absence from the export as a liability at paid launch.
+    memory_entries = (
+        db.execute(
+            select(CoachMemoryEntry)
+            .where(CoachMemoryEntry.account_id == aid)
+            .order_by(CoachMemoryEntry.context, CoachMemoryEntry.created_at, CoachMemoryEntry.id)
+        )
+        .scalars()
+        .all()
+    )
+    commitments = (
+        db.execute(
+            select(CoachCommitment)
+            .where(CoachCommitment.account_id == aid)
+            .order_by(CoachCommitment.created_at)
+        )
+        .scalars()
+        .all()
+    )
 
     data = {
-        "schema_version": 2,
+        # v3: + coach_memory, + coach_commitments (2026-09-06)
+        "schema_version": 3,
         "exported_at": datetime.now(UTC).isoformat(),
         "note": (
             "Tailored CV PDFs are derived artefacts and not included; the markdown source "
@@ -998,8 +1115,27 @@ def export_account(
                 "assessment_md": j.assessment_md, "tailored_cv_md": j.tailored_cv_md,
                 "interview_prep_md": j.interview_prep_md, "notes": j.notes,
                 "created_at": j.created_at, "applied_at": j.applied_at,
+                "rejected_at": j.rejected_at,
+                "outcome_reason": j.outcome_reason, "pass_driver": j.pass_driver,
+                "outcome_note": j.outcome_note, "outcome_recorded_at": j.outcome_recorded_at,
             }
             for j in jobs
+        ],
+        "coach_memory": [
+            {
+                "context": m.context, "text": m.text, "pinned": m.pinned,
+                "created_at": m.created_at, "updated_at": m.updated_at,
+            }
+            for m in memory_entries
+        ],
+        "coach_commitments": [
+            {
+                "context": c.context, "next_step": c.next_step, "due": c.due,
+                "obstacle": c.obstacle, "accountability": c.accountability,
+                "status": c.status, "review_kind": c.review_kind, "review_note": c.review_note,
+                "created_at": c.created_at, "resolved_at": c.resolved_at,
+            }
+            for c in commitments
         ],
     }
 

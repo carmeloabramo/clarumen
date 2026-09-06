@@ -181,3 +181,44 @@ export const leadApi = {
   list: (segment?: LeadSegment) =>
     api.get<AccessRequestOut[]>(`/admin/leads${segment ? `?segment=${segment}` : ''}`),
 }
+
+// --- Jobs: status + outcome record (plan Step 1, 2026-09-06) ---
+
+import type { CoachCommitment, CoachMemoryEntry, CvProvenance, Job, JobStatus, OutcomeReason, PassDriver } from './types'
+
+export type StatusBody = {
+  status: JobStatus
+  outcome_reason?: OutcomeReason
+  pass_driver?: PassDriver | null
+  outcome_note?: string | null
+}
+
+export type OutcomeBody = {
+  outcome_reason: OutcomeReason
+  pass_driver?: PassDriver | null
+  outcome_note?: string | null
+}
+
+export const jobsApi = {
+  /** Move a card; optionally record the outcome in the same call. */
+  setStatus: (id: string, body: StatusBody) => api.patch<Job>(`/jobs/${id}/status`, body),
+  /** Record or edit an outcome on a job already in Closed / Offer (409 otherwise). */
+  setOutcome: (id: string, body: OutcomeBody) => api.patch<Job>(`/jobs/${id}/outcome`, body),
+  /** Claim provenance: a second pass over the current tailored CV (409 without one). */
+  checkProvenance: (id: string, trigger: 'tailor' | 'condense' | 'manual' = 'manual') =>
+    api.post<CvProvenance>(`/jobs/${id}/cv/provenance`, { trigger }),
+}
+
+export const coachApi = {
+  listCommitments: (status: 'open' | 'superseded' | 'reviewed' = 'open') =>
+    api.get<CoachCommitment[]>(`/coach/commitments?status=${status}`),
+  reviewCommitment: (id: string, body: { kind: 'done' | 'partial' | 'dropped'; note?: string | null }) =>
+    api.post<CoachCommitment>(`/coach/commitments/${id}/review`, body),
+  // Memory UX (plan Step 2): a text edit auto-pins server-side; 422 when the
+  // layer is full (the message names the fix: shorten or forget another).
+  updateMemoryEntry: (id: string, body: { text?: string; pinned?: boolean }) =>
+    api.patch<CoachMemoryEntry>(`/coach/memory/entries/${id}`, body),
+  forgetMemoryEntry: (id: string) => api.delete<void>(`/coach/memory/entries/${id}`),
+  addMemoryEntry: (context: string, text: string) =>
+    api.post<CoachMemoryEntry>('/coach/memory/entries', { context, text }),
+}

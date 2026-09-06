@@ -258,6 +258,35 @@ def _over_budget(sizes: dict[str, int]) -> dict[str, int]:
     return over
 
 
+def edit_fits_budget(
+    entries: list[CoachMemoryEntry],
+    context: str,
+    *,
+    replace_id: UUID | str | None = None,
+    new_text: str | None = None,
+    add_text: str | None = None,
+) -> bool:
+    """Would a user edit keep this layer inside its budget? Pure — no writes.
+
+    The memory UX (plan Step 2, 2026-09-06) lets the user edit, add and forget
+    entries. The compactor GUARANTEES the per-layer budget and refuses to
+    store an over-budget result; a user edit must never push a layer over,
+    or the next compaction would refuse and memory would stop compounding.
+    ``entries`` are this layer's rows; ``replace_id`` + ``new_text`` model an
+    edit, ``add_text`` a new pinned entry. Forgetting always fits.
+    """
+    size = sum(len(e.text) for e in entries)
+    if replace_id is not None and new_text is not None:
+        wanted = str(replace_id)
+        for e in entries:
+            if str(e.id) == wanted:
+                size += len(new_text) - len(e.text)
+                break
+    if add_text is not None:
+        size += len(add_text)
+    return size <= _budget_for(context)
+
+
 def compact_coach_memory(
     db: Session,
     account_id: UUID,
