@@ -488,31 +488,31 @@
     "sections": {
       "careerBase": {
         "title": "La tua carriera",
-        "body": "La tua storia professionale strutturata — ruoli, date, risultati. Tutto il resto dell'app legge da qui, quindi vale la pena farlo bene una volta."
+        "body": "La tua storia professionale strutturata: ruoli, date, risultati, come lavori, formazione. Tutto il resto legge da qui, quindi vale la pena farlo bene una volta."
       },
       "strategy": {
-        "title": "Libreria strategica",
-        "body": "Asset riutilizzabili sopra la tua carriera: fino a tre CV Master, una libreria di risultati, il posizionamento e un profilo LinkedIn."
+        "title": "La tua direzione",
+        "body": "Materiali riutilizzabili costruiti sulla tua carriera: fino a tre CV master, una libreria di risultati, il posizionamento, LinkedIn e il brief."
       },
       "coach": {
         "title": "Career Coach",
-        "body": "Una conversazione di coaching a più turni con il coach AI di Clarumen. Parla a fondo di un'area di focus, poi chiedi una sintesi quando sei andato in profondità."
+        "body": "Una conversazione di coaching con il coach AI di Clarumen. Affronta un tema; il coach ricorda, e tu puoi vedere cosa ricorda."
       },
       "personality": {
-        "title": "Test di personalità",
-        "body": "Big Five, RIASEC, Valori di Schwartz e Locus of Control sul lavoro. Ognuno richiede pochi minuti e rende il coach più preciso."
+        "title": "Come lavori",
+        "body": "Big Five, RIASEC, valori professionali e locus of control: una scheda dentro La tua carriera. Ognuno richiede pochi minuti e affina il coach."
       },
       "board": {
         "title": "Candidature",
-        "body": "Tracker kanban per le opportunità reali. Ogni lavoro porta una valutazione di fit, un CV personalizzato, una lettera e la preparazione al colloquio."
+        "body": "Segui le posizioni, ottieni una lettura di affinità, adatta il CV, scrivi la lettera, preparati. Le posizioni chiuse conservano cos'è successo, e perché."
       },
       "home": {
-        "title": "Dashboard Home",
-        "body": "La tua settimana a colpo d'occhio — check-in umore quotidiano, focus di oggi e cosa è cambiato dall'ultima visita."
+        "title": "Oggi",
+        "body": "La tua settimana a colpo d'occhio: il prossimo passo, le questioni aperte, il check-in dell'umore e cosa è cambiato dall'ultima visita."
       },
       "settings": {
         "title": "Impostazioni, lingua, esportazione dati",
-        "body": "Cambia nome e lingua, esporta tutto come JSON o elimina il tuo account."
+        "body": "Cambia email e lingua, gestisci consensi e sessioni, esporta tutto in JSON oppure elimina l'account."
       },
       "decideOffer": {
         "title": "Decidere tra più offerte",
@@ -535,7 +535,8 @@
       "stillStuck": "Ancora bloccato?",
       "body": "Mandaci un messaggio e ti rispondiamo.",
       "sendFeedback": "Invia feedback"
-    }
+    },
+    "elsewhereLabel": "Altrove nell'app"
   },
   "jobs": {
     "board": {
@@ -2561,15 +2562,11 @@
   },
   "privacy": {
     "title": "Privacy",
-    "backHome": "Torna alla home",
-    "draftAlertTitle": "Bozza — richiede revisione legale",
-    "draftAlertBody": "Questa informativa sulla privacy è uno scheletro pensato per la prontezza pre-UAT del Bucket A. Deve essere sostituita con un testo rivisto legalmente prima del lancio pubblico."
+    "backHome": "Torna alla home"
   },
   "terms": {
     "title": "Termini di servizio",
-    "backHome": "Torna alla home",
-    "draftAlertTitle": "Bozza — richiede revisione legale",
-    "draftAlertBody": "Questi termini sono uno scheletro pensato per la prontezza pre-UAT del Bucket A. Devono essere sostituiti con un testo rivisto legalmente prima del lancio pubblico."
+    "backHome": "Torna alla home"
   },
   "jobsMockInterview": {
     "aiDisclosure": "L'intervistatore e tutti i feedback sono l'AI di Clarumen, non un recruiter umano.",

@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -7,7 +7,6 @@ import {
   Home,
   KanbanSquare,
   Briefcase,
-  Library,
   MessageCircle,
   Brain,
   Settings,
@@ -39,9 +38,9 @@ type SectionKey =
   | 'careerBase'
   | 'strategy'
   | 'coach'
-  | 'personality'
   | 'board'
   | 'home'
+  | 'personality'
   | 'settings'
   | 'decideOffer'
   | 'growHere'
@@ -78,25 +77,41 @@ type SectionStrings = {
     | 'help.sections.roleFit.body'
 }
 
-// The four situational programs are surfaced contextually (offer banner,
-// promotion nudge, Negotiate button, "Discuss with coach" on a fit report)
-// — this is their only standing index, for users who dismissed the nudge or
-// want to prepare ahead. They render under a "situational" label, after the
-// seven core sections.
-const SITUATIONAL_HEAD: SectionKey = 'decideOffer'
+type Entry = { key: SectionKey; href: string; Icon: LucideIcon; i18n: SectionStrings }
 
-const SECTIONS: ReadonlyArray<{ key: SectionKey; href: string; Icon: LucideIcon; i18n: SectionStrings }> = [
-  { key: 'home', href: '/home', Icon: Home, i18n: { title: 'help.sections.home.title', body: 'help.sections.home.body' } },
-  { key: 'board', href: '/board', Icon: KanbanSquare, i18n: { title: 'help.sections.board.title', body: 'help.sections.board.body' } },
-  { key: 'careerBase', href: '/career-base', Icon: Briefcase, i18n: { title: 'help.sections.careerBase.title', body: 'help.sections.careerBase.body' } },
-  { key: 'strategy', href: '/strategy', Icon: Library, i18n: { title: 'help.sections.strategy.title', body: 'help.sections.strategy.body' } },
-  { key: 'coach', href: '/coach', Icon: MessageCircle, i18n: { title: 'help.sections.coach.title', body: 'help.sections.coach.body' } },
-  { key: 'personality', href: '/career-base?tab=how', Icon: Brain, i18n: { title: 'help.sections.personality.title', body: 'help.sections.personality.body' } },
-  { key: 'settings', href: '/settings', Icon: Settings, i18n: { title: 'help.sections.settings.title', body: 'help.sections.settings.body' } },
-  { key: 'decideOffer', href: '/decide-offer', Icon: Scale, i18n: { title: 'help.sections.decideOffer.title', body: 'help.sections.decideOffer.body' } },
-  { key: 'growHere', href: '/grow-here', Icon: Sprout, i18n: { title: 'help.sections.growHere.title', body: 'help.sections.growHere.body' } },
-  { key: 'negotiate', href: '/negotiate-salary', Icon: Handshake, i18n: { title: 'help.sections.negotiate.title', body: 'help.sections.negotiate.body' } },
-  { key: 'roleFit', href: '/role-fit', Icon: Compass, i18n: { title: 'help.sections.roleFit.title', body: 'help.sections.roleFit.body' } },
+const strings = (key: SectionKey): SectionStrings =>
+  ({
+    title: `help.sections.${key}.title`,
+    body: `help.sections.${key}.body`,
+  }) as SectionStrings
+
+/** The four rooms, in the rail's order (2026-09-06 restructure). These lead
+ * the page as a 2×2 grid because they are where the work happens; the coach
+ * is the companion to all four. */
+const ROOMS: ReadonlyArray<Entry> = [
+  { key: 'careerBase', href: '/career-base', Icon: Briefcase, i18n: strings('careerBase') },
+  { key: 'strategy', href: '/strategy', Icon: Compass, i18n: strings('strategy') },
+  { key: 'coach', href: '/coach', Icon: MessageCircle, i18n: strings('coach') },
+  { key: 'board', href: '/board', Icon: KanbanSquare, i18n: strings('board') },
+]
+
+/** Everything else that has a page. Kept — the rail carries them, but Help is
+ * the index, and dropping a destination from the index is how it stops being
+ * findable. Assessments now point at the Career Base tab. */
+const ELSEWHERE: ReadonlyArray<Entry> = [
+  { key: 'home', href: '/home', Icon: Home, i18n: strings('home') },
+  { key: 'personality', href: '/career-base?tab=how', Icon: Brain, i18n: strings('personality') },
+  { key: 'settings', href: '/settings', Icon: Settings, i18n: strings('settings') },
+]
+
+/** The four situational programs. Surfaced contextually (offer banner,
+ * promotion nudge, Negotiate button, "Talk it through" on a fit report) and
+ * as cards on the Coach page; this is their standing index. */
+const PROGRAMS: ReadonlyArray<Entry> = [
+  { key: 'decideOffer', href: '/decide-offer', Icon: Scale, i18n: strings('decideOffer') },
+  { key: 'growHere', href: '/grow-here', Icon: Sprout, i18n: strings('growHere') },
+  { key: 'negotiate', href: '/negotiate-salary', Icon: Handshake, i18n: strings('negotiate') },
+  { key: 'roleFit', href: '/role-fit', Icon: Compass, i18n: strings('roleFit') },
 ]
 
 export default function Help() {
@@ -105,58 +120,95 @@ export default function Help() {
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const reduce = useReducedMotion()
 
+  // `animate`, not `whileInView`: this page has two stagger containers and the
+  // lower one sits below the fold, where a viewport-triggered variant leaves
+  // its children at opacity 0 until the user scrolls — which read as an empty
+  // section in the first screenshot of it.
+  const stagger = reduce
+    ? {}
+    : {
+        initial: 'hidden' as const,
+        animate: 'show' as const,
+        variants: STAGGER_CONTAINER,
+      }
+
   return (
-    <PageContainer size="sm" className="space-y-8">
+    <PageContainer size="md" className="space-y-8">
       <PageHeader title={t('help.title')} description={t('help.subtitle')} divider={false} />
 
       <SectionCard title={t('help.intro.title')}>
         <p className="text-sm leading-relaxed text-foreground whitespace-pre-line">{t('help.intro.body')}</p>
       </SectionCard>
 
+      {/* The four rooms — a 2×2 grid of cards, per the 2026-09-06 canvas. */}
+      <motion.div className="grid gap-4 md:grid-cols-2" {...stagger}>
+        {ROOMS.map(({ key, href, Icon, i18n }) => (
+          <motion.div key={key} variants={reduce ? undefined : STAGGER_ITEM}>
+            <Link
+              to={href}
+              className="group flex h-full flex-col gap-2 rounded-lg border border-hairline bg-card p-5 shadow-xs transition-colors hover:border-primary/40"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <span className="flex items-center gap-2.5 text-[15px] font-medium text-foreground">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/8 text-primary">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  {t(i18n.title)}
+                </span>
+                <span className="flex shrink-0 items-center gap-1 pt-1.5 text-xs font-medium text-muted-foreground transition-colors group-hover:text-primary">
+                  {t('help.open')}
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </div>
+              <p className="text-[13.5px] leading-relaxed text-muted-foreground">{t(i18n.body)}</p>
+            </Link>
+          </motion.div>
+        ))}
+      </motion.div>
+
       <SectionCard title={t('help.fitScore.title')}>
         <p className="text-sm leading-relaxed text-foreground whitespace-pre-line">{t('help.fitScore.body')}</p>
       </SectionCard>
 
-      <motion.div
-        className="space-y-3"
-        {...(reduce ? {} : {
-          initial: 'hidden',
-          whileInView: 'show',
-          viewport: { once: true, margin: '-80px' },
-          variants: STAGGER_CONTAINER,
-        })}
-      >
-        {SECTIONS.map(({ key, href, Icon, i18n }) => (
-          <Fragment key={key}>
-            {key === SITUATIONAL_HEAD && (
-              <motion.p
-                variants={reduce ? undefined : STAGGER_ITEM}
-                className="px-1 pt-3 eyebrow"
-              >
-                {t('help.situationalLabel')}
-              </motion.p>
-            )}
-            <motion.div variants={reduce ? undefined : STAGGER_ITEM}>
+      {/* Situational programs — four across, matching the Coach page's cards. */}
+      <section>
+        <p className="eyebrow mb-3 px-1">{t('help.situationalLabel')}</p>
+        <motion.div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" {...stagger}>
+          {PROGRAMS.map(({ key, href, Icon, i18n }) => (
+            <motion.div key={key} variants={reduce ? undefined : STAGGER_ITEM}>
               <Link
                 to={href}
-                className="group flex items-center gap-4 rounded-lg border border-hairline bg-card px-4 py-3.5 shadow-xs transition-colors hover:border-primary/40 hover:bg-accent/30"
+                className="group flex h-full flex-col gap-1.5 rounded-lg border border-hairline bg-card p-4 shadow-xs transition-colors hover:border-primary/40"
               >
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/8 text-primary">
-                  <Icon className="h-4 w-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-foreground">{t(i18n.title)}</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{t(i18n.body)}</p>
-                </div>
-                <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground transition-colors group-hover:text-primary">
-                  {t('help.open')}
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                </span>
+                <Icon className="h-4 w-4 text-primary" aria-hidden />
+                <span className="text-sm font-medium text-foreground">{t(i18n.title)}</span>
+                <span className="text-xs leading-relaxed text-muted-foreground">{t(i18n.body)}</span>
               </Link>
             </motion.div>
-          </Fragment>
-        ))}
-      </motion.div>
+          ))}
+        </motion.div>
+      </section>
+
+      {/* Everything else with a page of its own. */}
+      <section>
+        <p className="eyebrow mb-3 px-1">{t('help.elsewhereLabel')}</p>
+        <div className="divide-y divide-hairline overflow-hidden rounded-lg border border-hairline bg-card shadow-xs">
+          {ELSEWHERE.map(({ key, href, Icon, i18n }) => (
+            <Link
+              key={key}
+              to={href}
+              className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/30"
+            >
+              <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-foreground">{t(i18n.title)}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{t(i18n.body)}</p>
+              </div>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <SectionCard padding="md" className="flex items-start justify-between gap-4">
         <div>

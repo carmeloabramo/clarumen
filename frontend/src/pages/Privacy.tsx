@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { AlertCircle, ArrowLeft } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import MarkdownView from '../components/MarkdownView'
 
 // Working draft (not legally-reviewed). Describes the product's CURRENT
@@ -122,11 +121,6 @@ export default function Privacy() {
         <h1 className="text-[32px] md:text-[40px] font-medium tracking-display leading-[1.1] text-foreground">
           {t('privacy.title')}
         </h1>
-        <Alert className="mt-6 border-amber-500/40 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>{t('privacy.draftAlertTitle')}</AlertTitle>
-          <AlertDescription>{t('privacy.draftAlertBody')}</AlertDescription>
-        </Alert>
         <div className="mt-10">
           <MarkdownView value={DRAFT_PRIVACY_BODY} />
         </div>

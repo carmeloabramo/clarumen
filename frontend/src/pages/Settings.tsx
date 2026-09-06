@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Download, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError, BASE, billingApi } from '../api'
@@ -33,9 +33,37 @@ import {
 } from '../i18n/languages'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
+import { SectionCard } from '@/components/app/SectionCard'
 import { cn } from '@/lib/utils'
 
-type SectionId = 'profile' | 'language' | 'billing' | 'privacy' | 'danger'
+type SectionId = 'profile' | 'language' | 'privacy' | 'sessions' | 'billing' | 'danger'
+
+/** One settings card. The canvas draws each group as its own sheet; `danger`
+ * tints the only one whose action cannot be undone. `id` feeds both the
+ * anchor and the sticky jump list. */
+function SettingsSection({
+  id,
+  title,
+  danger = false,
+  children,
+}: {
+  id: SectionId
+  title: string
+  danger?: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <section id={`settings-${id}`} className="scroll-mt-20">
+      <SectionCard
+        padding="lg"
+        className={cn(danger && 'border-destructive/30 bg-destructive-tint/40')}
+      >
+        <h2 className={cn('t-section mb-4', danger ? 'text-destructive' : 'text-foreground')}>{title}</h2>
+        {children}
+      </SectionCard>
+    </section>
+  )
+}
 
 export default function Settings() {
   const { t, i18n } = useTranslation()
@@ -202,11 +230,15 @@ export default function Settings() {
     account != null &&
     (interfaceLanguage !== account.interface_language || cvLanguage !== account.cv_language)
 
+  // Canvas order (2026-09-06): what you change often first, then privacy and
+  // the data you own, then money, deletion last. Sessions were missing from
+  // this list while the section existed on the page.
   const sections: Array<{ id: SectionId; label: string }> = [
     { id: 'profile', label: t('settings.profileSection') },
     { id: 'language', label: t('settings.languageSection') },
-    { id: 'billing', label: t('billing.manageTitle') },
     { id: 'privacy', label: t('settingsPrivacy.heading') },
+    { id: 'sessions', label: t('settingsSessions.heading') },
+    { id: 'billing', label: t('billing.manageTitle') },
     { id: 'danger', label: t('settings.dangerSection') },
   ]
 
@@ -255,12 +287,9 @@ export default function Settings() {
         </aside>
 
         {/* Content column */}
-        <div className="lg:col-span-9 space-y-12">
+        <div className="lg:col-span-9 space-y-6">
           {/* Profile */}
-          <section id="settings-profile" className="scroll-mt-20">
-            <h2 className="t-section text-foreground mb-4">
-              {t('settings.profileSection')}
-            </h2>
+          <SettingsSection id="profile" title={t('settings.profileSection')}>
             <div className="space-y-5">
               <div className="space-y-1.5">
                 <Label className="text-xs uppercase tracking-wide text-muted-foreground">
@@ -280,16 +309,13 @@ export default function Settings() {
                 {t('settings.contactMovedHint')}
               </p>
             </div>
-          </section>
+          </SettingsSection>
 
-          <div className="border-t border-hairline" />
-
-          {/* Language */}
-          <section id="settings-language" className="scroll-mt-20">
-            <h2 className="t-section text-foreground mb-4">
-              {t('settings.languageSection')}
-            </h2>
+          {/* Language — the two selects sit side by side on wide screens, as on
+              the canvas: one decision with two halves. */}
+          <SettingsSection id="language" title={t('settings.languageSection')}>
             <div className="space-y-5">
+              <div className="grid gap-5 md:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="interface_language">{t('settings.interfaceLanguageLabel')}</Label>
                 <Select
@@ -325,61 +351,21 @@ export default function Settings() {
                 </Select>
                 <p className="text-xs text-muted-foreground">{t('settings.cvLanguageHint')}</p>
               </div>
+              </div>
 
               <Button onClick={saveLanguage} disabled={!languageDirty || savingLanguage}>
                 {savingLanguage && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {t('common.save')}
               </Button>
             </div>
-          </section>
+          </SettingsSection>
 
-          <div className="border-t border-hairline" />
-
-          {/* Active sessions (Bucket B B4) */}
-          <section id="settings-sessions" className="scroll-mt-20">
-            <h2 className="t-section text-foreground mb-4">
-              {t('settingsSessions.heading')}
-            </h2>
-            <ActiveSessionsPanel />
-          </section>
-
-          <div className="border-t border-hairline" />
-
-          {/* Privacy — GDPR Art. 9(2)(a) consent management (migration 0186,
-              docs/18-dpia-draft.md risk 2). Withdrawal must be as easy as
-              granting (Art. 7(3)) — a single button, no confirmation modal. */}
-          {/* Billing. The portal link is not a convenience: Dutch consumer law
-              (Wet van Dam) requires cancellation to be available in the same
-              manner as sign-up, and sign-up here is online. Stripe's portal is
-              also where the card and invoices live. */}
-          <section id="settings-billing" className="scroll-mt-20">
-            <h2 className="t-section text-foreground mb-4">{t('billing.manageTitle')}</h2>
-            {account?.plan_tier && account.plan_tier !== 'free' ? (
-              <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">{t('billing.manageBody')}</p>
-                <Button variant="outline" onClick={openPortal} disabled={portalPending}>
-                  {t('billing.manageCta')}
-                </Button>
-                {/* Separate from the portal on purpose. The portal cancels —
-                    next renewal stops, access runs to the end of the paid
-                    period. This withdraws — the contract unwinds, access ends
-                    now, money comes back. art. 6:230oa BW requires the second
-                    as its own clearly-labelled function, and collapsing the two
-                    would defeat the point. Renders nothing outside the 14-day
-                    window. */}
-                <WithdrawalFunction />
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">{t('billing.manageNone')}</p>
-            )}
-          </section>
-
-          <div className="border-t border-hairline" />
-
-          <section id="settings-privacy" className="scroll-mt-20">
-            <h2 className="t-section text-foreground mb-4">
-              {t('settingsPrivacy.heading')}
-            </h2>
+          {/* Privacy — GDPR Art. 9(2)(a) consent management (migrations 0186 +
+              0200, docs/18-dpia-draft.md risk 2). Withdrawal must be as easy as
+              granting (Art. 7(3)) — a single button, no confirmation modal.
+              Export lives here rather than under Danger (2026-09-06 canvas):
+              taking your own data out is a right, not a hazard. */}
+          <SettingsSection id="privacy" title={t('settingsPrivacy.heading')}>
             <div className="space-y-1.5">
               <Label>{t('settingsPrivacy.moodConsentLabel')}</Label>
               <p className="text-xs text-muted-foreground">{t('settingsPrivacy.moodConsentHint')}</p>
@@ -427,28 +413,55 @@ export default function Settings() {
                 )}
               </div>
             </div>
-          </section>
 
-          <div className="border-t border-hairline" />
-
-          {/* Danger zone */}
-          <section id="settings-danger" className="scroll-mt-20">
-            <h2 className="t-section text-foreground mb-4">
-              {t('settings.dangerSection')}
-            </h2>
-            <div className="space-y-6">
-              <div className="flex items-start justify-between gap-4 pb-6 border-b border-hairline">
-                <div>
-                  <p className="text-sm font-medium text-foreground">{t('settings.export')}</p>
-                  <p className="text-xs text-muted-foreground mt-1 max-w-prose">
-                    {t('settings.exportHint')}
-                  </p>
-                </div>
-                <Button variant="outline" size="sm" onClick={exportData} disabled={exporting} className="shrink-0">
-                  {exporting ? t('settings.exporting') : t('settings.export')}
-                </Button>
+            <div className="mt-6 flex items-start justify-between gap-4 border-t border-hairline pt-6">
+              <div>
+                <p className="text-sm font-medium text-foreground">{t('settings.export')}</p>
+                <p className="text-xs text-muted-foreground mt-1 max-w-prose">
+                  {t('settings.exportHint')}
+                </p>
               </div>
+              <Button variant="outline" size="sm" onClick={exportData} disabled={exporting} className="shrink-0">
+                <Download className="mr-2 h-4 w-4" />
+                {exporting ? t('settings.exporting') : t('settings.export')}
+              </Button>
+            </div>
+          </SettingsSection>
 
+          {/* Active sessions (Bucket B B4) */}
+          <SettingsSection id="sessions" title={t('settingsSessions.heading')}>
+            <ActiveSessionsPanel />
+          </SettingsSection>
+
+          {/* Billing. The portal link is not a convenience: Dutch consumer law
+              (Wet van Dam) requires cancellation to be available in the same
+              manner as sign-up, and sign-up here is online. Stripe's portal is
+              also where the card and invoices live. */}
+          <SettingsSection id="billing" title={t('billing.manageTitle')}>
+            {account?.plan_tier && account.plan_tier !== 'free' ? (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">{t('billing.manageBody')}</p>
+                <Button variant="outline" onClick={openPortal} disabled={portalPending}>
+                  {t('billing.manageCta')}
+                </Button>
+                {/* Separate from the portal on purpose. The portal cancels —
+                    next renewal stops, access runs to the end of the paid
+                    period. This withdraws — the contract unwinds, access ends
+                    now, money comes back. art. 6:230oa BW requires the second
+                    as its own clearly-labelled function, and collapsing the two
+                    would defeat the point. Renders nothing outside the 14-day
+                    window. */}
+                <WithdrawalFunction />
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t('billing.manageNone')}</p>
+            )}
+          </SettingsSection>
+
+          {/* Danger zone — tinted, per the canvas: the one card on this page
+              whose action cannot be undone. */}
+          <SettingsSection id="danger" title={t('settings.dangerSection')} danger>
+            <div className="space-y-6">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-sm font-medium text-foreground">{t('settings.deleteAccount')}</p>
@@ -466,7 +479,7 @@ export default function Settings() {
                 </Button>
               </div>
             </div>
-          </section>
+          </SettingsSection>
         </div>
       </div>
 
