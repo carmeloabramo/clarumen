@@ -343,6 +343,35 @@ collecting real leads with no conversion data) and it needs **no client-side ide
 **Net:** answer the conversion question server-side (email join, no vendor, no consent, no
 sub-processor), and revisit a vendor when experiments — not measurement — become the need.
 
+### Shipped 2026-09-06 — feat(nav): the rail becomes the loop; nothing leaves the product (compounding-loop PR 0)
+
+**The first PR of the compounding-loop plan** (`~/.claude/plans/eager-fluttering-flute.md`, Steps 0–4 + L),
+frontend only, no backend change. The 2026-09-05 Replit comparison found no code worth porting, but the
+Claude Design "Clarumen Journey v3" canvas made one navigation critique concrete and the owner approved the
+structure after reviewing a 34-artboard mockup rendered in the shipped sage system.
+
+- **Rail = the loop, in order.** Today · Your Career · Your direction · Applications, then **Talk to Coach**
+  as the one filled control (`CoachRailLink`; accent tint when active so the rail never shows two filled
+  items). The Sheet on mobile mirrors it.
+- **Assessments moved indoors.** The Career Base "How you work" tab hosts the same `PersonalityTests` body
+  (`embedded`), O*NET notice included; `/personality` redirects there, so Help, the journey strip, the Home
+  tiles and every bookmark still land. Career Base tabs: Roles & proof · How you work · Background · Import.
+- **Programs moved onto the Coach page** as four state-aware cards under Start coaching session
+  (`components/ProgramCards.tsx`, shared with the `/programs` index, which stays and is linked from the
+  section heading). Same gates as before, so a card never says "ready" where the target would bounce.
+- **Zero is never a stat.** Today hides count tiles at 0; Career foundation is a state and always shows.
+- **Closed, not Rejected.** Column label in four locales; the `rejected` status value is untouched. Step 1's
+  "Passed / No reply" chips will carry the distinction inside the column.
+- **Not adopted, on record** (ADR 2026-09-06): the indigo/lime/Fraunces re-skin, the permanently dark
+  sidebar, a triage list instead of the Kanban, the nine-item rail, "Want it" dots, a Career Map page.
+
+> **Worth keeping:** `docs/04-frontend.md`'s "Layout shell" paragraph still described a top-tab header with a
+> Framer underline that no longer exists — rewritten in the same PR. And the local stack had no database at
+> head anywhere (the `.env` pointed at an empty sqlite file, the Docker Postgres held a foreign schema), so the
+> smoke ran on a throwaway `clarumen_smoke` database migrated to `0200` — 18 headless checks, one of which
+> first failed because a fresh account meets the Art. 9 consent gate before the coach page. That gate is the
+> product working as designed; the smoke now accepts it.
+
 ### Shipped 2026-08-25 — the launch-legal day (#108)
 
 **Started as "fix Terms and docs", became a build change.** The research turned up a CJEU judgment
