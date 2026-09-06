@@ -343,6 +343,32 @@ collecting real leads with no conversion data) and it needs **no client-side ide
 **Net:** answer the conversion question server-side (email join, no vendor, no consent, no
 sub-processor), and revisit a vendor when experiments — not measurement — become the need.
 
+### Shipped 2026-09-06 — feat(memory): the coach's memory is visible, editable and exported (compounding-loop PR 2)
+
+**The June review's P1, finally closed on the visible half.** Memory has been entry-based with per-entry
+ids and a `pinned` flag since `0193`, but the card only ever rendered the joined digest, read-only. No
+migration here; the primitives existed.
+
+- **Three write routes** on `api/coach.py`: `PATCH /coach/memory/entries/{id}` (`text` and/or
+  `pinned`), `DELETE` (forget — a hard delete), `POST /coach/memory/entries` ("tell the coach something
+  to remember", `_core` allowed because identity-level facts are exactly what should travel everywhere).
+  All three are Art. 9 consent-gated; text passes the injection filter; analytics after commit.
+- **A text edit auto-pins.** An edited or added line is the user's, and `_plan_operations` already
+  refuses to `replace` / `remove` a pinned row, so the compactor can never overwrite what the user
+  wrote. The card says so.
+- **Budget is enforced, not hoped for.** New pure helper `edit_fits_budget` in `agents/coach_memory.py`
+  reuses the compactor's per-layer maths; an edit or add that would push a layer over returns 422 with
+  the fix in the message ("shorten this line or forget another one"). Without this, the next compaction
+  would refuse and memory would silently stop compounding.
+- **No ordering change.** `(created_at, id)` stays load-bearing for the cached memory block; a test now
+  pins all three ORDER BY sites. An edit changes bytes once, which is a legitimate cache invalidation.
+- **The card** lists one line per entry with a pin marker, "from n sessions" linking to the first source
+  session, a kebab (Pin / Edit / Forget with a confirm), inline edit with a 400-char counter, and the
+  add row — in the empty state too, so the first memory can be the user's. All three mount points
+  (`_core` on the Coach page, per-context in chat and the floating coach) get it for free.
+- **Export schema v3**: `coach_memory` and `coach_commitments` join the payload (Art. 20 — continuity is
+  the moat, not the text).
+
 ### Shipped 2026-09-06 — feat(outcomes): the first outcome data Clarumen has ever held (compounding-loop PR 1, #118)
 
 **Before this, the product captured evidence and patterns and held zero outcome data.** `_strategy_context`
@@ -670,9 +696,10 @@ on Render is not off-platform, and Render keeps them 7 days.
 
 **Unblocked 2026-08-21, still not scheduled:**
 
-- **AI memory UX layer (forget / pin / edit).** This file used to name the opaque `digest_md`
-  column as the blocker. Migration `0193` replaced it with addressable entries carrying a
-  `pinned` flag, so the primitives now exist. Only the UI is missing.
+- ~~**AI memory UX layer (forget / pin / edit).**~~ **Shipped 2026-09-06** (compounding-loop
+  PR 2): per-line pin / edit / forget, "tell the coach something to remember", source sessions,
+  and memory + commitments in the export (schema v3). An edited line is user-locked. See the
+  shipped entry above.
 - **Synthesis speed.** The 08-21 fix addressed the *perception* of a 90–250s wait (elapsed
   timer, `analysing → drafting`). The call itself is still 90–250s. Making it genuinely faster
   means revisiting `thinking_effort` / `max_tokens` on `coach_synthesis`, or emitting sections
