@@ -289,14 +289,9 @@ export default function Landing() {
               <p>{t('landingTrust.body1')}</p>
               <p>{t('landingTrust.body2')}</p>
               <p>{t('landingTrust.body3')}</p>
-              <a
-                href="https://www.anthropic.com/legal/commercial-terms"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold text-marketing-mint hover:underline underline-offset-4"
-              >
-                {t('landingTrust.anthropicLink')}
-              </a>
+              <Link to="/privacy" className="font-bold text-marketing-mint hover:underline underline-offset-4">
+                {t('landingTrust.dataLink')}
+              </Link>
             </div>
           </div>
         </section>
