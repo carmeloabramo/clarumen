@@ -343,7 +343,7 @@ collecting real leads with no conversion data) and it needs **no client-side ide
 **Net:** answer the conversion question server-side (email join, no vendor, no consent, no
 sub-processor), and revisit a vendor when experiments — not measurement — become the need.
 
-### Shipped 2026-09-06 — feat(outcomes): the first outcome data Clarumen has ever held (compounding-loop PR 1)
+### Shipped 2026-09-06 — feat(outcomes): the first outcome data Clarumen has ever held (compounding-loop PR 1, #118)
 
 **Before this, the product captured evidence and patterns and held zero outcome data.** `_strategy_context`
 filtered rejected jobs out of every pipeline summary, `Job.rejected_at` was write-only for two years, and
