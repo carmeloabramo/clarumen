@@ -273,6 +273,25 @@ export type CareerRole = {
   end_date: string | null
 }
 
+/** Claim provenance (migration 0202, plan Step 3): the verifier's read of
+ * the tailored CV. `summary.unsourced` counts high/medium-confidence
+ * unsourced bullets only. */
+export type ProvenanceBullet = {
+  text: string
+  role_heading: string
+  source_kind: 'achievement' | 'role' | null
+  source_id: string | null
+  confidence: 'high' | 'medium' | 'low'
+  overreach: boolean
+  note: string
+}
+export type CvProvenance = {
+  checked_at: string
+  source_md_sha256: string
+  bullets: ProvenanceBullet[]
+  summary: { bullets: number; sourced: number; unsourced: number; overreach: number }
+}
+
 export type JobDetail = Job & {
   raw_text: string
   normalized_json: Record<string, unknown> | null
@@ -293,6 +312,8 @@ export type JobDetail = Job & {
   // Per-role placement overrides for tailoring. Absent id = Auto.
   // null means not set; otherwise a map of role_id → placement.
   role_placements: Record<string, RolePlacementValue> | null
+  cv_provenance: CvProvenance | null
+  cv_provenance_stale: boolean
 }
 
 export type AssessmentEvidence = {

@@ -737,7 +737,31 @@
       "rolePlacementAuto": "Auto",
       "rolePlacementMain": "Main",
       "rolePlacementOther": "Other experiences",
-      "rolePlacementExclude": "Exclude"
+      "rolePlacementExclude": "Exclude",
+      "sources": {
+        "title": "Sources",
+        "summary": "{{sourced}} of {{count}} lines trace to your Career Base",
+        "clean": "All {{count}} lines trace to your Career Base.",
+        "none": "No Experience bullets to check yet.",
+        "check": "Check sources",
+        "checking": "Checking…",
+        "stale": "Sources may be out of date — check again.",
+        "unsourcedHeading": "No source in your Career Base",
+        "overreachHeading": "Says more than the source",
+        "editedByYou": "edited by you",
+        "showAll": "Show all {{count}} lines",
+        "hideAll": "Hide sourced lines",
+        "sourced": "traces to your Career Base",
+        "confidence": {
+          "high": "confident",
+          "medium": "likely",
+          "low": "unsure"
+        },
+        "gateTitle": "{{count}} lines have no source in your Career Base",
+        "gateBody": "They may be right, but nothing on file backs them. Review the Sources panel, or export anyway.",
+        "gateReview": "Review first",
+        "gateExport": "Export anyway"
+      }
     },
     "tailorEmpty": "Tailored CV markdown will appear here. Edit freely.",
     "pdfEmpty": "PDF preview will appear here after Render PDF.",

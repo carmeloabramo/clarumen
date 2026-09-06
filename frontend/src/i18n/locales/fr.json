@@ -737,7 +737,31 @@
       "rolePlacementAuto": "Automatique",
       "rolePlacementMain": "Principal",
       "rolePlacementOther": "Autres expériences",
-      "rolePlacementExclude": "Exclure"
+      "rolePlacementExclude": "Exclure",
+      "sources": {
+        "title": "Sources",
+        "summary": "{{sourced}} lignes sur {{count}} remontent à votre Career Base",
+        "clean": "Les {{count}} lignes remontent toutes à votre Career Base.",
+        "none": "Aucune puce d'expérience à vérifier pour l'instant.",
+        "check": "Vérifier les sources",
+        "checking": "Vérification…",
+        "stale": "Les sources sont peut-être dépassées : vérifiez à nouveau.",
+        "unsourcedHeading": "Aucune source dans votre Career Base",
+        "overreachHeading": "En dit plus que la source",
+        "editedByYou": "modifiée par vous",
+        "showAll": "Afficher les {{count}} lignes",
+        "hideAll": "Masquer les lignes sourcées",
+        "sourced": "remonte à votre Career Base",
+        "confidence": {
+          "high": "sûr",
+          "medium": "probable",
+          "low": "incertain"
+        },
+        "gateTitle": "{{count}} lignes n'ont aucune source dans votre Career Base",
+        "gateBody": "Elles sont peut-être justes, mais rien dans votre dossier ne les étaye. Consultez le panneau Sources, ou exportez quand même.",
+        "gateReview": "Vérifier d'abord",
+        "gateExport": "Exporter quand même"
+      }
     },
     "tailorEmpty": "Le CV adapté en Markdown apparaîtra ici. Modifiez-le librement.",
     "pdfEmpty": "L'aperçu PDF apparaîtra ici après le rendu.",
