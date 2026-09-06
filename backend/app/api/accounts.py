@@ -34,6 +34,7 @@ from app.models.background import (
 )
 from app.models.career_role import CareerRole
 from app.models.coach_commitment import CoachCommitment
+from app.models.coach_memory import CoachMemoryEntry
 from app.models.coach_session import CoachSession
 from app.models.job import Job, JobEvent
 from app.models.mood import MoodLog
@@ -1011,9 +1012,31 @@ def export_account(
         .scalars()
         .all()
     )
+    # Plan Step 2 (2026-09-06): continuity is the moat, not the text — memory
+    # entries and commitments are the user's (Art. 20), and the June review
+    # flagged their absence from the export as a liability at paid launch.
+    memory_entries = (
+        db.execute(
+            select(CoachMemoryEntry)
+            .where(CoachMemoryEntry.account_id == aid)
+            .order_by(CoachMemoryEntry.context, CoachMemoryEntry.created_at, CoachMemoryEntry.id)
+        )
+        .scalars()
+        .all()
+    )
+    commitments = (
+        db.execute(
+            select(CoachCommitment)
+            .where(CoachCommitment.account_id == aid)
+            .order_by(CoachCommitment.created_at)
+        )
+        .scalars()
+        .all()
+    )
 
     data = {
-        "schema_version": 2,
+        # v3: + coach_memory, + coach_commitments (2026-09-06)
+        "schema_version": 3,
         "exported_at": datetime.now(UTC).isoformat(),
         "note": (
             "Tailored CV PDFs are derived artefacts and not included; the markdown source "
@@ -1097,6 +1120,22 @@ def export_account(
                 "outcome_note": j.outcome_note, "outcome_recorded_at": j.outcome_recorded_at,
             }
             for j in jobs
+        ],
+        "coach_memory": [
+            {
+                "context": m.context, "text": m.text, "pinned": m.pinned,
+                "created_at": m.created_at, "updated_at": m.updated_at,
+            }
+            for m in memory_entries
+        ],
+        "coach_commitments": [
+            {
+                "context": c.context, "next_step": c.next_step, "due": c.due,
+                "obstacle": c.obstacle, "accountability": c.accountability,
+                "status": c.status, "review_kind": c.review_kind, "review_note": c.review_note,
+                "created_at": c.created_at, "resolved_at": c.resolved_at,
+            }
+            for c in commitments
         ],
     }
 

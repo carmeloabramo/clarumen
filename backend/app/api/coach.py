@@ -5,7 +5,7 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
@@ -15,7 +15,7 @@ from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError, topic_cl
 from app.agents import coach as coach_agent
 from app.agents.coach_commitment import capture_commitment
 from app.agents.coach_extractor import extract_proposals as run_extractor
-from app.agents.coach_memory import _CORE_CONTEXT, compact_coach_memory
+from app.agents.coach_memory import _CORE_CONTEXT, compact_coach_memory, edit_fits_budget
 from app.api.deps import (
     _quota_detail,
     account_in_good_standing,
@@ -1144,6 +1144,16 @@ class CoachMemoryEntryOut(BaseModel):
     text: str
     pinned: bool
     updated_at: datetime
+    # Plan Step 2 (2026-09-06): where this line came from. Sessions retention
+    # has deleted are skipped, so the count can be lower than the id list.
+    source_session_count: int = 0
+    source_sessions: list["CoachMemorySourceOut"] = []
+
+
+class CoachMemorySourceOut(BaseModel):
+    id: UUID
+    title: str | None
+    closed_at: datetime | None
 
 
 class CoachMemoryOut(BaseModel):
@@ -1202,20 +1212,245 @@ def get_coach_memory(
 
     return CoachMemoryOut(
         digest_md="\n".join(f"- {e.text}" for e in entries),
-        entries=[
-            CoachMemoryEntryOut(
-                id=e.id, text=e.text, pinned=e.pinned, updated_at=e.updated_at
-            )
-            for e in entries
-        ],
+        entries=_entries_out(db, aid, entries),
         # The container row can legitimately be absent for the '_core' layer,
-        # which has entries but no per-context container of its own.
+        # which has entries but no per-context container of its own — so the
+        # count comes from the union of the entries' own sources (2026-09-06;
+        # it used to read 0 for `_core`, the card most users see first).
         updated_at=row.updated_at if row else max(e.updated_at for e in entries),
-        source_session_count=len(
-            (row.entry_source_session_ids or []) if row else []
+        source_session_count=max(
+            len((row.entry_source_session_ids or []) if row else []),
+            len({str(sid) for e in entries for sid in (e.source_session_ids or [])}),
         ),
         context=context,
     )
+
+
+def _entries_out(
+    db: Session, aid: UUID, entries: list[CoachMemoryEntry]
+) -> list[CoachMemoryEntryOut]:
+    """Hydrate source sessions in ONE query over the union of ids. Sessions
+    retention has deleted (services/retention.py) simply do not resolve."""
+    wanted: set[UUID] = set()
+    for e in entries:
+        for sid in e.source_session_ids or []:
+            try:
+                wanted.add(UUID(str(sid)))
+            except ValueError:
+                continue
+    sessions: dict[UUID, CoachSession] = {}
+    if wanted:
+        rows = db.execute(
+            select(CoachSession).where(
+                CoachSession.account_id == aid, CoachSession.id.in_(list(wanted))
+            )
+        ).scalars()
+        sessions = {cs.id: cs for cs in rows}
+    out: list[CoachMemoryEntryOut] = []
+    for e in entries:
+        found: list[CoachMemorySourceOut] = []
+        for sid in e.source_session_ids or []:
+            try:
+                cs = sessions.get(UUID(str(sid)))
+            except ValueError:
+                cs = None
+            if cs is not None:
+                found.append(
+                    CoachMemorySourceOut(id=cs.id, title=cs.title, closed_at=cs.updated_at)
+                )
+        out.append(
+            CoachMemoryEntryOut(
+                id=e.id,
+                text=e.text,
+                pinned=e.pinned,
+                updated_at=e.updated_at,
+                source_session_count=len(found),
+                source_sessions=found,
+            )
+        )
+    return out
+
+
+# ── Memory UX: edit / pin / forget / add (plan Step 2, 2026-09-06) ──────────
+# The user's memory is visible and user-locked on edit: an edited or added
+# entry is pinned, and `_plan_operations` already refuses to replace or remove
+# a pinned row, so the compactor can never overwrite what the user wrote. No
+# ordering change anywhere — `(created_at, id)` stays load-bearing for the
+# cached memory block; an edit changes bytes once, which is a legitimate
+# invalidation. Budget is enforced (422) so a user edit can never push a layer
+# over the limit the compactor guarantees.
+
+_MEMORY_FULL_DETAIL = (
+    "Memory for this context is full — shorten this entry or forget another one."
+)
+
+
+class MemoryEntryPatch(BaseModel):
+    text: str | None = Field(default=None, min_length=1, max_length=400)
+    pinned: bool | None = None
+
+
+class MemoryEntryCreate(BaseModel):
+    context: str
+    text: str = Field(min_length=1, max_length=400)
+
+
+def _memory_entry_for(db: Session, entry_id: UUID, aid: UUID) -> CoachMemoryEntry:
+    e = db.get(CoachMemoryEntry, entry_id)
+    if not e or e.account_id != aid:
+        raise HTTPException(status_code=404, detail="Memory entry not found")
+    return e
+
+
+def _touch_memory_container(db: Session, aid: UUID, context: str) -> None:
+    row = db.execute(
+        select(CoachMemory).where(
+            CoachMemory.account_id == aid, CoachMemory.context == context
+        )
+    ).scalar_one_or_none()
+    if row is not None:  # absent for `_core`, which has entries but no container
+        row.updated_at = datetime.now(UTC)
+
+
+def _flag_memory_text(db: Session, aid: UUID, endpoint: str, text: str) -> None:
+    matched = injection_filter.scan(text)
+    if matched:
+        injection_filter.flag(db, aid, endpoint, "text", text, matched)
+
+
+@router.patch("/memory/entries/{entry_id}", response_model=CoachMemoryEntryOut)
+def update_memory_entry(
+    entry_id: UUID,
+    body: MemoryEntryPatch,
+    account: Account = Depends(current_account),
+    db: Session = Depends(get_db),
+) -> CoachMemoryEntryOut:
+    _require_coach_consent(account)
+    aid = account.id
+    e = _memory_entry_for(db, entry_id, aid)
+    text = body.text.strip() if body.text is not None else None
+    if text == "":
+        raise HTTPException(status_code=422, detail="Memory text cannot be empty")
+    edited = text is not None and text != e.text
+    if edited:
+        layer_entries = list(
+            db.execute(
+                select(CoachMemoryEntry).where(
+                    CoachMemoryEntry.account_id == aid,
+                    CoachMemoryEntry.context == e.context,
+                )
+            ).scalars()
+        )
+        if not edit_fits_budget(layer_entries, e.context, replace_id=e.id, new_text=text):
+            raise HTTPException(status_code=422, detail=_MEMORY_FULL_DETAIL)
+        e.text = text
+        # A text edit auto-pins: the line is the user's now, and the compactor
+        # must never overwrite it (mirrors `_plan_operations`).
+        e.pinned = True
+    pinned_changed = body.pinned is not None and body.pinned != e.pinned and not edited
+    if body.pinned is not None and not edited:
+        e.pinned = body.pinned
+    if edited or pinned_changed:
+        e.updated_at = datetime.now(UTC)
+        _touch_memory_container(db, aid, e.context)
+    db.commit()
+    db.refresh(e)
+    if edited and text:
+        _flag_memory_text(db, aid, "PATCH /coach/memory/entries/{id}", text)
+    from app.services.analytics import track
+
+    layer = "core" if e.context == _CORE_CONTEXT else "context"
+    if edited:
+        track(
+            "coach_memory_entry_edited",
+            account_id=aid,
+            properties={"context": e.context, "layer": layer},
+        )
+    elif pinned_changed:
+        track(
+            "coach_memory_entry_pinned" if e.pinned else "coach_memory_entry_unpinned",
+            account_id=aid,
+            properties={"context": e.context, "layer": layer},
+        )
+    return _entries_out(db, aid, [e])[0]
+
+
+@router.delete("/memory/entries/{entry_id}", status_code=204)
+def forget_memory_entry(
+    entry_id: UUID,
+    account: Account = Depends(current_account),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Forget: a hard delete. The user owns the line; there is no soft state
+    to keep, and the compactor cannot resurrect it (it only sees current
+    entries)."""
+    _require_coach_consent(account)
+    aid = account.id
+    e = _memory_entry_for(db, entry_id, aid)
+    context = e.context
+    db.delete(e)
+    _touch_memory_container(db, aid, context)
+    db.commit()
+    from app.services.analytics import track
+
+    track(
+        "coach_memory_entry_forgotten",
+        account_id=aid,
+        properties={"context": context, "layer": "core" if context == _CORE_CONTEXT else "context"},
+    )
+    return Response(status_code=204)
+
+
+@router.post("/memory/entries", response_model=CoachMemoryEntryOut, status_code=201)
+def add_memory_entry(
+    body: MemoryEntryCreate,
+    account: Account = Depends(current_account),
+    db: Session = Depends(get_db),
+) -> CoachMemoryEntryOut:
+    """"Tell the coach something to remember." User-authored, pinned,
+    no source sessions. `_core` is allowed here (identity-level facts are
+    exactly what the user wants the coach to carry everywhere) even though
+    session routes never accept it as a context."""
+    _require_coach_consent(account)
+    aid = account.id
+    if body.context != _CORE_CONTEXT and body.context not in _ALLOWED_CONTEXTS:
+        raise HTTPException(status_code=422, detail=f"Unknown context: {body.context}")
+    text = body.text.strip()
+    if not text:
+        raise HTTPException(status_code=422, detail="Memory text cannot be empty")
+    layer_entries = list(
+        db.execute(
+            select(CoachMemoryEntry).where(
+                CoachMemoryEntry.account_id == aid,
+                CoachMemoryEntry.context == body.context,
+            )
+        ).scalars()
+    )
+    if not edit_fits_budget(layer_entries, body.context, add_text=text):
+        raise HTTPException(status_code=422, detail=_MEMORY_FULL_DETAIL)
+    e = CoachMemoryEntry(
+        account_id=aid,
+        context=body.context,
+        text=text,
+        pinned=True,
+        source_session_ids=[],
+    )
+    db.add(e)
+    _touch_memory_container(db, aid, body.context)
+    db.commit()
+    db.refresh(e)
+    _flag_memory_text(db, aid, "POST /coach/memory/entries", text)
+    from app.services.analytics import track
+
+    track(
+        "coach_memory_entry_added",
+        account_id=aid,
+        properties={
+            "context": body.context,
+            "layer": "core" if body.context == _CORE_CONTEXT else "context",
+        },
+    )
+    return _entries_out(db, aid, [e])[0]
 
 
 # ──────────────────────────────────────────────────────────────────────────
