@@ -74,7 +74,6 @@ export default function Settings() {
   const [exporting, setExporting] = useState(false)
   const [savingLanguage, setSavingLanguage] = useState(false)
   const [deleteModal, setDeleteModal] = useState(false)
-  const [activeSection, setActiveSection] = useState<SectionId>('profile')
   const [emailModalOpen, setEmailModalOpen] = useState(false)
   const [newEmail, setNewEmail] = useState('')
   const [emailSubmitting, setEmailSubmitting] = useState(false)
@@ -233,14 +232,6 @@ export default function Settings() {
   // Canvas order (2026-09-06): what you change often first, then privacy and
   // the data you own, then money, deletion last. Sessions were missing from
   // this list while the section existed on the page.
-  const sections: Array<{ id: SectionId; label: string }> = [
-    { id: 'profile', label: t('settings.profileSection') },
-    { id: 'language', label: t('settings.languageSection') },
-    { id: 'privacy', label: t('settingsPrivacy.heading') },
-    { id: 'sessions', label: t('settingsSessions.heading') },
-    { id: 'billing', label: t('billing.manageTitle') },
-    { id: 'danger', label: t('settings.dangerSection') },
-  ]
 
   // Full-page navigation — the portal is Stripe-hosted. Guarded against a
   // double-click, which would mint a second portal session for no reason.
@@ -255,39 +246,12 @@ export default function Settings() {
     }
   }
 
-  const scrollToSection = (id: SectionId) => {
-    setActiveSection(id)
-    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
   return (
     <PageContainer>
-      <PageHeader title={t('settings.profileSection')} divider={false} />
+      <PageHeader title={t('settings.title')} divider={false} />
 
-      <div className="grid lg:grid-cols-12 gap-8 lg:gap-12">
-        {/* Sticky section nav (lg+ only) */}
-        <aside className="hidden lg:block lg:col-span-3">
-          <nav className="sticky top-20 flex flex-col gap-0.5">
-            {sections.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => scrollToSection(s.id)}
-                className={cn(
-                  'text-left px-3 py-2 rounded-md text-sm transition-colors',
-                  activeSection === s.id
-                    ? 'bg-accent text-foreground font-medium'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-accent/60'
-                )}
-              >
-                {s.label}
-              </button>
-            ))}
-          </nav>
-        </aside>
-
-        {/* Content column */}
-        <div className="lg:col-span-9 space-y-6">
+      <div className="mt-6">
+        <div className="space-y-6">
           {/* Profile */}
           <SettingsSection id="profile" title={t('settings.profileSection')}>
             <div className="space-y-5">
@@ -295,9 +259,11 @@ export default function Settings() {
                 <Label className="text-xs uppercase tracking-wide text-muted-foreground">
                   {t('settings.emailLabel')}
                 </Label>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm text-foreground truncate">{account?.email}</span>
-                  <Button variant="outline" size="sm" className="shrink-0"
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 min-w-0 flex-1 items-center rounded-md border border-border bg-card px-3">
+                    <span className="truncate text-sm text-foreground">{account?.email}</span>
+                  </div>
+                  <Button variant="outline" className="h-10 shrink-0"
                     onClick={() => setEmailModalOpen(true)}>
                     {t('settings.changeEmail')}
                   </Button>
@@ -367,10 +333,43 @@ export default function Settings() {
               taking your own data out is a right, not a hazard. */}
           <SettingsSection id="privacy" title={t('settingsPrivacy.heading')}>
             <div className="space-y-1.5">
+              <Label>{t('settingsPrivacy.coachConsentLabel')}</Label>
+              <p className="text-xs text-muted-foreground">{t('settingsPrivacy.coachConsentHint')}</p>
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <span className={cn(
+                  'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium',
+                  account?.coach_consent
+                    ? 'bg-ok-tint text-ok'
+                    : 'bg-secondary text-muted-foreground',
+                )}>
+                  {account?.coach_consent
+                    ? t('settingsPrivacy.coachConsentOn')
+                    : t('settingsPrivacy.coachConsentOff')}
+                </span>
+                {account?.coach_consent && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
+                    onClick={revokeCoachConsent}
+                    disabled={revokingCoachConsent}
+                  >
+                    {revokingCoachConsent && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {t('settingsPrivacy.coachConsentRevokeCta')}
+                  </Button>
+                )}
+              </div>
+            </div>
+            <div className="space-y-1.5 border-t border-hairline pt-6">
               <Label>{t('settingsPrivacy.moodConsentLabel')}</Label>
               <p className="text-xs text-muted-foreground">{t('settingsPrivacy.moodConsentHint')}</p>
               <div className="flex items-center justify-between gap-3 pt-1">
-                <span className="text-sm text-foreground">
+                <span className={cn(
+                  'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium',
+                  account?.mood_tracking_consent
+                    ? 'bg-ok-tint text-ok'
+                    : 'bg-secondary text-muted-foreground',
+                )}>
                   {account?.mood_tracking_consent
                     ? t('settingsPrivacy.moodConsentOn')
                     : t('settingsPrivacy.moodConsentOff')}
@@ -390,29 +389,6 @@ export default function Settings() {
               </div>
             </div>
 
-            <div className="space-y-1.5 pt-6">
-              <Label>{t('settingsPrivacy.coachConsentLabel')}</Label>
-              <p className="text-xs text-muted-foreground">{t('settingsPrivacy.coachConsentHint')}</p>
-              <div className="flex items-center justify-between gap-3 pt-1">
-                <span className="text-sm text-foreground">
-                  {account?.coach_consent
-                    ? t('settingsPrivacy.coachConsentOn')
-                    : t('settingsPrivacy.coachConsentOff')}
-                </span>
-                {account?.coach_consent && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0"
-                    onClick={revokeCoachConsent}
-                    disabled={revokingCoachConsent}
-                  >
-                    {revokingCoachConsent && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    {t('settingsPrivacy.coachConsentRevokeCta')}
-                  </Button>
-                )}
-              </div>
-            </div>
 
             <div className="mt-6 flex items-start justify-between gap-4 border-t border-hairline pt-6">
               <div>
