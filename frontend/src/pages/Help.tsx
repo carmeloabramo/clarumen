@@ -91,7 +91,7 @@ const SECTIONS: ReadonlyArray<{ key: SectionKey; href: string; Icon: LucideIcon;
   { key: 'careerBase', href: '/career-base', Icon: Briefcase, i18n: { title: 'help.sections.careerBase.title', body: 'help.sections.careerBase.body' } },
   { key: 'strategy', href: '/strategy', Icon: Library, i18n: { title: 'help.sections.strategy.title', body: 'help.sections.strategy.body' } },
   { key: 'coach', href: '/coach', Icon: MessageCircle, i18n: { title: 'help.sections.coach.title', body: 'help.sections.coach.body' } },
-  { key: 'personality', href: '/personality', Icon: Brain, i18n: { title: 'help.sections.personality.title', body: 'help.sections.personality.body' } },
+  { key: 'personality', href: '/career-base?tab=how', Icon: Brain, i18n: { title: 'help.sections.personality.title', body: 'help.sections.personality.body' } },
   { key: 'settings', href: '/settings', Icon: Settings, i18n: { title: 'help.sections.settings.title', body: 'help.sections.settings.body' } },
   { key: 'decideOffer', href: '/decide-offer', Icon: Scale, i18n: { title: 'help.sections.decideOffer.title', body: 'help.sections.decideOffer.body' } },
   { key: 'growHere', href: '/grow-here', Icon: Sprout, i18n: { title: 'help.sections.growHere.title', body: 'help.sections.growHere.body' } },

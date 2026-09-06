@@ -11,9 +11,7 @@ import {
   Home,
   MessageCircle,
   Briefcase,
-  Library,
   KanbanSquare,
-  Brain,
   Compass,
   Settings as SettingsIcon,
   CreditCard,
@@ -41,16 +39,18 @@ import type { LucideIcon } from 'lucide-react'
 
 type AccountCtx = { account?: { id: string; email: string } }
 
-/** The six primary destinations — same set and order as the previous top
- * nav (coach-first, per the P0 IA decision). Icons match Help.tsx's
+/** The four rooms, in loop order (2026-09-06 restructure, plan Step 0):
+ * Today → Your Career → Your direction → Applications. The coach is not a
+ * room but the companion — it renders as a filled control at the foot of
+ * this group (`CoachRailLink`). Assessments moved into Your Career as the
+ * "How you work" tab; Programs moved onto the Coach page as cards. Routes
+ * are unchanged, so old bookmarks keep working. Icons match Help.tsx's
  * per-surface choices so the vocabulary stays consistent. */
-const NAV: Array<{ to: string; labelKey: 'layout.nav.home' | 'layout.nav.coach' | 'layout.nav.careerBase' | 'layout.nav.strategy' | 'layout.nav.board' | 'layout.nav.personality'; Icon: LucideIcon }> = [
+const NAV: Array<{ to: string; labelKey: 'layout.nav.home' | 'layout.nav.careerBase' | 'layout.nav.strategy' | 'layout.nav.board'; Icon: LucideIcon }> = [
   { to: '/home', labelKey: 'layout.nav.home', Icon: Home },
-  { to: '/coach', labelKey: 'layout.nav.coach', Icon: MessageCircle },
   { to: '/career-base', labelKey: 'layout.nav.careerBase', Icon: Briefcase },
-  { to: '/strategy', labelKey: 'layout.nav.strategy', Icon: Library },
+  { to: '/strategy', labelKey: 'layout.nav.strategy', Icon: Compass },
   { to: '/board', labelKey: 'layout.nav.board', Icon: KanbanSquare },
-  { to: '/personality', labelKey: 'layout.nav.personality', Icon: Brain },
 ]
 
 /**
@@ -142,10 +142,12 @@ export default function Layout() {
                 {NAV.map(({ to, labelKey }) => (
                   <MobileNavLink key={to} to={to}>{t(labelKey)}</MobileNavLink>
                 ))}
+                <SheetClose asChild>
+                  <CoachRailLink label={t('layout.nav.coach')} className="mt-2" />
+                </SheetClose>
               </nav>
               <Separator className="bg-border" />
               <div className="mt-auto px-3 py-4 flex flex-col gap-0.5 text-sm">
-                <MobileNavLink to="/programs">{t('programs.title')}</MobileNavLink>
                 <MobileNavLink to="/settings">{t('layout.settings')}</MobileNavLink>
                 <MobileNavLink to="/help">{t('layout.help')}</MobileNavLink>
                 <MobileNavLink to="/billing">{t('layout.billing')}</MobileNavLink>
@@ -208,12 +210,12 @@ export default function Layout() {
               {t(labelKey)}
             </NavLink>
           ))}
+          <CoachRailLink label={t('layout.nav.coach')} className="mt-3" />
 
           <div className="flex-1" />
 
           {/* Quiet bottom group — secondary destinations + session controls */}
           <nav className="flex flex-col gap-0.5 text-sm">
-            <RailLink to="/programs" Icon={Compass}>{t('programs.title')}</RailLink>
             <RailLink to="/help" Icon={CircleHelp}>{t('layout.help')}</RailLink>
             <RailLink to="/settings" Icon={SettingsIcon}>{t('layout.settings')}</RailLink>
             <RailLink to="/billing" Icon={CreditCard}>{t('layout.billing')}</RailLink>
@@ -276,6 +278,30 @@ function LayoutContentFallback() {
       <Skeleton className="h-4 w-96" />
       <Skeleton className="h-64 w-full" />
     </div>
+  )
+}
+
+/** The coach companion: the one filled control in the rail. Sage is spent
+ * here because talking to the coach is the action the rooms lead to; the
+ * rooms themselves stay quiet. Active state (any /coach route) flips to the
+ * accent tint so the rail never shows two filled items. */
+function CoachRailLink({ label, className }: { label: string; className?: string }) {
+  return (
+    <NavLink
+      to="/coach"
+      className={({ isActive }) =>
+        cn(
+          'flex items-center gap-2.5 px-3 min-h-11 rounded-lg text-sm font-semibold transition-colors',
+          isActive
+            ? 'bg-accent text-accent-foreground'
+            : 'bg-primary text-primary-foreground hover:bg-primary/90',
+          className,
+        )
+      }
+    >
+      <MessageCircle className="h-4 w-4 shrink-0" aria-hidden />
+      {label}
+    </NavLink>
   )
 }
 
