@@ -343,7 +343,7 @@ collecting real leads with no conversion data) and it needs **no client-side ide
 **Net:** answer the conversion question server-side (email join, no vendor, no consent, no
 sub-processor), and revisit a vendor when experiments — not measurement — become the need.
 
-### Shipped 2026-09-06 — feat(memory): the coach's memory is visible, editable and exported (compounding-loop PR 2)
+### Shipped 2026-09-06 — feat(memory): the coach's memory is visible, editable and exported (compounding-loop PR 2, #119)
 
 **The June review's P1, finally closed on the visible half.** Memory has been entry-based with per-entry
 ids and a `pinned` flag since `0193`, but the card only ever rendered the joined digest, read-only. No
