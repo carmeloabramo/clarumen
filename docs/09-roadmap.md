@@ -343,7 +343,7 @@ collecting real leads with no conversion data) and it needs **no client-side ide
 **Net:** answer the conversion question server-side (email join, no vendor, no consent, no
 sub-processor), and revisit a vendor when experiments — not measurement — become the need.
 
-### Shipped 2026-09-06 — feat(landing): the Bold signature, in waitlist mode, with the copy written for search intent (plan Step L)
+### Shipped 2026-09-06 — feat(landing): the Bold signature, in waitlist mode, with the copy written for search intent (plan Step L, #121)
 
 **The owner chose Bold over editorial on the canvas** (2026-09-06) and asked for three things on top: one
 account call instead of two path buttons, copy rewritten for search intent, and the For coaches page to
