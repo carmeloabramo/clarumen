@@ -33,6 +33,10 @@ type Props = {
   // request. Only meaningful alongside `onCheckout`.
   consentPending?: boolean
   pending?: boolean
+  // Landing (Bold, waitlist mode): the featured card is a dark sheet and
+  // every card's CTA reads the same and lands on the waitlist section.
+  tone?: 'light' | 'dark'
+  ctaLabel?: string
 }
 
 function arr<T>(value: unknown): T[] {
@@ -48,8 +52,11 @@ export function PlanCard({
   onCheckout,
   consentPending = false,
   pending = false,
+  tone = 'light',
+  ctaLabel,
 }: Props) {
   const { t } = useTranslation()
+  const dark = tone === 'dark'
 
   // Tier-specific translation keys. Cast widens to the free-tier literal so
   // the type-checker stops on each lookup; runtime resolves via the actual
@@ -80,14 +87,18 @@ export function PlanCard({
   return (
     <div
       className={cn(
-        'relative rounded-2xl border bg-card p-6 md:p-8 shadow-xs flex flex-col',
-        featured ? 'border-primary/40 ring-2 ring-primary/40' : 'border-hairline',
+        'relative rounded-2xl border p-6 md:p-8 shadow-xs flex flex-col',
+        dark
+          ? 'border-marketing-dark bg-marketing-dark text-marketing-cream'
+          : featured
+            ? 'border-primary/40 ring-2 ring-primary/40 bg-card'
+            : 'border-hairline bg-card',
       )}
     >
       {/* When the user is on the featured plan, the "Your plan" badge wins —
           ownership is the more useful signal than recommendation. */}
       {featured && !isCurrent && (
-        <span className="absolute -top-3 left-6 inline-flex items-center rounded-full bg-primary px-3 py-1 text-[11px] font-medium text-primary-foreground tracking-tight">
+        <span className={cn('absolute -top-3 left-6 inline-flex items-center rounded-full px-3 py-1 text-[11px] font-medium tracking-tight', dark ? 'bg-marketing-mint text-marketing-dark' : 'bg-primary text-primary-foreground')}>
           {t('landing.pricing.featuredBadge')}
         </span>
       )}
@@ -97,7 +108,7 @@ export function PlanCard({
         </span>
       )}
 
-      <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
+      <p className={cn('text-[11px] uppercase tracking-wider font-mono', dark ? 'text-marketing-cream/70' : 'text-muted-foreground')}>
         {t(k('name'))}
       </p>
 
@@ -105,7 +116,7 @@ export function PlanCard({
           structure + feature list stay so the value tiers remain legible. */}
       {SHOW_PRICES ? (
         <>
-          <p className="mt-3 flex items-baseline gap-1 text-foreground">
+          <p className={cn('mt-3 flex items-baseline gap-1', dark ? 'text-marketing-cream' : 'text-foreground')}>
             <span className="text-[18px] font-medium">{t('landing.pricing.currencySymbol')}</span>
             <span className="text-[40px] md:text-[48px] font-medium tracking-tight leading-none">
               {t(k('price'))}
@@ -119,26 +130,26 @@ export function PlanCard({
           )}
         </>
       ) : (
-        <p className="mt-3 text-[22px] md:text-[24px] font-medium tracking-tight leading-none text-foreground">
+        <p className={cn('mt-3 text-[22px] md:text-[24px] font-medium tracking-tight leading-none', dark ? 'text-marketing-mint' : 'text-foreground')}>
           {t('landing.pricing.betaPriceLabel')}
         </p>
       )}
 
-      <p className="mt-4 text-[14px] leading-relaxed text-foreground/80">{t(k('tagline'))}</p>
+      <p className={cn('mt-4 text-[14px] leading-relaxed', dark ? 'text-marketing-cream/70' : 'text-foreground/80')}>{t(k('tagline'))}</p>
 
       {tier === 'free' && (
         /* The lifetime model is the substantive change and is easy to miss from
            a bullet list — a user who reads "3 job adds" will assume monthly,
            because every competitor's free tier renews. Say it explicitly. */
-        <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">
+        <p className={cn('mt-2 text-[12px] leading-relaxed', dark ? 'text-marketing-cream/60' : 'text-muted-foreground')}>
           {t('landing.pricing.tiers.free.note')}
         </p>
       )}
 
       <ul className="mt-5 space-y-2 flex-1">
         {includes.map((line, i) => (
-          <li key={i} className="flex items-start gap-2 text-[14px] text-foreground/85">
-            <Check className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+          <li key={i} className={cn('flex items-start gap-2 text-[14px]', dark ? 'text-marketing-cream/85' : 'text-foreground/85')}>
+            <Check className={cn('h-4 w-4 flex-shrink-0 mt-0.5', dark ? 'text-marketing-mint' : 'text-primary')} />
             <span>{line}</span>
           </li>
         ))}
@@ -156,7 +167,11 @@ export function PlanCard({
         }
         size="lg"
         variant={featured ? 'default' : 'outline'}
-        className="mt-6 h-12 w-full text-[15px]"
+        className={cn(
+          'mt-6 h-12 w-full text-[15px]',
+          ctaLabel && 'rounded-full font-bold',
+          dark && 'bg-marketing-cream text-marketing-dark hover:bg-marketing-cream/90 border-0',
+        )}
         onClick={
           onCheckout && !isCurrent && !checkoutBlocked && !consentBlocked
             ? () => {
@@ -176,10 +191,17 @@ export function PlanCard({
             <ArrowRight className="ml-2 h-4 w-4" />
           </>
         ) : (
-          <Link to={ctaTarget} onClick={() => onCtaClick?.(TIER_TO_BACKEND[tier])}>
-            {t(k('cta'))}
-            <ArrowRight className="ml-2 h-4 w-4" />
-          </Link>
+          ctaTarget.startsWith('#') ? (
+            <a href={ctaTarget} onClick={() => onCtaClick?.(TIER_TO_BACKEND[tier])}>
+              {ctaLabel ?? t(k('cta'))}
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </a>
+          ) : (
+            <Link to={ctaTarget} onClick={() => onCtaClick?.(TIER_TO_BACKEND[tier])}>
+              {ctaLabel ?? t(k('cta'))}
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+          )
         )}
       </Button>
     </div>

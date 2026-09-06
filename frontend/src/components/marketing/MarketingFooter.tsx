@@ -1,41 +1,28 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import CrescentA from '@/components/CrescentA'
 
 /**
- * Minimal footer for the standalone segment pages. Deliberately lighter than
- * Landing's four-column footer — the segment pages have no in-page anchors, so
- * we link only to the real public pages (Privacy, Terms) and reuse Landing's
- * pitch / copyright / tagline copy.
+ * The marketing footer, "Bold signature" (2026-09-06): one dark strip shared
+ * by the landing and the For-teams pages. Links only to real public pages —
+ * the earlier four-column footer carried placeholder company links that all
+ * pointed at "/".
  */
 export function MarketingFooter() {
   const { t } = useTranslation()
+  const link = 'hover:text-marketing-cream transition-colors'
   return (
-    <footer className="border-t border-hairline bg-surface-1">
-      <div className="mx-auto max-w-[1200px] px-6 md:px-10 py-12 md:py-16">
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-8">
-          <div>
-            <Link to="/" className="inline-flex items-center gap-2 font-medium text-foreground">
-              <CrescentA size={20} />
-              <span className="text-[15px]">Clarumen</span>
-            </Link>
-            <p className="mt-4 text-[13.5px] leading-relaxed text-foreground/75 max-w-[40ch]">
-              {t('landing.footer.pitch')}
-            </p>
-          </div>
-          <nav className="flex items-center gap-6 text-[13.5px] text-foreground/80">
-            <Link to="/privacy" className="hover:text-foreground transition-colors">
-              {t('privacy.title')}
-            </Link>
-            <Link to="/terms" className="hover:text-foreground transition-colors">
-              {t('terms.title')}
-            </Link>
-          </nav>
-        </div>
-        <div className="mt-10 pt-6 border-t border-hairline flex flex-col md:flex-row md:items-center md:justify-between gap-2 text-[12px] text-muted-foreground">
-          <span>{t('landing.footer.copyright')}</span>
-          <span>{t('landing.footer.tagline')}</span>
-        </div>
+    <footer className="bg-marketing-dark text-marketing-cream/70 border-t border-marketing-cream/10">
+      <div className="mx-auto max-w-[1160px] px-6 md:px-10 py-10 flex flex-col md:flex-row md:items-start md:justify-between gap-6 text-[13px] leading-relaxed">
+        <p className="max-w-[60ch]">
+          <span className="text-marketing-cream">{t('landing.footer.copyright')}</span> · {t('landing.footer.pitch')}
+        </p>
+        <nav className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link to="/privacy" className={link}>{t('privacy.title')}</Link>
+          <Link to="/terms" className={link}>{t('terms.title')}</Link>
+          <Link to="/for-coaches" className={link}>{t('landing.nav.forCoaches')}</Link>
+          <Link to="/for-companies" className={link}>{t('landing.nav.forCompanies')}</Link>
+          <Link to="/contact" className={link}>{t('landing.footer.contact')}</Link>
+        </nav>
       </div>
     </footer>
   )

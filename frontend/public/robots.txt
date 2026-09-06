@@ -1,0 +1,9 @@
+# Clarumen — public marketing pages are indexable; the app and admin are behind sign-in.
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /settings
+Disallow: /billing
+Disallow: /verify
+
+Sitemap: https://clarumen.com/sitemap.xml
