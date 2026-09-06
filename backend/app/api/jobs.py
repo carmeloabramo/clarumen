@@ -14,6 +14,7 @@ from app.agents import (
     BudgetExceeded,
     LLMError,
     cover_letter,
+    cv_provenance,
     interview,
     normalizer,
     tailoring,
@@ -146,15 +147,26 @@ class JobDetailOut(JobOut):
     # Per-role tailoring placement overrides ({career_role_id: state});
     # the TailoringView panel initializes from this stored value.
     role_placements: dict[str, str] | None = None
+    # Claim provenance (migration 0202, plan Step 3): the verifier's read
+    # with its summary counts, and whether the tailored markdown has changed
+    # since it was checked (derived here, never stored).
+    cv_provenance: dict[str, Any] | None = None
+    cv_provenance_stale: bool = False
 
     @classmethod
     def from_model(  # type: ignore[override]
         cls, j: Job, queue_position: int | None = None
     ) -> "JobDetailOut":
         base = JobOut.from_model(j).model_dump()
+        prov = _provenance_out(j)
         return cls(
             **base,
             queue_position=queue_position,
+            cv_provenance=prov,
+            cv_provenance_stale=(
+                prov is not None
+                and prov.get("source_md_sha256") != cv_provenance.sha256_of(j.tailored_cv_md)
+            ),
             raw_text=j.raw_text,
             normalized_json=j.normalized_json,
             assessment_json=j.assessment_json,
@@ -946,6 +958,61 @@ def condense_tailored_cv(
     ))
     db.commit()
     return CondenseResp(markdown=j.tailored_cv_md, pages=pages)
+
+
+def _provenance_out(j: Job) -> dict[str, Any] | None:
+    if not j.cv_provenance:
+        return None
+    return {**j.cv_provenance, "summary": cv_provenance.summarise(j.cv_provenance)}
+
+
+class ProvenanceBody(BaseModel):
+    # Analytics only: what fired the check.
+    trigger: Literal["tailor", "condense", "manual"] = "manual"
+
+
+@router.post("/{job_id}/cv/provenance")
+def check_provenance(
+    job_id: UUID,
+    body: ProvenanceBody | None = None,
+    aid: UUID = Depends(current_account_id),
+    account: Account = Depends(account_in_good_standing),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Run the claim-provenance verifier over the current tailored CV and
+    store its read (plan Step 3). A second pass after tailoring returns —
+    tailoring latency does not move. Budget-gated like every interactive
+    call; no quota (it is a check on an output the user already paid for).
+    No AuthEvent / moderation row: this is a quality signal, not a
+    security one — the analytics event carries the metric."""
+    rate_limit.check(aid)
+    j = _job_for_account(db, job_id, aid)
+    if not (j.tailored_cv_md or "").strip():
+        raise HTTPException(status_code=409, detail="Tailor a CV first.")
+    try:
+        result = cv_provenance.check_cv_provenance(db, aid, j.tailored_cv_md)
+    except BudgetExceeded as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
+    except LLMError as e:
+        log.warning("Provenance check failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
+    summary = result.pop("summary")
+    j.cv_provenance = result
+    db.commit()
+    db.refresh(j)
+    from app.services.analytics import track
+
+    track(
+        "cv_provenance_checked",
+        account_id=aid,
+        properties={
+            "bullets": summary["bullets"],
+            "unsourced": summary["unsourced"],
+            "overreach": summary["overreach"],
+            "trigger": (body.trigger if body else "manual"),
+        },
+    )
+    return {**j.cv_provenance, "summary": summary}
 
 
 class CoverLetterUpdate(BaseModel):

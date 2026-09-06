@@ -184,7 +184,7 @@ export const leadApi = {
 
 // --- Jobs: status + outcome record (plan Step 1, 2026-09-06) ---
 
-import type { CoachCommitment, CoachMemoryEntry, Job, JobStatus, OutcomeReason, PassDriver } from './types'
+import type { CoachCommitment, CoachMemoryEntry, CvProvenance, Job, JobStatus, OutcomeReason, PassDriver } from './types'
 
 export type StatusBody = {
   status: JobStatus
@@ -204,6 +204,9 @@ export const jobsApi = {
   setStatus: (id: string, body: StatusBody) => api.patch<Job>(`/jobs/${id}/status`, body),
   /** Record or edit an outcome on a job already in Closed / Offer (409 otherwise). */
   setOutcome: (id: string, body: OutcomeBody) => api.patch<Job>(`/jobs/${id}/outcome`, body),
+  /** Claim provenance: a second pass over the current tailored CV (409 without one). */
+  checkProvenance: (id: string, trigger: 'tailor' | 'condense' | 'manual' = 'manual') =>
+    api.post<CvProvenance>(`/jobs/${id}/cv/provenance`, { trigger }),
 }
 
 export const coachApi = {

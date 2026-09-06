@@ -343,6 +343,46 @@ collecting real leads with no conversion data) and it needs **no client-side ide
 **Net:** answer the conversion question server-side (email join, no vendor, no consent, no
 sub-processor), and revisit a vendor when experiments — not measurement — become the need.
 
+### Shipped 2026-09-06 — feat(provenance): every tailored-CV line is checked against the Career Base (compounding-loop PR 3, #120)
+
+**The first fabrication control on the output that reaches an employer.** `tailoring` forbids invention in
+its prompt; nothing after generation checked it, and the user never saw which lines were unsourced.
+
+- **An independent verifier, not markers.** `agents/cv_provenance.py` runs a second Haiku pass over the
+  finished CV against an evidence index of the account's achievements (`A1..`) and roles (`R1..`) — per
+  bullet: the one source item or null, confidence, and `overreach` when the bullet states a number, title,
+  scope or date the source lacks. Markers in the markdown would show in the editor, break on the first edit
+  and rely on the generating model's self-report. **The tailoring call, its cached prefix and its output are
+  untouched** — `test_cv_provenance_wiring.py` pins that tailor and condense never call the verifier.
+- **Migration `0202`**: `jobs.cv_provenance` JSONB + the new prompt kind `cv_provenance` v1 with Haiku
+  pinned in the INSERT (the 0065→0066 lesson). A new agent with a new kind; **no existing prompt edited**,
+  and a new AST test makes the owner's rule mechanical: no migration after `0200` may set `_KIND` to a
+  kind an earlier migration seeded.
+- **The code disposes.** The model only sees short keys; unknown keys resolve to null with
+  `note="unresolved"`, confidence is normalised, counts are computed in Python. Stored with the sha of the
+  checked markdown; `JobDetailOut` derives `cv_provenance_stale`.
+- **`POST /jobs/{id}/cv/provenance`** — budget-gated, no quota, 409 without a tailored CV,
+  `cv_provenance_checked` after commit. The frontend fires it after tailor and condense **return**, so
+  tailoring latency does not move.
+- **Sources panel** next to the role placements: collapsed with one line ("n of m lines trace to your
+  Career Base"; a clean CV gets a quiet positive line, not a warning), overreach and confident-unsourced
+  bullets listed with the verifier's note, "edited by you" when a line no longer appears in the editor,
+  low-confidence lines under "unsure" and never counted, sourced lines under "show all", a Check sources
+  button, and a stale notice after any edit.
+- **Flag-don't-block at export.** Only for `overreach + high-confidence unsourced > 0`, only once per CV
+  version (localStorage by job + sha): "n lines have no source in your Career Base — Review first / Export
+  anyway". Export anyway proceeds.
+- **Eval** (`-m eval`, opt-in): a fixture Career Base plus a CV with one fabricated bullet and one
+  overreaching number must flag exactly those two and leave the faithful paraphrases alone. **Passed on
+  Bedrock** (Haiku, `eu-central-1`, 2026-09-06). Unlike the older evals it goes through
+  `app.agents.make_sync_client` + `resolve_model`, so it needs no Anthropic key — marked `bedrock_ok`,
+  and the eval conftest now distinguishes "no key" from "no provider at all".
+
+> **Worth keeping:** the local `.env` had no `LLM_PROVIDER=bedrock`, so the first live attempt hit the
+> direct provider and 502'd on a missing Anthropic key that production never needs. The repo's evals were
+> all written for that direct client and have been silently unrunnable since the Bedrock move; this PR
+> fixes the gate for the new one and leaves the older ones honestly skipped with the reason.
+
 ### Shipped 2026-09-06 — feat(memory): the coach's memory is visible, editable and exported (compounding-loop PR 2, #119)
 
 **The June review's P1, finally closed on the visible half.** Memory has been entry-based with per-entry

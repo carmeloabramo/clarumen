@@ -2,7 +2,12 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0201`.**
+**Current migration head: `0202`.**
+
+> `0202` (2026-09-06, compounding-loop Step 3) adds `jobs.cv_provenance` JSONB — the claim-provenance
+> verifier's read of the tailored CV (per-bullet source, confidence, overreach; keyed to the checked
+> markdown by sha256) — and seeds the new prompt kind `cv_provenance` v1 with Haiku pinned in the
+> INSERT. A new agent with a new kind; no existing prompt is edited.
 
 > `0201` (2026-09-06, compounding-loop Step 1) adds the outcome record: `jobs.outcome_reason`
 > (`passed` | `withdrew` | `no_reply` | `after_cv` | `after_interview` | `accepted` | `declined`),

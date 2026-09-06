@@ -38,13 +38,28 @@ _HAS_REAL_KEY = bool(_API_KEY) and not (
 )
 
 
+# Production moved to Bedrock (docs/07, 2026-08-20). Evals written against the
+# direct Anthropic client still need ANTHROPIC_API_KEY; evals marked
+# `bedrock_ok` route through `app.agents._get_client()` and run wherever the
+# app itself can call a model — a Bedrock-configured environment included.
+_HAS_BEDROCK = os.environ.get("LLM_PROVIDER", "").strip().lower() == "bedrock" and bool(
+    os.environ.get("AWS_ACCESS_KEY_ID") or os.environ.get("AWS_PROFILE")
+)
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     if _HAS_REAL_KEY:
         return
-    skip = pytest.mark.skip(reason="no real ANTHROPIC_API_KEY set (placeholder detected)")
+    skip_direct = pytest.mark.skip(reason="no real ANTHROPIC_API_KEY set (placeholder detected)")
+    skip_all = pytest.mark.skip(
+        reason="no real ANTHROPIC_API_KEY and LLM_PROVIDER is not bedrock with AWS credentials"
+    )
     for item in items:
-        if "eval" in item.keywords:
-            item.add_marker(skip)
+        if "eval" not in item.keywords:
+            continue
+        if _HAS_BEDROCK and "bedrock_ok" in item.keywords:
+            continue
+        item.add_marker(skip_direct if _HAS_BEDROCK else skip_all)
 
 
 # ── Latest-audit-body resolver + autouse fixture ───────────────────────────

@@ -411,6 +411,7 @@ this document:**
 
 ## What's already in reasonably good shape
 
+- **Fabrication control on the CV output (2026-09-06, migration `0202`).** An independent Haiku verifier (`agents/cv_provenance.py`) checks every tailored-CV Experience bullet against the candidate's own Career Base and marks unsourced or overreaching lines before export; the candidate sees the Sources panel and decides (flag-don't-block, once per CV version). Relevant to the Annex III(4) / Art. 14 human-oversight framing in §2a: the output that reaches an employer is reviewable line by line against evidence the candidate supplied, and the unsourced-claim rate is measured (`cv_provenance_checked` analytics event).
 Not everything here is a gap — worth naming what the codebase already gets
 right, since it's relevant context for §2's classification calls and for
 counsel review:
