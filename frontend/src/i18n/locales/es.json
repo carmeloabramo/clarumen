@@ -26,26 +26,31 @@
   "forCoaches": {
     "docTitle": "Clarumen para coaches de carrera",
     "hero": {
-      "eyebrow": "Para coaches de carrera",
-      "title": "Da ventaja a cada cliente desde el principio.",
-      "sub": "Tus clientes construyen su Career Base, su posicionamiento y un Career Brief para compartir en Clarumen — para que tus sesiones se dediquen a lo que importa, no a recopilar datos.",
-      "cta": "Colabora con nosotros"
+      "eyebrow": "Para coaches de carrera · software de coaching de carrera",
+      "title": "Software de coaching de carrera que hace el intake, y el trabajo repetitivo de las candidaturas.",
+      "sub": "Clarumen para coaches de carrera: tus clientes construyen una base de carrera estructurada, su posicionamiento y un Career Brief compartible antes de la primera sesión. Cuando empiezan a postularse, hace las lecturas de encaje y adapta el CV y la carta a cada puesto, para que tu tiempo se quede en las decisiones.",
+      "cta": "Colabora con nosotros",
+      "secondaryCta": "Ver cómo funciona"
     },
     "value": {
       "eyebrow": "Por qué lo usan los coaches",
-      "title": "Menos recopilar datos. Más coaching.",
+      "title": "Menos intake. Menos trabajo repetitivo. Más coaching.",
       "items": [
         {
           "title": "Los clientes llegan preparados",
-          "body": "El historial profesional, los logros y un primer borrador del posicionamiento están listos antes de la primera sesión. Empiezas desde lo sustancial, no desde una página en blanco."
+          "body": "Historial, logros y un primer borrador de posicionamiento están listos antes de la primera sesión. Empiezas desde la sustancia, no desde una página en blanco."
         },
         {
-          "title": "Un contexto que continúa entre sesiones",
-          "body": "Un coach con memoria mantiene el hilo: el cliente no empieza de cero cada semana y tu tiempo se acumula."
+          "title": "Un contexto que se mantiene entre sesiones",
+          "body": "Un coach con memoria sostiene el hilo, así el cliente no vuelve a empezar cada semana y tu tiempo se acumula."
         },
         {
-          "title": "Un Career Brief para compartir",
-          "body": "Un PDF de posicionamiento de dos páginas que tu cliente puede llevar al mercado — y que tú puedes comentar, afinar y aprobar."
+          "title": "Un Career Brief compartible",
+          "body": "Un PDF de posicionamiento de dos páginas que tu cliente puede llevar al mercado, y sobre el que tú puedes reaccionar, afinar y dar el visto bueno."
+        },
+        {
+          "title": "El trabajo repetitivo de las candidaturas, resuelto",
+          "body": "Cuando tu cliente empieza a postularse, Clarumen hace la parte que pocos coaches disfrutan más allá de la segunda vez: una lectura de encaje para cada puesto, un CV y una carta adaptados a cada anuncio, preparación de la entrevista a partir del informe de encaje. Cada línea se remonta a las pruebas del propio cliente, y tú te quedas en las decisiones."
         }
       ]
     },
@@ -55,18 +60,18 @@
       "steps": [
         {
           "num": "01",
-          "title": "Invita a tu cliente",
+          "title": "Deriva a tu cliente",
           "body": "Envíale un enlace. Construye su Career Base y su posicionamiento a su ritmo."
         },
         {
           "num": "02",
           "title": "Haz coaching sobre el brief",
-          "body": "Llegas con su base estructurada en la mano. Dedicas la sesión a la dirección, no a introducir datos."
+          "body": "Entra en sesión con su base estructurada en la mano. Dedica el tiempo a la dirección, no a introducir datos."
         },
         {
           "num": "03",
-          "title": "Luego pasan a la acción",
-          "body": "CV a medida, análisis de encaje y preparación de entrevistas mantienen el impulso entre sesiones y después."
+          "title": "Se postula; Clarumen hace el trabajo repetitivo",
+          "body": "Lecturas de encaje, CV y cartas a medida y preparación de entrevistas para cada puesto, entre sesiones y después, con la memoria del coach llevando tu trabajo adelante."
         }
       ]
     },
@@ -74,15 +79,20 @@
       "eyebrow": "Colabora con nosotros",
       "title": "Cuéntanos sobre tu práctica.",
       "sub": "Estamos incorporando a un primer grupo de coaches. Déjanos tus datos y te escribiremos."
+    },
+    "meta": {
+      "title": "Clarumen para coaches de carrera · Intake hecho, Career Brief incluido",
+      "description": "Software de coaching de carrera que hace el intake y el trabajo repetitivo de las candidaturas: los clientes llegan con una base de carrera estructurada y un Career Brief compartible, y luego reciben lecturas de encaje, CV y cartas a medida y preparación de entrevistas para cada puesto."
     }
   },
   "forCompanies": {
     "docTitle": "Clarumen para empresas",
     "hero": {
-      "eyebrow": "Para empresas y RR. HH.",
+      "eyebrow": "Para empresas y RR. HH. · alternativa al outplacement",
       "title": "Apoyo de recolocación, sin el precio de la recolocación.",
-      "sub": "Ofrece a quienes salen de la empresa o cambian de rol herramientas reales de estrategia profesional — coaching, posicionamiento y candidaturas a medida — por una fracción del coste de la recolocación tradicional.",
-      "cta": "Habla con nosotros"
+      "sub": "Apoyo a la transición de carrera para empleados que salen o cambian de puesto: un coach de carrera con IA y memoria, posicionamiento y candidaturas a medida, por una fracción de lo que cuestan los servicios de outplacement tradicionales.",
+      "cta": "Habla con nosotros",
+      "secondaryCta": "Ver cómo funciona"
     },
     "value": {
       "eyebrow": "Por qué lo usan las empresas",
@@ -127,6 +137,10 @@
       "eyebrow": "Habla con nosotros",
       "title": "Cuéntanos sobre tu equipo.",
       "sub": "Déjanos tus datos y te contactaremos para ver si encajamos."
+    },
+    "meta": {
+      "title": "Clarumen para empresas · Apoyo de outplacement sin el precio del outplacement",
+      "description": "Apoyo a la transición de carrera para empleados que salen o cambian de puesto: un coach de carrera con IA y memoria, posicionamiento y candidaturas a medida, alojado en la UE, por una fracción de lo que cuestan los servicios de outplacement tradicionales."
     }
   },
   "common": {
@@ -1943,11 +1957,12 @@
       "tagStrong": "por invitación",
       "titleLine1": "Un estratega de carrera.",
       "titleLine2": "No una herramienta de CV.",
-      "sub": "CVs a medida, un coach con memoria, próximos pasos claros. Para quienes prefieren pensar antes que pelear — en cualquier etapa de su trayectoria.",
+      "sub": "Clarumen es un coach de carrera con IA y memoria, una base de carrera estructurada y CV y cartas de presentación adaptados a cada puesto: herramientas de estrategia de carrera para profesionales a mitad de carrera, creadas en la UE.",
       "primaryCta": "Únete a la lista de espera",
       "secondaryCta": "Ver cómo funciona",
       "microcopyStrong": "€29 / mes.",
-      "microcopyRest": "Cancela cuando quieras. Sin trampas de prueba, sin compromisos anuales."
+      "microcopyRest": "Cancela cuando quieras. Sin trampas de prueba, sin compromisos anuales.",
+      "eyebrow": "Coach de carrera con IA · estrategia de carrera · CV a medida"
     },
     "flow": {
       "aria": "Cómo funciona Clarumen",
@@ -1990,9 +2005,9 @@
     "preview": {
       "navLabels": {
         "home": "Hoy",
-        "coach": "Coach",
+        "coach": "Hablar con el Coach",
         "careerBase": "Tu carrera",
-        "strategy": "Biblioteca de estrategia",
+        "strategy": "Tu dirección",
         "board": "Candidaturas",
         "personality": "Evaluaciones"
       },
@@ -2029,11 +2044,18 @@
           "value": "Lista",
           "foot": "Editada hace 4 días"
         }
+      ],
+      "alt": "La pantalla de inicio de Clarumen: las cuatro salas en la barra lateral, el control Hablar con el Coach, el siguiente paso de hoy y lo que el coach recuerda",
+      "memoryTitle": "Lo que recuerda el coach",
+      "memory": [
+        "Diriges el trabajo, no a las personas. Rindes más en fases 0→1.",
+        "Tres direcciones sobre la mesa; wealth-tech es la que estás probando.",
+        "Suelo salarial y de seniority innegociables; 22 descartes por uno de ellos."
       ]
     },
     "paths": {
       "eyebrow": "Dos puntos de partida",
-      "title": "Depende de dónde estés.",
+      "title": "Cambio de carrera o una búsqueda más afinada: depende de dónde estés.",
       "sub": "La mayoría de las herramientas de carrera pasan a todos por el mismo flujo. Es un error: quien tiene clara la dirección necesita ayuda distinta de quien no la tiene. Clarumen primero pregunta, luego encamina.",
       "searcher": {
         "name": "El Searcher",
@@ -2061,12 +2083,14 @@
           "Un kanban que aguanta una búsqueda larga"
         ],
         "cta": "Únete a la lista de espera"
-      }
+      },
+      "oneAccount": "Una cuenta, dos puntos de partida. Responde una pregunta y Clarumen te orienta: no hay productos separados ni planes separados.",
+      "cta": "Unirme a la lista de espera"
     },
     "process": {
       "eyebrow": "Cómo funciona",
-      "title": "El coach es el centro. El CV es una de las cosas que te ayuda a hacer.",
-      "sub": "La mayoría de las herramientas empieza por el documento y se detiene cuando lo tienes. Clarumen empieza por ti — y el coach se queda para cada decisión que viene después.",
+      "title": "Cómo funciona el coach de carrera con IA",
+      "sub": "El coach es el centro. El CV es una de las cosas que te ayuda a crear, y se queda para cada decisión que sigue.",
       "steps": [
         {
           "num": "Paso 01",
@@ -2092,7 +2116,7 @@
     },
     "compounding": {
       "eyebrow": "Lo que se acumula",
-      "title": "Cuanto más lo usas, más específicos son los consejos.",
+      "title": "Un coach de carrera que recuerda: cuanto más lo usas, mejores son los consejos.",
       "sub": "La mayoría de las herramientas de carrera terminan la relación cuando entregan el documento. Clarumen está diseñado para quedarse — y el valor crece con lo que sabe de ti.",
       "items": [
         {
@@ -2115,7 +2139,7 @@
     },
     "pricing": {
       "eyebrow": "Precios",
-      "title": "Tres formas de empezar.",
+      "title": "Precios del coaching de carrera con IA: tres formas de empezar.",
       "sub": "Gratis para explorar. Mensual mientras buscas. Tres meses si prefieres no pensarlo.",
       "subEyebrow": "No estás pagando por un CV. Estás pagando por mantener y hacer crecer un modelo estructurado de tu carrera.",
       "currencySymbol": "€",
@@ -2169,34 +2193,35 @@
           "cta": "Consigue 3 meses",
           "quarterNote": "€69 los primeros 3 meses, luego €29/mes"
         }
-      }
+      },
+      "waitlistCta": "Unirme a la lista de espera"
     },
     "faq": {
       "eyebrow": "Preguntas",
-      "title": "Lo que se preguntan antes de registrarse.",
+      "title": "Preguntas frecuentes sobre el coach de carrera con IA",
       "items": [
         {
-          "q": "¿Es otra IA para CV?",
+          "q": "¿Clarumen es solo otro generador de CV con IA?",
           "a": "No. Las IA para CV cogen a una persona y producen un documento. Clarumen coge a una persona y la ayuda a entenderse, a elegir una dirección, a construir su posicionamiento y solo después a producir un CV. El documento es la salida final, no el producto."
         },
         {
-          "q": "¿Por qué una suscripción si la salida es un CV?",
+          "q": "¿Por qué pagar una suscripción a un coach de carrera con IA si el resultado es un CV?",
           "a": "Porque la salida no es un CV. Estás pagando por mantener y hacer crecer un modelo estructurado de tu carrera — historia, logros, posicionamiento y decisiones — que crece de valor cuanto más lo conservas. Cancela cuando quieras; exporta todo cuando lo hagas."
         },
         {
-          "q": "¿Va a aplicar a roles por mí?",
+          "q": "¿Clarumen se postula automáticamente a ofertas por mí?",
           "a": "No. La aplicación masiva automática es exactamente el tipo de cosa contra la que está construido Clarumen. Aplicarás a menos roles, de forma más deliberada, con mejor encaje. Es el diseño."
         },
         {
-          "q": "¿Para quién es el producto, en realidad?",
+          "q": "¿Para quién es Clarumen: cambio de carrera o una búsqueda más afinada?",
           "a": "Profesionales con suficiente trayectoria sobre la que razonar — ya sea que estén atascados en la dirección o que la conozcan y quieran una ejecución más afilada. No está ligado a un cargo ni a un número de años; sirve para cualquiera lo bastante lúcido para reflexionar, y es más rico cuanta más historia profesional aportes."
         },
         {
-          "q": "¿Qué datos usa la IA?",
+          "q": "¿Qué datos usa el coach de carrera con IA?",
           "a": "Solo lo que tú le cuentas. Career base, reflexiones y materiales subidos. No entrenamos modelos compartidos con tus datos; nada sale de tu cuenta. Exportación completa y eliminación completa son controles de primera clase."
         },
         {
-          "q": "¿En qué se diferencia de un coach humano?",
+          "q": "Coach de carrera con IA frente a coach humano: ¿cuál es la diferencia?",
           "a": "No es un reemplazo — un gran coach humano es más potente y cuesta aproximadamente veinte veces más. Clarumen es lo que usas entre sesiones, o en lugar de una cuando no puedes permitirte la frecuencia. El modelo guarda tu contexto, así el trabajo no reinicia cada vez."
         }
       ]
@@ -2276,7 +2301,15 @@
         }
       ],
       "copyright": "© Clarumen 2026",
-      "tagline": "Hecho para las semanas tranquilas."
+      "tagline": "Hecho para las semanas tranquilas.",
+      "contact": "Contacto"
+    },
+    "meta": {
+      "title": "Clarumen · Coach de carrera con IA y CV a medida para profesionales a mitad de carrera",
+      "description": "Un coach de carrera con IA y memoria, una base de carrera estructurada y CV adaptados a cada puesto. Creado en la UE para profesionales a mitad de carrera que prefieren pensar a repetir. Gratis para empezar."
+    },
+    "moves": {
+      "title": "Cuatro movimientos. Un solo ciclo."
     }
   },
   "feedback": {
@@ -2320,7 +2353,7 @@
   },
   "landingTrust": {
     "eyebrow": "Confianza",
-    "title": "Construido primero para la UE, sin entrenamiento con tus datos.",
+    "title": "Datos de carrera alojados en la UE. Sin entrenamiento con tus datos.",
     "body1": "Alojado en la UE hoy y en la migración a la nube. Tu modelo de carrera nunca sale de la plataforma en la que te registraste.",
     "body2": "Anthropic, el proveedor del modelo detrás del coach, no entrena sus modelos con los mensajes que envías a través de la API. Nunca vendemos ni compartimos tus datos con terceros.",
     "body3": "La exportación completa y la eliminación completa son controles de primera clase. Siempre.",

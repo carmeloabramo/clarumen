@@ -14,12 +14,13 @@ export default function ForCoaches() {
     <SegmentPage
       segment="coach"
       sourcePage="for-coaches"
-      docTitle={t('forCoaches.docTitle')}
+      meta={{ title: t('forCoaches.meta.title'), description: t('forCoaches.meta.description') }}
       hero={{
         eyebrow: t('forCoaches.hero.eyebrow'),
         title: t('forCoaches.hero.title'),
         sub: t('forCoaches.hero.sub'),
         cta: t('forCoaches.hero.cta'),
+        secondaryCta: t('forCoaches.hero.secondaryCta'),
       }}
       value={{
         eyebrow: t('forCoaches.value.eyebrow'),

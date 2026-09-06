@@ -1,11 +1,12 @@
-import { useEffect } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { LeadSegment } from '@/api'
+import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { MarketingHeader } from './MarketingHeader'
 import { MarketingFooter } from './MarketingFooter'
 import { RequestAccessForm } from './RequestAccessForm'
+import { CONTAINER, DISPLAY, EYEBROW, PILL_CREAM, PILL_OUTLINE } from './bold'
 
 type ValueItem = { title: string; body: string }
 type HowStep = { num: string; title: string; body: string }
@@ -13,150 +14,97 @@ type HowStep = { num: string; title: string; body: string }
 export type SegmentPageProps = {
   segment: LeadSegment
   sourcePage: string
-  docTitle: string
-  hero: { eyebrow: string; title: string; sub: string; cta: string }
+  meta: { title: string; description: string }
+  hero: { eyebrow: string; title: string; sub: string; cta: string; secondaryCta: string }
   value: { eyebrow: string; title: string; items: ValueItem[] }
   how: { eyebrow: string; title: string; steps: HowStep[] }
   form: { eyebrow: string; title: string; sub: string }
 }
 
-const EYEBROW = 'text-[11px] uppercase tracking-wider text-muted-foreground font-mono'
-
 /**
- * Presentational layout shared by /for-coaches and /for-companies. Takes
- * already-resolved copy as props (each page resolves its own literal i18n keys
- * — see ForCoaches.tsx) so this stays a dumb renderer and the typed-i18n keys
- * stay literal. Matches Landing's visual language (max-w-[1200px], hairline
- * borders, surface-1 alternating sections).
+ * Presentational layout shared by /for-coaches and /for-companies, "Bold
+ * signature" (2026-09-06): dark hero, value cards on the canvas (two columns
+ * when there are four), how-it-works on dark with large numerals, the
+ * request form on the quiet surface. Takes already-resolved copy as props so
+ * this stays a dumb renderer and the typed-i18n keys stay literal.
  */
-export function SegmentPage({
-  segment,
-  sourcePage,
-  docTitle,
-  hero,
-  value,
-  how,
-  form,
-}: SegmentPageProps) {
-  useEffect(() => {
-    const prev = document.title
-    document.title = `${docTitle} — Clarumen`
-    return () => {
-      document.title = prev
-    }
-  }, [docTitle])
+export function SegmentPage({ segment, sourcePage, meta, hero, value, how, form }: SegmentPageProps) {
+  useDocumentMeta({ title: meta.title, description: meta.description })
+  const fourUp = value.items.length === 4
 
   return (
     <div className="min-h-[100dvh] bg-background text-foreground antialiased">
-      <MarketingHeader />
-
-      {/* Hero */}
-      <section
-        className="relative pt-32 md:pt-40 pb-16 md:pb-24 overflow-hidden"
-        style={{
-          background:
-            'radial-gradient(ellipse 60% 50% at 80% 0%, hsl(var(--accent) / 0.55), transparent 60%), radial-gradient(ellipse 50% 40% at 15% 30%, hsl(var(--accent) / 0.35), transparent 55%)',
-        }}
-      >
-        <div className="mx-auto max-w-[1200px] px-6 md:px-10">
-          <span className="inline-flex items-center gap-2 rounded-full border border-hairline bg-card/60 backdrop-blur-sm px-3 py-1 text-[12px] text-muted-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-            <span>{hero.eyebrow}</span>
-          </span>
-
-          <h1 className="mt-6 text-[40px] md:text-[58px] leading-[1.06] tracking-display font-medium text-foreground max-w-[20ch]">
-            {hero.title}
-          </h1>
-
-          <p className="mt-6 max-w-[60ch] text-[16px] md:text-[17px] leading-relaxed text-foreground/85">
-            {hero.sub}
-          </p>
-
-          <div className="mt-8">
-            <Button asChild size="lg" className="h-12 px-6 text-[15px]">
-              <a href="#request">
-                {hero.cta}
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </a>
-            </Button>
+      <MarketingHeader activeTeams />
+      <main>
+        {/* Hero (dark) */}
+        <section className="bg-marketing-dark pt-[124px] pb-20 text-marketing-cream md:pt-44 md:pb-24">
+          <div className={CONTAINER}>
+            <p className={cn(EYEBROW, 'text-marketing-mint')}>{hero.eyebrow}</p>
+            <h1 className="mt-4 max-w-[16ch] text-[44px] md:text-[72px] leading-[1.02] md:leading-none font-extrabold tracking-[-0.04em]">
+              {hero.title}
+            </h1>
+            <p className="mt-6 max-w-[54ch] text-[18px] md:mt-7 md:text-[20px] leading-[1.5] text-marketing-cream/70">{hero.sub}</p>
+            <div className="mt-8 flex flex-wrap gap-2.5">
+              <Button asChild size="lg" className={PILL_CREAM}>
+                <a href="#request">
+                  {hero.cta}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </a>
+              </Button>
+              <Button asChild size="lg" variant="outline" className={PILL_OUTLINE}>
+                <a href="#how">{hero.secondaryCta}</a>
+              </Button>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Value props */}
-      <section className="py-20 md:py-28 bg-surface-1">
-        <div className="mx-auto max-w-[1200px] px-6 md:px-10">
-          <header className="max-w-[680px]">
-            <p className={EYEBROW}>{value.eyebrow}</p>
-            <h2 className="mt-3 text-[32px] md:text-[40px] font-medium tracking-display leading-[1.1] text-foreground">
-              {value.title}
-            </h2>
-          </header>
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
-            {value.items.map((item, i) => (
-              <article
-                key={i}
-                className="rounded-xl border border-hairline bg-card p-6 md:p-7 shadow-xs"
-              >
-                <h3 className="text-[17px] font-medium tracking-tight text-foreground">
-                  {item.title}
-                </h3>
-                <p className="mt-2.5 text-[14.5px] leading-relaxed text-foreground/80">
-                  {item.body}
-                </p>
-              </article>
-            ))}
+        {/* Value props */}
+        <section className="py-20 md:py-24">
+          <div className={CONTAINER}>
+            <p className={cn(EYEBROW, 'text-primary')}>{value.eyebrow}</p>
+            <h2 className={cn(DISPLAY, 'mt-2.5 max-w-[22ch]')}>{value.title}</h2>
+            <div className={cn('mt-10 grid gap-6', fourUp ? 'md:grid-cols-2' : 'md:grid-cols-3')}>
+              {value.items.map((item, i) => (
+                <article key={i} className="flex flex-col gap-2 rounded-2xl bg-card p-7 shadow-sm">
+                  <h3 className="text-[20px] font-bold tracking-[-0.02em] text-foreground">{item.title}</h3>
+                  <p className="text-sm leading-relaxed text-muted-foreground">{item.body}</p>
+                </article>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* How it works */}
-      <section className="py-20 md:py-28">
-        <div className="mx-auto max-w-[1200px] px-6 md:px-10">
-          <header className="max-w-[680px]">
-            <p className={EYEBROW}>{how.eyebrow}</p>
-            <h2 className="mt-3 text-[32px] md:text-[40px] font-medium tracking-display leading-[1.1] text-foreground">
-              {how.title}
-            </h2>
-          </header>
-          <div className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {how.steps.map((step, i) => (
-              <article
-                key={i}
-                className={cn(
-                  'rounded-xl border border-hairline bg-card p-5 shadow-xs',
-                  i === 0 && 'ring-1 ring-primary/30 border-primary/40',
-                )}
-              >
-                <p className="text-[10.5px] uppercase tracking-wider text-muted-foreground font-mono">
-                  {step.num}
-                </p>
-                <h3 className="mt-2 text-[17px] font-medium tracking-tight text-foreground">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-foreground/80">{step.body}</p>
-              </article>
-            ))}
+        {/* How it works (dark) */}
+        <section id="how" className="scroll-mt-20 bg-marketing-dark py-20 text-marketing-cream md:py-24">
+          <div className={CONTAINER}>
+            <p className={cn(EYEBROW, 'text-marketing-mint')}>{how.eyebrow}</p>
+            <h2 className={cn(DISPLAY, 'mt-2.5 max-w-[20ch]')}>{how.title}</h2>
+            <ol className="mt-12 grid gap-6 md:grid-cols-3">
+              {how.steps.map((step, i) => (
+                <li key={i} className="flex flex-col gap-2.5 rounded-2xl bg-marketing-dark-2 p-6">
+                  <span className="text-[44px] leading-none font-extrabold tracking-[-0.04em] text-marketing-mint">{step.num}</span>
+                  <h3 className="text-[20px] font-bold tracking-[-0.02em]">{step.title}</h3>
+                  <p className="text-sm leading-relaxed text-marketing-cream/70">{step.body}</p>
+                </li>
+              ))}
+            </ol>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Request access */}
-      <section id="request" className="py-20 md:py-28 bg-surface-1 scroll-mt-16">
-        <div className="mx-auto max-w-[640px] px-6 md:px-10">
-          <header className="text-center max-w-[44ch] mx-auto">
-            <p className={EYEBROW}>{form.eyebrow}</p>
-            <h2 className="mt-3 text-[28px] md:text-[36px] font-medium tracking-display leading-[1.15] text-foreground">
-              {form.title}
-            </h2>
-            <p className="mt-4 text-[15px] leading-relaxed text-foreground/80">{form.sub}</p>
-          </header>
-          <div className="mt-10">
-            <RequestAccessForm segment={segment} sourcePage={sourcePage} />
+        {/* Request access */}
+        <section id="request" className="scroll-mt-20 bg-surface-1 py-20 md:py-24">
+          <div className="mx-auto max-w-[640px] px-6 md:px-10">
+            <header className="mx-auto max-w-[44ch] text-center">
+              <p className={cn(EYEBROW, 'text-primary')}>{form.eyebrow}</p>
+              <h2 className="mt-2.5 text-[32px] md:text-[40px] leading-[1.06] font-extrabold tracking-[-0.035em] text-foreground">{form.title}</h2>
+              <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">{form.sub}</p>
+            </header>
+            <div className="mt-8">
+              <RequestAccessForm segment={segment} sourcePage={sourcePage} />
+            </div>
           </div>
-        </div>
-      </section>
-
+        </section>
+      </main>
       <MarketingFooter />
     </div>
   )
