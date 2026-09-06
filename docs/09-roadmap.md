@@ -343,7 +343,7 @@ collecting real leads with no conversion data) and it needs **no client-side ide
 **Net:** answer the conversion question server-side (email join, no vendor, no consent, no
 sub-processor), and revisit a vendor when experiments — not measurement — become the need.
 
-### Shipped 2026-09-06 — feat(nav): the rail becomes the loop; nothing leaves the product (compounding-loop PR 0)
+### Shipped 2026-09-06 — feat(nav): the rail becomes the loop; nothing leaves the product (compounding-loop PR 0, #117)
 
 **The first PR of the compounding-loop plan** (`~/.claude/plans/eager-fluttering-flute.md`, Steps 0–4 + L),
 frontend only, no backend change. The 2026-09-05 Replit comparison found no code worth porting, but the
