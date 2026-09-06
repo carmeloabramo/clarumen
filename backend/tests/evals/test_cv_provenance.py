@@ -10,22 +10,28 @@ migration (a triple-quoted constant, not the audit-migration JSON literal),
 the evidence index is hand-built in the same shape `build_evidence_index`
 renders, and the model's answer goes through the real `_normalise`.
 
-    pytest -m eval tests/evals/test_cv_provenance.py
+Unlike the older evals it calls the model through the project's own client
+factory (`app.agents.make_sync_client` + `resolve_model`), so it runs on
+whichever provider the app is configured for — production is Bedrock
+(docs/07), where there is no Anthropic key. Marked `bedrock_ok` so the eval
+conftest lets it through in that mode.
+
+    LLM_PROVIDER=bedrock pytest -m eval tests/evals/test_cv_provenance.py
 """
 
 from __future__ import annotations
 
 import json
-import os
 import pathlib
 import re
 import uuid
 
 import pytest
 
+from app.agents import make_sync_client, resolve_model, sdk_timeout
 from app.agents.cv_provenance import _normalise, split_experience_bullets
 
-pytestmark = pytest.mark.eval
+pytestmark = [pytest.mark.eval, pytest.mark.bedrock_ok]
 
 _EVAL_MODEL = "claude-haiku-4-5-20251001"
 _MIGRATION = pathlib.Path(__file__).parents[2] / "alembic" / "versions" / "0202_cv_provenance.py"
@@ -39,10 +45,11 @@ def _prompt_body() -> str:
 
 
 def _complete(system_body: str, user_text: str) -> str:
-    import anthropic
-
-    resp = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"]).messages.create(
-        model=_EVAL_MODEL,
+    client = make_sync_client(
+        timeout=sdk_timeout(connect=10, read=120, write=30, pool=10), max_retries=1
+    )
+    resp = client.messages.create(
+        model=resolve_model(_EVAL_MODEL),
         max_tokens=2000,
         system=[{"type": "text", "text": system_body}],
         messages=[{"role": "user", "content": user_text}],

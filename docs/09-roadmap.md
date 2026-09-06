@@ -372,8 +372,16 @@ its prompt; nothing after generation checked it, and the user never saw which li
 - **Flag-don't-block at export.** Only for `overreach + high-confidence unsourced > 0`, only once per CV
   version (localStorage by job + sha): "n lines have no source in your Career Base — Review first / Export
   anyway". Export anyway proceeds.
-- **Eval** (`-m eval`, opt-in, real key): a fixture Career Base plus a CV with one fabricated bullet and one
-  overreaching number must flag exactly those two and leave the faithful paraphrases alone.
+- **Eval** (`-m eval`, opt-in): a fixture Career Base plus a CV with one fabricated bullet and one
+  overreaching number must flag exactly those two and leave the faithful paraphrases alone. **Passed on
+  Bedrock** (Haiku, `eu-central-1`, 2026-09-06). Unlike the older evals it goes through
+  `app.agents.make_sync_client` + `resolve_model`, so it needs no Anthropic key — marked `bedrock_ok`,
+  and the eval conftest now distinguishes "no key" from "no provider at all".
+
+> **Worth keeping:** the local `.env` had no `LLM_PROVIDER=bedrock`, so the first live attempt hit the
+> direct provider and 502'd on a missing Anthropic key that production never needs. The repo's evals were
+> all written for that direct client and have been silently unrunnable since the Bedrock move; this PR
+> fixes the gate for the new one and leaves the older ones honestly skipped with the reason.
 
 ### Shipped 2026-09-06 — feat(memory): the coach's memory is visible, editable and exported (compounding-loop PR 2, #119)
 
