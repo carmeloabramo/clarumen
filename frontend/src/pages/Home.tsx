@@ -17,6 +17,7 @@ import ActivityFeed from '../components/home/ActivityFeed'
 import WeeklyReflection from '../components/home/WeeklyReflection'
 import OnboardingChecklist, { shouldShowChecklist } from '../components/home/OnboardingChecklist'
 import JourneyStrip from '../components/home/JourneyStrip'
+import OpenLoops, { type OpenCommitment, type PendingOutcome } from '../components/home/OpenLoops'
 import { useSurfaceView } from '../hooks/useSurfaceView'
 import { PageContainer } from '@/components/app/PageContainer'
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
@@ -57,6 +58,10 @@ type HomeSummary = {
     current_content: string | null
     last_week_content: string | null
   }
+  // Plan Step 1 (2026-09-06): open commitments (max 3, consent-gated) and
+  // closed/offer roles with no outcome yet (30 days, max 5).
+  open_commitments: OpenCommitment[]
+  pending_outcomes: PendingOutcome[]
 }
 
 function greetingKey(): 'home.greetingMorning' | 'home.greetingAfternoon' | 'home.greetingEvening' {
@@ -463,6 +468,10 @@ export default function Home() {
           </p>
         )}
       </section>
+
+      {/* 2b. Open loops (plan Step 1): the coach's check-in and the roles
+          waiting for an outcome, one tap each. Renders nothing when empty. */}
+      <OpenLoops commitments={summary.open_commitments ?? []} outcomes={summary.pending_outcomes ?? []} />
 
       {/* 3. First-run only: onboarding checklist + the 7-stage map.
           The JourneyStrip is deliberately gated to first-run (P2): it's

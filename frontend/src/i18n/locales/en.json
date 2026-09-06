@@ -443,6 +443,19 @@
     },
     "reflect": {
       "title": "This week"
+    },
+    "openLoops": {
+      "title": "Open loops",
+      "commitmentEyebrow": "You said",
+      "lastTime": "Last time you said you'd",
+      "done": "Done",
+      "partly": "Partly",
+      "dropped": "Dropped",
+      "notePlaceholder": "What got in the way, or what changed (optional)",
+      "save": "Save",
+      "closed": "closed",
+      "reachedOffer": "reached Offer",
+      "allClosed": "All closed roles"
     }
   },
   "help": {
@@ -544,6 +557,11 @@
         "body": "You have {{count}} offers in play right now. The coach can help you compare them — value-fit, risks, pre-mortem, and a reasoned lean.",
         "cta": "Compare these offers",
         "dismiss": "Dismiss"
+      },
+      "view": {
+        "board": "Board",
+        "closed": "Closed",
+        "viewAll": "view all"
       }
     },
     "detail": {
@@ -644,6 +662,21 @@
         "blocker": "blocker",
         "soft": "soft",
         "nice_to_have": "nice to have"
+      },
+      "read": {
+        "heading": "The read",
+        "evidenceLine": "Evidence match {{score}} of 10 — not a prediction of hiring, and not a measure of you.",
+        "honestHeading": "The one thing to be honest about",
+        "cleanFit": "Where you fit cleanly: {{count}} of {{total}} asks",
+        "otherGaps": "Other gaps, none fatal: {{count}}",
+        "worthProbing": "Worth probing: {{count}}",
+        "pass": "Pass — and say why",
+        "talk": "Talk it through with Coach",
+        "apply": "I'll apply",
+        "confirmPass": "Record the pass",
+        "fullReport": "Full report",
+        "passedToast": "Recorded: you passed on this role.",
+        "appliedToast": "Moved to Applied."
       }
     },
     "languageConfirm": {
@@ -709,7 +742,48 @@
     "tailorEmpty": "Tailored CV markdown will appear here. Edit freely.",
     "pdfEmpty": "PDF preview will appear here after Render PDF.",
     "interviewPrepHint": "Generates likely questions, concerns, and stories drawn from your achievement library.",
-    "nothingYet": "Nothing yet."
+    "nothingYet": "Nothing yet.",
+    "outcome": {
+      "prompt": "What happened?",
+      "passDriverPrompt": "What tipped it? (optional)",
+      "add": "add outcome",
+      "skip": "Not now",
+      "addNote": "add a note",
+      "notePlaceholder": "One line, for your own record",
+      "record": "Record",
+      "recordedOn": "Recorded {{date}}",
+      "edit": "Change",
+      "line": "Outcome",
+      "reasons": {
+        "passed": "Passed",
+        "withdrew": "Withdrew",
+        "no_reply": "No reply",
+        "after_cv": "Rejected at CV",
+        "after_interview": "Rejected after interview",
+        "accepted": "Accepted",
+        "declined": "Declined"
+      },
+      "drivers": {
+        "fit": "Fit",
+        "compensation": "Compensation",
+        "location": "Location",
+        "energy": "Energy",
+        "timing": "Timing",
+        "other": "Other"
+      }
+    },
+    "closed": {
+      "title": "Closed roles",
+      "empty": "Nothing closed yet.",
+      "groups": {
+        "passed": "You passed",
+        "withdrew": "Not now",
+        "employer": "They said no",
+        "offer": "Offers",
+        "unrecorded": "Still to record"
+      },
+      "back": "Back to board"
+    }
   },
   "careerCoach": {
     "title": "Career Coach",

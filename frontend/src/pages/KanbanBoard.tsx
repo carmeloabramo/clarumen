@@ -9,11 +9,13 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowUpDown, Loader2, MoreVertical, Plus, Sparkle, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { api } from '../api'
+import { api, jobsApi } from '../api'
 import { Job, JobStatus } from '../types'
+import OutcomeChips, { OutcomeLabel } from '../components/jobs/OutcomeChips'
+import { isTerminal, outcomeGroup, type OutcomeGroup } from '../lib/outcomes'
 import { DEFAULT_SORT, SORT_OPTIONS, SortOption, isSortOption, sortJobs } from '../lib/sortJobs'
 import { getLocalFlag, setLocalFlag } from '../lib/localFlags'
 import AddJobModal from '../components/AddJobModal'
@@ -107,6 +109,16 @@ export default function KanbanBoard() {
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [hiddenCols, setHiddenCols] = useState<Set<JobStatus>>(new Set())
+  // Board / Closed switch (plan Step 1): ?view=closed lists every closed
+  // role grouped by who decided. Lives in the URL so Home's "All closed
+  // roles" link and a refresh both land on it.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const view: 'board' | 'closed' = searchParams.get('view') === 'closed' ? 'closed' : 'board'
+  const setView = (v: 'board' | 'closed') =>
+    setSearchParams(v === 'closed' ? { view: 'closed' } : {}, { replace: true })
+  // The column a card was just dragged from — orders the outcome chips
+  // (To assess → Passed first, Applied → No reply first). Session-only.
+  const [prevStatusById, setPrevStatusById] = useState<Record<string, JobStatus>>({})
   const [sortKey, setSortKey] = useState<SortOption>(() => {
     const stored = getLocalFlag(KANBAN_SORT_KEY)
     return isSortOption(stored) ? stored : DEFAULT_SORT
@@ -137,13 +149,20 @@ export default function KanbanBoard() {
     const job = jobs.find((j) => j.id === jobId)
     if (!job || job.status === target) return
     setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status: target } : j)))
+    setPrevStatusById((m) => ({ ...m, [jobId]: job.status }))
     try {
-      await api.patch(`/jobs/${jobId}/status`, { status: target })
+      // The card moves first, exactly as before; the server's row replaces
+      // the optimistic one so a cleared outcome (a re-opened job) shows.
+      const updated = await jobsApi.setStatus(jobId, { status: target })
+      setJobs((prev) => prev.map((j) => (j.id === jobId ? updated : j)))
     } catch (err) {
       setError((err as Error).message)
       reload()
     }
   }
+
+  const onOutcomeRecorded = (updated: Job) =>
+    setJobs((prev) => prev.map((j) => (j.id === updated.id ? updated : j)))
 
   const onDragEnd = async (e: DragEndEvent) => {
     const jobId = String(e.active.id)
@@ -186,10 +205,35 @@ export default function KanbanBoard() {
 
   const visibleCols = columns.filter((c) => !hiddenCols.has(c.id))
 
+  // Closed = every role in the Closed column, plus offers that reached a
+  // decision (accepted / declined). An undecided offer is still live.
+  const closedJobs = jobs.filter(
+    (j) => j.status === 'rejected' || (j.status === 'offer' && j.outcome_reason !== null),
+  )
+
   return (
     <div className="p-3 sm:p-6">
-      <div className="flex items-center justify-between mb-3">
-        <h1 className="text-2xl font-medium tracking-tight text-foreground">{t('jobs.board.title')}</h1>
+      <div className="flex items-center justify-between mb-3 gap-3">
+        <div className="flex items-center gap-4 min-w-0">
+          <h1 className="text-2xl font-medium tracking-tight text-foreground">{t('jobs.board.title')}</h1>
+          <div role="tablist" aria-label={t('jobs.board.view.board')} className="inline-flex rounded-lg border border-hairline bg-surface-1 p-0.5 text-xs">
+            {(['board', 'closed'] as const).map((v) => (
+              <button
+                key={v}
+                role="tab"
+                type="button"
+                aria-selected={view === v}
+                onClick={() => setView(v)}
+                className={cn(
+                  'rounded-md px-2.5 py-1 transition-colors',
+                  view === v ? 'bg-card text-foreground shadow-xs font-medium' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {v === 'board' ? t('jobs.board.view.board') : `${t('jobs.board.view.closed')} · ${closedJobs.length}`}
+              </button>
+            ))}
+          </div>
+        </div>
         <Button onClick={() => setAdding(true)}>
           <Plus className="h-4 w-4" />
           {t('jobs.board.addJob')}
@@ -279,7 +323,15 @@ export default function KanbanBoard() {
         </Alert>
       )}
 
-      {jobs.length === 0 ? (
+      {view === 'closed' ? (
+        <ClosedView
+          jobs={closedJobs}
+          search={q}
+          prevStatusById={prevStatusById}
+          onOutcomeRecorded={onOutcomeRecorded}
+          onBack={() => setView('board')}
+        />
+      ) : jobs.length === 0 ? (
         <EmptyState
           title={t('jobs.board.emptyState')}
           action={
@@ -295,12 +347,22 @@ export default function KanbanBoard() {
           filteredJobs={filteredJobs}
           onChangeStatus={changeStatus}
           columns={columns}
+          prevStatusById={prevStatusById}
+          onOutcomeRecorded={onOutcomeRecorded}
         />
       ) : (
         <DndContext sensors={sensors} onDragEnd={onDragEnd}>
           <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${visibleCols.length}, minmax(0, 1fr))` }}>
             {visibleCols.map((col) => (
-              <Column key={col.id} id={col.id} label={col.label} jobs={filteredJobs.filter((j) => j.status === col.id)} />
+              <Column
+                key={col.id}
+                id={col.id}
+                label={col.label}
+                jobs={filteredJobs.filter((j) => j.status === col.id)}
+                prevStatusById={prevStatusById}
+                onOutcomeRecorded={onOutcomeRecorded}
+                onViewAll={col.id === 'rejected' ? () => setView('closed') : undefined}
+              />
             ))}
           </div>
         </DndContext>
@@ -316,7 +378,20 @@ export default function KanbanBoard() {
   )
 }
 
-function Column({ id, label, jobs }: { id: JobStatus; label: string; jobs: Job[] }) {
+type OutcomeProps = {
+  prevStatusById: Record<string, JobStatus>
+  onOutcomeRecorded: (job: Job) => void
+}
+
+function Column({
+  id,
+  label,
+  jobs,
+  prevStatusById,
+  onOutcomeRecorded,
+  onViewAll,
+}: { id: JobStatus; label: string; jobs: Job[]; onViewAll?: () => void } & OutcomeProps) {
+  const { t } = useTranslation()
   const { isOver, setNodeRef } = useDroppable({ id })
   return (
     <div
@@ -331,13 +406,24 @@ function Column({ id, label, jobs }: { id: JobStatus; label: string; jobs: Job[]
           <span className={cn('h-2 w-2 rounded-full shrink-0', columnDotClass(id))} aria-hidden />
           {label}
         </span>
-        <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-background border border-hairline text-[10px] font-medium tabular-nums text-muted-foreground">
-          {jobs.length}
+        <span className="flex items-center gap-2">
+          {onViewAll && (
+            <button
+              type="button"
+              onClick={onViewAll}
+              className="text-[11px] text-muted-foreground hover:text-primary underline-offset-2 hover:underline"
+            >
+              {t('jobs.board.view.viewAll')}
+            </button>
+          )}
+          <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-background border border-hairline text-[10px] font-medium tabular-nums text-muted-foreground">
+            {jobs.length}
+          </span>
         </span>
       </div>
       <div className="space-y-2">
         {jobs.map((j) => (
-          <JobCard key={j.id} job={j} />
+          <JobCard key={j.id} job={j} prevStatus={prevStatusById[j.id] ?? null} onOutcomeRecorded={onOutcomeRecorded} />
         ))}
       </div>
     </div>
@@ -349,12 +435,14 @@ function MobileJobList({
   filteredJobs,
   onChangeStatus,
   columns,
+  prevStatusById,
+  onOutcomeRecorded,
 }: {
   visibleCols: { id: JobStatus; label: string }[]
   filteredJobs: Job[]
   onChangeStatus: (jobId: string, target: JobStatus) => void
   columns: { id: JobStatus; label: string }[]
-}) {
+} & OutcomeProps) {
   return (
     <div className="space-y-5">
       {visibleCols.map((col) => {
@@ -373,6 +461,8 @@ function MobileJobList({
                   job={j}
                   columns={columns}
                   onChangeStatus={onChangeStatus}
+                  prevStatus={prevStatusById[j.id] ?? null}
+                  onOutcomeRecorded={onOutcomeRecorded}
                 />
               ))}
             </div>
@@ -387,10 +477,14 @@ function MobileJobCard({
   job,
   columns,
   onChangeStatus,
+  prevStatus,
+  onOutcomeRecorded,
 }: {
   job: Job
   columns: { id: JobStatus; label: string }[]
   onChangeStatus: (jobId: string, target: JobStatus) => void
+  prevStatus: JobStatus | null
+  onOutcomeRecorded: (job: Job) => void
 }) {
   const { t } = useTranslation()
   const nav = useNavigate()
@@ -428,7 +522,11 @@ function MobileJobCard({
               {t('jobs.board.tierBadge', { tier: job.tier })}
             </span>
           )}
+          {job.outcome_reason && <OutcomeLabel reason={job.outcome_reason} driver={job.pass_driver} />}
         </div>
+        {isTerminal(job.status) && job.outcome_reason === null && (
+          <OutcomeChips className="mt-3" compact jobId={job.id} status={job.status} prevStatus={prevStatus} onRecorded={onOutcomeRecorded} />
+        )}
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
@@ -459,7 +557,15 @@ function MobileJobCard({
   )
 }
 
-function JobCard({ job }: { job: Job }) {
+function JobCard({
+  job,
+  prevStatus,
+  onOutcomeRecorded,
+}: {
+  job: Job
+  prevStatus: JobStatus | null
+  onOutcomeRecorded: (job: Job) => void
+}) {
   const { t } = useTranslation()
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: job.id })
   const nav = useNavigate()
@@ -500,7 +606,13 @@ function JobCard({ job }: { job: Job }) {
             {t('jobs.board.tierBadge', { tier: job.tier })}
           </span>
         )}
+        {job.outcome_reason && <OutcomeLabel reason={job.outcome_reason} driver={job.pass_driver} />}
       </div>
+      {/* Outcome chips (plan Step 1): inside the moved card, no modal. The
+          row stops pointer events so a tap never starts a drag. */}
+      {isTerminal(job.status) && job.outcome_reason === null && (
+        <OutcomeChips className="mt-3" compact jobId={job.id} status={job.status} prevStatus={prevStatus} onRecorded={onOutcomeRecorded} />
+      )}
       {/* Slice C — fit bar: state legible at a squint, colored by tier. */}
       {job.fit_score !== null && (
         <div className="mt-2.5 h-1 rounded-full bg-secondary overflow-hidden" aria-hidden>
@@ -513,6 +625,89 @@ function JobCard({ job }: { job: Job }) {
           />
         </div>
       )}
+    </div>
+  )
+}
+
+
+// ── Closed view (plan Step 1) ────────────────────────────────────────────────
+
+const GROUP_ORDER: OutcomeGroup[] = ['unrecorded', 'passed', 'withdrew', 'employer', 'offer']
+const GROUP_KEYS = {
+  passed: 'jobs.closed.groups.passed',
+  withdrew: 'jobs.closed.groups.withdrew',
+  employer: 'jobs.closed.groups.employer',
+  offer: 'jobs.closed.groups.offer',
+  unrecorded: 'jobs.closed.groups.unrecorded',
+} as const satisfies Record<OutcomeGroup, string>
+
+function ClosedView({
+  jobs,
+  search,
+  prevStatusById,
+  onOutcomeRecorded,
+  onBack,
+}: {
+  jobs: Job[]
+  search: string
+  onBack: () => void
+} & OutcomeProps) {
+  const { t, i18n } = useTranslation()
+  const nav = useNavigate()
+  const list = jobs
+    .filter((j) => !search || `${j.title} ${j.company}`.toLowerCase().includes(search))
+    .sort((a, b) => ((a.outcome_recorded_at ?? a.rejected_at ?? a.created_at) < (b.outcome_recorded_at ?? b.rejected_at ?? b.created_at) ? 1 : -1))
+  const groups = GROUP_ORDER
+    .map((g) => ({ g, items: list.filter((j) => outcomeGroup(j.status, j.outcome_reason) === g) }))
+    .filter(({ items }) => items.length > 0)
+
+  if (list.length === 0) {
+    return (
+      <EmptyState
+        title={t('jobs.closed.empty')}
+        action={<Button variant="outline" onClick={onBack}>{t('jobs.closed.back')}</Button>}
+      />
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      {groups.map(({ g, items }) => (
+        <section key={g}>
+          <div className="flex items-baseline gap-2 border-b border-border py-2 mb-2">
+            <h2 className="text-sm font-medium text-foreground">{t(GROUP_KEYS[g])}</h2>
+            <span className="text-xs text-muted-foreground">{items.length}</span>
+          </div>
+          <div className="space-y-2">
+            {items.map((j) => {
+              const when = j.outcome_recorded_at ?? j.rejected_at
+              return (
+                <div
+                  key={j.id}
+                  onClick={() => nav(`/jobs/${j.id}`)}
+                  className="bg-card border border-hairline rounded-md p-3 text-sm shadow-xs hover:border-border-strong transition-colors cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-medium text-card-foreground line-clamp-1">{j.title || t('jobs.board.untitled')}</div>
+                      <div className="text-xs text-muted-foreground truncate">
+                        {j.company}
+                        {j.tier && <> · {t('jobs.board.tierBadge', { tier: j.tier })}</>}
+                        {when && <> · {new Date(when).toLocaleDateString(i18n.language, { dateStyle: 'medium' })}</>}
+                      </div>
+                    </div>
+                    {j.outcome_reason && <OutcomeLabel reason={j.outcome_reason} driver={j.pass_driver} className="shrink-0" />}
+                  </div>
+                  {j.outcome_note && <p className="mt-1.5 text-xs text-muted-foreground italic">{j.outcome_note}</p>}
+                  {j.outcome_reason === null && (
+                    <OutcomeChips className="mt-3" compact noSkip jobId={j.id} status={j.status} prevStatus={prevStatusById[j.id] ?? null} onRecorded={onOutcomeRecorded} />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   )
 }

@@ -443,6 +443,19 @@
     },
     "reflect": {
       "title": "Questa settimana"
+    },
+    "openLoops": {
+      "title": "Questioni aperte",
+      "commitmentEyebrow": "Avevi detto",
+      "lastTime": "L'ultima volta avevi detto che avresti",
+      "done": "Fatto",
+      "partly": "In parte",
+      "dropped": "Lasciato perdere",
+      "notePlaceholder": "Cosa si è messo in mezzo, o cosa è cambiato (facoltativo)",
+      "save": "Salva",
+      "closed": "chiusa",
+      "reachedOffer": "arrivata a Offerta",
+      "allClosed": "Tutte le posizioni chiuse"
     }
   },
   "help": {
@@ -544,6 +557,11 @@
         "body": "Hai {{count}} offerte in gioco in questo momento. Il coach può aiutarti a confrontarle — affinità con i tuoi valori, rischi, pre-mortem e una raccomandazione ragionata.",
         "cta": "Confronta queste offerte",
         "dismiss": "Chiudi"
+      },
+      "view": {
+        "board": "Bacheca",
+        "closed": "Chiuse",
+        "viewAll": "vedi tutte"
       }
     },
     "detail": {
@@ -644,6 +662,21 @@
         "blocker": "bloccante",
         "soft": "soft",
         "nice_to_have": "preferibile"
+      },
+      "read": {
+        "heading": "La lettura",
+        "evidenceLine": "Corrispondenza con le prove {{score}} su 10 — non una previsione di assunzione, né un giudizio su di te.",
+        "honestHeading": "L'unica cosa su cui essere onesti",
+        "cleanFit": "Dove sei in linea: {{count}} richieste su {{total}}",
+        "otherGaps": "Altre lacune, nessuna fatale: {{count}}",
+        "worthProbing": "Da approfondire: {{count}}",
+        "pass": "Lascio perdere — e dico perché",
+        "talk": "Parlane con il Coach",
+        "apply": "Mi candido",
+        "confirmPass": "Registra la rinuncia",
+        "fullReport": "Report completo",
+        "passedToast": "Registrato: hai lasciato perdere questa posizione.",
+        "appliedToast": "Spostata in Candidature."
       }
     },
     "languageConfirm": {
@@ -709,7 +742,48 @@
     "tailorEmpty": "Il CV personalizzato in Markdown apparirà qui. Modificalo liberamente.",
     "pdfEmpty": "L'anteprima PDF apparirà qui dopo aver renderizzato il PDF.",
     "interviewPrepHint": "Genera domande probabili, criticità e storie tratte dalla tua libreria di risultati.",
-    "nothingYet": "Ancora nulla."
+    "nothingYet": "Ancora nulla.",
+    "outcome": {
+      "prompt": "Cos'è successo?",
+      "passDriverPrompt": "Cosa ha pesato di più? (facoltativo)",
+      "add": "aggiungi esito",
+      "skip": "Non ora",
+      "addNote": "aggiungi una nota",
+      "notePlaceholder": "Una riga, per il tuo archivio",
+      "record": "Registra",
+      "recordedOn": "Registrato il {{date}}",
+      "edit": "Modifica",
+      "line": "Esito",
+      "reasons": {
+        "passed": "Ho lasciato perdere",
+        "withdrew": "Mi sono ritirato",
+        "no_reply": "Nessuna risposta",
+        "after_cv": "Scartato al CV",
+        "after_interview": "Scartato dopo il colloquio",
+        "accepted": "Accettata",
+        "declined": "Rifiutata"
+      },
+      "drivers": {
+        "fit": "Affinità",
+        "compensation": "Retribuzione",
+        "location": "Sede",
+        "energy": "Energia",
+        "timing": "Tempistica",
+        "other": "Altro"
+      }
+    },
+    "closed": {
+      "title": "Posizioni chiuse",
+      "empty": "Nessuna posizione chiusa.",
+      "groups": {
+        "passed": "Hai lasciato perdere",
+        "withdrew": "Non ora",
+        "employer": "Hanno detto di no",
+        "offer": "Offerte",
+        "unrecorded": "Da registrare"
+      },
+      "back": "Torna alla bacheca"
+    }
   },
   "careerCoach": {
     "title": "Career Coach",

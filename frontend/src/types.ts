@@ -182,6 +182,34 @@ export type PersonalityResult = {
 
 export type JobStatus = 'to_assess' | 'applied' | 'interview' | 'offer' | 'rejected'
 
+/** Outcome record (migration 0201, plan Step 1). Who decided, on a job in a
+ * terminal column. Pairing rules mirror backend/app/services/job_outcomes.py
+ * in src/lib/outcomes.ts — keep the three in step. */
+export type OutcomeReason =
+  | 'passed'
+  | 'withdrew'
+  | 'no_reply'
+  | 'after_cv'
+  | 'after_interview'
+  | 'accepted'
+  | 'declined'
+export type PassDriver = 'fit' | 'compensation' | 'location' | 'energy' | 'timing' | 'other'
+
+/** A coach commitment (coach_commitments), as returned by GET /coach/commitments. */
+export type CoachCommitment = {
+  id: string
+  context: string
+  next_step: string
+  due: string | null
+  obstacle: string | null
+  accountability: string | null
+  status: 'open' | 'superseded' | 'reviewed'
+  review_kind: 'done' | 'partial' | 'dropped' | null
+  review_note: string | null
+  created_at: string
+  resolved_at: string | null
+}
+
 export type AssessmentStatus = 'idle' | 'pending' | 'running' | 'succeeded' | 'failed'
 
 export type Job = {
@@ -208,6 +236,11 @@ export type Job = {
   assessment_status: AssessmentStatus
   assessment_at: string | null
   assessment_error: string | null
+  rejected_at: string | null
+  outcome_reason: OutcomeReason | null
+  pass_driver: PassDriver | null
+  outcome_note: string | null
+  outcome_recorded_at: string | null
 }
 
 export type RolePlacementValue = 'main' | 'other' | 'exclude'

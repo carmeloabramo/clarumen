@@ -181,3 +181,34 @@ export const leadApi = {
   list: (segment?: LeadSegment) =>
     api.get<AccessRequestOut[]>(`/admin/leads${segment ? `?segment=${segment}` : ''}`),
 }
+
+// --- Jobs: status + outcome record (plan Step 1, 2026-09-06) ---
+
+import type { CoachCommitment, Job, JobStatus, OutcomeReason, PassDriver } from './types'
+
+export type StatusBody = {
+  status: JobStatus
+  outcome_reason?: OutcomeReason
+  pass_driver?: PassDriver | null
+  outcome_note?: string | null
+}
+
+export type OutcomeBody = {
+  outcome_reason: OutcomeReason
+  pass_driver?: PassDriver | null
+  outcome_note?: string | null
+}
+
+export const jobsApi = {
+  /** Move a card; optionally record the outcome in the same call. */
+  setStatus: (id: string, body: StatusBody) => api.patch<Job>(`/jobs/${id}/status`, body),
+  /** Record or edit an outcome on a job already in Closed / Offer (409 otherwise). */
+  setOutcome: (id: string, body: OutcomeBody) => api.patch<Job>(`/jobs/${id}/outcome`, body),
+}
+
+export const coachApi = {
+  listCommitments: (status: 'open' | 'superseded' | 'reviewed' = 'open') =>
+    api.get<CoachCommitment[]>(`/coach/commitments?status=${status}`),
+  reviewCommitment: (id: string, body: { kind: 'done' | 'partial' | 'dropped'; note?: string | null }) =>
+    api.post<CoachCommitment>(`/coach/commitments/${id}/review`, body),
+}
