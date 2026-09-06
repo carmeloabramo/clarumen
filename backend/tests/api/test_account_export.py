@@ -62,3 +62,48 @@ def test_export_payload_with_date_fields_serializes() -> None:
     reparsed = json.loads(content)
     assert reparsed["education"][0]["start_date"] == "2016-09-01"
     assert reparsed["patents"][0]["filing_date"] == "2021-05-01"
+
+
+# ── Schema v3 (plan Step 2, 2026-09-06) ─────────────────────────────────────
+
+import ast  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+_EXPORT_SRC = (Path(__file__).resolve().parents[2] / "app" / "api" / "accounts.py").read_text(
+    encoding="utf-8"
+)
+
+
+def test_export_schema_is_v3_with_memory_and_commitments() -> None:
+    tree = ast.parse(_EXPORT_SRC)
+    fn = next(
+        n for n in ast.walk(tree)
+        if isinstance(n, ast.FunctionDef) and n.name == "export_account"
+    )
+    src = ast.unparse(fn)
+    assert "'schema_version': 3" in src, "memory + commitments are new top-level keys"
+    for key in ("'coach_memory'", "'coach_commitments'", "'outcome_reason'", "'rejected_at'"):
+        assert key in src, f"export must carry {key}"
+
+
+def test_export_memory_rows_serialize() -> None:
+    payload = {
+        "schema_version": 3,
+        "coach_memory": [
+            {
+                "context": "_core", "text": "Prefers small teams", "pinned": True,
+                "created_at": datetime(2026, 9, 6, 10, 0),
+                "updated_at": datetime(2026, 9, 6, 10, 0),
+            }
+        ],
+        "coach_commitments": [
+            {
+                "context": "coach", "next_step": "Email my manager", "status": "reviewed",
+                "review_kind": "done", "created_at": datetime(2026, 9, 1),
+                "resolved_at": datetime(2026, 9, 6),
+            }
+        ],
+    }
+    reparsed = json.loads(json.dumps(payload, default=_json_serial))
+    assert reparsed["coach_memory"][0]["pinned"] is True
+    assert reparsed["coach_commitments"][0]["review_kind"] == "done"

@@ -195,6 +195,25 @@ export type OutcomeReason =
   | 'declined'
 export type PassDriver = 'fit' | 'compensation' | 'location' | 'energy' | 'timing' | 'other'
 
+/** Coach memory (GET /coach/memory?context=…), entry-based since migration 0193;
+ * per-entry pin / edit / forget since plan Step 2 (2026-09-06). */
+export type CoachMemorySource = { id: string; title: string | null; closed_at: string | null }
+export type CoachMemoryEntry = {
+  id: string
+  text: string
+  pinned: boolean
+  updated_at: string
+  source_session_count: number
+  source_sessions: CoachMemorySource[]
+}
+export type CoachMemory = {
+  digest_md: string
+  entries: CoachMemoryEntry[]
+  updated_at: string
+  source_session_count: number
+  context: string
+}
+
 /** A coach commitment (coach_commitments), as returned by GET /coach/commitments. */
 export type CoachCommitment = {
   id: string

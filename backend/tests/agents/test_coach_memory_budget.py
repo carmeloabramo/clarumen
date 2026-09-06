@@ -203,3 +203,59 @@ def test_memory_block_orders_entries_deterministically() -> None:
         "_memory_block must ORDER BY a deterministic key (created_at, id) — "
         "without it the cached system block churns every turn"
     )
+
+
+# ── User edits (plan Step 2, 2026-09-06) ─────────────────────────────────────
+
+from app.agents.coach_memory import edit_fits_budget  # noqa: E402
+
+
+def test_edit_fits_when_under_budget():
+    a = _Entry("x" * 100)
+    b = _Entry("y" * 100)
+    assert edit_fits_budget([a, b], "coach", replace_id=a.id, new_text="z" * 500)
+
+
+def test_edit_at_exactly_the_budget_fits():
+    a = _Entry("x" * 100, context="coach")
+    room = _CONTEXT_BUDGET_CHARS - 100
+    assert edit_fits_budget([a], "coach", add_text="z" * room)
+    assert not edit_fits_budget([a], "coach", add_text="z" * (room + 1))
+
+
+def test_edit_over_budget_is_refused_for_both_layers():
+    core = [_Entry("c" * (_CORE_BUDGET_CHARS - 10), context=_CORE_CONTEXT)]
+    assert edit_fits_budget(core, _CORE_CONTEXT, add_text="tiny")
+    assert not edit_fits_budget(core, _CORE_CONTEXT, add_text="x" * 11)
+    ctx = [_Entry("c" * (_CONTEXT_BUDGET_CHARS - 10), context="coach")]
+    too_long = "c" * (_CONTEXT_BUDGET_CHARS + 1)
+    assert not edit_fits_budget(ctx, "coach", replace_id=ctx[0].id, new_text=too_long)
+
+
+def test_replace_counts_the_delta_not_the_sum():
+    a = _Entry("x" * (_CONTEXT_BUDGET_CHARS - 5))
+    # Shortening an entry that fills the layer must fit.
+    assert edit_fits_budget([a], "coach", replace_id=a.id, new_text="short")
+    # Growing it by 6 chars tips over.
+    grown = "x" * (_CONTEXT_BUDGET_CHARS + 1)
+    assert not edit_fits_budget([a], "coach", replace_id=a.id, new_text=grown)
+
+
+def test_unknown_replace_id_is_treated_as_no_change():
+    a = _Entry("x" * 10)
+    assert edit_fits_budget([a], "coach", replace_id=uuid.uuid4(), new_text="y" * 20)
+
+
+def test_pinned_semantics_unchanged_by_the_ux_layer():
+    """`_plan_operations` still refuses replace/remove on pinned rows — the
+    compactor can never overwrite what the user wrote."""
+    pinned = _Entry("user wrote this", pinned=True)
+    plan, rejected = _plan_operations(
+        [
+            {"op": "remove", "id": str(pinned.id)},
+            {"op": "replace", "id": str(pinned.id), "text": "x"},
+        ],
+        _by_id(pinned),
+    )
+    assert plan == []
+    assert len(rejected) == 2
