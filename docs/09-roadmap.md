@@ -343,7 +343,7 @@ collecting real leads with no conversion data) and it needs **no client-side ide
 **Net:** answer the conversion question server-side (email join, no vendor, no consent, no
 sub-processor), and revisit a vendor when experiments — not measurement — become the need.
 
-### Shipped 2026-09-06 — feat(provenance): every tailored-CV line is checked against the Career Base (compounding-loop PR 3)
+### Shipped 2026-09-06 — feat(provenance): every tailored-CV line is checked against the Career Base (compounding-loop PR 3, #120)
 
 **The first fabrication control on the output that reaches an employer.** `tailoring` forbids invention in
 its prompt; nothing after generation checked it, and the user never saw which lines were unsourced.
