@@ -94,7 +94,7 @@ can move today.
 | ~~**L17**~~ | ~~**Withdrawal function (art. 6:230oa BW)**~~ — **BUILT 2026-08-26 (#111)** | Shipped with migration `0199`; all five prescribed parts including the receipt restating content and submission time. | ⚠ **NEW 2026-08-26, and it blocks paid launch.** Dutch law requires a clearly visible, always-available control on the online interface for submitting a withdrawal — prescribed fields, a confirm step, and a receipt restating the content and the date/time. A contact-form link satisfies none of it. Found only by reading the Dutch transposition; the Directive alone does not surface it. **A UI build.** `docs/24` §1.8. |
 | **L14** | **Deploy gate on `main`** | `main` auto-deploys to production, ungated | Needs `.github/workflows/` approval. |
 | ~~**L15**~~ | ~~**Right of withdrawal**~~ — **BUILT 2026-08-25** | Did not exist as a gate item because nobody had researched it. CJEU *Sky Österreich* (C-234/25, six weeks old) makes this a digital **service**, so the Art. 16(m) waiver is unavailable and the right survives every purchase. Checkout now captures the Art. 8(8) express request; Terms carry the information and the model form. Without both, Art. 14(4)(a) made every withdrawal inside 14 days a **full** refund. | ✅ **Counsel question resolved 2026-08-26 from the Stripe contract itself**: SMP is merchant of record but *not* the seller of record, acts on our behalf, and is a deemed supplier for indirect tax **only**. The withdrawal right runs against us, so this build was **mandatory**. |
-| **L16** | **Retire the invite gate on the public surfaces** | Homepage still says *join the waiting list*; signup still demands an invite code | **Blocking the announcement, not the code.** Flip `platform_config.invites_required` to FALSE and replace the waitlist CTA with signup. Both are false the moment you announce. See the teardown below — the rest of it is **not** launch-blocking, and one part of it must not happen yet. |
+| **L16** | **Retire the invite gate on the public surfaces** | Homepage still says *join the waiting list*; signup still demands an invite code | **Blocking the announcement, not the code.** Flip `platform_config.invites_required` to FALSE and replace the waitlist CTA with signup. Both are false the moment you announce. *2026-09-06: the Bold landing shipped deliberately in the waitlist state (`landing.nav.start`, `landing.hero.primaryCta`, `landing.paths.cta`, `landing.pricing.waitlistCta`, `landing.finalCta.*`, the pre-launch tag, `SHOW_PRICES`); this item is now a copy-and-flag flip, no layout work.* See the teardown below — the rest of it is **not** launch-blocking, and one part of it must not happen yet. |
 
 #### Invite-gate and waitlist teardown — registered 2026-08-26
 
@@ -342,6 +342,36 @@ collecting real leads with no conversion data) and it needs **no client-side ide
 
 **Net:** answer the conversion question server-side (email join, no vendor, no consent, no
 sub-processor), and revisit a vendor when experiments — not measurement — become the need.
+
+### Shipped 2026-09-06 — feat(landing): the Bold signature, in waitlist mode, with the copy written for search intent (plan Step L)
+
+**The owner chose Bold over editorial on the canvas** (2026-09-06) and asked for three things on top: one
+account call instead of two path buttons, copy rewritten for search intent, and the For coaches page to
+sell the application grind as well as the intake. All three are in. App palette untouched.
+
+- **Structure from the approved canvas:** dark hero with the product preview overlapping its lower edge
+  (the preview now draws the four-room rail and the coach companion of compounding-loop PR 0), "Four moves.
+  One loop." with large numerals, the anti-pitch band, two paths as plain cards + **one** dark call bar
+  ("one account, two starting points"), how-it-works on dark, what compounds + quote, pricing with the
+  featured plan as a dark sheet, trust on dark, FAQ, the waitlist on dark, a dark footer. One header and
+  footer shared by all three public pages; `marketing/bold.ts` holds the vocabulary; four marketing tokens
+  in `index.css`.
+- **Waitlist state, on purpose.** Every call reads "Join the waitlist" (nav "Join waitlist"), the pre-launch
+  tag stays, prices stay behind `SHOW_PRICES`, the plan cards read "Free in private beta" and land on the
+  waitlist section. L16 is now a copy-and-flag flip.
+- **SEO:** one `<h1>` per page; the `<h2>`s carry the intent ("How the AI career coach works", "AI career
+  coaching pricing: three ways to start.", "EU-hosted career data. No training on your data.", "AI career
+  coach FAQ"); FAQ questions rewritten as queries and emitted as **FAQPage JSON-LD**; per-page `<title>`,
+  description and Open Graph via a small `useDocumentMeta` hook (restored on unmount, so the app shell
+  never inherits a marketing description); accessible name on the product preview; internal links from the
+  FAQ to pricing and the two For-teams pages; `robots.txt` + `sitemap.xml` (there were none). Headless
+  Lighthouse on the dev build: accessibility 100, best practices 96, SEO 100 after robots landed. Deferred
+  per the i18n ADR: per-language URLs and `hreflang`.
+- **For coaches carries both halves of the value:** H1 "Career coaching software that does the intake — and
+  the application grind", a fourth reason card ("The application grind, handled" — fit reads, tailored CVs
+  and cover letters, interview prep, every line traceable to the client's evidence), step 03 "They apply;
+  Clarumen does the grind". For companies gets the outplacement-alternative framing in the eyebrow and sub.
+- Four locales for every new string (machine-translated IT/ES/FR, per the i18n ADR).
 
 ### Shipped 2026-08-25 — the launch-legal day (#108)
 
