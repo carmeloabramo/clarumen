@@ -1,20 +1,33 @@
-import { useEffect, useId, useState } from 'react'
-import { Brain, ChevronDown, ChevronUp } from 'lucide-react'
+import { useId, useState } from 'react'
+import { Brain, ChevronDown, ChevronUp, MoreHorizontal, Pin } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { api } from '../api'
-import MarkdownView from './MarkdownView'
+import { toast } from 'sonner'
+import { coachApi } from '../api'
+import type { CoachMemoryEntry } from '../types'
+import { useCoachMemory } from '../hooks/useCoachMemory'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
-
-type CoachMemoryResponse = {
-  digest_md: string
-  updated_at: string
-  source_session_count: number
-  context: string
-}
-
-type LoadState = 'loading' | 'ready' | 'empty' | 'error'
 
 type Props = {
   context?: string
@@ -22,82 +35,44 @@ type Props = {
 }
 
 /**
- * Read-only "What the coach remembers" panel. Renders the per-context
- * coach memory digest (rolling distillation of past closed sessions),
- * collapsed by default to keep the chat surface clean. Empty state
- * when no closed session yet exists for this context.
+ * "What the coach remembers" — visible and editable since plan Step 2
+ * (2026-09-06). One line per memory entry with pin / edit / forget behind a
+ * kebab, the source sessions it came from, and a "tell the coach" row.
+ * Collapsed by default so the chat column stays quiet; the sage spine marks
+ * it as the one card that represents the coach itself.
  *
- * Backend source: `GET /coach/memory?context=<context>`. The digest is
- * compacted server-side on each session close via Haiku 4.5 — see
- * `backend/app/agents/coach_memory.py`. Forget/pin/edit controls are
- * deliberately not wired this ship (deferred "AI memory UX layer").
+ * Backend: GET /coach/memory, PATCH/DELETE /coach/memory/entries/{id},
+ * POST /coach/memory/entries. An edited or added line is pinned server-side
+ * and the compactor never overwrites it (agents/coach_memory._plan_operations).
+ * Fetch error → render nothing (supplemental UX; the chat stays functional).
  */
 export default function CoachMemoryCard({ context = 'coach', className }: Props) {
   const { t } = useTranslation()
-  const [state, setState] = useState<LoadState>('loading')
-  const [memory, setMemory] = useState<CoachMemoryResponse | null>(null)
+  const { memory, state, refresh } = useCoachMemory(context)
   const [open, setOpen] = useState(false)
-  // Stable id for the collapsible panel so the toggle button's
-  // aria-controls can point at it — WCAG 2.1 SC 4.1.2 (the
-  // aria-expanded attribute alone doesn't tell screen readers WHICH
-  // region is being controlled).
   const panelId = useId()
 
-  useEffect(() => {
-    let cancelled = false
-    setState('loading')
-    api
-      .get<CoachMemoryResponse>(`/coach/memory?context=${encodeURIComponent(context)}`)
-      .then((data) => {
-        if (cancelled) return
-        setMemory(data)
-        setState('ready')
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return
-        // 404 = no closed session yet for this context → empty state.
-        // Anything else = network or server error → error state.
-        const status =
-          err && typeof err === 'object' && 'status' in err
-            ? (err as { status?: number }).status
-            : undefined
-        setState(status === 404 ? 'empty' : 'error')
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [context])
-
-  // Loading: render a Skeleton matching the collapsed-card height
-  // (CLAUDE.md frontend section — loading states use <Skeleton>, never
-  // `null` or the string "Loading…"). Mounted above the chat, so a
-  // blank flash would be visible.
   if (state === 'loading') {
     return <Skeleton className={cn('h-10 w-full rounded-lg', className)} />
   }
-  // Fetch error: render nothing. The card is supplemental UX and a
-  // failed network call here should not bleed an error banner above
-  // the chat surface — the chat itself stays fully functional.
   if (state === 'error') return null
-  // Empty state: render the muted hint inline so users know the feature
-  // exists. Don't render anything before the first sessionful enough
-  // close — would be noise.
-  if (state === 'empty') {
+
+  if (state === 'empty' || !memory) {
     return (
       <Card className={cn('border-dashed border-hairline bg-muted/30', className)}>
-        <CardContent className="py-3 px-4 flex items-center gap-2 text-xs text-muted-foreground">
-          <Brain className="h-3.5 w-3.5 shrink-0" />
-          <span>{t('careerCoach.memory.empty')}</span>
+        <CardContent className="py-3 px-4 space-y-2">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Brain className="h-3.5 w-3.5 shrink-0" />
+            <span>{t('careerCoach.memory.empty')}</span>
+          </div>
+          <AddRow context={context} onAdded={refresh} />
         </CardContent>
       </Card>
     )
   }
 
-  if (!memory) return null
   const updated = new Date(memory.updated_at)
   return (
-    // Slice C: the sage spine marks the compounding-memory surface — the
-    // one card on a coach screen that represents the coach itself.
     <Card className={cn('border-0 border-l-[3px] border-l-primary shadow-xs', className)}>
       <CardContent className="p-0">
         <button
@@ -107,9 +82,6 @@ export default function CoachMemoryCard({ context = 'coach', className }: Props)
           aria-expanded={open}
           aria-controls={panelId}
         >
-          {/* min-w-0 + truncate: in the 28rem FloatingCoach drawer this row
-              carries five inline elements — the title gives way first rather
-              than pushing the chevron out of the card. */}
           <Brain className="h-4 w-4 shrink-0 text-primary" />
           <span className="font-medium text-foreground min-w-0 truncate">
             {t('careerCoach.memory.title')}
@@ -118,24 +90,188 @@ export default function CoachMemoryCard({ context = 'coach', className }: Props)
             {t('careerCoach.memory.fromSessions', { count: memory.source_session_count })}
           </span>
           <span className="ml-auto shrink-0 flex items-center gap-2 text-xs text-muted-foreground">
-            <span>
-              {t('careerCoach.memory.updated', {
-                date: updated.toLocaleDateString(),
-              })}
-            </span>
-            {open ? (
-              <ChevronUp className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
-            )}
+            <span>{t('careerCoach.memory.updated', { date: updated.toLocaleDateString() })}</span>
+            {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
           </span>
         </button>
         {open && (
-          <div id={panelId} className="border-t border-hairline px-4 py-3">
-            <MarkdownView value={memory.digest_md} className="prose-xs" />
+          <div id={panelId} className="border-t border-hairline px-4 py-3 space-y-3">
+            <p className="text-xs text-muted-foreground">{t('careerCoach.memory.explainer')}</p>
+            <ul className="space-y-1.5">
+              {memory.entries.map((e) => (
+                <MemoryRow key={e.id} entry={e} onChanged={refresh} />
+              ))}
+            </ul>
+            <AddRow context={context} onAdded={refresh} />
           </div>
         )}
       </CardContent>
     </Card>
+  )
+}
+
+function MemoryRow({ entry, onChanged }: { entry: CoachMemoryEntry; onChanged: () => Promise<void> }) {
+  const { t } = useTranslation()
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(entry.text)
+  const [confirmForget, setConfirmForget] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  const run = async (fn: () => Promise<unknown>, okMessage?: string) => {
+    setBusy(true)
+    try {
+      await fn()
+      await onChanged()
+      if (okMessage) toast.success(okMessage)
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const save = () => {
+    const text = draft.trim()
+    if (!text || text === entry.text) { setEditing(false); return }
+    void run(() => coachApi.updateMemoryEntry(entry.id, { text }), t('careerCoach.memory.saved')).then(() => setEditing(false))
+  }
+
+  const sourceLabel =
+    entry.source_session_count === 0
+      ? entry.pinned
+        ? t('careerCoach.memory.youWrote')
+        : null
+      : t('careerCoach.memory.fromSessionsCount', { count: entry.source_session_count })
+  const firstSource = entry.source_sessions[0]
+
+  return (
+    <li className="group flex items-start gap-2 text-sm">
+      <span className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-muted-foreground/60" aria-hidden />
+      <div className="min-w-0 flex-1">
+        {editing ? (
+          <div className="space-y-1.5">
+            <Textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value.slice(0, 400))}
+              rows={2}
+              autoFocus
+              className="text-sm"
+              aria-label={t('careerCoach.memory.edit')}
+            />
+            <div className="flex items-center gap-2">
+              <Button size="sm" onClick={save} disabled={busy}>{t('careerCoach.memory.save')}</Button>
+              <Button size="sm" variant="ghost" onClick={() => { setDraft(entry.text); setEditing(false) }} disabled={busy}>
+                {t('careerCoach.memory.cancel')}
+              </Button>
+              <span className="ml-auto text-xs text-faint tabular-nums">{t('careerCoach.memory.charCount', { count: draft.length })}</span>
+            </div>
+          </div>
+        ) : (
+          <>
+            <p className="text-foreground leading-snug">
+              {entry.text}
+              {entry.pinned && (
+                <Pin className="ml-1.5 inline h-3 w-3 text-primary align-[-1px]" aria-label={t('careerCoach.memory.pinnedHint')} />
+              )}
+            </p>
+            {sourceLabel && (
+              <p className="text-xs text-faint">
+                {firstSource ? (
+                  <Link to={`/coach/sessions/${firstSource.id}`} className="hover:text-primary hover:underline underline-offset-2">
+                    {sourceLabel}
+                  </Link>
+                ) : (
+                  sourceLabel
+                )}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+      {!editing && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 shrink-0 text-muted-foreground md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 data-[state=open]:opacity-100 transition-opacity"
+              aria-label={t('careerCoach.memory.menu')}
+              disabled={busy}
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => void run(() => coachApi.updateMemoryEntry(entry.id, { pinned: !entry.pinned }))}>
+              {entry.pinned ? t('careerCoach.memory.unpin') : t('careerCoach.memory.pin')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => { setDraft(entry.text); setEditing(true) }}>
+              {t('careerCoach.memory.edit')}
+            </DropdownMenuItem>
+            <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmForget(true)}>
+              {t('careerCoach.memory.forget')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      <AlertDialog open={confirmForget} onOpenChange={setConfirmForget}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('careerCoach.memory.forgetConfirmTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('careerCoach.memory.forgetConfirmBody')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('careerCoach.memory.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => void run(() => coachApi.forgetMemoryEntry(entry.id), t('careerCoach.memory.forgotten'))}
+            >
+              {t('careerCoach.memory.forget')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </li>
+  )
+}
+
+function AddRow({ context, onAdded }: { context: string; onAdded: () => Promise<void> }) {
+  const { t } = useTranslation()
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const add = async () => {
+    const value = text.trim()
+    if (!value) return
+    setBusy(true)
+    try {
+      await coachApi.addMemoryEntry(context, value)
+      setText('')
+      await onAdded()
+      toast.success(t('careerCoach.memory.added'))
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form
+      className="flex items-center gap-2"
+      onSubmit={(e) => { e.preventDefault(); void add() }}
+    >
+      <Input
+        value={text}
+        onChange={(e) => setText(e.target.value.slice(0, 400))}
+        placeholder={t('careerCoach.memory.addPlaceholder')}
+        aria-label={t('careerCoach.memory.addPlaceholder')}
+        className="h-8 text-sm"
+        disabled={busy}
+      />
+      <Button type="submit" size="sm" variant="outline" disabled={busy || !text.trim()}>
+        {t('careerCoach.memory.add')}
+      </Button>
+    </form>
   )
 }

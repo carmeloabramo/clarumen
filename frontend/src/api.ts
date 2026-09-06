@@ -184,7 +184,7 @@ export const leadApi = {
 
 // --- Jobs: status + outcome record (plan Step 1, 2026-09-06) ---
 
-import type { CoachCommitment, Job, JobStatus, OutcomeReason, PassDriver } from './types'
+import type { CoachCommitment, CoachMemoryEntry, Job, JobStatus, OutcomeReason, PassDriver } from './types'
 
 export type StatusBody = {
   status: JobStatus
@@ -211,4 +211,11 @@ export const coachApi = {
     api.get<CoachCommitment[]>(`/coach/commitments?status=${status}`),
   reviewCommitment: (id: string, body: { kind: 'done' | 'partial' | 'dropped'; note?: string | null }) =>
     api.post<CoachCommitment>(`/coach/commitments/${id}/review`, body),
+  // Memory UX (plan Step 2): a text edit auto-pins server-side; 422 when the
+  // layer is full (the message names the fix: shorten or forget another).
+  updateMemoryEntry: (id: string, body: { text?: string; pinned?: boolean }) =>
+    api.patch<CoachMemoryEntry>(`/coach/memory/entries/${id}`, body),
+  forgetMemoryEntry: (id: string) => api.delete<void>(`/coach/memory/entries/${id}`),
+  addMemoryEntry: (context: string, text: string) =>
+    api.post<CoachMemoryEntry>('/coach/memory/entries', { context, text }),
 }
