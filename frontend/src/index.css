@@ -57,6 +57,15 @@
     --surface-1: 45 15% 96%;
     --surface-2: 45 12% 91%;
 
+    /* Marketing-only tokens (2026-09-06, landing "Bold signature"): the dark
+       bands, the cream on them and the mint accent. Nothing in the app reads
+       these — the product palette is untouched by decision (ADR 2026-09-06).
+       Same values in dark mode: the bands are a fixed look, not a theme. */
+    --marketing-dark: 150 16% 15%;
+    --marketing-dark-2: 152 17% 17%;
+    --marketing-cream: 60 20% 99%;
+    --marketing-mint: 148 24% 70%;
+
     /* status vocabulary (2026-08 redesign): ok = progress/done, attention =
        needs a look, destructive = risk. Tints are chip/fill surfaces. A
        career-progress product needs a visual word for "this went well". */

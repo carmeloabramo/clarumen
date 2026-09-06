@@ -14,12 +14,13 @@ export default function ForCompanies() {
     <SegmentPage
       segment="company"
       sourcePage="for-companies"
-      docTitle={t('forCompanies.docTitle')}
+      meta={{ title: t('forCompanies.meta.title'), description: t('forCompanies.meta.description') }}
       hero={{
         eyebrow: t('forCompanies.hero.eyebrow'),
         title: t('forCompanies.hero.title'),
         sub: t('forCompanies.hero.sub'),
         cta: t('forCompanies.hero.cta'),
+        secondaryCta: t('forCompanies.hero.secondaryCta'),
       }}
       value={{
         eyebrow: t('forCompanies.value.eyebrow'),

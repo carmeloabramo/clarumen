@@ -45,6 +45,12 @@ export default {
   				'1': 'hsl(var(--surface-1))',
   				'2': 'hsl(var(--surface-2))'
   			},
+  			marketing: {
+  				dark: 'hsl(var(--marketing-dark) / <alpha-value>)',
+  				'dark-2': 'hsl(var(--marketing-dark-2) / <alpha-value>)',
+  				cream: 'hsl(var(--marketing-cream) / <alpha-value>)',
+  				mint: 'hsl(var(--marketing-mint) / <alpha-value>)'
+  			},
   			primary: {
   				DEFAULT: 'hsl(var(--primary))',
   				foreground: 'hsl(var(--primary-foreground))'
