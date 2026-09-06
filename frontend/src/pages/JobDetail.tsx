@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ExternalLink, Handshake, Info, Star } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ExternalLink, Handshake, Info, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api } from '../api'
 import { JobDetail as JobDetailT, MasterCV } from '../types'
 import { LANGUAGE_LABELS } from '../i18n/languages'
 import AssessmentView from '../components/AssessmentView'
+import AssessmentRead from '../components/jobs/AssessmentRead'
+import OutcomeChips, { OutcomeLabel } from '../components/jobs/OutcomeChips'
+import { isTerminal } from '../lib/outcomes'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import TailoringView from '../components/TailoringView'
 import InterviewPrepView from '../components/InterviewPrepView'
 import MockInterviewView from '../components/MockInterviewView'
@@ -203,8 +207,21 @@ export default function JobDetail() {
               setJob ticks (assessment polling) that would clobber edits. */}
           <Overview key={job.id} job={job} onChange={reload} />
         </TabsContent>
-        <TabsContent value="assessment" className="mt-5">
-          <AssessmentView job={job} onChange={reload} />
+        <TabsContent value="assessment" className="mt-5 space-y-4">
+          {/* Plan Step 1: the four-block read + decision bar on top; the full
+              report (all of today's AssessmentView, controls included) under
+              one disclosure. Without a succeeded assessment the view renders
+              as before — its queue / retry states stay visible. */}
+          {job.assessment_status === 'succeeded' && job.assessment_json ? (
+            <>
+              <AssessmentRead job={job} onChange={() => reload()} />
+              <FullReport>
+                <AssessmentView job={job} onChange={reload} />
+              </FullReport>
+            </>
+          ) : (
+            <AssessmentView job={job} onChange={reload} />
+          )}
         </TabsContent>
         <TabsContent value="tailor" className="mt-5">
           <TailoringView job={job} onChange={reload} />
@@ -400,6 +417,7 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
         <CardContent className="p-5 space-y-3 text-sm">
           <h3 className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{t('jobs.detail.overview.atAGlance')}</h3>
           <div><span className="text-muted-foreground">{t('jobs.detail.overview.status')}:</span> {job.status}</div>
+          {isTerminal(job.status) && <OutcomeLine job={job} onChange={onChange} />}
           <div className="flex items-baseline gap-2">
             <span className="text-muted-foreground">{t('jobs.detail.overview.match')}:</span>
             {job.match_score !== null ? (
@@ -519,5 +537,60 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
         </p>
       )}
     </div>
+  )
+}
+
+
+/** Disclosure around the full assessment report (plan Step 1). Collapsed by
+ * default: the four-block read above it is the read; this is the evidence. */
+function FullReport({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger asChild>
+        <button
+          type="button"
+          className="eyebrow flex w-full items-center justify-between gap-3 hover:text-foreground transition-colors"
+          aria-expanded={open}
+        >
+          <span>{t('jobs.assessment.read.fullReport')}</span>
+          <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 transition-transform duration-200', open && 'rotate-180')} aria-hidden />
+        </button>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="mt-4">{children}</CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+/** The outcome on a closed role / offer, inside At a glance: the recorded
+ * chip with a Change link, or the chips when nothing is recorded yet. */
+function OutcomeLine({ job, onChange }: { job: JobDetailT; onChange: () => void }) {
+  const { t, i18n } = useTranslation()
+  const [editing, setEditing] = useState(false)
+  if (job.outcome_reason && !editing) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-muted-foreground">{t('jobs.outcome.line')}:</span>
+        <OutcomeLabel reason={job.outcome_reason} driver={job.pass_driver} />
+        {job.outcome_recorded_at && (
+          <span className="text-xs text-faint">
+            {t('jobs.outcome.recordedOn', { date: new Date(job.outcome_recorded_at).toLocaleDateString(i18n.language, { dateStyle: 'medium' }) })}
+          </span>
+        )}
+        <button type="button" onClick={() => setEditing(true)} className="text-xs text-muted-foreground hover:text-primary underline-offset-2 hover:underline">
+          {t('jobs.outcome.edit')}
+        </button>
+        {job.outcome_note && <p className="w-full text-xs text-muted-foreground italic">{job.outcome_note}</p>}
+      </div>
+    )
+  }
+  return (
+    <OutcomeChips
+      jobId={job.id}
+      status={job.status}
+      noSkip
+      onRecorded={() => { setEditing(false); onChange() }}
+    />
   )
 }

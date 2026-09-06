@@ -20,8 +20,9 @@ class CoachCommitment(Base):
     session-contracting question.
 
     Lifecycle: 'open' → 'superseded' (a newer commitment was captured
-    for the same account/context) or 'reviewed' (reserved for a future
-    UI confirm flow; not written anywhere yet). "At most one open row
+    for the same account/context) or 'reviewed' (written by
+    POST /coach/commitments/{id}/review since migration 0201 — the Home
+    check-in; `review_kind` / `review_note` carry the answer). "At most one open row
     per (account, context)" is enforced at the application level by
     supersede-then-insert inside one transaction — deliberately NOT a
     partial unique index, because the test suite runs on SQLite where
@@ -33,6 +34,10 @@ class CoachCommitment(Base):
         CheckConstraint(
             "status IN ('open','superseded','reviewed')",
             name="coach_commitments_status_check",
+        ),
+        CheckConstraint(
+            "review_kind IS NULL OR review_kind IN ('done','partial','dropped')",
+            name="coach_commitments_review_kind_check",
         ),
         # Serves the injection query: open commitment for (account, context).
         Index(
@@ -69,6 +74,12 @@ class CoachCommitment(Base):
     obstacle: Mapped[str | None] = mapped_column(Text, nullable=True)
     accountability: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(10), nullable=False, default="open")
+    # Migration 0201 (plan Step 1): the candidate's answer to "how did it
+    # go?", captured on Home one screen earlier than the coach would ask.
+    # done | partial | dropped, plus their own words. A reviewed row is no
+    # longer `open`, so `_commitment_block` stops asking — no prompt change.
+    review_kind: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     resolved_at: Mapped[datetime | None] = mapped_column(nullable=True)
 

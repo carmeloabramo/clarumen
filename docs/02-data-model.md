@@ -2,7 +2,14 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0200`.**
+**Current migration head: `0201`.**
+
+> `0201` (2026-09-06, compounding-loop Step 1) adds the outcome record: `jobs.outcome_reason`
+> (`passed` | `withdrew` | `no_reply` | `after_cv` | `after_interview` | `accepted` | `declined`),
+> `jobs.pass_driver` (only with `passed`), `jobs.outcome_note`, `jobs.outcome_recorded_at`, and the
+> commitment check-in `coach_commitments.review_kind` (`done` | `partial` | `dropped`) +
+> `review_note`. No new statuses: `rejected` and `offer` stay the terminal columns and the reason
+> records who decided. Pairing rules in `services/job_outcomes.py`; CHECKs pin the vocabulary.
 
 > ⚠ This line read `0198` until 2026-08-28 while `0199` was already on `main` — the
 > same drift `CLAUDE.md` records as the reason it stopped pinning the number itself.

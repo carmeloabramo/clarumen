@@ -343,6 +343,46 @@ collecting real leads with no conversion data) and it needs **no client-side ide
 **Net:** answer the conversion question server-side (email join, no vendor, no consent, no
 sub-processor), and revisit a vendor when experiments — not measurement — become the need.
 
+### Shipped 2026-09-06 — feat(outcomes): the first outcome data Clarumen has ever held (compounding-loop PR 1, #118)
+
+**Before this, the product captured evidence and patterns and held zero outcome data.** `_strategy_context`
+filtered rejected jobs out of every pipeline summary, `Job.rejected_at` was write-only for two years, and
+`coach_commitments.status = 'reviewed'` sat in a CHECK constraint that nothing wrote. Step 1 captures the
+outcome at the moment it happens so the launch cohort's first 90 days are not lost; Step 4 consumes it.
+
+- **Migration `0201`.** `jobs.outcome_reason` — who decided: `passed` | `withdrew` (candidate) /
+  `no_reply` | `after_cv` | `after_interview` (employer) on Closed; `accepted` | `declined` on Offer —
+  plus `pass_driver` (only with `passed`), a ≤200-char `outcome_note` through the injection filter, and
+  `outcome_recorded_at`; `coach_commitments.review_kind` / `review_note`. **No new statuses.** The pairing
+  rules live once, in `services/job_outcomes.py`, mirrored in `src/lib/outcomes.ts`; both are unit-tested.
+- **Two write paths, one table.** `PATCH /jobs/{id}/status` accepts an optional reason in the same call
+  and clears the record on any real move (a re-opened job has no outcome); new `PATCH /jobs/{id}/outcome`
+  records or edits without a move and 409s on an open job. `JobOut` and the export finally expose
+  `rejected_at` and the four outcome fields. Analytics: `job_status_changed`, `job_outcome_recorded`,
+  `coach_commitment_reviewed` — all after commit.
+- **No modal on drag.** The card moves exactly as before; a chip row appears inside it, ordered by the
+  column it came from (To assess → *Passed* first, Applied → *No reply* first). One × collapses it to
+  "+ add outcome" per job. Every pointer event stops at the row, so a tap never starts a drag.
+- **The four-block read + decision bar** on the Fit report tab, built from `assessment_json` only: the
+  read, the one thing to be honest about, three rows that expand in place, then *Pass — and say why* /
+  *Talk it through with Coach* / *I'll apply*. The full report sits under one disclosure with every
+  control it had. "Talk it through" now shares one implementation with AssessmentView
+  (`lib/roleFitSession.ts`).
+- **Open loops on Today**, between the hero and the progress strip: the coach's own next-session question
+  asked one screen earlier (Done / Partly / Dropped, `POST /coach/commitments/{id}/review`), and the
+  closed/offer roles still without a reason (30 days, max 5). Hidden when empty; a new user sees nothing.
+- **Board / Closed switch** in the Applications header and *view all* on the Closed column: closed roles
+  grouped by who decided (You passed · Not now · They said no · Offers · Still to record). An undecided
+  offer stays on the board.
+- **No agent prompt touched.** A reviewed commitment simply stops being `open`, so `_commitment_block`
+  stops asking; `coach_system` stays at v13.
+
+> **Worth keeping:** the smoke found one real bug in my own transition table — Offer → Closed defaulted
+> to `declined`, a reason the Closed column does not admit; the vocabulary test caught it before any UI
+> did. And a headless assertion on `innerText` sees CSS `text-transform`: every eyebrow reads back in
+> capitals, which cost one false failure. The magic-link request endpoint rate-limits per email inside an
+> hour — clear `rate_limit_counters` on the throwaway database between smoke runs rather than waiting.
+
 ### Shipped 2026-09-06 — feat(nav): the rail becomes the loop; nothing leaves the product (compounding-loop PR 0, #117)
 
 **The first PR of the compounding-loop plan** (`~/.claude/plans/eager-fluttering-flute.md`, Steps 0–4 + L),

@@ -19,16 +19,18 @@ from app.agents.coach_memory import _CORE_CONTEXT, compact_coach_memory
 from app.api.deps import (
     _quota_detail,
     account_in_good_standing,
+    current_account,
     current_account_id,
     require_good_standing,
 )
 from app.db import get_db
 from app.models.account import Account
 from app.models.career_role import CareerRole
+from app.models.coach_commitment import CoachCommitment
 from app.models.coach_extraction import CoachExtractionProposal
 from app.models.coach_memory import CoachMemory, CoachMemoryEntry
 from app.models.coach_session import CoachSession
-from app.services import rate_limit
+from app.services import injection_filter, rate_limit
 from app.services.agent_refusals import log_refusal
 from app.services.coach_config import get_coach_config
 from app.services.coach_library import save_synthesis_to_library
@@ -1530,6 +1532,109 @@ def extract_proposals(
     for row in rows:
         db.refresh(row)
     return _hydrate(db, rows)
+
+
+# ── Commitments (migration 0201, plan Step 1) ────────────────────────────────
+
+
+class CommitmentOut(BaseModel):
+    id: UUID
+    context: str
+    next_step: str
+    due: str | None
+    obstacle: str | None
+    accountability: str | None
+    status: str
+    review_kind: str | None
+    review_note: str | None
+    created_at: datetime
+    resolved_at: datetime | None
+
+
+class CommitmentReviewIn(BaseModel):
+    kind: Literal["done", "partial", "dropped"]
+    note: str | None = Field(default=None, max_length=200)
+
+
+def _commitment_to_out(c: CoachCommitment) -> CommitmentOut:
+    return CommitmentOut(
+        id=c.id,
+        context=c.context,
+        next_step=c.next_step,
+        due=c.due,
+        obstacle=c.obstacle,
+        accountability=c.accountability,
+        status=c.status,
+        review_kind=c.review_kind,
+        review_note=c.review_note,
+        created_at=c.created_at,
+        resolved_at=c.resolved_at,
+    )
+
+
+@router.get("/commitments", response_model=list[CommitmentOut])
+def list_commitments(
+    aid: UUID = Depends(current_account_id),
+    status: str = "open",
+    db: Session = Depends(get_db),
+) -> list[CommitmentOut]:
+    """Cross-context list of the account's commitments, newest first.
+    Filters account + status only — `ix_coach_commitments_account_context_status`
+    is account-leftmost, so it covers this. Reads are not consent-gated
+    (Art. 15: withdrawal is not erasure)."""
+    if status not in {"open", "superseded", "reviewed"}:
+        raise HTTPException(status_code=422, detail=f"Unknown status: {status}")
+    rows = db.execute(
+        select(CoachCommitment)
+        .where(CoachCommitment.account_id == aid, CoachCommitment.status == status)
+        .order_by(CoachCommitment.created_at.desc())
+    ).scalars().all()
+    return [_commitment_to_out(c) for c in rows]
+
+
+@router.post("/commitments/{commitment_id}/review", response_model=CommitmentOut)
+def review_commitment(
+    commitment_id: UUID,
+    body: CommitmentReviewIn,
+    account: Account = Depends(current_account),
+    db: Session = Depends(get_db),
+) -> CommitmentOut:
+    """The Home check-in: "last time you said you'd … — how did it go?"
+    answered one screen earlier than the coach would ask. Sets
+    status='reviewed' so `_commitment_block` stops injecting it; the coach
+    prompt is untouched (v13's "you don't manage the lifecycle" stays true).
+    Idempotent on an already-reviewed row. Consent-gated because the answer
+    is written to feed a coach context block (Step 4)."""
+    _require_coach_consent(account)
+    aid = account.id
+    c = db.get(CoachCommitment, commitment_id)
+    if not c or c.account_id != aid:
+        raise HTTPException(status_code=404, detail="Commitment not found")
+    if c.status == "reviewed":
+        return _commitment_to_out(c)
+    if c.status != "open":
+        raise HTTPException(status_code=409, detail=f"Commitment is {c.status}, not open")
+    note = (body.note or "").strip() or None
+    c.status = "reviewed"
+    c.resolved_at = datetime.now(UTC)
+    c.review_kind = body.kind
+    c.review_note = note
+    db.commit()
+    db.refresh(c)
+    if note:
+        matched = injection_filter.scan(note)
+        if matched:
+            injection_filter.flag(
+                db, aid, "POST /coach/commitments/{id}/review", "note", note, matched
+            )
+    from app.services.analytics import track
+
+    track(
+        "coach_commitment_reviewed",
+        account_id=aid,
+        properties={"context": c.context, "kind": body.kind, "has_note": note is not None},
+    )
+    return _commitment_to_out(c)
 
 
 @router.get("/proposals", response_model=list[ProposalOut])

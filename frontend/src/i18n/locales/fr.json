@@ -443,6 +443,19 @@
     },
     "reflect": {
       "title": "Cette semaine"
+    },
+    "openLoops": {
+      "title": "Boucles ouvertes",
+      "commitmentEyebrow": "Vous aviez dit",
+      "lastTime": "La dernière fois, vous aviez dit que vous alliez",
+      "done": "Fait",
+      "partly": "En partie",
+      "dropped": "Abandonné",
+      "notePlaceholder": "Ce qui a fait obstacle, ou ce qui a changé (facultatif)",
+      "save": "Enregistrer",
+      "closed": "fermé",
+      "reachedOffer": "arrivé à Offre",
+      "allClosed": "Tous les postes fermés"
     }
   },
   "help": {
@@ -544,6 +557,11 @@
         "body": "Vous avez {{count}} offres en jeu en ce moment. Le coach peut vous aider à les comparer — adéquation avec vos valeurs, risques, pre-mortem et une recommandation argumentée.",
         "cta": "Comparer ces offres",
         "dismiss": "Fermer"
+      },
+      "view": {
+        "board": "Tableau",
+        "closed": "Fermées",
+        "viewAll": "tout voir"
       }
     },
     "detail": {
@@ -644,6 +662,21 @@
         "blocker": "bloquant",
         "soft": "souple",
         "nice_to_have": "apprécié"
+      },
+      "read": {
+        "heading": "La lecture",
+        "evidenceLine": "Correspondance avec les preuves {{score}} sur 10 — ni une prédiction d'embauche, ni une mesure de vous.",
+        "honestHeading": "La seule chose sur laquelle être honnête",
+        "cleanFit": "Là où vous correspondez nettement : {{count}} exigences sur {{total}}",
+        "otherGaps": "Autres écarts, aucun rédhibitoire : {{count}}",
+        "worthProbing": "À creuser : {{count}}",
+        "pass": "Je passe — et je dis pourquoi",
+        "talk": "En parler avec le Coach",
+        "apply": "Je postule",
+        "confirmPass": "Enregistrer le renoncement",
+        "fullReport": "Rapport complet",
+        "passedToast": "Enregistré : vous avez passé ce poste.",
+        "appliedToast": "Déplacé vers Candidatures."
       }
     },
     "languageConfirm": {
@@ -709,7 +742,48 @@
     "tailorEmpty": "Le CV adapté en Markdown apparaîtra ici. Modifiez-le librement.",
     "pdfEmpty": "L'aperçu PDF apparaîtra ici après le rendu.",
     "interviewPrepHint": "Génère les questions probables, les objections et des histoires tirées de votre bibliothèque de réalisations.",
-    "nothingYet": "Rien pour l'instant."
+    "nothingYet": "Rien pour l'instant.",
+    "outcome": {
+      "prompt": "Que s'est-il passé ?",
+      "passDriverPrompt": "Qu'est-ce qui a pesé ? (facultatif)",
+      "add": "ajouter l'issue",
+      "skip": "Pas maintenant",
+      "addNote": "ajouter une note",
+      "notePlaceholder": "Une ligne, pour vos propres archives",
+      "record": "Enregistrer",
+      "recordedOn": "Enregistré le {{date}}",
+      "edit": "Modifier",
+      "line": "Issue",
+      "reasons": {
+        "passed": "J'ai passé",
+        "withdrew": "Je me suis retiré",
+        "no_reply": "Sans réponse",
+        "after_cv": "Refusé au CV",
+        "after_interview": "Refusé après entretien",
+        "accepted": "Acceptée",
+        "declined": "Déclinée"
+      },
+      "drivers": {
+        "fit": "Adéquation",
+        "compensation": "Rémunération",
+        "location": "Lieu",
+        "energy": "Énergie",
+        "timing": "Moment",
+        "other": "Autre"
+      }
+    },
+    "closed": {
+      "title": "Postes fermés",
+      "empty": "Rien de fermé pour l'instant.",
+      "groups": {
+        "passed": "Vous avez passé",
+        "withdrew": "Pas maintenant",
+        "employer": "Ils ont dit non",
+        "offer": "Offres",
+        "unrecorded": "À enregistrer"
+      },
+      "back": "Retour au tableau"
+    }
   },
   "careerCoach": {
     "title": "Career Coach",

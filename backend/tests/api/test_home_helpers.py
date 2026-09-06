@@ -69,3 +69,32 @@ def test_utc_day_window_excludes_yesterday_late_night():
     start, end = _utc_day_window(date(2026, 5, 14))
     yesterday_late = datetime(2026, 5, 13, 23, 59, 59, tzinfo=UTC)
     assert not (start <= yesterday_late < end)
+
+
+# ── Open loops (migration 0201, plan Step 1) ─────────────────────────────────
+
+from uuid import uuid4  # noqa: E402
+
+from app.api.accounts import _prev_status_by_job  # noqa: E402
+
+
+def test_prev_status_first_row_per_job_wins():
+    """Rows arrive newest-first; the latest status_change is the one the
+    chips pre-order from."""
+    a, b = uuid4(), uuid4()
+    rows = [
+        (a, {"from": "applied", "to": "rejected"}),
+        (a, {"from": "to_assess", "to": "applied"}),
+        (b, {"from": "interview", "to": "rejected"}),
+    ]
+    assert _prev_status_by_job(rows) == {a: "applied", b: "interview"}
+
+
+def test_prev_status_tolerates_missing_or_malformed_payloads():
+    a, b, c = uuid4(), uuid4(), uuid4()
+    rows = [(a, None), (b, {"to": "rejected"}), (c, {"from": 7})]
+    assert _prev_status_by_job(rows) == {a: None, b: None, c: None}
+
+
+def test_prev_status_empty_input():
+    assert _prev_status_by_job([]) == {}
