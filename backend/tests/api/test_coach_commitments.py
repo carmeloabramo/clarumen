@@ -173,3 +173,50 @@ def test_capture_commitment_routes_through_call() -> None:
         "logging. Only four documented call() bypasses exist (CLAUDE.md); "
         "this is not one of them."
     )
+
+
+# ── Commitment review (migration 0201, plan Step 1) ──────────────────────────
+
+
+def _assigned_attrs(fn: ast.AST) -> set[str]:
+    names: set[str] = set()
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Attribute):
+                    names.add(target.attr)
+    return names
+
+
+def test_commitments_are_listable() -> None:
+    fn = _find_function(_COACH_API_TREE, "list_commitments")
+    src = ast.unparse(fn)
+    assert "CoachCommitment.account_id == aid" in src, (
+        "the list must be scoped to the caller's account"
+    )
+
+
+def test_review_writes_status_and_resolved_at_together() -> None:
+    fn = _find_function(_COACH_API_TREE, "review_commitment")
+    assigned = _assigned_attrs(fn)
+    for attr in ("status", "resolved_at", "review_kind", "review_note"):
+        assert attr in assigned, f"review must write {attr}"
+    src = ast.unparse(fn)
+    assert "'reviewed'" in src
+
+
+def test_review_checks_ownership_with_the_404_idiom() -> None:
+    fn = _find_function(_COACH_API_TREE, "review_commitment")
+    src = ast.unparse(fn)
+    assert "account_id != aid" in src, (
+        "ownership check must use the `!= aid → 404` idiom (accept_proposal)"
+    )
+    assert "status_code=404" in src
+
+
+def test_review_is_consent_gated_and_filters_the_note() -> None:
+    fn = _find_function(_COACH_API_TREE, "review_commitment")
+    assert _calls_function(fn, "_require_coach_consent"), (
+        "the review writes text that feeds a coach context block — Art. 9 gate"
+    )
+    assert _calls_function(fn, "scan"), "the note must pass injection_filter.scan"

@@ -1,7 +1,17 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, Numeric, String, Text, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -85,6 +95,20 @@ class Job(Base):
     applied_at: Mapped[datetime | None] = mapped_column(nullable=True)
     rejected_at: Mapped[datetime | None] = mapped_column(nullable=True)
 
+    # Outcome record (migration 0201, plan Step 1). Who decided, on a job
+    # that reached a terminal column — the signal the coach and the
+    # assessor never had. `rejected`: passed | withdrew (candidate) /
+    # no_reply | after_cv | after_interview (employer); `offer`:
+    # accepted | declined. Pairing rules live in services/job_outcomes.py;
+    # the DB only pins the vocabulary. Cleared when the job leaves the
+    # terminal column (a re-opened job has no outcome).
+    outcome_reason: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Only with `passed`: fit | compensation | location | energy | timing | other.
+    pass_driver: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # <= 200 chars (Pydantic), user-authored, passes injection_filter.
+    outcome_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    outcome_recorded_at: Mapped[datetime | None] = mapped_column(nullable=True)
+
     # Composite indexes added by migration 0102 (Bucket B B9). The primary
     # list endpoint orders by created_at desc within account scope; the
     # second covers the status-filter path at `api/jobs.py:152`. Both also
@@ -93,6 +117,16 @@ class Job(Base):
     __table_args__ = (
         Index("ix_jobs_account_created", "account_id", "created_at"),
         Index("ix_jobs_account_status", "account_id", "status"),
+        CheckConstraint(
+            "outcome_reason IS NULL OR outcome_reason IN ('passed','withdrew','no_reply',"
+            "'after_cv','after_interview','accepted','declined')",
+            name="jobs_outcome_reason_check",
+        ),
+        CheckConstraint(
+            "pass_driver IS NULL OR pass_driver IN ('fit','compensation','location',"
+            "'energy','timing','other')",
+            name="jobs_pass_driver_check",
+        ),
     )
 
 
