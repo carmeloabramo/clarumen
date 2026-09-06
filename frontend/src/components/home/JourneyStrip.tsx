@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils'
  * three stages of the work produce Strategy Library assets. */
 const STAGES = [
   { key: 'journey.stages.person', href: '/career-base' },
-  { key: 'journey.stages.selfUnderstanding', href: '/personality' },
+  { key: 'journey.stages.selfUnderstanding', href: '/career-base?tab=how' },
   { key: 'journey.stages.direction', href: '/coach' },
   { key: 'journey.stages.positioning', href: '/strategy?tab=positioning' },
   { key: 'journey.stages.narrative', href: '/strategy?tab=brief' },

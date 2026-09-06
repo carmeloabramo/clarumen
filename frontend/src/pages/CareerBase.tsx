@@ -17,6 +17,7 @@ import RoleEditModal, {
 } from '../components/RoleEditModal'
 import BackgroundSections from '../components/BackgroundSections'
 import ProfileCard from '../components/ProfileCard'
+import { PersonalityTestsBody } from './PersonalityTests'
 import type { CareerBase as CareerBaseType } from '../types'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
@@ -39,7 +40,14 @@ import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { EmptyState } from '@/components/app/EmptyState'
 
-type Tab = 'edit' | 'import'
+type Tab = 'roles' | 'how' | 'background' | 'import'
+
+/** `?tab=` values accepted from links. `edit` was the pre-2026-09-06 name of
+ * the roles tab; anything unknown lands there so old links keep working. */
+function parseTab(raw: string | null): Tab {
+  if (raw === 'how' || raw === 'background' || raw === 'import') return raw
+  return 'roles'
+}
 
 // Import endpoints now persist content_md AND auto-extract roles in the same
 // request (see backend _persist_imported_content). `extract_attempted` is true
@@ -63,7 +71,7 @@ export default function CareerBase() {
   const { t } = useTranslation()
   useSurfaceView('career_base')
   const [searchParams] = useSearchParams()
-  const initialTab = searchParams.get('tab') === 'import' ? 'import' : 'edit'
+  const initialTab = parseTab(searchParams.get('tab'))
   // `from=onboarding` is the Bucket B B17 trigger for the Optimizer first-wow
   // intro card. Intentionally persists in the URL after `replace: true` so a
   // user bookmarking this URL will see the intro card on fresh devices until
@@ -93,6 +101,13 @@ export default function CareerBase() {
     })
   }, [])
 
+  // Follow the URL when it changes while mounted (a Home tile linking to
+  // ?tab=how from this same page, or the /personality redirect). Manual
+  // tab clicks don't write the URL, so this only fires on real navigation.
+  useEffect(() => {
+    setTab(parseTab(searchParams.get('tab')))
+  }, [searchParams])
+
   // Import persists the cleaned content_md server-side (see
   // _persist_imported_content) and returns it. Push the value into local state
   // so RolesPanel's `hasLegacyContent` prop flips truthy and the "Reformat my
@@ -101,7 +116,7 @@ export default function CareerBase() {
   // first-import coach nudge unless the user has dismissed it before.
   const handleNewContent = (md: string) => {
     setDoc({ content_md: md })
-    setTab('edit')
+    setTab('roles')
     window.scrollTo(0, 0)
     // Import auto-extracts roles server-side; bump the refresh key so the roles
     // panel re-fetches. On success it shows the new roles (no manual "Reformat"
@@ -151,11 +166,13 @@ export default function CareerBase() {
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="w-full">
         <TabsList>
-          <TabsTrigger value="edit">{t('careerBase.tabs.edit')}</TabsTrigger>
+          <TabsTrigger value="roles">{t('careerBase.tabs.roles')}</TabsTrigger>
+          <TabsTrigger value="how">{t('careerBase.tabs.how')}</TabsTrigger>
+          <TabsTrigger value="background">{t('careerBase.tabs.background')}</TabsTrigger>
           <TabsTrigger value="import">{t('careerBase.tabs.import')}</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="edit" className="mt-5 space-y-4">
+        <TabsContent value="roles" className="mt-5 space-y-4">
           <p className="text-sm text-muted-foreground">
             {t('careerBase.discovery.editOrAskCoach')}
           </p>
@@ -199,6 +216,16 @@ export default function CareerBase() {
             onAskCoach={handleAskCoach}
             refreshKey={rolesRefreshKey}
           />
+        </TabsContent>
+
+        {/* Assessments moved in from the rail (2026-09-06, plan Step 0c): the
+            same page body, mounted as a tab. /personality redirects here. */}
+        <TabsContent value="how" className="mt-5 space-y-4">
+          <p className="text-sm text-muted-foreground">{t('careerBase.howIntro')}</p>
+          <PersonalityTestsBody embedded />
+        </TabsContent>
+
+        <TabsContent value="background" className="mt-5">
           <BackgroundSections />
         </TabsContent>
 

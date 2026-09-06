@@ -686,7 +686,12 @@ function ResultBars({
   )
 }
 
-export default function PersonalityTests() {
+/** The assessments surface, mountable on its own page or inside the Career
+ * Base "How you work" tab (2026-09-06, plan Step 0c). `embedded` drops the
+ * page container and header — the host supplies both — and nothing else
+ * changes: loading, the quiz, results, reset and the O*NET notice are the
+ * same tree either way. */
+export function PersonalityTestsBody({ embedded = false }: { embedded?: boolean }) {
   const { t, i18n } = useTranslation()
   useSurfaceView('personality')
   const [activeTest, setActiveTest] = useState<TestDef | null>(null)
@@ -723,11 +728,17 @@ export default function PersonalityTests() {
   }
 
   if (loading) {
+    const skeletons = (
+      <>
+        {!embedded && <Skeleton className="h-8 w-48" />}
+        {!embedded && <Skeleton className="h-4 w-96" />}
+        {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-32 w-full" />)}
+      </>
+    )
+    if (embedded) return <div className="space-y-4">{skeletons}</div>
     return (
       <PageContainer size="md" className="space-y-4">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-4 w-96" />
-        {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-32 w-full" />)}
+        {skeletons}
       </PageContainer>
     )
   }
@@ -742,14 +753,8 @@ export default function PersonalityTests() {
     )
   }
 
-  return (
-    <PageContainer size="md">
-      <PageHeader
-        title={t('personalityTests.title')}
-        description={t('personalityTests.subtitle')}
-        divider={false}
-      />
-
+  const content = (
+    <>
       <motion.div
         className="grid gap-4"
         {...(reduce ? {} : {
@@ -887,6 +892,24 @@ export default function PersonalityTests() {
           {t('personalityTests.onetModificationsLink')}
         </Link>
       </p>
+    </>
+  )
+
+  if (embedded) return <div>{content}</div>
+  return (
+    <PageContainer size="md">
+      <PageHeader
+        title={t('personalityTests.title')}
+        description={t('personalityTests.subtitle')}
+        divider={false}
+      />
+      {content}
     </PageContainer>
   )
+}
+
+/** Standalone page form. Unrouted since 2026-09-06 (/personality redirects
+ * to the Career Base tab) but kept so the surface still works on its own. */
+export default function PersonalityTests() {
+  return <PersonalityTestsBody />
 }

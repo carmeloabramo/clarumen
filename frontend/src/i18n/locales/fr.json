@@ -218,9 +218,8 @@
       "home": "Aujourd'hui",
       "board": "Candidatures",
       "careerBase": "Votre carrière",
-      "strategy": "Bibliothèque de stratégie",
+      "strategy": "Votre direction",
       "coach": "Coach",
-      "personality": "Évaluations",
       "admin": "Admin"
     },
     "accountMenu": "Menu compte",
@@ -534,7 +533,7 @@
         "applied": "Postulée",
         "interview": "Entretien",
         "offer": "Offre",
-        "rejected": "Refusée"
+        "rejected": "Fermée"
       },
       "fitBadge": "Adéquation {{score}}/10",
       "tierBadge": "Tier {{tier}}",
@@ -796,6 +795,9 @@
       "fromSessions_one": "depuis {{count}} session",
       "fromSessions_other": "depuis {{count}} sessions",
       "updated": "mis à jour le {{date}}"
+    },
+    "programs": {
+      "heading": "Ou choisissez un moment"
     }
   },
   "careerBase": {
@@ -900,8 +902,10 @@
     "emptyAlertLink": "Importer",
     "emptyAlertSuffix": " pour téléverser votre CV ou coller votre historique de carrière, puis éditez et affinez ici.",
     "tabs": {
-      "edit": "Modifier",
-      "import": "Importer"
+      "import": "Importer",
+      "roles": "Rôles et preuves",
+      "how": "Comment vous travaillez",
+      "background": "Formation et plus"
     },
     "roleCard": {
       "achievementsToggle": "Réussites liées ({{count}})",
@@ -1011,7 +1015,8 @@
       "errorRequired": "L'entreprise, l'intitulé et la date de début sont obligatoires.",
       "errorDateOrder": "La date de fin ne peut pas précéder la date de début.",
       "errorSaveFailed": "Échec de l'enregistrement du rôle"
-    }
+    },
+    "howIntro": "Les conditions que vous préférez, pas un type. Le coach les lit avant chaque session."
   },
   "coachProposals": {
     "title": "Suggestions de votre chat avec le coach",

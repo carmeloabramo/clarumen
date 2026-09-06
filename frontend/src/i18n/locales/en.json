@@ -218,9 +218,8 @@
       "home": "Today",
       "board": "Applications",
       "careerBase": "Your Career",
-      "strategy": "Strategy Library",
+      "strategy": "Your direction",
       "coach": "Coach",
-      "personality": "Assessments",
       "admin": "Admin"
     },
     "accountMenu": "Account menu",
@@ -534,7 +533,7 @@
         "applied": "Applied",
         "interview": "Interview",
         "offer": "Offer",
-        "rejected": "Rejected"
+        "rejected": "Closed"
       },
       "fitBadge": "Fit {{score}}/10",
       "tierBadge": "Tier {{tier}}",
@@ -796,6 +795,9 @@
       "confirmReplaceBody": "This replaces your current: {{sections}}. Your edits here become the new content.",
       "confirmReplaceGeneric": "This may replace existing content in your Strategy Library. Your edits here become the new content.",
       "confirmReplaceCta": "Replace"
+    },
+    "programs": {
+      "heading": "Or pick a moment"
     }
   },
   "careerBase": {
@@ -900,8 +902,10 @@
     "emptyAlertLink": "Import",
     "emptyAlertSuffix": " to upload your CV or paste your career history, then edit and refine here.",
     "tabs": {
-      "edit": "Edit",
-      "import": "Import"
+      "import": "Import",
+      "roles": "Roles & proof",
+      "how": "How you work",
+      "background": "Background"
     },
     "roleCard": {
       "achievementsToggle": "Linked achievements ({{count}})",
@@ -1011,7 +1015,8 @@
       "errorRequired": "Company, title, and start date are required.",
       "errorDateOrder": "End date cannot be before start date.",
       "errorSaveFailed": "Failed to save role"
-    }
+    },
+    "howIntro": "Conditions you prefer, not a type. The coach reads these before every session."
   },
   "coachProposals": {
     "title": "Suggestions from your coach chat",

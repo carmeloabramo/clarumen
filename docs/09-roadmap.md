@@ -343,6 +343,35 @@ collecting real leads with no conversion data) and it needs **no client-side ide
 **Net:** answer the conversion question server-side (email join, no vendor, no consent, no
 sub-processor), and revisit a vendor when experiments — not measurement — become the need.
 
+### Shipped 2026-09-06 — feat(nav): the rail becomes the loop; nothing leaves the product (compounding-loop PR 0, #117)
+
+**The first PR of the compounding-loop plan** (`~/.claude/plans/eager-fluttering-flute.md`, Steps 0–4 + L),
+frontend only, no backend change. The 2026-09-05 Replit comparison found no code worth porting, but the
+Claude Design "Clarumen Journey v3" canvas made one navigation critique concrete and the owner approved the
+structure after reviewing a 34-artboard mockup rendered in the shipped sage system.
+
+- **Rail = the loop, in order.** Today · Your Career · Your direction · Applications, then **Talk to Coach**
+  as the one filled control (`CoachRailLink`; accent tint when active so the rail never shows two filled
+  items). The Sheet on mobile mirrors it.
+- **Assessments moved indoors.** The Career Base "How you work" tab hosts the same `PersonalityTests` body
+  (`embedded`), O*NET notice included; `/personality` redirects there, so Help, the journey strip, the Home
+  tiles and every bookmark still land. Career Base tabs: Roles & proof · How you work · Background · Import.
+- **Programs moved onto the Coach page** as four state-aware cards under Start coaching session
+  (`components/ProgramCards.tsx`, shared with the `/programs` index, which stays and is linked from the
+  section heading). Same gates as before, so a card never says "ready" where the target would bounce.
+- **Zero is never a stat.** Today hides count tiles at 0; Career foundation is a state and always shows.
+- **Closed, not Rejected.** Column label in four locales; the `rejected` status value is untouched. Step 1's
+  "Passed / No reply" chips will carry the distinction inside the column.
+- **Not adopted, on record** (ADR 2026-09-06): the indigo/lime/Fraunces re-skin, the permanently dark
+  sidebar, a triage list instead of the Kanban, the nine-item rail, "Want it" dots, a Career Map page.
+
+> **Worth keeping:** `docs/04-frontend.md`'s "Layout shell" paragraph still described a top-tab header with a
+> Framer underline that no longer exists — rewritten in the same PR. And the local stack had no database at
+> head anywhere (the `.env` pointed at an empty sqlite file, the Docker Postgres held a foreign schema), so the
+> smoke ran on a throwaway `clarumen_smoke` database migrated to `0200` — 18 headless checks, one of which
+> first failed because a fresh account meets the Art. 9 consent gate before the coach page. That gate is the
+> product working as designed; the smoke now accepts it.
+
 ### Shipped 2026-08-25 — the launch-legal day (#108)
 
 **Started as "fix Terms and docs", became a build change.** The research turned up a CJEU judgment
@@ -643,6 +672,15 @@ them, not just the task.*
 | **`npm run validate:i18n` has never run automatically** | Defined in `package.json`, cited in three docs, and invoked by **no** workflow, no `verify.sh` step and no hook. The 2026-08-13 i18n ship recorded that this script "**is** the automated check" in the absence of a test runner — guarding 246 index-locked clinical instrument strings across four locales. It has been guarding nothing. | Small build. Trigger: **now** — a validator nobody runs is not a validator. Fold it into the Vitest runner adopted 2026-08-25. |
 | **`api/funnel.py` plan-set drift** | `pro_annual` retired in `api/billing.py:32` but still in the `UpgradePlan` Literal; `pro_quarterly` missing from it while `Billing.tsx:35` posts it. Upgrade clicks on the 3-month pass 422 and are swallowed by the fire-and-forget `.catch()`. | Small fix + a test pinning the Literal against the plans actually sold. Trigger: **before paid launch** — otherwise one of two sold plans has zero funnel data. |
 | **Frontend component-test tier** | Vitest landed 2026-08-25 with pure logic only. React behaviour is still build-gated, so the `condensePasses` wiring that motivated the runner remains untested. Costed in the 2026-08-25 ADR. | Small-to-medium build. Trigger: next React change with non-trivial state. |
+
+### ▶ Registered 2026-09-06 — next iteration, recorded during the compounding-loop plan review
+
+*Two items the owner asked to keep on the record. Neither is in the current plan (`~/.claude/plans/eager-fluttering-flute.md`, Steps 0–4 + L); both are the next iteration. Recorded with what they touch, so the estimate survives the person who made it.*
+
+| Item | Why it matters | Who / trigger |
+|---|---|---|
+| **Account provisioning for coaches and companies (segments 5 and 7)** | Today: one person, one magic-link account; admin-minted `invite_codes` behind `invites_required`; coach and company interest lands in `access_requests` from `/for-coaches` and `/for-companies` and is read on `/admin/leads`. There is no organisation, no seat, and no way to give a coach's client or a company's employee an account except one by one. Needed: an `organisations` table (`kind` coach \| company, name, billing owner, seat count) and an `organisation_members` link (account ↔ organisation, role owner \| member, joined/left) — members keep a normal personal account, the data stays theirs and the organisation pays; bulk provisioning (owner or admin enters N emails → magic-link invites carrying the organisation; acceptance consumes a seat; offboarding removes the membership and leaves the account intact); seat billing on Stripe (quantity subscription or invoice per organisation, separate from consumer plans; Pro entitlements granted by an active seat); a coach view of their clients with the shared Career Brief only on the client's explicit permission (ties to the Quarter-2 coach tier); a company view of usage aggregates only — never content, because the employee is the data subject; and, before the first contract, the controller/processor split recorded in `docs/22-ropa.md` and the DPA register plus an outplacement contract template. | **Engineering, L.** Trigger: the first signed coach or company lead. Depends on Stripe live. Consent flows unchanged. |
+| **Email provider: Resend → Lettermint** | Owner's decision to reduce US exposure: Resend is US-headquartered with an EU region, and the CLOUD Act reach follows the entity, not the server region. Email is the smallest US surface in the stack (Bedrock, Cloudflare and Render remain), so this **reduces** exposure rather than removing it — the ADR must say so. Before signing: verify Lettermint's incorporation, DPA, data residency and parent ownership from their contract documents, not their marketing, and record it in `docs/24` and the DPA register. Touches `backend/app/services/mailer.py` (provider abstraction, Resend kept as fallback during cutover), `RESEND_API_KEY` → new key in `docs/08` and the Render `clarumen-config` group, sender-domain DNS (SPF, DKIM, DMARC on Cloudflare — **explicit confirmation before touching DNS**, per `CLAUDE.md`), `docs/07`, the `docs/22` processor row, the `docs/18` vendor list, and the privacy policy sub-processor list (a change to a live disclosure). Re-verify after cutover: magic-link sign-in, email-change verification, the Art. 8(7) durable-medium purchase confirmation, the withdrawal receipt, the contact-form acknowledgement, and deliverability to Outlook/Gmail. | **Engineering, S–M.** Trigger: after the launch gate — it changes a live disclosure and the deliverability of every legal email. |
 
 ### 1. Monetization — the largest gap, and closer than it looks
 

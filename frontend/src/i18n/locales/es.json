@@ -218,9 +218,8 @@
       "home": "Hoy",
       "board": "Candidaturas",
       "careerBase": "Tu carrera",
-      "strategy": "Biblioteca de estrategia",
+      "strategy": "Tu dirección",
       "coach": "Coach",
-      "personality": "Evaluaciones",
       "admin": "Admin"
     },
     "accountMenu": "Menú de cuenta",
@@ -534,7 +533,7 @@
         "applied": "Postulada",
         "interview": "Entrevista",
         "offer": "Oferta",
-        "rejected": "Rechazada"
+        "rejected": "Cerrada"
       },
       "fitBadge": "Encaje {{score}}/10",
       "tierBadge": "Tier {{tier}}",
@@ -796,6 +795,9 @@
       "fromSessions_one": "de {{count}} sesión",
       "fromSessions_other": "de {{count}} sesiones",
       "updated": "actualizado el {{date}}"
+    },
+    "programs": {
+      "heading": "O elige un momento"
     }
   },
   "careerBase": {
@@ -900,8 +902,10 @@
     "emptyAlertLink": "Importar",
     "emptyAlertSuffix": " para subir tu CV o pegar tu historia profesional, luego edítala y refínala aquí.",
     "tabs": {
-      "edit": "Editar",
-      "import": "Importar"
+      "import": "Importar",
+      "roles": "Roles y pruebas",
+      "how": "Cómo trabajas",
+      "background": "Formación y más"
     },
     "roleCard": {
       "achievementsToggle": "Logros vinculados ({{count}})",
@@ -1011,7 +1015,8 @@
       "errorRequired": "Empresa, título y fecha de inicio son obligatorios.",
       "errorDateOrder": "La fecha de fin no puede ser anterior a la de inicio.",
       "errorSaveFailed": "No se pudo guardar el rol"
-    }
+    },
+    "howIntro": "Las condiciones que prefieres, no un tipo. El coach las lee antes de cada sesión."
   },
   "coachProposals": {
     "title": "Sugerencias de tu chat con el coach",

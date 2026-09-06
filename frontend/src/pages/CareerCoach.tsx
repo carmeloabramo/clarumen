@@ -16,6 +16,7 @@ import CoachProposalsReview from '../components/CoachProposalsReview'
 import CoachSessionHistory from '../components/CoachSessionHistory'
 import CoachStageStrip from '../components/CoachStageStrip'
 import CoachSynthesisOffer from '../components/CoachSynthesisOffer'
+import { ProgramCardsSection } from '../components/ProgramCards'
 import { useCoachProposals } from '../hooks/useCoachProposals'
 import { useSurfaceView } from '../hooks/useSurfaceView'
 import SynthesisReplaceNotice from '../components/SynthesisReplaceNotice'
@@ -714,20 +715,15 @@ export default function CareerCoach() {
           </CardContent>
         </Card>
 
+        {/* P2 — the situational programs, as cards rather than a link at the
+            foot of the page (2026-09-06, plan Step 0a): Programs left the
+            rail, and the coach page is where a user looks for them. The
+            section carries the "see all" link to /programs. */}
+        <ProgramCardsSection className="mt-5" />
+
         {/* P1 — session history: closed sessions (all contexts, program
             syntheses included) were previously unreachable after close. */}
         <CoachSessionHistory className="mt-5" />
-
-        {/* P2 — deliberate path to the situational programs (the coach is
-            their shared advisor; this page is their natural index entry). */}
-        <p className="mt-5 text-[13px]">
-          <Link
-            to="/programs"
-            className="text-foreground/80 underline underline-offset-2 decoration-muted-foreground/40 hover:text-primary hover:decoration-primary transition-colors"
-          >
-            {t('programs.fromCoach')} <span aria-hidden>→</span>
-          </Link>
-        </p>
 
         <AiDisclosureFooter className="mt-6" />
         {proposalsReview}
