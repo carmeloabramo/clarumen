@@ -37,8 +37,9 @@ function arr<T>(value: unknown): T[] {
  * how-it-works on dark, what compounds, pricing with the featured plan as a
  * dark sheet, trust on dark, FAQ (with FAQPage JSON-LD), the waitlist.
  *
- * Ships in the waitlist state: every call reads "Join the waitlist", the
- * pre-launch tag stays, prices stay hidden behind SHOW_PRICES. L16 flips the
+ * Ships in the waitlist state: every call reads "Join the waitlist" and
+ * prices stay hidden behind SHOW_PRICES (the pre-launch tag was dropped on
+ * the owner's call, 2026-09-06). L16 flips the
  * strings to signup on announcement day together with invites_required.
  * One <h1>; the <h2>s carry the search intent (see docs/13, 2026-09-06).
  */
@@ -81,11 +82,7 @@ export default function Landing() {
         <section className="bg-marketing-dark text-marketing-cream pt-[124px] md:pt-40">
           <div className={CONTAINER}>
             <p className={cn(EYEBROW, 'text-marketing-mint')}>{t('landing.hero.eyebrow')}</p>
-            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-marketing-cream/25 px-3 py-1.5 text-[13px] text-marketing-cream/70">
-              {t('landing.hero.tagPre')}
-              <strong className="font-semibold text-marketing-cream">{t('landing.hero.tagStrong')}</strong>
-            </span>
-            <h1 className="mt-5 max-w-[12ch] text-[48px] md:text-[92px] leading-[1.02] md:leading-[0.98] font-extrabold tracking-[-0.045em]">
+            <h1 className="mt-4 max-w-[12ch] text-[48px] md:text-[92px] leading-[1.02] md:leading-[0.98] font-extrabold tracking-[-0.045em]">
               {t('landing.hero.titleLine1')}
               <br />
               <span className="text-marketing-mint">{t('landing.hero.titleLine2')}</span>

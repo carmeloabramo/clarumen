@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import CrescentA from '@/components/CrescentA'
 import { cn } from '@/lib/utils'
 
 /**
@@ -18,16 +19,9 @@ import { cn } from '@/lib/utils'
  * effect lands them. One call everywhere: "Join waitlist" → the waitlist
  * section. The product is invite-gated pre-launch, so the label and the
  * destination agree wherever this header appears (L16 flips both later).
+ * The brand mark is the CrescentA the app uses everywhere — the Bold
+ * direction changes the bands, not the logo (owner, 2026-09-06).
  */
-function Crescent({ size = 24 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="8.5" className="stroke-marketing-mint" strokeWidth="3" />
-      <circle cx="15" cy="12" r="6.5" className="fill-marketing-dark" />
-    </svg>
-  )
-}
-
 export function MarketingHeader({ activeTeams = false }: { activeTeams?: boolean }) {
   const { t } = useTranslation()
   const [scrolled, setScrolled] = useState(false)
@@ -49,9 +43,9 @@ export function MarketingHeader({ activeTeams = false }: { activeTeams?: boolean
       )}
     >
       <div className="mx-auto max-w-[1160px] px-6 md:px-10 h-[68px] flex items-center justify-between gap-6">
-        <Link to="/" className="inline-flex items-center gap-2.5 font-bold tracking-tight text-marketing-cream">
-          <Crescent size={24} />
-          <span className="text-[17px]">Clarumen</span>
+        <Link to="/" className="inline-flex items-center gap-2 font-medium tracking-tight text-marketing-cream">
+          <CrescentA size={20} />
+          <span className="text-[15px]">Clarumen</span>
         </Link>
         <div className="hidden md:flex items-center gap-7 text-[14px]">
           <a href="/#how" className={link}>{t('landing.nav.howItWorks')}</a>
