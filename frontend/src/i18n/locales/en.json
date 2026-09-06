@@ -1108,7 +1108,22 @@
       "deleteFailed": "Delete failed",
       "present": "Present",
       "editRoleAria": "Edit role",
-      "deleteRoleAria": "Delete role"
+      "deleteRoleAria": "Delete role",
+      "headerCounts": "{{roles}} roles · {{proof}} pieces of proof. What you have actually done, in your own words.",
+      "proofFromRole": "Proof from this role",
+      "addAchievement": "Add achievement",
+      "measuredImpact": "Measured impact",
+      "noNumberYet": "No number yet — worth having",
+      "addTheNumber": "Add the number",
+      "noProofYet": "No proof recorded for this role yet.",
+      "piecesOfProof_one": "{{count}} piece of proof",
+      "piecesOfProof_other": "{{count}} pieces of proof",
+      "earlierRoles_one": "{{count}} earlier role",
+      "earlierRoles_other": "{{count}} earlier roles",
+      "current": "Current",
+      "expandRole": "Show this role's proof",
+      "collapseRole": "Hide this role's proof",
+      "reformatShort": "Reformat my career history"
     },
     "roleModal": {
       "titleAdd": "Add role",

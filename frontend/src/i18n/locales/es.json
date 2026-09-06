@@ -1108,7 +1108,22 @@
       "deleteFailed": "La eliminación falló",
       "present": "Actual",
       "editRoleAria": "Editar rol",
-      "deleteRoleAria": "Eliminar rol"
+      "deleteRoleAria": "Eliminar rol",
+      "headerCounts": "{{roles}} puestos · {{proof}} pruebas. Lo que realmente has hecho, con tus palabras.",
+      "proofFromRole": "Pruebas de este puesto",
+      "addAchievement": "Añadir logro",
+      "measuredImpact": "Impacto medido",
+      "noNumberYet": "Aún sin número — conviene tenerlo",
+      "addTheNumber": "Añadir el número",
+      "noProofYet": "Todavía no hay pruebas registradas para este puesto.",
+      "piecesOfProof_one": "{{count}} prueba",
+      "piecesOfProof_other": "{{count}} pruebas",
+      "earlierRoles_one": "{{count}} puesto anterior",
+      "earlierRoles_other": "{{count}} puestos anteriores",
+      "current": "Actual",
+      "expandRole": "Mostrar las pruebas de este puesto",
+      "collapseRole": "Ocultar las pruebas de este puesto",
+      "reformatShort": "Reformatear mi historial profesional"
     },
     "roleModal": {
       "titleAdd": "Añadir rol",

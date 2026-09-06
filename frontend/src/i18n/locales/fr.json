@@ -1108,7 +1108,22 @@
       "deleteFailed": "Échec de la suppression",
       "present": "En cours",
       "editRoleAria": "Modifier le rôle",
-      "deleteRoleAria": "Supprimer le rôle"
+      "deleteRoleAria": "Supprimer le rôle",
+      "headerCounts": "{{roles}} postes · {{proof}} preuves. Ce que vous avez réellement fait, dans vos mots.",
+      "proofFromRole": "Preuves de ce poste",
+      "addAchievement": "Ajouter une réalisation",
+      "measuredImpact": "Impact mesuré",
+      "noNumberYet": "Pas encore de chiffre — il en vaut la peine",
+      "addTheNumber": "Ajouter le chiffre",
+      "noProofYet": "Aucune preuve enregistrée pour ce poste.",
+      "piecesOfProof_one": "{{count}} preuve",
+      "piecesOfProof_other": "{{count}} preuves",
+      "earlierRoles_one": "{{count}} poste précédent",
+      "earlierRoles_other": "{{count}} postes précédents",
+      "current": "Actuel",
+      "expandRole": "Afficher les preuves de ce poste",
+      "collapseRole": "Masquer les preuves de ce poste",
+      "reformatShort": "Reformater mon parcours"
     },
     "roleModal": {
       "titleAdd": "Ajouter un rôle",
