@@ -108,6 +108,11 @@ class Job(Base):
     # <= 200 chars (Pydantic), user-authored, passes injection_filter.
     outcome_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     outcome_recorded_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    # Claim provenance (migration 0202, plan Step 3): the verifier's read of
+    # the tailored CV — one row per Experience bullet with the evidence item
+    # it traces to (or null), confidence, and an `overreach` flag. Keyed to
+    # the checked markdown by sha256; the API derives `cv_provenance_stale`.
+    cv_provenance: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     # Composite indexes added by migration 0102 (Bucket B B9). The primary
     # list endpoint orders by created_at desc within account scope; the

@@ -40,6 +40,15 @@ PROMPT_USAGE: dict[str, PromptUsageMeta] = {
         description="Normalises a raw job ad into structured fields",
         user_facing=True,
     ),
+    "cv_provenance": PromptUsageMeta(
+        agent="cv_provenance",
+        route="POST /api/jobs/{id}/cv/provenance",
+        backend="app/agents/cv_provenance.py",
+        trigger="After tailoring / condensing a CV, or the Sources panel's Check sources",
+        frontend="components/jobs/SourcesPanel.tsx · components/TailoringView.tsx",
+        description="Verifies each tailored-CV bullet against the Career Base (claim provenance)",
+        user_facing=True,
+    ),
     "assessment": PromptUsageMeta(
         agent="assessor",
         route="POST /api/jobs/{id}/assess",

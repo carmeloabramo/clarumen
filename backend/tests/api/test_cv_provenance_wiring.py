@@ -1,0 +1,107 @@
+"""AST wiring guards for claim provenance (plan Step 3, migration 0202).
+
+- the endpoint exists, calls the verifier, stores `cv_provenance`, and tracks
+  AFTER commit;
+- the tailor and condense endpoints are UNTOUCHED — the verifier is a second
+  pass, never a change to the generating call (grep-the-source guard in the
+  style of test_tailoring_verified_length.py);
+- the verifier routes through `call()` with the new kind (no fifth bypass);
+- `JobDetailOut` exposes `cv_provenance` + `cv_provenance_stale`;
+- no migration >= 0201 sets `_KIND` to an existing prompt kind (the owner's
+  no-prompt-edit rule, made mechanical).
+"""
+
+from __future__ import annotations
+
+import ast
+import re
+from pathlib import Path
+
+_BACKEND = Path(__file__).resolve().parents[2]
+_JOBS_SRC = (_BACKEND / "app" / "api" / "jobs.py").read_text(encoding="utf-8")
+_JOBS_TREE = ast.parse(_JOBS_SRC)
+_AGENT_SRC = (_BACKEND / "app" / "agents" / "cv_provenance.py").read_text(encoding="utf-8")
+_AGENT_TREE = ast.parse(_AGENT_SRC)
+
+
+def _fn(tree: ast.Module, name: str) -> ast.FunctionDef | ast.AsyncFunctionDef:
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name:
+            return node
+    raise AssertionError(f"function `{name}` not found")
+
+
+def _cls(tree: ast.Module, name: str) -> ast.ClassDef:
+    return next(n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name == name)
+
+
+def _calls_in_order(fn: ast.AST) -> list[str]:
+    found: list[tuple[int, str]] = []
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Call):
+            f = node.func
+            name = (
+                f.id if isinstance(f, ast.Name)
+                else (f.attr if isinstance(f, ast.Attribute) else None)
+            )
+            if name:
+                found.append((node.lineno, name))
+    return [n for _, n in sorted(found)]
+
+
+def test_endpoint_runs_the_verifier_stores_and_tracks_after_commit() -> None:
+    fn = _fn(_JOBS_TREE, "check_provenance")
+    calls = _calls_in_order(fn)
+    assert "check_cv_provenance" in calls
+    assert "commit" in calls and "track" in calls
+    assert calls.index("commit") < calls.index("track")
+    src = ast.unparse(fn)
+    assert "j.cv_provenance = " in src
+    assert "status_code=409" in src, "no tailored CV → 409"
+
+
+def test_tailor_and_condense_do_not_call_the_verifier() -> None:
+    """Tailoring latency must not move: the frontend fires the check after
+    the tailor/condense response returns."""
+    for name in ("tailor", "condense_tailored_cv"):
+        assert "check_cv_provenance" not in _calls_in_order(_fn(_JOBS_TREE, name)), name
+
+
+def test_tailor_body_and_agent_untouched() -> None:
+    body = ast.unparse(_cls(_JOBS_TREE, "TailorBody"))
+    assert "provenance" not in body.lower()
+    tailoring_src = (_BACKEND / "app" / "agents" / "tailoring.py").read_text(encoding="utf-8")
+    assert "provenance" not in tailoring_src.lower(), "the generating agent must stay untouched"
+
+
+def test_verifier_routes_through_call_with_the_new_kind() -> None:
+    fn = _fn(_AGENT_TREE, "check_cv_provenance")
+    assert "call" in _calls_in_order(fn)
+    assert 'PROMPT_KIND = "cv_provenance"' in _AGENT_SRC
+    assert "anthropic" not in _AGENT_SRC.lower(), "no fifth call() bypass"
+
+
+def test_job_detail_exposes_provenance_and_staleness() -> None:
+    cls = _cls(_JOBS_TREE, "JobDetailOut")
+    src = ast.unparse(cls)
+    assert "cv_provenance" in src and "cv_provenance_stale" in src
+
+
+def test_no_migration_after_0200_edits_an_existing_prompt_kind() -> None:
+    """Owner's rule (2026-09-06): no existing agent prompt is edited during
+    the compounding-loop work. Mechanical form: any migration numbered >
+    0200 that declares `_KIND` (the audit-migration convention) must name
+    a kind no earlier migration seeded."""
+    versions = _BACKEND / "alembic" / "versions"
+    earlier_kinds: set[str] = set()
+    later: list[tuple[str, str]] = []
+    for path in sorted(versions.glob("0*.py")):
+        num = int(path.name[:4])
+        src = path.read_text(encoding="utf-8")
+        for m in re.finditer(r'_KIND\s*=\s*"([a-z_]+)"', src):
+            if num <= 200:
+                earlier_kinds.add(m.group(1))
+            else:
+                later.append((path.name, m.group(1)))
+    for name, kind in later:
+        assert kind not in earlier_kinds, f"{name} edits existing prompt kind {kind!r}"
