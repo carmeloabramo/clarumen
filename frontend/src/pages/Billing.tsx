@@ -18,6 +18,16 @@ import { SHOW_PRICES } from '@/lib/pricing'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 
+/** Plan → its display name in the pricing copy. Literal keys so the typed
+ * i18n augmentation validates each leaf (docs/04-frontend.md dynamic-key
+ * rule). `pro_annual` is retired but anyone still holding it must render. */
+const PLAN_NAME_KEY = {
+  free: 'landing.pricing.tiers.free.name',
+  pro_monthly: 'landing.pricing.tiers.proMonthly.name',
+  pro_quarterly: 'landing.pricing.tiers.proQuarterly.name',
+  pro_annual: 'landing.pricing.tiers.proQuarterly.name',
+} as const satisfies Record<PlanTier, string>
+
 export default function Billing() {
   const { t } = useTranslation()
   const [account, setAccount] = useState<Account | null>(null)
@@ -78,12 +88,15 @@ export default function Billing() {
 
   return (
     <PageContainer size="md" className="space-y-10">
-      <PageHeader
-        title={t('billing.title')}
-        actions={
-          // Skeleton while the account is in flight prevents the badge
-          // popping in and shifting the header after load.
-          account === null ? (
+      <PageHeader title={t('billing.title')} description={t('billing.subtitle')} divider={false} />
+
+      {/* Status bar (2026-09-06 canvas): what you are on, and the one line
+          that anchors the prices — previously a bare badge in the header and
+          a stray paragraph after the withdrawal block. */}
+      <div className="-mt-4 flex flex-col gap-2 rounded-lg border border-hairline bg-card px-5 py-4 shadow-xs md:flex-row md:items-center md:justify-between md:gap-6">
+        <div className="flex items-center gap-2.5 text-sm">
+          <span className="font-medium text-foreground">{t('billing.planLabel')}</span>
+          {account === null ? (
             <Skeleton className="h-5 w-16" />
           ) : (
             status && (
@@ -91,10 +104,17 @@ export default function Billing() {
                 {status === 'active' ? t('billing.statusActive') : t('billing.statusInactive')}
               </Badge>
             )
-          )
-        }
-        divider={false}
-      />
+          )}
+          {account !== null && (
+            <span className="text-muted-foreground">{t(PLAN_NAME_KEY[currentTier ?? 'free'])}</span>
+          )}
+        </div>
+        {SHOW_PRICES && (
+          <p className="text-sm leading-relaxed text-muted-foreground md:text-right">
+            {t('billing.priceAnchor')}
+          </p>
+        )}
+      </div>
 
       <div className="grid gap-6 md:grid-cols-3">
         <PlanCard tier="free" currentTier={currentTier} onCtaClick={handleUpgradeClick} />
@@ -146,12 +166,6 @@ export default function Billing() {
             </Label>
           </div>
         </div>
-      )}
-
-      {SHOW_PRICES && (
-        <p className="text-center text-[13px] text-foreground/85 max-w-[60ch] mx-auto">
-          {t('billing.priceAnchor')}
-        </p>
       )}
 
       {faqItems.length > 0 && (

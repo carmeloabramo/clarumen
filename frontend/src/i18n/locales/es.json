@@ -929,11 +929,14 @@
       "charCount": "{{count}} / 400",
       "forgotten": "Olvidada.",
       "saved": "Guardada: el coach la conservará tal como la escribiste.",
-      "added": "Añadida: el coach la leerá en la próxima sesión."
+      "added": "Añadida: el coach la leerá en la próxima sesión.",
+      "coreLabel": "Hechos base · compartidos entre contextos de coaching",
+      "contextLabel": "Este contexto · Career coach"
     },
     "programs": {
       "heading": "O elige un momento"
-    }
+    },
+    "subtitleCanvas": "Asistido por IA. Refleja lo que has escrito y hace la siguiente pregunta. No te evalúa ni decide por ti."
   },
   "careerBase": {
     "title": "Tu carrera",
@@ -2079,7 +2082,9 @@
       "vsCancelling": "No es lo mismo que cancelar. Cancelar detiene la siguiente renovación y conservas el acceso hasta que termine el periodo ya pagado. Desistir finaliza el contrato de inmediato y reembolsa la parte no utilizada.",
       "checkbox": "Quiero que mi suscripción empiece de inmediato. Entiendo que, si desisto dentro de los 14 días, pagaré un importe proporcional al tiempo que haya tenido acceso.",
       "ctaBlocked": "Marca la casilla de arriba para continuar."
-    }
+    },
+    "subtitle": "Pagas por el coach que te recuerda, no por una plantilla de CV.",
+    "planLabel": "Suscripción"
   },
   "landing": {
     "nav": {

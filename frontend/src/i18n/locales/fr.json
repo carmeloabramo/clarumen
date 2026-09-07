@@ -929,11 +929,14 @@
       "charCount": "{{count}} / 400",
       "forgotten": "Oubliée.",
       "saved": "Enregistrée : le coach la gardera telle que vous l'avez écrite.",
-      "added": "Ajoutée : le coach la lira à la prochaine session."
+      "added": "Ajoutée : le coach la lira à la prochaine session.",
+      "coreLabel": "Faits de base · partagés entre les contextes de coaching",
+      "contextLabel": "Ce contexte · Career coach"
     },
     "programs": {
       "heading": "Ou choisissez un moment"
-    }
+    },
+    "subtitleCanvas": "Assisté par IA. Il reflète ce que vous avez écrit et pose la question suivante. Il ne vous évalue pas et ne décide pas."
   },
   "careerBase": {
     "title": "Votre carrière",
@@ -2079,7 +2082,9 @@
       "vsCancelling": "Ce n'est pas la même chose qu'une résiliation. La résiliation arrête le renouvellement suivant et vous conservez l'accès jusqu'à la fin de la période déjà payée. La rétractation met fin au contrat immédiatement et rembourse la part non utilisée.",
       "checkbox": "Démarrez mon abonnement immédiatement. Je comprends que si je me rétracte ensuite dans les 14 jours, je paierai un montant proportionnel à la durée pendant laquelle j'ai eu accès.",
       "ctaBlocked": "Cochez la case ci-dessus pour continuer."
-    }
+    },
+    "subtitle": "Vous payez pour le coach qui se souvient de vous, pas pour un modèle de CV.",
+    "planLabel": "Abonnement"
   },
   "landing": {
     "nav": {

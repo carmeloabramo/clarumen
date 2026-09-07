@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Brain, ChevronDown, ChevronUp, MoreHorizontal, Pin } from 'lucide-react'
+import { Brain, ChevronDown, ChevronUp, MoreHorizontal, Pencil, Pin, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -31,6 +31,13 @@ import { cn } from '@/lib/utils'
 
 type Props = {
   context?: string
+  /** Rendered as a second, labelled group under the first (2026-09-06
+   * canvas): the Coach page shows the account-wide core facts AND this
+   * context's lines in one card, because they are one thing the coach
+   * reads. The in-chat and floating mounts keep a single context. */
+  secondaryContext?: string
+  /** The Coach page opens the card; the chat column keeps it collapsed. */
+  defaultOpen?: boolean
   className?: string
 }
 
@@ -46,11 +53,22 @@ type Props = {
  * and the compactor never overwrites it (agents/coach_memory._plan_operations).
  * Fetch error → render nothing (supplemental UX; the chat stays functional).
  */
-export default function CoachMemoryCard({ context = 'coach', className }: Props) {
+export default function CoachMemoryCard({
+  context = 'coach',
+  secondaryContext,
+  defaultOpen = false,
+  className,
+}: Props) {
   const { t } = useTranslation()
   const { memory, state, refresh } = useCoachMemory(context)
-  const [open, setOpen] = useState(false)
+  const second = useCoachMemory(secondaryContext ?? context)
+  const [open, setOpen] = useState(defaultOpen)
   const panelId = useId()
+  const secondEntries = secondaryContext && second.state === 'ready' ? second.memory?.entries ?? [] : []
+  const refreshAll = async () => {
+    await refresh()
+    if (secondaryContext) await second.refresh()
+  }
 
   if (state === 'loading') {
     return <Skeleton className={cn('h-10 w-full rounded-lg', className)} />
@@ -65,7 +83,7 @@ export default function CoachMemoryCard({ context = 'coach', className }: Props)
             <Brain className="h-3.5 w-3.5 shrink-0" />
             <span>{t('careerCoach.memory.empty')}</span>
           </div>
-          <AddRow context={context} onAdded={refresh} />
+          <AddRow context={context} onAdded={refreshAll} />
         </CardContent>
       </Card>
     )
@@ -97,12 +115,23 @@ export default function CoachMemoryCard({ context = 'coach', className }: Props)
         {open && (
           <div id={panelId} className="border-t border-hairline px-4 py-3 space-y-3">
             <p className="text-xs text-muted-foreground">{t('careerCoach.memory.explainer')}</p>
+            {secondaryContext && <p className="eyebrow pt-1">{t('careerCoach.memory.coreLabel')}</p>}
             <ul className="space-y-1.5">
               {memory.entries.map((e) => (
-                <MemoryRow key={e.id} entry={e} onChanged={refresh} />
+                <MemoryRow key={e.id} entry={e} onChanged={refreshAll} />
               ))}
             </ul>
-            <AddRow context={context} onAdded={refresh} />
+            {secondaryContext && secondEntries.length > 0 && (
+              <>
+                <p className="eyebrow pt-2">{t('careerCoach.memory.contextLabel')}</p>
+                <ul className="space-y-1.5">
+                  {secondEntries.map((e) => (
+                    <MemoryRow key={e.id} entry={e} onChanged={refreshAll} />
+                  ))}
+                </ul>
+              </>
+            )}
+            <AddRow context={context} onAdded={refreshAll} />
           </div>
         )}
       </CardContent>
@@ -168,7 +197,7 @@ function MemoryRow({ entry, onChanged }: { entry: CoachMemoryEntry; onChanged: (
           </div>
         ) : (
           <>
-            <p className="text-foreground leading-snug">
+            <p className="break-words text-foreground leading-snug">
               {entry.text}
               {entry.pinned && (
                 <Pin className="ml-1.5 inline h-3 w-3 text-primary align-[-1px]" aria-label={t('careerCoach.memory.pinnedHint')} />
@@ -189,30 +218,51 @@ function MemoryRow({ entry, onChanged }: { entry: CoachMemoryEntry; onChanged: (
         )}
       </div>
       {!editing && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 shrink-0 text-muted-foreground md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 data-[state=open]:opacity-100 transition-opacity"
-              aria-label={t('careerCoach.memory.menu')}
-              disabled={busy}
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => void run(() => coachApi.updateMemoryEntry(entry.id, { pinned: !entry.pinned }))}>
+        <>
+          {/* The canvas shows the three actions themselves, not a kebab —
+              revealed on hover or focus, with the kebab kept for touch. */}
+          <div className="hidden shrink-0 items-center gap-0.5 rounded-md border border-hairline bg-card p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 md:flex">
+            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={busy}
+              onClick={() => void run(() => coachApi.updateMemoryEntry(entry.id, { pinned: !entry.pinned }))}>
+              <Pin className="mr-1 h-3 w-3" />
               {entry.pinned ? t('careerCoach.memory.unpin') : t('careerCoach.memory.pin')}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => { setDraft(entry.text); setEditing(true) }}>
+            </Button>
+            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={busy}
+              onClick={() => { setDraft(entry.text); setEditing(true) }}>
+              <Pencil className="mr-1 h-3 w-3" />
               {t('careerCoach.memory.edit')}
-            </DropdownMenuItem>
-            <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmForget(true)}>
+            </Button>
+            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive" disabled={busy}
+              onClick={() => setConfirmForget(true)}>
+              <Trash2 className="mr-1 h-3 w-3" />
               {t('careerCoach.memory.forget')}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+            </Button>
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 shrink-0 text-muted-foreground md:hidden"
+                aria-label={t('careerCoach.memory.menu')}
+                disabled={busy}
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => void run(() => coachApi.updateMemoryEntry(entry.id, { pinned: !entry.pinned }))}>
+                {entry.pinned ? t('careerCoach.memory.unpin') : t('careerCoach.memory.pin')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => { setDraft(entry.text); setEditing(true) }}>
+                {t('careerCoach.memory.edit')}
+              </DropdownMenuItem>
+              <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmForget(true)}>
+                {t('careerCoach.memory.forget')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </>
       )}
       <AlertDialog open={confirmForget} onOpenChange={setConfirmForget}>
         <AlertDialogContent>

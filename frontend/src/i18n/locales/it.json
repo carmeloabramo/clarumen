@@ -929,11 +929,14 @@
       "charCount": "{{count}} / 400",
       "forgotten": "Dimenticata.",
       "saved": "Salvata: il coach la terrà come l'hai scritta.",
-      "added": "Aggiunta: il coach la leggerà nella prossima sessione."
+      "added": "Aggiunta: il coach la leggerà nella prossima sessione.",
+      "coreLabel": "Fatti di base · condivisi tra i contesti di coaching",
+      "contextLabel": "Questo contesto · Career coach"
     },
     "programs": {
       "heading": "Oppure scegli un momento"
-    }
+    },
+    "subtitleCanvas": "Assistito dall'AI. Riflette quello che hai scritto e pone la domanda successiva. Non ti valuta e non decide."
   },
   "careerBase": {
     "title": "La tua carriera",
@@ -2079,7 +2082,9 @@
       "vsCancelling": "Non è la stessa cosa della disdetta. La disdetta interrompe il rinnovo successivo e mantieni l'accesso fino alla fine del periodo già pagato. Il recesso chiude il contratto subito e rimborsa la parte non utilizzata.",
       "checkbox": "Attiva subito il mio abbonamento. Se poi recederò entro 14 giorni, pagherò un importo proporzionale al periodo in cui ho avuto accesso.",
       "ctaBlocked": "Seleziona la casella qui sopra per continuare."
-    }
+    },
+    "subtitle": "Paghi per il coach che si ricorda di te, non per un modello di CV.",
+    "planLabel": "Abbonamento"
   },
   "landing": {
     "nav": {
