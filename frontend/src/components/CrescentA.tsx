@@ -11,12 +11,18 @@
  *   - 'outline': transparent square with sage border + sage crescent. For
  *     inverted contexts (e.g. on a dark surface where the filled square would
  *     clash with the background).
+ *
+ * Tone (2026-09-07): `on-dark` inverts the filled mark — cream square, sage
+ * crescent — for the marketing band, where sage-on-dark-green all but
+ * disappears. It is the same mark, not a second one; the app is unaffected.
  */
 type Variant = 'filled' | 'outline'
+type Tone = 'default' | 'on-dark'
 
 type Props = {
   size?: number
   variant?: Variant
+  tone?: Tone
   className?: string
   /**
    * Pass a label only when the mark stands alone as an icon (e.g. a favicon).
@@ -29,6 +35,7 @@ type Props = {
 export default function CrescentA({
   size = 20,
   variant = 'filled',
+  tone = 'default',
   className,
   label,
 }: Props) {
@@ -36,6 +43,11 @@ export default function CrescentA({
   const inset = size * 0.23
   const borderWidth = Math.max(0.9, size * 0.055)
   const isOutline = variant === 'outline'
+  const onDark = tone === 'on-dark'
+  // The square carries the ground, the crescent carries the brand colour —
+  // swapped on dark so both stay legible.
+  const squareFill = onDark ? 'hsl(var(--marketing-cream))' : 'hsl(var(--primary))'
+  const crescentColor = onDark ? 'hsl(var(--primary))' : 'hsl(var(--primary-foreground))'
 
   return (
     <span
@@ -49,7 +61,7 @@ export default function CrescentA({
         width: size,
         height: size,
         position: 'relative',
-        background: isOutline ? 'transparent' : 'hsl(var(--primary))',
+        background: isOutline ? 'transparent' : squareFill,
         border: isOutline
           ? `${Math.max(1.2, size * 0.08)}px solid hsl(var(--primary))`
           : undefined,
@@ -64,7 +76,7 @@ export default function CrescentA({
           inset,
           borderRadius: '50%',
           border: `${borderWidth}px solid ${
-            isOutline ? 'hsl(var(--primary))' : 'hsl(var(--primary-foreground))'
+            isOutline ? 'hsl(var(--primary))' : crescentColor
           }`,
           borderRightColor: 'transparent',
           transform: 'rotate(35deg)',

@@ -16,7 +16,7 @@ export function MarketingFooter() {
       <div className="mx-auto max-w-[1160px] px-6 md:px-10 py-10 flex flex-col md:flex-row md:items-start md:justify-between gap-6 text-[13px] leading-relaxed">
         <div className="max-w-[60ch]">
           <Link to="/" className="inline-flex items-center gap-2 font-medium tracking-tight text-marketing-cream">
-            <CrescentA size={20} />
+            <CrescentA size={20} tone="on-dark" />
             <span className="text-[15px]">Clarumen</span>
           </Link>
           <p className="mt-3">

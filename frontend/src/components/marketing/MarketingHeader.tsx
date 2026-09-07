@@ -44,7 +44,7 @@ export function MarketingHeader({ activeTeams = false }: { activeTeams?: boolean
     >
       <div className="mx-auto max-w-[1160px] px-6 md:px-10 h-[68px] flex items-center justify-between gap-6">
         <Link to="/" className="inline-flex items-center gap-2 font-medium tracking-tight text-marketing-cream">
-          <CrescentA size={20} />
+          <CrescentA size={20} tone="on-dark" />
           <span className="text-[15px]">Clarumen</span>
         </Link>
         <div className="hidden md:flex items-center gap-7 text-[14px]">
