@@ -654,7 +654,7 @@ export default function CareerCoach() {
   if (phase === 'ready') {
     return (
       <PageContainer size="md">
-        <PageHeader title={t('careerCoach.title')} description={t('careerCoach.subtitle')} divider={false} />
+        <PageHeader title={t('careerCoach.title')} description={t('careerCoach.subtitleCanvas')} divider={false} />
 
         {/* Informational, not blocking: the Searcher must be able to talk
             before documenting (PRODUCT.md). coach_system v9 gathers history
@@ -686,7 +686,7 @@ export default function CareerCoach() {
             context (P1) — the ready screen shows what the coach knows about
             you overall; the in-chat card below stays context-scoped. */}
         <div className="mb-5">
-          <CoachMemoryCard context="_core" />
+          <CoachMemoryCard context="_core" secondaryContext="coach" defaultOpen />
         </div>
 
         {proposalsPill && <div className="mb-5">{proposalsPill}</div>}

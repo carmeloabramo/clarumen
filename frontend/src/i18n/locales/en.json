@@ -902,7 +902,9 @@
       "charCount": "{{count}} / 400",
       "forgotten": "Forgotten.",
       "saved": "Saved — the coach will keep it as you wrote it.",
-      "added": "Added — the coach will read it next session."
+      "added": "Added — the coach will read it next session.",
+      "coreLabel": "Core facts · shared across coaching contexts",
+      "contextLabel": "This context · Career coach"
     },
     "errors": {
       "sessionCapDefault": "Session limit reached.",
@@ -933,7 +935,8 @@
     },
     "programs": {
       "heading": "Or pick a moment"
-    }
+    },
+    "subtitleCanvas": "AI-assisted. It reflects what you have written and asks the next question. It does not assess you and it does not decide."
   },
   "careerBase": {
     "title": "Your Career",
@@ -1108,7 +1111,22 @@
       "deleteFailed": "Delete failed",
       "present": "Present",
       "editRoleAria": "Edit role",
-      "deleteRoleAria": "Delete role"
+      "deleteRoleAria": "Delete role",
+      "headerCounts": "{{roles}} roles · {{proof}} pieces of proof. What you have actually done, in your own words.",
+      "proofFromRole": "Proof from this role",
+      "addAchievement": "Add achievement",
+      "measuredImpact": "Measured impact",
+      "noNumberYet": "No number yet — worth having",
+      "addTheNumber": "Add the number",
+      "noProofYet": "No proof recorded for this role yet.",
+      "piecesOfProof_one": "{{count}} piece of proof",
+      "piecesOfProof_other": "{{count}} pieces of proof",
+      "earlierRoles_one": "{{count}} earlier role",
+      "earlierRoles_other": "{{count}} earlier roles",
+      "current": "Current",
+      "expandRole": "Show this role's proof",
+      "collapseRole": "Hide this role's proof",
+      "reformatShort": "Reformat my career history"
     },
     "roleModal": {
       "titleAdd": "Add role",
@@ -1830,8 +1848,8 @@
     "attributionsBack": "Back to assessments"
   },
   "strategyLibrary": {
-    "title": "Strategy Library",
-    "subtitle": "The assets that communicate your value — master CVs, achievements, positioning, and LinkedIn — built on Your Career and used to tailor every application.",
+    "title": "Your direction",
+    "subtitle": "Three directions, one you're testing. Positioning, master CVs, LinkedIn and the brief live here — every tailored CV starts from one of these.",
     "tabs": {
       "cvs": "Master CVs",
       "achievements": "Achievements",
@@ -2064,7 +2082,9 @@
       "vsCancelling": "This is not the same as cancelling. Cancelling stops the next renewal and you keep access until the period you have paid for ends. Withdrawing ends the contract now and refunds the part you have not used.",
       "checkbox": "Start my subscription straight away. I understand that if I then withdraw within 14 days, I pay a proportionate amount for the time I had access.",
       "ctaBlocked": "Tick the box above to continue."
-    }
+    },
+    "subtitle": "Pay for the coach that remembers you, not for a CV template.",
+    "planLabel": "Subscription"
   },
   "landing": {
     "nav": {

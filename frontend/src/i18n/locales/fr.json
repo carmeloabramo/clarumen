@@ -929,11 +929,14 @@
       "charCount": "{{count}} / 400",
       "forgotten": "Oubliée.",
       "saved": "Enregistrée : le coach la gardera telle que vous l'avez écrite.",
-      "added": "Ajoutée : le coach la lira à la prochaine session."
+      "added": "Ajoutée : le coach la lira à la prochaine session.",
+      "coreLabel": "Faits de base · partagés entre les contextes de coaching",
+      "contextLabel": "Ce contexte · Career coach"
     },
     "programs": {
       "heading": "Ou choisissez un moment"
-    }
+    },
+    "subtitleCanvas": "Assisté par IA. Il reflète ce que vous avez écrit et pose la question suivante. Il ne vous évalue pas et ne décide pas."
   },
   "careerBase": {
     "title": "Votre carrière",
@@ -1108,7 +1111,22 @@
       "deleteFailed": "Échec de la suppression",
       "present": "En cours",
       "editRoleAria": "Modifier le rôle",
-      "deleteRoleAria": "Supprimer le rôle"
+      "deleteRoleAria": "Supprimer le rôle",
+      "headerCounts": "{{roles}} postes · {{proof}} preuves. Ce que vous avez réellement fait, dans vos mots.",
+      "proofFromRole": "Preuves de ce poste",
+      "addAchievement": "Ajouter une réalisation",
+      "measuredImpact": "Impact mesuré",
+      "noNumberYet": "Pas encore de chiffre — il en vaut la peine",
+      "addTheNumber": "Ajouter le chiffre",
+      "noProofYet": "Aucune preuve enregistrée pour ce poste.",
+      "piecesOfProof_one": "{{count}} preuve",
+      "piecesOfProof_other": "{{count}} preuves",
+      "earlierRoles_one": "{{count}} poste précédent",
+      "earlierRoles_other": "{{count}} postes précédents",
+      "current": "Actuel",
+      "expandRole": "Afficher les preuves de ce poste",
+      "collapseRole": "Masquer les preuves de ce poste",
+      "reformatShort": "Reformater mon parcours"
     },
     "roleModal": {
       "titleAdd": "Ajouter un rôle",
@@ -1830,8 +1848,8 @@
     "attributionsBack": "Retour aux questionnaires"
   },
   "strategyLibrary": {
-    "title": "Bibliothèque de stratégie",
-    "subtitle": "Les actifs qui communiquent votre valeur — CV maîtres, réussites, positionnement et LinkedIn — construits sur votre carrière et utilisés pour adapter chaque candidature.",
+    "title": "Votre direction",
+    "subtitle": "Trois directions, une que vous testez. Le positionnement, les CV maîtres, LinkedIn et le brief vivent ici — chaque CV sur mesure part de l'un d'eux.",
     "tabs": {
       "cvs": "CV maîtres",
       "achievements": "Réalisations",
@@ -2064,7 +2082,9 @@
       "vsCancelling": "Ce n'est pas la même chose qu'une résiliation. La résiliation arrête le renouvellement suivant et vous conservez l'accès jusqu'à la fin de la période déjà payée. La rétractation met fin au contrat immédiatement et rembourse la part non utilisée.",
       "checkbox": "Démarrez mon abonnement immédiatement. Je comprends que si je me rétracte ensuite dans les 14 jours, je paierai un montant proportionnel à la durée pendant laquelle j'ai eu accès.",
       "ctaBlocked": "Cochez la case ci-dessus pour continuer."
-    }
+    },
+    "subtitle": "Vous payez pour le coach qui se souvient de vous, pas pour un modèle de CV.",
+    "planLabel": "Abonnement"
   },
   "landing": {
     "nav": {

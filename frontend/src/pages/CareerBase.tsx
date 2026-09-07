@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import UpgradePrompt from '../components/UpgradePrompt'
 import { parseQuotaError, type QuotaError } from '../lib/quotaErrors'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronDown, ChevronRight, Loader2, MapPin, MessageCircle, Pencil, Plus, Sparkles, Target, Trash2, Upload, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Loader2, MapPin, MessageCircle, Pencil, Plus, Target, Trash2, Upload, X } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError } from '../api'
@@ -11,10 +12,7 @@ import CoachProposalsReview from '../components/CoachProposalsReview'
 import CoachProposalsPill from '../components/CoachProposalsPill'
 import { useCoachProposals } from '../hooks/useCoachProposals'
 import { useSurfaceView } from '../hooks/useSurfaceView'
-import RoleEditModal, {
-  type LinkedAchievement,
-  type Role,
-} from '../components/RoleEditModal'
+import RoleEditModal, { type Role } from '../components/RoleEditModal'
 import BackgroundSections from '../components/BackgroundSections'
 import ProfileCard from '../components/ProfileCard'
 import { PersonalityTestsBody } from './PersonalityTests'
@@ -87,6 +85,13 @@ export default function CareerBase() {
   const [reviewOpen, setReviewOpen] = useState(false)
   const [rolesRefreshKey, setRolesRefreshKey] = useState(0)
   const [profileRefreshKey, setProfileRefreshKey] = useState(0)
+  // Counts live here because the canvas puts them in the page header, above
+  // the tab bar — RolesPanel reports them up as it loads.
+  const [counts, setCounts] = useState<{ roles: number; proof: number } | null>(null)
+  const [addRoleSignal, setAddRoleSignal] = useState(0)
+  const [reformat, setReformat] = useState<{ run: () => void; busy: boolean; available: boolean }>(
+    { run: () => {}, busy: false, available: false },
+  )
 
   const {
     proposals,
@@ -162,7 +167,29 @@ export default function CareerBase() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('careerBase.title')} description={t('careerBase.subtitle')} divider={false} />
+      <PageHeader
+        title={t('careerBase.title')}
+        description={
+          counts && counts.roles > 0
+            ? t('careerBase.timeline.headerCounts', { roles: counts.roles, proof: counts.proof })
+            : t('careerBase.subtitle')
+        }
+        divider={false}
+        actions={
+          tab === 'roles' ? (
+            <>
+              {reformat.available && (
+                <Button variant="outline" onClick={reformat.run} disabled={reformat.busy}>
+                  {reformat.busy ? t('careerBase.timeline.reformatting') : t('careerBase.timeline.reformatShort')}
+                </Button>
+              )}
+              <Button onClick={() => setAddRoleSignal((n) => n + 1)}>
+                <Plus className="h-4 w-4" /> {t('careerBase.timeline.addRole')}
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="w-full">
         <TabsList>
@@ -215,6 +242,9 @@ export default function CareerBase() {
             onImportClick={() => setTab('import')}
             onAskCoach={handleAskCoach}
             refreshKey={rolesRefreshKey}
+            onCounts={setCounts}
+            addRoleSignal={addRoleSignal}
+            onReformatReady={setReformat}
           />
         </TabsContent>
 
@@ -274,11 +304,23 @@ function formatDateRange(start: string, end: string | null, locale: string, pres
   return `${fmt(start)} – ${end ? fmt(end) : presentLabel}`
 }
 
+type Proof = {
+  id: string
+  title: string
+  context: string | null
+  metric: string | null
+  needs_metric: boolean
+  role_id: string | null
+}
+
 function RolesPanel({
   hasLegacyContent,
   onImportClick,
   onAskCoach,
   refreshKey,
+  onCounts,
+  addRoleSignal,
+  onReformatReady,
 }: {
   hasLegacyContent: boolean
   onImportClick: () => void
@@ -287,14 +329,23 @@ function RolesPanel({
    * proposal) mutated a role. Triggers a re-fetch so the timeline shows
    * the latest bullets without a full page reload. */
   refreshKey?: number
+  /** Role and proof totals for the page header (2026-09-06 canvas). */
+  onCounts: (c: { roles: number; proof: number }) => void
+  /** Incremented by the header's Add role button. */
+  addRoleSignal: number
+  /** Hands the reformat action up to the page header, which is where the
+   * canvas puts it — it used to be a banner above the list. */
+  onReformatReady: (r: { run: () => void; busy: boolean; available: boolean }) => void
 }) {
   const { t } = useTranslation()
   const [roles, setRoles] = useState<Role[] | null>(null)
-  const [achievementsByRole, setAchievementsByRole] = useState<Record<string, LinkedAchievement[]>>({})
+  const [proofByRole, setProofByRole] = useState<Record<string, Proof[]>>({})
   const [extracting, setExtracting] = useState(false)
   const [hasBeenExtracted, setHasBeenExtracted] = useState(false)
   const [editing, setEditing] = useState<Role | null | undefined>(undefined)
   const [pendingDelete, setPendingDelete] = useState<Role | null>(null)
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [showEarlier, setShowEarlier] = useState(false)
 
   // Phase E slice 5: fetch the achievements library at the parent level so
   // opening RoleEditModal N times doesn't trigger N fetches (Phase C
@@ -302,17 +353,15 @@ function RolesPanel({
   // handleSaved can re-pull after a manual create auto-extracts achievements.
   const fetchAchievements = useCallback(() => {
     api
-      .get<Array<LinkedAchievement & { role_id: string | null }>>('/strategy/achievements/items')
+      .get<Proof[]>('/strategy/achievements/items')
       .then(rows => {
-        const byRole: Record<string, LinkedAchievement[]> = {}
+        const byRole: Record<string, Proof[]> = {}
         for (const a of rows) {
-          if (a.role_id) {
-            ;(byRole[a.role_id] ??= []).push({ id: a.id, title: a.title, metric: a.metric })
-          }
+          if (a.role_id) (byRole[a.role_id] ??= []).push(a)
         }
-        setAchievementsByRole(byRole)
+        setProofByRole(byRole)
       })
-      .catch(() => setAchievementsByRole({}))
+      .catch(() => setProofByRole({}))
   }, [])
 
   useEffect(() => {
@@ -320,7 +369,25 @@ function RolesPanel({
     fetchAchievements()
   }, [refreshKey, fetchAchievements])
 
-  const runExtraction = async () => {
+  // The current role opens by default; everything else stays collapsed, as
+  // on the canvas — a long history should read as a list, not a wall.
+  useEffect(() => {
+    if (!roles) return
+    const current = roles.find(r => r.end_date === null)
+    if (current) setExpanded(e => (e[current.id] === undefined ? { ...e, [current.id]: true } : e))
+  }, [roles])
+
+  useEffect(() => {
+    if (!roles) return
+    const proof = Object.values(proofByRole).reduce((n, list) => n + list.length, 0)
+    onCounts({ roles: roles.length, proof })
+  }, [roles, proofByRole, onCounts])
+
+  useEffect(() => {
+    if (addRoleSignal > 0) setEditing(null)
+  }, [addRoleSignal])
+
+  const runExtraction = useCallback(async () => {
     setExtracting(true)
     try {
       const res = await api.post<{ created: number; skipped: number }>(
@@ -329,9 +396,8 @@ function RolesPanel({
       const fresh = await api.get<Role[]>('/career-base/roles')
       setRoles(fresh)
       // One-shot per session regardless of {created, skipped} — even an empty
-      // result means we've tried and the banner shouldn't reappear without a
-      // fresh page load. Survives the stale-parent-doc edge case where
-      // `hasLegacyContent` would otherwise stay truthy after a no-op extract.
+      // result means we've tried and the action shouldn't reappear without a
+      // fresh page load.
       setHasBeenExtracted(true)
       const base = t('careerBase.timeline.reformatSuccess', { count: res.created })
       const suffix =
@@ -342,7 +408,13 @@ function RolesPanel({
     } finally {
       setExtracting(false)
     }
-  }
+  }, [t])
+
+  const reformatAvailable =
+    roles !== null && roles.length === 0 && hasLegacyContent && !hasBeenExtracted
+  useEffect(() => {
+    onReformatReady({ run: runExtraction, busy: extracting, available: reformatAvailable })
+  }, [onReformatReady, runExtraction, extracting, reformatAvailable])
 
   const handleSaved = (saved: Role) => {
     setRoles(prev => {
@@ -389,36 +461,13 @@ function RolesPanel({
     )
   }
 
-  const showMigration = roles.length === 0 && hasLegacyContent && !hasBeenExtracted
+  const VISIBLE = 4
+  const shown = showEarlier ? roles : roles.slice(0, VISIBLE)
+  const earlier = roles.length - shown.length
 
   return (
-    <div className="space-y-4">
-      {showMigration && (
-        <Alert className="bg-accent/60 border-primary/40">
-          <Sparkles className="h-4 w-4" />
-          <AlertDescription className="flex items-center justify-between gap-4">
-            <span>{t('careerBase.timeline.migrationBanner')}</span>
-            <Button onClick={runExtraction} disabled={extracting} size="sm">
-              {extracting
-                ? t('careerBase.timeline.reformatting')
-                : t('careerBase.timeline.reformatButton')}
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
-
-      <div className="flex items-center justify-between sm:pr-40 2xl:pr-0">
-        <p className="text-sm text-muted-foreground">
-          {roles.length === 0
-            ? t('careerBase.timeline.noRolesYet')
-            : t('careerBase.timeline.rolesCount', { count: roles.length })}
-        </p>
-        <Button size="sm" onClick={() => setEditing(null)}>
-          <Plus className="h-4 w-4" /> {t('careerBase.timeline.addRole')}
-        </Button>
-      </div>
-
-      {roles.length === 0 && !showMigration && (
+    <div className="space-y-3">
+      {roles.length === 0 && (
         <EmptyState
           title={
             <>
@@ -439,17 +488,27 @@ function RolesPanel({
         return <PromotionNudge key={currentRole.id} roleId={currentRole.id} title={currentRole.title} company={currentRole.company} />
       })()}
 
-      <div className="space-y-3">
-        {roles.map(role => (
-          <RoleCard
-            key={role.id}
-            role={role}
-            linkedAchievements={achievementsByRole[role.id] ?? []}
-            onEdit={() => setEditing(role)}
-            onDelete={() => setPendingDelete(role)}
-          />
-        ))}
-      </div>
+      {shown.map(role => (
+        <RoleCard
+          key={role.id}
+          role={role}
+          proof={proofByRole[role.id] ?? []}
+          open={expanded[role.id] ?? false}
+          onToggle={() => setExpanded(e => ({ ...e, [role.id]: !(e[role.id] ?? false) }))}
+          onEdit={() => setEditing(role)}
+          onDelete={() => setPendingDelete(role)}
+        />
+      ))}
+
+      {earlier > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowEarlier(true)}
+          className="w-full py-3 text-center text-sm text-muted-foreground transition-colors hover:text-primary"
+        >
+          {t('careerBase.timeline.earlierRoles', { count: earlier })}
+        </button>
+      )}
 
       <AlertDialog open={pendingDelete !== null} onOpenChange={(open) => { if (!open) setPendingDelete(null) }}>
         <AlertDialogContent>
@@ -476,7 +535,7 @@ function RolesPanel({
       {editing !== undefined && (
         <RoleEditModal
           initial={editing ?? undefined}
-          linkedAchievements={editing ? (achievementsByRole[editing.id] ?? []) : []}
+          linkedAchievements={editing ? (proofByRole[editing.id] ?? []) : []}
           onClose={() => setEditing(undefined)}
           onSaved={handleSaved}
           onAskCoach={onAskCoach ? (role) => {
@@ -544,20 +603,24 @@ function byStartDateDesc(a: Role, b: Role): number {
 
 function RoleCard({
   role,
-  linkedAchievements,
+  proof,
+  open,
+  onToggle,
   onEdit,
   onDelete,
 }: {
   role: Role
-  linkedAchievements: LinkedAchievement[]
+  proof: Proof[]
+  open: boolean
+  onToggle: () => void
   onEdit: () => void
   onDelete: () => void
 }) {
   const { i18n, t } = useTranslation()
   const [searchParams] = useSearchParams()
-  const [expanded, setExpanded] = useState(false)
   const [highlight, setHighlight] = useState(false)
   const cardRef = useRef<HTMLDivElement | null>(null)
+  const isCurrent = role.end_date === null
 
   // T1d inbound: when the URL carries ?roleId=THIS, scroll the card into view
   // and apply a transient highlight ring so the arrival point is obvious.
@@ -578,92 +641,49 @@ function RoleCard({
     }
   }, [searchParams, role.id])
 
-  const count = linkedAchievements.length
-  const preview = linkedAchievements.slice(0, 3)
+  const dates = formatDateRange(role.start_date, role.end_date, i18n.language, t('careerBase.timeline.present'))
+
   return (
     <div
       ref={cardRef}
       id={`role-${role.id}`}
       className={cn(
-        'group border rounded-lg p-4 transition-colors shadow-xs',
-        highlight ? 'border-primary ring-2 ring-primary/40' : 'border-hairline hover:border-primary/40',
+        'group rounded-lg border bg-card shadow-xs transition-colors',
+        highlight ? 'border-primary ring-2 ring-primary/40' : 'border-hairline',
       )}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-foreground">{role.title}</h3>
-          <p className="text-sm text-foreground">{role.company}</p>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mt-1">
-            <span>{formatDateRange(role.start_date, role.end_date, i18n.language, t('careerBase.timeline.present'))}</span>
+      {/* Header — the whole row toggles, so a long history reads as a list. */}
+      <div className="flex items-start gap-3 p-4 md:p-5">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-label={open ? t('careerBase.timeline.collapseRole') : t('careerBase.timeline.expandRole')}
+          className="min-w-0 flex-1 text-left"
+        >
+          <h3 className="text-[17px] font-semibold tracking-tight text-foreground">{role.title}</h3>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+            <span>{role.company}</span>
             {role.location && (
               <span className="inline-flex items-center gap-1">
                 <MapPin className="h-3 w-3" /> {role.location}
               </span>
             )}
-            {role.employment_type && (
-              <span className="capitalize">{role.employment_type}</span>
+            <span aria-hidden>·</span>
+            <span>{dates}</span>
+            {!open && (
+              <>
+                <span aria-hidden>·</span>
+                <span>{t('careerBase.timeline.piecesOfProof', { count: proof.length })}</span>
+              </>
             )}
-          </div>
-          {role.summary_bullets.length > 0 ? (
-            <ul className="list-disc pl-5 text-sm text-muted-foreground mt-2 space-y-0.5">
-              {role.summary_bullets.map((b, i) => (
-                <li key={i}>{b}</li>
-              ))}
-            </ul>
-          ) : role.summary ? (
-            <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{role.summary}</p>
-          ) : null}
-
-          {/* T1a: linked achievements expander */}
-          {count > 0 ? (
-            <div className="mt-3">
-              <button
-                onClick={() => setExpanded(e => !e)}
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-                {t('careerBase.roleCard.achievementsToggle', { count })}
-              </button>
-              {expanded && (
-                <ul className="mt-2 space-y-1.5 pl-4">
-                  {preview.map(a => (
-                    <li key={a.id} className="text-sm">
-                      <span className="text-foreground">{a.title}</span>
-                      {a.metric && (
-                        <span className="text-muted-foreground italic"> — {a.metric}</span>
-                      )}
-                    </li>
-                  ))}
-                  <li className="text-xs">
-                    <Link
-                      to={`/strategy?tab=achievements&roleId=${role.id}&role=${encodeURIComponent(role.title)}`}
-                      className="text-primary hover:underline"
-                    >
-                      {t('careerBase.roleCard.viewAll')} →
-                    </Link>
-                  </li>
-                </ul>
-              )}
-            </div>
-          ) : (
-            <p className="text-xs text-muted-foreground mt-3">
-              {t('careerBase.roleCard.none')}{' '}
-              <Link
-                to="/strategy?tab=achievements"
-                className="text-primary hover:underline"
-              >
-                {t('careerBase.roleCard.addOne')} →
-              </Link>
-            </p>
+          </p>
+        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {isCurrent && (
+            <Badge variant="secondary" className="font-normal">{t('careerBase.timeline.current')}</Badge>
           )}
-        </div>
-        <div className="flex items-center gap-1 text-muted-foreground md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onEdit}
-            aria-label={t('careerBase.timeline.editRoleAria')}
-          >
+          <Button variant="ghost" size="icon" onClick={onEdit} aria-label={t('careerBase.timeline.editRoleAria')}>
             <Pencil className="h-4 w-4" />
           </Button>
           <Button
@@ -671,12 +691,79 @@ function RoleCard({
             size="icon"
             onClick={onDelete}
             aria-label={t('careerBase.timeline.deleteRoleAria')}
-            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity"
           >
             <Trash2 className="h-4 w-4" />
           </Button>
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-hidden
+            tabIndex={-1}
+            className="p-1 text-muted-foreground"
+          >
+            {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          </button>
         </div>
       </div>
+
+      {open && (
+        <div className="border-t border-hairline px-4 pb-4 pt-3 md:px-5 md:pb-5">
+          {role.summary_bullets.length > 0 ? (
+            <ul className="mb-4 list-disc space-y-0.5 pl-5 text-sm text-muted-foreground">
+              {role.summary_bullets.map((b, i) => (
+                <li key={i}>{b}</li>
+              ))}
+            </ul>
+          ) : role.summary ? (
+            <p className="mb-4 text-sm text-muted-foreground">{role.summary}</p>
+          ) : null}
+
+          <div className="mb-2.5 flex items-center justify-between gap-3">
+            <p className="eyebrow">
+              {t('careerBase.timeline.proofFromRole')} · {proof.length}
+            </p>
+            <Link
+              to={`/strategy?tab=achievements&roleId=${role.id}&role=${encodeURIComponent(role.title)}`}
+              className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {t('careerBase.timeline.addAchievement')}
+            </Link>
+          </div>
+
+          {proof.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('careerBase.timeline.noProofYet')}</p>
+          ) : (
+            <div className="divide-y divide-hairline">
+              {proof.map(a => (
+                <div key={a.id} className="py-3 first:pt-0 last:pb-0">
+                  <p className="text-sm font-semibold text-foreground">{a.title}</p>
+                  {a.context && <p className="mt-0.5 text-sm text-muted-foreground">{a.context}</p>}
+                  {a.metric ? (
+                    <p className="mt-1.5 border-l-2 border-primary pl-2.5 text-sm text-muted-foreground">
+                      <span className="text-muted-foreground">{t('careerBase.timeline.measuredImpact')} · </span>
+                      <span className="font-medium text-foreground">{a.metric}</span>
+                    </p>
+                  ) : a.needs_metric ? (
+                    <p className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center rounded-full bg-attention-tint px-2 py-0.5 text-xs font-medium text-attention">
+                        {t('careerBase.timeline.noNumberYet')}
+                      </span>
+                      <Link
+                        to={`/strategy?tab=achievements&roleId=${role.id}&role=${encodeURIComponent(role.title)}`}
+                        className="text-xs text-primary underline-offset-2 hover:underline"
+                      >
+                        {t('careerBase.timeline.addTheNumber')}
+                      </Link>
+                    </p>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

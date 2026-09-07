@@ -929,11 +929,14 @@
       "charCount": "{{count}} / 400",
       "forgotten": "Dimenticata.",
       "saved": "Salvata: il coach la terrà come l'hai scritta.",
-      "added": "Aggiunta: il coach la leggerà nella prossima sessione."
+      "added": "Aggiunta: il coach la leggerà nella prossima sessione.",
+      "coreLabel": "Fatti di base · condivisi tra i contesti di coaching",
+      "contextLabel": "Questo contesto · Career coach"
     },
     "programs": {
       "heading": "Oppure scegli un momento"
-    }
+    },
+    "subtitleCanvas": "Assistito dall'AI. Riflette quello che hai scritto e pone la domanda successiva. Non ti valuta e non decide."
   },
   "careerBase": {
     "title": "La tua carriera",
@@ -1108,7 +1111,22 @@
       "deleteFailed": "Eliminazione fallita",
       "present": "Attuale",
       "editRoleAria": "Modifica ruolo",
-      "deleteRoleAria": "Elimina ruolo"
+      "deleteRoleAria": "Elimina ruolo",
+      "headerCounts": "{{roles}} ruoli · {{proof}} prove. Quello che hai fatto davvero, con parole tue.",
+      "proofFromRole": "Prove da questo ruolo",
+      "addAchievement": "Aggiungi risultato",
+      "measuredImpact": "Impatto misurato",
+      "noNumberYet": "Ancora senza numero — vale la pena averlo",
+      "addTheNumber": "Aggiungi il numero",
+      "noProofYet": "Nessuna prova registrata per questo ruolo.",
+      "piecesOfProof_one": "{{count}} prova",
+      "piecesOfProof_other": "{{count}} prove",
+      "earlierRoles_one": "{{count}} ruolo precedente",
+      "earlierRoles_other": "{{count}} ruoli precedenti",
+      "current": "Attuale",
+      "expandRole": "Mostra le prove di questo ruolo",
+      "collapseRole": "Nascondi le prove di questo ruolo",
+      "reformatShort": "Riformatta la mia storia professionale"
     },
     "roleModal": {
       "titleAdd": "Aggiungi ruolo",
@@ -1830,8 +1848,8 @@
     "attributionsBack": "Torna ai questionari"
   },
   "strategyLibrary": {
-    "title": "Libreria strategica",
-    "subtitle": "Gli asset che comunicano il tuo valore — CV master, risultati, posizionamento e LinkedIn — costruiti sulla tua carriera e usati per personalizzare ogni candidatura.",
+    "title": "La tua direzione",
+    "subtitle": "Tre direzioni, una che stai testando. Posizionamento, CV master, LinkedIn e il brief vivono qui: ogni CV su misura parte da uno di questi.",
     "tabs": {
       "cvs": "CV master",
       "achievements": "Risultati",
@@ -2064,7 +2082,9 @@
       "vsCancelling": "Non è la stessa cosa della disdetta. La disdetta interrompe il rinnovo successivo e mantieni l'accesso fino alla fine del periodo già pagato. Il recesso chiude il contratto subito e rimborsa la parte non utilizzata.",
       "checkbox": "Attiva subito il mio abbonamento. Se poi recederò entro 14 giorni, pagherò un importo proporzionale al periodo in cui ho avuto accesso.",
       "ctaBlocked": "Seleziona la casella qui sopra per continuare."
-    }
+    },
+    "subtitle": "Paghi per il coach che si ricorda di te, non per un modello di CV.",
+    "planLabel": "Abbonamento"
   },
   "landing": {
     "nav": {

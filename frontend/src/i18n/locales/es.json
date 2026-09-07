@@ -929,11 +929,14 @@
       "charCount": "{{count}} / 400",
       "forgotten": "Olvidada.",
       "saved": "Guardada: el coach la conservará tal como la escribiste.",
-      "added": "Añadida: el coach la leerá en la próxima sesión."
+      "added": "Añadida: el coach la leerá en la próxima sesión.",
+      "coreLabel": "Hechos base · compartidos entre contextos de coaching",
+      "contextLabel": "Este contexto · Career coach"
     },
     "programs": {
       "heading": "O elige un momento"
-    }
+    },
+    "subtitleCanvas": "Asistido por IA. Refleja lo que has escrito y hace la siguiente pregunta. No te evalúa ni decide por ti."
   },
   "careerBase": {
     "title": "Tu carrera",
@@ -1108,7 +1111,22 @@
       "deleteFailed": "La eliminación falló",
       "present": "Actual",
       "editRoleAria": "Editar rol",
-      "deleteRoleAria": "Eliminar rol"
+      "deleteRoleAria": "Eliminar rol",
+      "headerCounts": "{{roles}} puestos · {{proof}} pruebas. Lo que realmente has hecho, con tus palabras.",
+      "proofFromRole": "Pruebas de este puesto",
+      "addAchievement": "Añadir logro",
+      "measuredImpact": "Impacto medido",
+      "noNumberYet": "Aún sin número — conviene tenerlo",
+      "addTheNumber": "Añadir el número",
+      "noProofYet": "Todavía no hay pruebas registradas para este puesto.",
+      "piecesOfProof_one": "{{count}} prueba",
+      "piecesOfProof_other": "{{count}} pruebas",
+      "earlierRoles_one": "{{count}} puesto anterior",
+      "earlierRoles_other": "{{count}} puestos anteriores",
+      "current": "Actual",
+      "expandRole": "Mostrar las pruebas de este puesto",
+      "collapseRole": "Ocultar las pruebas de este puesto",
+      "reformatShort": "Reformatear mi historial profesional"
     },
     "roleModal": {
       "titleAdd": "Añadir rol",
@@ -1830,8 +1848,8 @@
     "attributionsBack": "Volver a las evaluaciones"
   },
   "strategyLibrary": {
-    "title": "Biblioteca de estrategia",
-    "subtitle": "Los activos que comunican tu valor — CV maestros, logros, posicionamiento y LinkedIn — construidos sobre tu carrera y usados para adaptar cada candidatura.",
+    "title": "Tu dirección",
+    "subtitle": "Tres direcciones, una que estás probando. El posicionamiento, los CV maestros, LinkedIn y el brief viven aquí: cada CV a medida parte de uno de ellos.",
     "tabs": {
       "cvs": "CVs maestros",
       "achievements": "Logros",
@@ -2064,7 +2082,9 @@
       "vsCancelling": "No es lo mismo que cancelar. Cancelar detiene la siguiente renovación y conservas el acceso hasta que termine el periodo ya pagado. Desistir finaliza el contrato de inmediato y reembolsa la parte no utilizada.",
       "checkbox": "Quiero que mi suscripción empiece de inmediato. Entiendo que, si desisto dentro de los 14 días, pagaré un importe proporcional al tiempo que haya tenido acceso.",
       "ctaBlocked": "Marca la casilla de arriba para continuar."
-    }
+    },
+    "subtitle": "Pagas por el coach que te recuerda, no por una plantilla de CV.",
+    "planLabel": "Suscripción"
   },
   "landing": {
     "nav": {
