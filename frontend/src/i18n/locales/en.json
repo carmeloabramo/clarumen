@@ -488,31 +488,31 @@
     "sections": {
       "careerBase": {
         "title": "Your Career",
-        "body": "Your structured career history — roles, dates, achievements. Everything downstream reads from here, so get it right once."
+        "body": "Your structured career history — roles, dates, achievements, how you work, background. Everything downstream reads from here, so get it right once."
       },
       "strategy": {
-        "title": "Strategy Library",
-        "body": "Reusable assets on top of Your Career: up to three Master CVs, an achievement library, positioning, and a LinkedIn profile."
+        "title": "Your direction",
+        "body": "Reusable assets on top of Your Career: up to three Master CVs, an achievement library, positioning, LinkedIn and the brief."
       },
       "coach": {
         "title": "Career Coach",
-        "body": "A multi-turn coaching conversation with Clarumen's AI coach. Talk a focus area through, then ask for a synthesis once you've gone deep."
+        "body": "A multi-turn coaching conversation with Clarumen's AI coach. Talk a focus area through; it remembers, and you can see what it remembers."
       },
       "personality": {
-        "title": "Personality assessments",
-        "body": "Big Five, RIASEC, Schwartz Values, and Work Locus of Control. Each takes a few minutes and sharpens the coach."
+        "title": "How you work",
+        "body": "Big Five, RIASEC, work values and locus of control — a tab inside Your Career. Each takes a few minutes and sharpens the coach."
       },
       "board": {
         "title": "Applications",
-        "body": "Kanban tracker for real opportunities. Each job carries a fit assessment, tailored CV, cover letter, and interview prep."
+        "body": "Track roles, get a fit read for each, tailor a CV, write the letter, prepare. Closed roles keep what happened, and why."
       },
       "home": {
-        "title": "Home dashboard",
-        "body": "Your week at a glance — daily mood check-in, today's focus, and what's changed since your last visit."
+        "title": "Today",
+        "body": "Your week at a glance — the next step, open loops waiting on you, mood check-in, and what changed since your last visit."
       },
       "settings": {
         "title": "Settings, language, data export",
-        "body": "Change your name and language, export everything as JSON, or delete your account."
+        "body": "Change your email and language, manage consent and sessions, export everything as JSON, or delete your account."
       },
       "decideOffer": {
         "title": "Deciding between offers",
@@ -535,7 +535,8 @@
       "stillStuck": "Still stuck?",
       "body": "Send a quick note and we'll get back to you.",
       "sendFeedback": "Send feedback"
-    }
+    },
+    "elsewhereLabel": "Elsewhere in the app"
   },
   "jobs": {
     "board": {
@@ -2559,15 +2560,11 @@
   },
   "privacy": {
     "title": "Privacy",
-    "backHome": "Back to home",
-    "draftAlertTitle": "Draft — needs legal review",
-    "draftAlertBody": "This privacy policy is a skeleton intended for Bucket A pre-UAT readiness. It must be replaced with legally-reviewed copy before public launch."
+    "backHome": "Back to home"
   },
   "terms": {
     "title": "Terms of service",
-    "backHome": "Back to home",
-    "draftAlertTitle": "Draft — needs legal review",
-    "draftAlertBody": "These terms are a skeleton intended for Bucket A pre-UAT readiness. They must be replaced with legally-reviewed copy before public launch."
+    "backHome": "Back to home"
   },
   "jobsMockInterview": {
     "aiDisclosure": "The interviewer and all feedback are Clarumen's AI, not a human recruiter.",

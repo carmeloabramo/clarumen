@@ -488,31 +488,31 @@
     "sections": {
       "careerBase": {
         "title": "Votre carrière",
-        "body": "Votre historique professionnel structuré — postes, dates, réussites. Tout le reste lit ici, donc il vaut la peine de bien le faire une fois."
+        "body": "Votre parcours structuré : postes, dates, réalisations, votre façon de travailler, votre formation. Tout le reste lit ici, autant le faire bien une fois."
       },
       "strategy": {
-        "title": "Bibliothèque de stratégie",
-        "body": "Actifs réutilisables sur votre carrière : jusqu'à trois CV maîtres, une bibliothèque de réussites, le positionnement et un profil LinkedIn."
+        "title": "Votre direction",
+        "body": "Des ressources réutilisables construites sur votre carrière : jusqu'à trois CV maîtres, une bibliothèque de réalisations, le positionnement, LinkedIn et le brief."
       },
       "coach": {
-        "title": "Coach de Carrière",
-        "body": "Une conversation de coaching multi-tours avec le coach IA de Clarumen. Creusez un sujet en profondeur, puis demandez une synthèse une fois bien avancé."
+        "title": "Career Coach",
+        "body": "Une conversation de coaching avec le coach IA de Clarumen. Travaillez un sujet ; il se souvient, et vous pouvez voir ce dont il se souvient."
       },
       "personality": {
-        "title": "Tests de personnalité",
-        "body": "Big Five, RIASEC, Valeurs de Schwartz et Locus de contrôle au travail. Chacun prend quelques minutes et affine le coach."
+        "title": "Comment vous travaillez",
+        "body": "Big Five, RIASEC, valeurs professionnelles et locus de contrôle : un onglet dans Votre carrière. Chacun prend quelques minutes et affine le coach."
       },
       "board": {
         "title": "Candidatures",
-        "body": "Tableau kanban pour les opportunités réelles. Chaque poste porte une évaluation d'adéquation, un CV adapté, une lettre et une préparation d'entretien."
+        "body": "Suivez les postes, obtenez une lecture d'adéquation, adaptez le CV, écrivez la lettre, préparez-vous. Les postes fermés gardent ce qui s'est passé, et pourquoi."
       },
       "home": {
-        "title": "Tableau de bord Accueil",
-        "body": "Votre semaine en un coup d'œil — check-in quotidien d'humeur, focus du jour et ce qui a changé depuis votre dernière visite."
+        "title": "Aujourd'hui",
+        "body": "Votre semaine en un coup d'œil : la prochaine étape, les boucles ouvertes, le point d'humeur et ce qui a changé depuis votre dernière visite."
       },
       "settings": {
-        "title": "Paramètres, langue, export de données",
-        "body": "Changez votre nom et la langue, exportez tout en JSON ou supprimez votre compte."
+        "title": "Paramètres, langue, export des données",
+        "body": "Changez votre e-mail et votre langue, gérez consentements et sessions, exportez tout en JSON ou supprimez votre compte."
       },
       "decideOffer": {
         "title": "Décider entre plusieurs offres",
@@ -535,7 +535,8 @@
       "stillStuck": "Encore bloqué ?",
       "body": "Envoyez-nous un mot rapide et nous reviendrons vers vous.",
       "sendFeedback": "Envoyer un retour"
-    }
+    },
+    "elsewhereLabel": "Ailleurs dans l'app"
   },
   "jobs": {
     "board": {
@@ -2559,15 +2560,11 @@
   },
   "privacy": {
     "title": "Confidentialité",
-    "backHome": "Retour à l'accueil",
-    "draftAlertTitle": "Brouillon — nécessite une révision juridique",
-    "draftAlertBody": "Cette politique de confidentialité est un squelette destiné à la préparation pré-UAT du Bucket A. Elle doit être remplacée par un texte révisé juridiquement avant le lancement public."
+    "backHome": "Retour à l'accueil"
   },
   "terms": {
     "title": "Conditions de service",
-    "backHome": "Retour à l'accueil",
-    "draftAlertTitle": "Brouillon — nécessite une révision juridique",
-    "draftAlertBody": "Ces conditions sont un squelette destiné à la préparation pré-UAT du Bucket A. Elles doivent être remplacées par un texte révisé juridiquement avant le lancement public."
+    "backHome": "Retour à l'accueil"
   },
   "jobsMockInterview": {
     "aiDisclosure": "L'intervieweur et tous les retours sont l'IA de Clarumen, pas un recruteur humain.",
