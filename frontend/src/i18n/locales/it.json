@@ -2625,7 +2625,7 @@
   "settingsPrivacy": {
     "heading": "Privacy",
     "moodConsentLabel": "Monitoraggio dell'umore",
-    "moodConsentHint": "Se Clarumen può conservare i tuoi check-in giornalieri sull'umore e usarli per il coaching. Acconsenti la prima volta che registri un umore nella pagina Home.",
+    "moodConsentHint": "Se Clarumen può salvare i tuoi check-in quotidiani sull'umore e usarli per il coaching. Puoi attivarlo qui, oppure la prima volta che registri l'umore in Oggi.",
     "moodConsentOn": "Attivo",
     "moodConsentOff": "Disattivato — non ancora accettato",
     "moodConsentRevokeCta": "Disattiva",
@@ -2635,7 +2635,9 @@
     "coachConsentOn": "Attivo",
     "coachConsentOff": "Disattivo — non ancora accettato",
     "coachConsentRevokeCta": "Disattiva",
-    "coachConsentRevoked": "Coaching disattivato. Le conversazioni passate restano leggibili; nessuna nuova sessione di coaching partirà finché non acconsenti di nuovo."
+    "coachConsentRevoked": "Coaching disattivato. Le conversazioni passate restano leggibili; nessuna nuova sessione di coaching partirà finché non acconsenti di nuovo.",
+    "moodConsentGrantCta": "Attiva",
+    "moodConsentGranted": "Il monitoraggio dell'umore è attivo."
   },
   "roleFit": {
     "title": "Dovresti candidarti per questo ruolo?",

@@ -2625,7 +2625,7 @@
   "settingsPrivacy": {
     "heading": "Privacy",
     "moodConsentLabel": "Mood tracking",
-    "moodConsentHint": "Whether Clarumen can store your daily mood check-ins and use them to inform coaching. You agree to this the first time you log a mood on the Home page.",
+    "moodConsentHint": "Whether Clarumen can store your daily mood check-ins and use them to inform coaching. You can turn it on here, or the first time you log a mood on Today.",
     "moodConsentOn": "On",
     "moodConsentOff": "Off — not yet agreed to",
     "moodConsentRevokeCta": "Turn off",
@@ -2635,7 +2635,9 @@
     "coachConsentOn": "On",
     "coachConsentOff": "Off — not yet agreed to",
     "coachConsentRevokeCta": "Turn off",
-    "coachConsentRevoked": "Coaching turned off. Your past conversations are kept and still readable; no new coaching will run until you agree again."
+    "coachConsentRevoked": "Coaching turned off. Your past conversations are kept and still readable; no new coaching will run until you agree again.",
+    "moodConsentGrantCta": "Turn on",
+    "moodConsentGranted": "Mood tracking is on."
   },
   "roleFit": {
     "title": "Should you pursue this role?",

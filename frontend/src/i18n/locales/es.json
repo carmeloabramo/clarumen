@@ -2625,7 +2625,7 @@
   "settingsPrivacy": {
     "heading": "Privacidad",
     "moodConsentLabel": "Seguimiento del estado de ánimo",
-    "moodConsentHint": "Si Clarumen puede almacenar tus registros diarios de estado de ánimo y usarlos para el coaching. Aceptas esto la primera vez que registras un estado de ánimo en la página Inicio.",
+    "moodConsentHint": "Si Clarumen puede guardar tus registros diarios de ánimo y usarlos para el coaching. Puedes activarlo aquí, o la primera vez que registres tu ánimo en Hoy.",
     "moodConsentOn": "Activado",
     "moodConsentOff": "Desactivado — aún no aceptado",
     "moodConsentRevokeCta": "Desactivar",
@@ -2635,7 +2635,9 @@
     "coachConsentOn": "Activado",
     "coachConsentOff": "Desactivado — aún no aceptado",
     "coachConsentRevokeCta": "Desactivar",
-    "coachConsentRevoked": "Coaching desactivado. Tus conversaciones anteriores se conservan y siguen siendo legibles; no se ejecutará ningún coaching nuevo hasta que vuelvas a aceptar."
+    "coachConsentRevoked": "Coaching desactivado. Tus conversaciones anteriores se conservan y siguen siendo legibles; no se ejecutará ningún coaching nuevo hasta que vuelvas a aceptar.",
+    "moodConsentGrantCta": "Activar",
+    "moodConsentGranted": "El registro de ánimo está activado."
   },
   "roleFit": {
     "title": "¿Deberías postularte a este puesto?",

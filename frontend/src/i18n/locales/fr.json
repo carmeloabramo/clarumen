@@ -2625,7 +2625,7 @@
   "settingsPrivacy": {
     "heading": "Confidentialité",
     "moodConsentLabel": "Suivi de l'humeur",
-    "moodConsentHint": "Indique si Clarumen peut stocker vos suivis d'humeur quotidiens et les utiliser pour le coaching. Vous y consentez la première fois que vous enregistrez une humeur sur la page d'accueil.",
+    "moodConsentHint": "Si Clarumen peut enregistrer vos points d'humeur quotidiens et s'en servir pour le coaching. Vous pouvez l'activer ici, ou la première fois que vous notez votre humeur dans Aujourd'hui.",
     "moodConsentOn": "Activé",
     "moodConsentOff": "Désactivé — pas encore accepté",
     "moodConsentRevokeCta": "Désactiver",
@@ -2635,7 +2635,9 @@
     "coachConsentOn": "Activé",
     "coachConsentOff": "Désactivé — pas encore accepté",
     "coachConsentRevokeCta": "Désactiver",
-    "coachConsentRevoked": "Coaching désactivé. Vos conversations passées sont conservées et restent lisibles ; aucun nouveau coaching ne sera lancé tant que vous n'aurez pas accepté à nouveau."
+    "coachConsentRevoked": "Coaching désactivé. Vos conversations passées sont conservées et restent lisibles ; aucun nouveau coaching ne sera lancé tant que vous n'aurez pas accepté à nouveau.",
+    "moodConsentGrantCta": "Activer",
+    "moodConsentGranted": "Le suivi de l'humeur est activé."
   },
   "roleFit": {
     "title": "Devriez-vous postuler à ce poste ?",
