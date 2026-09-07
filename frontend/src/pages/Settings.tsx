@@ -80,8 +80,28 @@ export default function Settings() {
   const [emailSent, setEmailSent] = useState(false)
   const [emailError, setEmailError] = useState<string | null>(null)
   const [revokingMoodConsent, setRevokingMoodConsent] = useState(false)
+  const [grantingMoodConsent, setGrantingMoodConsent] = useState(false)
   const [revokingCoachConsent, setRevokingCoachConsent] = useState(false)
   const [portalPending, setPortalPending] = useState(false)
+
+  // Granting lived only inside the mood check-in card on Today, which hides
+  // itself once you have logged or skipped for the day — so after a
+  // withdrawal (or a skip) there was no way back until tomorrow. Art. 7(3)
+  // wants withdrawal as easy as granting; this makes the pair symmetric,
+  // in the place people look. The Today card stays as the in-context path.
+  const grantMoodConsent = async () => {
+    setGrantingMoodConsent(true)
+    try {
+      const fresh = await api.post<Account>('/accounts/me/mood-consent')
+      setAccount(fresh)
+      invalidateAccount(fresh)
+      toast.success(t('settingsPrivacy.moodConsentGranted'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('common.error'))
+    } finally {
+      setGrantingMoodConsent(false)
+    }
+  }
 
   const revokeMoodConsent = async () => {
     setRevokingMoodConsent(true)
@@ -374,7 +394,7 @@ export default function Settings() {
                     ? t('settingsPrivacy.moodConsentOn')
                     : t('settingsPrivacy.moodConsentOff')}
                 </span>
-                {account?.mood_tracking_consent && (
+                {account?.mood_tracking_consent ? (
                   <Button
                     variant="outline"
                     size="sm"
@@ -384,6 +404,16 @@ export default function Settings() {
                   >
                     {revokingMoodConsent && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     {t('settingsPrivacy.moodConsentRevokeCta')}
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    className="shrink-0"
+                    onClick={grantMoodConsent}
+                    disabled={grantingMoodConsent || account === null}
+                  >
+                    {grantingMoodConsent && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {t('settingsPrivacy.moodConsentGrantCta')}
                   </Button>
                 )}
               </div>
