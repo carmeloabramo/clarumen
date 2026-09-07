@@ -2078,8 +2078,6 @@
       "start": "Iscriviti alla lista"
     },
     "hero": {
-      "tagPre": "Pre-lancio · ",
-      "tagStrong": "su invito",
       "titleLine1": "Uno stratega di carriera.",
       "titleLine2": "Non uno strumento per CV.",
       "sub": "Clarumen è un coach di carriera AI con memoria, una base di carriera strutturata e CV e lettere di presentazione su misura per ogni ruolo: strumenti di strategia di carriera per professionisti a metà percorso, costruiti in Europa.",
@@ -2480,9 +2478,9 @@
     "eyebrow": "Fiducia",
     "title": "Dati di carriera ospitati in Europa. Nessun addestramento sui tuoi dati.",
     "body1": "Ospitato nell'UE oggi e al passaggio al cloud. Il tuo modello di carriera non lascia mai la piattaforma su cui ti sei registrato.",
-    "body2": "Anthropic, il fornitore del modello dietro il coach, non addestra i suoi modelli sui messaggi che invii tramite l'API. Non vendiamo né condividiamo mai i tuoi dati con terze parti.",
+    "body2": "I modelli AI dietro al coach girano su fornitori che non addestrano i propri modelli sui messaggi che inviamo loro. Non vendiamo né condividiamo mai i tuoi dati con terzi.",
     "body3": "Esportazione completa e cancellazione completa sono controlli di prima classe. Sempre.",
-    "anthropicLink": "Politica dati di Anthropic →"
+    "dataLink": "Come trattiamo i tuoi dati →"
   },
   "programs": {
     "title": "Programmi",

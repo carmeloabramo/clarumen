@@ -37,8 +37,9 @@ function arr<T>(value: unknown): T[] {
  * how-it-works on dark, what compounds, pricing with the featured plan as a
  * dark sheet, trust on dark, FAQ (with FAQPage JSON-LD), the waitlist.
  *
- * Ships in the waitlist state: every call reads "Join the waitlist", the
- * pre-launch tag stays, prices stay hidden behind SHOW_PRICES. L16 flips the
+ * Ships in the waitlist state: every call reads "Join the waitlist" and
+ * prices stay hidden behind SHOW_PRICES (the pre-launch tag was dropped on
+ * the owner's call, 2026-09-06). L16 flips the
  * strings to signup on announcement day together with invites_required.
  * One <h1>; the <h2>s carry the search intent (see docs/13, 2026-09-06).
  */
@@ -78,14 +79,10 @@ export default function Landing() {
       <MarketingHeader />
       <main>
         {/* ── Hero (dark) ─────────────────────────────────────── */}
-        <section className="bg-marketing-dark text-marketing-cream pt-[124px] md:pt-40">
+        <section className="bg-marketing-dark text-marketing-cream pt-[124px] pb-16 md:pt-40 md:pb-24">
           <div className={CONTAINER}>
             <p className={cn(EYEBROW, 'text-marketing-mint')}>{t('landing.hero.eyebrow')}</p>
-            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-marketing-cream/25 px-3 py-1.5 text-[13px] text-marketing-cream/70">
-              {t('landing.hero.tagPre')}
-              <strong className="font-semibold text-marketing-cream">{t('landing.hero.tagStrong')}</strong>
-            </span>
-            <h1 className="mt-5 max-w-[12ch] text-[48px] md:text-[92px] leading-[1.02] md:leading-[0.98] font-extrabold tracking-[-0.045em]">
+            <h1 className="mt-4 max-w-[12ch] text-[48px] md:text-[92px] leading-[1.02] md:leading-[0.98] font-extrabold tracking-[-0.045em]">
               {t('landing.hero.titleLine1')}
               <br />
               <span className="text-marketing-mint">{t('landing.hero.titleLine2')}</span>
@@ -117,13 +114,14 @@ export default function Landing() {
               </div>
             </div>
 
-            {/* Product preview — overlaps the hero's lower edge. Drawn with the
-                app's own tokens, so it shows the four-room rail and the coach
-                companion exactly as PR 0 shipped them. */}
+            {/* Product preview — sits inside the dark band with breathing room
+                under it (owner, 2026-09-06: the overlap read as no gap at all).
+                Drawn with the app's own tokens, so it shows the four-room rail
+                and the coach companion exactly as PR 0 shipped them. */}
             <div
               role="img"
               aria-label={t('landing.preview.alt')}
-              className="relative z-10 mt-14 md:mt-16 -mb-16 md:-mb-24 overflow-hidden rounded-2xl border border-hairline bg-card text-foreground shadow-[0_40px_90px_-30px_rgba(0,0,0,0.55)]"
+              className="relative mt-14 md:mt-16 overflow-hidden rounded-2xl border border-hairline bg-card text-foreground shadow-[0_40px_90px_-30px_rgba(0,0,0,0.55)]"
             >
               <div className="grid grid-cols-1 md:grid-cols-[200px_1fr]">
                 <aside className="flex flex-col gap-0.5 border-b border-hairline bg-background p-4 md:border-b-0 md:border-r">
@@ -171,7 +169,7 @@ export default function Landing() {
         </section>
 
         {/* ── Four moves ─────────────────────────────────────── */}
-        <section className="pt-28 pb-20 md:pt-40 md:pb-24">
+        <section className="py-20 md:py-24">
           <div className={cn(CONTAINER, 'grid items-start gap-8 md:grid-cols-[1fr_3fr] md:gap-10')}>
             <h2 className={DISPLAY}>{t('landing.moves.title')}</h2>
             <ol className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-4" aria-label={t('landing.flow.aria')}>
@@ -292,14 +290,9 @@ export default function Landing() {
               <p>{t('landingTrust.body1')}</p>
               <p>{t('landingTrust.body2')}</p>
               <p>{t('landingTrust.body3')}</p>
-              <a
-                href="https://www.anthropic.com/legal/commercial-terms"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold text-marketing-mint hover:underline underline-offset-4"
-              >
-                {t('landingTrust.anthropicLink')}
-              </a>
+              <Link to="/privacy" className="font-bold text-marketing-mint hover:underline underline-offset-4">
+                {t('landingTrust.dataLink')}
+              </Link>
             </div>
           </div>
         </section>
