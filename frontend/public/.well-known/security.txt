@@ -1,0 +1,14 @@
+# Clarumen — security contact (RFC 9116).
+# Served by Cloudflare Pages from the SPA build output.
+
+# The contact form, not a mailbox: no @clarumen.com inbox exists, which is
+# why the 2026-06-18 ADR replaced the old hello@clarumen.com mailto with
+# this form. Submissions land in `access_requests`, read at /admin/leads.
+Contact: https://clarumen.com/contact
+
+# RFC 9116 requires this field and recommends under a year.
+# Renew before this date — an expired file is treated as no file.
+Expires: 2027-09-19T00:00:00.000Z
+
+Preferred-Languages: en, it
+Canonical: https://clarumen.com/.well-known/security.txt
