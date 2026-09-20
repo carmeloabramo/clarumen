@@ -1,0 +1,21 @@
+# Cloudflare Pages response headers for the SPA.
+#
+# Pages reads this file from the build output root; Vite copies it there
+# verbatim from `public/`. It applies to the Pages origin only —
+# `api.clarumen.com` is DNS-only (see docs/07-deployment.md) and sets its
+# own headers in `backend/app/main.py::security_headers_middleware`.
+#
+# HSTS ramp (Cloudflare Security Insights, "Domains without HSTS",
+# 2026-09-20). Browsers cache max-age, so a wrong value cannot be undone
+# by editing this file — it has to expire in every visitor's browser.
+# Hence the deliberately short first step:
+#
+#   step 1 (this commit): max-age=300                       — 5 minutes
+#   step 2 (after a few days): max-age=31536000; includeSubDomains
+#
+# Step 2 matches what the API already sends. `includeSubDomains` is safe
+# for both real subdomains: `api` is HTTPS-only and already sends HSTS,
+# `send` is mail-only and serves no web traffic. `preload` is NOT used —
+# removal from the preload list takes months and is not worth it here.
+/*
+  Strict-Transport-Security: max-age=300
