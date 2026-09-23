@@ -45,10 +45,9 @@ We do **not** sell your data. We do **not** use your career content to train our
 
 To run the service we share data with:
 
-- **Amazon Web Services** — LLM inference through Amazon Bedrock, running Anthropic's Claude models. This is what generates coaching, CVs, and assessments. We call Bedrock's **EU inference profiles**: our endpoint region is Frankfurt, and a request may be served from any Amazon data centre within the **EU/EEA**. AWS is the processor here; Anthropic supplies the Claude models as AWS's sub-processor and has no access to your prompts or the model's responses.
+- **Amazon Web Services** — two services. First, LLM inference through Amazon Bedrock, running Anthropic's Claude models. This is what generates coaching, CVs, and assessments. We call Bedrock's **EU inference profiles**: our endpoint region is Frankfurt, and a request may be served from any Amazon data centre within the **EU/EEA**. AWS is the processor here; Anthropic supplies the Claude models as AWS's sub-processor and has no access to your prompts or the model's responses. Second, Amazon SES sends your sign-in links and account notices, from the **Frankfurt (EU)** region. We do not enable message archiving or click tracking, so the body of a sign-in email — which contains a working link to your account — is not stored after it is sent, and the link in it is never rewritten to pass through a tracking service.
 - **Render** — hosting for the application and the primary database. **Frankfurt (EU)** region.
 - **Cloudflare** — DNS, TLS, and edge protection; hosting for the web app; and storage for the documents we generate for you (**EU** jurisdiction).
-- **Resend** — sends magic-link and account email. European Union.
 - **Stripe** — payment processing and subscription management. When billing is active, Stripe receives your email address, an internal account identifier, and any billing address you enter at checkout; card details are entered on Stripe's own payment page and never reach our systems. Billing is currently switched off and no account has been charged.
 - **Sentry** — error diagnostics, hosted in the **European Union**. Sensitive query parameters (including magic-link tokens) are redacted before an event is sent, and personally identifying request data is not attached.
 
