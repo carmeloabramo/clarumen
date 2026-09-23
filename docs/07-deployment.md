@@ -18,7 +18,7 @@
 | **Database** | Render Postgres `clarumen-db` (Frankfurt, PG16) | `preDeployCommand: alembic upgrade head` on every API deploy |
 | **Artefacts** (CV/cover-letter PDF+DOCX) | Cloudflare **R2** bucket `clarumen-artifacts` (EU) | Written at runtime, key `{account_id}/{filename}` |
 | **LLM** | AWS **Bedrock** `eu-central-1` (`eu.anthropic.*`) | Runtime; `LLM_PROVIDER=bedrock` |
-| **Email** | **Resend**, sender `noreply@clarumen.com` (EU region) | Runtime |
+| **Email** | **Amazon SES** (`eu-central-1`), sender `noreply@clarumen.com`, MAIL FROM `mail.clarumen.com` | Runtime |
 | **DNS** | Cloudflare zone `clarumen.com` (business account) | Manual |
 
 ### Dependencies come from `uv.lock`, not a fresh resolve
@@ -88,7 +88,8 @@ env group, never committed.
 |---|---|---|---|
 | `clarumen.com` | Cloudflare Pages | (Pages-managed) | Frontend |
 | `api` CNAME | `clarumen-api.onrender.com` | **DNS-only / grey — do NOT proxy** | Render already fronts with its own Cloudflare; proxying ours on top risks Error 1000. This is also why `TRUST_CF_CONNECTING_IP=true` is safe. |
-| `send` MX + TXT, `resend._domainkey` TXT | Resend (EU) | DNS-only | Magic-link email; breaking these kills login |
+| `mail` MX + TXT, three `*._domainkey` CNAMEs | Amazon SES (`eu-central-1`) | DNS-only | Magic-link email; breaking these kills login. The MX is SES's bounce handler (`feedback-smtp.eu-central-1.amazonses.com`), the TXT its SPF, the CNAMEs Easy DKIM. |
+| `send` MX + TXT, `resend._domainkey` TXT | Resend (EU) — **superseded 2026-09-23** | DNS-only | Kept only as rollback while `MAIL_PROVIDER` can be flipped back. Delete with the Resend teardown (roadmap); nothing reads them today. |
 | `clarumen.com` MX ×5 + apex SPF TXT | Namecheap forwarding | DNS-only | Inbound mail. **Do not add a second apex SPF** — one per domain. |
 
 ### Gotchas learned during the cutover
@@ -146,8 +147,11 @@ cp .env.example .env
 # Edit .env — at minimum set:
 #   SESSION_SECRET=$(openssl rand -hex 32)
 #   DATA_ENCRYPTION_KEY=$(openssl rand -hex 32)
-#   RESEND_API_KEY=re_...
 #   BASE_URL=http://localhost:8080
+# Mail is optional locally: with no provider credentials the magic link is
+# written to the API log instead of sent, which is usually what you want.
+# To send for real, set MAIL_PROVIDER=ses plus SES_ACCESS_KEY_ID /
+# SES_SECRET_ACCESS_KEY.
 docker compose up --build -d
 ```
 
@@ -379,7 +383,7 @@ scoped to the cron and the health endpoint runs on the API, so configuration is 
 across that boundary. Age also catches the failure configuration never can: a backup that was
 set up correctly and then silently stopped.
 
-A failed run emails `FOUNDER_EMAIL` and is recorded before the email is attempted, so a Resend
+A failed run emails `FOUNDER_EMAIL` and is recorded before the email is attempted, so a mail
 outage cannot also lose the evidence.
 
 ### Restore
