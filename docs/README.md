@@ -25,6 +25,7 @@ Start here. Read in this order if you're new to the codebase.
 | 18 | [DPIA draft](./18-dpia-draft.md) | GDPR Art. 35 — **DRAFT, no counsel engaged** |
 | 19 | [Usability test scripts](./19-usability-test-scripts.md) | Task-based test protocol |
 | 20 | [Backup & restore](./20-backup-and-restore.md) | **LIVE since 2026-08-22** — how the off-platform backup works, the retention schedule, the Art. 17 position, and the restore runbook |
+| 29 | [Identity & accounts](./29-identity-and-accounts.md) | **Which email for what, across all projects** — provider logins, AWS account roots, public addresses, machine senders |
 | — | [Cloud migration status](./cloud-migration-status.md) | Live migration record + what is still open |
 
 Architecture decisions are recorded in [`decisions/`](./decisions/README.md) — **check the
