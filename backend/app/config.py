@@ -68,6 +68,29 @@ class Settings(BaseSettings):
     aws_access_key_id: str = ""
     aws_secret_access_key: str = ""
     resend_api_key: str = ""
+    # ── Mail provider ───────────────────────────────────────────────────────
+    # "resend" = Resend HTTP API. "ses" = AWS SES v2 in `aws_region`, reusing
+    # the Bedrock creds above.
+    #
+    # Why the move: Resend stores full message *content* in the United States,
+    # not just metadata — verified 2026-09-23 by retrieving a two-day-old
+    # magic-link email through its API, sign-in token intact. For this product
+    # the stored body IS a live bearer credential, so the provider's log is an
+    # auth surface. SES writes no message content at rest unless an archiving
+    # configuration set is attached, which this code never sets.
+    mail_provider: str = "resend"  # "resend" | "ses"
+    # SES credentials, kept SEPARATE from the Bedrock AWS_* keys above for the
+    # same reason the R2 STORAGE_* keys are: least privilege. The SES key may
+    # only `ses:SendEmail` as noreply@clarumen.com and cannot invoke a model;
+    # the Bedrock key cannot send mail. Empty → boto3's default chain, which is
+    # what local dev and any future instance role use.
+    ses_access_key_id: str = ""
+    ses_secret_access_key: str = ""
+    # Optional SES configuration set — attach one to stream delivery/bounce
+    # events (the visibility Resend's dashboard used to give). Leave empty and
+    # SES stores nothing; do NOT point this at a set with archiving enabled,
+    # which would recreate the content-at-rest problem above.
+    ses_configuration_set: str = ""
     # Where segment-lead notifications (/for-coaches, /for-companies "request
     # access" form) are emailed. Best-effort: unset = the lead is still written
     # to access_requests, just no email is sent (mailer logs a warning). Set to
