@@ -97,14 +97,17 @@ envVarGroups:
         value: "true"
       - key: MAIL_FROM
         value: Clarumen <noreply@clarumen.com>
-      # Mail provider. Stays "resend" until the SES identity for clarumen.com
-      # is verified in eu-central-1 AND production access is granted (a new
-      # account is sandboxed per region: 200/day, verified recipients only).
-      # Flipping this before both are true breaks sign-in, since every deploy
-      # from main ships straight to production. SES reuses the Bedrock AWS_*
-      # creds already in clarumen-config — no new secret.
+      # Mail provider, "ses" since 2026-09-23. Resend stored full message
+      # content in the US, and a magic-link body is a live bearer credential
+      # (verified against its API — the token came back intact two days after
+      # sending). SES writes no message content at rest.
+      #
+      # This value is the source of truth: setting it in the dashboard instead
+      # would be reverted on the next blueprint sync. Rolling back means
+      # editing it here — and only works while the Resend key and the send.*
+      # DNS records still exist.
       - key: MAIL_PROVIDER
-        value: resend
+        value: ses
       # Send-only SES key (`clarumen-ses-send`: ses:SendEmail, restricted by
       # condition to noreply@clarumen.com). Deliberately NOT the Bedrock
       # AWS_* pair — neither key can do the other's job.
