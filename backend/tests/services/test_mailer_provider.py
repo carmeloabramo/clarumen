@@ -30,7 +30,7 @@ class _FakeSES:
 def ses(monkeypatch) -> _FakeSES:
     client = _FakeSES()
     monkeypatch.setattr(settings, "mail_provider", "ses")
-    monkeypatch.setattr(settings, "aws_access_key_id", "test-key")
+    monkeypatch.setattr(settings, "ses_access_key_id", "test-key")
     monkeypatch.setattr(settings, "ses_configuration_set", "")
     monkeypatch.setattr(mailer, "_ses_client", lambda: client)
     return client
@@ -103,6 +103,7 @@ def test_resend_stays_the_default_path(monkeypatch) -> None:
 def test_unconfigured_provider_suppresses_the_send(monkeypatch) -> None:
     """Local dev with no secrets must not raise — it logs and moves on."""
     monkeypatch.setattr(settings, "mail_provider", "ses")
+    monkeypatch.setattr(settings, "ses_access_key_id", "")
     monkeypatch.setattr(settings, "aws_access_key_id", "")
 
     def _boom():  # pragma: no cover - must never be reached

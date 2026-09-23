@@ -33,16 +33,25 @@ _SES_CLIENT = None
 def _ses_client():
     """Lazily built SES v2 client, cached for the process lifetime.
 
-    Credentials resolve through boto3's default chain — the same AWS_* env the
-    Bedrock client uses (`agents/__init__.py`), so SES adds no new secret. Two
-    worker threads racing here would build two clients; both work, so this is
-    deliberately unlocked.
+    Uses the dedicated SES_* credentials when set — a send-only key that can
+    do nothing but `ses:SendEmail` as noreply@clarumen.com, and separately, a
+    Bedrock key that cannot send mail. Unset falls back to boto3's default
+    chain (local dev, or an instance role). Two worker threads racing here
+    would build two clients; both work, so this is deliberately unlocked.
     """
     global _SES_CLIENT
     if _SES_CLIENT is None:
         import boto3
 
-        _SES_CLIENT = boto3.client("sesv2", region_name=settings.aws_region)
+        creds = (
+            {
+                "aws_access_key_id": settings.ses_access_key_id,
+                "aws_secret_access_key": settings.ses_secret_access_key,
+            }
+            if settings.ses_access_key_id
+            else {}
+        )
+        _SES_CLIENT = boto3.client("sesv2", region_name=settings.aws_region, **creds)
     return _SES_CLIENT
 
 
@@ -55,7 +64,7 @@ def _provider_configured() -> bool:
     need this loosened for the SES branch.
     """
     if settings.mail_provider == "ses":
-        return bool(settings.aws_access_key_id)
+        return bool(settings.ses_access_key_id or settings.aws_access_key_id)
     return bool(settings.resend_api_key)
 
 

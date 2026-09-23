@@ -79,6 +79,13 @@ class Settings(BaseSettings):
     # auth surface. SES writes no message content at rest unless an archiving
     # configuration set is attached, which this code never sets.
     mail_provider: str = "resend"  # "resend" | "ses"
+    # SES credentials, kept SEPARATE from the Bedrock AWS_* keys above for the
+    # same reason the R2 STORAGE_* keys are: least privilege. The SES key may
+    # only `ses:SendEmail` as noreply@clarumen.com and cannot invoke a model;
+    # the Bedrock key cannot send mail. Empty → boto3's default chain, which is
+    # what local dev and any future instance role use.
+    ses_access_key_id: str = ""
+    ses_secret_access_key: str = ""
     # Optional SES configuration set — attach one to stream delivery/bounce
     # events (the visibility Resend's dashboard used to give). Leave empty and
     # SES stores nothing; do NOT point this at a set with archiving enabled,

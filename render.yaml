@@ -105,6 +105,13 @@ envVarGroups:
       # creds already in clarumen-config — no new secret.
       - key: MAIL_PROVIDER
         value: resend
+      # Send-only SES key (`clarumen-ses-send`: ses:SendEmail, restricted by
+      # condition to noreply@clarumen.com). Deliberately NOT the Bedrock
+      # AWS_* pair — neither key can do the other's job.
+      - key: SES_ACCESS_KEY_ID
+        sync: false
+      - key: SES_SECRET_ACCESS_KEY
+        sync: false
       # ── Secrets (set in the Render dashboard; never committed) ──
       - key: SESSION_SECRET           # generate fresh for cloud (B7)
         sync: false
