@@ -169,6 +169,6 @@ See [`06-auth.md`](./06-auth.md).
 | **AWS Bedrock** `eu-central-1` | All LLM tasks | Yes | `LLM_PROVIDER=bedrock`. EU inference profiles; AWS is processor of record, Anthropic its sub-processor. Falls back to the direct Anthropic SDK when `LLM_PROVIDER=anthropic` (local dev only). |
 | **Cloudflare R2** (EU) | Rendered CV / cover-letter PDF + DOCX | Yes in cloud | `STORAGE_BACKEND=s3`. Load-bearing — Render's disk is ephemeral, so local storage would lose artefacts on every deploy. |
 | **Render Postgres** | Everything persistent, incl. the job queue and rate-limit counters | Yes | |
-| **Resend** (EU) | Magic-link + notification email | Yes | Without it there is no way to log in. |
+| **Amazon SES** (`eu-central-1`) | Magic-link + notification email | Yes | Without it there is no way to log in. Replaced Resend 2026-09-23 — Resend stored full message content in the US, and a magic-link body is a live bearer credential. SES stores no message content at rest (no archiving configuration set), and no click tracking, so links are never rewritten. Same AWS account as Bedrock, separate send-only IAM key. |
 | **Cloudflare Pages + DNS** | Serving the SPA, the zone | Yes | No longer optional — it *is* the frontend. |
 | **Sentry** (EU) | Error reporting, all three services | No | Live 2026-08-22. PII-scrubbed, tokens redacted, tagged by `component`. The app boots without it, so still not *required*. |

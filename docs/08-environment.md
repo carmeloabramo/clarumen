@@ -32,7 +32,9 @@ drift silently.
 | `COOKIE_DOMAIN` | `.clarumen.com` | Load-bearing for the `clarumen.com` ↔ `api.clarumen.com` split. Unset (the default) makes the cookie host-only and cross-origin auth fails. |
 | `CORS_ORIGINS` | `https://clarumen.com` | Comma-separated. Read in `main.py`, not `Settings`. Must be an explicit origin — `*` is invalid with credentials. |
 | `TRUST_CF_CONNECTING_IP` | `true` | Safe **only** because Render fronts the service with its own Cloudflare, which overwrites the header. See `07-deployment.md`. |
-| `MAIL_FROM` | `Clarumen <noreply@clarumen.com>` | Must match a Resend-verified domain or sending fails. |
+| `MAIL_FROM` | `Clarumen <noreply@clarumen.com>` | Must match an SES-verified identity or sending fails. |
+| `MAIL_PROVIDER` | `ses` | `ses` (since 2026-09-23) or `resend`. Lives in the blueprint, not the dashboard — setting it in the Render UI is reverted on the next blueprint sync. |
+| `SES_CONFIGURATION_SET` | *(unset)* | Optional. Attaching a set with **archiving** enabled would store message bodies at rest and undo the reason for the move. |
 
 ### Secrets (`sync: false` — never committed)
 
@@ -47,7 +49,8 @@ Render deploy failed.
 | `STORAGE_ENDPOINT_URL` | R2 S3 endpoint, `https://<account>.eu.r2.cloudflarestorage.com`. |
 | `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | R2 API token scoped to the bucket. |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | IAM user `clarumen-bedrock` (invoke + discovery). Bedrock also resolves via the boto3 default chain. |
-| `RESEND_API_KEY` | Sending-only key. |
+| `SES_ACCESS_KEY_ID` / `SES_SECRET_ACCESS_KEY` | IAM user `clarumen-ses-send`: `ses:SendEmail` only, conditioned on `ses:FromAddress = noreply@clarumen.com`. Deliberately **not** the Bedrock `AWS_*` pair — a leaked mail key cannot spend the LLM budget, and a leaked Bedrock key cannot send mail. |
+| `RESEND_API_KEY` | Sending-only key. **Unused since 2026-09-23** — kept solely so `MAIL_PROVIDER=resend` remains a working rollback. Revoke with the Resend teardown (roadmap). |
 | `SENTRY_DSN` | EU project (`ingest.de.sentry.io`), **set 2026-08-22**. Lives in `clarumen-config`, so all three services read it — API, worker and cron each call `init_sentry()` from `app/observability.py`. |
 | `STRIPE_SECRET_KEY` | Sandbox key set 2026-08-23. **Scoped to `clarumen-api` ONLY**, not `clarumen-config` — the worker and cron have no business holding a key that can issue refunds. Same reasoning as the `BACKUP_*` keys on `clarumen-cron`. |
 | `STRIPE_WEBHOOK_SECRET` | Signs every webhook; it is the **only** thing authenticating that public route. Per-endpoint AND per-mode — a sandbox `whsec_` will not verify live traffic. Unset → the webhook 503s, which is correct: an unverifiable webhook is an unauthenticated public write endpoint. |
