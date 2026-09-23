@@ -97,6 +97,14 @@ envVarGroups:
         value: "true"
       - key: MAIL_FROM
         value: Clarumen <noreply@clarumen.com>
+      # Mail provider. Stays "resend" until the SES identity for clarumen.com
+      # is verified in eu-central-1 AND production access is granted (a new
+      # account is sandboxed per region: 200/day, verified recipients only).
+      # Flipping this before both are true breaks sign-in, since every deploy
+      # from main ships straight to production. SES reuses the Bedrock AWS_*
+      # creds already in clarumen-config — no new secret.
+      - key: MAIL_PROVIDER
+        value: resend
       # ── Secrets (set in the Render dashboard; never committed) ──
       - key: SESSION_SECRET           # generate fresh for cloud (B7)
         sync: false
