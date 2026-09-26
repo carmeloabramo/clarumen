@@ -1079,7 +1079,12 @@ def admin_health(
     # while nobody is told. That is the exact "detection without notification"
     # gap the paging ship closed, and it would reappear silently through
     # configuration. Surfaced next to the count it invalidates.
-    spend_paging_ok = bool(settings.founder_email) and bool(settings.resend_api_key)
+    # `resend_api_key` until 2026-09-26; the mail provider is SES now, and the
+    # credential check has to follow the provider or this row goes
+    # permanently red — the same defect described two comments down.
+    spend_paging_ok = bool(settings.founder_email) and bool(
+        settings.ses_access_key_id or settings.aws_access_key_id
+    )
     # ── Backup: OUTCOME, not configuration ────────────────────────────────
     # This reported `settings.backup_*` until 2026-08-22, which could never work:
     # the backup credentials live on `clarumen-cron` ALONE (deliberately — a

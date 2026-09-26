@@ -9,6 +9,9 @@ properties that make SES worth the swap:
 2. no ConfigurationSetName is attached unless one is configured — an
    archiving configuration set would put message bodies back at rest and
    undo the whole point.
+
+Resend was removed 2026-09-26; its branch and the provider-selection test
+went with it.
 """
 
 import pytest
@@ -29,7 +32,6 @@ class _FakeSES:
 @pytest.fixture
 def ses(monkeypatch) -> _FakeSES:
     client = _FakeSES()
-    monkeypatch.setattr(settings, "mail_provider", "ses")
     monkeypatch.setattr(settings, "ses_access_key_id", "test-key")
     monkeypatch.setattr(settings, "ses_configuration_set", "")
     monkeypatch.setattr(mailer, "_ses_client", lambda: client)
@@ -76,33 +78,8 @@ def test_magic_link_goes_through_the_same_provider(ses) -> None:
     assert call["Content"]["Simple"]["Subject"]["Data"] == "Your sign-in link"
 
 
-def test_resend_stays_the_default_path(monkeypatch) -> None:
-    posted: list[dict] = []
-
-    class _Resp:
-        def raise_for_status(self) -> None: ...
-
-        def json(self) -> dict:
-            return {"id": "resend-id"}
-
-    def _fake_post(url, **kwargs):
-        posted.append({"url": url, **kwargs})
-        return _Resp()
-
-    monkeypatch.setattr(settings, "mail_provider", "resend")
-    monkeypatch.setattr(settings, "resend_api_key", "test-key")
-    monkeypatch.setattr(mailer.httpx, "post", _fake_post)
-
-    mailer._send("user@example.com", "Subject", "<p>html</p>", "text", what="test")
-
-    (call,) = posted
-    assert call["url"] == mailer._RESEND_URL
-    assert call["json"]["to"] == ["user@example.com"]
-
-
 def test_unconfigured_provider_suppresses_the_send(monkeypatch) -> None:
     """Local dev with no secrets must not raise — it logs and moves on."""
-    monkeypatch.setattr(settings, "mail_provider", "ses")
     monkeypatch.setattr(settings, "ses_access_key_id", "")
     monkeypatch.setattr(settings, "aws_access_key_id", "")
 

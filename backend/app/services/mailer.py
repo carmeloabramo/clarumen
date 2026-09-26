@@ -1,31 +1,27 @@
 """Transactional email — magic links and account notices.
 
-Two providers, selected by `settings.mail_provider`: Resend (the original)
-and AWS SES v2 (`sesv2`) in `settings.aws_region`. Every sender in this
-module goes through `_deliver`, so adding a provider is one branch there.
+AWS SES v2 (`sesv2`) in `settings.aws_region`. Every sender in this module
+goes through `_deliver`.
 
-Why SES exists here: Resend stores full message *content* in the United
-States. Verified 2026-09-23 by retrieving a two-day-old magic-link email
-through its API with the sign-in token still in the body. A magic link is a
-bearer credential, so that store is an auth surface, not a log. SES keeps no
-message content at rest unless an archiving configuration set is attached —
-`_deliver` never attaches one.
+Why SES and not Resend, which this replaced on 2026-09-23: Resend stores full
+message *content* in the United States. Verified by retrieving a two-day-old
+magic-link email through its API with the sign-in token still in the body. A
+magic link is a bearer credential, so that store was an auth surface, not a
+log. SES keeps no message content at rest unless an archiving configuration
+set is attached — `_deliver` never attaches one, and `SES_CONFIGURATION_SET`
+must never point at one that does.
 """
 
 import logging
 from html import escape
 
-import httpx
-
 from app.config import settings
 
 log = logging.getLogger(__name__)
 
-_RESEND_URL = "https://api.resend.com/emails"
 # Envelope-from is env-driven (settings.mail_from) so the verified sender can
 # change per environment without a code edit — read at call time, not import,
-# so tests/overrides take effect. Both providers accept the same
-# "Name <addr@domain>" form.
+# so tests/overrides take effect.
 
 _SES_CLIENT = None
 
@@ -63,58 +59,35 @@ def _provider_configured() -> bool:
     Assumes static keys — a deployment using an instance role instead would
     need this loosened for the SES branch.
     """
-    if settings.mail_provider == "ses":
-        return bool(settings.ses_access_key_id or settings.aws_access_key_id)
-    return bool(settings.resend_api_key)
+    return bool(settings.ses_access_key_id or settings.aws_access_key_id)
 
 
 def _deliver(to: str, subject: str, html: str, text: str, *, what: str) -> None:
-    """Send one email through the configured provider. Raises on provider
-    error; callers decide whether mail is best-effort."""
-    if settings.mail_provider == "ses":
-        extra = (
-            {"ConfigurationSetName": settings.ses_configuration_set}
-            if settings.ses_configuration_set
-            else {}
-        )
-        resp = _ses_client().send_email(
-            FromEmailAddress=settings.mail_from,
-            Destination={"ToAddresses": [to]},
-            Content={
-                "Simple": {
-                    "Subject": {"Data": subject, "Charset": "UTF-8"},
-                    "Body": {
-                        "Html": {"Data": html, "Charset": "UTF-8"},
-                        "Text": {"Data": text, "Charset": "UTF-8"},
-                    },
-                }
-            },
-            **extra,
-        )
-        message_id = resp.get("MessageId")
-    else:
-        http_resp = httpx.post(
-            _RESEND_URL,
-            headers={"Authorization": f"Bearer {settings.resend_api_key}"},
-            json={
-                "from": settings.mail_from,
-                "to": [to],
-                "subject": subject,
-                "html": html,
-                "text": text,
-            },
-            timeout=10,
-        )
-        http_resp.raise_for_status()
-        try:
-            message_id = http_resp.json().get("id")
-        except ValueError:
-            message_id = None
+    """Send one email through SES. Raises on provider error; callers decide
+    whether mail is best-effort."""
+    extra = (
+        {"ConfigurationSetName": settings.ses_configuration_set}
+        if settings.ses_configuration_set
+        else {}
+    )
+    resp = _ses_client().send_email(
+        FromEmailAddress=settings.mail_from,
+        Destination={"ToAddresses": [to]},
+        Content={
+            "Simple": {
+                "Subject": {"Data": subject, "Charset": "UTF-8"},
+                "Body": {
+                    "Html": {"Data": html, "Charset": "UTF-8"},
+                    "Text": {"Data": text, "Charset": "UTF-8"},
+                },
+            }
+        },
+        **extra,
+    )
     # Provider id and kind only. No recipient, no body: the point of the move
     # is that no system keeps a readable copy of these messages.
-    log.info(
-        "mail.sent provider=%s what=%s message_id=%s", settings.mail_provider, what, message_id
-    )
+    log.info("mail.sent provider=ses what=%s message_id=%s", what, resp.get("MessageId"))
+
 
 SUPPORTED_LANGUAGES = ("en", "it", "es", "fr")
 
@@ -169,8 +142,7 @@ def send_magic_link(email: str, token: str, base_url: str, language: str = "en")
     text = f"{text_prefix}\n{link}\n\n{text_ignore}"
 
     if not _provider_configured():
-        log.warning("mail provider %s not configured — magic link would be: %s",
-                    settings.mail_provider, link)
+        log.warning("SES credentials not set — magic link would be: %s", link)
         return
 
     _deliver(email, subject, html, text, what="magic-link")
@@ -180,8 +152,7 @@ def _send(to: str, subject: str, html: str, text: str, *, what: str) -> None:
     """Shared transactional send used by every notice below. Kept as the seam
     the tests monkeypatch — provider selection lives in `_deliver`."""
     if not _provider_configured():
-        log.warning("mail provider %s not configured — %s email to %s suppressed",
-                    settings.mail_provider, what, to)
+        log.warning("SES credentials not set — %s email to %s suppressed", what, to)
         return
     _deliver(to, subject, html, text, what=what)
 
