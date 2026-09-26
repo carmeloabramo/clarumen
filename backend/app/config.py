@@ -50,10 +50,11 @@ class Settings(BaseSettings):
     # Public base URL of the app. Local default; set BASE_URL=https://clarumen.com
     # on Render. Used to build absolute links (magic-link emails, etc.).
     base_url: str = "http://localhost:8080"
-    # Envelope-from for outbound mail (Resend). Must be a domain verified in
-    # Resend (workstream B5). Default targets the cloud domain; override via
-    # MAIL_FROM if a different verified sender is needed. Was hardcoded to
-    # noreply@example.com (the old NAS sender).
+    # Envelope-from for outbound mail. Must be an SES-verified identity or
+    # sending fails. Default targets the cloud domain; override via MAIL_FROM
+    # if a different verified sender is needed. Was hardcoded to
+    # noreply@example.com (the old NAS sender), then Resend-verified until
+    # 2026-09-26.
     mail_from: str = "Clarumen <noreply@clarumen.com>"
 
     # ── LLM provider (A2, cloud migration) ──────────────────────────────────
@@ -67,18 +68,13 @@ class Settings(BaseSettings):
     aws_region: str = "eu-central-1"
     aws_access_key_id: str = ""
     aws_secret_access_key: str = ""
-    resend_api_key: str = ""
-    # ── Mail provider ───────────────────────────────────────────────────────
-    # "resend" = Resend HTTP API. "ses" = AWS SES v2 in `aws_region`, reusing
-    # the Bedrock creds above.
-    #
-    # Why the move: Resend stores full message *content* in the United States,
-    # not just metadata — verified 2026-09-23 by retrieving a two-day-old
-    # magic-link email through its API, sign-in token intact. For this product
-    # the stored body IS a live bearer credential, so the provider's log is an
-    # auth surface. SES writes no message content at rest unless an archiving
-    # configuration set is attached, which this code never sets.
-    mail_provider: str = "resend"  # "resend" | "ses"
+    # ── Mail (AWS SES v2, `aws_region`) ─────────────────────────────────────
+    # Resend was removed 2026-09-26. It stored full message *content* in the
+    # United States — verified by retrieving a two-day-old magic-link email
+    # through its API, sign-in token intact — and for this product the stored
+    # body IS a live bearer credential. SES writes no message content at rest
+    # unless an archiving configuration set is attached, which this code never
+    # sets.
     # SES credentials, kept SEPARATE from the Bedrock AWS_* keys above for the
     # same reason the R2 STORAGE_* keys are: least privilege. The SES key may
     # only `ses:SendEmail` as noreply@clarumen.com and cannot invoke a model;

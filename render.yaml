@@ -97,17 +97,6 @@ envVarGroups:
         value: "true"
       - key: MAIL_FROM
         value: Clarumen <noreply@clarumen.com>
-      # Mail provider, "ses" since 2026-09-23. Resend stored full message
-      # content in the US, and a magic-link body is a live bearer credential
-      # (verified against its API — the token came back intact two days after
-      # sending). SES writes no message content at rest.
-      #
-      # This value is the source of truth: setting it in the dashboard instead
-      # would be reverted on the next blueprint sync. Rolling back means
-      # editing it here — and only works while the Resend key and the send.*
-      # DNS records still exist.
-      - key: MAIL_PROVIDER
-        value: ses
       # Send-only SES key (`clarumen-ses-send`: ses:SendEmail, restricted by
       # condition to noreply@clarumen.com). Deliberately NOT the Bedrock
       # AWS_* pair — neither key can do the other's job.
@@ -129,8 +118,6 @@ envVarGroups:
       - key: AWS_ACCESS_KEY_ID        # IAM clarumen-bedrock
         sync: false
       - key: AWS_SECRET_ACCESS_KEY    # IAM clarumen-bedrock
-        sync: false
-      - key: RESEND_API_KEY           # email (B5)
         sync: false
       # Destination for operational notifications: inbound segment leads
       # (`send_access_request_notification`) and spend-anomaly pages

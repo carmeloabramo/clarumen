@@ -89,7 +89,6 @@ env group, never committed.
 | `clarumen.com` | Cloudflare Pages | (Pages-managed) | Frontend |
 | `api` CNAME | `clarumen-api.onrender.com` | **DNS-only / grey — do NOT proxy** | Render already fronts with its own Cloudflare; proxying ours on top risks Error 1000. This is also why `TRUST_CF_CONNECTING_IP=true` is safe. |
 | `mail` MX + TXT, three `*._domainkey` CNAMEs | Amazon SES (`eu-central-1`) | DNS-only | Magic-link email; breaking these kills login. The MX is SES's bounce handler (`feedback-smtp.eu-central-1.amazonses.com`), the TXT its SPF, the CNAMEs Easy DKIM. |
-| `send` MX + TXT, `resend._domainkey` TXT | Resend (EU) — **superseded 2026-09-23** | DNS-only | Kept only as rollback while `MAIL_PROVIDER` can be flipped back. Delete with the Resend teardown (roadmap); nothing reads them today. |
 | `clarumen.com` MX ×5 + apex SPF TXT | Namecheap forwarding | DNS-only | Inbound mail. **Do not add a second apex SPF** — one per domain. |
 
 ### Gotchas learned during the cutover
