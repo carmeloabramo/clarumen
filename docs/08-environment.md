@@ -136,16 +136,15 @@ deny-domains, max bytes, user agent).
 
 ## Resend configuration
 
-The API key alone is not enough — one dashboard setting is load-bearing for magic-link
-security.
+The credentials alone are not enough — one setting is load-bearing for magic-link security.
 
-- **Click-tracking must be OFF.** With it on, Resend rewrites links in the email body, so
-  the magic-link token is recorded in Resend's logs before reaching the user — a
-  credential in logs, and a scanner following the wrapper burns the single-use token.
-  **Resend disables open/click tracking by default for all domains**, so this is a
-  *confirm*, not a *change*: domain → **Configuration** tab → *Enable tracking metrics*.
-  (Earlier revisions of this file said "toggle off", implying it ships on. It does not.)
-- **Open-tracking** is harmless (a transparent pixel, no token) but disable it if you want
-  to minimise telemetry on transactional mail.
-- The sending domain must match `MAIL_FROM`. `clarumen.com` is verified with SPF + DKIM on
-  a `send.` subdomain, EU region — see `07-deployment.md` for the DNS records.
+- **Click-tracking must stay OFF.** With it on, the provider rewrites links in the email
+  body, so the magic-link token passes through their logs before reaching the user — a
+  credential in a log, and a scanner following the wrapper burns the single-use token.
+  On SES, tracking lives on a **configuration set**, and this code attaches none: keep
+  `SES_CONFIGURATION_SET` unset, or pointed only at a set with tracking *and* archiving
+  disabled. (The same requirement applied to Resend, where it was a dashboard toggle,
+  off by default.)
+- The sending domain must match `MAIL_FROM`. `clarumen.com` is verified in SES
+  `eu-central-1` with Easy DKIM, MAIL FROM `mail.clarumen.com` — see `07-deployment.md`
+  for the DNS records.
