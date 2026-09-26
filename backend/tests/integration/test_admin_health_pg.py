@@ -68,24 +68,31 @@ def account(db):
 def test_spend_paging_configured_reflects_both_halves(db, account, monkeypatch) -> None:
     """`spend_paging_configured` must require BOTH a destination and a sender.
 
-    A founder email with no Resend key sends nothing; a Resend key with no
+    A founder email with no mail credential sends nothing; a credential with no
     destination has nowhere to send. Reporting either alone as configured would
     be a false green on the one field whose job is to reveal that spend
     anomalies are being recorded but not delivered.
+
+    The sender is SES since 2026-09-26: either the SES send-only key or the
+    general AWS key counts. This test set `resend_api_key` until then, and has
+    failed since Resend left `Settings` (the model rejects unknown fields, so
+    `raising=False` never helped).
     """
     from app.config import settings as _settings
 
-    for founder, resend, expected in (
-        ("ops@example.test", "re_test_key", True),
-        (None, "re_test_key", False),
-        ("ops@example.test", None, False),
-        (None, None, False),
+    for founder, ses_key, aws_key, expected in (
+        ("ops@example.test", "AKIA_SES_TEST", "", True),
+        ("ops@example.test", "", "AKIA_AWS_TEST", True),
+        (None, "AKIA_SES_TEST", "", False),
+        ("ops@example.test", "", "", False),
+        (None, "", "", False),
     ):
-        monkeypatch.setattr(_settings, "founder_email", founder, raising=False)
-        monkeypatch.setattr(_settings, "resend_api_key", resend, raising=False)
+        monkeypatch.setattr(_settings, "founder_email", founder)
+        monkeypatch.setattr(_settings, "ses_access_key_id", ses_key)
+        monkeypatch.setattr(_settings, "aws_access_key_id", aws_key)
         h = admin_health(_=uuid4(), db=db)
         assert h["spend_paging_configured"] is expected, (
-            f"founder={founder!r} resend={resend!r} should report {expected}"
+            f"founder={founder!r} ses={ses_key!r} aws={aws_key!r} should report {expected}"
         )
 
 
