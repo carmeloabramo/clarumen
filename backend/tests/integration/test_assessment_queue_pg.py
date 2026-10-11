@@ -212,3 +212,49 @@ def test_pending_position_ranks_and_clears(db, account) -> None:
     assert aq.pending_position(db, vip.id) == 1
     assert aq.pending_position(db, jobs[1].id) == 2
     assert aq.pending_position(db, jobs[2].id) == 3
+
+
+def test_job_deleted_mid_assessment_is_not_a_worker_error(db, account, monkeypatch, caplog) -> None:
+    """Sentry PYTHON-FASTAPI-6: a job deleted while its assessment is
+    in flight (the LLM call leaves a 60-110s window) made the worker's
+    commit raise StaleDataError and log at error level. It is an
+    expected race — the worker must discard the result quietly."""
+    from app import worker
+
+    j = _job(db, account)
+    job_id = j.id
+    aq.enqueue(db, job_id=job_id, account_id=account.id)
+    db.commit()
+    item = aq.claim(db, "it-worker")
+    assert item is not None
+
+    def _run_while_user_deletes(session, account_id, jid):
+        job = session.get(Job, jid)
+        # The user's DELETE /jobs/{id} lands on another connection while
+        # the "LLM call" is in flight.
+        other = SessionLocal()
+        try:
+            other.execute(text("DELETE FROM jobs WHERE id = :id"), {"id": str(jid)})
+            other.commit()
+        finally:
+            other.close()
+        job.assessment_status = "succeeded"
+        return True, None
+
+    monkeypatch.setattr(worker, "run_to_terminal", _run_while_user_deletes)
+
+    with caplog.at_level("WARNING", logger="app.worker"):
+        worker._execute_claimed(db, item)
+
+    assert not [r for r in caplog.records if r.levelname == "ERROR"], (
+        "a job deleted mid-run is not a worker fault — no error-level log"
+    )
+    assert any("deleted" in r.getMessage() for r in caplog.records)
+    gone = db.execute(
+        text(
+            "SELECT (SELECT count(*) FROM jobs WHERE id = :j)"
+            " + (SELECT count(*) FROM assessment_queue WHERE job_id = :j)"
+        ),
+        {"j": str(job_id)},
+    ).scalar_one()
+    assert gone == 0

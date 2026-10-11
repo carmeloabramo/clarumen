@@ -31,6 +31,7 @@ import threading
 import time
 
 from sqlalchemy import text
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.config import settings
 from app.db import SessionLocal
@@ -64,6 +65,34 @@ _stop = threading.Event()
 _LAST_RESORT_ERROR = "Unexpected error during assessment. Click Retry to try again."
 
 
+def _job_gone(db, job_id) -> bool:
+    return (
+        db.execute(text("SELECT 1 FROM jobs WHERE id = :job_id"), {"job_id": str(job_id)}).first()
+        is None
+    )
+
+
+def _fail_last_resort(db, item: assessment_queue.ClaimedItem) -> None:
+    """Mark job + queue row failed after an unexpected error, so the
+    row is not stranded at `running` until the lease expires."""
+    try:
+        db.execute(
+            text(
+                """
+                UPDATE jobs
+                SET assessment_status = 'failed', assessment_error = :err
+                WHERE id = :job_id AND assessment_status = 'running'
+                """
+            ),
+            {"job_id": str(item.job_id), "err": _LAST_RESORT_ERROR},
+        )
+        assessment_queue.finalize(db, item.queue_id, succeeded=False, error=_LAST_RESORT_ERROR)
+        db.commit()
+    except Exception:
+        log.exception("worker: also failed to finalize job %s", item.job_id)
+        db.rollback()
+
+
 def _execute_claimed(db, item: assessment_queue.ClaimedItem) -> None:
     """Run one claimed item to a terminal state and commit job +
     queue writes in a single transaction."""
@@ -71,30 +100,27 @@ def _execute_claimed(db, item: assessment_queue.ClaimedItem) -> None:
         ok, err = run_to_terminal(db, item.account_id, item.job_id)
         assessment_queue.finalize(db, item.queue_id, succeeded=ok, error=err)
         db.commit()
+    except StaleDataError:
+        # The job row vanished between run_to_terminal's load and this
+        # commit — the LLM call leaves a 60-110s window for a user delete
+        # or an account-erasure cascade. Expected race, not a worker
+        # fault: the queue row went with it (ON DELETE CASCADE), so there
+        # is nothing to finalize. Confirm the row is really gone before
+        # downgrading; any other stale write stays an error.
+        db.rollback()
+        if _job_gone(db, item.job_id):
+            log.warning("worker: job %s deleted mid-assessment; result discarded", item.job_id)
+            db.rollback()
+            return
+        log.exception("worker: unexpected error executing job %s", item.job_id)
+        _fail_last_resort(db, item)
     except Exception:
         # Last-resort guard: run_to_terminal is designed not to raise,
         # but a connection drop or a bug must not kill the loop nor
         # strand the row at `running` until the lease expires.
         log.exception("worker: unexpected error executing job %s", item.job_id)
         db.rollback()
-        try:
-            db.execute(
-                text(
-                    """
-                    UPDATE jobs
-                    SET assessment_status = 'failed', assessment_error = :err
-                    WHERE id = :job_id AND assessment_status = 'running'
-                    """
-                ),
-                {"job_id": str(item.job_id), "err": _LAST_RESORT_ERROR},
-            )
-            assessment_queue.finalize(
-                db, item.queue_id, succeeded=False, error=_LAST_RESORT_ERROR
-            )
-            db.commit()
-        except Exception:
-            log.exception("worker: also failed to finalize job %s", item.job_id)
-            db.rollback()
+        _fail_last_resort(db, item)
 
 
 def _work_loop(worker_id: str) -> None:
