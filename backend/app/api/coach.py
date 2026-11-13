@@ -914,13 +914,20 @@ async def synthesize_session(
 @router.post("/sessions/{session_id}/close")
 def close_session(
     session_id: UUID,
-    aid: UUID = Depends(current_account_id),
+    account: Account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> dict:
+    aid = account.id
     session = _get_session_owned_by(db, session_id, aid)
     session.status = "closed"
     session.updated_at = datetime.now(UTC)
     db.commit()
+    # Closing is always allowed — a user who withdrew coach consent must
+    # still be able to end an open session. What withdrawal stops is the
+    # *processing* below: compaction and commitment capture both send the
+    # transcript to the model (Art. 9, see `_require_coach_consent`).
+    if account.coach_consent_at is None:
+        return {"ok": True}
     # `db.refresh` is **best-effort, not a concurrency guarantee**. It
     # re-reads the row so any committed `/synthesize` write that landed
     # before this point flows into the compactor. But a `/synthesize`
@@ -1690,11 +1697,48 @@ def save_insight(
     return _proposal_to_out(proposal)
 
 
+def _pending_proposals(db: Session, session_id: UUID) -> list[ProposalOut]:
+    """The session's still-pending proposals, newest first. Both extractor
+    and user_saved sources surface in the review queue."""
+    existing = db.execute(
+        select(CoachExtractionProposal)
+        .where(
+            CoachExtractionProposal.coach_session_id == session_id,
+            CoachExtractionProposal.status == "pending",
+        )
+        .order_by(CoachExtractionProposal.created_at.desc())
+    ).scalars().all()
+    return _hydrate(db, list(existing))
+
+
+def _as_utc(value: datetime) -> datetime:
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
+def _extracted_since_last_change(db: Session, session: CoachSession) -> bool:
+    """True when an extractor run already produced proposals after the
+    session last changed (`updated_at` moves on every message). A run that
+    produced nothing leaves no row and so is not remembered — the rate limit
+    is what bounds those."""
+    latest = db.execute(
+        select(CoachExtractionProposal.created_at)
+        .where(
+            CoachExtractionProposal.coach_session_id == session.id,
+            CoachExtractionProposal.source == "extractor",
+        )
+        .order_by(CoachExtractionProposal.created_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    if latest is None or session.updated_at is None:
+        return False
+    return _as_utc(latest) >= _as_utc(session.updated_at)
+
+
 @router.post("/sessions/{session_id}/extract", response_model=list[ProposalOut])
 def extract_proposals(
     session_id: UUID,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_good_standing),
+    account: Account = Depends(account_in_good_standing),
     db: Session = Depends(get_db),
 ) -> list[ProposalOut]:
     """Run the extractor against a coach session. Replaces any pending
@@ -1716,6 +1760,25 @@ def extract_proposals(
     if session.context in ("offer_decision", "negotiation", "role_fit"):
         return []
 
+    # Art. 9 gate: the extractor sends the whole transcript to the model, so
+    # it is new coach processing like create / message / synthesize. Without
+    # this, withdrawing consent stopped the chat but not the extraction.
+    _require_coach_consent(account)
+
+    # Nothing new to read: an extraction already ran after the last change to
+    # this session. Serve the pending proposals instead of paying for the
+    # same transcript again — the drawer-close trigger fires on every close.
+    if _extracted_since_last_change(db, session):
+        return _pending_proposals(db, session_id)
+
+    # Cost ceiling. Until 2026-11 this endpoint had none: no rate limit, and
+    # (the extractor bypasses `call()`) no budget check or usage row either,
+    # so a free account could loop it and spend without limit or trace. Its
+    # own bucket rather than `heavy_llm`, so the background trigger can never
+    # eat the allowance of the chat the user is actually having.
+    rate_limit.check(aid)
+    rate_limit.check_keyed("coach_extract", str(aid), max_calls=20, window_seconds=3600)
+
     proposals = run_extractor(db, aid, session_id)
 
     # If the extractor returned nothing (LLM unhelpful, network blip,
@@ -1728,15 +1791,7 @@ def extract_proposals(
         # state, not an empty list. Both extractor + user_saved sources
         # surface in the review queue — the source filter only matters on
         # the sweep below, not on read.
-        existing = db.execute(
-            select(CoachExtractionProposal)
-            .where(
-                CoachExtractionProposal.coach_session_id == session_id,
-                CoachExtractionProposal.status == "pending",
-            )
-            .order_by(CoachExtractionProposal.created_at.desc())
-        ).scalars().all()
-        return _hydrate(db, list(existing))
+        return _pending_proposals(db, session_id)
 
     # Replace pending EXTRACTOR proposals from prior runs of this session —
     # if the user closes the drawer twice without new turns we want the
