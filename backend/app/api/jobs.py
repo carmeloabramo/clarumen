@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -46,6 +46,7 @@ from app.services import (
 from app.services.job_outcomes import OutcomeReason, PassDriver
 from app.services.match_score import compute_match_score
 from app.services.quotas import QuotaExceeded, is_free, reserve_quota
+from app.services.url_safety import safe_http_url
 
 log = logging.getLogger(__name__)
 
@@ -193,6 +194,13 @@ _MAX_PASTED_JD_CHARS = 50_000  # Pre-launch P0 #10: cap pasted JD blobs to
 class JobCreate(BaseModel):
     source_url: str = Field(default="", max_length=2000)
     raw_text: str = Field(min_length=10, max_length=_MAX_PASTED_JD_CHARS)
+
+    @field_validator("source_url")
+    @classmethod
+    def _source_url_is_link_safe(cls, v: str) -> str:
+        # Rendered as an <a href> on the job page. Normalised, not rejected:
+        # a junk link must not stop the job being added.
+        return safe_http_url(v)
 
 
 class ExtractUrlRequest(BaseModel):

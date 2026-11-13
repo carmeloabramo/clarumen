@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { safeLinkOrPath } from '@/lib/safeUrl'
 import { cn } from '@/lib/utils'
 
 type Feedback = {
@@ -136,10 +137,16 @@ export default function AdminFeedback() {
                     )}
                   </TableCell>
                   <TableCell className="text-xs">
-                    {r.url && (
-                      <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+                    {/* `url` is user-supplied. Only link it when it is a
+                        same-site path or http(s); anything else (e.g. a
+                        `javascript:` value) is shown as inert text. */}
+                    {r.url && safeLinkOrPath(r.url) && (
+                      <a href={safeLinkOrPath(r.url) ?? undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
                         <ExternalLink className="h-3 w-3" /> {r.url}
                       </a>
+                    )}
+                    {r.url && !safeLinkOrPath(r.url) && (
+                      <span className="break-all text-muted-foreground">{r.url}</span>
                     )}
                     {!r.url && <Badge variant="secondary" className="text-[10px] py-0">—</Badge>}
                   </TableCell>

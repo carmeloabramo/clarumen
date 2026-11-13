@@ -17,5 +17,31 @@
 # for both real subdomains: `api` is HTTPS-only and already sends HSTS,
 # `send` is mail-only and serves no web traffic. `preload` is NOT used —
 # removal from the preload list takes months and is not worth it here.
+#
+# Content-Security-Policy (pre-launch audit, 2026-11-13). The SPA had none, so
+# nothing stood behind a script-injection bug: a stored `javascript:` link on
+# /admin/feedback would have run with the admin's session.
+#
+#   script-src 'self'      — only the built bundle runs. Blocks inline script
+#                            and `javascript:` URLs. The Cloudflare Web
+#                            Analytics beacon host is allowed so turning that
+#                            on in the Pages dashboard does not need a deploy.
+#                            (The JSON-LD block on the landing page is data,
+#                            not script, and is unaffected.)
+#   object-src 'none'      — no plugins.
+#   base-uri 'self'        — an injected <base> cannot re-point relative URLs.
+#   frame-ancestors 'none' — the app cannot be framed (clickjacking); the
+#                            X-Frame-Options line is the same rule for old
+#                            browsers.
+#
+# Deliberately NOT set: default-src / connect-src / img-src / frame-src /
+# style-src. The CV and cover-letter previews are iframes that follow a
+# redirect from the API to a presigned R2 URL, and UI libraries inject inline
+# styles; restricting those needs the exact production hosts and a test on
+# the live site, so it is a follow-up, not part of the emergency fix.
 /*
   Strict-Transport-Security: max-age=300
+  Content-Security-Policy: script-src 'self' https://static.cloudflareinsights.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

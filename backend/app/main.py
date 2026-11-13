@@ -113,7 +113,21 @@ async def lifespan(_: FastAPI):
     # No startup/shutdown work today. Add here if/when needed.
 
 
-app = FastAPI(title="Clarumen API", version="0.1.0", lifespan=lifespan)
+# The interactive docs and the OpenAPI schema publish the full route map —
+# every admin endpoint included — to anyone who asks. Useful locally, a free
+# reconnaissance aid in production, so they are off whenever the process runs
+# on Render (`RENDER_SERVICE_NAME` is the same discriminator observability.py
+# uses for "production").
+_ON_RENDER = bool(os.environ.get("RENDER_SERVICE_NAME"))
+
+app = FastAPI(
+    title="Clarumen API",
+    version="0.1.0",
+    lifespan=lifespan,
+    docs_url=None if _ON_RENDER else "/docs",
+    redoc_url=None if _ON_RENDER else "/redoc",
+    openapi_url=None if _ON_RENDER else "/openapi.json",
+)
 
 _ALLOWED_ORIGINS = [
     o.strip()
