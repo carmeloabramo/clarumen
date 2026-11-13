@@ -9192,3 +9192,19 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Consequences.** A CV can no longer contain an image, in any export or preview — accepted: none of the templates use one. The "agents that bypass `call()`" rule in `CLAUDE.md` now needs reading as "bypass the model default", not "bypass cost control": the extractor is budgeted, and the other three should be re-checked the same way. The CSP is deliberately partial — `connect-src` / `img-src` / `frame-src` are unset because the PDF previews iframe a redirect to a presigned R2 URL and the exact hosts need a test on the live site. Not done here and still open: a non-root `USER` in `backend/Dockerfile` (needs an image build to verify; the local compose volume is root-owned) and confirming the pandoc version in the production image.
 
 **Refs.** `backend/app/services/pdf.py`, `services/url_safety.py`, `agents/coach_extractor.py`, `api/coach.py`, `api/feedback.py`, `api/jobs.py`, `main.py`; `frontend/public/_headers`, `src/lib/safeUrl.ts`. Tests: `tests/services/test_render_untrusted_markdown.py`, `tests/services/test_url_safety.py`, `tests/api/test_coach_extract_cost_controls.py`.
+
+## 2026-11-13 — Pre-launch audit, PR A2: one request can no longer stall or exhaust the API
+
+**Status.** Accepted — follows PR A1 above.
+
+**Context.** Audit findings #5 and #6. The API is a single uvicorn process. Two `async def` endpoints did synchronous work on the event loop — `import_from_file` (PDF/DOCX parsing plus the enrich model call) and `send_message` (the distress and topic Haiku classifiers) — so one slow import or coach turn froze every request, health check included; Render restarts after 60 s of failed checks. Uploads were capped only at 10 MiB compressed. `url_fetch` buffered `robots.txt` whole and had no total time limit (httpx's read timeout restarts per chunk), and the hand-edited CV / cover-letter bodies and their render endpoints were unbounded.
+
+**Decision.**
+- `import_from_file` is a plain `def` (threadpool). In `send_message` the two classifiers move into a sync helper run with `run_in_threadpool`; the distress-before-topic ordering and its AST guards are unchanged.
+- Imports refuse a PDF over 40 pages and a DOCX whose members declare more than 30 MiB uncompressed (checked from the zip directory, before python-docx inflates anything). Malformed files are a 422, not a 500.
+- `url_fetch`: a 20 s wall-clock deadline across robots, redirects and body; `robots.txt` read through the capped reader (200 KiB, oversized = ignored); `_is_public` additionally requires `ip.is_global` and unwraps IPv4-mapped IPv6, which closes 100.64.0.0/10.
+- `TailoredCVUpdate` / `CoverLetterUpdate` cap at 100k characters; renders get their own `doc_render` bucket (90/min) so the editor's auto-render never competes with the LLM limit.
+
+**Consequences.** The specific stalls are gone. **Not done, deliberately:** running more than one uvicorn worker. The audit suggested it, but the API plan has one CPU, each worker opens its own connection pool against the smallest Postgres tier, and `budget.py` keeps a per-process config cache — that is a capacity decision for the owner, not part of a security fix. DNS rebinding between the address check and httpx's own resolution remains open (acknowledged in the original url_fetch ADR).
+
+**Refs.** `api/career_base.py`, `api/coach.py`, `api/jobs.py`, `services/url_fetch.py`. Tests: `tests/api/test_upload_and_render_limits.py`, additions to `tests/services/test_url_fetch.py`.

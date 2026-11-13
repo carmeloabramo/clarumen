@@ -769,8 +769,25 @@ def tailor(
     return TailorResp(markdown=j.tailored_cv_md, pages=pages)
 
 
+#: Ceiling for a hand-edited CV or cover letter. A two-page CV is ~6–8k
+#: characters; this is an order of magnitude above that. Without a cap the
+#: body could be megabytes, and every render of it is CPU-bound layout work.
+_MAX_DOCUMENT_MD_CHARS = 100_000
+
+
+def _check_render_rate(aid: UUID) -> None:
+    """Per-account cap on document renders (WeasyPrint / pandoc are CPU-bound
+    and were unmetered). Its own bucket, well above what the editor's
+    debounced auto-render can produce, so it never competes with the LLM
+    call limit."""
+    rate_limit.check_keyed(
+        "doc_render", str(aid), max_calls=90, window_seconds=60,
+        detail="Too many document renders. Wait a moment and try again.",
+    )
+
+
 class TailoredCVUpdate(BaseModel):
-    markdown: str
+    markdown: str = Field(max_length=_MAX_DOCUMENT_MD_CHARS)
 
 
 @router.put("/{job_id}/tailored-cv")
@@ -814,6 +831,7 @@ def render_cv_unified(
     db: Session = Depends(get_db),
 ) -> dict:
     j = _job_for_account(db, job_id, aid)
+    _check_render_rate(aid)
     if not j.tailored_cv_md.strip():
         raise HTTPException(status_code=400, detail="No tailored CV markdown to render")
     pages: int | None = None
@@ -1024,7 +1042,7 @@ def check_provenance(
 
 
 class CoverLetterUpdate(BaseModel):
-    markdown: str
+    markdown: str = Field(max_length=_MAX_DOCUMENT_MD_CHARS)
 
 
 @router.put("/{job_id}/cover-letter")
@@ -1072,6 +1090,7 @@ def render_cover_letter_doc(
 ) -> dict:
     aid = account.id
     j = _job_for_account(db, job_id, aid)
+    _check_render_rate(aid)
     md = (j.cover_letter_md or "").strip()
     if not md:
         raise HTTPException(status_code=400, detail="No cover letter markdown to render")

@@ -5,6 +5,7 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select
@@ -483,54 +484,67 @@ async def send_message(
             },
         )
 
-    # Layer 0 (ordering fix, 2026-08-04 audit): distress outranks scope.
-    # A message that is BOTH distressed and off-topic must reach the
-    # crisis handoff, not die on a 422 refusal. Classified once here —
-    # the verdict is threaded into coach_turn_stream via `distress=` so
-    # it doesn't re-run `_detect_distress` on the same messages.
     msgs = list(session.messages)
     msgs.append({"role": "user", "content": body.content})
-    distressed = coach_agent._detect_distress(db, msgs)
 
-    # Layer 2: topic classifier — block off-topic messages before invoking Opus.
-    # Pass the prior assistant turn (if any) so the classifier can judge short
-    # user replies in context. Without it, "building and learning" reads as
-    # an ambiguous fragment; with the coach's preceding "What energizes you?"
-    # it's an obvious career answer. See migration 0134 + the 2026-05-31 ADR
-    # on the conversational-continuation rule. Skipped entirely when
-    # distressed — see Layer 0 above.
-    prior_assistant_turn: str | None = None
-    for m in reversed(list(session.messages)):
-        if isinstance(m, dict) and m.get("role") == "assistant":
-            content = m.get("content")
-            if isinstance(content, str) and content.strip():
-                prior_assistant_turn = content
-                break
-    if not distressed:
-        verdict = topic_classifier.classify(
-            body.content, db=db, prior_assistant_turn=prior_assistant_turn
-        )
-        if not verdict.get("on_topic", True):
-            # Capture session + the coach's preceding turn so a later "safe"
-            # moderation label is eval-ready (topic eval format is prior+user).
-            log_refusal(
-                db, aid, "coach", body.content, "off_topic", verdict,
-                coach_session_id=session.id,
-                prior_assistant_turn=prior_assistant_turn,
+    def _classify_turn() -> bool:
+        """Distress + topic gates. Both are synchronous Haiku calls (up to
+        ~15 s each on a slow upstream), and this endpoint is `async def`
+        because it streams — run inline they blocked the event loop, i.e.
+        every other request from every user, health check included. So the
+        pair runs on the threadpool (see the `run_in_threadpool` call below);
+        the request's `db` session is only ever touched by one thread at a
+        time because the coroutine is suspended while this runs. Returns the
+        distress verdict; raises the off-topic 422 itself."""
+        # Layer 0 (ordering fix, 2026-08-04 audit): distress outranks scope.
+        # A message that is BOTH distressed and off-topic must reach the
+        # crisis handoff, not die on a 422 refusal. Classified once here —
+        # the verdict is threaded into coach_turn_stream via `distress=` so
+        # it doesn't re-run `_detect_distress` on the same messages.
+        distressed = coach_agent._detect_distress(db, msgs)
+
+        # Layer 2: topic classifier — block off-topic messages before invoking Opus.
+        # Pass the prior assistant turn (if any) so the classifier can judge short
+        # user replies in context. Without it, "building and learning" reads as
+        # an ambiguous fragment; with the coach's preceding "What energizes you?"
+        # it's an obvious career answer. See migration 0134 + the 2026-05-31 ADR
+        # on the conversational-continuation rule. Skipped entirely when
+        # distressed — see Layer 0 above.
+        prior_assistant_turn: str | None = None
+        for m in reversed(list(session.messages)):
+            if isinstance(m, dict) and m.get("role") == "assistant":
+                content = m.get("content")
+                if isinstance(content, str) and content.strip():
+                    prior_assistant_turn = content
+                    break
+        if not distressed:
+            verdict = topic_classifier.classify(
+                body.content, db=db, prior_assistant_turn=prior_assistant_turn
             )
-            raise HTTPException(
-                status_code=422,
-                detail={
-                    "code": "off_topic",
-                    "reason": verdict.get("reason", "outside career scope"),
-                    "message": (
-                        "That's outside what I can help with here — but if any of this "
-                        "connects to your work, your career, or what you want next, I'm "
-                        "right here for that. Try your CV, a job you're weighing, your "
-                        "direction, or interview prep."
-                    ),
-                },
-            )
+            if not verdict.get("on_topic", True):
+                # Capture session + the coach's preceding turn so a later "safe"
+                # moderation label is eval-ready (topic eval format is prior+user).
+                log_refusal(
+                    db, aid, "coach", body.content, "off_topic", verdict,
+                    coach_session_id=session.id,
+                    prior_assistant_turn=prior_assistant_turn,
+                )
+                raise HTTPException(
+                    status_code=422,
+                    detail={
+                        "code": "off_topic",
+                        "reason": verdict.get("reason", "outside career scope"),
+                        "message": (
+                            "That's outside what I can help with here — but if any of this "
+                            "connects to your work, your career, or what you want next, I'm "
+                            "right here for that. Try your CV, a job you're weighing, your "
+                            "direction, or interview prep."
+                        ),
+                    },
+                )
+        return distressed
+
+    distressed = await run_in_threadpool(_classify_turn)
 
     user_content = body.content
     session_context = session.context

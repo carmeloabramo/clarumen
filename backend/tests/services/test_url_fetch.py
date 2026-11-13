@@ -429,3 +429,50 @@ def test_workday_api_url_derivation() -> None:
         url_fetch._workday_api_url("philips.wd3.myworkdayjobs.com", "/jobs-and-careers/job/Lead_42")
         == "https://philips.wd3.myworkdayjobs.com/wday/cxs/philips/jobs-and-careers/job/Lead_42"
     )
+
+
+# ── resource limits (pre-launch audit, 2026-11-13) ──────────────────────────
+
+
+@pytest.mark.parametrize(
+    "ip",
+    ["100.64.0.1", "100.127.255.254", "::ffff:10.0.0.1", "::ffff:127.0.0.1", "192.0.0.8"],
+)
+def test_non_global_ranges_are_not_public(ip: str) -> None:
+    """100.64.0.0/10 (carrier-grade NAT) is neither `is_private` nor
+    `is_reserved`; IPv4-mapped IPv6 must be judged as the IPv4 it reaches."""
+    import ipaddress
+
+    assert url_fetch._is_public(ipaddress.ip_address(ip)) is False
+
+
+def test_public_address_is_public() -> None:
+    import ipaddress
+
+    assert url_fetch._is_public(ipaddress.ip_address("93.184.216.34")) is True
+    assert url_fetch._is_public(ipaddress.ip_address("2606:4700:4700::1111")) is True
+
+
+def test_oversized_robots_is_ignored_not_buffered(monkeypatch) -> None:
+    """An endless robots.txt used to be read whole into memory. Now it is
+    cut at the cap and treated like a missing file."""
+    huge = "User-agent: *\nDisallow: /\n" + ("# padding\n" * 60_000)
+    assert len(huge) > url_fetch._ROBOTS_MAX_BYTES
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, headers={"content-type": "text/plain"}, text=huge)
+        return httpx.Response(200, headers={"content-type": "text/html"}, text=_JSONLD_PAGE)
+
+    _install(monkeypatch, handler)
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job/1")
+    assert r.ok is True
+
+
+def test_total_deadline_aborts_the_fetch(monkeypatch) -> None:
+    """Past the wall-clock budget the fetch fails instead of holding a
+    worker thread for as long as the remote keeps trickling bytes."""
+    _install(monkeypatch, _page_handler(_JSONLD_PAGE))
+    monkeypatch.setattr(url_fetch, "_TOTAL_DEADLINE_SECONDS", -1.0)
+    r = url_fetch.fetch_job_ad("https://jobs.example.test/job/1")
+    assert r.ok is False and r.reason == "fetch_failed"
