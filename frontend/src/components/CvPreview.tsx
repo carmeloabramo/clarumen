@@ -1,4 +1,5 @@
 import ReactMarkdown from 'react-markdown'
+import { UNTRUSTED_MARKDOWN_DISALLOWED } from '@/lib/safeUrl'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -25,7 +26,7 @@ export default function CvPreview({ value, className }: Props) {
         className,
       )}
     >
-      <ReactMarkdown>{value}</ReactMarkdown>
+      <ReactMarkdown disallowedElements={[...UNTRUSTED_MARKDOWN_DISALLOWED]}>{value}</ReactMarkdown>
     </div>
   )
 }
