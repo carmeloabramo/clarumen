@@ -44,11 +44,6 @@ function JobRow({ job, lang, onOpen }: { job: SharedJob; lang: string; onOpen: (
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className={`${CHIP} bg-accent text-accent-foreground`}>{t(STATUS_KEYS[job.status])}</span>
-        {job.fit_score !== null && (
-          <span className={`${CHIP} bg-secondary text-secondary-foreground`}>
-            {t('jobs.board.fitBadge', { score: job.fit_score })}
-          </span>
-        )}
         {job.outcome_reason && <OutcomeLabel reason={job.outcome_reason} driver={job.pass_driver} />}
         {job.applied_at && (
           <span className="text-xs text-faint">{t('practice.client.search.appliedOn', { date: fmtDate(job.applied_at, lang) })}</span>

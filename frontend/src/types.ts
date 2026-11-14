@@ -432,6 +432,36 @@ export type ClientBrief = {
     outcomes_since: BriefJob[]
     outcomes_since_count: number
   }
+  /** The coach's own next-step actions. Always present, not tied to a share scope. */
+  actions: {
+    open: number
+    overdue: number
+    done_since: string[]
+    done_since_count: number
+    dropped_since: string[]
+    dropped_since_count: number
+  }
+}
+
+/** A next step a human coach set for a client (coach's view). */
+export type CoachAction = {
+  id: string
+  text: string
+  /** Bare date, YYYY-MM-DD. */
+  due_date: string | null
+  status: 'open' | 'done' | 'dropped'
+  client_note: string | null
+  created_at: string
+  resolved_at: string | null
+}
+
+/** An open action as the client sees it. */
+export type MyCoachAction = {
+  id: string
+  coach_name: string
+  text: string
+  due_date: string | null
+  created_at: string
 }
 
 export type ClientOverview = { client: ClientLink; brief: ClientBrief }
@@ -484,7 +514,6 @@ export type SharedJob = {
   company: string
   location: string | null
   status: JobStatus
-  fit_score: number | null
   applied_at: string | null
   outcome_reason: OutcomeReason | null
   pass_driver: PassDriver | null

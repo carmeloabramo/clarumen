@@ -135,7 +135,6 @@ const job = (id: string, status: SharedJob['status'], updated_at: string, docs =
   company: 'Acme',
   location: null,
   status,
-  fit_score: null,
   applied_at: null,
   outcome_reason: null,
   pass_driver: null,

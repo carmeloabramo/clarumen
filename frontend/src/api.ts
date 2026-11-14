@@ -184,7 +184,7 @@ export const leadApi = {
 
 // --- Jobs: status + outcome record (plan Step 1, 2026-09-06) ---
 
-import type { ClientLink, ClientOverview, SharedJob, SharedJobDetail, SharedProfile, SharedStrategy, CoachCommitment, CoachLink, ShareFlags, CoachMemoryEntry, CvProvenance, Job, JobStatus, OutcomeReason, PassDriver } from './types'
+import type { CoachAction, MyCoachAction, ClientLink, ClientOverview, SharedJob, SharedJobDetail, SharedProfile, SharedStrategy, CoachCommitment, CoachLink, ShareFlags, CoachMemoryEntry, CvProvenance, Job, JobStatus, OutcomeReason, PassDriver } from './types'
 
 export type StatusBody = {
   status: JobStatus
@@ -234,6 +234,10 @@ export const coachLinkApi = {
   update: (id: string, flags: Partial<ShareFlags>) =>
     api.patch<CoachLink>(`/accounts/me/coaches/${id}`, flags),
   stopSharing: (id: string) => api.delete<void>(`/accounts/me/coaches/${id}`),
+  // PR B3: next steps a coach set for this client (open ones only).
+  actions: () => api.get<MyCoachAction[]>('/accounts/me/coach-actions'),
+  resolveAction: (id: string, body: { status: 'done' | 'dropped'; note?: string }) =>
+    api.post<void>(`/accounts/me/coach-actions/${id}/resolve`, body),
 }
 
 export const practiceApi = {
@@ -250,4 +254,10 @@ export const practiceApi = {
   search: (id: string) => api.get<SharedJob[]>(`/practice/clients/${id}/search`),
   job: (id: string, jobId: string) =>
     api.get<SharedJobDetail>(`/practice/clients/${id}/search/${jobId}`),
+  // PR B3: coach-set actions. Not scope-gated; 404 = link no longer active.
+  actions: (id: string) => api.get<CoachAction[]>(`/practice/clients/${id}/actions`),
+  addAction: (id: string, body: { text: string; due_date?: string | null }) =>
+    api.post<CoachAction>(`/practice/clients/${id}/actions`, body),
+  withdrawAction: (id: string, actionId: string) =>
+    api.delete<void>(`/practice/clients/${id}/actions/${actionId}`),
 }

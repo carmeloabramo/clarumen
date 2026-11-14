@@ -225,6 +225,7 @@ function ActiveLink({
       {since && (
         <p className="mt-0.5 text-xs text-faint">{t('myCoach.connectedSince', { date: since })}</p>
       )}
+      <p className="mt-2 text-xs text-muted-foreground">{t('myCoach.actions.settingsNote')}</p>
       <div className="mt-2">
         <ShareScopeToggles
           value={flagsOf(link)}

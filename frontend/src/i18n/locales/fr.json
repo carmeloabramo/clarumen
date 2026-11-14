@@ -2758,7 +2758,23 @@
     "stopConfirm": "Arrêter le partage",
     "stopped": "Partage arrêté.",
     "banner": "{{name}} vous a invité à partager votre progression",
-    "bannerCta": "Voir l'invitation"
+    "bannerCta": "Voir l'invitation",
+    "actions": {
+      "heading": "De la part de votre coach, {{name}}",
+      "eyebrow": "Prochaine étape",
+      "due": "Pour le {{date}}",
+      "done": "Fait",
+      "notDoing": "Je ne le fais pas",
+      "choiceDone": "Marquer comme fait",
+      "choiceDropped": "Marquer comme non réalisé",
+      "noteLabel": "Quelque chose à faire savoir à {{name}} ?",
+      "noteHint": "Facultatif. {{name}} verra cette note.",
+      "confirm": "Confirmer",
+      "toastDone": "Marquée comme faite.",
+      "toastDropped": "Marquée comme abandonnée.",
+      "failed": "Impossible d'enregistrer. Veuillez réessayer.",
+      "settingsNote": "Ce coach peut définir des étapes pour vous, qui apparaissent sur votre page d'accueil. Votre coach IA est informé de celles qui sont ouvertes afin de pouvoir vous aider. Vos conversations avec le coach IA ne sont jamais partagées avec votre coach."
+    }
   },
   "practice": {
     "title": "Clients",
@@ -2875,6 +2891,16 @@
           "openOffers": "Offres ouvertes",
           "appliedSince": "Candidatures envoyées depuis",
           "outcomesSince": "Clôturées depuis"
+        },
+        "actions": {
+          "title": "Étapes suivantes que vous avez définies",
+          "none": "Rien d'ouvert. Vous pouvez définir des étapes suivantes ci-dessous.",
+          "open_one": "ouverte",
+          "open_other": "ouvertes",
+          "overdue_one": "échéance dépassée",
+          "overdue_other": "échéance dépassée",
+          "doneSince": "Faites depuis",
+          "droppedSince": "Abandonnées depuis"
         }
       },
       "profile": {
@@ -2914,6 +2940,41 @@
         "docsFailed": "Nous n'avons pas pu charger ces documents.",
         "tabsLabel": "Documents",
         "noDoc": "Pas encore rédigé."
+      },
+      "actions": {
+        "title": "Actions pour {{name}}",
+        "intro": "Après une séance, définissez de une à quelques étapes concrètes. {{name}} les voit sur sa page d'accueil et marque chacune comme faite ou abandonnée.",
+        "textLabel": "Nouvelle action",
+        "placeholder": "p. ex. Envoyer le CV mis à jour à deux recruteurs",
+        "dueLabel": "Échéance (facultatif)",
+        "add": "Ajouter l'action",
+        "hint": "{{max}} actions ouvertes au maximum à la fois. Appuyez sur Entrée pour ajouter.",
+        "limitReached": "{{name}} a déjà {{max}} actions ouvertes. Attendez une réponse, ou retirez-en une, avant d'en ajouter une autre.",
+        "counterAria": "{{count}} caractères sur {{max}}",
+        "added": "Action ajoutée.",
+        "withdrawn": "Action retirée.",
+        "loadFailed": "Nous n'avons pas pu charger les actions.",
+        "openLabel": "Actions ouvertes",
+        "empty": "Rien d'ouvert pour {{name}} en ce moment.",
+        "due": "Pour le {{date}}",
+        "overdue": "Échéance dépassée",
+        "withdrawAria": "Retirer l'action : {{text}}",
+        "withdrawTitle": "Retirer cette action ?",
+        "withdrawBody": "Elle disparaîtra de la page d'accueil de {{name}}, et son coach IA n'en sera plus informé.",
+        "withdrawConfirm": "Retirer",
+        "answered": "Avec réponse ({{count}})",
+        "statusDone": "Faite",
+        "statusDropped": "Ne la fera pas",
+        "answeredOn": "réponse le {{date}}",
+        "theirNote": "{{name}} a écrit :",
+        "errors": {
+          "rejected": "Cette formulation n'a pas pu être enregistrée. Ce texte est montré au coach IA du client : décrivez la prochaine étape en termes simples et concrets.",
+          "empty": "Rédigez l'action avant de l'ajouter.",
+          "too_many": "Il y a déjà {{max}} actions ouvertes. Attendez une réponse, ou retirez-en une.",
+          "resolved": "Le client a déjà répondu à cette action, elle ne peut donc plus être retirée. Elle apparaît maintenant parmi les actions avec réponse.",
+          "rate_limited": "Vous ajoutez des actions très rapidement. Patientez un instant et réessayez.",
+          "unknown": "Une erreur s'est produite. Veuillez réessayer."
+        }
       }
     }
   },

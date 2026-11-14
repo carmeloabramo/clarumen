@@ -2758,7 +2758,23 @@
     "stopConfirm": "Dejar de compartir",
     "stopped": "Has dejado de compartir.",
     "banner": "{{name}} te ha invitado a compartir tu progreso",
-    "bannerCta": "Ver invitación"
+    "bannerCta": "Ver invitación",
+    "actions": {
+      "heading": "De tu coach, {{name}}",
+      "eyebrow": "Próximo paso",
+      "due": "Para el {{date}}",
+      "done": "Hecho",
+      "notDoing": "No lo voy a hacer",
+      "choiceDone": "Marcar como hecho",
+      "choiceDropped": "Marcar como no lo voy a hacer",
+      "noteLabel": "¿Quieres que {{name}} sepa algo?",
+      "noteHint": "Opcional. {{name}} verá esta nota.",
+      "confirm": "Confirmar",
+      "toastDone": "Marcada como hecha.",
+      "toastDropped": "Marcada como no la voy a hacer.",
+      "failed": "No se pudo guardar. Inténtalo de nuevo.",
+      "settingsNote": "Este coach puede definir próximos pasos para ti, que aparecen en tu página de Inicio. Tu coach de IA conoce los que siguen abiertos para poder ayudarte con ellos. Tus conversaciones con el coach de IA nunca se comparten con tu coach."
+    }
   },
   "practice": {
     "title": "Clientes",
@@ -2875,6 +2891,16 @@
           "openOffers": "Ofertas abiertas",
           "appliedSince": "Candidaturas enviadas desde entonces",
           "outcomesSince": "Cerradas desde entonces"
+        },
+        "actions": {
+          "title": "Próximos pasos que has definido",
+          "none": "Nada abierto. Puedes definir próximos pasos más abajo.",
+          "open_one": "abierta",
+          "open_other": "abiertas",
+          "overdue_one": "con la fecha superada",
+          "overdue_other": "con la fecha superada",
+          "doneSince": "Hechas desde entonces",
+          "droppedSince": "Descartadas desde entonces"
         }
       },
       "profile": {
@@ -2914,6 +2940,41 @@
         "docsFailed": "No hemos podido cargar estos documentos.",
         "tabsLabel": "Documentos",
         "noDoc": "Aún sin redactar."
+      },
+      "actions": {
+        "title": "Acciones para {{name}}",
+        "intro": "Tras una sesión, define de uno a unos pocos pasos concretos. {{name}} los ve en su página de Inicio y marca cada uno como hecho o descartado.",
+        "textLabel": "Nueva acción",
+        "placeholder": "p. ej. Enviar el CV actualizado a dos reclutadores",
+        "dueLabel": "Fecha límite (opcional)",
+        "add": "Añadir acción",
+        "hint": "Hasta {{max}} abiertas a la vez. Pulsa Intro para añadir.",
+        "limitReached": "{{name}} ya tiene {{max}} acciones abiertas. Espera a que responda, o retira una, antes de añadir otra.",
+        "counterAria": "{{count}} de {{max}} caracteres",
+        "added": "Acción añadida.",
+        "withdrawn": "Acción retirada.",
+        "loadFailed": "No hemos podido cargar las acciones.",
+        "openLabel": "Acciones abiertas",
+        "empty": "Ahora mismo no hay nada abierto para {{name}}.",
+        "due": "Para el {{date}}",
+        "overdue": "Fecha límite superada",
+        "withdrawAria": "Retirar la acción: {{text}}",
+        "withdrawTitle": "¿Retirar esta acción?",
+        "withdrawBody": "Desaparecerá de la página de Inicio de {{name}} y su coach de IA dejará de tenerla en cuenta.",
+        "withdrawConfirm": "Retirar",
+        "answered": "Respondidas ({{count}})",
+        "statusDone": "Hecha",
+        "statusDropped": "No la hará",
+        "answeredOn": "respondida el {{date}}",
+        "theirNote": "{{name}} escribió:",
+        "errors": {
+          "rejected": "No se pudo guardar esa redacción. Este texto lo ve el coach de IA del cliente, así que describe el siguiente paso con palabras sencillas y prácticas.",
+          "empty": "Escribe la acción antes de añadirla.",
+          "too_many": "Ya hay {{max}} acciones abiertas. Espera a que respondan, o retira una.",
+          "resolved": "El cliente ya ha respondido a esta acción, así que no se puede retirar. Ahora aparece en Respondidas.",
+          "rate_limited": "Estás añadiendo acciones muy rápido. Espera un momento e inténtalo de nuevo.",
+          "unknown": "Algo ha salido mal. Inténtalo de nuevo."
+        }
       }
     }
   },

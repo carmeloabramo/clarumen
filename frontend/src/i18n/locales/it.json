@@ -2758,7 +2758,23 @@
     "stopConfirm": "Interrompi la condivisione",
     "stopped": "Condivisione interrotta.",
     "banner": "{{name}} ti ha invitato a condividere i tuoi progressi",
-    "bannerCta": "Vedi l'invito"
+    "bannerCta": "Vedi l'invito",
+    "actions": {
+      "heading": "Dal tuo coach, {{name}}",
+      "eyebrow": "Prossimo passo",
+      "due": "Entro il {{date}}",
+      "done": "Fatto",
+      "notDoing": "Non lo farò",
+      "choiceDone": "Segni come fatto",
+      "choiceDropped": "Segni come non lo farò",
+      "noteLabel": "Vuoi far sapere qualcosa a {{name}}?",
+      "noteHint": "Facoltativo. {{name}} vedrà questa nota.",
+      "confirm": "Conferma",
+      "toastDone": "Segnata come fatta.",
+      "toastDropped": "Segnata come non lo farò.",
+      "failed": "Non è stato possibile salvare. Riprova.",
+      "settingsNote": "Questo coach può definire dei passi successivi per te, che compaiono nella tua Home. Il tuo coach AI viene informato di quelli aperti, così può aiutarti a portarli avanti. Le tue conversazioni con il coach AI non vengono mai condivise con il tuo coach."
+    }
   },
   "practice": {
     "title": "Clienti",
@@ -2875,6 +2891,16 @@
           "openOffers": "Offerte aperte",
           "appliedSince": "Candidature inviate da allora",
           "outcomesSince": "Chiuse da allora"
+        },
+        "actions": {
+          "title": "Passi successivi che hai definito",
+          "none": "Nulla di aperto. Puoi definire dei passi successivi qui sotto.",
+          "open_one": "aperta",
+          "open_other": "aperte",
+          "overdue_one": "con scadenza superata",
+          "overdue_other": "con scadenza superata",
+          "doneSince": "Fatte da allora",
+          "droppedSince": "Lasciate perdere da allora"
         }
       },
       "profile": {
@@ -2914,6 +2940,41 @@
         "docsFailed": "Non è stato possibile caricare questi documenti.",
         "tabsLabel": "Documenti",
         "noDoc": "Non ancora scritto."
+      },
+      "actions": {
+        "title": "Azioni per {{name}}",
+        "intro": "Dopo una sessione, definisci da uno a pochi passi concreti. {{name}} li vede nella propria Home e segna ciascuno come fatto o lasciato perdere.",
+        "textLabel": "Nuova azione",
+        "placeholder": "es. Inviare il CV aggiornato a due recruiter",
+        "dueLabel": "Scadenza (facoltativa)",
+        "add": "Aggiungi azione",
+        "hint": "Al massimo {{max}} aperte alla volta. Premi Invio per aggiungere.",
+        "limitReached": "{{name}} ha già {{max}} azioni aperte. Attendi una risposta, o ritira un'azione, prima di aggiungerne un'altra.",
+        "counterAria": "{{count}} caratteri su {{max}}",
+        "added": "Azione aggiunta.",
+        "withdrawn": "Azione ritirata.",
+        "loadFailed": "Non siamo riusciti a caricare le azioni.",
+        "openLabel": "Azioni aperte",
+        "empty": "Al momento non c'è nulla di aperto per {{name}}.",
+        "due": "Entro il {{date}}",
+        "overdue": "Scadenza superata",
+        "withdrawAria": "Ritira l'azione: {{text}}",
+        "withdrawTitle": "Ritirare questa azione?",
+        "withdrawBody": "Sparirà dalla Home di {{name}} e il suo coach AI non ne verrà più informato.",
+        "withdrawConfirm": "Ritira",
+        "answered": "Con risposta ({{count}})",
+        "statusDone": "Fatto",
+        "statusDropped": "Non la farà",
+        "answeredOn": "risposta il {{date}}",
+        "theirNote": "{{name}} ha scritto:",
+        "errors": {
+          "rejected": "Non è stato possibile salvare questa formulazione. Il testo viene mostrato al coach AI del cliente: descrivi il passo successivo in termini semplici e pratici.",
+          "empty": "Scrivi l'azione prima di aggiungerla.",
+          "too_many": "Ci sono già {{max}} azioni aperte. Attendi una risposta, o ritirane una.",
+          "resolved": "Il cliente ha già risposto a questa azione, quindi non può essere ritirata. Ora è tra quelle con risposta.",
+          "rate_limited": "Stai aggiungendo azioni molto rapidamente. Attendi un momento e riprova.",
+          "unknown": "Qualcosa è andato storto. Riprova."
+        }
       }
     }
   },

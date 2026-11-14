@@ -17,6 +17,7 @@ import ActivityFeed from '../components/home/ActivityFeed'
 import WeeklyReflection from '../components/home/WeeklyReflection'
 import OnboardingChecklist, { shouldShowChecklist } from '../components/home/OnboardingChecklist'
 import JourneyStrip from '../components/home/JourneyStrip'
+import CoachActions from '../components/home/CoachActions'
 import OpenLoops, { type OpenCommitment, type PendingOutcome } from '../components/home/OpenLoops'
 import { useSurfaceView } from '../hooks/useSurfaceView'
 import { pendingInvites } from '@/lib/practice'
@@ -502,6 +503,10 @@ export default function Home() {
       {/* 2b. Open loops (plan Step 1): the coach's check-in and the roles
           waiting for an outcome, one tap each. Renders nothing when empty. */}
       <OpenLoops commitments={summary.open_commitments ?? []} outcomes={summary.pending_outcomes ?? []} />
+
+      {/* 2c. Next steps set by the user's human coach — separate from the AI
+          coach's commitment above. Fails silent; empty renders nothing. */}
+      <CoachActions />
 
       {/* 3. First-run only: onboarding checklist + the 7-stage map.
           The JourneyStrip is deliberately gated to first-run (P2): it's

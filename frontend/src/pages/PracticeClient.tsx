@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/app/EmptyState'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ClientActions } from '@/components/practice/ClientActions'
 import { ClientBrief } from '@/components/practice/ClientBrief'
 import { ClientProfileView } from '@/components/practice/ClientProfileView'
 import { ClientStrategyView } from '@/components/practice/ClientStrategyView'
@@ -201,6 +202,8 @@ function ClientView({ id }: { id: string }) {
       />
 
       <ClientBrief brief={brief} name={short} reviewing={reviewing} onReview={() => void review()} />
+
+      <ClientActions clientId={id} name={short} onChanged={onGone} onGone={onGone} />
 
       <Tabs value={tab} onValueChange={onTabChange}>
         <div className="max-w-full overflow-x-auto">

@@ -64,12 +64,73 @@ export function ClientBrief({ brief, name, reviewing, onReview }: Props) {
         </div>
       </div>
 
+      <ActionsStrip brief={brief} flagNew={flagNew} />
+
       <div className="grid gap-3 md:grid-cols-3">
         <ProfileCard brief={brief} name={name} flagNew={flagNew} lang={lang} />
         <StrategyCard brief={brief} name={name} flagNew={flagNew} lang={lang} />
         <SearchCard brief={brief} name={name} flagNew={flagNew} />
       </div>
     </section>
+  )
+}
+
+function TitleList({ label, titles, total }: { label: string; titles: string[]; total: number }) {
+  const { t } = useTranslation()
+  if (titles.length === 0) return null
+  const more = moreCount(titles.length, total)
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <ul className="space-y-0.5 text-sm text-foreground">
+        {titles.map((title, i) => (
+          <li key={`${i}-${title}`} className="break-words">{title}</li>
+        ))}
+      </ul>
+      {more > 0 && <p className="text-xs text-muted-foreground">{t('practice.client.brief.more', { count: more })}</p>}
+    </div>
+  )
+}
+
+/** The coach's own next steps, summarised. Not scope-gated: always shown. */
+function ActionsStrip({ brief, flagNew }: { brief: Brief; flagNew: boolean }) {
+  const { t } = useTranslation()
+  const a = brief.actions
+  const none = a.open === 0 && a.done_since_count === 0 && a.dropped_since_count === 0
+  const showDone = flagNew && a.done_since.length > 0
+  const showDropped = flagNew && a.dropped_since.length > 0
+  return (
+    <SectionCard padding="sm" className="min-w-0 space-y-3">
+      <h3 className="text-sm font-medium text-foreground">{t('practice.client.brief.actions.title')}</h3>
+      {none ? (
+        <p className="text-sm text-muted-foreground">{t('practice.client.brief.actions.none')}</p>
+      ) : (
+        <>
+          <ul className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+            <li className="flex items-baseline gap-1.5">
+              <span className="font-medium text-foreground">{a.open}</span>
+              <span className="text-xs text-muted-foreground">{t('practice.client.brief.actions.open', { count: a.open })}</span>
+            </li>
+            {a.overdue > 0 && (
+              <li className="flex items-baseline gap-1.5">
+                <span className="font-medium text-attention">{a.overdue}</span>
+                <span className="text-xs text-muted-foreground">{t('practice.client.brief.actions.overdue', { count: a.overdue })}</span>
+              </li>
+            )}
+          </ul>
+          {(showDone || showDropped) && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {showDone && (
+                <TitleList label={t('practice.client.brief.actions.doneSince')} titles={a.done_since} total={a.done_since_count} />
+              )}
+              {showDropped && (
+                <TitleList label={t('practice.client.brief.actions.droppedSince')} titles={a.dropped_since} total={a.dropped_since_count} />
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </SectionCard>
   )
 }
 

@@ -2,6 +2,7 @@ import { ApiError } from '../api'
 import type {
   BriefStage,
   ClientLink,
+  CoachAction,
   CoachLink,
   JobStatus,
   SharedAchievement,
@@ -160,4 +161,54 @@ export function groupAchievementsByRole(
 export function firstName(name: string | null | undefined): string | null {
   const first = name?.trim().split(/\s+/)[0]
   return first || null
+}
+
+// --- Coach-set actions (PR B3) ---
+
+export const MAX_OPEN_ACTIONS = 5
+export const ACTION_TEXT_MAX = 300
+
+/** Local calendar date as YYYY-MM-DD (not UTC: "today" is the user's today). */
+export function localToday(now: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`
+}
+
+/** True when a bare YYYY-MM-DD due date is strictly before today in local
+ * time. Due today is not overdue. Null / malformed -> false. */
+export function isOverdue(due: string | null | undefined, now: Date = new Date()): boolean {
+  if (!due || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return false
+  return due < localToday(now)
+}
+
+export type ActionErrorKind =
+  | 'rejected'
+  | 'empty'
+  | 'too_many'
+  | 'resolved'
+  | 'rate_limited'
+  | 'gone'
+  | 'unknown'
+
+/** Classify a coach-action failure so each code gets its own message. */
+export function actionErrorKind(e: unknown): ActionErrorKind {
+  if (!(e instanceof ApiError)) return 'unknown'
+  const code = (e.detail as { code?: unknown } | undefined)?.code
+  if (e.status === 422) return code === 'action_rejected' ? 'rejected' : code === 'empty_action' ? 'empty' : 'unknown'
+  if (e.status === 409) return code === 'too_many_actions' ? 'too_many' : code === 'action_resolved' ? 'resolved' : 'unknown'
+  if (e.status === 429) return 'rate_limited'
+  if (e.status === 404) return 'gone'
+  return 'unknown'
+}
+
+/** Open first (newest first), then answered by most recently answered.
+ * The API already orders them; this keeps the UI correct regardless. Never mutates. */
+export function splitActions(actions: CoachAction[]): { open: CoachAction[]; answered: CoachAction[] } {
+  const open = actions
+    .filter((a) => a.status === 'open')
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const answered = actions
+    .filter((a) => a.status !== 'open')
+    .sort((a, b) => (b.resolved_at ?? b.created_at).localeCompare(a.resolved_at ?? a.created_at))
+  return { open, answered }
 }

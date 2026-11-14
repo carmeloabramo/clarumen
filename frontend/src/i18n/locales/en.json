@@ -2758,7 +2758,23 @@
     "stopConfirm": "Stop sharing",
     "stopped": "Sharing stopped.",
     "banner": "{{name}} invited you to share your progress with them",
-    "bannerCta": "Review invitation"
+    "bannerCta": "Review invitation",
+    "actions": {
+      "heading": "From your coach, {{name}}",
+      "eyebrow": "Next step",
+      "due": "Due {{date}}",
+      "done": "Done",
+      "notDoing": "Not doing this",
+      "choiceDone": "Marking as done",
+      "choiceDropped": "Marking as not doing this",
+      "noteLabel": "Anything you want {{name}} to know?",
+      "noteHint": "Optional. {{name}} will see this note.",
+      "confirm": "Confirm",
+      "toastDone": "Marked as done.",
+      "toastDropped": "Marked as not doing this.",
+      "failed": "Couldn't save that. Please try again.",
+      "settingsNote": "This coach can set next steps for you, which appear on your Home page. Your AI coach is told about the open ones so it can help you with them. Your conversations with the AI coach are never shared with your coach."
+    }
   },
   "practice": {
     "title": "Clients",
@@ -2875,6 +2891,16 @@
           "openOffers": "Open offers",
           "appliedSince": "Applied since",
           "outcomesSince": "Closed since"
+        },
+        "actions": {
+          "title": "Next steps you set",
+          "none": "Nothing open. You can set next steps below.",
+          "open_one": "open",
+          "open_other": "open",
+          "overdue_one": "past due date",
+          "overdue_other": "past due date",
+          "doneSince": "Done since",
+          "droppedSince": "Dropped since"
         }
       },
       "profile": {
@@ -2914,6 +2940,41 @@
         "docsFailed": "We couldn't load these documents.",
         "tabsLabel": "Documents",
         "noDoc": "Nothing written yet."
+      },
+      "actions": {
+        "title": "Actions for {{name}}",
+        "intro": "Set one to a few concrete next steps after a session. {{name}} sees them on their Home page and marks each one done or dropped.",
+        "textLabel": "New action",
+        "placeholder": "e.g. Send the revised CV to two recruiters",
+        "dueLabel": "Due date (optional)",
+        "add": "Add action",
+        "hint": "Up to {{max}} open at a time. Press Enter to add.",
+        "limitReached": "{{name}} already has {{max}} open actions. Wait for them to answer, or withdraw one, before adding another.",
+        "counterAria": "{{count}} of {{max}} characters",
+        "added": "Action added.",
+        "withdrawn": "Action withdrawn.",
+        "loadFailed": "We couldn't load the actions.",
+        "openLabel": "Open actions",
+        "empty": "Nothing open for {{name}} right now.",
+        "due": "Due {{date}}",
+        "overdue": "Past due date",
+        "withdrawAria": "Withdraw action: {{text}}",
+        "withdrawTitle": "Withdraw this action?",
+        "withdrawBody": "It will disappear from {{name}}'s Home page, and their AI coach will no longer be told about it.",
+        "withdrawConfirm": "Withdraw",
+        "answered": "Answered ({{count}})",
+        "statusDone": "Done",
+        "statusDropped": "Not doing this",
+        "answeredOn": "answered {{date}}",
+        "theirNote": "{{name}} wrote:",
+        "errors": {
+          "rejected": "That wording couldn't be saved. This text is shown to the client's AI coach, so please describe the next step in plain, practical terms.",
+          "empty": "Write the action before adding it.",
+          "too_many": "There are already {{max}} open actions. Wait for them to answer, or withdraw one.",
+          "resolved": "The client has already answered this action, so it can't be withdrawn. It now appears under Answered.",
+          "rate_limited": "You're adding actions quickly. Please wait a moment and try again.",
+          "unknown": "Something went wrong. Please try again."
+        }
       }
     }
   },
