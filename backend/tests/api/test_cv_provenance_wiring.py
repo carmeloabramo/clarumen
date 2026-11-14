@@ -87,6 +87,20 @@ def test_job_detail_exposes_provenance_and_staleness() -> None:
     assert "cv_provenance" in src and "cv_provenance_stale" in src
 
 
+#: Edits to an existing prompt kind that the owner approved one by one. The
+#: rule below was written for the compounding-loop work and is kept as a
+#: standing guard: a prompt edit after 0200 must be listed here, with who
+#: approved it and why, or the suite fails. Do not add an entry to make a
+#: test pass — add it because the owner said yes to that specific change.
+_SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
+    # coach_system v14 (2026-11-14): four splices so the base prompt knows
+    # about the human-coach actions block added in 0205. Proposed by the
+    # prompt-engineer review of coach features B3; the owner chose "allow
+    # this one edit" when asked about this guard directly.
+    ("0206_coach_system_v14_human_coach_actions.py", "coach_system"),
+}
+
+
 def test_no_migration_after_0200_edits_an_existing_prompt_kind() -> None:
     """Owner's rule (2026-09-06): no existing agent prompt is edited during
     the compounding-loop work. Mechanical form: any migration numbered >
@@ -104,4 +118,6 @@ def test_no_migration_after_0200_edits_an_existing_prompt_kind() -> None:
             else:
                 later.append((path.name, m.group(1)))
     for name, kind in later:
+        if (name, kind) in _SIGNED_OFF_PROMPT_EDITS:
+            continue
         assert kind not in earlier_kinds, f"{name} edits existing prompt kind {kind!r}"
