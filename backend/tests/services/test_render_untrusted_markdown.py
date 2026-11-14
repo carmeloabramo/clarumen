@@ -121,14 +121,28 @@ def test_weasyprint_uses_the_refusing_fetcher(monkeypatch) -> None:
     weasyprint = pytest.importorskip("weasyprint")
     seen: list[str] = []
 
-    def spy(url, *a, **k):
-        seen.append(url)
-        return pdf._refuse_url_fetch(url, *a, **k)
+    class Spy(type(pdf._refuse_url_fetch)):
+        def __call__(self, url, *a, **k):
+            seen.append(url)
+            return super().__call__(url, *a, **k)
 
     html = '<html><body><img src="https://evil.example/x.png"><p>hi</p></body></html>'
-    out = weasyprint.HTML(string=html, url_fetcher=spy).write_pdf()
+    out = weasyprint.HTML(string=html, url_fetcher=Spy()).write_pdf()
     assert out.startswith(b"%PDF")
     assert seen == ["https://evil.example/x.png"]
+
+
+def test_refused_fetch_does_not_fail_the_render() -> None:
+    """The production fetcher itself, end to end: an image URL is refused
+    and the document still renders (WeasyPrint 70 reads `_fail_on_errors`
+    on the fetcher; a missing attribute used to fail the whole PDF)."""
+    weasyprint = pytest.importorskip("weasyprint")
+    html = (
+        '<html><head><style>body{background:url("https://evil.example/bg.png")}</style>'
+        '</head><body><img src="file:///etc/passwd"><p>hi</p></body></html>'
+    )
+    out = weasyprint.HTML(string=html, url_fetcher=pdf._refuse_url_fetch).write_pdf()
+    assert out.startswith(b"%PDF")
 
 
 def test_every_weasyprint_call_passes_the_fetcher() -> None:
