@@ -41,6 +41,13 @@ def _pair(db):
     return coach, client
 
 
+def _ids(*accounts) -> tuple:
+    """Read the ids while the session is still usable. After a failed commit
+    the instances are expired and touching `.id` would try to reload them on
+    a transaction that needs a rollback first (PendingRollbackError)."""
+    return tuple(a.id for a in accounts)
+
+
 def _cleanup(db, *account_ids) -> None:
     db.rollback()
     for aid in account_ids:
@@ -102,29 +109,35 @@ def test_deleting_either_account_deletes_the_link(db, who: str) -> None:
 
 def test_an_active_link_must_name_a_client(db) -> None:
     coach, client = _pair(db)
+    coach_id, client_id = _ids(coach, client)
+    client_email = client.email
     db.add(PractitionerLink(
-        practitioner_account_id=coach.id, client_email=client.email, status="active",
+        practitioner_account_id=coach_id, client_email=client_email, status="active",
     ))
     with pytest.raises(IntegrityError):
         db.commit()
-    _cleanup(db, coach.id, client.id)
+    _cleanup(db, coach_id, client_id)
 
 
 def test_one_row_per_coach_and_address(db) -> None:
     coach, client = _pair(db)
-    db.add(PractitionerLink(practitioner_account_id=coach.id, client_email=client.email))
+    coach_id, client_id = _ids(coach, client)
+    client_email = client.email
+    db.add(PractitionerLink(practitioner_account_id=coach_id, client_email=client_email))
     db.commit()
-    db.add(PractitionerLink(practitioner_account_id=coach.id, client_email=client.email))
+    db.add(PractitionerLink(practitioner_account_id=coach_id, client_email=client_email))
     with pytest.raises(IntegrityError):
         db.commit()
-    _cleanup(db, coach.id, client.id)
+    _cleanup(db, coach_id, client_id)
 
 
 def test_status_is_constrained(db) -> None:
     coach, client = _pair(db)
+    coach_id, client_id = _ids(coach, client)
+    client_email = client.email
     db.add(PractitionerLink(
-        practitioner_account_id=coach.id, client_email=client.email, status="superuser",
+        practitioner_account_id=coach_id, client_email=client_email, status="superuser",
     ))
     with pytest.raises(IntegrityError):
         db.commit()
-    _cleanup(db, coach.id, client.id)
+    _cleanup(db, coach_id, client_id)
