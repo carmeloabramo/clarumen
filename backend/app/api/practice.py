@@ -464,8 +464,8 @@ def client_strategy(
 
 class SharedJob(BaseModel):
     """One application as the coach sees it. Deliberately NOT here: the job
-    ad text, the fit assessment, interview prep, the client's private notes
-    and their free-text outcome note. "Job search" was described to the
+    ad text, the fit assessment and its score, interview prep, the client's
+    private notes and their free-text outcome note. "Job search" was described to the
     client as the pipeline, outcomes and the tailored documents — and that
     is what this is."""
 
@@ -474,7 +474,6 @@ class SharedJob(BaseModel):
     company: str
     location: str
     status: str
-    fit_score: int | None
     applied_at: datetime | None
     outcome_reason: str | None
     pass_driver: str | None
@@ -488,7 +487,7 @@ class SharedJob(BaseModel):
     def build(cls, j: Job) -> SharedJob:
         return cls(
             id=j.id, title=j.title or "", company=j.company or "", location=j.location or "",
-            status=j.status, fit_score=j.fit_score, applied_at=j.applied_at,
+            status=j.status, applied_at=j.applied_at,
             outcome_reason=j.outcome_reason, pass_driver=j.pass_driver,
             outcome_recorded_at=j.outcome_recorded_at,
             has_tailored_cv=bool((j.tailored_cv_md or "").strip()),

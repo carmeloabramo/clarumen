@@ -59,7 +59,7 @@ If you work with a human career coach who uses Clarumen, they can invite you to 
 
 - **Career profile** — your Career Base, roles and achievements.
 - **Strategy** — your Career Brief, positioning and master CVs.
-- **Job search** — your list of applications with their status and outcome, and the tailored CVs and cover letters you prepared. Not the job adverts' fit assessments, your interview preparation, or your private notes.
+- **Job search** — your list of applications with their status and outcome, and the tailored CVs and cover letters you prepared. Not the fit assessment or its score, your interview preparation, or your private notes.
 
 **Never shared with a coach, whatever you switch on:** your conversations with the AI coach and what it remembers, mood check-ins, weekly reflections, and your personality test answers.
 

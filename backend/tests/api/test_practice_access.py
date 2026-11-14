@@ -199,6 +199,9 @@ def test_shared_job_model_excludes_private_fields() -> None:
     for private in (
         "notes", "outcome_note", "assessment_md", "assessment_json", "interview_prep_md",
         "raw_text", "normalized_json", "cv_provenance", "source_url",
+        # The score is the assessment in one number; the client was told the
+        # coach sees the pipeline and the documents, not how well they fit.
+        "fit_score", "tier", "energy_rating",
     ):
         assert private not in fields, f"SharedJob must not expose {private}"
     assert set(practice_api.SharedJobDocumentsOut.model_fields) == {
