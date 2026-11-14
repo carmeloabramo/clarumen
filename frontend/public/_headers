@@ -34,14 +34,30 @@
 #                            X-Frame-Options line is the same rule for old
 #                            browsers.
 #
-# Deliberately NOT set: default-src / connect-src / img-src / frame-src /
-# style-src. The CV and cover-letter previews are iframes that follow a
-# redirect from the API to a presigned R2 URL, and UI libraries inject inline
-# styles; restricting those needs the exact production hosts and a test on
-# the live site, so it is a follow-up, not part of the emergency fix.
+# Completed 2026-11-14 (security batch A4) with the hosts the SPA really uses:
+#
+#   connect-src 'self' https://api.clarumen.com https://cloudflareinsights.com
+#                          — every fetch goes to the API (VITE_API_BASE); the
+#                            analytics beacon reports to cloudflareinsights.com.
+#   frame-src  'self' https://api.clarumen.com https://*.eu.r2.cloudflarestorage.com
+#                          — the CV / cover-letter preview iframe loads an API
+#                            URL that 307-redirects to a presigned R2 URL on the
+#                            EU endpoint (STORAGE_ENDPOINT_URL). Both hops need
+#                            allowing.
+#   img-src    'self' data: blob:
+#                          — no remote images: a markdown image in user content
+#                            can't phone home.
+#   font-src   'self' data: — no web-font CDN; Inter falls back to system fonts.
+#   style-src  'self' 'unsafe-inline'
+#                          — Radix, sonner, framer-motion and the markdown editor
+#                            set inline styles; no third-party stylesheet host.
+#
+# Still NOT set: default-src (anything unlisted — media, workers, manifest —
+# stays open rather than breaking silently). Adding a new external host to
+# the app means adding it here.
 /*
   Strict-Transport-Security: max-age=300
-  Content-Security-Policy: script-src 'self' https://static.cloudflareinsights.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+  Content-Security-Policy: script-src 'self' https://static.cloudflareinsights.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; connect-src 'self' https://api.clarumen.com https://cloudflareinsights.com; frame-src 'self' https://api.clarumen.com https://*.eu.r2.cloudflarestorage.com; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
