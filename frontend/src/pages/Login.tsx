@@ -36,9 +36,6 @@ export default function Login({ mode = 'login' }: Props) {
   const [inviteCode, setInviteCode] = useState(inviteParam)
   const [stage, setStage] = useState<Stage>('form')
   const [errorMsg, setErrorMsg] = useState('')
-  // When invite_required is returned as 403, we highlight the invite field
-  const [inviteRequired, setInviteRequired] = useState(false)
-  const inviteInputRef = useRef<HTMLInputElement>(null)
   const initialInterface = useMemo<SupportedLanguage>(() => {
     const current = i18n.language?.split('-')[0]
     return (SUPPORTED_UI_LANGUAGES as readonly string[]).includes(current ?? '')
@@ -91,33 +88,15 @@ export default function Login({ mode = 'login' }: Props) {
     setSubmitting(true)
     setStage('form')
     setErrorMsg('')
-    setInviteRequired(false)
     try {
+      // /auth/request answers the same way for every address (A4), including
+      // a sign-up without a usable invite code — that reason arrives by email.
       await sendMagicLink()
       setStage('sent')
       setCooldown(RESEND_COOLDOWN_SECONDS)
     } catch (err) {
-      if (err instanceof ApiError && err.status === 403) {
-        const detail = err.detail as { code?: string; message?: string } | undefined
-        const code = detail?.code
-        // Server always sends `message`; the per-code fallbacks only matter if it
-        // were ever absent, but they keep the copy correct for each 403 case.
-        const fallback =
-          code === 'invite_required'
-            ? t('auth.signup.inviteRequiredFallback')
-            : t('auth.signup.inviteInvalidFallback')
-        const msg = detail?.message ?? err.message ?? fallback
-        setErrorMsg(msg)
-        setStage('error')
-        if (code === 'invite_required') {
-          setInviteRequired(true)
-          // Focus the invite field so the user can fill it in
-          window.setTimeout(() => inviteInputRef.current?.focus(), 50)
-        }
-      } else {
-        setErrorMsg(err instanceof ApiError ? err.message : t('common.error'))
-        setStage('error')
-      }
+      setErrorMsg(err instanceof ApiError ? err.message : t('common.error'))
+      setStage('error')
     } finally {
       setSubmitting(false)
     }
@@ -252,31 +231,20 @@ export default function Login({ mode = 'login' }: Props) {
             <div className="space-y-1.5">
               <Label htmlFor="invite-code">
                 {t('auth.signup.inviteLabel')}
-                {!inviteRequired && (
-                  <span className="ml-1 text-muted-foreground font-normal text-xs">
-                    {t('auth.signup.inviteOptionalHint')}
-                  </span>
-                )}
+                <span className="ml-1 text-muted-foreground font-normal text-xs">
+                  {t('auth.signup.inviteOptionalHint')}
+                </span>
               </Label>
               <Input
-                ref={inviteInputRef}
                 id="invite-code"
                 type="text"
-                required={inviteRequired}
                 value={inviteCode}
-                onChange={(e) => {
-                  setInviteCode(e.target.value)
-                  if (inviteRequired) setInviteRequired(false)
-                }}
+                onChange={(e) => setInviteCode(e.target.value)}
                 placeholder={t('auth.signup.invitePlaceholder')}
-                aria-invalid={inviteRequired ? 'true' : undefined}
-                className={inviteRequired ? 'border-destructive ring-destructive' : ''}
               />
-              {!inviteRequired && (
-                <p className="text-xs text-muted-foreground">
-                  {t('auth.signup.inviteHelper')}
-                </p>
-              )}
+              <p className="text-xs text-muted-foreground">
+                {t('auth.signup.inviteHelper')}
+              </p>
             </div>
           )}
 

@@ -258,12 +258,10 @@
       "inviteOptionalHint": "(si vous en avez un)",
       "invitePlaceholder": "Collez votre code d'invitation",
       "inviteHelper": "Requis uniquement si la plateforme est sur invitation.",
-      "inviteRequiredFallback": "Un code d'invitation est requis pour creer un compte.",
-      "inviteInvalidFallback": "Ce code d'invitation n'est pas valide ou a deja ete utilise.",
       "submit": "Envoyer le lien de connexion",
       "sending": "Envoi en cours…",
       "checkInbox": "Consultez votre boîte de réception",
-      "checkInboxBody": "Si un compte existe pour {{email}}, le lien de connexion arrive. Il expire dans 15 minutes.",
+      "checkInboxBody": "Nous avons écrit à {{email}}. Vous y trouverez votre lien de connexion — ou, si votre code d'invitation n'a pas fonctionné, la marche à suivre. Le lien expire dans 15 minutes.",
       "useDifferentEmail": "Utiliser une autre adresse",
       "resend": "Renvoyer l'e-mail",
       "resending": "Envoi en cours…",
@@ -300,7 +298,11 @@
       "expired": "Ce lien de connexion a expiré ou a déjà été utilisé. Demandez-en un nouveau.",
       "failedTitle": "Connexion échouée",
       "failedFallback": "Échec de la vérification. Le lien a peut-être expiré.",
-      "backToLogin": "Retour à la connexion"
+      "backToLogin": "Retour à la connexion",
+      "confirmTitle": "Continuer en tant que {{email}} ?",
+      "confirmBody": "Ce lien de connexion a été ouvert dans un autre navigateur que celui qui l'a demandé. Continuez uniquement s'il s'agit de votre compte.",
+      "confirmContinue": "Continuer",
+      "confirmNotMe": "Ce n'est pas mon compte"
     },
     "verifyEmailChange": {
       "verifying": "Confirmation de votre nouvel e-mail…",

@@ -415,7 +415,15 @@ def update_account(
         raise HTTPException(status_code=404, detail="Account not found")
     if body.is_admin is False and account_id == admin_aid:
         raise HTTPException(status_code=400, detail="Cannot remove admin from your own account")
-    if body.is_admin is not None:
+    if body.is_admin is not None and body.is_admin != a.is_admin:
+        # A4: the highest privilege on the platform — always attributable.
+        _emit_auth_event(
+            db,
+            account_id=a.id,
+            event_type="is_admin_changed",
+            request=request,
+            meta={"from": a.is_admin, "to": body.is_admin, "by_admin": str(admin_aid)},
+        )
         a.is_admin = body.is_admin
     if body.subscription_status is not None:
         a.subscription_status = body.subscription_status
@@ -511,6 +519,7 @@ def preview_account_deletion(
 @router.delete("/accounts/{account_id}", status_code=204)
 def delete_account(
     account_id: UUID,
+    request: Request,
     # Step-up (P1-1): irreversible cross-tenant destruction.
     admin: Account = Depends(require_recent_admin),
     db: Session = Depends(get_db),
@@ -569,6 +578,17 @@ def delete_account(
     # GDPR Art. 17: injection-filter flags outlive the account on purpose
     # (audit trail), but the user's own text in `raw_value` must not.
     injection_filter.erase_for_account(db, account_id)
+
+    # A4: recorded on the ADMIN's account — a row on the deleted account would
+    # lose its account_id to the FK's SET NULL. The target is kept by id
+    # only; its email is personal data the deletion is meant to remove.
+    _emit_auth_event(
+        db,
+        account_id=admin.id,
+        event_type="admin_deleted_account",
+        request=request,
+        meta={"target_account_id": str(account_id)},
+    )
 
     db.delete(account)
     db.commit()

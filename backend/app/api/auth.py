@@ -1,5 +1,6 @@
 """Magic-link email authentication endpoints."""
 
+import hmac
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -137,12 +138,45 @@ class AccountOut(BaseModel):
     coach_consent: bool = False
 
 
+# Login binding (A4): a random value set as an HttpOnly cookie on the browser
+# that asks for a link; its sha256 rides on the magic token. /auth/verify signs
+# in silently only when the same browser opens the link, and asks "continue as
+# a***@x.com?" otherwise — so a link to someone else's account can't sign you in
+# without you seeing whose account it is (login CSRF).
+LOGIN_BINDING_COOKIE = "clarumen_login_binding"
+
+
+def _set_login_binding(request: Request, response: Response) -> str:
+    raw = generate_token()
+    response.set_cookie(
+        key=LOGIN_BINDING_COOKIE,
+        value=raw,
+        httponly=True,
+        secure=_is_secure(request),
+        samesite="lax",
+        max_age=_TOKEN_TTL_MINUTES * 60,
+        domain=settings.cookie_domain,
+    )
+    return hash_token(raw)
+
+
+def _mask_email(email: str) -> str:
+    """'alice@example.com' -> 'a***@example.com'. Shown only to someone who
+    already holds a valid sign-in link for that account."""
+    local, _, domain = email.partition("@")
+    return f"{local[:1]}***@{domain}"
+
+
 @router.post("/request", status_code=200)
 def request_magic_link(
     body: RequestBody,
     request: Request,
+    response: Response,
     db: Session = Depends(get_db),
 ) -> dict:
+    """Send a sign-in link. Answers {"ok": true} for every address — known,
+    new, or refused for want of an invite — so the response can't be used to
+    learn who has an account. A refused sign-up is explained by email instead."""
     email = body.email.lower().strip()
     # Pre-launch security audit P0 #8: rate-limit /auth/request on both
     # email AND originating IP. Closes (a) mailbox-bomb (sending unlimited
@@ -169,43 +203,51 @@ def request_magic_link(
 
     account = db.query(Account).filter(Account.email == email).first()
     is_new_account = False
-    if not account:
-        # Friends-and-family gate (migration 0174): when invites_required is on,
-        # a brand-new email must present a valid invite code. Existing accounts
-        # (re-requests, logins) skip this entirely. invites.claim is atomic and
-        # runs in THIS transaction, so the redemption commits with the account
-        # below — if account creation fails, the use is rolled back too.
-        cfg = db.get(PlatformConfig, 1)
-        claimed_invite = None
-        # A coach's invitation is itself an invite: when a current coach has
-        # an open invitation for this exact address, the gate is satisfied
-        # without a code. The magic link still goes to that mailbox, so this
-        # admits the owner of the address and nobody else.
-        invited_by_coach = (
-            cfg is not None
-            and cfg.invites_required
-            and not (body.invite_code or "").strip()
-            and practice.has_pending_invite(db, email)
-        )
-        if cfg is not None and cfg.invites_required and not invited_by_coach:
-            if not (body.invite_code or "").strip():
-                raise HTTPException(
-                    status_code=403,
-                    detail={
-                        "code": "invite_required",
-                        "message": "Sign-ups are invite-only right now — enter your "
-                        "invite code to create an account.",
-                    },
-                )
-            claimed_invite = invites.claim(db, body.invite_code)
-            if claimed_invite is None:
-                raise HTTPException(
-                    status_code=403,
-                    detail={
-                        "code": "invite_invalid",
-                        "message": "This invite code isn't valid or has already been used.",
-                    },
-                )
+    pending_invite_id: UUID | None = None
+
+    # Friends-and-family gate (migration 0174). Applies to a new address and
+    # to an account that has never signed in and was never admitted by a code
+    # (A4 creates the account at request but redeems the code at verify, so
+    # "the row exists" no longer means "the gate was passed"). Accounts that
+    # have signed in before skip it. A coach's open invitation for this exact
+    # address counts as an invite: the link still goes to that mailbox, so it
+    # admits the owner of the address and nobody else.
+    cfg = db.get(PlatformConfig, 1)
+    unadmitted = account is None or (
+        account.first_verified_at is None and account.invite_code_id is None
+    )
+    if (
+        cfg is not None
+        and cfg.invites_required
+        and unadmitted
+        and not practice.has_pending_invite(db, email)
+    ):
+        code = invites.peek(db, body.invite_code)
+        if code is None:
+            _emit_auth_event(
+                db,
+                account_id=account.id if account is not None else None,
+                event_type="signup_refused",
+                request=request,
+                meta={
+                    "reason": "invite_invalid"
+                    if (body.invite_code or "").strip()
+                    else "invite_required"
+                },
+            )
+            db.commit()
+            lang = requested_interface or (account.interface_language if account else "en")
+            try:
+                mailer.send_invite_required(email, settings.base_url, language=lang)
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception("Failed to send invite-required notice")
+            return {"ok": True}
+        # Redeemed at /auth/verify, once the requester has proved the mailbox
+        # is theirs — so links requested for made-up addresses can't use it up.
+        pending_invite_id = code.id
+
+    if account is None:
         # B14: the signup form no longer shows a CV-language picker. If the
         # client sends only interface_language (auto-detected from the
         # browser) we default cv_language to match it — semantically "I see
@@ -217,17 +259,14 @@ def request_magic_link(
             email=email,
             interface_language=new_interface,
             cv_language=new_cv,
-            invite_code_id=claimed_invite.id if claimed_invite else None,
         )
         db.add(account)
         db.flush()
         is_new_account = True
-    else:
-        # Allow re-signup attempts to update language preferences on existing accounts.
-        if requested_interface and account.interface_language != requested_interface:
-            account.interface_language = requested_interface
-        if requested_cv and account.cv_language != requested_cv:
-            account.cv_language = requested_cv
+    # An existing account's language preferences are NOT taken from this
+    # unauthenticated request (A4): anyone can post any address here, and
+    # changing a stranger's settings needs a session. Settings is where a
+    # signed-in user changes them.
 
     # Bucket A A17 — invalidate any unused tokens for this account before
     # issuing a new one. Without this, every resend stacks valid tokens for
@@ -244,6 +283,8 @@ def request_magic_link(
         account_id=account.id,
         token_hash=hash_token(raw),
         expires_at=datetime.now(UTC) + timedelta(minutes=_TOKEN_TTL_MINUTES),
+        browser_binding_hash=_set_login_binding(request, response),
+        invite_code_id=pending_invite_id,
     )
     db.add(token)
 
@@ -277,6 +318,10 @@ def request_magic_link(
 
 class VerifyBody(BaseModel):
     token: str = Field(min_length=1, max_length=512)
+    # Set by the "Continue as a***@x.com?" button: the user has seen whose
+    # account the link opens and wants it, although this browser didn't ask
+    # for the link.
+    confirm: bool = False
 
 
 # Bucket A A2 — verify is POST-only. Magic-link URL goes to the FRONTEND
@@ -290,6 +335,8 @@ def verify_magic_link(
     body: VerifyBody,
     request: Request,
     response: Response,
+    binding: str | None = Cookie(default=None, alias=LOGIN_BINDING_COOKIE),
+    session: str | None = Cookie(default=None, alias=COOKIE_NAME),
     db: Session = Depends(get_db),
 ) -> dict:
     h = hash_token(body.token)
@@ -317,7 +364,82 @@ def verify_magic_link(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token"
         )
 
+    # Login binding (A4). Same browser that asked → sign in. Any other
+    # browser (another device, or a link someone else requested) → tell the
+    # page whose account this is and wait for an explicit "continue". The
+    # token is NOT spent on this answer, so the confirm can reuse it.
+    same_browser = (
+        binding is not None
+        and row.browser_binding_hash is not None
+        and hmac.compare_digest(hash_token(binding), row.browser_binding_hash)
+    )
+    if not same_browser and not body.confirm:
+        target = db.get(Account, row.account_id)
+        _emit_auth_event(
+            db,
+            account_id=row.account_id,
+            event_type="verify_confirmation_required",
+            request=request,
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "confirm_sign_in",
+                "email_hint": _mask_email(target.email) if target else "",
+            },
+        )
+
     row.used_at = now
+
+    # Invite redemption (A4): the code given at /auth/request is claimed now,
+    # after mailbox proof. Only for an account that hasn't signed in before
+    # and wasn't admitted already. If the code was used up in between, the
+    # sign-in fails and the user is told why.
+    if row.invite_code_id is not None:
+        target = db.get(Account, row.account_id)
+        if (
+            target is not None
+            and target.first_verified_at is None
+            and target.invite_code_id is None
+        ):
+            if not invites.claim_by_id(db, row.invite_code_id):
+                _emit_auth_event(
+                    db,
+                    account_id=row.account_id,
+                    event_type="verify_failure",
+                    request=request,
+                    meta={"reason": "invite_no_longer_valid"},
+                )
+                db.commit()
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={
+                        "code": "invite_invalid",
+                        "message": "Your invite code has been used up or has expired "
+                        "since you asked for this link.",
+                    },
+                )
+            target.invite_code_id = row.invite_code_id
+
+    # A cookie this browser already carried (another account, or an older
+    # session of this one) is replaced below — revoke its row too, so the
+    # replaced session doesn't stay valid server-side with nobody holding it.
+    if session:
+        old_sid = decode_session(session)
+        try:
+            old = db.get(AuthSession, UUID(old_sid)) if old_sid else None
+        except ValueError:
+            old = None
+        if old is not None and old.revoked_at is None:
+            old.revoked_at = now
+            _emit_auth_event(
+                db,
+                account_id=old.account_id,
+                event_type="session_replaced",
+                request=request,
+                meta={"session_id": str(old.id)},
+            )
 
     # Bucket B B4 — create a server-side session row. Cookie now carries
     # session_id (v2 salt), not account_id. The auth_sessions row drives
@@ -344,6 +466,13 @@ def verify_magic_link(
         # None = host-only (local dev / NAS); ".clarumen.com" at the
         # Cloudflare Pages + Render subdomain split. Every delete_cookie for
         # this cookie must pass the same domain or the delete no-ops.
+        domain=settings.cookie_domain,
+    )
+    response.delete_cookie(
+        key=LOGIN_BINDING_COOKIE,
+        httponly=True,
+        secure=secure,
+        samesite="lax",
         domain=settings.cookie_domain,
     )
 

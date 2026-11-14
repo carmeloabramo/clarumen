@@ -46,6 +46,44 @@ def claim(db: Session, raw_code: str | None) -> InviteCode | None:
     return row
 
 
+def _usable(now: datetime):
+    return (
+        InviteCode.revoked_at.is_(None),
+        InviteCode.uses < InviteCode.max_uses,
+        or_(InviteCode.expires_at.is_(None), InviteCode.expires_at > now),
+    )
+
+
+def peek(db: Session, raw_code: str | None) -> InviteCode | None:
+    """The code's row if it could be redeemed right now, without redeeming it.
+
+    Used at /auth/request: the code is remembered on the magic token and only
+    claimed at /auth/verify, once the requester has proved they own the
+    mailbox. Otherwise anyone could use up an invite by requesting links for
+    made-up addresses."""
+    code = (raw_code or "").strip()
+    if not code:
+        return None
+    return (
+        db.query(InviteCode)
+        .filter(InviteCode.code_hash == hash_token(code), *_usable(datetime.now(UTC)))
+        .first()
+    )
+
+
+def claim_by_id(db: Session, code_id: UUID) -> bool:
+    """Atomically redeem the code remembered on a magic token. Same single
+    UPDATE ... WHERE uses < max_uses as `claim`, so the last use of a code
+    cannot be taken twice. False when it is no longer usable."""
+    row_id = db.execute(
+        update(InviteCode)
+        .where(InviteCode.id == code_id, *_usable(datetime.now(UTC)))
+        .values(uses=InviteCode.uses + 1)
+        .returning(InviteCode.id)
+    ).scalar_one_or_none()
+    return row_id is not None
+
+
 def mint(
     db: Session,
     *,

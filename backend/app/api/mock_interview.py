@@ -16,20 +16,21 @@ finished session still counts (otherwise free users could abandon at
 turn 1 and burn the LLM quota repeatedly).
 
 Quota counter: ``accounts.lifetime_mock_interviews`` (migration 0097).
-Atomic-increment pattern queued for Phase 2.2 — for now the NAS is
-single-worker so a simple read/write is race-free in practice.
+For free accounts the increment is one conditional UPDATE (A4), so
+concurrent starts can't both pass the cap.
 """
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError
+from app.agents import LLM_USER_FACING_ERROR, LLMError
 from app.agents.interview_mock import (
     _QUESTIONS_PER_SESSION,
     generate_feedback,
@@ -41,7 +42,10 @@ from app.models.account import Account
 from app.models.job import Job
 from app.models.mock_interview import MockInterviewSession, MockInterviewTurn
 from app.models.strategy import MasterCV
+from app.services import rate_limit
 from app.services.quotas import is_free
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(tags=["mock-interview"])
 
@@ -130,12 +134,15 @@ def start_mock_interview(
     BEFORE the LLM call so abandoned sessions still count (otherwise free
     users could spam the questions endpoint).
     """
-    # Quota gate — first, before any LLM cost.
+    # Quota gate — first, before any LLM cost. The cheap read gives a fast
+    # 402; the atomic UPDATE below is what actually enforces the cap.
     if is_free(account) and account.lifetime_mock_interviews >= _FREE_LIFETIME_LIMIT:
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
             detail="Upgrade required",
         )
+    rate_limit.check(account.id)
+    rate_limit.check_keyed("heavy_llm", str(account.id), max_calls=30, window_seconds=3600)
 
     job = db.get(Job, job_id)
     if not job or job.account_id != account.id:
@@ -162,15 +169,30 @@ def start_mock_interview(
     # LLM failure. A premature commit would break that guarantee and the
     # except branch would need to re-do the work the transaction was
     # going to do for free.
-    account.lifetime_mock_interviews = account.lifetime_mock_interviews + 1
-    db.flush()
+    #
+    # A4: for a free account the increment is a single conditional UPDATE, so
+    # two requests sent at once can't both read "0 used" and both start a
+    # session — the second matches no row and gets the 402.
+    cap = update(Account).where(Account.id == account.id)
+    if is_free(account):
+        cap = cap.where(Account.lifetime_mock_interviews < _FREE_LIFETIME_LIMIT)
+    claimed = db.execute(
+        cap.values(lifetime_mock_interviews=Account.lifetime_mock_interviews + 1)
+        .returning(Account.id)
+    ).scalar_one_or_none()
+    if claimed is None:
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail="Upgrade required",
+        )
 
     try:
         questions = generate_questions(db, account.id, jd_text, candidate_summary)
     except LLMError as exc:
         # No manual rollback needed — see INVARIANT above. The 502
         # raise unwinds through get_db, which calls session.rollback().
-        raise HTTPException(status_code=502, detail=f"LLM error: {exc}") from exc
+        log.warning("mock interview LLM call failed: %s", exc, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from exc
 
     session_row = MockInterviewSession(
         account_id=account.id,
@@ -248,12 +270,14 @@ def submit_answer(
     if not job:
         raise HTTPException(status_code=404, detail="Associated job no longer exists")
 
+    rate_limit.check(account.id)
     try:
         feedback = generate_feedback(
             db, account.id, (job.raw_text or "").strip(), turn.question, body.answer
         )
     except LLMError as exc:
-        raise HTTPException(status_code=502, detail=f"LLM error: {exc}") from exc
+        log.warning("mock interview LLM call failed: %s", exc, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from exc
 
     turn.answer = body.answer
     turn.feedback_json = feedback

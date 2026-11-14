@@ -258,12 +258,10 @@
       "inviteOptionalHint": "(se ne hai uno)",
       "invitePlaceholder": "Incolla il tuo codice invito",
       "inviteHelper": "Richiesto solo se la piattaforma funziona su invito.",
-      "inviteRequiredFallback": "Per creare un account e' richiesto un codice invito.",
-      "inviteInvalidFallback": "Il codice invito non e' valido o e' gia' stato usato.",
       "submit": "Invia link di accesso",
       "sending": "Invio in corso…",
       "checkInbox": "Controlla la tua casella di posta",
-      "checkInboxBody": "Se esiste un account per {{email}}, il link di accesso sta arrivando. Il link scade tra 15 minuti.",
+      "checkInboxBody": "Abbiamo scritto a {{email}}. Troverai il link di accesso — oppure, se il tuo codice d'invito non ha funzionato, cosa fare. Il link scade tra 15 minuti.",
       "useDifferentEmail": "Usa un'altra email",
       "resend": "Reinvia email",
       "resending": "Reinvio…",
@@ -300,7 +298,11 @@
       "expired": "Questo link è scaduto o è già stato utilizzato. Richiedine uno nuovo.",
       "failedTitle": "Accesso non riuscito",
       "failedFallback": "Verifica non riuscita. Il link potrebbe essere scaduto.",
-      "backToLogin": "Torna all'accesso"
+      "backToLogin": "Torna all'accesso",
+      "confirmTitle": "Continuare come {{email}}?",
+      "confirmBody": "Questo link di accesso è stato aperto in un browser diverso da quello che l'ha richiesto. Continua solo se questo è il tuo account.",
+      "confirmContinue": "Continua",
+      "confirmNotMe": "Non è il mio account"
     },
     "verifyEmailChange": {
       "verifying": "Conferma della nuova email…",
