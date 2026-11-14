@@ -234,7 +234,8 @@
       "careerBase": "Votre carrière",
       "strategy": "Votre direction",
       "coach": "Coach",
-      "admin": "Admin"
+      "admin": "Admin",
+      "practice": "Clients"
     },
     "accountMenu": "Menu compte",
     "openMenu": "Ouvrir le menu",
@@ -2721,5 +2722,270 @@
     "cta": "J'accepte — commencer le coaching",
     "withdrawHint": "Vous pouvez le retirer à tout moment dans Paramètres → Confidentialité.",
     "granted": "Coaching activé."
+  },
+  "myCoach": {
+    "title": "Mon coach",
+    "intro": "Votre coach est un invité dans votre espace de travail. Vous choisissez ce qu'il peut voir et vous pouvez arrêter à tout moment.",
+    "invitedBy": "Invitation de {{name}} ({{email}})",
+    "noteLabel": "Son message",
+    "shareHeading": "Que souhaitez-vous partager ?",
+    "scopes": {
+      "profile": {
+        "label": "Profil professionnel",
+        "hint": "Votre Career Base, vos postes et vos réalisations."
+      },
+      "strategy": {
+        "label": "Stratégie",
+        "hint": "Votre Career Brief, votre positionnement et vos CV maîtres."
+      },
+      "search": {
+        "label": "Recherche d'emploi",
+        "hint": "Votre suivi de candidatures, les résultats, les CV adaptés et les lettres de motivation."
+      }
+    },
+    "neverShared": "Jamais partagé avec votre coach : vos conversations avec le coach IA et sa mémoire, vos check-ins d'humeur, vos réflexions et vos réponses aux tests de personnalité.",
+    "acceptNothingNote": "Vous n'avez rien choisi de partager : votre coach ne verra donc rien pour l'instant. Vous pouvez changer cela à tout moment.",
+    "accept": "Accepter l'invitation",
+    "decline": "Refuser",
+    "accepted": "Vous êtes maintenant connecté avec {{name}}.",
+    "declined": "Invitation refusée.",
+    "saved": "Partage mis à jour.",
+    "activeHeading": "{{name}} ({{email}})",
+    "connectedSince": "Connectés depuis le {{date}}",
+    "stop": "Arrêter le partage",
+    "stopTitle": "Arrêter le partage avec {{name}} ?",
+    "stopBody": "{{name}} perdra immédiatement l'accès à tout et ne sera plus votre coach sur Clarumen.",
+    "stopConfirm": "Arrêter le partage",
+    "stopped": "Partage arrêté.",
+    "banner": "{{name}} vous a invité à partager votre progression",
+    "bannerCta": "Voir l'invitation",
+    "actions": {
+      "heading": "De la part de votre coach, {{name}}",
+      "eyebrow": "Prochaine étape",
+      "due": "Pour le {{date}}",
+      "done": "Fait",
+      "notDoing": "Je ne le fais pas",
+      "choiceDone": "Marquer comme fait",
+      "choiceDropped": "Marquer comme non réalisé",
+      "noteLabel": "Quelque chose à faire savoir à {{name}} ?",
+      "noteHint": "Facultatif. {{name}} verra cette note.",
+      "confirm": "Confirmer",
+      "toastDone": "Marquée comme faite.",
+      "toastDropped": "Marquée comme abandonnée.",
+      "failed": "Impossible d'enregistrer. Veuillez réessayer.",
+      "settingsNote": "Ce coach peut définir des étapes pour vous, qui apparaissent sur votre page d'accueil. Votre coach IA est informé de celles qui sont ouvertes afin de pouvoir vous aider. Vos conversations avec le coach IA ne sont jamais partagées avec votre coach."
+    }
+  },
+  "practice": {
+    "title": "Clients",
+    "description": "Invitez vos clients sur Clarumen. Ils décident de ce qu'ils partagent avec vous, et vous ne voyez que cela.",
+    "loadFailed": "Nous n'avons pas pu charger vos clients.",
+    "invite": {
+      "button": "Inviter un client",
+      "title": "Inviter un client",
+      "description": "Saisissez son adresse e-mail. Il recevra une invitation et lui seul décide de ce qu'il partage avec vous, et peut arrêter à tout moment.",
+      "emailLabel": "E-mail du client",
+      "emailPlaceholder": "nom@exemple.com",
+      "noteLabel": "Message (facultatif)",
+      "notePlaceholder": "Un court message personnel pour votre client",
+      "send": "Envoyer l'invitation",
+      "sent": "Invitation envoyée à {{email}}.",
+      "errors": {
+        "already_linked": "Vous avez déjà une invitation active ou en attente avec cette personne.",
+        "declined": "Cette personne a refusé une invitation précédente : elle ne peut pas être invitée à nouveau.",
+        "self_invite": "Il s'agit de votre propre adresse e-mail.",
+        "invalid_email": "Cette adresse e-mail ne semble pas valide.",
+        "rate_limited": "Vous avez envoyé beaucoup d'invitations récemment. Réessayez plus tard."
+      }
+    },
+    "status": {
+      "invited": "Invité",
+      "active": "Actif",
+      "declined": "Refusé",
+      "revoked": "Partage arrêté"
+    },
+    "scopes": {
+      "profile": "Profil professionnel",
+      "strategy": "Stratégie",
+      "search": "Recherche d'emploi"
+    },
+    "sharing": "Partage",
+    "sharingNothing": "Ne partage encore rien",
+    "awaiting": "En attente de sa réponse",
+    "invitedOn": "Invité le {{date}}",
+    "respondedOn": "A répondu le {{date}}",
+    "unnamed": "Sans nom",
+    "remove": "Retirer",
+    "removeAria": "Retirer {{name}} de vos clients",
+    "removeTitle": "Retirer ce client ?",
+    "removeBody": "{{name}} sera retiré de votre liste et vous ne verrez plus rien de ce qu'il a partagé.",
+    "removeConfirm": "Retirer le client",
+    "removed": "Client retiré.",
+    "empty": {
+      "title": "Aucun client pour l'instant",
+      "description": "Voici comment cela fonctionne.",
+      "step1": "Invitez un client par e-mail.",
+      "step2": "Il accepte et choisit ce qu'il partage. Rien n'est partagé par défaut.",
+      "step3": "Vous ne voyez que ce qu'il a choisi, jusqu'à ce qu'il arrête le partage."
+    },
+    "client": {
+      "open": "Ouvrir",
+      "openAria": "Ouvrir {{name}}",
+      "back": "Clients",
+      "yourClient": "Votre client",
+      "readOnly": "Lecture seule. Vous voyez ce que {{name}} a choisi de partager, et rien ici ne peut être modifié.",
+      "loadFailed": "Nous n'avons pas pu charger ce client.",
+      "gone": {
+        "title": "Ce client ne partage plus rien avec vous",
+        "body": "Il n'a pas encore accepté l'invitation, ou il a cessé de partager. Il n'y a rien à afficher.",
+        "cta": "Retour aux Clients"
+      },
+      "notShared": {
+        "title": "Non partagé avec vous",
+        "body": "{{name}} n'a pas partagé cette section avec vous. S'il l'active, elle apparaîtra ici."
+      },
+      "tabs": {
+        "label": "Ce que votre client a partagé",
+        "notShared": "Non partagé"
+      },
+      "sectionFailed": "Nous n'avons pas pu charger cette section.",
+      "brief": {
+        "title": "Avant la séance",
+        "stage": {
+          "search": "En pleine recherche active",
+          "strategy": "Travaille sa direction et son positionnement",
+          "profile": "Construit son profil professionnel",
+          "starting": "Vient de commencer",
+          "unknown": "Rien n'a encore été partagé, il n'y a donc pas d'image à présenter"
+        },
+        "since": "Depuis le {{date}}",
+        "sinceNever": "Tout ce que vous voyez ici est nouveau pour vous.",
+        "markReviewed": "Marquer comme revu",
+        "reviewHint": "En marquant comme revu, ce qui compte comme nouveau repart de zéro à la prochaine ouverture de ce client.",
+        "reviewed": "Marqué comme revu.",
+        "reviewFailed": "Impossible de marquer comme revu. Veuillez réessayer.",
+        "updated": "Mis à jour",
+        "notShared": "{{name}} n'a pas partagé cette section avec vous.",
+        "noMetric_one": "{{count}} réalisation n'a pas encore de résultat mesurable",
+        "noMetric_other": "{{count}} réalisations n'ont pas encore de résultat mesurable",
+        "more": "+{{count}} de plus",
+        "profile": {
+          "careerBase": "Career Base",
+          "noCareerBase": "Pas encore de Career Base",
+          "updatedOn": "Mis à jour le {{date}}",
+          "roles": "Postes",
+          "achievements": "Réalisations",
+          "newAchievements": "Nouvelles réalisations"
+        },
+        "strategy": {
+          "positioning": "Positionnement",
+          "careerBrief": "Career Brief",
+          "masterCvs": "CV maîtres",
+          "notWritten": "Pas encore rédigé",
+          "composedOn": "Composé le {{date}}",
+          "noCvs": "Pas encore de CV maître"
+        },
+        "search": {
+          "noApplications": "Pas encore de candidatures",
+          "inInterview": "En entretien",
+          "openOffers": "Offres ouvertes",
+          "appliedSince": "Candidatures envoyées depuis",
+          "outcomesSince": "Clôturées depuis"
+        },
+        "actions": {
+          "title": "Étapes suivantes que vous avez définies",
+          "none": "Rien d'ouvert. Vous pouvez définir des étapes suivantes ci-dessous.",
+          "open_one": "ouverte",
+          "open_other": "ouvertes",
+          "overdue_one": "échéance dépassée",
+          "overdue_other": "échéance dépassée",
+          "doneSince": "Faites depuis",
+          "droppedSince": "Abandonnées depuis"
+        }
+      },
+      "profile": {
+        "careerBase": "Career Base",
+        "noCareerBase": "Aucune Career Base rédigée pour l'instant.",
+        "updatedOn": "Mis à jour le {{date}}",
+        "roles": "Postes",
+        "noRoles": "Aucun poste ajouté pour l'instant.",
+        "present": "Aujourd'hui",
+        "achievements": "Réalisations",
+        "noAchievements": "Aucune réalisation enregistrée pour ce poste.",
+        "noMetric": "Pas encore de résultat mesurable",
+        "otherAchievements": "Autres réalisations"
+      },
+      "strategy": {
+        "positioning": "Positionnement",
+        "careerBrief": "Career Brief",
+        "masterCvs": "CV maîtres",
+        "notWritten": "Pas encore rédigé.",
+        "noCvs": "Pas encore de CV maître.",
+        "cvEmpty": "Ce CV est vide.",
+        "chooseCv": "Choisir un CV maître",
+        "updatedOn": "Mis à jour le {{date}}",
+        "composedOn": "Composé le {{date}}"
+      },
+      "search": {
+        "title": "Candidatures",
+        "empty": "Pas encore de candidatures.",
+        "appliedOn": "Candidature du {{date}}",
+        "hasCv": "CV adapté",
+        "hasCover": "Lettre de motivation",
+        "viewDocs": "Voir les documents pour {{title}} chez {{company}}",
+        "docsTitle": "{{title}} chez {{company}}",
+        "docsDescription": "Copie en lecture seule des documents préparés pour cette candidature.",
+        "cv": "CV adapté",
+        "cover": "Lettre de motivation",
+        "docsFailed": "Nous n'avons pas pu charger ces documents.",
+        "tabsLabel": "Documents",
+        "noDoc": "Pas encore rédigé."
+      },
+      "actions": {
+        "title": "Actions pour {{name}}",
+        "intro": "Après une séance, définissez de une à quelques étapes concrètes. {{name}} les voit sur sa page d'accueil et marque chacune comme faite ou abandonnée.",
+        "textLabel": "Nouvelle action",
+        "placeholder": "p. ex. Envoyer le CV mis à jour à deux recruteurs",
+        "dueLabel": "Échéance (facultatif)",
+        "add": "Ajouter l'action",
+        "hint": "{{max}} actions ouvertes au maximum à la fois. Appuyez sur Entrée pour ajouter.",
+        "limitReached": "{{name}} a déjà {{max}} actions ouvertes. Attendez une réponse, ou retirez-en une, avant d'en ajouter une autre.",
+        "counterAria": "{{count}} caractères sur {{max}}",
+        "added": "Action ajoutée.",
+        "withdrawn": "Action retirée.",
+        "loadFailed": "Nous n'avons pas pu charger les actions.",
+        "openLabel": "Actions ouvertes",
+        "empty": "Rien d'ouvert pour {{name}} en ce moment.",
+        "due": "Pour le {{date}}",
+        "overdue": "Échéance dépassée",
+        "withdrawAria": "Retirer l'action : {{text}}",
+        "withdrawTitle": "Retirer cette action ?",
+        "withdrawBody": "Elle disparaîtra de la page d'accueil de {{name}}, et son coach IA n'en sera plus informé.",
+        "withdrawConfirm": "Retirer",
+        "answered": "Avec réponse ({{count}})",
+        "statusDone": "Faite",
+        "statusDropped": "Ne la fera pas",
+        "answeredOn": "réponse le {{date}}",
+        "theirNote": "{{name}} a écrit :",
+        "errors": {
+          "rejected": "Cette formulation n'a pas pu être enregistrée. Ce texte est montré au coach IA du client : décrivez la prochaine étape en termes simples et concrets.",
+          "empty": "Rédigez l'action avant de l'ajouter.",
+          "too_many": "Il y a déjà {{max}} actions ouvertes. Attendez une réponse, ou retirez-en une.",
+          "resolved": "Le client a déjà répondu à cette action, elle ne peut donc plus être retirée. Elle apparaît maintenant parmi les actions avec réponse.",
+          "rate_limited": "Vous ajoutez des actions très rapidement. Patientez un instant et réessayez.",
+          "unknown": "Une erreur s'est produite. Veuillez réessayer."
+        }
+      }
+    }
+  },
+  "coachInvite": {
+    "docTitle": "Invitation de votre coach",
+    "eyebrow": "Invitation de votre coach",
+    "title": "Votre coach vous a invité sur Clarumen",
+    "what": "Clarumen est une application de stratégie de carrière qui vous aide à définir où vous allez et comment y arriver.",
+    "control": "Vous gardez le contrôle. Votre coach ne voit que ce que vous choisissez de partager, et vous pouvez arrêter le partage à tout moment.",
+    "emailNote": "Utilisez l'adresse e-mail à laquelle cette invitation a été envoyée : c'est ainsi que nous l'associons à vous.",
+    "createAccount": "Créer un compte",
+    "signIn": "Se connecter"
   }
 }

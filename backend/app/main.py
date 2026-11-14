@@ -22,6 +22,9 @@ from app.api.jobs import router as jobs_router
 from app.api.leads import router as leads_router
 from app.api.mock_interview import router as mock_interview_router
 from app.api.personality import router as personality_router
+from app.api.practice import actions_router as practice_actions_router
+from app.api.practice import client_router as practice_client_router
+from app.api.practice import router as practice_router
 from app.api.strategy import router as strategy_router
 from app.observability import init_sentry
 
@@ -113,7 +116,21 @@ async def lifespan(_: FastAPI):
     # No startup/shutdown work today. Add here if/when needed.
 
 
-app = FastAPI(title="Clarumen API", version="0.1.0", lifespan=lifespan)
+# The interactive docs and the OpenAPI schema publish the full route map —
+# every admin endpoint included — to anyone who asks. Useful locally, a free
+# reconnaissance aid in production, so they are off whenever the process runs
+# on Render (`RENDER_SERVICE_NAME` is the same discriminator observability.py
+# uses for "production").
+_ON_RENDER = bool(os.environ.get("RENDER_SERVICE_NAME"))
+
+app = FastAPI(
+    title="Clarumen API",
+    version="0.1.0",
+    lifespan=lifespan,
+    docs_url=None if _ON_RENDER else "/docs",
+    redoc_url=None if _ON_RENDER else "/redoc",
+    openapi_url=None if _ON_RENDER else "/openapi.json",
+)
 
 _ALLOWED_ORIGINS = [
     o.strip()
@@ -230,6 +247,9 @@ app.include_router(feedback_router, prefix="/api")
 app.include_router(funnel_router, prefix="/api")
 app.include_router(health_router, prefix="/api")
 app.include_router(personality_router, prefix="/api")
+app.include_router(practice_router, prefix="/api")
+app.include_router(practice_client_router, prefix="/api")
+app.include_router(practice_actions_router, prefix="/api")
 app.include_router(strategy_router, prefix="/api")
 app.include_router(jobs_router, prefix="/api")
 app.include_router(leads_router, prefix="/api")

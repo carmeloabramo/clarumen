@@ -94,6 +94,7 @@ class TestTheContractStartIsRecorded:
                         "id": "cs_1",
                         "customer": "cus_1",
                         "subscription": "sub_1",
+                        "payment_status": "paid",
                         "metadata": {"plan": "pro_monthly"},
                     }
                 },

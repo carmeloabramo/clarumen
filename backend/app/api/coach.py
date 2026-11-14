@@ -5,6 +5,7 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select
@@ -483,54 +484,67 @@ async def send_message(
             },
         )
 
-    # Layer 0 (ordering fix, 2026-08-04 audit): distress outranks scope.
-    # A message that is BOTH distressed and off-topic must reach the
-    # crisis handoff, not die on a 422 refusal. Classified once here —
-    # the verdict is threaded into coach_turn_stream via `distress=` so
-    # it doesn't re-run `_detect_distress` on the same messages.
     msgs = list(session.messages)
     msgs.append({"role": "user", "content": body.content})
-    distressed = coach_agent._detect_distress(db, msgs)
 
-    # Layer 2: topic classifier — block off-topic messages before invoking Opus.
-    # Pass the prior assistant turn (if any) so the classifier can judge short
-    # user replies in context. Without it, "building and learning" reads as
-    # an ambiguous fragment; with the coach's preceding "What energizes you?"
-    # it's an obvious career answer. See migration 0134 + the 2026-05-31 ADR
-    # on the conversational-continuation rule. Skipped entirely when
-    # distressed — see Layer 0 above.
-    prior_assistant_turn: str | None = None
-    for m in reversed(list(session.messages)):
-        if isinstance(m, dict) and m.get("role") == "assistant":
-            content = m.get("content")
-            if isinstance(content, str) and content.strip():
-                prior_assistant_turn = content
-                break
-    if not distressed:
-        verdict = topic_classifier.classify(
-            body.content, db=db, prior_assistant_turn=prior_assistant_turn
-        )
-        if not verdict.get("on_topic", True):
-            # Capture session + the coach's preceding turn so a later "safe"
-            # moderation label is eval-ready (topic eval format is prior+user).
-            log_refusal(
-                db, aid, "coach", body.content, "off_topic", verdict,
-                coach_session_id=session.id,
-                prior_assistant_turn=prior_assistant_turn,
+    def _classify_turn() -> bool:
+        """Distress + topic gates. Both are synchronous Haiku calls (up to
+        ~15 s each on a slow upstream), and this endpoint is `async def`
+        because it streams — run inline they blocked the event loop, i.e.
+        every other request from every user, health check included. So the
+        pair runs on the threadpool (see the `run_in_threadpool` call below);
+        the request's `db` session is only ever touched by one thread at a
+        time because the coroutine is suspended while this runs. Returns the
+        distress verdict; raises the off-topic 422 itself."""
+        # Layer 0 (ordering fix, 2026-08-04 audit): distress outranks scope.
+        # A message that is BOTH distressed and off-topic must reach the
+        # crisis handoff, not die on a 422 refusal. Classified once here —
+        # the verdict is threaded into coach_turn_stream via `distress=` so
+        # it doesn't re-run `_detect_distress` on the same messages.
+        distressed = coach_agent._detect_distress(db, msgs)
+
+        # Layer 2: topic classifier — block off-topic messages before invoking Opus.
+        # Pass the prior assistant turn (if any) so the classifier can judge short
+        # user replies in context. Without it, "building and learning" reads as
+        # an ambiguous fragment; with the coach's preceding "What energizes you?"
+        # it's an obvious career answer. See migration 0134 + the 2026-05-31 ADR
+        # on the conversational-continuation rule. Skipped entirely when
+        # distressed — see Layer 0 above.
+        prior_assistant_turn: str | None = None
+        for m in reversed(list(session.messages)):
+            if isinstance(m, dict) and m.get("role") == "assistant":
+                content = m.get("content")
+                if isinstance(content, str) and content.strip():
+                    prior_assistant_turn = content
+                    break
+        if not distressed:
+            verdict = topic_classifier.classify(
+                body.content, db=db, prior_assistant_turn=prior_assistant_turn
             )
-            raise HTTPException(
-                status_code=422,
-                detail={
-                    "code": "off_topic",
-                    "reason": verdict.get("reason", "outside career scope"),
-                    "message": (
-                        "That's outside what I can help with here — but if any of this "
-                        "connects to your work, your career, or what you want next, I'm "
-                        "right here for that. Try your CV, a job you're weighing, your "
-                        "direction, or interview prep."
-                    ),
-                },
-            )
+            if not verdict.get("on_topic", True):
+                # Capture session + the coach's preceding turn so a later "safe"
+                # moderation label is eval-ready (topic eval format is prior+user).
+                log_refusal(
+                    db, aid, "coach", body.content, "off_topic", verdict,
+                    coach_session_id=session.id,
+                    prior_assistant_turn=prior_assistant_turn,
+                )
+                raise HTTPException(
+                    status_code=422,
+                    detail={
+                        "code": "off_topic",
+                        "reason": verdict.get("reason", "outside career scope"),
+                        "message": (
+                            "That's outside what I can help with here — but if any of this "
+                            "connects to your work, your career, or what you want next, I'm "
+                            "right here for that. Try your CV, a job you're weighing, your "
+                            "direction, or interview prep."
+                        ),
+                    },
+                )
+        return distressed
+
+    distressed = await run_in_threadpool(_classify_turn)
 
     user_content = body.content
     session_context = session.context
@@ -914,13 +928,20 @@ async def synthesize_session(
 @router.post("/sessions/{session_id}/close")
 def close_session(
     session_id: UUID,
-    aid: UUID = Depends(current_account_id),
+    account: Account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> dict:
+    aid = account.id
     session = _get_session_owned_by(db, session_id, aid)
     session.status = "closed"
     session.updated_at = datetime.now(UTC)
     db.commit()
+    # Closing is always allowed — a user who withdrew coach consent must
+    # still be able to end an open session. What withdrawal stops is the
+    # *processing* below: compaction and commitment capture both send the
+    # transcript to the model (Art. 9, see `_require_coach_consent`).
+    if account.coach_consent_at is None:
+        return {"ok": True}
     # `db.refresh` is **best-effort, not a concurrency guarantee**. It
     # re-reads the row so any committed `/synthesize` write that landed
     # before this point flows into the compactor. But a `/synthesize`
@@ -1690,11 +1711,48 @@ def save_insight(
     return _proposal_to_out(proposal)
 
 
+def _pending_proposals(db: Session, session_id: UUID) -> list[ProposalOut]:
+    """The session's still-pending proposals, newest first. Both extractor
+    and user_saved sources surface in the review queue."""
+    existing = db.execute(
+        select(CoachExtractionProposal)
+        .where(
+            CoachExtractionProposal.coach_session_id == session_id,
+            CoachExtractionProposal.status == "pending",
+        )
+        .order_by(CoachExtractionProposal.created_at.desc())
+    ).scalars().all()
+    return _hydrate(db, list(existing))
+
+
+def _as_utc(value: datetime) -> datetime:
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
+def _extracted_since_last_change(db: Session, session: CoachSession) -> bool:
+    """True when an extractor run already produced proposals after the
+    session last changed (`updated_at` moves on every message). A run that
+    produced nothing leaves no row and so is not remembered — the rate limit
+    is what bounds those."""
+    latest = db.execute(
+        select(CoachExtractionProposal.created_at)
+        .where(
+            CoachExtractionProposal.coach_session_id == session.id,
+            CoachExtractionProposal.source == "extractor",
+        )
+        .order_by(CoachExtractionProposal.created_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    if latest is None or session.updated_at is None:
+        return False
+    return _as_utc(latest) >= _as_utc(session.updated_at)
+
+
 @router.post("/sessions/{session_id}/extract", response_model=list[ProposalOut])
 def extract_proposals(
     session_id: UUID,
     aid: UUID = Depends(current_account_id),
-    _sub: UUID = Depends(require_good_standing),
+    account: Account = Depends(account_in_good_standing),
     db: Session = Depends(get_db),
 ) -> list[ProposalOut]:
     """Run the extractor against a coach session. Replaces any pending
@@ -1716,6 +1774,25 @@ def extract_proposals(
     if session.context in ("offer_decision", "negotiation", "role_fit"):
         return []
 
+    # Art. 9 gate: the extractor sends the whole transcript to the model, so
+    # it is new coach processing like create / message / synthesize. Without
+    # this, withdrawing consent stopped the chat but not the extraction.
+    _require_coach_consent(account)
+
+    # Nothing new to read: an extraction already ran after the last change to
+    # this session. Serve the pending proposals instead of paying for the
+    # same transcript again — the drawer-close trigger fires on every close.
+    if _extracted_since_last_change(db, session):
+        return _pending_proposals(db, session_id)
+
+    # Cost ceiling. Until 2026-11 this endpoint had none: no rate limit, and
+    # (the extractor bypasses `call()`) no budget check or usage row either,
+    # so a free account could loop it and spend without limit or trace. Its
+    # own bucket rather than `heavy_llm`, so the background trigger can never
+    # eat the allowance of the chat the user is actually having.
+    rate_limit.check(aid)
+    rate_limit.check_keyed("coach_extract", str(aid), max_calls=20, window_seconds=3600)
+
     proposals = run_extractor(db, aid, session_id)
 
     # If the extractor returned nothing (LLM unhelpful, network blip,
@@ -1728,15 +1805,7 @@ def extract_proposals(
         # state, not an empty list. Both extractor + user_saved sources
         # surface in the review queue — the source filter only matters on
         # the sweep below, not on read.
-        existing = db.execute(
-            select(CoachExtractionProposal)
-            .where(
-                CoachExtractionProposal.coach_session_id == session_id,
-                CoachExtractionProposal.status == "pending",
-            )
-            .order_by(CoachExtractionProposal.created_at.desc())
-        ).scalars().all()
-        return _hydrate(db, list(existing))
+        return _pending_proposals(db, session_id)
 
     # Replace pending EXTRACTOR proposals from prior runs of this session —
     # if the user closes the drawer twice without new turns we want the

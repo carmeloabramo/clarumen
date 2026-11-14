@@ -29,6 +29,7 @@ import json
 import logging
 import re
 import socket
+import time
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
@@ -45,6 +46,15 @@ log = logging.getLogger(__name__)
 # docs/10-conventions.md). Keep the two in lock-step.
 _MAX_TEXT_CHARS = 50_000
 _MAX_REDIRECTS = 3
+# Wall-clock budget for one extraction, robots.txt and redirects included.
+# httpx's `read` timeout restarts on every chunk, so without this a server
+# that trickles one byte every few seconds held a worker thread for hours —
+# enough such requests and every `def` endpoint stops answering.
+_TOTAL_DEADLINE_SECONDS = 20.0
+# robots.txt is read through the same capped reader as the page. It used to
+# be `client.get()`, which buffers the whole body: an endless robots.txt was
+# an out-of-memory kill. Anything past this size is not a real robots file.
+_ROBOTS_MAX_BYTES = 200 * 1024
 # Content types we know how to extract from. Anything else (PDF, image, binary)
 # is treated as no usable content rather than fed to the parser.
 _HTML_TYPES = {"text/html", "application/xhtml+xml"}
@@ -120,7 +130,17 @@ def _host_is_denied(host: str) -> bool:
 
 
 def _is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    return not (
+    # An IPv4-mapped IPv6 address (::ffff:10.0.0.1) is judged as the IPv4
+    # address it reaches.
+    mapped = getattr(ip, "ipv4_mapped", None)
+    if mapped is not None:
+        ip = mapped
+    # `is_global` is the allow-list form of the question and catches ranges
+    # the explicit checks below miss — notably 100.64.0.0/10 (carrier-grade
+    # NAT, used for internal networking by several cloud providers), which is
+    # neither `is_private` nor `is_reserved`. The explicit checks stay as a
+    # second, readable layer.
+    return ip.is_global and not (
         ip.is_private
         or ip.is_loopback
         or ip.is_link_local  # incl. 169.254.169.254 cloud metadata + fe80::/10
@@ -160,6 +180,7 @@ def _fetch(url: str, *, check_robots: bool = True) -> tuple[str, str]:
         "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.1",
     }
     timeout = httpx.Timeout(connect=5.0, read=10.0, write=5.0, pool=5.0)
+    deadline = time.monotonic() + _TOTAL_DEADLINE_SECONDS
     current = url
     with httpx.Client(follow_redirects=False, timeout=timeout, headers=headers) as client:
         for _ in range(_MAX_REDIRECTS + 1):
@@ -170,8 +191,9 @@ def _fetch(url: str, *, check_robots: bool = True) -> tuple[str, str]:
             if _host_is_denied(host):
                 raise _Blocked("unsupported_source")
             _assert_public_host(host)
-            if check_robots and not _robots_allows(client, parsed):
+            if check_robots and not _robots_allows(client, parsed, deadline):
                 raise _Blocked("unsupported_source")
+            _check_deadline(deadline)
 
             with client.stream("GET", current) as resp:
                 if resp.is_redirect:
@@ -185,35 +207,56 @@ def _fetch(url: str, *, check_robots: bool = True) -> tuple[str, str]:
                 ctype = resp.headers.get("content-type", "").split(";")[0].strip().lower()
                 if ctype not in _HTML_TYPES and ctype not in _JSON_TYPES:
                     raise _Blocked("no_content")
-                return _read_capped(resp), ctype
+                return _read_capped(resp, deadline=deadline), ctype
     raise _Blocked("fetch_failed")  # redirect budget exhausted
 
 
-def _read_capped(resp: httpx.Response) -> str:
+def _check_deadline(deadline: float | None) -> None:
+    if deadline is not None and time.monotonic() > deadline:
+        raise _Blocked("fetch_failed")
+
+
+def _read_capped(
+    resp: httpx.Response,
+    *,
+    deadline: float | None = None,
+    max_bytes: int | None = None,
+) -> str:
+    """Read the body, refusing it past `max_bytes` (default: the configured
+    page cap) and giving up once `deadline` passes."""
+    cap = settings.url_extract_max_bytes if max_bytes is None else max_bytes
     total = 0
     chunks: list[bytes] = []
     for chunk in resp.iter_bytes():
+        _check_deadline(deadline)
         total += len(chunk)
-        if total > settings.url_extract_max_bytes:
+        if total > cap:
             raise _Blocked("too_large")
         chunks.append(chunk)
     return b"".join(chunks).decode(resp.encoding or "utf-8", errors="replace")
 
 
-def _robots_allows(client: httpx.Client, parsed) -> bool:  # noqa: ANN001
+def _robots_allows(client: httpx.Client, parsed, deadline: float | None = None) -> bool:  # noqa: ANN001
     """Best-effort robots.txt courtesy check on the page's own origin. Any
-    failure (missing file, network error, non-200) is treated as 'allowed' —
-    we don't hard-fail extraction on a robots hiccup, we just respect an
-    explicit Disallow when the site publishes one."""
+    failure (missing file, network error, non-200, oversized body) is treated
+    as 'allowed' — we don't hard-fail extraction on a robots hiccup, we just
+    respect an explicit Disallow when the site publishes one. The one failure
+    that is NOT swallowed is running out of the overall time budget."""
     robots_url = f"{parsed.scheme}://{parsed.netloc}/robots.txt"
     try:
-        r = client.get(robots_url)
+        with client.stream("GET", robots_url) as r:
+            if r.status_code >= 400:
+                return True
+            text = _read_capped(r, deadline=deadline, max_bytes=_ROBOTS_MAX_BYTES)
+    except _Blocked:
+        _check_deadline(deadline)  # out of time → abort the whole fetch
+        return True  # oversized robots.txt → ignore it
     except Exception:  # noqa: BLE001
         return True
-    if r.status_code >= 400 or not r.text:
+    if not text:
         return True
     rp = RobotFileParser()
-    rp.parse(r.text.splitlines())
+    rp.parse(text.splitlines())
     can = rp.can_fetch(settings.url_extract_user_agent, parsed.geturl())
     return bool(can)
 

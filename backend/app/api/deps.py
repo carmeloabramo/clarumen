@@ -281,6 +281,61 @@ def account_in_good_standing(
     return account
 
 
+def require_practitioner(
+    account: Account = Depends(account_in_good_standing),
+) -> Account:
+    """The caller is a human career coach (``accounts.is_practitioner``, set
+    by an admin) in good standing. Gates the whole ``/practice`` surface.
+
+    403 with a stable code rather than 404: the frontend uses it to send a
+    non-coach who typed the URL back to Home, and the existence of the coach
+    surface is public anyway (it is on the marketing page).
+    """
+    if not account.is_practitioner:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "practitioner_required",
+                "message": "This area is for career coaches.",
+            },
+        )
+    return account
+
+
+def client_access(scope: str | None = None):
+    """Dependency factory: the ONE gate for coach-side reads of client data.
+
+    ``Depends(client_access("strategy"))`` resolves the ``link_id`` path
+    parameter to an active link owned by the calling coach on which the
+    client has switched that scope on, and returns the link (its
+    ``client_account_id`` is the account to read). Every other case — no such
+    link, someone else's, not accepted, revoked, scope off — is the same 404.
+
+    Coach-side endpoints must take their client account id from this
+    dependency and nowhere else; ``tests/api/test_practice_access.py`` pins
+    that every such route uses it.
+    """
+    # Imported here: services.practice imports models, and deps is imported
+    # by nearly every router — keep the module import graph shallow.
+    from app.models.practitioner_link import SCOPE_COLUMNS, PractitionerLink
+    from app.services import practice
+
+    if scope is not None and scope not in SCOPE_COLUMNS:
+        raise ValueError(f"unknown share scope: {scope!r}")
+
+    def _dep(
+        link_id: UUID,
+        me: Account = Depends(require_practitioner),
+        db: Session = Depends(get_db),
+    ) -> PractitionerLink:
+        try:
+            return practice.resolve_client_access(db, me.id, link_id, scope)
+        except practice.PracticeError as e:
+            raise HTTPException(status_code=404, detail="Client not found") from e
+
+    return _dep
+
+
 #: Back-compat alias. The old name implied a paywall this check never was; kept
 #: so any out-of-tree caller keeps working. Prefer ``require_good_standing``.
 require_active_subscription = require_good_standing

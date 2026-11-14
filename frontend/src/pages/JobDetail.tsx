@@ -44,6 +44,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useJobAssessmentPolling } from '../hooks/useJobAssessmentPolling'
 import { useSurfaceView } from '../hooks/useSurfaceView'
+import { safeHttpUrl } from '@/lib/safeUrl'
 import { cn } from '@/lib/utils'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
@@ -126,11 +127,11 @@ export default function JobDetail() {
                 {t('jobs.detail.postedIn', { language: LANGUAGE_LABELS[job.detected_language] ?? job.detected_language })}
               </span>
             )}
-            {job.source_url && (
+            {safeHttpUrl(job.source_url) && (
               <a
-                href={job.source_url}
+                href={safeHttpUrl(job.source_url) ?? undefined}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1"
               >
                 <ExternalLink className="h-3 w-3" />

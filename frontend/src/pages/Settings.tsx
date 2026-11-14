@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { api, ApiError, BASE, billingApi } from '../api'
 import { WithdrawalFunction } from '../components/WithdrawalFunction'
 import { invalidateAccount } from '../hooks/useAccount'
+import { MyCoachSection } from '../components/practice/MyCoachSection'
 import ActiveSessionsPanel from '../components/ActiveSessionsPanel'
 import DeleteAccountModal from '../components/DeleteAccountModal'
 import { Account } from '../types'
@@ -296,6 +297,10 @@ export default function Settings() {
               </p>
             </div>
           </SettingsSection>
+
+          {/* My coach — renders nothing unless a human coach has invited this
+              account or is linked to it (PR B1). Carries its own #my-coach anchor. */}
+          <MyCoachSection />
 
           {/* Language — the two selects sit side by side on wide screens, as on
               the canvas: one decision with two halves. */}

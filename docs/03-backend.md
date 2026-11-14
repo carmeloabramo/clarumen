@@ -92,7 +92,7 @@ backend/
 │   │   ├── mailer.py            # Resend integration — magic-link + email-change mails (HTML inline, no templates)
 │   │   ├── match_score.py       # Numeric ATS match score derivation
 │   │   ├── output_filter.py     # LLM-output post-validation filter (flag-don't-block)
-│   │   ├── pdf.py               # Markdown CV / cover letter → PDF (WeasyPrint) and DOCX (pypandoc)
+│   │   ├── pdf.py               # Markdown CV / cover letter → PDF (WeasyPrint) and DOCX (pandoc subprocess)
 │   │   ├── prompt_usage.py      # Hand-authored kind→where-used registry for the /admin/prompts panel
 │   │   ├── quotas.py            # Quota model helpers (pricing-tier foundation)
 │   │   ├── rate_limit.py        # Postgres-backed shared limiter (rate_limit_counters,

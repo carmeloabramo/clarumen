@@ -14,12 +14,25 @@ export const monthToIso = (m: string): string | null => (m.trim() ? `${m.trim()}
 // Localized "Sep 2020" label. Build the Date from numeric parts — NOT
 // new Date("2020-09-01"), which parses as UTC midnight and can shift back a day
 // in negative-offset timezones.
-export function fmtMonth(iso: string | null): string {
+// `locale` is optional: pass the active i18n language so the label follows the
+// app language rather than the browser's.
+export function fmtMonth(iso: string | null, locale?: string): string {
   if (!iso) return ''
   const [y, m] = iso.split('-')
   if (!y || !m) return ''
-  return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(undefined, {
+  return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(locale, {
     year: 'numeric',
     month: 'short',
   })
+}
+
+// Localized day label ("14 Nov 2026"). Accepts a full timestamp or a bare
+// "YYYY-MM-DD"; the latter is built from numeric parts for the same
+// UTC-shift reason as fmtMonth. Unparseable input yields ''.
+export function fmtDate(iso: string | null | undefined, locale?: string): string {
+  if (!iso) return ''
+  const bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  const d = bare ? new Date(Number(bare[1]), Number(bare[2]) - 1, Number(bare[3])) : new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' })
 }

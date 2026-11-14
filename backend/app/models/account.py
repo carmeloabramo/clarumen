@@ -35,6 +35,13 @@ class Account(Base):
     is_admin: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # A human career coach (migration 0203). Set by an admin; unlocks the
+    # /practice surface and nothing else — a coach's own account is otherwise
+    # an ordinary one. "Practitioner" because "coach" means the AI coach
+    # throughout this codebase; see models/practitioner_link.py.
+    is_practitioner: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     subscription_status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="active", server_default="active"
     )

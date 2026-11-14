@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Link } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
-import { api } from '../api'
-import { Account } from '../types'
+import { api, coachLinkApi } from '../api'
+import { Account, CoachLink } from '../types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -17,8 +17,10 @@ import ActivityFeed from '../components/home/ActivityFeed'
 import WeeklyReflection from '../components/home/WeeklyReflection'
 import OnboardingChecklist, { shouldShowChecklist } from '../components/home/OnboardingChecklist'
 import JourneyStrip from '../components/home/JourneyStrip'
+import CoachActions from '../components/home/CoachActions'
 import OpenLoops, { type OpenCommitment, type PendingOutcome } from '../components/home/OpenLoops'
 import { useSurfaceView } from '../hooks/useSurfaceView'
+import { pendingInvites } from '@/lib/practice'
 import { PageContainer } from '@/components/app/PageContainer'
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
 
@@ -253,6 +255,9 @@ export default function Home() {
   const [moodSkipped, setMoodSkipped] = useState<boolean>(() => moodIsSkippedToday())
   const [reflectOpen, setReflectOpen] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
+  // Pending human-coach invitations. Optional extra: a failure here must
+  // never touch loadFailed, so it just leaves the banner out.
+  const [coachInvites, setCoachInvites] = useState<CoachLink[]>([])
   const reduce = useReducedMotion()
 
   const fetchHome = useCallback(() => {
@@ -264,6 +269,15 @@ export default function Home() {
   useEffect(() => {
     fetchHome()
   }, [fetchHome])
+
+  useEffect(() => {
+    let ignore = false
+    coachLinkApi
+      .list()
+      .then((l) => { if (!ignore) setCoachInvites(pendingInvites(l)) })
+      .catch(() => undefined)
+    return () => { ignore = true }
+  }, [])
 
   if (!account || !summary) {
     if (loadFailed) {
@@ -422,6 +436,23 @@ export default function Home() {
         </h1>
       </header>
 
+      {/* Human-coach invitation — quiet, dismiss-less: it goes away once the
+          invitation is answered in Settings. Only rendered when one exists. */}
+      {coachInvites.length > 0 && (
+        <section aria-label={t('myCoach.title')}>
+          <Card>
+            <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="min-w-0 break-words text-sm text-foreground">
+                {t('myCoach.banner', { name: coachInvites[0].coach_name })}
+              </p>
+              <Button asChild variant="outline" size="sm" className="shrink-0 self-start sm:self-auto">
+                <Link to="/settings#my-coach">{t('myCoach.bannerCta')}</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </section>
+      )}
+
       {/* 2. The next step — one dominant white sheet on the canvas (Slice C:
           replaces the bordered sage-wash whisper; the sheet's elevation is
           the emphasis, sage is spent only on the action). */}
@@ -472,6 +503,10 @@ export default function Home() {
       {/* 2b. Open loops (plan Step 1): the coach's check-in and the roles
           waiting for an outcome, one tap each. Renders nothing when empty. */}
       <OpenLoops commitments={summary.open_commitments ?? []} outcomes={summary.pending_outcomes ?? []} />
+
+      {/* 2c. Next steps set by the user's human coach — separate from the AI
+          coach's commitment above. Fails silent; empty renders nothing. */}
+      <CoachActions />
 
       {/* 3. First-run only: onboarding checklist + the 7-stage map.
           The JourneyStrip is deliberately gated to first-run (P2): it's

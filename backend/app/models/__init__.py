@@ -28,6 +28,8 @@ from app.models.mock_interview import MockInterviewSession, MockInterviewTurn  #
 from app.models.moderation_label import ModerationLabel  # noqa: F401
 from app.models.mood import MoodLog  # noqa: F401
 from app.models.platform import PlatformConfig  # noqa: F401
+from app.models.practitioner_action import PractitionerAction  # noqa: F401
+from app.models.practitioner_link import PractitionerLink  # noqa: F401
 from app.models.rate_limit import RateLimitCounter  # noqa: F401
 from app.models.reflection import WeeklyReflection  # noqa: F401
 from app.models.refusal import AgentRefusal  # noqa: F401

@@ -1,7 +1,11 @@
 """Time-based retention sweep for auth audit data, product analytics and
 closed coach transcripts.
 
-Four policies. Three at 90 days, one at 12 months:
+Five policies. Four at 90 days, one at 12 months:
+
+  - api_write_flags (added 2026-11-13): blank `raw_value` — the user's own
+    flagged text — on rows older than 90 days, unless an admin escalated the
+    flag. The row stays as the audit record.
 
   - auth_events: anonymise (account_id -> NULL) rows older than 90 days. The
     row itself (event_type, ip, ua, timeline) stays for aggregate forensics;
@@ -54,13 +58,15 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, update
+from sqlalchemy import delete, or_, update
 from sqlalchemy.orm import Session
 
+from app.models.api_write_flag import APIWriteFlag
 from app.models.auth_event import AuthEvent
 from app.models.auth_session import AuthSession
 from app.models.coach_session import CoachSession
 from app.models.event import Event
+from app.services.injection_filter import ERASED_MARKER, EXPIRED_MARKER
 
 log = logging.getLogger(__name__)
 
@@ -71,10 +77,16 @@ EVENTS_RETENTION_DAYS = 90
 # record of a real conversation, and continuity is carried by `coach_memory`
 # rather than the raw text. Closed sessions only.
 COACH_SESSION_RETENTION_DAYS = 365
+# Injection-filter flags keep up to 4,000 characters of the user's own text
+# (`api_write_flags.raw_value`) so an admin can triage them. 90 days is ample
+# for triage; after that the text goes and the row stays as the audit record.
+# Flags an admin marked `escalated` are an open investigation and are kept
+# until that status changes.
+API_WRITE_FLAG_TEXT_RETENTION_DAYS = 90
 
 
 def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
-    """Run both retention policies. Returns counts for observability."""
+    """Run every retention policy. Returns counts for observability."""
     now = now or datetime.now(UTC)
     event_cutoff = now - timedelta(days=AUTH_EVENT_RETENTION_DAYS)
     session_cutoff = now - timedelta(days=REVOKED_SESSION_RETENTION_DAYS)
@@ -138,13 +150,30 @@ def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         or 0
     )
 
+    # GDPR Art. 5(1)(e) — flagged free text. Until 2026-11 this table had no
+    # retention position at all (pre-launch audit #8).
+    flag_cutoff = now - timedelta(days=API_WRITE_FLAG_TEXT_RETENTION_DAYS)
+    flag_texts_expired = (
+        db.execute(
+            update(APIWriteFlag)
+            .where(
+                APIWriteFlag.created_at < flag_cutoff,
+                APIWriteFlag.raw_value.not_in([ERASED_MARKER, EXPIRED_MARKER]),
+                or_(APIWriteFlag.status.is_(None), APIWriteFlag.status != "escalated"),
+            )
+            .values(raw_value=EXPIRED_MARKER)
+        ).rowcount
+        or 0
+    )
+
     db.commit()
     counts = {
         "auth_events_anonymised": anonymised,
         "revoked_sessions_deleted": deleted_sessions,
         "analytics_events_anonymised": analytics_anonymised,
         "coach_sessions_deleted": coach_sessions_deleted,
+        "flag_texts_expired": flag_texts_expired,
     }
-    if anonymised or deleted_sessions or analytics_anonymised or coach_sessions_deleted:
+    if any(counts.values()):
         log.info("retention sweep: %s", counts)
     return counts

@@ -79,3 +79,18 @@ class TestTheGapIsRealAndStaysDocumented:
             "access_requests gained an account FK — delete the manual purge in "
             "accounts.py and admin.py, the cascade now covers it"
         )
+
+
+class TestBothErasurePathsBlankFlaggedText:
+    """Pre-launch audit #8: injection-filter flags survive the account on
+    purpose, but the user's own text in `raw_value` must not."""
+
+    def test_self_serve_delete_erases_flag_text(self) -> None:
+        body = _function_source("accounts.py", containing="AccessRequest")
+        assert "injection_filter.erase_for_account(" in body
+        assert body.index("erase_for_account(") < body.index("db.commit()")
+
+    def test_admin_delete_erases_flag_text(self) -> None:
+        body = _function_source("admin.py", containing="AccessRequest")
+        assert "injection_filter.erase_for_account(" in body
+        assert body.index("erase_for_account(") < body.index("db.commit()")

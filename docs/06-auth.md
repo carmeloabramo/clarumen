@@ -183,6 +183,22 @@ require_good_standing(aid, db) -> UUID
     # standing (abuse/fraud lever), orthogonal to plan_tier (entitlement).
     # Guards ~21 LLM-spending POST routes; no GET is gated, so a suspended
     # account can still read and export (Art. 15/20). See docs/14-pricing.md.
+
+require_practitioner(account) -> Account
+    # accounts.is_practitioner == True (a human career coach, set by an
+    # admin) AND in good standing. 403 {"code": "practitioner_required"}
+    # otherwise. Guards the whole /practice surface.
+
+client_access(scope)(link_id, me, db) -> PractitionerLink
+    # Dependency factory — THE gate for coach-side reads of client data
+    # (added 2026-11-14). Resolves the link_id path parameter to an ACTIVE
+    # link owned by the calling coach on which the client has switched
+    # `scope` on ("profile" | "strategy" | "search"); the link's
+    # client_account_id is the account to read. Not yours / not accepted /
+    # revoked / scope off are all the same 404. This is the first place in
+    # the product where one account reads another's data: coach endpoints
+    # must take their client from here and never from an account id in the
+    # request. Rules: services/practice.py; ADR 2026-11-14.
 ```
 
 **Frontend** — `src/components/RequireAccount.tsx`:

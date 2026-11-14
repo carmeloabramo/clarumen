@@ -234,7 +234,8 @@
       "careerBase": "Your Career",
       "strategy": "Your direction",
       "coach": "Coach",
-      "admin": "Admin"
+      "admin": "Admin",
+      "practice": "Clients"
     },
     "accountMenu": "Account menu",
     "openMenu": "Open menu",
@@ -2721,5 +2722,270 @@
     "cta": "I agree — start coaching",
     "withdrawHint": "You can withdraw this at any time in Settings → Privacy.",
     "granted": "Coaching is on."
+  },
+  "myCoach": {
+    "title": "My coach",
+    "intro": "Your coach is a guest in your workspace. You choose what they can see, and you can stop at any time.",
+    "invitedBy": "Invited by {{name}} ({{email}})",
+    "noteLabel": "Their note",
+    "shareHeading": "What would you like to share?",
+    "scopes": {
+      "profile": {
+        "label": "Career profile",
+        "hint": "Your Career Base, roles and achievements."
+      },
+      "strategy": {
+        "label": "Strategy",
+        "hint": "Your Career Brief, positioning and master CVs."
+      },
+      "search": {
+        "label": "Job search",
+        "hint": "Your applications pipeline, outcomes, tailored CVs and cover letters."
+      }
+    },
+    "neverShared": "Never shared with your coach: your conversations with the AI coach and its memory, mood check-ins, reflections and personality test answers.",
+    "acceptNothingNote": "You haven't chosen anything to share, so your coach will see nothing yet. You can change this at any time.",
+    "accept": "Accept invitation",
+    "decline": "Decline",
+    "accepted": "You're now connected with {{name}}.",
+    "declined": "Invitation declined.",
+    "saved": "Sharing updated.",
+    "activeHeading": "{{name}} ({{email}})",
+    "connectedSince": "Connected since {{date}}",
+    "stop": "Stop sharing",
+    "stopTitle": "Stop sharing with {{name}}?",
+    "stopBody": "{{name}} will lose access to everything immediately and will no longer be your coach on Clarumen.",
+    "stopConfirm": "Stop sharing",
+    "stopped": "Sharing stopped.",
+    "banner": "{{name}} invited you to share your progress with them",
+    "bannerCta": "Review invitation",
+    "actions": {
+      "heading": "From your coach, {{name}}",
+      "eyebrow": "Next step",
+      "due": "Due {{date}}",
+      "done": "Done",
+      "notDoing": "Not doing this",
+      "choiceDone": "Marking as done",
+      "choiceDropped": "Marking as not doing this",
+      "noteLabel": "Anything you want {{name}} to know?",
+      "noteHint": "Optional. {{name}} will see this note.",
+      "confirm": "Confirm",
+      "toastDone": "Marked as done.",
+      "toastDropped": "Marked as not doing this.",
+      "failed": "Couldn't save that. Please try again.",
+      "settingsNote": "This coach can set next steps for you, which appear on your Home page. Your AI coach is told about the open ones so it can help you with them. Your conversations with the AI coach are never shared with your coach."
+    }
+  },
+  "practice": {
+    "title": "Clients",
+    "description": "Invite clients to Clarumen. They decide what to share with you, and only that is visible to you.",
+    "loadFailed": "We couldn't load your clients.",
+    "invite": {
+      "button": "Invite a client",
+      "title": "Invite a client",
+      "description": "Enter their email address. They will receive an invitation, and they alone decide what to share with you — and can stop at any time.",
+      "emailLabel": "Client email",
+      "emailPlaceholder": "name@example.com",
+      "noteLabel": "Note (optional)",
+      "notePlaceholder": "A short personal message for your client",
+      "send": "Send invitation",
+      "sent": "Invitation sent to {{email}}.",
+      "errors": {
+        "already_linked": "You already have an active or pending invitation with this person.",
+        "declined": "This person declined an earlier invitation, so they can't be invited again.",
+        "self_invite": "That is your own email address.",
+        "invalid_email": "That doesn't look like a valid email address.",
+        "rate_limited": "You've sent a lot of invitations recently. Please try again later."
+      }
+    },
+    "status": {
+      "invited": "Invited",
+      "active": "Active",
+      "declined": "Declined",
+      "revoked": "Stopped sharing"
+    },
+    "scopes": {
+      "profile": "Career profile",
+      "strategy": "Strategy",
+      "search": "Job search"
+    },
+    "sharing": "Sharing",
+    "sharingNothing": "Sharing nothing yet",
+    "awaiting": "Waiting for their response",
+    "invitedOn": "Invited {{date}}",
+    "respondedOn": "Responded {{date}}",
+    "unnamed": "No name yet",
+    "remove": "Remove",
+    "removeAria": "Remove {{name}} from your clients",
+    "removeTitle": "Remove this client?",
+    "removeBody": "{{name}} will be removed from your list and you will no longer see anything they shared.",
+    "removeConfirm": "Remove client",
+    "removed": "Client removed.",
+    "empty": {
+      "title": "No clients yet",
+      "description": "Here is how it works.",
+      "step1": "Invite a client by email.",
+      "step2": "They accept and choose what to share. Nothing is shared by default.",
+      "step3": "You see only what they chose, until they stop sharing."
+    },
+    "client": {
+      "open": "Open",
+      "openAria": "Open {{name}}",
+      "back": "Clients",
+      "yourClient": "Your client",
+      "readOnly": "Read-only view. You see what {{name}} chose to share, and nothing here can be edited.",
+      "loadFailed": "We couldn't load this client.",
+      "gone": {
+        "title": "This client is no longer sharing with you",
+        "body": "They haven't accepted yet, or they have stopped sharing. There is nothing to show here.",
+        "cta": "Back to Clients"
+      },
+      "notShared": {
+        "title": "Not shared with you",
+        "body": "{{name}} hasn't shared this with you. If they turn it on, it will appear here."
+      },
+      "tabs": {
+        "label": "What your client shared",
+        "notShared": "Not shared"
+      },
+      "sectionFailed": "We couldn't load this section.",
+      "brief": {
+        "title": "Before the session",
+        "stage": {
+          "search": "Actively applying",
+          "strategy": "Working on direction and positioning",
+          "profile": "Building their career profile",
+          "starting": "Just getting started",
+          "unknown": "Nothing shared yet, so there is no picture to show"
+        },
+        "since": "Since {{date}}",
+        "sinceNever": "Everything here is new to you.",
+        "markReviewed": "Mark as reviewed",
+        "reviewHint": "Marking as reviewed resets what counts as new the next time you open this client.",
+        "reviewed": "Marked as reviewed.",
+        "reviewFailed": "Couldn't mark as reviewed. Please try again.",
+        "updated": "Updated",
+        "notShared": "{{name}} hasn't shared this with you.",
+        "noMetric_one": "{{count}} achievement still has no measurable result",
+        "noMetric_other": "{{count}} achievements still have no measurable result",
+        "more": "+{{count}} more",
+        "profile": {
+          "careerBase": "Career Base",
+          "noCareerBase": "No Career Base yet",
+          "updatedOn": "Updated {{date}}",
+          "roles": "Roles",
+          "achievements": "Achievements",
+          "newAchievements": "New achievements"
+        },
+        "strategy": {
+          "positioning": "Positioning",
+          "careerBrief": "Career Brief",
+          "masterCvs": "Master CVs",
+          "notWritten": "Not written yet",
+          "composedOn": "Composed {{date}}",
+          "noCvs": "No master CVs yet"
+        },
+        "search": {
+          "noApplications": "No applications yet",
+          "inInterview": "In interviews",
+          "openOffers": "Open offers",
+          "appliedSince": "Applied since",
+          "outcomesSince": "Closed since"
+        },
+        "actions": {
+          "title": "Next steps you set",
+          "none": "Nothing open. You can set next steps below.",
+          "open_one": "open",
+          "open_other": "open",
+          "overdue_one": "past due date",
+          "overdue_other": "past due date",
+          "doneSince": "Done since",
+          "droppedSince": "Dropped since"
+        }
+      },
+      "profile": {
+        "careerBase": "Career Base",
+        "noCareerBase": "No Career Base written yet.",
+        "updatedOn": "Updated {{date}}",
+        "roles": "Roles",
+        "noRoles": "No roles added yet.",
+        "present": "Present",
+        "achievements": "Achievements",
+        "noAchievements": "No achievements recorded for this role.",
+        "noMetric": "No measurable result yet",
+        "otherAchievements": "Other achievements"
+      },
+      "strategy": {
+        "positioning": "Positioning",
+        "careerBrief": "Career Brief",
+        "masterCvs": "Master CVs",
+        "notWritten": "Not written yet.",
+        "noCvs": "No master CVs yet.",
+        "cvEmpty": "This CV is empty.",
+        "chooseCv": "Choose a master CV",
+        "updatedOn": "Updated {{date}}",
+        "composedOn": "Composed {{date}}"
+      },
+      "search": {
+        "title": "Applications",
+        "empty": "No applications yet.",
+        "appliedOn": "Applied {{date}}",
+        "hasCv": "Tailored CV",
+        "hasCover": "Cover letter",
+        "viewDocs": "View documents for {{title}} at {{company}}",
+        "docsTitle": "{{title}} at {{company}}",
+        "docsDescription": "Read-only copy of the documents prepared for this application.",
+        "cv": "Tailored CV",
+        "cover": "Cover letter",
+        "docsFailed": "We couldn't load these documents.",
+        "tabsLabel": "Documents",
+        "noDoc": "Nothing written yet."
+      },
+      "actions": {
+        "title": "Actions for {{name}}",
+        "intro": "Set one to a few concrete next steps after a session. {{name}} sees them on their Home page and marks each one done or dropped.",
+        "textLabel": "New action",
+        "placeholder": "e.g. Send the revised CV to two recruiters",
+        "dueLabel": "Due date (optional)",
+        "add": "Add action",
+        "hint": "Up to {{max}} open at a time. Press Enter to add.",
+        "limitReached": "{{name}} already has {{max}} open actions. Wait for them to answer, or withdraw one, before adding another.",
+        "counterAria": "{{count}} of {{max}} characters",
+        "added": "Action added.",
+        "withdrawn": "Action withdrawn.",
+        "loadFailed": "We couldn't load the actions.",
+        "openLabel": "Open actions",
+        "empty": "Nothing open for {{name}} right now.",
+        "due": "Due {{date}}",
+        "overdue": "Past due date",
+        "withdrawAria": "Withdraw action: {{text}}",
+        "withdrawTitle": "Withdraw this action?",
+        "withdrawBody": "It will disappear from {{name}}'s Home page, and their AI coach will no longer be told about it.",
+        "withdrawConfirm": "Withdraw",
+        "answered": "Answered ({{count}})",
+        "statusDone": "Done",
+        "statusDropped": "Not doing this",
+        "answeredOn": "answered {{date}}",
+        "theirNote": "{{name}} wrote:",
+        "errors": {
+          "rejected": "That wording couldn't be saved. This text is shown to the client's AI coach, so please describe the next step in plain, practical terms.",
+          "empty": "Write the action before adding it.",
+          "too_many": "There are already {{max}} open actions. Wait for them to answer, or withdraw one.",
+          "resolved": "The client has already answered this action, so it can't be withdrawn. It now appears under Answered.",
+          "rate_limited": "You're adding actions quickly. Please wait a moment and try again.",
+          "unknown": "Something went wrong. Please try again."
+        }
+      }
+    }
+  },
+  "coachInvite": {
+    "docTitle": "Coach invitation",
+    "eyebrow": "Coach invitation",
+    "title": "Your coach invited you to Clarumen",
+    "what": "Clarumen is a career-strategy app that helps you work out where you are heading and how to get there.",
+    "control": "You stay in control. Your coach only sees what you choose to share, and you can stop sharing at any time.",
+    "emailNote": "Use the email address this invitation was sent to — that is how we match it to you.",
+    "createAccount": "Create account",
+    "signIn": "Sign in"
   }
 }

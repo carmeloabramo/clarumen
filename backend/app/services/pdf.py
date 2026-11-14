@@ -1,4 +1,4 @@
-"""Render Markdown CV / cover-letter to PDF (WeasyPrint) and DOCX (pypandoc).
+"""Render Markdown CV / cover-letter to PDF (WeasyPrint) and DOCX (pandoc).
 
 Filename helpers also live here — same module owns "what to call the file
 served back to the user" so the convention can't drift between renderers.
@@ -7,6 +7,7 @@ served back to the user" so the convention can't drift between renderers.
 from __future__ import annotations
 
 import html as html_mod
+import os
 import re
 import subprocess
 import tempfile
@@ -22,7 +23,7 @@ from app.services.storage import get_storage
 # (render_cv, render_cover_letter_pdf). It pulls in heavy native deps —
 # Cairo, Pango, GDK-Pixbuf — that aren't installed in test environments
 # or on developer machines that don't render PDFs locally. Same lazy
-# pattern as `pypandoc` inside `_render_docx`. Keeping the slug + filename
+# pattern as the pandoc subprocess inside `_render_docx`. Keeping the slug + filename
 # helpers importable without the native stack means `tests/services/
 # test_pdf_slug.py` runs anywhere pytest does.
 
@@ -78,7 +79,31 @@ class PDFError(Exception):
     pass
 
 
-_md = MarkdownIt("commonmark", {"breaks": False, "html": False}).enable("table")
+# Images are disabled on purpose. The markdown is user- and LLM-authored (a
+# prompt-injected job description can steer the tailoring model), and an
+# `![](https://…)` would make WeasyPrint fetch that URL server-side: SSRF past
+# the guards in services/url_fetch.py, and a zero-click exfiltration channel
+# for whatever the model was told to put in the query string. A CV or cover
+# letter has no legitimate use for an embedded remote image. With the rule
+# off, `![alt](url)` renders as literal text. `_refuse_url_fetch` below is the
+# second layer for the same threat.
+_md = (
+    MarkdownIt("commonmark", {"breaks": False, "html": False})
+    .enable("table")
+    .disable("image")
+)
+
+
+def _refuse_url_fetch(url: str, *args: object, **kwargs: object) -> None:
+    """WeasyPrint `url_fetcher` that fetches nothing.
+
+    Every HTML document rendered here is self-contained: inline `<style>`,
+    system fonts, no images. Any URL WeasyPrint asks for therefore came from
+    untrusted content and is refused — http(s), file:, ftp:, data:, all of
+    it. WeasyPrint logs the failure and renders the document without the
+    resource.
+    """
+    raise ValueError(f"remote resources are disabled in rendered documents: {url[:80]}")
 
 # EU AI Act Art. 50(2) — machine-readable marking of AI-generated output.
 # WeasyPrint maps <meta name="generator"> into the PDF info dictionary's
@@ -195,7 +220,7 @@ def render_cv(
         # doc. `write_pdf()` with no target returns the PDF bytes (was: a
         # filesystem path) so the artefact lands in object storage, not on
         # the ephemeral Render disk.
-        doc = HTML(string=html).render()
+        doc = HTML(string=html, url_fetcher=_refuse_url_fetch).render()
         pages = len(doc.pages)
         fill, last_text = _last_page_metrics(doc)
         data = doc.write_pdf()
@@ -228,7 +253,7 @@ def render_career_brief_pdf(*, account_id: UUID, markdown: str) -> str:
             "Cairo / Pango / GDK-Pixbuf system libraries (see backend/Dockerfile)."
         ) from e
     try:
-        data = HTML(string=html).write_pdf()
+        data = HTML(string=html, url_fetcher=_refuse_url_fetch).write_pdf()
         get_storage().put_object(key, data, PDF_MIME)
     except Exception as e:
         raise PDFError(str(e)) from e
@@ -341,52 +366,99 @@ def render_cover_letter_pdf(
             "Cairo / Pango / GDK-Pixbuf system libraries (see backend/Dockerfile)."
         ) from e
     try:
-        data = HTML(string=html).write_pdf()
+        data = HTML(string=html, url_fetcher=_refuse_url_fetch).write_pdf()
         get_storage().put_object(key, data, PDF_MIME)
     except Exception as e:
         raise PDFError(str(e)) from e
     return key
 
 
+# Lua filter applied to every DOCX conversion: replace each image with its alt
+# text. pandoc's docx writer *reads* every image source to embed it under
+# word/media/ — local paths included — so `![x](/proc/self/environ)` in a CV
+# used to ship the API's environment (every production secret) inside the
+# downloaded file, and `![x](http://internal/…)` was a full-read SSRF.
+_PANDOC_NO_IMAGES_LUA = """\
+function Image(el)
+  return el.caption
+end
+"""
+
+# Input format for untrusted markdown: no raw HTML / TeX / attribute blocks
+# (nothing to smuggle a resource reference through), no YAML metadata block
+# (a document must not set its own pandoc metadata), and no implicit figures
+# (so an image-only paragraph stays a paragraph the filter above can empty,
+# on pandoc 2.x and 3.x alike).
+_PANDOC_INPUT_FORMAT = (
+    "markdown-raw_html-raw_tex-raw_attribute-yaml_metadata_block-implicit_figures"
+)
+_PANDOC_TIMEOUT_SECONDS = 60
+
+
 def _render_docx(*, markdown: str, reference_doc: Path | None = None) -> bytes:
-    """Convert Markdown to DOCX via pandoc (pypandoc shells out to the
-    system pandoc binary) and return the DOCX bytes.
+    """Convert Markdown to DOCX with the system pandoc binary and return the
+    DOCX bytes.
 
     pandoc writes to a real file (a `--reference-doc` render can't stream to
-    stdout reliably), so we render to a temp file and read it back — the
-    bytes then go to object storage like the PDFs, never touching the
-    ephemeral Render disk. Raises PDFError if pandoc is missing or fails so
-    callers get a uniform error type alongside the PDF path."""
-    try:
-        import pypandoc  # noqa: PLC0415 — keep heavyweight import lazy
-    except ImportError as e:
-        raise PDFError("DOCX export requires pypandoc — pip install pypandoc") from e
-    # Art. 50(2) marking for DOCX: pandoc maps `subject` metadata into the
-    # docx core properties (docProps/core.xml), the DOCX counterpart of the
-    # PDF Creator-field marking in _GENERATOR_META above.
-    extra_args = ["--standalone", "--metadata", f"subject:{AI_MARKING}"]
-    if reference_doc is not None:
-        extra_args.append(f"--reference-doc={reference_doc}")
-    # Close the handle before pandoc writes to the path (Windows can't have
-    # two writers); delete it ourselves in `finally`.
-    with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as tmp:
-        tmp_path = Path(tmp.name)
-    try:
-        pypandoc.convert_text(
-            markdown,
-            "docx",
-            format="markdown",
-            outputfile=str(tmp_path),
-            extra_args=extra_args,
-        )
-        return tmp_path.read_bytes()
-    except (OSError, RuntimeError, subprocess.SubprocessError) as e:
-        raise PDFError(
-            "DOCX export failed — is pandoc installed on the server? "
-            f"({e})"
-        ) from e
-    finally:
-        tmp_path.unlink(missing_ok=True)
+    stdout reliably), so we render into a private temp directory and read the
+    file back — the bytes then go to object storage like the PDFs, never
+    touching the ephemeral Render disk. Raises PDFError if pandoc is missing
+    or fails so callers get a uniform error type alongside the PDF path.
+
+    Hardening (the markdown is untrusted — user- and LLM-authored):
+      * images are stripped by `_PANDOC_NO_IMAGES_LUA`, so pandoc never opens
+        a path or URL named by the document;
+      * pandoc runs with a minimal environment, NOT the API's — even if a
+        future pandoc feature read a file again, /proc/self/environ would hold
+        no secrets;
+      * argument list, no shell; hard timeout.
+    `--sandbox` is deliberately not relied on: on Debian's pandoc 3.1.3 it
+    makes the docx writer fail (its data files are not embedded in the
+    binary).
+    """
+    with tempfile.TemporaryDirectory(prefix="docx-") as workdir:
+        work = Path(workdir)
+        lua_path = work / "no_images.lua"
+        lua_path.write_text(_PANDOC_NO_IMAGES_LUA, encoding="utf-8")
+        out_path = work / "out.docx"
+        # Art. 50(2) marking for DOCX: pandoc maps `subject` metadata into the
+        # docx core properties (docProps/core.xml), the DOCX counterpart of the
+        # PDF Creator-field marking in _GENERATOR_META above.
+        args = [
+            "pandoc",
+            "--from", _PANDOC_INPUT_FORMAT,
+            "--to", "docx",
+            "--standalone",
+            "--metadata", f"subject:{AI_MARKING}",
+            f"--lua-filter={lua_path}",
+            f"--output={out_path}",
+        ]
+        if reference_doc is not None:
+            args.append(f"--reference-doc={reference_doc}")
+        env = {
+            "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
+            "HOME": workdir,
+            "LANG": "C.UTF-8",
+        }
+        try:
+            subprocess.run(  # noqa: S603 — fixed argv, no shell, untrusted text on stdin only
+                args,
+                input=markdown.encode("utf-8"),
+                env=env,
+                cwd=workdir,
+                capture_output=True,
+                timeout=_PANDOC_TIMEOUT_SECONDS,
+                check=True,
+            )
+            return out_path.read_bytes()
+        except subprocess.CalledProcessError as e:
+            detail = (e.stderr or b"").decode("utf-8", "replace").strip()[:300]
+            raise PDFError(f"DOCX export failed ({detail or e})") from e
+        except (OSError, subprocess.SubprocessError) as e:
+            raise PDFError(
+                "DOCX export failed — is pandoc installed on the server? "
+                f"({e})"
+            ) from e
 
 
 def render_cv_docx(

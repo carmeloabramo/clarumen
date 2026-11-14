@@ -1,5 +1,6 @@
 import io
 import logging
+import zipfile
 from datetime import UTC, date, datetime
 from typing import Literal
 from uuid import UUID, uuid4
@@ -214,6 +215,34 @@ def update_career_base(
     return CareerBaseOut(content_md=row.content_md)
 
 
+#: Upload guards beyond the 10 MiB byte cap. A small file can still be a large
+#: job: a PDF with thousands of pages, or a DOCX (a zip) whose XML expands to
+#: gigabytes. A real CV is a handful of pages and well under a megabyte of XML.
+MAX_PDF_PAGES = 40
+MAX_DOCX_UNCOMPRESSED_BYTES = 30 * 1024 * 1024
+MAX_DOCX_MEMBERS = 2000
+
+
+def _check_docx_size(data: bytes) -> None:
+    """Reject a DOCX whose declared uncompressed size is implausible, before
+    python-docx inflates it into memory."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            infos = z.infolist()
+    except zipfile.BadZipFile as e:
+        raise HTTPException(
+            status_code=422, detail="Could not read that DOCX — try copy/paste instead"
+        ) from e
+    if (
+        len(infos) > MAX_DOCX_MEMBERS
+        or sum(i.file_size for i in infos) > MAX_DOCX_UNCOMPRESSED_BYTES
+    ):
+        raise HTTPException(
+            status_code=413,
+            detail="That document is too large to import. Try copy/paste instead.",
+        )
+
+
 def _extract_text_from_file(filename: str, data: bytes) -> str:
     name = filename.lower()
     if name.endswith(".pdf"):
@@ -221,8 +250,25 @@ def _extract_text_from_file(filename: str, data: bytes) -> str:
             import pdfplumber
         except ImportError as e:
             raise HTTPException(status_code=500, detail="PDF support not installed") from e
-        with pdfplumber.open(io.BytesIO(data)) as pdf:
-            pages = [page.extract_text() or "" for page in pdf.pages]
+        try:
+            with pdfplumber.open(io.BytesIO(data)) as pdf:
+                if len(pdf.pages) > MAX_PDF_PAGES:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=(
+                            f"That PDF has more than {MAX_PDF_PAGES} pages. "
+                            "Upload your CV only, or try copy/paste instead."
+                        ),
+                    )
+                pages = [page.extract_text() or "" for page in pdf.pages]
+        except HTTPException:
+            raise
+        except Exception as e:
+            # A malformed PDF used to surface as a 500 with a parser traceback.
+            log.info("PDF import failed to parse: %s", type(e).__name__)
+            raise HTTPException(
+                status_code=422, detail="Could not read that PDF — try copy/paste instead"
+            ) from e
         text = "\n".join(pages).strip()
         if not text:
             raise HTTPException(
@@ -234,7 +280,14 @@ def _extract_text_from_file(filename: str, data: bytes) -> str:
             from docx import Document
         except ImportError as e:
             raise HTTPException(status_code=500, detail="DOCX support not installed") from e
-        doc = Document(io.BytesIO(data))
+        _check_docx_size(data)
+        try:
+            doc = Document(io.BytesIO(data))
+        except Exception as e:
+            log.info("DOCX import failed to parse: %s", type(e).__name__)
+            raise HTTPException(
+                status_code=422, detail="Could not read that DOCX — try copy/paste instead"
+            ) from e
         text = "\n".join(p.text for p in doc.paragraphs if p.text.strip()).strip()
         if not text:
             raise HTTPException(
@@ -245,7 +298,7 @@ def _extract_text_from_file(filename: str, data: bytes) -> str:
 
 
 @router.post("/import/file", response_model=ImportResult)
-async def import_from_file(
+def import_from_file(
     file: UploadFile = File(...),
     aid: UUID = Depends(current_account_id),
     account: Account = Depends(account_in_good_standing),
@@ -261,7 +314,13 @@ async def import_from_file(
         raise HTTPException(status_code=402, detail=_quota_detail(e)) from e
     # Read at most MAX_UPLOAD_BYTES + 1 so an oversized file never lands fully
     # in memory; the extra byte lets us detect "exceeds the cap".
-    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    #
+    # Plain `def`, not `async def`: PDF/DOCX parsing and the enrich model call
+    # below are synchronous and can take tens of seconds. As a coroutine this
+    # ran on the event loop and froze every other request for that long;
+    # FastAPI runs a `def` endpoint on the threadpool. `file.file` is the
+    # underlying spooled temp file, readable synchronously.
+    data = file.file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(
             status_code=413,

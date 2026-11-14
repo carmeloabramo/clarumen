@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -15,6 +15,7 @@ from app.db import get_db
 from app.models.account import Account
 from app.models.feedback import Feedback
 from app.services.analytics import track
+from app.services.url_safety import safe_link_or_path
 
 router = APIRouter(tags=["feedback"])
 
@@ -35,6 +36,14 @@ class FeedbackIn(BaseModel):
     text: str = Field(..., min_length=1, max_length=1000)
     url: str | None = Field(default=None, max_length=2000)
     contact_email: str | None = Field(default=None, max_length=320)
+
+    @field_validator("url")
+    @classmethod
+    def _url_is_link_safe(cls, v: str | None) -> str | None:
+        # Rendered as an <a href> on /admin/feedback — a `javascript:` value
+        # here was stored XSS against the admin. Keep only what the dialog
+        # legitimately sends (a same-site path) or a plain http(s) URL.
+        return safe_link_or_path(v)
 
 
 class FeedbackOut(BaseModel):

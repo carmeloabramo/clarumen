@@ -58,10 +58,26 @@ def _price_to_tier() -> dict[str, str]:
 #: would generate retries forever.
 HANDLED_EVENTS = {
     "checkout.session.completed",
+    # Delayed payment methods (SEPA debit, bank transfer…): the session
+    # completes first with payment_status="unpaid" and one of these follows
+    # when the money does or does not arrive.
+    "checkout.session.async_payment_succeeded",
+    "checkout.session.async_payment_failed",
     "customer.subscription.updated",
     "customer.subscription.deleted",
     "invoice.payment_failed",
 }
+
+#: Checkout events that conclude a paid contract.
+_CHECKOUT_GRANT_EVENTS = {
+    "checkout.session.completed",
+    "checkout.session.async_payment_succeeded",
+}
+#: Subscription states that entitle the customer to the paid tier.
+_SUB_ENTITLED = {"active", "trialing"}
+#: Subscription states where payment is overdue: standing is suspended, the
+#: tier is left alone (same rule as `invoice.payment_failed`).
+_SUB_DELINQUENT = {"past_due", "unpaid"}
 
 
 class BillingNotConfigured(RuntimeError):
@@ -547,12 +563,43 @@ def apply_event(db: Session, event: dict) -> str:
 
         return f"suspended account={account.id}"
 
-    if etype in {"checkout.session.completed", "customer.subscription.updated"}:
+    if etype == "checkout.session.async_payment_failed":
+        # Nothing to undo: the matching `checkout.session.completed` arrived
+        # with payment_status="unpaid" and was not granted (see below).
+        log.info("billing: async checkout payment failed customer=%s", obj.get("customer"))
+        return "async-payment-failed"
+
+    is_checkout = etype in _CHECKOUT_GRANT_EVENTS
+    if is_checkout or etype == "customer.subscription.updated":
         account = _account_for_customer(db, obj.get("customer"))
         if account is None:
             return "no-account"
 
-        sub_id = obj.get("subscription") if etype.startswith("checkout") else obj.get("id")
+        # ── Has this actually been paid for? ────────────────────────────────
+        # Until 2026-11 both branches granted the tier unconditionally. Two
+        # holes followed (pre-launch audit #7):
+        #   * a failed renewal sends `invoice.payment_failed` (suspends) AND
+        #     `customer.subscription.updated` with status `past_due`; Stripe
+        #     does not order events, so the second re-activated the account
+        #     and dunning was undone;
+        #   * a delayed payment method completes checkout unpaid, and the
+        #     account got Pro before any money moved.
+        if is_checkout:
+            payment_status = obj.get("payment_status")
+            if payment_status not in {"paid", "no_payment_required"}:
+                return f"checkout-not-paid={payment_status!r}"
+        else:
+            sub_status = obj.get("status")
+            if sub_status in _SUB_DELINQUENT:
+                account.subscription_status = "inactive"
+                return f"suspended account={account.id} sub_status={sub_status}"
+            if sub_status not in _SUB_ENTITLED:
+                # incomplete / incomplete_expired / canceled / paused / absent.
+                # No entitlement to grant; `customer.subscription.deleted`
+                # handles the downgrade when a subscription really ends.
+                return f"ignored sub_status={sub_status!r}"
+
+        sub_id = obj.get("subscription") if is_checkout else obj.get("id")
         if sub_id:
             account.stripe_subscription_id = sub_id
 
@@ -595,7 +642,7 @@ def apply_event(db: Session, event: dict) -> str:
         # decide whether to show itself without knowing when that was. Stamped
         # on checkout only: `customer.subscription.updated` fires for card
         # changes, and a new card does not restart a withdrawal window.
-        if etype == "checkout.session.completed":
+        if is_checkout:
             account.subscription_started_at = datetime.now(UTC)
 
         # A pass bought through Checkout is a plain subscription and would renew
@@ -603,7 +650,7 @@ def apply_event(db: Session, event: dict) -> str:
         # happen. Failure here must not fail the webhook — the entitlement is
         # already correct; the schedule is a follow-up Stripe call that can be
         # retried, and Stripe will redeliver this event anyway if we 500.
-        if tier == "pro_quarterly" and etype == "checkout.session.completed" and sub_id:
+        if tier == "pro_quarterly" and is_checkout and sub_id:
             try:
                 attach_quarterly_schedule(sub_id)
             except Exception:
@@ -625,7 +672,7 @@ def apply_event(db: Session, event: dict) -> str:
         # silent failure here leaves the consumer without the Art. 6(1)
         # information on a durable medium — one of the two conditions in
         # Art. 14(4)(a) that turn a withdrawal into a FULL refund.
-        if etype == "checkout.session.completed":
+        if is_checkout:
             try:
                 from app.services import mailer
 

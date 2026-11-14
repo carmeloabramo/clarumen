@@ -11,6 +11,8 @@ export type Account = {
   linkedin_url: string | null
   website: string | null
   is_admin: boolean
+  /** Set by an admin; unlocks the Clients (/practice) surface. */
+  is_practitioner: boolean
   subscription_status: 'active' | 'inactive'
   plan_tier?: 'free' | 'pro_monthly' | 'pro_quarterly' | 'pro_annual'
   intent_path: 'optimizer' | 'searcher' | ''
@@ -352,4 +354,178 @@ export type AssessmentResult = {
   gaps: AssessmentGap[]
   hidden_signals: string[]
   energy_alignment: 'high' | 'medium' | 'low'
+}
+
+// --- Coach–client link (PR B1). The human coach is a guest in the client's
+// workspace; the client controls the three share scopes. Named "practice" in
+// code to stay clear of the AI Coach feature. ---
+
+export type ShareScope = 'share_profile' | 'share_strategy' | 'share_search'
+
+export type ShareFlags = Record<ShareScope, boolean>
+
+/** Client-side view of a link (GET /accounts/me/coaches). */
+export type CoachLink = ShareFlags & {
+  id: string
+  coach_name: string
+  coach_email: string
+  status: 'invited' | 'active'
+  note: string | null
+  invited_at: string
+  responded_at: string | null
+}
+
+/** Coach-side view of a link (GET /practice/clients). */
+export type ClientLink = ShareFlags & {
+  id: string
+  client_email: string
+  client_name: string | null
+  status: 'invited' | 'active' | 'declined' | 'revoked'
+  invited_at: string
+  responded_at: string | null
+  last_viewed_at: string | null
+}
+
+// --- Coach's view of one client (PR B2). Everything is read-only. A scope the
+// client has not shared arrives as `null` in the brief and as a 404 on its
+// detail endpoint; the UI renders that as "not shared", never as empty. ---
+
+export type BriefJob = {
+  id: string
+  title: string
+  company: string
+  outcome_reason?: OutcomeReason | null
+}
+
+export type BriefStage = 'unknown' | 'starting' | 'profile' | 'strategy' | 'search'
+
+export type ClientBrief = {
+  /** What "new / changed" is measured from; null = never reviewed. */
+  since: string | null
+  stage: BriefStage
+  profile: null | {
+    has_career_base: boolean
+    career_base_updated_at: string | null
+    career_base_changed: boolean
+    roles: number
+    achievements: number
+    achievements_without_metric: number
+    new_achievements: string[]
+    new_achievements_count: number
+  }
+  strategy: null | {
+    has_positioning: boolean
+    positioning_updated_at: string | null
+    positioning_changed: boolean
+    has_career_brief: boolean
+    career_brief_composed_at: string | null
+    career_brief_changed: boolean
+    master_cvs: { variant: string; title: string; updated_at: string | null; changed: boolean }[]
+  }
+  search: null | {
+    total: number
+    by_status: Record<JobStatus, number>
+    in_interview: BriefJob[]
+    open_offers: BriefJob[]
+    applied_since: BriefJob[]
+    applied_since_count: number
+    outcomes_since: BriefJob[]
+    outcomes_since_count: number
+  }
+  /** The coach's own next-step actions. Always present, not tied to a share scope. */
+  actions: {
+    open: number
+    overdue: number
+    done_since: string[]
+    done_since_count: number
+    dropped_since: string[]
+    dropped_since_count: number
+  }
+}
+
+/** A next step a human coach set for a client (coach's view). */
+export type CoachAction = {
+  id: string
+  text: string
+  /** Bare date, YYYY-MM-DD. */
+  due_date: string | null
+  status: 'open' | 'done' | 'dropped'
+  client_note: string | null
+  created_at: string
+  resolved_at: string | null
+}
+
+/** An open action as the client sees it. */
+export type MyCoachAction = {
+  id: string
+  coach_name: string
+  text: string
+  due_date: string | null
+  created_at: string
+}
+
+export type ClientOverview = { client: ClientLink; brief: ClientBrief }
+
+export type SharedRole = {
+  id: string
+  company: string
+  title: string
+  start_date: string
+  end_date: string | null
+  location: string | null
+  summary: string | null
+  summary_bullets: string[]
+}
+
+export type SharedAchievement = {
+  id: string
+  role_id: string | null
+  title: string
+  context: string | null
+  metric: string | null
+  skills: string[]
+}
+
+export type SharedProfile = {
+  career_base_md: string
+  career_base_updated_at: string | null
+  roles: SharedRole[]
+  achievements: SharedAchievement[]
+}
+
+export type SharedMasterCv = {
+  variant: string
+  title: string
+  content_md: string
+  updated_at: string | null
+}
+
+export type SharedStrategy = {
+  positioning_md: string
+  positioning_updated_at: string | null
+  career_brief_md: string
+  career_brief_composed_at: string | null
+  master_cvs: SharedMasterCv[]
+}
+
+export type SharedJob = {
+  id: string
+  title: string
+  company: string
+  location: string | null
+  status: JobStatus
+  applied_at: string | null
+  outcome_reason: OutcomeReason | null
+  pass_driver: PassDriver | null
+  outcome_recorded_at: string | null
+  has_tailored_cv: boolean
+  has_cover_letter: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type SharedJobDetail = {
+  job: SharedJob
+  tailored_cv_md: string
+  cover_letter_md: string
 }

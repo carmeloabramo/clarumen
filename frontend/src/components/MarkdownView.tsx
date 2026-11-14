@@ -1,4 +1,5 @@
 import ReactMarkdown from 'react-markdown'
+import { UNTRUSTED_MARKDOWN_DISALLOWED } from '@/lib/safeUrl'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -9,7 +10,7 @@ type Props = {
 export default function MarkdownView({ value, className }: Props) {
   return (
     <div className={cn('prose prose-sm dark:prose-invert max-w-none', className)}>
-      <ReactMarkdown>{value}</ReactMarkdown>
+      <ReactMarkdown disallowedElements={[...UNTRUSTED_MARKDOWN_DISALLOWED]}>{value}</ReactMarkdown>
     </div>
   )
 }

@@ -53,6 +53,20 @@ To run the service we share data with:
 
 We aim to have a data-processing agreement (GDPR Art. 28) in place with each sub-processor; DPA status for our current beta sub-processors is being confirmed before public launch.
 
+## Sharing with a career coach
+
+If you work with a human career coach who uses Clarumen, they can invite you to share parts of your workspace with them. **Nothing is shared unless you accept, and you choose what.** There are three things you can switch on or off, separately and at any time, in Settings:
+
+- **Career profile** — your Career Base, roles and achievements.
+- **Strategy** — your Career Brief, positioning and master CVs.
+- **Job search** — your list of applications with their status and outcome, and the tailored CVs and cover letters you prepared. Not the fit assessment or its score, your interview preparation, or your private notes.
+
+**Never shared with a coach, whatever you switch on:** your conversations with the AI coach and what it remembers, mood check-ins, weekly reflections, and your personality test answers.
+
+Your coach can only read what you share; they cannot change anything in your workspace. They can set next steps for you, which appear on your Home page; your AI coach is told about the open ones so it can help you with them. If you answer a next step with a note, your coach sees that note.
+
+You can stop sharing at any time — your coach loses access immediately. We record when you grant, change or stop sharing, so there is a history of your choices. Legal basis: your consent (Art. 6(1)(a)), which you can withdraw in Settings. Your coach is not our sub-processor: they are someone you chose to share with, and what they do with what they read is between you and them.
+
 ## International transfers
 
 Your career data is processed in the **European Union / EEA**. LLM inference runs on Amazon Bedrock's EU inference profiles — our endpoint region is Frankfurt, and an individual request may be served from another Amazon data centre inside the EU/EEA. The application and database run in Render's Frankfurt region, and the documents we generate are stored in Cloudflare's EU jurisdiction. Earlier in the private beta, inference ran against a US endpoint; that is no longer the case.

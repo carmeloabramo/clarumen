@@ -34,6 +34,7 @@ export type AdminAccount = {
   email: string
   name: string
   is_admin: boolean
+  is_practitioner: boolean
   subscription_status: string
   plan_tier: string
   billing_exempt: boolean
@@ -275,6 +276,7 @@ export default function AdminAccounts() {
     id: string,
     body: Partial<{
       is_admin: boolean
+      is_practitioner: boolean
       subscription_status: string
       plan_tier: string
       billing_exempt: boolean
@@ -355,6 +357,7 @@ export default function AdminAccounts() {
           <TableHead className="px-4 font-medium text-muted-foreground">Plan</TableHead>
           <TableHead className="px-4 font-medium text-muted-foreground">Comp</TableHead>
           <SortableHead label="Admin" sortKey="is_admin" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
+          <TableHead className="px-4 font-medium text-muted-foreground">Coach</TableHead>
           <TableHead className="w-12"></TableHead>
         </TableRow>
       </TableHeader>
@@ -427,6 +430,18 @@ export default function AdminAccounts() {
                   checked={a.is_admin}
                   onChange={(e) => patch(a.id, { is_admin: e.target.checked })}
                   className="cursor-pointer accent-primary h-4 w-4"
+                  aria-label={`Admin for ${a.email}`}
+                />
+              </TableCell>
+              <TableCell onClick={(e) => e.stopPropagation()}>
+                {/* Human coach flag: unlocks /practice (Clients) for the account.
+                    Unrelated to the AI Coach feature. */}
+                <input
+                  type="checkbox"
+                  checked={a.is_practitioner ?? false}
+                  onChange={(e) => patch(a.id, { is_practitioner: e.target.checked })}
+                  className="cursor-pointer accent-primary h-4 w-4"
+                  aria-label={`Coach for ${a.email}`}
                 />
               </TableCell>
               <TableCell onClick={(e) => e.stopPropagation()}>
@@ -443,7 +458,7 @@ export default function AdminAccounts() {
             </TableRow>
             {expanded.has(a.id) && (
               <TableRow>
-                <TableCell colSpan={12} className="p-0">
+                <TableCell colSpan={13} className="p-0">
                   <MetricsPanel accountId={a.id} />
                 </TableCell>
               </TableRow>

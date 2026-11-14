@@ -9,14 +9,17 @@ a flat list of proposal dicts ready for the caller to persist to
 automatic write to the underlying tables.
 
 Bypasses ``agents.__init__.call()`` for the same reason
-``role_summary_restructurer`` does: this can run from a background trigger
-where account-level budget gating + Opus default model are wrong. Uses
-Sonnet 5 directly. Fails silently to ``[]`` on every error path.
+``role_summary_restructurer`` does: the model is pinned (Sonnet 5, not the
+Opus default). It is NOT exempt from cost control, though — its only caller
+is an HTTP endpoint any account can hit, so it checks the daily budget and
+writes its own ``LLMUsage`` row (see ``extract_proposals``). Fails silently
+to ``[]`` on every error path, budget refusal included.
 """
 from __future__ import annotations
 
 import json
 import logging
+import time
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -24,6 +27,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents import (
+    BudgetExceeded,
+    _cache_tokens,
+    _record_usage,
     _wrap_pasted,
     get_prompt,
     llm_configured,
@@ -35,6 +41,7 @@ from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.coach_session import CoachSession
 from app.models.strategy import MasterCV, PositioningDoc
+from app.services import budget
 
 log = logging.getLogger(__name__)
 
@@ -232,22 +239,50 @@ def extract_proposals(
     master_cv_by_id = {str(cv.id): cv for cv in master_cvs}
     positioning_paragraphs = _split_paragraphs(positioning.content_md) if positioning else []
 
+    # This agent bypasses `call()` (pinned model, see module docstring), so it
+    # carries the two things `call()` would otherwise have done for it: the
+    # daily budget gate and the usage row. Without them the extractor's spend
+    # was invisible to the budget breaker, spend_anomaly and /admin/usage, and
+    # an account could loop POST /coach/sessions/{id}/extract with no ceiling
+    # (pre-launch audit, 2026-11-13).
+    try:
+        budget.check(db, account_id)
+    except BudgetExceeded:
+        log.info("coach_extractor skipped: daily LLM budget reached account=%s", account_id)
+        return []
+
+    model = resolve_model(EXTRACTOR_MODEL)
+    started = time.monotonic()
     try:
         client = make_sync_client(
             timeout=sdk_timeout(connect=5.0, read=60.0, write=5.0, pool=5.0),
         )
-        msg = client.messages.create(
-            model=resolve_model(EXTRACTOR_MODEL),
-            max_tokens=4000,
-            system=get_prompt(db, "coach_extractor"),
-            messages=[
-                {
-                    "role": "user",
-                    "content": _build_user_prompt(
-                        messages, roles, achievements, positioning, master_cvs
-                    ),
-                }
-            ],
+        try:
+            msg = client.messages.create(
+                model=model,
+                max_tokens=4000,
+                system=get_prompt(db, "coach_extractor"),
+                messages=[
+                    {
+                        "role": "user",
+                        "content": _build_user_prompt(
+                            messages, roles, achievements, positioning, master_cvs
+                        ),
+                    }
+                ],
+            )
+        except Exception:
+            _record_usage(
+                account_id, "coach_extractor", EXTRACTOR_MODEL, 0, 0,
+                int((time.monotonic() - started) * 1000), False,
+            )
+            raise
+        cc_tokens, cr_tokens = _cache_tokens(msg.usage)
+        _record_usage(
+            account_id, "coach_extractor", EXTRACTOR_MODEL,
+            msg.usage.input_tokens, msg.usage.output_tokens,
+            int((time.monotonic() - started) * 1000), True,
+            cache_creation_tokens=cc_tokens, cache_read_tokens=cr_tokens,
         )
         raw = msg.content[0].text if msg.content else "{}"
         raw = raw.strip().strip("`")

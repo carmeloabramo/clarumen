@@ -2,7 +2,26 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0202`.**
+**Current migration head: `0205`.**
+
+> `0205` (2026-11-14, coach features PR B3) creates `practitioner_actions` — next steps a human
+> coach sets for a client: `link_id`, `practitioner_account_id`, `client_account_id` (all three
+> `ON DELETE CASCADE`), `text` (≤300 chars, screened by the injection filter at write time because
+> it is rendered into the client's AI-coach prompt), `due_date`, `status` (`open` | `done` |
+> `dropped`), `client_note`, timestamps. Separate from `coach_commitments`, which are captured by
+> the AI from the client's own words. Rules in `services/practice.py`; the AI-coach block is
+> `agents/coach.py::_practitioner_actions_block`.
+
+> `0203` + `0204` (2026-11-14, coach features PR B1) add the human-coach link.
+> `0203` adds `accounts.is_practitioner` (admin-set flag; "practitioner" because `coach_*` already
+> names the AI coach). `0204` creates `practitioner_links` — one row per coach/email pair with
+> `status` (`invited` | `active` | `declined` | `revoked`), three client-chosen share flags
+> (`share_profile`, `share_strategy`, `share_search`), `ended_by`, and timestamps. Both account FKs
+> are `ON DELETE CASCADE`; `client_account_id` is NULL until the client accepts (CHECK: an active
+> link always names a client); UNIQUE `(practitioner_account_id, client_email)` keeps a declined
+> invitation declined. There is no column for AI-coach transcripts, memory, mood, reflections or
+> personality answers — they cannot be shared. Rules in `services/practice.py`; the single
+> coach-side access check is `deps.client_access(scope)`. See the 2026-11-14 ADR.
 
 > `0202` (2026-09-06, compounding-loop Step 3) adds `jobs.cv_provenance` JSONB — the claim-provenance
 > verifier's read of the tailored CV (per-bullet source, confidence, overreach; keyed to the checked

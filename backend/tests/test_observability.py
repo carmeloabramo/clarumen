@@ -216,3 +216,47 @@ class TestEntrypointWiring:
 
         offenders = [m for m in top_level if "fastapi" in m or "sqlalchemy" in m]
         assert not offenders, f"must be imported lazily, not at module level: {offenders}"
+
+
+# ── frame locals and free-text tokens (pre-launch audit #9) ──────────────────
+
+
+def test_scrub_event_deletes_frame_locals_and_redacts_messages() -> None:
+    from app.observability import scrub_event
+
+    event = {
+        "message": "mail failed for https://clarumen.com/verify?token=abc123 today",
+        "logentry": {"message": "link token=abc123", "formatted": "link token=abc123"},
+        "breadcrumbs": {"values": [{"message": "sent token=abc123", "data": {}}]},
+        "exception": {
+            "values": [
+                {
+                    "value": "SES rejected <a href='https://x/verify?token=abc123'>",
+                    "stacktrace": {
+                        "frames": [
+                            {"function": "request_magic_link", "vars": {"raw": "abc123"}},
+                            {"function": "_send", "vars": {"html": "…token=abc123…"}},
+                        ]
+                    },
+                }
+            ]
+        },
+    }
+    out = scrub_event(event, {})
+    assert out is not None
+    assert "abc123" not in repr(out)
+    assert "today" in out["message"], "only the value is redacted, not the sentence"
+    for frame in out["exception"]["values"][0]["stacktrace"]["frames"]:
+        assert "vars" not in frame
+        assert frame["function"]  # the stack trace itself is kept
+
+
+def test_init_sentry_disables_local_variable_capture() -> None:
+    """Source guard: the SDK default is True, so dropping this argument
+    silently re-opens the leak."""
+    src = (Path(__file__).resolve().parents[1] / "app" / "observability.py").read_text(
+        encoding="utf-8"
+    )
+    init_call = src[src.index("sentry_sdk.init(") :]
+    init_call = init_call[: init_call.index("\n    )") ]
+    assert "include_local_variables=False" in init_call
