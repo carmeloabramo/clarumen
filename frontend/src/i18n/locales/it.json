@@ -27,62 +27,62 @@
     "docTitle": "Clarumen per career coach",
     "hero": {
       "eyebrow": "Per career coach · software per il career coaching",
-      "title": "Software per il career coaching che fa l'intake, e il lavoro ripetitivo delle candidature.",
-      "sub": "Clarumen per career coach: i tuoi clienti costruiscono una base di carriera strutturata, il posizionamento e un Career Brief condivisibile prima della prima sessione. Quando iniziano a candidarsi, fa le valutazioni di affinità e adatta CV e lettera di presentazione a ogni ruolo, così il tuo tempo resta sulle decisioni.",
-      "cta": "Collabora con noi",
+      "title": "Sai a che punto è il tuo cliente prima che inizi la sessione.",
+      "sub": "I tuoi clienti costruiscono in Clarumen la loro storia professionale, la direzione e le candidature, e scelgono cosa condividere con te. Tu apri un brief di una pagina con tutto ciò che è cambiato dall'ultima volta, imposti i prossimi passi e dedichi la sessione alle decisioni.",
+      "cta": "Diventa partner",
       "secondaryCta": "Scopri come funziona"
     },
     "value": {
-      "eyebrow": "Perché i coach lo usano",
-      "title": "Meno intake. Meno lavoro ripetitivo. Più coaching.",
+      "eyebrow": "Cosa ottieni",
+      "title": "Meno raccolta di informazioni. Meno solleciti. Più coaching.",
       "items": [
         {
-          "title": "I clienti arrivano preparati",
-          "body": "Storia professionale, risultati e una prima bozza di posizionamento sono pronti prima della prima sessione. Parti dalla sostanza, non da una pagina bianca."
+          "title": "Un brief prima di ogni sessione",
+          "body": "A che punto è il tuo cliente, cosa ha aggiunto e modificato dalla tua ultima revisione, quali candidature sono andate avanti e quali prossimi passi ha completato o abbandonato. Una pagina, costruita con ciò che ha scelto di condividere."
         },
         {
-          "title": "Un contesto che resta tra una sessione e l'altra",
-          "body": "Un coach con memoria tiene il filo, così il cliente non riparte da zero ogni settimana e il tuo tempo si accumula."
+          "title": "Prossimi passi che non si perdono",
+          "body": "Dopo una sessione imposta da una a cinque azioni concrete. Il tuo cliente le vede nella sua pagina iniziale e segna ciascuna come fatta o abbandonata, con una nota per te. Il suo coach AI sa che esistono e lo aiuta a portarle avanti tra una sessione e l'altra."
         },
         {
-          "title": "Un Career Brief condivisibile",
-          "body": "Un PDF di posizionamento di due pagine che il cliente può portare sul mercato, e su cui tu puoi reagire, rifinire e mettere la firma."
+          "title": "CV di cui fidarsi",
+          "body": "Ogni CV personalizzato viene verificato riga per riga rispetto alle esperienze reali del tuo cliente, e ciò che va oltre viene segnalato prima dell'invio. Niente CV generici scritti dall'AI, niente affermazioni che non saprebbe difendere a un colloquio."
         },
         {
-          "title": "Il lavoro ripetitivo delle candidature, gestito",
-          "body": "Quando il cliente inizia a candidarsi, Clarumen fa la parte che pochi coach amano oltre la seconda volta: una valutazione di affinità per ogni ruolo, CV e lettera adattati a ogni annuncio, preparazione al colloquio dal report di affinità. Ogni riga risale alle prove del cliente, e tu resti sulle decisioni."
+          "title": "Il controllo resta al tuo cliente",
+          "body": "Nulla viene condiviso finché non accetta, e sceglie lui cosa: profilo professionale, direzione e strategia, ricerca di lavoro. Può cambiarlo o interrompere in qualsiasi momento. Le conversazioni con il coach AI, i check-in dell'umore, le riflessioni e le risposte ai test di personalità non vengono mai condivisi con te."
         }
       ]
     },
     "how": {
       "eyebrow": "Come funziona",
-      "title": "Si adatta alla tua pratica.",
+      "title": "Si adatta al tuo modo di lavorare.",
       "steps": [
         {
           "num": "01",
-          "title": "Segnala il tuo cliente",
-          "body": "Mandagli un link. Costruisce la sua Career Base e il posizionamento con i suoi tempi."
+          "title": "Invita il tuo cliente",
+          "body": "Inserisci la sua email. Accetta, sceglie cosa condividere e costruisce con i suoi tempi la sua storia professionale e la sua direzione."
         },
         {
           "num": "02",
-          "title": "Fai coaching sul brief",
-          "body": "Entri in sessione con la sua base strutturata già in mano. Dedichi il tempo alla direzione, non all'inserimento dati."
+          "title": "Apri il brief, conduci la sessione",
+          "body": "Vedi cosa è cambiato dall'ultima volta e leggi ciò che ha condiviso. Arrivi con contenuti concreti, non con una pagina bianca."
         },
         {
           "num": "03",
-          "title": "Si candida; Clarumen fa il lavoro ripetitivo",
-          "body": "Valutazioni di affinità, CV e lettere su misura e preparazione ai colloqui per ogni ruolo, tra una sessione e l'altra e dopo, con la memoria del coach che porta avanti il tuo lavoro."
+          "title": "Imposta i prossimi passi; lui li porta avanti",
+          "body": "Lascia le azioni dopo la sessione. Tra una sessione e l'altra il suo coach AI fa il punto e si occupa del lavoro ripetitivo delle candidature: valutazioni di compatibilità, CV e lettere personalizzati, preparazione ai colloqui."
         }
       ]
     },
     "form": {
-      "eyebrow": "Collabora con noi",
-      "title": "Parlaci della tua pratica.",
-      "sub": "Stiamo accogliendo un primo gruppo di coach. Lasciaci i tuoi dati e ti ricontatteremo."
+      "eyebrow": "Diventa partner",
+      "title": "Raccontaci della tua attività.",
+      "sub": "Stiamo accogliendo un primo gruppo di coach. Lascia i tuoi dati e ti contatteremo."
     },
     "meta": {
-      "title": "Clarumen per career coach · Intake già fatto, Career Brief incluso",
-      "description": "Software per il career coaching che fa l'intake e il lavoro ripetitivo delle candidature: i clienti arrivano con una base di carriera strutturata e un Career Brief condivisibile, poi ottengono valutazioni di affinità, CV e lettere su misura e preparazione ai colloqui per ogni ruolo."
+      "title": "Clarumen per career coach · Un brief prima di ogni sessione, prossimi passi che restano",
+      "description": "Software per il career coaching in cui sono i clienti a scegliere cosa condividere: un brief pre-sessione su cosa è cambiato, prossimi passi a cui rispondono tra le sessioni e CV verificati sulle loro esperienze. Le conversazioni con il coach AI non vengono mai condivise."
     }
   },
   "forCompanies": {
@@ -531,6 +531,10 @@
       "roleFit": {
         "title": "Valutare un ruolo specifico",
         "body": "Dopo il report di idoneità di un lavoro, rifletti con il coach se lo vuoi davvero — energia, lacune, cosa guadagneresti e a cosa rinunceresti."
+      },
+      "myCoach": {
+        "title": "Lavorare con il tuo coach",
+        "body": "Se il tuo career coach ti invita, accetta in Impostazioni → Il mio coach e scegli cosa condividere: profilo professionale, strategia, ricerca di lavoro. Puoi cambiarlo o interrompere in qualsiasi momento. I prossimi passi che imposta compaiono in Oggi. Le conversazioni con il coach AI, l'umore e le riflessioni non vengono mai condivisi."
       }
     },
     "footer": {
@@ -2515,7 +2519,7 @@
     "eyebrow": "Fiducia",
     "title": "Dati di carriera ospitati in Europa. Nessun addestramento sui tuoi dati.",
     "body1": "Ospitato nell'UE oggi e al passaggio al cloud. Il tuo modello di carriera non lascia mai la piattaforma su cui ti sei registrato.",
-    "body2": "I modelli AI dietro al coach girano su fornitori che non addestrano i propri modelli sui messaggi che inviamo loro. Non vendiamo né condividiamo mai i tuoi dati con terzi.",
+    "body2": "I modelli AI alla base del coach passano da fornitori che non si addestrano sui messaggi che inviamo. Non vendiamo mai i tuoi dati. Se lavori con un career coach, scegli tu esattamente cosa può vedere — e le tue conversazioni con il coach AI non vengono mai condivise.",
     "body3": "Esportazione completa e cancellazione completa sono controlli di prima classe. Sempre.",
     "dataLink": "Come trattiamo i tuoi dati →"
   },

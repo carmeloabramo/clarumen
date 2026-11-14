@@ -27,62 +27,62 @@
     "docTitle": "Clarumen pour les coachs de carrière",
     "hero": {
       "eyebrow": "Pour les coachs de carrière · logiciel de coaching de carrière",
-      "title": "Un logiciel de coaching de carrière qui fait l'intake, et le travail répétitif des candidatures.",
-      "sub": "Clarumen pour les coachs de carrière : vos clients construisent une base de carrière structurée, leur positionnement et un Career Brief partageable avant la première séance. Quand ils commencent à postuler, il fait les lectures d'adéquation et adapte le CV et la lettre à chaque poste, pour que votre temps reste sur les décisions.",
-      "cta": "Devenez partenaire",
+      "title": "Sachez où en est votre client avant le début de la séance.",
+      "sub": "Vos clients construisent dans Clarumen leur parcours, leur direction et leurs candidatures, et choisissent ce qu'ils partagent avec vous. Vous ouvrez un brief d'une page sur ce qui a bougé depuis votre dernier passage, vous fixez les prochaines étapes et vous consacrez la séance aux décisions.",
+      "cta": "Devenir partenaire",
       "secondaryCta": "Voir comment ça marche"
     },
     "value": {
-      "eyebrow": "Pourquoi les coachs l'utilisent",
-      "title": "Moins d'intake. Moins de travail répétitif. Plus de coaching.",
+      "eyebrow": "Ce que vous obtenez",
+      "title": "Moins de recueil d'informations. Moins de relances. Plus de coaching.",
       "items": [
         {
-          "title": "Les clients arrivent préparés",
-          "body": "Parcours, réalisations et une première ébauche de positionnement sont prêts avant la première séance. Vous partez de la substance, pas d'une page blanche."
+          "title": "Un brief avant chaque séance",
+          "body": "Où en est votre client, ce qu'il a ajouté et modifié depuis votre dernière revue, quelles candidatures ont avancé et quelles prochaines étapes il a réalisées ou abandonnées. Une page, construite à partir de ce qu'il a choisi de partager."
         },
         {
-          "title": "Un contexte qui tient d'une séance à l'autre",
-          "body": "Un coach doté de mémoire garde le fil, si bien que le client ne repart pas de zéro chaque semaine et que votre temps se capitalise."
+          "title": "Des prochaines étapes qui ne se perdent pas",
+          "body": "Après une séance, fixez une à cinq actions concrètes. Votre client les voit sur sa page d'accueil et marque chacune comme faite ou abandonnée, avec une note pour vous. Son coach IA sait qu'elles existent et l'aide à les mener à bien entre les séances."
         },
         {
-          "title": "Un Career Brief partageable",
-          "body": "Un PDF de positionnement de deux pages que votre client peut emmener sur le marché, et sur lequel vous pouvez réagir, affiner et donner votre accord."
+          "title": "Des CV dignes de confiance",
+          "body": "Chaque CV adapté est vérifié ligne par ligne par rapport au parcours réel de votre client, et ce qui va au-delà est signalé avant l'envoi. Pas de CV générique rédigé par l'IA, pas d'affirmations qu'il ne pourrait pas défendre en entretien."
         },
         {
-          "title": "Le travail répétitif des candidatures, pris en charge",
-          "body": "Dès que votre client postule, Clarumen fait la partie que peu de coachs apprécient au-delà de la deuxième fois : une lecture d'adéquation pour chaque poste, un CV et une lettre adaptés à chaque annonce, une préparation d'entretien issue du rapport d'adéquation. Chaque ligne remonte aux preuves du client, et vous restez sur les décisions."
+          "title": "Votre client garde le contrôle",
+          "body": "Rien n'est partagé tant qu'il n'a pas accepté, et c'est lui qui choisit quoi : profil professionnel, direction et stratégie, recherche d'emploi. Il peut le modifier ou arrêter à tout moment. Ses conversations avec le coach IA, ses check-ins d'humeur, ses réflexions et ses réponses aux tests de personnalité ne vous sont jamais partagés."
         }
       ]
     },
     "how": {
       "eyebrow": "Comment ça marche",
-      "title": "Cela s'intègre à votre pratique.",
+      "title": "Ça s'adapte à votre pratique.",
       "steps": [
         {
           "num": "01",
-          "title": "Orientez votre client",
-          "body": "Envoyez-lui un lien. Il construit sa Career Base et son positionnement à son rythme."
+          "title": "Invitez votre client",
+          "body": "Ajoutez son e-mail. Il accepte, choisit ce qu'il partage et construit à son rythme son parcours et sa direction."
         },
         {
           "num": "02",
-          "title": "Coachez à partir du brief",
-          "body": "Arrivez en séance avec sa base structurée en main. Consacrez le temps à la direction, pas à la saisie."
+          "title": "Ouvrez le brief, menez la séance",
+          "body": "Voyez ce qui a bougé depuis votre dernier passage et lisez ce qu'il a partagé. Vous arrivez avec du concret, pas avec une page blanche."
         },
         {
           "num": "03",
-          "title": "Il postule ; Clarumen fait le travail répétitif",
-          "body": "Lectures d'adéquation, CV et lettres sur mesure et préparation d'entretien pour chaque poste, entre les séances et après, la mémoire du coach faisant avancer votre travail."
+          "title": "Fixez les prochaines étapes ; il passe à l'action",
+          "body": "Laissez des actions après la séance. Entre les séances, son coach IA fait le point et prend en charge le travail répétitif des candidatures : analyses d'adéquation, CV et lettres adaptés, préparation aux entretiens."
         }
       ]
     },
     "form": {
-      "eyebrow": "Devenez partenaire",
+      "eyebrow": "Devenir partenaire",
       "title": "Parlez-nous de votre pratique.",
       "sub": "Nous accueillons un premier groupe de coachs. Laissez vos coordonnées et nous vous recontacterons."
     },
     "meta": {
-      "title": "Clarumen pour les coachs de carrière · L'intake est fait, Career Brief inclus",
-      "description": "Un logiciel de coaching de carrière qui fait l'intake et le travail répétitif des candidatures : les clients arrivent avec une base de carrière structurée et un Career Brief partageable, puis obtiennent des lectures d'adéquation, des CV et lettres sur mesure et une préparation d'entretien pour chaque poste."
+      "title": "Clarumen pour les coachs de carrière · Un brief avant chaque séance, des prochaines étapes qui tiennent",
+      "description": "Logiciel de coaching de carrière où les clients choisissent ce qu'ils partagent : un brief avant la séance sur ce qui a changé, des prochaines étapes auxquelles ils répondent entre les séances et des CV vérifiés sur leur parcours. Les conversations avec le coach IA ne sont jamais partagées."
     }
   },
   "forCompanies": {
@@ -531,6 +531,10 @@
       "roleFit": {
         "title": "Peser un poste précis",
         "body": "Après le rapport d'adéquation d'une offre, réfléchissez avec le coach pour savoir si vous la voulez vraiment — énergie, lacunes, ce que vous gagneriez et ce que vous abandonneriez."
+      },
+      "myCoach": {
+        "title": "Travailler avec votre coach",
+        "body": "Si votre coach de carrière vous invite, acceptez dans Paramètres → Mon coach et choisissez ce que vous partagez : profil professionnel, stratégie, recherche d'emploi. Vous pouvez le modifier ou arrêter à tout moment. Les prochaines étapes qu'il fixe apparaissent dans Aujourd'hui. Vos conversations avec le coach IA, votre humeur et vos réflexions ne sont jamais partagées."
       }
     },
     "footer": {
@@ -2515,7 +2519,7 @@
     "eyebrow": "Confiance",
     "title": "Données de carrière hébergées dans l'UE. Aucun entraînement sur vos données.",
     "body1": "Hébergé dans l'UE aujourd'hui et lors du passage au cloud. Votre modèle de carrière ne quitte jamais la plateforme à laquelle vous vous êtes inscrit.",
-    "body2": "Les modèles d'IA derrière le coach passent par des fournisseurs qui n'entraînent pas leurs modèles sur les messages que nous leur envoyons. Nous ne vendons ni ne partageons jamais vos données avec des tiers.",
+    "body2": "Les modèles d'IA derrière le coach passent par des fournisseurs qui ne s'entraînent pas sur les messages que nous leur envoyons. Nous ne vendons jamais vos données. Si vous travaillez avec un coach de carrière, vous choisissez exactement ce qu'il peut voir — et vos conversations avec le coach IA ne sont jamais partagées.",
     "body3": "L'export complet et la suppression complète sont des contrôles de premier ordre. Toujours.",
     "dataLink": "Comment nous traitons vos données →"
   },

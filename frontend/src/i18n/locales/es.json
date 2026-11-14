@@ -27,62 +27,62 @@
     "docTitle": "Clarumen para coaches de carrera",
     "hero": {
       "eyebrow": "Para coaches de carrera · software de coaching de carrera",
-      "title": "Software de coaching de carrera que hace el intake, y el trabajo repetitivo de las candidaturas.",
-      "sub": "Clarumen para coaches de carrera: tus clientes construyen una base de carrera estructurada, su posicionamiento y un Career Brief compartible antes de la primera sesión. Cuando empiezan a postularse, hace las lecturas de encaje y adapta el CV y la carta a cada puesto, para que tu tiempo se quede en las decisiones.",
+      "title": "Sabe en qué punto está tu cliente antes de empezar la sesión.",
+      "sub": "Tus clientes construyen en Clarumen su historia profesional, su dirección y sus candidaturas, y eligen qué compartir contigo. Tú abres un resumen de una página con lo que ha cambiado desde la última vez, fijas los próximos pasos y dedicas la sesión a las decisiones.",
       "cta": "Colabora con nosotros",
       "secondaryCta": "Ver cómo funciona"
     },
     "value": {
-      "eyebrow": "Por qué lo usan los coaches",
-      "title": "Menos intake. Menos trabajo repetitivo. Más coaching.",
+      "eyebrow": "Lo que obtienes",
+      "title": "Menos recogida de datos. Menos recordatorios. Más coaching.",
       "items": [
         {
-          "title": "Los clientes llegan preparados",
-          "body": "Historial, logros y un primer borrador de posicionamiento están listos antes de la primera sesión. Empiezas desde la sustancia, no desde una página en blanco."
+          "title": "Un resumen antes de cada sesión",
+          "body": "En qué punto está tu cliente, qué ha añadido y cambiado desde tu última revisión, qué candidaturas han avanzado y qué próximos pasos ha completado o descartado. Una página, construida con lo que ha decidido compartir."
         },
         {
-          "title": "Un contexto que se mantiene entre sesiones",
-          "body": "Un coach con memoria sostiene el hilo, así el cliente no vuelve a empezar cada semana y tu tiempo se acumula."
+          "title": "Próximos pasos que no se pierden",
+          "body": "Tras una sesión, fija de una a cinco acciones concretas. Tu cliente las ve en su página de inicio y marca cada una como hecha o descartada, con una nota para ti. Su coach de IA sabe que existen y le ayuda a cumplirlas entre sesiones."
         },
         {
-          "title": "Un Career Brief compartible",
-          "body": "Un PDF de posicionamiento de dos páginas que tu cliente puede llevar al mercado, y sobre el que tú puedes reaccionar, afinar y dar el visto bueno."
+          "title": "CV en los que puedes confiar",
+          "body": "Cada CV adaptado se comprueba línea a línea frente a la experiencia real de tu cliente, y lo que va más allá se señala antes de enviarlo. Nada de CV genéricos escritos por IA ni afirmaciones que no pueda defender en una entrevista."
         },
         {
-          "title": "El trabajo repetitivo de las candidaturas, resuelto",
-          "body": "Cuando tu cliente empieza a postularse, Clarumen hace la parte que pocos coaches disfrutan más allá de la segunda vez: una lectura de encaje para cada puesto, un CV y una carta adaptados a cada anuncio, preparación de la entrevista a partir del informe de encaje. Cada línea se remonta a las pruebas del propio cliente, y tú te quedas en las decisiones."
+          "title": "Tu cliente mantiene el control",
+          "body": "No se comparte nada hasta que acepta, y él elige qué: perfil profesional, dirección y estrategia, búsqueda de empleo. Puede cambiarlo o dejar de compartir en cualquier momento. Sus conversaciones con el coach de IA, sus registros de ánimo, reflexiones y respuestas a los tests de personalidad nunca se comparten contigo."
         }
       ]
     },
     "how": {
       "eyebrow": "Cómo funciona",
-      "title": "Se adapta a tu práctica.",
+      "title": "Se adapta a tu forma de trabajar.",
       "steps": [
         {
           "num": "01",
-          "title": "Deriva a tu cliente",
-          "body": "Envíale un enlace. Construye su Career Base y su posicionamiento a su ritmo."
+          "title": "Invita a tu cliente",
+          "body": "Añade su email. Acepta, elige qué compartir y construye a su ritmo su historia profesional y su dirección."
         },
         {
           "num": "02",
-          "title": "Haz coaching sobre el brief",
-          "body": "Entra en sesión con su base estructurada en la mano. Dedica el tiempo a la dirección, no a introducir datos."
+          "title": "Abre el resumen, dirige la sesión",
+          "body": "Ve qué ha cambiado desde la última vez y lee lo que ha compartido. Llegas con contenido, no con una página en blanco."
         },
         {
           "num": "03",
-          "title": "Se postula; Clarumen hace el trabajo repetitivo",
-          "body": "Lecturas de encaje, CV y cartas a medida y preparación de entrevistas para cada puesto, entre sesiones y después, con la memoria del coach llevando tu trabajo adelante."
+          "title": "Fija los próximos pasos; él los cumple",
+          "body": "Deja acciones tras la sesión. Entre sesiones, su coach de IA hace seguimiento y se encarga del trabajo repetitivo de las candidaturas: análisis de encaje, CV y cartas adaptados, preparación de entrevistas."
         }
       ]
     },
     "form": {
       "eyebrow": "Colabora con nosotros",
       "title": "Cuéntanos sobre tu práctica.",
-      "sub": "Estamos incorporando a un primer grupo de coaches. Déjanos tus datos y te escribiremos."
+      "sub": "Estamos incorporando un primer grupo de coaches. Déjanos tus datos y te contactaremos."
     },
     "meta": {
-      "title": "Clarumen para coaches de carrera · Intake hecho, Career Brief incluido",
-      "description": "Software de coaching de carrera que hace el intake y el trabajo repetitivo de las candidaturas: los clientes llegan con una base de carrera estructurada y un Career Brief compartible, y luego reciben lecturas de encaje, CV y cartas a medida y preparación de entrevistas para cada puesto."
+      "title": "Clarumen para coaches de carrera · Un resumen antes de cada sesión, próximos pasos que se cumplen",
+      "description": "Software de coaching de carrera en el que los clientes eligen qué compartir: un resumen previo a la sesión con lo que ha cambiado, próximos pasos que responden entre sesiones y CV verificados con su experiencia. Las conversaciones con el coach de IA nunca se comparten."
     }
   },
   "forCompanies": {
@@ -531,6 +531,10 @@
       "roleFit": {
         "title": "Sopesar un puesto concreto",
         "body": "Tras el informe de encaje de un empleo, reflexiona con el coach sobre si realmente lo quieres — energía, carencias, qué ganarías y a qué renunciarías."
+      },
+      "myCoach": {
+        "title": "Trabajar con tu coach",
+        "body": "Si tu coach de carrera te invita, acepta en Ajustes → Mi coach y elige qué compartir: perfil profesional, estrategia, búsqueda de empleo. Puedes cambiarlo o dejar de compartir cuando quieras. Los próximos pasos que fije aparecen en Hoy. Tus conversaciones con el coach de IA, tu ánimo y tus reflexiones nunca se comparten."
       }
     },
     "footer": {
@@ -2515,7 +2519,7 @@
     "eyebrow": "Confianza",
     "title": "Datos de carrera alojados en la UE. Sin entrenamiento con tus datos.",
     "body1": "Alojado en la UE hoy y en la migración a la nube. Tu modelo de carrera nunca sale de la plataforma en la que te registraste.",
-    "body2": "Los modelos de IA detrás del coach funcionan a través de proveedores que no entrenan con los mensajes que les enviamos. Nunca vendemos ni compartimos tus datos con terceros.",
+    "body2": "Los modelos de IA que hay detrás del coach funcionan a través de proveedores que no entrenan con los mensajes que les enviamos. Nunca vendemos tus datos. Si trabajas con un coach de carrera, tú eliges exactamente qué puede ver — y tus conversaciones con el coach de IA nunca se comparten.",
     "body3": "La exportación completa y la eliminación completa son controles de primera clase. Siempre.",
     "dataLink": "Cómo tratamos tus datos →"
   },
