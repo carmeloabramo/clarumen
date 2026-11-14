@@ -7,28 +7,34 @@ Two routers, one module, because they are two views of the same rows:
 
 "Practitioner" in code = the human coach; ``/coach/…`` is the AI coach.
 
-What a coach can *read* about a client is not in this file. Every such
-endpoint must take its client from ``deps.client_access(scope)`` — the
-roster below exposes only the link itself (email, status, which scopes are
-on), never client content.
+Reading a client's material: every such endpoint takes its client from
+``deps.client_access(scope)`` — active link, owned by this coach, that scope
+switched on, or 404. The roster itself exposes only the link (email, status,
+which scopes are on). All client-content endpoints are read-only and return
+explicit response models: a field reaches a coach only by being listed.
 """
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import UTC, date, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.auth import _emit_auth_event
-from app.api.deps import current_account, require_practitioner
+from app.api.deps import client_access, current_account, require_practitioner
 from app.config import settings
 from app.db import get_db
 from app.models.account import Account
+from app.models.achievement import Achievement
+from app.models.career_role import CareerRole
+from app.models.job import Job
 from app.models.practitioner_link import PractitionerLink
-from app.services import mailer, practice, rate_limit
+from app.models.strategy import CareerBaseDoc, CareerBrief, MasterCV, PositioningDoc
+from app.services import mailer, practice, practice_brief, rate_limit
 
 log = logging.getLogger(__name__)
 
@@ -162,6 +168,285 @@ def remove_client(
     )
     db.commit()
     return Response(status_code=204)
+
+
+# ── coach side: reading what a client shares ─────────────────────────────────
+#
+# Every route below takes `link` from `client_access(...)`. Do not add a
+# route here that reads client data any other way —
+# tests/api/test_practice_access.py fails if one does.
+
+
+class BriefJob(BaseModel):
+    id: UUID
+    title: str
+    company: str
+    outcome_reason: str | None = None
+
+
+class BriefProfile(BaseModel):
+    has_career_base: bool
+    career_base_updated_at: datetime | None
+    career_base_changed: bool
+    roles: int
+    achievements: int
+    achievements_without_metric: int
+    new_achievements: list[str]
+    new_achievements_count: int
+
+
+class BriefMasterCV(BaseModel):
+    variant: str
+    title: str
+    updated_at: datetime | None
+    changed: bool
+
+
+class BriefStrategy(BaseModel):
+    has_positioning: bool
+    positioning_updated_at: datetime | None
+    positioning_changed: bool
+    has_career_brief: bool
+    career_brief_composed_at: datetime | None
+    career_brief_changed: bool
+    master_cvs: list[BriefMasterCV]
+
+
+class BriefSearch(BaseModel):
+    total: int
+    by_status: dict[str, int]
+    in_interview: list[BriefJob]
+    open_offers: list[BriefJob]
+    applied_since: list[BriefJob]
+    applied_since_count: int
+    outcomes_since: list[BriefJob]
+    outcomes_since_count: int
+
+
+class ClientBriefOut(BaseModel):
+    """`profile` / `strategy` / `search` are null when the client has not
+    shared that scope — "not shared", which is different from "empty"."""
+
+    since: datetime | None
+    stage: str
+    profile: BriefProfile | None
+    strategy: BriefStrategy | None
+    search: BriefSearch | None
+
+
+class ClientOverviewOut(BaseModel):
+    client: ClientLinkOut
+    brief: ClientBriefOut
+
+
+@router.get("/clients/{link_id}", response_model=ClientOverviewOut)
+def client_overview(
+    link: PractitionerLink = Depends(client_access()),
+    db: Session = Depends(get_db),
+) -> ClientOverviewOut:
+    """The before-session brief: where the client is and what moved since the
+    coach last marked them as reviewed. Built only from shared scopes."""
+    client = db.get(Account, link.client_account_id)
+    return ClientOverviewOut(
+        client=ClientLinkOut.build(link, client),
+        brief=ClientBriefOut(**practice_brief.build_brief(db, link)),
+    )
+
+
+@router.post("/clients/{link_id}/reviewed", response_model=ClientLinkOut)
+def mark_client_reviewed(
+    link: PractitionerLink = Depends(client_access()),
+    db: Session = Depends(get_db),
+) -> ClientLinkOut:
+    """The coach's own "I'm caught up" marker — the point the next brief
+    measures "what changed" from. Explicit rather than set on every view, so
+    reloading the page before a session does not erase what was new."""
+    link.last_viewed_at = datetime.now(UTC)
+    db.commit()
+    db.refresh(link)
+    return ClientLinkOut.build(link, db.get(Account, link.client_account_id))
+
+
+class SharedRole(BaseModel):
+    id: UUID
+    company: str
+    title: str
+    start_date: date
+    end_date: date | None
+    location: str | None
+    summary: str | None
+    summary_bullets: list[str]
+
+
+class SharedAchievement(BaseModel):
+    id: UUID
+    role_id: UUID | None
+    title: str
+    context: str | None
+    metric: str | None
+    skills: list[str]
+
+
+class SharedProfileOut(BaseModel):
+    career_base_md: str
+    career_base_updated_at: datetime | None
+    roles: list[SharedRole]
+    achievements: list[SharedAchievement]
+
+
+@router.get("/clients/{link_id}/profile", response_model=SharedProfileOut)
+def client_profile(
+    link: PractitionerLink = Depends(client_access("profile")),
+    db: Session = Depends(get_db),
+) -> SharedProfileOut:
+    cid = link.client_account_id
+    base = db.execute(
+        select(CareerBaseDoc).where(CareerBaseDoc.account_id == cid)
+    ).scalar_one_or_none()
+    roles = db.execute(
+        select(CareerRole).where(CareerRole.account_id == cid)
+        .order_by(CareerRole.start_date.desc())
+    ).scalars().all()
+    achievements = db.execute(
+        select(Achievement).where(Achievement.account_id == cid)
+        .order_by(Achievement.created_at.desc())
+    ).scalars().all()
+    return SharedProfileOut(
+        career_base_md=(base.content_md if base else "") or "",
+        career_base_updated_at=base.updated_at if base else None,
+        roles=[
+            SharedRole(
+                id=r.id, company=r.company, title=r.title, start_date=r.start_date,
+                end_date=r.end_date, location=r.location, summary=r.summary,
+                summary_bullets=list(r.summary_bullets or []),
+            )
+            for r in roles
+        ],
+        achievements=[
+            SharedAchievement(
+                id=a.id, role_id=a.role_id, title=a.title, context=a.context,
+                metric=a.metric, skills=list(a.skills or []),
+            )
+            for a in achievements
+        ],
+    )
+
+
+class SharedMasterCV(BaseModel):
+    variant: str
+    title: str
+    content_md: str
+    updated_at: datetime | None
+
+
+class SharedStrategyOut(BaseModel):
+    positioning_md: str
+    positioning_updated_at: datetime | None
+    career_brief_md: str
+    career_brief_composed_at: datetime | None
+    master_cvs: list[SharedMasterCV]
+
+
+@router.get("/clients/{link_id}/strategy", response_model=SharedStrategyOut)
+def client_strategy(
+    link: PractitionerLink = Depends(client_access("strategy")),
+    db: Session = Depends(get_db),
+) -> SharedStrategyOut:
+    cid = link.client_account_id
+    positioning = db.execute(
+        select(PositioningDoc).where(PositioningDoc.account_id == cid)
+    ).scalar_one_or_none()
+    brief = db.execute(
+        select(CareerBrief).where(CareerBrief.account_id == cid)
+    ).scalar_one_or_none()
+    cvs = db.execute(
+        select(MasterCV).where(MasterCV.account_id == cid).order_by(MasterCV.variant)
+    ).scalars().all()
+    return SharedStrategyOut(
+        positioning_md=(positioning.content_md if positioning else "") or "",
+        positioning_updated_at=positioning.updated_at if positioning else None,
+        career_brief_md=(brief.content_md if brief else "") or "",
+        career_brief_composed_at=brief.composed_at if brief else None,
+        master_cvs=[
+            SharedMasterCV(
+                variant=cv.variant, title=cv.title or "", content_md=cv.content_md,
+                updated_at=cv.updated_at,
+            )
+            for cv in cvs
+            if (cv.content_md or "").strip()
+        ],
+    )
+
+
+class SharedJob(BaseModel):
+    """One application as the coach sees it. Deliberately NOT here: the job
+    ad text, the fit assessment, interview prep, the client's private notes
+    and their free-text outcome note. "Job search" was described to the
+    client as the pipeline, outcomes and the tailored documents — and that
+    is what this is."""
+
+    id: UUID
+    title: str
+    company: str
+    location: str
+    status: str
+    fit_score: int | None
+    applied_at: datetime | None
+    outcome_reason: str | None
+    pass_driver: str | None
+    outcome_recorded_at: datetime | None
+    has_tailored_cv: bool
+    has_cover_letter: bool
+    created_at: datetime
+    updated_at: datetime
+
+    @classmethod
+    def build(cls, j: Job) -> SharedJob:
+        return cls(
+            id=j.id, title=j.title or "", company=j.company or "", location=j.location or "",
+            status=j.status, fit_score=j.fit_score, applied_at=j.applied_at,
+            outcome_reason=j.outcome_reason, pass_driver=j.pass_driver,
+            outcome_recorded_at=j.outcome_recorded_at,
+            has_tailored_cv=bool((j.tailored_cv_md or "").strip()),
+            has_cover_letter=bool((j.cover_letter_md or "").strip()),
+            created_at=j.created_at, updated_at=j.updated_at,
+        )
+
+
+class SharedJobDocumentsOut(BaseModel):
+    job: SharedJob
+    tailored_cv_md: str
+    cover_letter_md: str
+
+
+@router.get("/clients/{link_id}/search", response_model=list[SharedJob])
+def client_search(
+    link: PractitionerLink = Depends(client_access("search")),
+    db: Session = Depends(get_db),
+) -> list[SharedJob]:
+    jobs = db.execute(
+        select(Job).where(Job.account_id == link.client_account_id)
+        .order_by(Job.updated_at.desc())
+    ).scalars().all()
+    return [SharedJob.build(j) for j in jobs]
+
+
+@router.get("/clients/{link_id}/search/{job_id}", response_model=SharedJobDocumentsOut)
+def client_job_documents(
+    job_id: UUID,
+    link: PractitionerLink = Depends(client_access("search")),
+    db: Session = Depends(get_db),
+) -> SharedJobDocumentsOut:
+    job = db.get(Job, job_id)
+    # The job must belong to THIS link's client. Without the account check a
+    # coach with any one client could read any job by guessing its id.
+    if job is None or job.account_id != link.client_account_id:
+        raise HTTPException(status_code=404, detail="Not found")
+    return SharedJobDocumentsOut(
+        job=SharedJob.build(job),
+        tailored_cv_md=job.tailored_cv_md or "",
+        cover_letter_md=job.cover_letter_md or "",
+    )
 
 
 # ── client side ──────────────────────────────────────────────────────────────

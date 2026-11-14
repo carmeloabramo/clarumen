@@ -87,6 +87,32 @@ def test_every_coach_route_requires_a_practitioner() -> None:
 #: `client_access`, which is what checks active + scope.
 _LINK_ROW_ONLY = {"remove_client"}
 
+#: Which scope each content route must demand. A route reading strategy
+#: material behind `client_access("profile")` would pass the generic check
+#: above and still leak — so the pairing is pinned by name.
+_ROUTE_SCOPE = {
+    "client_overview": None,          # the brief filters per scope itself
+    "mark_client_reviewed": None,     # touches only the coach's own marker
+    "client_profile": "profile",
+    "client_strategy": "strategy",
+    "client_search": "search",
+    "client_job_documents": "search",
+}
+
+
+def _client_access_scope(fn: ast.FunctionDef) -> object:
+    """The literal passed to client_access(...) in fn's signature, None for
+    client_access(), or the string "<missing>"."""
+    for default in [*fn.args.defaults, *fn.args.kw_defaults]:
+        if not (isinstance(default, ast.Call) and getattr(default.func, "id", "") == "Depends"):
+            continue
+        arg = default.args[0] if default.args else None
+        if isinstance(arg, ast.Call) and getattr(arg.func, "id", "") == "client_access":
+            if not arg.args:
+                return None
+            return arg.args[0].value if isinstance(arg.args[0], ast.Constant) else "<dynamic>"
+    return "<missing>"
+
 
 def test_coach_routes_that_take_a_link_use_the_access_gate() -> None:
     for fn in _routes("router"):
@@ -97,6 +123,55 @@ def test_coach_routes_that_take_a_link_use_the_access_gate() -> None:
             "client_access(scope). Every coach-side read of client data must take its "
             "client from that dependency."
         )
+
+
+def test_each_content_route_demands_its_own_scope() -> None:
+    by_name = {fn.name: fn for fn in _routes("router")}
+    for name, scope in _ROUTE_SCOPE.items():
+        assert name in by_name, f"{name} vanished — update _ROUTE_SCOPE deliberately"
+        assert _client_access_scope(by_name[name]) == scope, (
+            f"{name} must depend on client_access({scope!r})"
+        )
+    gated = {
+        fn.name for fn in _routes("router") if _client_access_scope(fn) != "<missing>"
+    }
+    assert gated == set(_ROUTE_SCOPE), (
+        "a coach route uses client_access but is not listed in _ROUTE_SCOPE — "
+        "add it with the scope it is meant to require"
+    )
+
+
+def test_content_routes_are_read_only() -> None:
+    """A coach never writes to a client's workspace. The one POST on a
+    client is the coach's own "reviewed" marker."""
+    for fn in _routes("router"):
+        if fn.name not in _ROUTE_SCOPE or fn.name == "mark_client_reviewed":
+            continue
+        verbs = {
+            dec.func.attr for dec in fn.decorator_list
+            if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute)
+        }
+        assert verbs == {"get"}, f"{fn.name} must be GET-only, found {verbs}"
+
+
+def test_job_documents_route_checks_the_job_belongs_to_the_linked_client() -> None:
+    fn = next(f for f in _routes("router") if f.name == "client_job_documents")
+    src = ast.unparse(fn)
+    assert "job.account_id != link.client_account_id" in src, (
+        "without this check a coach with one client could read any job by id"
+    )
+
+
+def test_shared_job_model_excludes_private_fields() -> None:
+    fields = set(practice_api.SharedJob.model_fields)
+    for private in (
+        "notes", "outcome_note", "assessment_md", "assessment_json", "interview_prep_md",
+        "raw_text", "normalized_json", "cv_provenance", "source_url",
+    ):
+        assert private not in fields, f"SharedJob must not expose {private}"
+    assert set(practice_api.SharedJobDocumentsOut.model_fields) == {
+        "job", "tailored_cv_md", "cover_letter_md",
+    }
 
 
 def test_no_coach_route_accepts_a_raw_client_account_id() -> None:
