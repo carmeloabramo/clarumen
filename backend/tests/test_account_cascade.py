@@ -138,6 +138,8 @@ def test_every_account_fk_uses_allowed_ondelete() -> None:
             # PractitionerLink (0204): both FKs CASCADE — erasing the coach or
             # the client erases the link. Email-only invitations are purged by
             # services/practice.purge_for_email in the delete paths.
+            # PractitionerAction (0205): link, coach and client FKs all CASCADE.
+            "practitioner_action.py",
             "practitioner_link.py",
             "reflection.py",
             "refusal.py",

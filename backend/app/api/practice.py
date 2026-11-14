@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, date, datetime
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -32,9 +33,10 @@ from app.models.account import Account
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.job import Job
+from app.models.practitioner_action import PractitionerAction
 from app.models.practitioner_link import PractitionerLink
 from app.models.strategy import CareerBaseDoc, CareerBrief, MasterCV, PositioningDoc
-from app.services import mailer, practice, practice_brief, rate_limit
+from app.services import injection_filter, mailer, practice, practice_brief, rate_limit
 
 log = logging.getLogger(__name__)
 
@@ -49,8 +51,13 @@ def _display_name(a: Account | None) -> str:
     return full or (a.name or "").strip()
 
 
+#: Codes that are a problem with what was typed (422) rather than a conflict
+#: with the current state (409).
+_INPUT_ERRORS = {"empty_action", "action_rejected"}
+
+
 def _http(e: practice.PracticeError) -> HTTPException:
-    status_code = 404 if e.code == "not_found" else 409
+    status_code = 404 if e.code == "not_found" else 422 if e.code in _INPUT_ERRORS else 409
     return HTTPException(status_code=status_code, detail={"code": e.code, "message": e.message})
 
 
@@ -223,12 +230,25 @@ class BriefSearch(BaseModel):
     outcomes_since_count: int
 
 
+class BriefActions(BaseModel):
+    """The coach's own actions for this client — not a share scope, so
+    always present on an active link."""
+
+    open: int
+    overdue: int
+    done_since: list[str]
+    done_since_count: int
+    dropped_since: list[str]
+    dropped_since_count: int
+
+
 class ClientBriefOut(BaseModel):
     """`profile` / `strategy` / `search` are null when the client has not
     shared that scope — "not shared", which is different from "empty"."""
 
     since: datetime | None
     stage: str
+    actions: BriefActions
     profile: BriefProfile | None
     strategy: BriefStrategy | None
     search: BriefSearch | None
@@ -265,6 +285,70 @@ def mark_client_reviewed(
     db.commit()
     db.refresh(link)
     return ClientLinkOut.build(link, db.get(Account, link.client_account_id))
+
+
+class ActionOut(BaseModel):
+    id: UUID
+    text: str
+    due_date: date | None
+    status: str
+    client_note: str | None
+    created_at: datetime
+    resolved_at: datetime | None
+
+    @classmethod
+    def build(cls, a: PractitionerAction) -> ActionOut:
+        return cls(
+            id=a.id, text=a.text, due_date=a.due_date, status=a.status,
+            client_note=a.client_note, created_at=a.created_at, resolved_at=a.resolved_at,
+        )
+
+
+class ActionIn(BaseModel):
+    text: str = Field(min_length=1, max_length=practice.MAX_ACTION_CHARS)
+    due_date: date | None = None
+
+
+@router.get("/clients/{link_id}/actions", response_model=list[ActionOut])
+def list_client_actions(
+    link: PractitionerLink = Depends(client_access()),
+    db: Session = Depends(get_db),
+) -> list[ActionOut]:
+    return [ActionOut.build(a) for a in practice.actions_for_link(db, link)]
+
+
+@router.post("/clients/{link_id}/actions", response_model=ActionOut, status_code=201)
+def add_client_action(
+    body: ActionIn,
+    link: PractitionerLink = Depends(client_access()),
+    db: Session = Depends(get_db),
+) -> ActionOut:
+    """Set a next step for the client. It appears on their Home, and their AI
+    coach will check in on it — so the text is screened before it is saved."""
+    rate_limit.check_keyed(
+        "practice_action", str(link.practitioner_account_id), max_calls=60, window_seconds=3600,
+    )
+    try:
+        action = practice.add_action(db, link, body.text, body.due_date)
+    except practice.PracticeError as e:
+        raise _http(e) from e
+    db.commit()
+    db.refresh(action)
+    return ActionOut.build(action)
+
+
+@router.delete("/clients/{link_id}/actions/{action_id}", status_code=204)
+def withdraw_client_action(
+    action_id: UUID,
+    link: PractitionerLink = Depends(client_access()),
+    db: Session = Depends(get_db),
+) -> Response:
+    try:
+        practice.withdraw_action(db, link, action_id)
+    except practice.PracticeError as e:
+        raise _http(e) from e
+    db.commit()
+    return Response(status_code=204)
 
 
 class SharedRole(BaseModel):
@@ -608,5 +692,60 @@ def stop_sharing(
         db, account_id=me.id, event_type="practice_link_ended", request=request,
         meta={"link_id": str(link.id), "by": "client"},
     )
+    db.commit()
+    return Response(status_code=204)
+
+
+# ── client side: actions my coach set ────────────────────────────────────────
+
+actions_router = APIRouter(prefix="/accounts/me/coach-actions", tags=["practice"])
+
+
+class MyActionOut(BaseModel):
+    id: UUID
+    coach_name: str
+    text: str
+    due_date: date | None
+    created_at: datetime
+
+
+class ResolveIn(BaseModel):
+    status: Literal["done", "dropped"]
+    note: str | None = Field(default=None, max_length=practice.MAX_ACTION_NOTE_CHARS)
+
+
+@actions_router.get("", response_model=list[MyActionOut])
+def my_coach_actions(
+    me: Account = Depends(current_account),
+    db: Session = Depends(get_db),
+) -> list[MyActionOut]:
+    """Open actions from the coaches this account currently shares with."""
+    return [
+        MyActionOut(
+            id=a.id, coach_name=_display_name(coach) or coach.email, text=a.text,
+            due_date=a.due_date, created_at=a.created_at,
+        )
+        for a, coach in practice.open_actions_for_client(db, me.id)
+    ]
+
+
+@actions_router.post("/{action_id}/resolve", status_code=204)
+def resolve_coach_action(
+    action_id: UUID,
+    body: ResolveIn,
+    me: Account = Depends(current_account),
+    db: Session = Depends(get_db),
+) -> Response:
+    try:
+        practice.resolve_action(db, me, action_id, body.status, body.note)
+    except practice.PracticeError as e:
+        raise _http(e) from e
+    # The note is the client's own text and their coach will read it; flag
+    # (not block) on the same filter every other free-text field uses.
+    matched = injection_filter.scan(body.note)
+    if matched:
+        injection_filter.flag(
+            db, me.id, "POST /accounts/me/coach-actions/resolve", "note", body.note, matched
+        )
     db.commit()
     return Response(status_code=204)

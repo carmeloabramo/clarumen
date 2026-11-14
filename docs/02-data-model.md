@@ -2,7 +2,15 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0204`.**
+**Current migration head: `0205`.**
+
+> `0205` (2026-11-14, coach features PR B3) creates `practitioner_actions` — next steps a human
+> coach sets for a client: `link_id`, `practitioner_account_id`, `client_account_id` (all three
+> `ON DELETE CASCADE`), `text` (≤300 chars, screened by the injection filter at write time because
+> it is rendered into the client's AI-coach prompt), `due_date`, `status` (`open` | `done` |
+> `dropped`), `client_note`, timestamps. Separate from `coach_commitments`, which are captured by
+> the AI from the client's own words. Rules in `services/practice.py`; the AI-coach block is
+> `agents/coach.py::_practitioner_actions_block`.
 
 > `0203` + `0204` (2026-11-14, coach features PR B1) add the human-coach link.
 > `0203` adds `accounts.is_practitioner` (admin-set flag; "practitioner" because `coach_*` already

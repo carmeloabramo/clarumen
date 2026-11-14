@@ -13,17 +13,26 @@ its `auth_events` row land together.
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from uuid import UUID
 
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.account import Account
+from app.models.practitioner_action import PractitionerAction
 from app.models.practitioner_link import SCOPE_COLUMNS, PractitionerLink
+from app.services import injection_filter
 
 #: Upper bound on the coach's personal note in an invitation.
 MAX_NOTE_CHARS = 500
+#: A coach-set action is one concrete next step, not a paragraph.
+MAX_ACTION_CHARS = 300
+#: The client's word on how an action went.
+MAX_ACTION_NOTE_CHARS = 500
+#: Open actions per client. "One to three" is the coaching norm; five is the
+#: ceiling that still keeps Home a short list and the AI-coach block small.
+MAX_OPEN_ACTIONS = 5
 
 
 class PracticeError(Exception):
@@ -282,6 +291,114 @@ def revoke_by_client(db: Session, client: Account, link_id: UUID) -> Practitione
     link.revoked_at = _now()
     _clear_scopes(link)
     return link
+
+
+# ── coach-set actions ────────────────────────────────────────────────────────
+
+
+def add_action(
+    db: Session, link: PractitionerLink, text: str, due_date: date | None = None
+) -> PractitionerAction:
+    """The coach sets a next step for the client of an ACTIVE link (the
+    caller got `link` from `deps.client_access()`).
+
+    The text is refused, not flagged, if it matches the injection filter:
+    this is one person's writing entering another person's AI-coach prompt,
+    which is a different risk from a user's own notes. It is enveloped as
+    data again where it is rendered (agents/coach.py).
+    """
+    text = " ".join((text or "").split())[:MAX_ACTION_CHARS]
+    if not text:
+        raise PracticeError("empty_action", "Write the action first.")
+    if injection_filter.scan(text):
+        raise PracticeError(
+            "action_rejected",
+            "That wording can't be saved. Describe the next step in plain terms.",
+        )
+    open_count = len(
+        db.execute(
+            select(PractitionerAction.id).where(
+                PractitionerAction.link_id == link.id,
+                PractitionerAction.status == "open",
+            )
+        ).all()
+    )
+    if open_count >= MAX_OPEN_ACTIONS:
+        raise PracticeError(
+            "too_many_actions",
+            f"A client can have at most {MAX_OPEN_ACTIONS} open actions. "
+            "Remove one or wait until some are done.",
+        )
+    action = PractitionerAction(
+        link_id=link.id,
+        practitioner_account_id=link.practitioner_account_id,
+        client_account_id=link.client_account_id,
+        text=text,
+        due_date=due_date,
+        status="open",
+    )
+    db.add(action)
+    db.flush()
+    return action
+
+
+def actions_for_link(db: Session, link: PractitionerLink) -> list[PractitionerAction]:
+    """Everything the coach has set on this link, open first, newest first."""
+    rows = db.execute(
+        select(PractitionerAction).where(PractitionerAction.link_id == link.id)
+    ).scalars().all()
+    return sorted(rows, key=lambda a: (a.status != "open", -a.created_at.timestamp()))
+
+
+def withdraw_action(db: Session, link: PractitionerLink, action_id: UUID) -> None:
+    """The coach takes back an action they set. Only an OPEN one: a resolved
+    action carries the client's answer, which is not the coach's to delete."""
+    action = db.get(PractitionerAction, action_id)
+    if action is None or action.link_id != link.id:
+        raise PracticeError("not_found", "Action not found.")
+    if action.status != "open":
+        raise PracticeError("action_resolved", "This action has already been answered.")
+    db.delete(action)
+
+
+def open_actions_for_client(
+    db: Session, client_id: UUID
+) -> list[tuple[PractitionerAction, Account]]:
+    """Open actions from the client's CURRENT coaches, oldest first, each
+    with the coach who set it. Actions on a link that has since ended are not
+    returned: a coach who is no longer in the workspace has no say in it."""
+    rows = db.execute(
+        select(PractitionerAction, Account)
+        .join(PractitionerLink, PractitionerLink.id == PractitionerAction.link_id)
+        .join(Account, Account.id == PractitionerAction.practitioner_account_id)
+        .where(
+            PractitionerAction.client_account_id == client_id,
+            PractitionerAction.status == "open",
+            PractitionerLink.status == "active",
+            PractitionerLink.client_account_id == client_id,
+        )
+        .order_by(PractitionerAction.created_at.asc())
+    ).all()
+    return [(action, coach) for action, coach in rows]
+
+
+def resolve_action(
+    db: Session, client: Account, action_id: UUID, status: str, note: str | None = None
+) -> PractitionerAction:
+    """The client answers an action: done, or dropped. Only the client it was
+    set for, only while it is open, and only on a link that is still active."""
+    if status not in ("done", "dropped"):
+        raise ValueError(f"unknown resolution: {status!r}")
+    action = db.get(PractitionerAction, action_id)
+    if action is None or action.client_account_id != client.id or action.status != "open":
+        raise PracticeError("not_found", "Action not found.")
+    link = db.get(PractitionerLink, action.link_id)
+    if link is None or link.status != "active":
+        raise PracticeError("not_found", "Action not found.")
+    action.status = status
+    action.client_note = (note or "").strip()[:MAX_ACTION_NOTE_CHARS] or None
+    action.resolved_at = _now()
+    return action
 
 
 # ── signup gate + erasure ────────────────────────────────────────────────────

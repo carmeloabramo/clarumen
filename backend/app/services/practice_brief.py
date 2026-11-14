@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.job import Job
+from app.models.practitioner_action import PractitionerAction
 from app.models.practitioner_link import PractitionerLink
 from app.models.strategy import CareerBaseDoc, CareerBrief, MasterCV, PositioningDoc
 
@@ -147,6 +148,34 @@ def search_section(*, jobs: Iterable[Any], since: datetime | None) -> dict:
     }
 
 
+def actions_section(
+    *, actions: Iterable[Any], since: datetime | None, today: date | None = None
+) -> dict:
+    """The coach's own actions for this client: how many are open, how many
+    are past their date, and which were answered since the last review.
+    Not gated on a share scope — the coach wrote them."""
+    actions = list(actions)
+    today = today or datetime.now(UTC).date()
+    open_actions = [a for a in actions if a.status == "open"]
+
+    def _answered(status: str) -> list[Any]:
+        return sorted(
+            (a for a in actions if a.status == status and _after(a.resolved_at, since)),
+            key=lambda a: _aware(a.resolved_at),
+            reverse=True,
+        )
+
+    done, dropped = _answered("done"), _answered("dropped")
+    return {
+        "open": len(open_actions),
+        "overdue": sum(1 for a in open_actions if a.due_date and a.due_date < today),
+        "done_since": [a.text for a in done[:MAX_ITEMS]],
+        "done_since_count": len(done),
+        "dropped_since": [a.text for a in dropped[:MAX_ITEMS]],
+        "dropped_since_count": len(dropped),
+    }
+
+
 def stage(*, profile: dict | None, strategy: dict | None, search: dict | None) -> str:
     """Where the client is, from what they share: `search` > `strategy` >
     `profile` > `starting`. Deliberately coarse, and `unknown` when nothing
@@ -209,9 +238,16 @@ def build_brief(db: Session, link: PractitionerLink) -> dict:
             jobs=db.execute(select(Job).where(Job.account_id == client_id)).scalars().all(),
             since=since,
         )
+    actions = actions_section(
+        actions=db.execute(
+            select(PractitionerAction).where(PractitionerAction.link_id == link.id)
+        ).scalars().all(),
+        since=since,
+    )
     return {
         "since": _aware(since),
         "stage": stage(profile=profile, strategy=strategy, search=search),
+        "actions": actions,
         "profile": profile,
         "strategy": strategy,
         "search": search,

@@ -97,7 +97,17 @@ _ROUTE_SCOPE = {
     "client_strategy": "strategy",
     "client_search": "search",
     "client_job_documents": "search",
+    # The coach's own actions for this client: not client content, so no
+    # share scope — but still only on an active link.
+    "list_client_actions": None,
+    "add_client_action": None,
+    "withdraw_client_action": None,
 }
+
+#: Routes where the coach writes — and what they write is their own: the
+#: "reviewed" marker and the actions they set. Nothing here touches a row
+#: the client owns.
+_COACH_OWN_WRITES = {"mark_client_reviewed", "add_client_action", "withdraw_client_action"}
 
 
 def _client_access_scope(fn: ast.FunctionDef) -> object:
@@ -145,13 +155,35 @@ def test_content_routes_are_read_only() -> None:
     """A coach never writes to a client's workspace. The one POST on a
     client is the coach's own "reviewed" marker."""
     for fn in _routes("router"):
-        if fn.name not in _ROUTE_SCOPE or fn.name == "mark_client_reviewed":
+        if fn.name not in _ROUTE_SCOPE or fn.name in _COACH_OWN_WRITES:
             continue
         verbs = {
             dec.func.attr for dec in fn.decorator_list
             if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute)
         }
         assert verbs == {"get"}, f"{fn.name} must be GET-only, found {verbs}"
+
+
+def test_coach_write_routes_never_touch_client_owned_models() -> None:
+    """The coach's writes are limited to their own rows. None of those
+    routes may reference a model the client owns."""
+    client_owned = {
+        "Job", "CareerRole", "Achievement", "CareerBaseDoc", "PositioningDoc",
+        "MasterCV", "CareerBrief",
+    }
+    for fn in _routes("router"):
+        if fn.name not in _COACH_OWN_WRITES:
+            continue
+        names = {n.id for n in ast.walk(fn) if isinstance(n, ast.Name)}
+        assert not (names & client_owned), f"{fn.name} references {names & client_owned}"
+
+
+def test_client_action_routes_are_scoped_to_the_caller() -> None:
+    routes = {f.name: f for f in _routes("actions_router")}
+    assert set(routes) == {"my_coach_actions", "resolve_coach_action"}
+    for fn in routes.values():
+        assert "current_account" in _depends_on(fn)
+        assert "require_practitioner" not in _depends_on(fn)
 
 
 def test_job_documents_route_checks_the_job_belongs_to_the_linked_client() -> None:
