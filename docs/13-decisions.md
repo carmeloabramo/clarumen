@@ -9311,3 +9311,22 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Consequences.** The page no longer over-promises. A "free during the pilot" line was drafted and removed at the owner's request — the page says nothing about price. IT/ES/FR copy is still pending native review.
 
 **Refs.** `frontend/src/i18n/locales/{en,it,es,fr}.json` (`forCoaches`, `landingTrust.body2`, `help.sections.myCoach`), `frontend/src/pages/Help.tsx`.
+
+## 2026-11-14 — Security batch A4: sign-in links bound to the browser, one answer from `/auth/request`, deferred hardening
+
+**Status.** Accepted — Step 3 of the 2026-11-14 follow-up plan (audit items #10–#14 plus the three items deferred from A1/A2).
+
+**Context.** The pre-launch audit left low-severity items: a sign-in link worked in any browser, so someone could mail you a link to *their* account and have you work inside it unnoticed (login CSRF); `/auth/request` answered 403 for a new address without an invite and 200 for an existing one (an account oracle while invites are on), redeemed the invite before mailbox proof (anyone could drain a code with made-up addresses), and let an unauthenticated caller change an existing account's languages. Smaller: unescaped User-Agent / new-address in two emails, formula injection in the feedback CSV, raw model errors in three endpoints, a read-modify-write mock-interview cap, no audit row for `is_admin` changes or admin deletes. Deferred from A1/A2: the SPA CSP lacked `connect-src`/`frame-src`/`img-src`/`style-src`, the image runs as root, and no dependency audit had been run.
+
+**Decision.**
+- **Login binding** (migration `0208`): `/auth/request` sets an HttpOnly cookie and stores its hash on the token. Same browser → signed in as before. Any other browser → 409 `confirm_sign_in` with a masked address; the page asks "Continue as a***@x.com?" and only an explicit continue signs in. The token is not spent by the 409. Chosen over refusing cross-device links outright: opening the email on a phone is common and must keep working.
+- **One answer**: `/auth/request` returns `{"ok": true}` in every case. A refused sign-up gets an email saying why. The invite is checked at request and redeemed at verify; the gate also applies to accounts that never signed in and were never admitted, since an account row no longer implies a redeemed code.
+- Languages are taken from `/auth/request` only for a new account. A browser's previous session is revoked when a new sign-in replaces its cookie.
+- Small fixes as listed in the context; `admin_deleted_account` is written on the admin's account because the deleted account's rows lose their `account_id`.
+- **CSP** completed with the hosts the SPA actually uses (API, analytics beacon, the EU R2 endpoint the preview iframe redirects to). Still no `default-src`, so an unlisted resource type stays open rather than breaking silently.
+- **Dependencies**: npm production findings 36 → 0; Python 31 → 1 (dnspython CVE fixed only in a release 11 days old; the vulnerable DNS path is never called). New versions are the newest releases at least two weeks old. WeasyPrint 70 changed its fetcher contract, and the refusing fetcher was adapted. Without that change, any document that referenced a resource would have failed to render.
+- **Non-root image: split out.** The Dockerfile change is ready, but the image could not be built here because Debian's package mirror is blocked by this environment's network policy. It ships as its own PR, verified by `verify-deploy` on Render.
+
+**Consequences.** A sign-up with a wrong invite code now learns that from email, not the form — slower feedback for a real user, in exchange for the endpoint no longer revealing which addresses exist. Links requested before this deploy carry no binding and get the confirm step once. Dev-only npm findings (vitest, typescript-eslint, @tailwindcss/typography) need major bumps and are left.
+
+**Refs.** Migration `0208`. Backend: `api/auth.py` (`request_magic_link`, `verify_magic_link`, `LOGIN_BINDING_COOKIE`), `services/invites.py` (`peek`, `claim_by_id`), `services/mailer.py` (`send_invite_required`, escaping), `api/{feedback,mock_interview,accounts,strategy,admin}.py`, `services/pdf.py::_RefusingFetcher`. Frontend: `pages/VerifyMagicLink.tsx`, `pages/Login.tsx`, `public/_headers`. Tests: `tests/api/test_a4_hardening.py`, `tests/api/test_invite_gate.py`, `tests/integration/test_magic_link_binding_pg.py`, `tests/services/test_render_untrusted_markdown.py`. Docs: `docs/06-auth.md`.
