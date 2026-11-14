@@ -48,6 +48,42 @@ def _scrub_url(url: str) -> str:
     return _SENSITIVE_QUERY_PARAMS.sub(_redact, url)
 
 
+# Same keys, for free text (exception messages, log lines) rather than a URL:
+# the value stops at whitespace, quotes or markup instead of running to the
+# next `&`, so the rest of the sentence survives.
+_SENSITIVE_IN_TEXT = re.compile(
+    r"(?i)(token|api_key|password|secret|authorization)=[^&\s\"'<>]*"
+)
+
+
+def _scrub_text(text: str) -> str:
+    return _SENSITIVE_IN_TEXT.sub(_redact, text)
+
+
+def _scrub_exception_frames(event: dict) -> None:
+    """Redact tokens in exception / log messages and delete captured locals.
+
+    `include_local_variables=False` at init already stops the SDK collecting
+    frame locals; deleting `vars` here as well means a future init change, or
+    an integration that attaches them anyway, cannot quietly put a live
+    magic-link token (`raw`, `link`, `html` in the auth + mailer frames) or a
+    coach message back into Sentry. Pre-launch audit #9.
+    """
+    if isinstance(event.get("message"), str):
+        event["message"] = _scrub_text(event["message"])
+    logentry = event.get("logentry") or {}
+    for key in ("message", "formatted"):
+        if isinstance(logentry.get(key), str):
+            logentry[key] = _scrub_text(logentry[key])
+    containers = [event.get("exception") or {}, event.get("threads") or {}]
+    for container in containers:
+        for item in container.get("values", []) or []:
+            if isinstance(item.get("value"), str):
+                item["value"] = _scrub_text(item["value"])
+            for frame in (item.get("stacktrace") or {}).get("frames", []) or []:
+                frame.pop("vars", None)
+
+
 def scrub_event(event: dict, _hint: dict) -> dict | None:
     """Strip magic-link tokens (and other obviously-sensitive query params)
     from anything Sentry would persist. Scrubs both the top-level request
@@ -75,6 +111,9 @@ def scrub_event(event: dict, _hint: dict) -> dict | None:
             data = crumb.get("data") or {}
             if isinstance(data.get("url"), str):
                 data["url"] = _scrub_url(data["url"])
+            if isinstance(crumb.get("message"), str):
+                crumb["message"] = _scrub_text(crumb["message"])
+        _scrub_exception_frames(event)
     except Exception:  # pragma: no cover - defensive, exercised by test_observability
         log.warning("Sentry before_send scrub failed (event dropped)", exc_info=True)
         return None
@@ -146,6 +185,11 @@ def init_sentry(component: str, *, fastapi: bool = False) -> bool:
         integrations=integrations,
         traces_sample_rate=0.1,
         send_default_pii=False,
+        # The SDK default is True: every frame of a captured exception ships
+        # its local variables. In this codebase those locals include live
+        # magic-link tokens and Art. 9 coach messages, under names the SDK's
+        # own scrubber does not recognise. Stack traces stay; values do not.
+        include_local_variables=False,
         before_send=scrub_event,
         release=_release(),
         environment=_environment(),

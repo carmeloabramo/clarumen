@@ -42,6 +42,7 @@ def _checkout_event(plan: str = "pro_monthly", eid: str = "evt_1") -> dict:
                 "id": "cs_1",
                 "customer": "cus_123",
                 "subscription": "sub_1",
+                "payment_status": "paid",
                 "metadata": {"plan": plan, "account_id": "a"},
             }
         },

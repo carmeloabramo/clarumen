@@ -24,6 +24,7 @@ import logging
 import re
 from uuid import UUID
 
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.models.api_write_flag import APIWriteFlag
@@ -138,3 +139,39 @@ def flag(
             db.rollback()
         except Exception:
             pass
+
+
+#: What replaces `raw_value` once the text may no longer be kept. The row
+#: itself (endpoint, field, matched pattern, timestamps, `account_ref`) stays
+#: as the audit record; only the user's words go.
+ERASED_MARKER = "[erased with account]"
+EXPIRED_MARKER = "[expired]"
+
+
+def erase_for_account(db: Session, account_id: UUID) -> int:
+    """Blank the stored text of every flag raised by `account_id`.
+
+    Called from both account-deletion paths (GDPR Art. 17). `account_id` on
+    the flag is ON DELETE SET NULL and `account_ref` is a permanent copy, so
+    the cascade deliberately leaves these rows behind for abuse
+    investigations — but `raw_value` is up to 4,000 characters of what the
+    user actually wrote (mood notes, reflections, coach memory, Career Base,
+    positioning), and that is exactly what erasure promised to remove.
+    Ordinary phrases ("ignore the previous…", "you are now…") are enough to
+    be flagged, so this is not only attackers' text.
+
+    Matches on `account_ref`, not `account_id`: it must work whether or not
+    the FK has already been nulled. Does not commit — the caller's delete
+    transaction owns it.
+    """
+    return (
+        db.execute(
+            update(APIWriteFlag)
+            .where(
+                APIWriteFlag.account_ref == account_id,
+                APIWriteFlag.raw_value != ERASED_MARKER,
+            )
+            .values(raw_value=ERASED_MARKER)
+        ).rowcount
+        or 0
+    )

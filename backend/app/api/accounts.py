@@ -1211,6 +1211,10 @@ def delete_account(
             aid,
         )
 
+    # GDPR Art. 17: injection-filter flags outlive the account on purpose
+    # (audit trail), but the user's own text in `raw_value` must not.
+    injection_filter.erase_for_account(db, aid)
+
     db.delete(a)
     db.commit()
 

@@ -36,7 +36,7 @@ from app.models.strategy import (
     PromptTemplateVersion,
 )
 from app.models.usage import LLMUsage
-from app.services import billing
+from app.services import billing, injection_filter
 from app.services.funnel import aggregate as funnel_aggregate
 from app.services.funnel import weekly_cohorts
 from app.services.storage import get_storage
@@ -537,6 +537,10 @@ def delete_account(
             len(stale_leads),
             account_id,
         )
+
+    # GDPR Art. 17: injection-filter flags outlive the account on purpose
+    # (audit trail), but the user's own text in `raw_value` must not.
+    injection_filter.erase_for_account(db, account_id)
 
     db.delete(account)
     db.commit()

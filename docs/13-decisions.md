@@ -9208,3 +9208,18 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Consequences.** The specific stalls are gone. **Not done, deliberately:** running more than one uvicorn worker. The audit suggested it, but the API plan has one CPU, each worker opens its own connection pool against the smallest Postgres tier, and `budget.py` keeps a per-process config cache — that is a capacity decision for the owner, not part of a security fix. DNS rebinding between the address check and httpx's own resolution remains open (acknowledged in the original url_fetch ADR).
 
 **Refs.** `api/career_base.py`, `api/coach.py`, `api/jobs.py`, `services/url_fetch.py`. Tests: `tests/api/test_upload_and_render_limits.py`, additions to `tests/services/test_url_fetch.py`.
+
+## 2026-11-13 — Pre-launch audit, PR A3: the webhook checks payment, flagged text expires, Sentry carries no locals
+
+**Status.** Accepted — follows PR A2 above.
+
+**Context.** Audit findings #7–#9. (7) `apply_event` granted the paid tier on every `customer.subscription.updated` and every `checkout.session.completed`. A failed renewal sends `invoice.payment_failed` (suspends) and `customer.subscription.updated` with status `past_due`; Stripe does not order events, so the second re-activated the account and dunning was undone. A delayed payment method completes checkout unpaid and the account got Pro before money moved. (8) `api_write_flags.raw_value` — up to 4,000 characters of the user's own text, kept for moderation triage — survived account deletion (the FK is SET NULL and `account_ref` is permanent by design) and had no retention policy. (9) Sentry was initialised with the SDK default `include_local_variables=True`; the auth and mailer frames hold the live magic-link token in locals the SDK scrubber does not recognise, and coach frames hold message text.
+
+**Decision.**
+- **Billing:** a subscription grants only in `active` / `trialing`; `past_due` / `unpaid` set standing to inactive and leave the tier alone (the existing "dunning suspends, it does not downgrade" rule); any other state grants nothing. Checkout grants only when `payment_status` is `paid` or `no_payment_required`. `checkout.session.async_payment_succeeded` is handled as the grant for a delayed method; `async_payment_failed` is acknowledged and changes nothing.
+- **Flagged text:** both delete paths call `injection_filter.erase_for_account`, which blanks `raw_value` by `account_ref`; the nightly sweep blanks it on rows older than 90 days unless the flag is `escalated`. The row — endpoint, field, pattern, timestamps — stays as the audit record.
+- **Sentry:** `include_local_variables=False`; `scrub_event` additionally deletes any frame `vars` and redacts `token=` style values in exception, log and breadcrumb messages.
+
+**Consequences.** ⚠ **Operator step:** the Stripe webhook endpoint must be subscribed to `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`, in test and live mode; without the first, a customer paying by a delayed method is never granted. Add it to the go-live checklist in `docs/26-stripe-go-live.md`. Sentry events lose local-variable context, which makes some debugging slower — accepted. `account_ref` still outlives the account as a pseudonymous id; that was the 0158 decision and is unchanged. The new retention and erasure behaviour is covered by Postgres integration tests that run only in CI.
+
+**Refs.** `services/billing.py`, `services/injection_filter.py`, `services/retention.py`, `api/accounts.py`, `api/admin.py`, `observability.py`. Tests: `tests/services/test_billing.py::TestPaymentIsVerifiedBeforeGranting`, `tests/integration/test_retention_pg.py`, `tests/test_lead_erasure.py`, `tests/test_observability.py`.

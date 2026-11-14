@@ -151,3 +151,68 @@ def test_sweep_deletes_old_closed_coach_sessions_only(db) -> None:
 
     db.delete(db.get(Account, aid))
     db.commit()
+
+
+def test_sweep_expires_old_flag_text_but_keeps_the_row_and_escalations(db) -> None:
+    """Pre-launch audit #8: `api_write_flags.raw_value` (the user's own
+    flagged text) had no retention policy."""
+    from app.models.api_write_flag import APIWriteFlag
+    from app.services.injection_filter import EXPIRED_MARKER
+
+    now = datetime.now(UTC)
+    old = now - timedelta(days=120)
+    recent = now - timedelta(days=10)
+    ref = uuid4()
+
+    def _flag(created_at, status=None) -> APIWriteFlag:
+        return APIWriteFlag(
+            account_ref=ref, endpoint="POST /x", field_name="note",
+            raw_value="my private words", matched_pattern="p",
+            status=status, created_at=created_at,
+        )
+
+    old_flag, recent_flag, escalated = _flag(old), _flag(recent), _flag(old, "escalated")
+    db.add_all([old_flag, recent_flag, escalated])
+    db.commit()
+    ids = (old_flag.id, recent_flag.id, escalated.id)
+
+    counts = retention.sweep(db, now=now)
+    assert counts["flag_texts_expired"] >= 1
+
+    db.expire_all()
+    assert db.get(APIWriteFlag, ids[0]).raw_value == EXPIRED_MARKER
+    assert db.get(APIWriteFlag, ids[0]).matched_pattern == "p"  # audit row kept
+    assert db.get(APIWriteFlag, ids[1]).raw_value == "my private words"
+    assert db.get(APIWriteFlag, ids[2]).raw_value == "my private words"
+
+    for i in ids:
+        db.delete(db.get(APIWriteFlag, i))
+    db.commit()
+
+
+def test_account_erasure_blanks_flag_text(db) -> None:
+    from app.models.api_write_flag import APIWriteFlag
+    from app.services import injection_filter
+
+    ref, other = uuid4(), uuid4()
+    mine = APIWriteFlag(
+        account_ref=ref, endpoint="POST /x", field_name="note",
+        raw_value="my private words", matched_pattern="p",
+    )
+    theirs = APIWriteFlag(
+        account_ref=other, endpoint="POST /x", field_name="note",
+        raw_value="someone else", matched_pattern="p",
+    )
+    db.add_all([mine, theirs])
+    db.commit()
+
+    assert injection_filter.erase_for_account(db, ref) == 1
+    db.commit()
+    db.expire_all()
+    assert db.get(APIWriteFlag, mine.id).raw_value == injection_filter.ERASED_MARKER
+    assert db.get(APIWriteFlag, theirs.id).raw_value == "someone else"
+    assert injection_filter.erase_for_account(db, ref) == 0  # idempotent
+
+    for row in (mine, theirs):
+        db.delete(db.get(APIWriteFlag, row.id))
+    db.commit()

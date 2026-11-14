@@ -29,18 +29,135 @@ def _account(**kw) -> Account:
     return a
 
 
-def _sub_event(etype: str, *, price: str, customer: str = "cus_123", eid: str = "evt_1") -> dict:
+def _sub_event(
+    etype: str,
+    *,
+    price: str,
+    customer: str = "cus_123",
+    eid: str = "evt_1",
+    status: str | None = "active",
+) -> dict:
+    obj: dict = {
+        "id": "sub_123",
+        "customer": customer,
+        "items": {"data": [{"price": {"id": price}}]},
+    }
+    if status is not None:
+        obj["status"] = status
+    return {"id": eid, "type": etype, "data": {"object": obj}}
+
+
+def _checkout_event(etype: str, *, payment_status: str, plan: str = "pro_monthly") -> dict:
     return {
-        "id": eid,
+        "id": "evt_c",
         "type": etype,
         "data": {
             "object": {
-                "id": "sub_123",
-                "customer": customer,
-                "items": {"data": [{"price": {"id": price}}]},
+                "id": "cs_123",
+                "customer": "cus_123",
+                "subscription": "sub_123",
+                "payment_status": payment_status,
+                "metadata": {"plan": plan},
             }
         },
     }
+
+
+_DB = type("DB", (), {"add": lambda self, o: None})
+
+
+class TestPaymentIsVerifiedBeforeGranting:
+    """Pre-launch audit #7: the webhook used to grant the paid tier on any
+    `customer.subscription.updated` and any `checkout.session.completed`,
+    whatever the subscription or payment status said."""
+
+    @pytest.fixture(autouse=True)
+    def _prices(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(billing.settings, "stripe_price_pro_monthly", "price_m")
+        monkeypatch.setattr(billing.settings, "stripe_price_pro_quarterly", "price_q")
+        monkeypatch.setattr(billing, "attach_quarterly_schedule", lambda sub_id: None)
+
+    def _bind(self, monkeypatch: pytest.MonkeyPatch, a: Account) -> None:
+        monkeypatch.setattr(billing, "_account_for_customer", lambda db, c: a)
+
+    @pytest.mark.parametrize("status", ["active", "trialing"])
+    def test_an_entitled_subscription_grants_and_reinstates(
+        self, monkeypatch: pytest.MonkeyPatch, status: str
+    ) -> None:
+        a = _account(plan_tier="free", subscription_status="inactive")
+        self._bind(monkeypatch, a)
+        billing.apply_event(_DB(), _sub_event(
+            "customer.subscription.updated", price="price_m", status=status))
+        assert a.plan_tier == "pro_monthly"
+        assert a.subscription_status == "active"
+
+    @pytest.mark.parametrize("status", ["past_due", "unpaid"])
+    def test_a_delinquent_subscription_suspends_and_never_reactivates(
+        self, monkeypatch: pytest.MonkeyPatch, status: str
+    ) -> None:
+        """The dunning race: `invoice.payment_failed` suspended the account,
+        then this event arrived and used to switch it back on."""
+        a = _account(plan_tier="pro_monthly", subscription_status="inactive")
+        self._bind(monkeypatch, a)
+        billing.apply_event(_DB(), _sub_event(
+            "customer.subscription.updated", price="price_m", status=status))
+        assert a.subscription_status == "inactive"
+        assert a.plan_tier == "pro_monthly", "dunning suspends; it does not downgrade"
+
+    @pytest.mark.parametrize("status", ["past_due", "unpaid"])
+    def test_a_delinquent_subscription_suspends_an_active_account(
+        self, monkeypatch: pytest.MonkeyPatch, status: str
+    ) -> None:
+        a = _account(plan_tier="pro_monthly", subscription_status="active")
+        self._bind(monkeypatch, a)
+        billing.apply_event(_DB(), _sub_event(
+            "customer.subscription.updated", price="price_m", status=status))
+        assert a.subscription_status == "inactive"
+
+    @pytest.mark.parametrize("status", ["incomplete", "incomplete_expired", "paused", None])
+    def test_other_states_grant_nothing(
+        self, monkeypatch: pytest.MonkeyPatch, status: str | None
+    ) -> None:
+        a = _account(plan_tier="free", subscription_status="active")
+        self._bind(monkeypatch, a)
+        out = billing.apply_event(_DB(), _sub_event(
+            "customer.subscription.updated", price="price_m", status=status))
+        assert a.plan_tier == "free"
+        assert a.subscription_status == "active"
+        assert "ignored" in out
+
+    def test_an_unpaid_checkout_grants_nothing(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        a = _account(plan_tier="free")
+        self._bind(monkeypatch, a)
+        out = billing.apply_event(_DB(), _checkout_event(
+            "checkout.session.completed", payment_status="unpaid"))
+        assert a.plan_tier == "free"
+        assert a.stripe_subscription_id is None
+        assert "not-paid" in out
+
+    @pytest.mark.parametrize(
+        "etype", ["checkout.session.completed", "checkout.session.async_payment_succeeded"]
+    )
+    def test_a_paid_checkout_grants(self, monkeypatch: pytest.MonkeyPatch, etype: str) -> None:
+        from app.services import mailer
+
+        monkeypatch.setattr(mailer, "send_purchase_confirmation", lambda **k: None)
+        a = _account(plan_tier="free")
+        self._bind(monkeypatch, a)
+        billing.apply_event(_DB(), _checkout_event(etype, payment_status="paid"))
+        assert a.plan_tier == "pro_monthly"
+        assert a.stripe_subscription_id == "sub_123"
+        assert a.subscription_started_at is not None
+
+    def test_a_failed_async_payment_changes_nothing(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        a = _account(plan_tier="free")
+        self._bind(monkeypatch, a)
+        billing.apply_event(_DB(), _checkout_event(
+            "checkout.session.async_payment_failed", payment_status="unpaid"))
+        assert a.plan_tier == "free"
+        assert a.subscription_status == "active"
 
 
 class TestTierResolution:
@@ -179,12 +296,14 @@ class TestApplyEvent:
 
 
 class TestHandledEvents:
-    def test_only_the_four_events_we_act_on_are_listed(self) -> None:
+    def test_only_the_events_we_act_on_are_listed(self) -> None:
         """Anything outside this set gets a 200 and is dropped. Returning an
         error for an event we do not care about would make Stripe retry it
         forever."""
         assert billing.HANDLED_EVENTS == {
             "checkout.session.completed",
+            "checkout.session.async_payment_succeeded",
+            "checkout.session.async_payment_failed",
             "customer.subscription.updated",
             "customer.subscription.deleted",
             "invoice.payment_failed",
