@@ -2,7 +2,13 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0206`.**
+**Current migration head: `0207`.**
+
+> `0207` (2026-11-14, demo mode) adds `accounts.is_demo` (bool, default false) and
+> `auth_sessions.demo_parent_session_id` (nullable self-FK, `ON DELETE SET NULL`). Sample accounts
+> for demos live in production on the reserved `demo.clarumen.invalid` domain, created and destroyed
+> only by `services/demo.py::reset_demo`; a demo session points back at the admin session that opened
+> it so "Exit demo" can return there. Fences are listed in `services/demo.py`.
 
 > `0206` (2026-11-14) bumps `coach_system` v13 → v14: four splices so the base coach prompt knows
 > about the human-coach actions block from `0205` (data-handling rule admits third-party text; the

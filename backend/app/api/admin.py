@@ -354,7 +354,10 @@ class AdminAccountUpdate(BaseModel):
 def list_accounts(
     _: UUID = Depends(require_admin), db: Session = Depends(get_db)
 ) -> list[AdminAccountOut]:
-    accounts = db.execute(select(Account).order_by(Account.created_at)).scalars().all()
+    # Demo accounts are managed on /admin/demo and kept out of every count here.
+    accounts = db.execute(
+        select(Account).where(Account.is_demo.is_(False)).order_by(Account.created_at)
+    ).scalars().all()
 
     since = datetime.now(UTC) - timedelta(days=30)
     usage_30d: dict[UUID, tuple[int, int]] = {

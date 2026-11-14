@@ -42,6 +42,13 @@ class Account(Base):
     is_practitioner: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # A sample account for demos (migration 0207). Created and destroyed only
+    # by services/demo.py::reset_demo; opened only from an admin session via
+    # /admin/demo. Fenced off from email, analytics, real coach links and
+    # outward account changes — see services/demo.py.
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     subscription_status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="active", server_default="active"
     )

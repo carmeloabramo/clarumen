@@ -665,6 +665,13 @@ def request_email_change(
     account = db.get(Account, aid)
     if not account:
         raise HTTPException(status_code=404, detail="Account not found")
+    # Demo mode: a sample account must never acquire a real address (it would
+    # then receive mail and could be signed into by magic link).
+    if getattr(account, "is_demo", False) is True:
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "demo_account", "message": "Not available in demo mode."},
+        )
     if new_email == (account.email or "").lower():
         raise HTTPException(status_code=400, detail="That is already your email")
 

@@ -58,6 +58,14 @@ class AuthSession(Base):
     )
     ua: Mapped[str | None] = mapped_column(Text, nullable=True)
     ip: Mapped[str | None] = mapped_column(INET, nullable=True)
+    # Set on a session opened INTO a demo account from an admin session
+    # (migration 0207); points back at that admin session so "Exit demo" can
+    # return to it. NULL for every ordinary session.
+    demo_parent_session_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("auth_sessions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
 
     __table_args__ = (
         CheckConstraint(

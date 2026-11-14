@@ -19,6 +19,7 @@ from uuid import UUID
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
+from app.demo_data import DEMO_DOMAIN
 from app.models.account import Account
 from app.models.practitioner_action import PractitionerAction
 from app.models.practitioner_link import SCOPE_COLUMNS, PractitionerLink
@@ -74,6 +75,11 @@ def invite(
     email = normalise_email(email)
     if not email or email == normalise_email(practitioner.email):
         raise PracticeError("self_invite", "You can't invite your own address.")
+    # Demo mode: a sample coach can only reach sample clients and a real coach
+    # can never reach a sample one. Without this a demo coach's invitation
+    # would email a real person.
+    if bool(practitioner.is_demo) != email.endswith("@" + DEMO_DOMAIN):
+        raise PracticeError("demo_boundary", "Demo accounts can only link to demo accounts.")
     note = (note or "").strip()[:MAX_NOTE_CHARS] or None
 
     # Match on the invited address, and also on the account behind it: a
@@ -244,6 +250,9 @@ def accept(
     """The client says yes and chooses the scopes. This is the only place a
     link becomes active, and the only place `client_account_id` is set."""
     link = _pending_for(db, client, link_id)
+    coach = db.get(Account, link.practitioner_account_id)
+    if coach is None or bool(coach.is_demo) != bool(client.is_demo):
+        raise PracticeError("not_found", "Invitation not found.")
     link.status = "active"
     link.client_account_id = client.id
     link.share_profile = bool(share_profile)
