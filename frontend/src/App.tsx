@@ -50,6 +50,7 @@ const CoachSessionView = lazy(() => import('./pages/CoachSessionView'))
 const ProgramsView = lazy(() => import('./pages/ProgramsView'))
 // Coach-side Clients page — only practitioners ever open it.
 const Practice = lazy(() => import('./pages/Practice'))
+const PracticeClient = lazy(() => import('./pages/PracticeClient'))
 const Billing = lazy(() => import('./pages/Billing'))
 const Help = lazy(() => import('./pages/Help'))
 const AdminShell = lazy(() => import('./pages/admin/AdminShell'))
@@ -143,6 +144,7 @@ export default function App() {
                 our modifications, readily accessible to the end user. */}
             <Route path="/personality/attributions" element={<PersonalityAttributions />} />
             <Route path="/practice" element={<Practice />} />
+            <Route path="/practice/clients/:id" element={<PracticeClient />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/billing" element={<Billing />} />
             <Route path="/help" element={<Help />} />

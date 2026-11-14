@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { fmtMonth, isoToMonth, monthToIso } from './dates'
+import { fmtDate, fmtMonth, isoToMonth, monthToIso } from './dates'
 
 describe('the suite runs in a negative-offset timezone', () => {
   it('is west of UTC, or the fmtMonth test below proves nothing', () => {
@@ -81,5 +81,19 @@ describe('fmtMonth', () => {
   it('returns empty for malformed input rather than "Invalid Date"', () => {
     expect(fmtMonth('')).toBe('')
     expect(fmtMonth('2020')).toBe('')
+  })
+})
+
+describe('fmtDate', () => {
+  it('formats a bare date from numeric parts, in the given locale', () => {
+    expect(fmtDate('2026-11-14', 'en')).toBe('Nov 14, 2026')
+    expect(fmtDate('2026-11-14', 'fr')).toBe('14 nov. 2026')
+  })
+  it('accepts a full timestamp', () => {
+    expect(fmtDate('2026-11-14T12:00:00Z', 'en')).toBe('Nov 14, 2026')
+  })
+  it('returns empty for missing or unparseable input', () => {
+    expect(fmtDate(null)).toBe('')
+    expect(fmtDate('not a date')).toBe('')
   })
 })

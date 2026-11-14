@@ -1,5 +1,15 @@
 import { ApiError } from '../api'
-import type { ClientLink, CoachLink, ShareFlags, ShareScope } from '../types'
+import type {
+  BriefStage,
+  ClientLink,
+  CoachLink,
+  JobStatus,
+  SharedAchievement,
+  SharedJob,
+  SharedRole,
+  ShareFlags,
+  ShareScope,
+} from '../types'
 
 /** Scope order is the order the UI always shows them in. */
 export const SHARE_SCOPES: readonly ShareScope[] = [
@@ -68,4 +78,86 @@ export function inviteErrorKind(e: unknown): InviteErrorKind {
 
 export function looksLikeEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+}
+
+// --- Coach's view of one client (PR B2) ---
+
+/** Scope -> the brief / detail section it gates. */
+export const SCOPE_TAB = {
+  share_profile: 'profile',
+  share_strategy: 'strategy',
+  share_search: 'search',
+} as const satisfies Record<ShareScope, string>
+
+export type ClientTab = (typeof SCOPE_TAB)[ShareScope]
+
+const STAGES: ReadonlySet<string> = new Set<BriefStage>([
+  'unknown',
+  'starting',
+  'profile',
+  'strategy',
+  'search',
+])
+
+/** The API's stage, narrowed. A value this build doesn't know (a newer
+ * backend) degrades to `unknown` instead of an untranslated blank. */
+export function normalizeStage(stage: string | null | undefined): BriefStage {
+  return stage && STAGES.has(stage) ? (stage as BriefStage) : 'unknown'
+}
+
+/** True for the 404 a coach gets when a link is no longer active or the scope
+ * is not (any longer) shared. */
+export function isNotShared(e: unknown): boolean {
+  return e instanceof ApiError && e.status === 404
+}
+
+/** "+N more" count for a capped title list: the API returns the first few
+ * titles plus the true total. Never negative. */
+export function moreCount(shown: number, total: number): number {
+  return Math.max(0, total - shown)
+}
+
+/** Active work first, closed last. Within a status the most recently touched
+ * job leads. Never mutates. */
+const JOB_STATUS_ORDER: Record<JobStatus, number> = {
+  interview: 0,
+  offer: 1,
+  applied: 2,
+  to_assess: 3,
+  rejected: 4,
+}
+export function sortSharedJobs(jobs: SharedJob[]): SharedJob[] {
+  return [...jobs].sort(
+    (a, b) =>
+      (JOB_STATUS_ORDER[a.status] ?? 99) - (JOB_STATUS_ORDER[b.status] ?? 99) ||
+      b.updated_at.localeCompare(a.updated_at),
+  )
+}
+
+export function hasDocuments(job: Pick<SharedJob, 'has_tailored_cv' | 'has_cover_letter'>): boolean {
+  return job.has_tailored_cv || job.has_cover_letter
+}
+
+export type RoleGroup = { role: SharedRole; achievements: SharedAchievement[] }
+
+/** Achievements grouped under the role they belong to (newest role first).
+ * Achievements with no role, or pointing at a role that isn't in the list,
+ * land in `unassigned` so nothing the client shared disappears. */
+export function groupAchievementsByRole(
+  roles: SharedRole[],
+  achievements: SharedAchievement[],
+): { groups: RoleGroup[]; unassigned: SharedAchievement[] } {
+  const ids = new Set(roles.map((r) => r.id))
+  const groups = [...roles]
+    .sort((a, b) => b.start_date.localeCompare(a.start_date))
+    .map((role) => ({ role, achievements: achievements.filter((a) => a.role_id === role.id) }))
+  const unassigned = achievements.filter((a) => !a.role_id || !ids.has(a.role_id))
+  return { groups, unassigned }
+}
+
+/** First word of a client's name, for sentences like "Anna hasn't shared…".
+ * Null when there is no usable name (the caller falls back to "Your client"). */
+export function firstName(name: string | null | undefined): string | null {
+  const first = name?.trim().split(/\s+/)[0]
+  return first || null
 }

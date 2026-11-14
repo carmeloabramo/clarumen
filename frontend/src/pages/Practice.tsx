@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { Loader2, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
@@ -14,6 +14,7 @@ import {
   sortClients,
   type InviteErrorKind,
 } from '@/lib/practice'
+import { fmtDate } from '@/lib/dates'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { EmptyState } from '@/components/app/EmptyState'
@@ -204,7 +205,7 @@ function ClientRow({
   onRemove: () => void
 }) {
   const { t } = useTranslation()
-  const fmt = (iso: string) => new Date(iso).toLocaleDateString(dateLocale)
+  const fmt = (iso: string) => fmtDate(iso, dateLocale)
   const name = displayName(c, t('practice.unnamed'))
   const shared = sharedScopes(c)
 
@@ -249,15 +250,23 @@ function ClientRow({
               )}
             </p>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="shrink-0 self-start"
-            onClick={onRemove}
-            aria-label={t('practice.removeAria', { name })}
-          >
-            {t('practice.remove')}
-          </Button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2 self-start">
+            {c.status === 'active' && (
+              <Button asChild size="sm">
+                <Link to={`/practice/clients/${c.id}`} aria-label={t('practice.client.openAria', { name })}>
+                  {t('practice.client.open')}
+                </Link>
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onRemove}
+              aria-label={t('practice.removeAria', { name })}
+            >
+              {t('practice.remove')}
+            </Button>
+          </div>
         </div>
       </SectionCard>
     </li>

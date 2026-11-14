@@ -2811,6 +2811,110 @@
       "step1": "Invita un cliente via email.",
       "step2": "Il cliente accetta e sceglie cosa condividere. Per impostazione predefinita non viene condiviso nulla.",
       "step3": "Vedi solo ciò che ha scelto, finché non interrompe la condivisione."
+    },
+    "client": {
+      "open": "Apri",
+      "openAria": "Apri {{name}}",
+      "back": "Clienti",
+      "yourClient": "Il tuo cliente",
+      "readOnly": "Sola lettura. Vedi ciò che {{name}} ha scelto di condividere e nulla qui può essere modificato.",
+      "loadFailed": "Non è stato possibile caricare questo cliente.",
+      "gone": {
+        "title": "Questo cliente non condivide più nulla con te",
+        "body": "Non ha ancora accettato l'invito oppure ha smesso di condividere. Non c'è nulla da mostrare.",
+        "cta": "Torna ai Clienti"
+      },
+      "notShared": {
+        "title": "Non condiviso con te",
+        "body": "{{name}} non ha condiviso questa sezione con te. Se la attiva, comparirà qui."
+      },
+      "tabs": {
+        "label": "Ciò che il tuo cliente ha condiviso",
+        "notShared": "Non condiviso"
+      },
+      "sectionFailed": "Non è stato possibile caricare questa sezione.",
+      "brief": {
+        "title": "Prima della sessione",
+        "stage": {
+          "search": "Sta candidandosi attivamente",
+          "strategy": "Sta lavorando su direzione e posizionamento",
+          "profile": "Sta costruendo il proprio profilo professionale",
+          "starting": "È appena all'inizio",
+          "unknown": "Non è stato condiviso ancora nulla, quindi non c'è un quadro da mostrare"
+        },
+        "since": "Dal {{date}}",
+        "sinceNever": "Tutto ciò che vedi qui è nuovo per te.",
+        "markReviewed": "Segna come rivisto",
+        "reviewHint": "Segnando come rivisto, ciò che conta come nuovo ricomincia dalla prossima volta che aprirai questo cliente.",
+        "reviewed": "Segnato come rivisto.",
+        "reviewFailed": "Non è stato possibile segnarlo come rivisto. Riprova.",
+        "updated": "Aggiornato",
+        "notShared": "{{name}} non ha condiviso questa sezione con te.",
+        "noMetric_one": "{{count}} risultato non ha ancora un esito misurabile",
+        "noMetric_other": "{{count}} risultati non hanno ancora un esito misurabile",
+        "more": "+{{count}} altri",
+        "profile": {
+          "careerBase": "Career Base",
+          "noCareerBase": "Nessuna Career Base per ora",
+          "updatedOn": "Aggiornato il {{date}}",
+          "roles": "Ruoli",
+          "achievements": "Risultati",
+          "newAchievements": "Nuovi risultati"
+        },
+        "strategy": {
+          "positioning": "Posizionamento",
+          "careerBrief": "Career Brief",
+          "masterCvs": "CV master",
+          "notWritten": "Non ancora scritto",
+          "composedOn": "Composto il {{date}}",
+          "noCvs": "Nessun CV master per ora"
+        },
+        "search": {
+          "noApplications": "Nessuna candidatura per ora",
+          "inInterview": "In colloquio",
+          "openOffers": "Offerte aperte",
+          "appliedSince": "Candidature inviate da allora",
+          "outcomesSince": "Chiuse da allora"
+        }
+      },
+      "profile": {
+        "careerBase": "Career Base",
+        "noCareerBase": "Nessuna Career Base scritta per ora.",
+        "updatedOn": "Aggiornato il {{date}}",
+        "roles": "Ruoli",
+        "noRoles": "Nessun ruolo aggiunto per ora.",
+        "present": "In corso",
+        "achievements": "Risultati",
+        "noAchievements": "Nessun risultato registrato per questo ruolo.",
+        "noMetric": "Ancora nessun risultato misurabile",
+        "otherAchievements": "Altri risultati"
+      },
+      "strategy": {
+        "positioning": "Posizionamento",
+        "careerBrief": "Career Brief",
+        "masterCvs": "CV master",
+        "notWritten": "Non ancora scritto.",
+        "noCvs": "Nessun CV master per ora.",
+        "cvEmpty": "Questo CV è vuoto.",
+        "chooseCv": "Scegli un CV master",
+        "updatedOn": "Aggiornato il {{date}}",
+        "composedOn": "Composto il {{date}}"
+      },
+      "search": {
+        "title": "Candidature",
+        "empty": "Nessuna candidatura per ora.",
+        "appliedOn": "Candidatura del {{date}}",
+        "hasCv": "CV su misura",
+        "hasCover": "Lettera di presentazione",
+        "viewDocs": "Vedi i documenti per {{title}} presso {{company}}",
+        "docsTitle": "{{title}} presso {{company}}",
+        "docsDescription": "Copia in sola lettura dei documenti preparati per questa candidatura.",
+        "cv": "CV su misura",
+        "cover": "Lettera di presentazione",
+        "docsFailed": "Non è stato possibile caricare questi documenti.",
+        "tabsLabel": "Documenti",
+        "noDoc": "Non ancora scritto."
+      }
     }
   },
   "coachInvite": {

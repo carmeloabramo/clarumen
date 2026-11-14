@@ -2811,6 +2811,110 @@
       "step1": "Invite a client by email.",
       "step2": "They accept and choose what to share. Nothing is shared by default.",
       "step3": "You see only what they chose, until they stop sharing."
+    },
+    "client": {
+      "open": "Open",
+      "openAria": "Open {{name}}",
+      "back": "Clients",
+      "yourClient": "Your client",
+      "readOnly": "Read-only view. You see what {{name}} chose to share, and nothing here can be edited.",
+      "loadFailed": "We couldn't load this client.",
+      "gone": {
+        "title": "This client is no longer sharing with you",
+        "body": "They haven't accepted yet, or they have stopped sharing. There is nothing to show here.",
+        "cta": "Back to Clients"
+      },
+      "notShared": {
+        "title": "Not shared with you",
+        "body": "{{name}} hasn't shared this with you. If they turn it on, it will appear here."
+      },
+      "tabs": {
+        "label": "What your client shared",
+        "notShared": "Not shared"
+      },
+      "sectionFailed": "We couldn't load this section.",
+      "brief": {
+        "title": "Before the session",
+        "stage": {
+          "search": "Actively applying",
+          "strategy": "Working on direction and positioning",
+          "profile": "Building their career profile",
+          "starting": "Just getting started",
+          "unknown": "Nothing shared yet, so there is no picture to show"
+        },
+        "since": "Since {{date}}",
+        "sinceNever": "Everything here is new to you.",
+        "markReviewed": "Mark as reviewed",
+        "reviewHint": "Marking as reviewed resets what counts as new the next time you open this client.",
+        "reviewed": "Marked as reviewed.",
+        "reviewFailed": "Couldn't mark as reviewed. Please try again.",
+        "updated": "Updated",
+        "notShared": "{{name}} hasn't shared this with you.",
+        "noMetric_one": "{{count}} achievement still has no measurable result",
+        "noMetric_other": "{{count}} achievements still have no measurable result",
+        "more": "+{{count}} more",
+        "profile": {
+          "careerBase": "Career Base",
+          "noCareerBase": "No Career Base yet",
+          "updatedOn": "Updated {{date}}",
+          "roles": "Roles",
+          "achievements": "Achievements",
+          "newAchievements": "New achievements"
+        },
+        "strategy": {
+          "positioning": "Positioning",
+          "careerBrief": "Career Brief",
+          "masterCvs": "Master CVs",
+          "notWritten": "Not written yet",
+          "composedOn": "Composed {{date}}",
+          "noCvs": "No master CVs yet"
+        },
+        "search": {
+          "noApplications": "No applications yet",
+          "inInterview": "In interviews",
+          "openOffers": "Open offers",
+          "appliedSince": "Applied since",
+          "outcomesSince": "Closed since"
+        }
+      },
+      "profile": {
+        "careerBase": "Career Base",
+        "noCareerBase": "No Career Base written yet.",
+        "updatedOn": "Updated {{date}}",
+        "roles": "Roles",
+        "noRoles": "No roles added yet.",
+        "present": "Present",
+        "achievements": "Achievements",
+        "noAchievements": "No achievements recorded for this role.",
+        "noMetric": "No measurable result yet",
+        "otherAchievements": "Other achievements"
+      },
+      "strategy": {
+        "positioning": "Positioning",
+        "careerBrief": "Career Brief",
+        "masterCvs": "Master CVs",
+        "notWritten": "Not written yet.",
+        "noCvs": "No master CVs yet.",
+        "cvEmpty": "This CV is empty.",
+        "chooseCv": "Choose a master CV",
+        "updatedOn": "Updated {{date}}",
+        "composedOn": "Composed {{date}}"
+      },
+      "search": {
+        "title": "Applications",
+        "empty": "No applications yet.",
+        "appliedOn": "Applied {{date}}",
+        "hasCv": "Tailored CV",
+        "hasCover": "Cover letter",
+        "viewDocs": "View documents for {{title}} at {{company}}",
+        "docsTitle": "{{title}} at {{company}}",
+        "docsDescription": "Read-only copy of the documents prepared for this application.",
+        "cv": "Tailored CV",
+        "cover": "Cover letter",
+        "docsFailed": "We couldn't load these documents.",
+        "tabsLabel": "Documents",
+        "noDoc": "Nothing written yet."
+      }
     }
   },
   "coachInvite": {

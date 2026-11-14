@@ -184,7 +184,7 @@ export const leadApi = {
 
 // --- Jobs: status + outcome record (plan Step 1, 2026-09-06) ---
 
-import type { ClientLink, CoachCommitment, CoachLink, ShareFlags, CoachMemoryEntry, CvProvenance, Job, JobStatus, OutcomeReason, PassDriver } from './types'
+import type { ClientLink, ClientOverview, SharedJob, SharedJobDetail, SharedProfile, SharedStrategy, CoachCommitment, CoachLink, ShareFlags, CoachMemoryEntry, CvProvenance, Job, JobStatus, OutcomeReason, PassDriver } from './types'
 
 export type StatusBody = {
   status: JobStatus
@@ -241,4 +241,13 @@ export const practiceApi = {
   invite: (body: { email: string; note?: string }) =>
     api.post<ClientLink>('/practice/invites', body),
   remove: (id: string) => api.delete<void>(`/practice/clients/${id}`),
+  // PR B2: the coach's read-only view of one client. Detail endpoints 404 when
+  // the client has not shared that scope (or the link is no longer active).
+  overview: (id: string) => api.get<ClientOverview>(`/practice/clients/${id}`),
+  markReviewed: (id: string) => api.post<ClientLink>(`/practice/clients/${id}/reviewed`),
+  profile: (id: string) => api.get<SharedProfile>(`/practice/clients/${id}/profile`),
+  strategy: (id: string) => api.get<SharedStrategy>(`/practice/clients/${id}/strategy`),
+  search: (id: string) => api.get<SharedJob[]>(`/practice/clients/${id}/search`),
+  job: (id: string, jobId: string) =>
+    api.get<SharedJobDetail>(`/practice/clients/${id}/search/${jobId}`),
 }

@@ -2811,6 +2811,110 @@
       "step1": "Invita a un cliente por correo electrónico.",
       "step2": "El cliente acepta y elige qué compartir. Por defecto no se comparte nada.",
       "step3": "Solo ves lo que haya elegido, hasta que deje de compartir."
+    },
+    "client": {
+      "open": "Abrir",
+      "openAria": "Abrir a {{name}}",
+      "back": "Clientes",
+      "yourClient": "Tu cliente",
+      "readOnly": "Solo lectura. Ves lo que {{name}} ha decidido compartir y nada aquí se puede editar.",
+      "loadFailed": "No hemos podido cargar este cliente.",
+      "gone": {
+        "title": "Este cliente ya no comparte nada contigo",
+        "body": "Aún no ha aceptado la invitación o ha dejado de compartir. No hay nada que mostrar.",
+        "cta": "Volver a Clientes"
+      },
+      "notShared": {
+        "title": "No compartido contigo",
+        "body": "{{name}} no ha compartido esta sección contigo. Si la activa, aparecerá aquí."
+      },
+      "tabs": {
+        "label": "Lo que tu cliente ha compartido",
+        "notShared": "No compartido"
+      },
+      "sectionFailed": "No hemos podido cargar esta sección.",
+      "brief": {
+        "title": "Antes de la sesión",
+        "stage": {
+          "search": "Está postulando activamente",
+          "strategy": "Trabajando en su rumbo y posicionamiento",
+          "profile": "Construyendo su perfil profesional",
+          "starting": "Acaba de empezar",
+          "unknown": "Todavía no ha compartido nada, así que no hay un panorama que mostrar"
+        },
+        "since": "Desde el {{date}}",
+        "sinceNever": "Todo lo que ves aquí es nuevo para ti.",
+        "markReviewed": "Marcar como revisado",
+        "reviewHint": "Al marcarlo como revisado, lo que cuenta como nuevo se reinicia la próxima vez que abras a este cliente.",
+        "reviewed": "Marcado como revisado.",
+        "reviewFailed": "No se ha podido marcar como revisado. Inténtalo de nuevo.",
+        "updated": "Actualizado",
+        "notShared": "{{name}} no ha compartido esto contigo.",
+        "noMetric_one": "{{count}} logro todavía no tiene un resultado medible",
+        "noMetric_other": "{{count}} logros todavía no tienen un resultado medible",
+        "more": "+{{count}} más",
+        "profile": {
+          "careerBase": "Career Base",
+          "noCareerBase": "Aún no hay Career Base",
+          "updatedOn": "Actualizado el {{date}}",
+          "roles": "Puestos",
+          "achievements": "Logros",
+          "newAchievements": "Logros nuevos"
+        },
+        "strategy": {
+          "positioning": "Posicionamiento",
+          "careerBrief": "Career Brief",
+          "masterCvs": "CV maestros",
+          "notWritten": "Aún sin redactar",
+          "composedOn": "Compuesto el {{date}}",
+          "noCvs": "Aún no hay CV maestros"
+        },
+        "search": {
+          "noApplications": "Aún no hay candidaturas",
+          "inInterview": "En entrevistas",
+          "openOffers": "Ofertas abiertas",
+          "appliedSince": "Candidaturas enviadas desde entonces",
+          "outcomesSince": "Cerradas desde entonces"
+        }
+      },
+      "profile": {
+        "careerBase": "Career Base",
+        "noCareerBase": "Aún no hay una Career Base redactada.",
+        "updatedOn": "Actualizado el {{date}}",
+        "roles": "Puestos",
+        "noRoles": "Aún no se ha añadido ningún puesto.",
+        "present": "Actualidad",
+        "achievements": "Logros",
+        "noAchievements": "No hay logros registrados para este puesto.",
+        "noMetric": "Todavía sin resultado medible",
+        "otherAchievements": "Otros logros"
+      },
+      "strategy": {
+        "positioning": "Posicionamiento",
+        "careerBrief": "Career Brief",
+        "masterCvs": "CV maestros",
+        "notWritten": "Aún sin redactar.",
+        "noCvs": "Aún no hay CV maestros.",
+        "cvEmpty": "Este CV está vacío.",
+        "chooseCv": "Elige un CV maestro",
+        "updatedOn": "Actualizado el {{date}}",
+        "composedOn": "Compuesto el {{date}}"
+      },
+      "search": {
+        "title": "Candidaturas",
+        "empty": "Aún no hay candidaturas.",
+        "appliedOn": "Candidatura del {{date}}",
+        "hasCv": "CV adaptado",
+        "hasCover": "Carta de presentación",
+        "viewDocs": "Ver los documentos de {{title}} en {{company}}",
+        "docsTitle": "{{title}} en {{company}}",
+        "docsDescription": "Copia de solo lectura de los documentos preparados para esta candidatura.",
+        "cv": "CV adaptado",
+        "cover": "Carta de presentación",
+        "docsFailed": "No hemos podido cargar estos documentos.",
+        "tabsLabel": "Documentos",
+        "noDoc": "Aún sin redactar."
+      }
     }
   },
   "coachInvite": {

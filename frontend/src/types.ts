@@ -385,3 +385,118 @@ export type ClientLink = ShareFlags & {
   responded_at: string | null
   last_viewed_at: string | null
 }
+
+// --- Coach's view of one client (PR B2). Everything is read-only. A scope the
+// client has not shared arrives as `null` in the brief and as a 404 on its
+// detail endpoint; the UI renders that as "not shared", never as empty. ---
+
+export type BriefJob = {
+  id: string
+  title: string
+  company: string
+  outcome_reason?: OutcomeReason | null
+}
+
+export type BriefStage = 'unknown' | 'starting' | 'profile' | 'strategy' | 'search'
+
+export type ClientBrief = {
+  /** What "new / changed" is measured from; null = never reviewed. */
+  since: string | null
+  stage: BriefStage
+  profile: null | {
+    has_career_base: boolean
+    career_base_updated_at: string | null
+    career_base_changed: boolean
+    roles: number
+    achievements: number
+    achievements_without_metric: number
+    new_achievements: string[]
+    new_achievements_count: number
+  }
+  strategy: null | {
+    has_positioning: boolean
+    positioning_updated_at: string | null
+    positioning_changed: boolean
+    has_career_brief: boolean
+    career_brief_composed_at: string | null
+    career_brief_changed: boolean
+    master_cvs: { variant: string; title: string; updated_at: string | null; changed: boolean }[]
+  }
+  search: null | {
+    total: number
+    by_status: Record<JobStatus, number>
+    in_interview: BriefJob[]
+    open_offers: BriefJob[]
+    applied_since: BriefJob[]
+    applied_since_count: number
+    outcomes_since: BriefJob[]
+    outcomes_since_count: number
+  }
+}
+
+export type ClientOverview = { client: ClientLink; brief: ClientBrief }
+
+export type SharedRole = {
+  id: string
+  company: string
+  title: string
+  start_date: string
+  end_date: string | null
+  location: string | null
+  summary: string | null
+  summary_bullets: string[]
+}
+
+export type SharedAchievement = {
+  id: string
+  role_id: string | null
+  title: string
+  context: string | null
+  metric: string | null
+  skills: string[]
+}
+
+export type SharedProfile = {
+  career_base_md: string
+  career_base_updated_at: string | null
+  roles: SharedRole[]
+  achievements: SharedAchievement[]
+}
+
+export type SharedMasterCv = {
+  variant: string
+  title: string
+  content_md: string
+  updated_at: string | null
+}
+
+export type SharedStrategy = {
+  positioning_md: string
+  positioning_updated_at: string | null
+  career_brief_md: string
+  career_brief_composed_at: string | null
+  master_cvs: SharedMasterCv[]
+}
+
+export type SharedJob = {
+  id: string
+  title: string
+  company: string
+  location: string | null
+  status: JobStatus
+  fit_score: number | null
+  applied_at: string | null
+  outcome_reason: OutcomeReason | null
+  pass_driver: PassDriver | null
+  outcome_recorded_at: string | null
+  has_tailored_cv: boolean
+  has_cover_letter: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type SharedJobDetail = {
+  job: SharedJob
+  tailored_cv_md: string
+  cover_letter_md: string
+}
