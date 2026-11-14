@@ -21,7 +21,7 @@ from app.models.account import (
 )
 from app.models.auth_session import AuthSession
 from app.models.platform import PlatformConfig
-from app.services import invites, mailer, rate_limit
+from app.services import invites, mailer, practice, rate_limit
 from app.services.mailer import SUPPORTED_LANGUAGES
 from app.services.seed import seed_account_defaults
 from app.services.session import (
@@ -177,7 +177,17 @@ def request_magic_link(
         # below — if account creation fails, the use is rolled back too.
         cfg = db.get(PlatformConfig, 1)
         claimed_invite = None
-        if cfg is not None and cfg.invites_required:
+        # A coach's invitation is itself an invite: when a current coach has
+        # an open invitation for this exact address, the gate is satisfied
+        # without a code. The magic link still goes to that mailbox, so this
+        # admits the owner of the address and nobody else.
+        invited_by_coach = (
+            cfg is not None
+            and cfg.invites_required
+            and not (body.invite_code or "").strip()
+            and practice.has_pending_invite(db, email)
+        )
+        if cfg is not None and cfg.invites_required and not invited_by_coach:
             if not (body.invite_code or "").strip():
                 raise HTTPException(
                     status_code=403,

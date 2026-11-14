@@ -36,7 +36,7 @@ from app.models.strategy import (
     PromptTemplateVersion,
 )
 from app.models.usage import LLMUsage
-from app.services import billing, injection_filter
+from app.services import billing, injection_filter, practice
 from app.services.funnel import aggregate as funnel_aggregate
 from app.services.funnel import weekly_cohorts
 from app.services.storage import get_storage
@@ -302,6 +302,7 @@ class AdminAccountOut(BaseModel):
     email: str
     name: str
     is_admin: bool
+    is_practitioner: bool = False
     subscription_status: str
     plan_tier: str
     billing_exempt: bool = False
@@ -344,6 +345,9 @@ class AdminAccountUpdate(BaseModel):
     #: no subscription to reconcile against, so a 'comp' tier would be silently
     #: reset to 'free'. Admin-only; Stripe must never write this. Migration 0196.
     billing_exempt: bool | None = None
+    #: Marks the account as a human career coach (migration 0203): unlocks
+    #: /practice — inviting clients and seeing what they choose to share.
+    is_practitioner: bool | None = None
 
 
 @router.get("/accounts", response_model=list[AdminAccountOut])
@@ -378,7 +382,8 @@ def list_accounts(
     return [
         AdminAccountOut(
             id=a.id, email=a.email, name=a.name or "",
-            is_admin=a.is_admin, subscription_status=a.subscription_status,
+            is_admin=a.is_admin, is_practitioner=a.is_practitioner,
+            subscription_status=a.subscription_status,
             plan_tier=a.plan_tier,
             billing_exempt=a.billing_exempt,
             created_at=a.created_at,
@@ -440,11 +445,27 @@ def update_account(
             },
         )
         a.billing_exempt = body.billing_exempt
+    if body.is_practitioner is not None and body.is_practitioner != a.is_practitioner:
+        # Audited like the other privilege flags: a coach can send
+        # invitations and, once a client accepts, read what they share.
+        _emit_auth_event(
+            db,
+            account_id=a.id,
+            event_type="is_practitioner_changed",
+            request=request,
+            meta={
+                "from": a.is_practitioner,
+                "to": body.is_practitioner,
+                "by_admin": str(admin_aid),
+            },
+        )
+        a.is_practitioner = body.is_practitioner
     db.commit()
     db.refresh(a)
     return AdminAccountOut(
         id=a.id, email=a.email, name=a.name or "",
-        is_admin=a.is_admin, subscription_status=a.subscription_status,
+        is_admin=a.is_admin, is_practitioner=a.is_practitioner,
+        subscription_status=a.subscription_status,
         plan_tier=a.plan_tier,
         billing_exempt=a.billing_exempt,
         created_at=a.created_at,
@@ -537,6 +558,10 @@ def delete_account(
             len(stale_leads),
             account_id,
         )
+
+    # Coach invitations still addressed only by email have no FK either
+    # (accepted links cascade with the account).
+    practice.purge_for_email(db, account.email)
 
     # GDPR Art. 17: injection-filter flags outlive the account on purpose
     # (audit trail), but the user's own text in `raw_value` must not.

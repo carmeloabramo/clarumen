@@ -1083,3 +1083,105 @@ def send_backup_stale_alert(*, hours: float) -> None:
         "Runbook: docs/20-backup-and-restore.md",
     ])
     _send(to, subject, body_html, text, what="backup-stale")
+
+
+# ── coach invitation ─────────────────────────────────────────────────────────
+# (subject, intro, what-it-is, control, cta, note-label, ignore)
+# `{coach}` is the coach's display name. Sent in the COACH's interface language
+# — the invitee may have no account, so theirs is unknown.
+_PRACTICE_INVITE: dict[str, tuple[str, str, str, str, str, str, str]] = {
+    "en": (
+        "{coach} invited you to Clarumen",
+        "{coach} is your career coach and would like to work with you on Clarumen.",
+        "Clarumen helps you build a clear picture of your career — what you have done, "
+        "where you want to go, and how to present it — before and between your sessions.",
+        "You stay in control: after you sign in you choose what {coach} can see, and you "
+        "can stop sharing at any time. Your conversations with Clarumen's AI coach are "
+        "never shared.",
+        "Open the invitation",
+        "A note from {coach}:",
+        "Sign in or create your account with this email address. If you weren't expecting "
+        "this, you can ignore it — nothing is shared unless you accept.",
+    ),
+    "it": (
+        "{coach} ti ha invitato su Clarumen",
+        "{coach} è il tuo career coach e vorrebbe lavorare con te su Clarumen.",
+        "Clarumen ti aiuta a costruire un quadro chiaro della tua carriera — cosa hai fatto, "
+        "dove vuoi andare e come presentarlo — prima e tra una sessione e l'altra.",
+        "Il controllo resta tuo: dopo l'accesso scegli cosa {coach} può vedere e puoi "
+        "interrompere la condivisione in qualsiasi momento. Le tue conversazioni con il "
+        "coach AI di Clarumen non vengono mai condivise.",
+        "Apri l'invito",
+        "Un messaggio da {coach}:",
+        "Accedi o crea il tuo account con questo indirizzo email. Se non ti aspettavi questo "
+        "invito puoi ignorarlo — nulla viene condiviso se non accetti.",
+    ),
+    "es": (
+        "{coach} te ha invitado a Clarumen",
+        "{coach} es tu coach de carrera y quiere trabajar contigo en Clarumen.",
+        "Clarumen te ayuda a construir una imagen clara de tu carrera — lo que has hecho, "
+        "adónde quieres ir y cómo presentarlo — antes de tus sesiones y entre ellas.",
+        "Tú mantienes el control: al iniciar sesión eliges qué puede ver {coach} y puedes "
+        "dejar de compartir en cualquier momento. Tus conversaciones con el coach de IA "
+        "de Clarumen nunca se comparten.",
+        "Abrir la invitación",
+        "Una nota de {coach}:",
+        "Inicia sesión o crea tu cuenta con esta dirección de correo. Si no esperabas esta "
+        "invitación puedes ignorarla — no se comparte nada si no aceptas.",
+    ),
+    "fr": (
+        "{coach} vous a invité sur Clarumen",
+        "{coach} est votre coach de carrière et souhaite travailler avec vous sur Clarumen.",
+        "Clarumen vous aide à construire une vision claire de votre carrière — ce que vous "
+        "avez accompli, où vous voulez aller et comment le présenter — avant et entre vos "
+        "séances.",
+        "Vous gardez le contrôle : après connexion, vous choisissez ce que {coach} peut voir "
+        "et vous pouvez arrêter le partage à tout moment. Vos conversations avec le coach IA "
+        "de Clarumen ne sont jamais partagées.",
+        "Ouvrir l'invitation",
+        "Un mot de {coach} :",
+        "Connectez-vous ou créez votre compte avec cette adresse e-mail. Si vous n'attendiez "
+        "pas cette invitation, vous pouvez l'ignorer — rien n'est partagé sans votre accord.",
+    ),
+}
+
+
+def send_practice_invite(
+    *, to: str, coach_name: str, note: str | None, base_url: str, language: str = "en"
+) -> None:
+    """Invitation from a human coach to a client (services/practice.invite).
+
+    `coach_name` and `note` are written by the coach and land in someone
+    else's inbox, so both are HTML-escaped; the note is additionally shown as
+    a quoted block, never interpolated into our own sentences. The link
+    carries no token — the invitation is matched by email after sign-in.
+    """
+    lang = language if language in _PRACTICE_INVITE else "en"
+    subject_t, intro_t, what, control_t, cta, note_label_t, ignore = _PRACTICE_INVITE[lang]
+    # Newlines in a display name would let it break out of the Subject header.
+    name = " ".join((coach_name or "").split())[:120] or "Your coach"
+    link = f"{base_url}/coach-invite"
+    e_name = escape(name)
+
+    subject = subject_t.format(coach=name)
+    note_html = ""
+    note_text = ""
+    if note:
+        note_html = (
+            f"<p>{escape(note_label_t.format(coach=name))}</p>"
+            f"<blockquote>{escape(note)}</blockquote>"
+        )
+        note_text = f"\n\n{note_label_t.format(coach=name)}\n> " + note.replace("\n", "\n> ")
+    html = (
+        f"<p>{intro_t.format(coach=e_name)}</p>"
+        f"<p>{what}</p>"
+        f"{note_html}"
+        f"<p>{control_t.format(coach=e_name)}</p>"
+        f'<p><a href="{link}">{cta}</a></p>'
+        f"<p>{ignore}</p>"
+    )
+    text = (
+        f"{intro_t.format(coach=name)}\n\n{what}{note_text}\n\n"
+        f"{control_t.format(coach=name)}\n\n{cta}: {link}\n\n{ignore}"
+    )
+    _send(to, subject, html, text, what="practice-invite")

@@ -135,6 +135,10 @@ def test_every_account_fk_uses_allowed_ondelete() -> None:
             "mock_interview.py",
             "moderation_label.py",  # ModerationLabel (guardrail feedback, 0171)
             "mood.py",
+            # PractitionerLink (0204): both FKs CASCADE — erasing the coach or
+            # the client erases the link. Email-only invitations are purged by
+            # services/practice.purge_for_email in the delete paths.
+            "practitioner_link.py",
             "reflection.py",
             "refusal.py",
             "strategy.py",

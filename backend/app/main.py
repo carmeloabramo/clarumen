@@ -22,6 +22,8 @@ from app.api.jobs import router as jobs_router
 from app.api.leads import router as leads_router
 from app.api.mock_interview import router as mock_interview_router
 from app.api.personality import router as personality_router
+from app.api.practice import client_router as practice_client_router
+from app.api.practice import router as practice_router
 from app.api.strategy import router as strategy_router
 from app.observability import init_sentry
 
@@ -244,6 +246,8 @@ app.include_router(feedback_router, prefix="/api")
 app.include_router(funnel_router, prefix="/api")
 app.include_router(health_router, prefix="/api")
 app.include_router(personality_router, prefix="/api")
+app.include_router(practice_router, prefix="/api")
+app.include_router(practice_client_router, prefix="/api")
 app.include_router(strategy_router, prefix="/api")
 app.include_router(jobs_router, prefix="/api")
 app.include_router(leads_router, prefix="/api")

@@ -47,7 +47,7 @@ from app.models.strategy import (
     PersonalityResult,
     PositioningDoc,
 )
-from app.services import billing, injection_filter, rate_limit
+from app.services import billing, injection_filter, practice, rate_limit
 from app.services.seed import CV_SLOTS, DEFAULT_CV_TITLES
 from app.services.session import COOKIE_NAME
 from app.services.storage import get_storage
@@ -161,6 +161,8 @@ class AccountMeOut(BaseModel):
     linkedin_url: str | None
     website: str | None
     is_admin: bool
+    #: A human career coach — unlocks the /practice surface in the UI.
+    is_practitioner: bool
     subscription_status: str
     plan_tier: str
     #: True when this account is exempt from billing (comp access). Separate
@@ -192,6 +194,7 @@ class AccountMeOut(BaseModel):
             linkedin_url=a.linkedin_url,
             website=a.website,
             is_admin=a.is_admin,
+            is_practitioner=a.is_practitioner or False,
             subscription_status=a.subscription_status,
             plan_tier=a.plan_tier,
             # `or False` for the same reason as the quota counters: the
@@ -1036,7 +1039,8 @@ def export_account(
 
     data = {
         # v3: + coach_memory, + coach_commitments (2026-09-06)
-        "schema_version": 3,
+        # v4: + coach_sharing (2026-11-14) — who you share with and what
+        "schema_version": 4,
         "exported_at": datetime.now(UTC).isoformat(),
         "note": (
             "Tailored CV PDFs are derived artefacts and not included; the markdown source "
@@ -1137,6 +1141,24 @@ def export_account(
             }
             for c in commitments
         ],
+        # Human coaches this account shares with (or has been invited by),
+        # and exactly which scopes are on. Art. 15(1)(c): the recipients of
+        # the data are part of what the data subject is entitled to see.
+        "coach_sharing": [
+            {
+                "coach_name": (
+                    " ".join(p for p in (coach.first_name, coach.last_name) if p)
+                    or coach.name or coach.email
+                ),
+                "coach_email": coach.email,
+                "status": link.status,
+                "share_profile": link.share_profile,
+                "share_strategy": link.share_strategy,
+                "share_search": link.share_search,
+                "invited_at": link.invited_at, "responded_at": link.responded_at,
+            }
+            for link, coach in practice.links_for_client(db, a)
+        ],
     }
 
     content = json.dumps(data, default=_json_serial, indent=2, ensure_ascii=False)
@@ -1210,6 +1232,10 @@ def delete_account(
             len(stale_leads),
             aid,
         )
+
+    # Coach invitations still addressed only by email have no FK either
+    # (accepted links cascade with the account).
+    practice.purge_for_email(db, a.email)
 
     # GDPR Art. 17: injection-filter flags outlive the account on purpose
     # (audit trail), but the user's own text in `raw_value` must not.
