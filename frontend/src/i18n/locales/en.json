@@ -258,12 +258,10 @@
       "inviteOptionalHint": "(if you have one)",
       "invitePlaceholder": "Paste your invite code",
       "inviteHelper": "Required only if the platform is invite-only.",
-      "inviteRequiredFallback": "An invite code is required to create an account.",
-      "inviteInvalidFallback": "That invite code is not valid or has already been used.",
       "submit": "Send sign-in link",
       "sending": "Sending…",
       "checkInbox": "Check your inbox",
-      "checkInboxBody": "If an account exists for {{email}}, a sign-in link is on its way. The link expires in 15 minutes.",
+      "checkInboxBody": "We've emailed {{email}}. It has your sign-in link — or, if your invite code didn't work, what to do next. The link expires in 15 minutes.",
       "useDifferentEmail": "Use a different email",
       "resend": "Resend email",
       "resending": "Resending…",
@@ -300,7 +298,11 @@
       "expired": "This sign-in link has expired or has already been used. Request a fresh one.",
       "failedTitle": "Sign-in failed",
       "failedFallback": "Verification failed. The link may have expired.",
-      "backToLogin": "Back to sign in"
+      "backToLogin": "Back to sign in",
+      "confirmTitle": "Continue as {{email}}?",
+      "confirmBody": "This sign-in link was opened in a different browser from the one that asked for it. Continue only if this is your account.",
+      "confirmContinue": "Continue",
+      "confirmNotMe": "This isn't my account"
     },
     "verifyEmailChange": {
       "verifying": "Confirming your new email…",

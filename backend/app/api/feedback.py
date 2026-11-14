@@ -151,6 +151,18 @@ def delete_feedback(
     )
 
 
+# Characters a spreadsheet treats as the start of a formula. Feedback text,
+# URLs and user agents are typed by users, so a cell like `=HYPERLINK(...)`
+# would run when the owner opens the export in Excel or Sheets (CSV
+# injection). A leading apostrophe makes the cell plain text.
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _csv_cell(value: str | None) -> str:
+    v = value or ""
+    return "'" + v if v.startswith(_FORMULA_PREFIXES) else v
+
+
 @router.get("/admin/feedback.csv")
 def export_feedback_csv(
     _: UUID = Depends(require_admin),
@@ -177,13 +189,13 @@ def export_feedback_csv(
         writer.writerow({
             "id": str(r.id),
             "created_at": r.created_at.isoformat(),
-            "kind": r.kind,
-            "text": r.text,
-            "url": r.url or "",
-            "contact_email": r.contact_email or "",
-            "account_email": r.account_email or "",
-            "account_name": r.account_name or "",
-            "user_agent": r.user_agent or "",
+            "kind": _csv_cell(r.kind),
+            "text": _csv_cell(r.text),
+            "url": _csv_cell(r.url),
+            "contact_email": _csv_cell(r.contact_email),
+            "account_email": _csv_cell(r.account_email),
+            "account_name": _csv_cell(r.account_name),
+            "user_agent": _csv_cell(r.user_agent),
         })
     filename = f"clarumen-feedback-{date.today().isoformat()}.csv"
     return StreamingResponse(

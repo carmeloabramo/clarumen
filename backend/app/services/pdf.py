@@ -94,7 +94,7 @@ _md = (
 )
 
 
-def _refuse_url_fetch(url: str, *args: object, **kwargs: object) -> None:
+class _RefusingFetcher:
     """WeasyPrint `url_fetcher` that fetches nothing.
 
     Every HTML document rendered here is self-contained: inline `<style>`,
@@ -102,8 +102,22 @@ def _refuse_url_fetch(url: str, *args: object, **kwargs: object) -> None:
     untrusted content and is refused — http(s), file:, ftp:, data:, all of
     it. WeasyPrint logs the failure and renders the document without the
     resource.
+
+    An object rather than a plain function because WeasyPrint 70 reads
+    `url_fetcher._fail_on_errors` after a fetch raises (False = warn and
+    carry on, the 69 behaviour); a bare function has no such attribute and
+    turned every refused fetch into an AttributeError that failed the whole
+    render. Kept free of a weasyprint import so the module still loads
+    without the native libraries.
     """
-    raise ValueError(f"remote resources are disabled in rendered documents: {url[:80]}")
+
+    _fail_on_errors = False
+
+    def __call__(self, url: str, *args: object, **kwargs: object) -> None:
+        raise ValueError(f"remote resources are disabled in rendered documents: {url[:80]}")
+
+
+_refuse_url_fetch = _RefusingFetcher()
 
 # EU AI Act Art. 50(2) — machine-readable marking of AI-generated output.
 # WeasyPrint maps <meta name="generator"> into the PDF info dictionary's

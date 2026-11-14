@@ -2,7 +2,13 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0207`.**
+**Current migration head: `0208`.**
+
+> `0208` (2026-11-14, security batch A4) adds `magic_tokens.browser_binding_hash` (sha256 of an
+> HttpOnly cookie set on the browser that asked for the link; `/auth/verify` signs in silently only
+> when it matches and otherwise asks "continue as a***@x.com?") and `magic_tokens.invite_code_id`
+> (FK `invite_codes`, `ON DELETE SET NULL`) — the invite a new user gave at `/auth/request`, now
+> redeemed at `/auth/verify` after mailbox proof instead of at request. Both nullable, no backfill.
 
 > `0207` (2026-11-14, demo mode) adds `accounts.is_demo` (bool, default false) and
 > `auth_sessions.demo_parent_session_id` (nullable self-FK, `ON DELETE SET NULL`). Sample accounts

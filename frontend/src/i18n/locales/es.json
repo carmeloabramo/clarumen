@@ -258,12 +258,10 @@
       "inviteOptionalHint": "(si tienes uno)",
       "invitePlaceholder": "Pega tu codigo de invitacion",
       "inviteHelper": "Solo es necesario si la plataforma es de acceso por invitacion.",
-      "inviteRequiredFallback": "Se necesita un codigo de invitacion para crear una cuenta.",
-      "inviteInvalidFallback": "El codigo de invitacion no es valido o ya se ha usado.",
       "submit": "Enviar enlace de acceso",
       "sending": "Enviando…",
       "checkInbox": "Revisa tu bandeja de entrada",
-      "checkInboxBody": "Si existe una cuenta para {{email}}, el enlace de acceso está en camino. El enlace caduca en 15 minutos.",
+      "checkInboxBody": "Hemos escrito a {{email}}. Encontrarás tu enlace de acceso — o, si tu código de invitación no funcionó, qué hacer. El enlace caduca en 15 minutos.",
       "useDifferentEmail": "Usar otro correo",
       "resend": "Reenviar correo",
       "resending": "Reenviando…",
@@ -300,7 +298,11 @@
       "expired": "Este enlace de acceso ha caducado o ya se ha utilizado. Solicita uno nuevo.",
       "failedTitle": "Acceso fallido",
       "failedFallback": "Verificación fallida. Es posible que el enlace haya caducado.",
-      "backToLogin": "Volver al inicio de sesión"
+      "backToLogin": "Volver al inicio de sesión",
+      "confirmTitle": "¿Continuar como {{email}}?",
+      "confirmBody": "Este enlace de acceso se abrió en un navegador distinto del que lo solicitó. Continúa solo si esta es tu cuenta.",
+      "confirmContinue": "Continuar",
+      "confirmNotMe": "No es mi cuenta"
     },
     "verifyEmailChange": {
       "verifying": "Confirmando tu nuevo correo…",

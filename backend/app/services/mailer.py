@@ -154,6 +154,54 @@ def send_magic_link(email: str, token: str, base_url: str, language: str = "en")
     _deliver(email, subject, html, text, what="magic-link")
 
 
+# (subject, body) for the reply to a sign-up attempt without a usable invite
+# code. /auth/request answers every address the same way (so it can't be used
+# to learn which emails have accounts); the reason a sign-up didn't go through
+# arrives here, in the mailbox of the person who asked.
+_INVITE_REQUIRED: dict[str, tuple[str, str]] = {
+    "en": (
+        "Your Clarumen sign-up",
+        "Someone — hopefully you — tried to create a Clarumen account with this address. "
+        "Sign-ups are invite-only right now, and no valid invite code came with the request "
+        "(it was missing, already used, or expired). If you have a code, go back to "
+        "{url}/signup and enter it with your email. If you didn't try to sign up, ignore "
+        "this email.",
+    ),
+    "it": (
+        "La tua iscrizione a Clarumen",
+        "Qualcuno — speriamo tu — ha provato a creare un account Clarumen con questo "
+        "indirizzo. Al momento ci si iscrive solo su invito, e la richiesta non conteneva "
+        "un codice valido (mancava, era già stato usato o era scaduto). Se hai un codice, "
+        "torna su {url}/signup e inseriscilo insieme alla tua email. Se non hai provato a "
+        "iscriverti, ignora questa email.",
+    ),
+    "es": (
+        "Tu registro en Clarumen",
+        "Alguien — esperamos que tú — intentó crear una cuenta de Clarumen con esta "
+        "dirección. Por ahora el registro es solo por invitación, y la solicitud no "
+        "incluía un código válido (faltaba, ya se había usado o había caducado). Si tienes "
+        "un código, vuelve a {url}/signup e introdúcelo junto con tu correo. Si no "
+        "intentaste registrarte, ignora este correo.",
+    ),
+    "fr": (
+        "Votre inscription à Clarumen",
+        "Quelqu'un — vous, espérons-le — a essayé de créer un compte Clarumen avec cette "
+        "adresse. Les inscriptions se font uniquement sur invitation pour le moment, et la "
+        "demande ne contenait pas de code valide (absent, déjà utilisé ou expiré). Si vous "
+        "avez un code, retournez sur {url}/signup et saisissez-le avec votre e-mail. Si "
+        "vous n'avez pas essayé de vous inscrire, ignorez cet e-mail.",
+    ),
+}
+
+
+def send_invite_required(email: str, base_url: str, language: str = "en") -> None:
+    """Tell a would-be new user why no sign-in link came: no valid invite."""
+    lang = language if language in _INVITE_REQUIRED else "en"
+    subject, body = _INVITE_REQUIRED[lang]
+    body = body.format(url=base_url)
+    _send(email, subject, f"<p>{escape(body)}</p>", body, what="invite-required")
+
+
 def _send(to: str, subject: str, html: str, text: str, *, what: str) -> None:
     """Shared transactional send used by every notice below. Kept as the seam
     the tests monkeypatch — provider selection lives in `_deliver`."""
@@ -280,10 +328,12 @@ def send_new_device_login(
     subject, intro, device_label, when_label, reassure = _NEW_DEVICE_LOGIN[lang]
     # Cap the raw User-Agent so the email shows a readable hint, not a 200-char
     # token string.
+    # The User-Agent is attacker-controlled (any client can send any header),
+    # so it is HTML-escaped before it reaches the email body.
     device_str = (device or "unknown")[:120]
     html = (
         f"<p>{intro}</p>"
-        f"<p><strong>{device_label}:</strong> {device_str}<br>"
+        f"<p><strong>{device_label}:</strong> {escape(device_str)}<br>"
         f"<strong>{when_label}:</strong> {when}</p>"
         f"<p>{reassure}</p>"
     )
@@ -308,7 +358,8 @@ def send_email_change_notice(old_email: str, new_email: str, language: str = "en
     lang = language if language in _EMAIL_CHANGE_NOTICE else "en"
     subject, body = _EMAIL_CHANGE_NOTICE[lang]
     body = body.format(new=new_email)
-    _send(old_email, subject, f"<p>{body}</p>", body, what="email-change-notice")
+    # new_email is typed by whoever holds the session; escape it for the HTML part.
+    _send(old_email, subject, f"<p>{escape(body)}</p>", body, what="email-change-notice")
 
 
 def send_access_request_notification(

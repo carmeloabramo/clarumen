@@ -188,6 +188,15 @@ class MagicToken(Base):
     expires_at: Mapped[datetime] = mapped_column(nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(nullable=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    # Migration 0208: sha256 of the login-binding cookie set on the browser
+    # that requested this link (None on older tokens), and the invite code a
+    # new user presented — redeemed at verify, not at request.
+    browser_binding_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    invite_code_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("invite_codes.id", ondelete="SET NULL"),
+        nullable=True,
+    )
 
 
 class EmailChangeToken(Base):

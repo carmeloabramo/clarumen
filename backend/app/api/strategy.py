@@ -298,7 +298,8 @@ def extract_linkedin_from_markdown(
     try:
         parsed = LinkedInProfileIn(**raw)
     except ValidationError as e:
-        raise HTTPException(status_code=502, detail=f"Extraction schema invalid: {e}") from e
+        log.warning("LinkedIn extraction schema invalid: %s", e)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
 
     row = existing or LinkedInProfile(account_id=aid, headline="", top_skills=[])
     if existing is None:

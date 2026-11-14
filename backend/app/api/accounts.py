@@ -825,7 +825,7 @@ def seed_from_cv(
     db: Session = Depends(get_db),
 ) -> dict:
     """Split a pasted CV into up to 3 master variants. Called from onboarding."""
-    from app.agents import LLMError, cv_splitter
+    from app.agents import LLM_USER_FACING_ERROR, LLMError, cv_splitter
     a = db.get(Account, aid)
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
@@ -835,7 +835,8 @@ def seed_from_cv(
     try:
         variants = cv_splitter.split_cv_into_variants(db, aid, body.raw_cv_text)
     except LLMError as e:
-        raise HTTPException(status_code=502, detail=f"Split failed: {e}") from e
+        log.warning("CV split failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
 
     filled: list[str] = []
     for slot, variant in zip(CV_SLOTS, variants, strict=False):

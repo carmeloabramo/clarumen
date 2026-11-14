@@ -18,17 +18,23 @@ Until 2026-05-14 the model had a second `ja_profile` cookie for switching betwee
 
 2. Backend:
    - Rate-limit per IP (10/hr) and per email (3/hr).
-   - **Invite gate (migration 0174):** if `platform_config.invites_required` is TRUE
-     AND the email is NEW, a valid `invite_code` is required — redeemed atomically via
-     `services/invites.py::claim`. Missing → 403 `{code: invite_required}`; bad / used /
-     expired / revoked → 403 `{code: invite_invalid}`. The account is created only if the
-     claim succeeds (same transaction; a later failure rolls the redemption back), and the
-     new account's `invite_code_id` records which code was used. Existing emails (re-requests,
-     logins) and the flag-off case skip this entirely. The client-side `PasswordGate`
-     (`VITE_SITE_PASSWORD`) was never an access control — it's baked into the JS bundle and only
-     gated the SPA UI; this server-side invite gate is the real boundary and superseded it, so
-     `PasswordGate` was unwired from `App.tsx` on 2026-06-18 (kept in the tree for re-enable).
-   - Find or create Account by email (new accounts get the language prefs from the request)
+   - **Invite gate (migration 0174; reshaped by A4, migration 0208):** if
+     `platform_config.invites_required` is TRUE and the address is new — or the account
+     has never signed in and was never admitted by a code — and no coach has an open
+     invitation for it, a usable `invite_code` is needed. It is only *checked* here
+     (`invites.peek`) and remembered on the magic token (`magic_tokens.invite_code_id`);
+     it is *redeemed* at verify (`invites.claim_by_id`, atomic), after mailbox proof, so
+     links requested for made-up addresses cannot use up an invite. Without a usable code
+     nothing is created, a `signup_refused` auth event is written, the address gets an
+     email explaining that sign-ups need an invite (`mailer.send_invite_required`), and
+     the response is the same `200 {"ok": true}` as every other case. The client-side
+     `PasswordGate` (`VITE_SITE_PASSWORD`) was never an access control — it's baked into
+     the JS bundle and only gated the SPA UI; this server-side invite gate is the real
+     boundary and superseded it, so `PasswordGate` was unwired from `App.tsx` on
+     2026-06-18 (kept in the tree for re-enable).
+   - Find or create Account by email. New accounts get the language prefs from the
+     request; an existing account's prefs are never changed here (A4 — this endpoint is
+     unauthenticated).
    - (Strategy-library seeding moved to the verify step, 2026-06-10 — the
      new-email-only seed gave this unauthenticated endpoint a measurable
      latency split, a registration oracle. Improvement report P1-5.)
@@ -38,15 +44,16 @@ Until 2026-05-14 the model had a second `ja_profile` cookie for switching betwee
      bypass window for a logged or intercepted token.
    - Generate 32-byte random token
    - Store SHA-256(token) in magic_tokens table (TTL: 15 min, single-use)
+   - **Login binding (A4):** set an HttpOnly `clarumen_login_binding` cookie (random,
+     15 min) on this browser and store its SHA-256 on the token
+     (`magic_tokens.browser_binding_hash`).
    - Emit `magic_link_requested` row in auth_events (Bucket A A5)
    - Send email via Resend: link points at the FRONTEND SPA route
      `{BASE_URL}/verify?token=<raw_token>` — NOT the backend endpoint
-   - Return 200 {"ok": true} — always, regardless of whether email exists
-     (anti-enumeration). CAVEAT: while `invites_required` is on, a NEW email with a
-     missing/invalid code returns 403 (not 200), so the gate narrows the
-     enumeration guarantee to existing-vs-new for that window. Acceptable for a
-     closed friends-and-family launch (tiny, known pool); revisit before a public
-     launch.
+   - Return 200 {"ok": true} — always, for every address and invite state
+     (anti-enumeration). The 403 `invite_required` / `invite_invalid` answers were
+     removed in A4 (2026-11-14); the reason now goes to the mailbox. Only the rate
+     limits (429) differ, and they are keyed on IP and email alike.
 
 3. User clicks link in email
    → browser loads FRONTEND `/verify?token=<raw_token>` (a static SPA route).
@@ -59,7 +66,20 @@ Until 2026-05-14 the model had a second `ja_profile` cookie for switching betwee
 
 5. Backend (Bucket A A2 — verify is POST-only; a GET returns 405):
    - Hash the token, look up magic_tokens (must be unused and not expired)
+   - **Login binding (A4):** if the request's `clarumen_login_binding` cookie does not
+     match the token's `browser_binding_hash` (another device, or a link someone else
+     requested) and the body has no `confirm: true`, answer 409
+     `{code: "confirm_sign_in", email_hint: "a***@x.com"}` without spending the token.
+     The SPA shows "Continue as a***@x.com?"; "Continue" re-posts with `confirm: true`.
+     Stops a link to the attacker's account from silently signing the victim in to it
+     (login CSRF).
    - Mark token as used
+   - Redeem the pending invite, if the token carries one and the account was not
+     admitted yet; a code used up in between fails the sign-in with 400
+     `{code: "invite_invalid"}`.
+   - Revoke the session the browser's existing cookie points to, if any
+     (`session_replaced` auth event), so a replaced session doesn't stay valid with
+     nobody holding it. Clear the binding cookie.
    - **Insert an `auth_sessions` row** (Bucket B B4) capturing `account_id`,
      `ua`, and `ip`. The row's `id` is the new cookie payload.
    - Set ja_session cookie (signed, contains `session_id`; 30-day max-age;
@@ -134,6 +154,8 @@ Append-only `auth_events` table records authentication-related actions:
 - `magic_link_requested` — every `/auth/request` call.
 - `verify_success` / `verify_failure` — every `/auth/verify` outcome.
 - `logout` — every `/auth/logout`.
+- `signup_refused` (`meta.reason` `invite_required` | `invite_invalid`), `verify_confirmation_required`, `session_replaced` — A4 sign-in hardening.
+- `is_admin_changed`, `is_practitioner_changed`, `plan_tier_changed`, `billing_exempt_changed` — admin edits, `meta.by_admin`. `admin_deleted_account` is written on the **admin's** account (`meta.target_account_id`), because a row on the deleted account would lose its `account_id` to the SET NULL.
 - Future: `key_decrypt` (once `crypto.encrypt/decrypt` has callers), `admin_action`.
 
 Each row carries `account_id` (nullable; SET NULL on account delete so the trail survives Art. 17 erasure in anonymised form), `event_type`, `ip` (INET), `ua`, `request_id` (correlates with structlog output — see `docs/07-deployment.md`), `meta` (JSONB free-form), `created_at`. Indexed on `(account_id, created_at)` and `(event_type, created_at)`.
