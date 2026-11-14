@@ -9299,3 +9299,15 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Consequences.** Five rows and their workspace data exist in production permanently (until the next reset). Their model spend is real and is counted in `/admin/usage` and the spend-anomaly check — deliberately, since it is real money. English only for v1. A demo session idles out like any other (14 days); it can only ever reach demo data. Not built: a public "try it" demo (would need canned AI responses and abuse controls).
 
 **Refs.** Migration `0207`. Backend: `app/demo_data/__init__.py`, `services/demo.py`, `api/demo.py`, fences in `services/{mailer,analytics,budget,practice}.py`, `api/{admin,auth,accounts}.py`. Frontend: `pages/admin/AdminDemo.tsx`, the demo banner in `components/Layout.tsx`. Tests: `tests/services/test_demo_fences.py`, `tests/integration/test_demo_pg.py`.
+
+## 2026-11-14 — `/for-coaches` describes what is live, and the privacy promise moves onto the page
+
+**Status.** Accepted — Step 2 of the 2026-11-14 follow-up plan.
+
+**Context.** The page was written before any coach feature existed. It promised things that were not true (the coach would "refer" a client by link and "sign off" on the Career Brief), presented the AI coach's memory as a coach feature, and said nothing about the brief, next steps or what a client chooses to share. The landing page's trust copy also said "we never sell or share your data with third parties", which became imprecise once a user can share with a coach.
+
+**Decision.** Rewrite `forCoaches.*` in all four locales around what coach features B1–B3 deliver: the before-session brief, next steps the client answers and the AI coach follows up on, evidence-checked CVs (provenance), and the client staying in control — including the explicit list of what a coach never sees. Layout unchanged (no new section; the privacy promise fits as one of the four value cards). The CTA stays "request access", now stating the pilot is free. `landingTrust.body2` says the user chooses what a coach sees. Help gains "Working with your coach", linking to Settings → My coach.
+
+**Consequences.** The page no longer over-promises. "Free during the pilot" is a commitment on the public page — change it if that is not the plan. IT/ES/FR copy is still pending native review.
+
+**Refs.** `frontend/src/i18n/locales/{en,it,es,fr}.json` (`forCoaches`, `landingTrust.body2`, `help.sections.myCoach`), `frontend/src/pages/Help.tsx`.

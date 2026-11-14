@@ -27,30 +27,30 @@
     "docTitle": "Clarumen for career coaches",
     "hero": {
       "eyebrow": "For career coaches · career coaching software",
-      "title": "Career coaching software that does the intake — and the application grind.",
-      "sub": "Clarumen for career coaches: your clients build a structured career base, positioning and a shareable Career Brief before session one. When they start applying, it does the fit reads and the CV and cover-letter tailoring for every role — so your time stays on the decisions.",
+      "title": "Know where your client is before the session starts.",
+      "sub": "Your clients build their career story, direction and applications in Clarumen, and choose what to share with you. You open a one-page brief of what moved since you last looked, set the next steps, and spend the session on the decisions.",
       "cta": "Partner with us",
       "secondaryCta": "See how it works"
     },
     "value": {
-      "eyebrow": "Why coaches use it",
-      "title": "Less intake. Less grind. More coaching.",
+      "eyebrow": "What you get",
+      "title": "Less intake. Less chasing. More coaching.",
       "items": [
         {
-          "title": "Clients arrive prepared",
-          "body": "Career history, achievements, and a first-draft positioning are done before session one. You start from substance, not a blank page."
+          "title": "A brief before every session",
+          "body": "Where your client is, what they added and changed since your last review, which applications moved and which next steps they did or dropped. One page, built from what they chose to share."
         },
         {
-          "title": "Context that carries between sessions",
-          "body": "A coach with memory holds the thread, so the client doesn't reset every week and your time compounds."
+          "title": "Next steps that don't get lost",
+          "body": "Set one to five concrete actions after a session. Your client sees them on their home page and marks each done or dropped, with a note for you. Their AI coach knows they exist and helps them follow through between sessions."
         },
         {
-          "title": "A shareable Career Brief",
-          "body": "A two-page positioning PDF your client can take into the market — and that you can react to, refine, and sign off on."
+          "title": "CVs you can trust",
+          "body": "Every tailored CV is checked line by line against your client's own career evidence, and anything that goes beyond it is flagged before it is sent. No generic AI resume, no claims they can't defend in an interview."
         },
         {
-          "title": "The application grind, handled",
-          "body": "Once your client starts applying, Clarumen does the part few coaches enjoy past the second time: a fit read for every role, a CV and cover letter tailored to each ad, interview prep from the fit report. Every line traces to the client's own evidence, and you stay on the decisions."
+          "title": "Your client stays in control",
+          "body": "Nothing is shared until they accept, and they choose what: career profile, direction and strategy, job search. They can change it or stop at any time. Their conversations with the AI coach, mood check-ins, reflections and personality answers are never shared with you."
         }
       ]
     },
@@ -60,29 +60,29 @@
       "steps": [
         {
           "num": "01",
-          "title": "Refer your client",
-          "body": "Send them a link. They build their Career Base and positioning in their own time."
+          "title": "Invite your client",
+          "body": "Add their email. They accept, choose what to share, and build their career story and direction in their own time."
         },
         {
           "num": "02",
-          "title": "Coach against the brief",
-          "body": "Walk in with their structured base in hand. Spend the session on direction, not data entry."
+          "title": "Open the brief, run the session",
+          "body": "See what moved since you last looked and read what they shared. Walk in with substance, not a blank page."
         },
         {
           "num": "03",
-          "title": "They apply; Clarumen does the grind",
-          "body": "Fit reads, tailored CVs and cover letters, and interview prep for every role — between and after sessions, with the coach's memory carrying your work forward."
+          "title": "Set next steps; they follow through",
+          "body": "Leave actions after the session. Between sessions their AI coach checks in and handles the application grind — fit reads, tailored CVs and cover letters, interview prep."
         }
       ]
     },
     "form": {
       "eyebrow": "Partner with us",
       "title": "Tell us about your practice.",
-      "sub": "We're onboarding a first group of coaches. Leave your details and we'll be in touch."
+      "sub": "We're onboarding a first group of coaches, free during the pilot. Leave your details and we'll be in touch."
     },
     "meta": {
-      "title": "Clarumen for career coaches · Client intake done, Career Brief included",
-      "description": "Career coaching software that does the intake and the application grind: clients arrive with a structured career base and a shareable Career Brief, then get fit reads, tailored CVs and cover letters, and interview prep for every role."
+      "title": "Clarumen for career coaches · A brief before every session, next steps that stick",
+      "description": "Career coaching software where clients choose what to share: a before-session brief of what changed, next steps they answer between sessions, and evidence-checked CVs. AI coach conversations are never shared."
     }
   },
   "forCompanies": {
@@ -531,6 +531,10 @@
       "roleFit": {
         "title": "Weighing a specific role",
         "body": "After a job's fit report, think through with the coach whether you actually want it — energy, gaps, what you'd gain and give up."
+      },
+      "myCoach": {
+        "title": "Working with your coach",
+        "body": "If your career coach invites you, accept in Settings → My coach and choose what to share: career profile, strategy, job search. Change it or stop any time. Next steps they set appear on Today. Your AI coach conversations, mood and reflections are never shared."
       }
     },
     "footer": {
@@ -2515,7 +2519,7 @@
     "eyebrow": "Trust",
     "title": "EU-hosted career data. No training on your data.",
     "body1": "Hosted in the EU today and on cloud cutover. Your career model never leaves the platform you signed up to.",
-    "body2": "The AI models behind the coach run through providers that do not train on the messages we send them. We never sell or share your data with third parties.",
+    "body2": "The AI models behind the coach run through providers that do not train on the messages we send them. We never sell your data. If you work with a human career coach, you choose exactly what they can see — and your conversations with the AI coach are never shared.",
     "body3": "Full export and full deletion are first-class controls. Always.",
     "dataLink": "How we handle your data →"
   },

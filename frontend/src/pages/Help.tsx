@@ -14,6 +14,7 @@ import {
   Sprout,
   Handshake,
   Compass,
+  Users,
   type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -42,6 +43,7 @@ type SectionKey =
   | 'home'
   | 'personality'
   | 'settings'
+  | 'myCoach'
   | 'decideOffer'
   | 'growHere'
   | 'negotiate'
@@ -59,6 +61,7 @@ type SectionStrings = {
     | 'help.sections.board.title'
     | 'help.sections.home.title'
     | 'help.sections.settings.title'
+    | 'help.sections.myCoach.title'
     | 'help.sections.decideOffer.title'
     | 'help.sections.growHere.title'
     | 'help.sections.negotiate.title'
@@ -71,6 +74,7 @@ type SectionStrings = {
     | 'help.sections.board.body'
     | 'help.sections.home.body'
     | 'help.sections.settings.body'
+    | 'help.sections.myCoach.body'
     | 'help.sections.decideOffer.body'
     | 'help.sections.growHere.body'
     | 'help.sections.negotiate.body'
@@ -102,6 +106,7 @@ const ELSEWHERE: ReadonlyArray<Entry> = [
   { key: 'home', href: '/home', Icon: Home, i18n: strings('home') },
   { key: 'personality', href: '/career-base?tab=how', Icon: Brain, i18n: strings('personality') },
   { key: 'settings', href: '/settings', Icon: Settings, i18n: strings('settings') },
+  { key: 'myCoach', href: '/settings#my-coach', Icon: Users, i18n: strings('myCoach') },
 ]
 
 /** The four situational programs. Surfaced contextually (offer banner,
