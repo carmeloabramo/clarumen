@@ -43,6 +43,17 @@ def bust_cache() -> None:
 def check(db: Session, account_id: UUID) -> None:
     """Raise BudgetExceeded if the per-account or global daily budget is exceeded."""
     global_cents, account_cents = _load_config(db)
+    # Demo mode: a sample account gets a small fixed daily ceiling, whatever
+    # the platform setting, so a demo left open cannot run up spend.
+    from app.models.account import Account
+    from app.services.demo import DEMO_DAILY_BUDGET_CENTS
+
+    acct = db.get(Account, account_id)
+    if getattr(acct, "is_demo", False) is True:
+        account_cents = (
+            min(account_cents, DEMO_DAILY_BUDGET_CENTS)
+            if account_cents > 0 else DEMO_DAILY_BUDGET_CENTS
+        )
     if global_cents <= 0 and account_cents <= 0:
         return
 

@@ -13,6 +13,8 @@ export type Account = {
   is_admin: boolean
   /** Set by an admin; unlocks the Clients (/practice) surface. */
   is_practitioner: boolean
+  /** True inside a fenced sample-account (demo) session. */
+  is_demo: boolean
   subscription_status: 'active' | 'inactive'
   plan_tier?: 'free' | 'pro_monthly' | 'pro_quarterly' | 'pro_annual'
   intent_path: 'optimizer' | 'searcher' | ''

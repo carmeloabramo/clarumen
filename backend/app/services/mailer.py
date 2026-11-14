@@ -16,6 +16,7 @@ import logging
 from html import escape
 
 from app.config import settings
+from app.demo_data import DEMO_DOMAIN
 
 log = logging.getLogger(__name__)
 
@@ -65,6 +66,11 @@ def _provider_configured() -> bool:
 def _deliver(to: str, subject: str, html: str, text: str, *, what: str) -> None:
     """Send one email through SES. Raises on provider error; callers decide
     whether mail is best-effort."""
+    # Demo mode: sample accounts live on a `.invalid` domain. Nothing is ever
+    # sent there — not even an attempt, which SES would count as a bounce.
+    if to.strip().lower().endswith("@" + DEMO_DOMAIN):
+        log.info("mail to a demo address suppressed (%s)", what)
+        return
     extra = (
         {"ConfigurationSetName": settings.ses_configuration_set}
         if settings.ses_configuration_set

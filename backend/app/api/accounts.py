@@ -163,6 +163,8 @@ class AccountMeOut(BaseModel):
     is_admin: bool
     #: A human career coach — unlocks the /practice surface in the UI.
     is_practitioner: bool
+    #: A sample account opened from /admin/demo — the UI shows the demo banner.
+    is_demo: bool
     subscription_status: str
     plan_tier: str
     #: True when this account is exempt from billing (comp access). Separate
@@ -195,6 +197,7 @@ class AccountMeOut(BaseModel):
             website=a.website,
             is_admin=a.is_admin,
             is_practitioner=a.is_practitioner or False,
+            is_demo=a.is_demo or False,
             subscription_status=a.subscription_status,
             plan_tier=a.plan_tier,
             # `or False` for the same reason as the quota counters: the
@@ -1187,6 +1190,12 @@ def delete_account(
     a = db.get(Account, aid)
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
+    if a.is_demo:
+        # Sample accounts come and go with "Reset demo data" on /admin/demo.
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "demo_account", "message": "Not available in demo mode."},
+        )
     if body.confirm_email.strip().lower() != a.email.lower():
         raise HTTPException(status_code=400, detail="Confirmation email does not match")
 

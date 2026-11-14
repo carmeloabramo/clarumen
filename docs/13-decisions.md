@@ -9274,3 +9274,28 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Consequences.** The base prompt and the block now agree. ⚠ **The eval has not been run** — this environment has no model credentials. Run it against Bedrock before real coaches set actions: `LLM_PROVIDER=bedrock pytest -m eval tests/evals/test_coach_human_actions.py`. ⚠ **Deploy note:** if `coach_system` was edited through `/admin/prompts` since v13, `0206` raises and the API deploy fails (Render keeps serving the previous image); check `/admin/prompts` shows v13 before merging.
 
 **Refs.** `backend/alembic/versions/0206_coach_system_v14_human_coach_actions.py`, `backend/tests/evals/test_coach_human_actions.py`, `backend/tests/api/test_cv_provenance_wiring.py`.
+
+## 2026-11-14 — Demo mode: fictional accounts in production, opened only from an admin session
+
+**Status.** Accepted — Step 1 of the 2026-11-14 follow-up plan.
+
+**Context.** The owner needs to show coaches and companies the product — the coach's client page, a client's Home with coach actions, a job seeker's workspace — before the 30–40 user test. There is no staging environment, and the roadmap deferred a general "impersonate user" feature (2026-05-13) for good reasons. Decided with the owner: the demo is driven by them while presenting, not public; companies see the employee experience; no company features are built or mocked.
+
+**Decision.**
+- A fixed cast of five fictional people (`app/demo_data`): a coach with three clients at three stages (one withholds a share scope so "not shared with you" is visible) and an independent job seeker. Content is static Python data — **a reset makes no model calls**, so it is free, instant and identical every time. Dates are relative to the reset, so "what changed since" always looks fresh.
+- `services/demo.py::reset_demo` deletes every sample account and recreates the cast. Coach links and actions go through `services/practice.py` (`invite`, `accept`, `add_action`, `resolve_action`), so the demo cannot drift from the rules real users get.
+- **Entering is not impersonation.** `POST /admin/demo/enter/{id}` requires a recent admin session and refuses any target that is not `is_demo` — it can never open a real account. The new session records `demo_parent_session_id`; switch and exit work only in such a session; exit returns to the admin session if it is still valid, otherwise signs out.
+- **Fences**, all keyed on `is_demo` or the demo domain:
+  - addresses on `demo.clarumen.invalid` — email validation already refuses `.invalid`, so no one can request a sign-in link for, or redirect mail to, a sample account;
+  - `mailer._deliver` sends nothing to the demo domain;
+  - `analytics.track` records nothing for a demo account, so the funnel and admin metrics describe only real people;
+  - `/admin/accounts` hides them;
+  - `practice.invite` / `accept` refuse any demo↔real pairing (a demo coach's invitation would otherwise email a real person);
+  - email change and self-delete are refused for a demo account;
+  - `budget.check` caps a demo account at [amount]/day of model spend whatever the platform setting;
+  - comp (`billing_exempt`), so Stripe checkout refuses them.
+- **AI features stay live** in the demo so the coach, tailoring and assessments can be shown for real. Jobs are seeded un-assessed, so the presenter can run an assessment on stage.
+
+**Consequences.** Five rows and their workspace data exist in production permanently (until the next reset). Their model spend is real and is counted in `/admin/usage` and the spend-anomaly check — deliberately, since it is real money. English only for v1. A demo session idles out like any other (14 days); it can only ever reach demo data. Not built: a public "try it" demo (would need canned AI responses and abuse controls).
+
+**Refs.** Migration `0207`. Backend: `app/demo_data/__init__.py`, `services/demo.py`, `api/demo.py`, fences in `services/{mailer,analytics,budget,practice}.py`, `api/{admin,auth,accounts}.py`. Frontend: `pages/admin/AdminDemo.tsx`, the demo banner in `components/Layout.tsx`. Tests: `tests/services/test_demo_fences.py`, `tests/integration/test_demo_pg.py`.

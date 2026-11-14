@@ -8,6 +8,7 @@ import {
   DollarSign,
   FileCode,
   Filter,
+  FlaskConical,
   Inbox,
   LineChart,
   LogOut,
@@ -63,6 +64,7 @@ const SECTIONS = [
       { to: '/admin/accounts', labelKey: 'admin.sidebar.accounts', icon: Users },
       { to: '/admin/leads', labelKey: 'admin.sidebar.leads', icon: Mail },
       { to: '/admin/analytics', labelKey: 'admin.sidebar.analytics', icon: LineChart },
+      { to: '/admin/demo', labelKey: 'admin.sidebar.demo', icon: FlaskConical },
     ],
   },
 ] as const
@@ -85,6 +87,7 @@ const PAGE_TITLE_KEY = {
   '/admin/accounts': 'admin.sidebar.accounts',
   '/admin/leads': 'admin.sidebar.leads',
   '/admin/analytics': 'admin.sidebar.analytics',
+  '/admin/demo': 'admin.sidebar.demo',
 } as const satisfies Record<string, string>
 
 type AdminPath = keyof typeof PAGE_TITLE_KEY

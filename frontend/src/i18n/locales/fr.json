@@ -344,7 +344,8 @@
     "exportHint": "Téléchargez une archive ZIP avec vos données de carrière, vos CV maîtres et tous les artefacts générés.",
     "dangerSection": "Zone de danger",
     "deleteAccount": "Supprimer ce compte",
-    "deleteAccountHint": "Supprime définitivement toutes les données de carrière, les CV, les offres et les fichiers générés. Irréversible."
+    "deleteAccountHint": "Supprime définitivement toutes les données de carrière, les CV, les offres et les fichiers générés. Irréversible.",
+    "demoUnavailable": "Indisponible en mode démo"
   },
   "onboarding": {
     "askTitle": "Que se passe-t-il avec votre carrière en ce moment ?",
@@ -2475,6 +2476,19 @@
     "success": "Merci — retour reçu.",
     "error": "Impossible d'envoyer le retour"
   },
+  "demo": {
+    "badge": "Démo — données d'exemple",
+    "badgeShort": "Démo",
+    "description": "Vous consultez des données d'exemple. Rien ici n'est réel.",
+    "switchLabel": "Changer de personne d'exemple",
+    "switchPlaceholder": "Changer de personne",
+    "current": "actuelle",
+    "exit": "Quitter la démo",
+    "exiting": "Sortie…",
+    "switchFailed": "Impossible de changer de personne. Réessayez.",
+    "exitFailed": "Impossible de quitter la démo. Réessayez.",
+    "loadFailed": "Impossible de charger les personnes d'exemple."
+  },
   "admin": {
     "sidebar": {
       "sections": {
@@ -2493,6 +2507,7 @@
       "accounts": "Comptes",
       "analytics": "Analytique",
       "leads": "Leads",
+      "demo": "Démo",
       "backToApp": "Retour à l'app"
     }
   },

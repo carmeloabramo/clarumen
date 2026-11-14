@@ -47,7 +47,10 @@ export default function DeleteAccountModal({ account, onClose, onExport }: Props
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
-        throw new Error(body?.detail ?? `HTTP ${res.status}`)
+        if (res.status === 403 && body?.detail?.code === 'demo_account') {
+          throw new Error(t('settings.demoUnavailable'))
+        }
+        throw new Error(typeof body?.detail === 'string' ? body.detail : `HTTP ${res.status}`)
       }
       toast.success(t('components.deleteProfileModal.successToast'))
       nav('/', { replace: true })

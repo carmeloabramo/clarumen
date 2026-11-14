@@ -15,6 +15,8 @@ from app.api.background import router as background_router
 from app.api.billing import router as billing_router
 from app.api.career_base import router as career_base_router
 from app.api.coach import router as coach_router
+from app.api.demo import admin_router as demo_admin_router
+from app.api.demo import router as demo_router
 from app.api.feedback import router as feedback_router
 from app.api.funnel import router as funnel_router
 from app.api.health import router as health_router
@@ -237,8 +239,11 @@ async def request_id_middleware(request: Request, call_next):
 
 
 app.include_router(accounts_router, prefix="/api")
+# Before admin_router so /admin/demo is matched here, not by a broader admin path.
+app.include_router(demo_admin_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
+app.include_router(demo_router, prefix="/api")
 app.include_router(background_router, prefix="/api")
 app.include_router(billing_router, prefix="/api")
 app.include_router(career_base_router, prefix="/api")

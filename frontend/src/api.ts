@@ -261,3 +261,26 @@ export const practiceApi = {
   withdrawAction: (id: string, actionId: string) =>
     api.delete<void>(`/practice/clients/${id}/actions/${actionId}`),
 }
+
+// --- Demo mode (sample accounts) ---
+
+export type DemoPerson = {
+  account_id: string
+  /** Stable role key, e.g. 'coach'. Drives where we land after entering. */
+  key: string
+  label: string
+  current: boolean
+}
+
+export type DemoPeople = { people: DemoPerson[] }
+
+export const demoApi = {
+  // Admin side
+  list: () => api.get<DemoPeople>('/admin/demo'),
+  reset: () => api.post<DemoPeople>('/admin/demo/reset'),
+  enter: (accountId: string) => api.post<{ ok: true }>(`/admin/demo/enter/${accountId}`),
+  // Inside a demo session
+  people: () => api.get<DemoPeople>('/auth/demo/people'),
+  switchTo: (accountId: string) => api.post<{ ok: true }>(`/auth/demo/switch/${accountId}`),
+  exit: () => api.post<{ ok: true; restored: boolean }>('/auth/demo/exit'),
+}

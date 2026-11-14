@@ -56,6 +56,14 @@ def track(
 
     session = SessionLocal()
     try:
+        # Demo mode: sample accounts generate no analytics, so the funnel,
+        # surface usage and admin metrics only ever describe real people.
+        if account_id is not None:
+            from app.models.account import Account
+
+            acct = session.get(Account, account_id)
+            if getattr(acct, "is_demo", False) is True:
+                return
         session.add(
             Event(
                 distinct_id=distinct_id,
