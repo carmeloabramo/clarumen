@@ -184,7 +184,7 @@ export const leadApi = {
 
 // --- Jobs: status + outcome record (plan Step 1, 2026-09-06) ---
 
-import type { CoachCommitment, CoachMemoryEntry, CvProvenance, Job, JobStatus, OutcomeReason, PassDriver } from './types'
+import type { ClientLink, CoachCommitment, CoachLink, ShareFlags, CoachMemoryEntry, CvProvenance, Job, JobStatus, OutcomeReason, PassDriver } from './types'
 
 export type StatusBody = {
   status: JobStatus
@@ -221,4 +221,24 @@ export const coachApi = {
   forgetMemoryEntry: (id: string) => api.delete<void>(`/coach/memory/entries/${id}`),
   addMemoryEntry: (context: string, text: string) =>
     api.post<CoachMemoryEntry>('/coach/memory/entries', { context, text }),
+}
+
+// --- Coach–client link (PR B1). Client side = /accounts/me/coaches, coach
+// side = /practice/*. Named "practice" to stay clear of the AI Coach. ---
+
+export const coachLinkApi = {
+  list: () => api.get<CoachLink[]>('/accounts/me/coaches'),
+  accept: (id: string, flags: ShareFlags) =>
+    api.post<CoachLink>(`/accounts/me/coaches/${id}/accept`, flags),
+  decline: (id: string) => api.post<void>(`/accounts/me/coaches/${id}/decline`),
+  update: (id: string, flags: Partial<ShareFlags>) =>
+    api.patch<CoachLink>(`/accounts/me/coaches/${id}`, flags),
+  stopSharing: (id: string) => api.delete<void>(`/accounts/me/coaches/${id}`),
+}
+
+export const practiceApi = {
+  clients: () => api.get<ClientLink[]>('/practice/clients'),
+  invite: (body: { email: string; note?: string }) =>
+    api.post<ClientLink>('/practice/invites', body),
+  remove: (id: string) => api.delete<void>(`/practice/clients/${id}`),
 }

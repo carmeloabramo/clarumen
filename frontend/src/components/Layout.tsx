@@ -15,6 +15,7 @@ import {
   Compass,
   Settings as SettingsIcon,
   CreditCard,
+  Users,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
@@ -142,6 +143,9 @@ export default function Layout() {
                 {NAV.map(({ to, labelKey }) => (
                   <MobileNavLink key={to} to={to}>{t(labelKey)}</MobileNavLink>
                 ))}
+                {me?.is_practitioner && (
+                  <MobileNavLink to="/practice">{t('layout.nav.practice')}</MobileNavLink>
+                )}
                 <SheetClose asChild>
                   <CoachRailLink label={t('layout.nav.coach')} className="mt-2" />
                 </SheetClose>
@@ -210,6 +214,24 @@ export default function Layout() {
               {t(labelKey)}
             </NavLink>
           ))}
+          {/* Coach-side workspace: only for accounts an admin flagged as
+              practitioners. Deliberately NOT called "Coach" — that is the AI. */}
+          {me?.is_practitioner && (
+            <NavLink
+              to="/practice"
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-colors',
+                  isActive
+                    ? 'bg-accent text-accent-foreground font-semibold'
+                    : 'text-muted-foreground font-medium hover:text-foreground hover:bg-secondary',
+                )
+              }
+            >
+              <Users className="h-4 w-4 shrink-0" aria-hidden />
+              {t('layout.nav.practice')}
+            </NavLink>
+          )}
           <CoachRailLink label={t('layout.nav.coach')} className="mt-3" />
 
           <div className="flex-1" />

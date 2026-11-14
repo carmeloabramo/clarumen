@@ -234,7 +234,8 @@
       "careerBase": "Tu carrera",
       "strategy": "Tu dirección",
       "coach": "Coach",
-      "admin": "Admin"
+      "admin": "Admin",
+      "practice": "Clientes"
     },
     "accountMenu": "Menú de cuenta",
     "openMenu": "Abrir menú",
@@ -2721,5 +2722,105 @@
     "cta": "Acepto — empezar el coaching",
     "withdrawHint": "Puedes retirarlo cuando quieras en Ajustes → Privacidad.",
     "granted": "Coaching activado."
+  },
+  "myCoach": {
+    "title": "Mi coach",
+    "intro": "Tu coach es un invitado en tu espacio de trabajo. Tú eliges qué puede ver y puedes parar cuando quieras.",
+    "invitedBy": "Invitación de {{name}} ({{email}})",
+    "noteLabel": "Su nota",
+    "shareHeading": "¿Qué quieres compartir?",
+    "scopes": {
+      "profile": {
+        "label": "Perfil profesional",
+        "hint": "Tu Career Base, tus puestos y tus logros."
+      },
+      "strategy": {
+        "label": "Estrategia",
+        "hint": "Tu Career Brief, tu posicionamiento y tus CV maestros."
+      },
+      "search": {
+        "label": "Búsqueda de empleo",
+        "hint": "Tu tablero de candidaturas, los resultados, los CV adaptados y las cartas de presentación."
+      }
+    },
+    "neverShared": "Nunca se comparte con tu coach: tus conversaciones con el coach de IA y su memoria, los registros de ánimo, las reflexiones y las respuestas a los tests de personalidad.",
+    "acceptNothingNote": "No has elegido nada para compartir, así que tu coach todavía no verá nada. Puedes cambiarlo cuando quieras.",
+    "accept": "Aceptar invitación",
+    "decline": "Rechazar",
+    "accepted": "Ya estás conectado con {{name}}.",
+    "declined": "Invitación rechazada.",
+    "saved": "Preferencias de compartición actualizadas.",
+    "activeHeading": "{{name}} ({{email}})",
+    "connectedSince": "Conectados desde el {{date}}",
+    "stop": "Dejar de compartir",
+    "stopTitle": "¿Dejar de compartir con {{name}}?",
+    "stopBody": "{{name}} perderá el acceso a todo de inmediato y dejará de ser tu coach en Clarumen.",
+    "stopConfirm": "Dejar de compartir",
+    "stopped": "Has dejado de compartir.",
+    "banner": "{{name}} te ha invitado a compartir tu progreso",
+    "bannerCta": "Ver invitación"
+  },
+  "practice": {
+    "title": "Clientes",
+    "description": "Invita a tus clientes a Clarumen. Ellos deciden qué compartir contigo, y solo verás eso.",
+    "loadFailed": "No hemos podido cargar tus clientes.",
+    "invite": {
+      "button": "Invitar a un cliente",
+      "title": "Invitar a un cliente",
+      "description": "Introduce su correo electrónico. Recibirá una invitación y solo él decide qué compartir contigo, y puede parar cuando quiera.",
+      "emailLabel": "Correo del cliente",
+      "emailPlaceholder": "nombre@ejemplo.com",
+      "noteLabel": "Nota (opcional)",
+      "notePlaceholder": "Un breve mensaje personal para tu cliente",
+      "send": "Enviar invitación",
+      "sent": "Invitación enviada a {{email}}.",
+      "errors": {
+        "already_linked": "Ya tienes una invitación activa o pendiente con esta persona.",
+        "declined": "Esta persona rechazó una invitación anterior, por lo que no se la puede invitar de nuevo.",
+        "self_invite": "Ese es tu propio correo electrónico.",
+        "invalid_email": "Ese no parece un correo electrónico válido.",
+        "rate_limited": "Has enviado muchas invitaciones recientemente. Inténtalo de nuevo más tarde."
+      }
+    },
+    "status": {
+      "invited": "Invitado",
+      "active": "Activo",
+      "declined": "Rechazado",
+      "revoked": "Dejó de compartir"
+    },
+    "scopes": {
+      "profile": "Perfil profesional",
+      "strategy": "Estrategia",
+      "search": "Búsqueda de empleo"
+    },
+    "sharing": "Compartiendo",
+    "sharingNothing": "Todavía no comparte nada",
+    "awaiting": "Esperando su respuesta",
+    "invitedOn": "Invitado el {{date}}",
+    "respondedOn": "Respondió el {{date}}",
+    "unnamed": "Sin nombre",
+    "remove": "Quitar",
+    "removeAria": "Quitar a {{name}} de tus clientes",
+    "removeTitle": "¿Quitar a este cliente?",
+    "removeBody": "{{name}} se quitará de tu lista y dejarás de ver todo lo que haya compartido.",
+    "removeConfirm": "Quitar cliente",
+    "removed": "Cliente eliminado de la lista.",
+    "empty": {
+      "title": "Todavía no tienes clientes",
+      "description": "Así funciona.",
+      "step1": "Invita a un cliente por correo electrónico.",
+      "step2": "El cliente acepta y elige qué compartir. Por defecto no se comparte nada.",
+      "step3": "Solo ves lo que haya elegido, hasta que deje de compartir."
+    }
+  },
+  "coachInvite": {
+    "docTitle": "Invitación de tu coach",
+    "eyebrow": "Invitación de tu coach",
+    "title": "Tu coach te ha invitado a Clarumen",
+    "what": "Clarumen es una aplicación de estrategia profesional que te ayuda a descubrir hacia dónde vas y cómo llegar.",
+    "control": "Tú mantienes el control. Tu coach solo ve lo que decidas compartir, y puedes dejar de compartir en cualquier momento.",
+    "emailNote": "Usa el correo electrónico al que se envió esta invitación: así es como la asociamos contigo.",
+    "createAccount": "Crear cuenta",
+    "signIn": "Iniciar sesión"
   }
 }

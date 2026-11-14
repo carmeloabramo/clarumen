@@ -10,6 +10,7 @@ import Terms from './pages/Terms'
 import Contact from './pages/Contact'
 import VerifyMagicLink from './pages/VerifyMagicLink'
 import VerifyEmailChange from './pages/VerifyEmailChange'
+import CoachInvite from './pages/CoachInvite'
 import Home from './pages/Home'
 import KanbanBoard from './pages/KanbanBoard'
 import JobDetail from './pages/JobDetail'
@@ -47,6 +48,8 @@ const PersonalityAttributions = lazy(() => import('./pages/PersonalityAttributio
 const CoachSessionView = lazy(() => import('./pages/CoachSessionView'))
 // P2 — standing index of the four situational programs.
 const ProgramsView = lazy(() => import('./pages/ProgramsView'))
+// Coach-side Clients page — only practitioners ever open it.
+const Practice = lazy(() => import('./pages/Practice'))
 const Billing = lazy(() => import('./pages/Billing'))
 const Help = lazy(() => import('./pages/Help'))
 const AdminShell = lazy(() => import('./pages/admin/AdminShell'))
@@ -99,6 +102,9 @@ export default function App() {
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/contact" element={<Contact />} />
+        {/* Landing for the coach-invitation email; redirects signed-in visitors
+            to Settings itself, so it sits outside RedirectIfAuthenticated. */}
+        <Route path="/coach-invite" element={<CoachInvite />} />
 
         {/* Requires account session */}
         <Route element={<RequireAccount />}>
@@ -136,6 +142,7 @@ export default function App() {
             {/* Required by the O*NET Tools Developer License: a description of
                 our modifications, readily accessible to the end user. */}
             <Route path="/personality/attributions" element={<PersonalityAttributions />} />
+            <Route path="/practice" element={<Practice />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/billing" element={<Billing />} />
             <Route path="/help" element={<Help />} />

@@ -11,6 +11,8 @@ export type Account = {
   linkedin_url: string | null
   website: string | null
   is_admin: boolean
+  /** Set by an admin; unlocks the Clients (/practice) surface. */
+  is_practitioner: boolean
   subscription_status: 'active' | 'inactive'
   plan_tier?: 'free' | 'pro_monthly' | 'pro_quarterly' | 'pro_annual'
   intent_path: 'optimizer' | 'searcher' | ''
@@ -352,4 +354,34 @@ export type AssessmentResult = {
   gaps: AssessmentGap[]
   hidden_signals: string[]
   energy_alignment: 'high' | 'medium' | 'low'
+}
+
+// --- Coach–client link (PR B1). The human coach is a guest in the client's
+// workspace; the client controls the three share scopes. Named "practice" in
+// code to stay clear of the AI Coach feature. ---
+
+export type ShareScope = 'share_profile' | 'share_strategy' | 'share_search'
+
+export type ShareFlags = Record<ShareScope, boolean>
+
+/** Client-side view of a link (GET /accounts/me/coaches). */
+export type CoachLink = ShareFlags & {
+  id: string
+  coach_name: string
+  coach_email: string
+  status: 'invited' | 'active'
+  note: string | null
+  invited_at: string
+  responded_at: string | null
+}
+
+/** Coach-side view of a link (GET /practice/clients). */
+export type ClientLink = ShareFlags & {
+  id: string
+  client_email: string
+  client_name: string | null
+  status: 'invited' | 'active' | 'declined' | 'revoked'
+  invited_at: string
+  responded_at: string | null
+  last_viewed_at: string | null
 }
