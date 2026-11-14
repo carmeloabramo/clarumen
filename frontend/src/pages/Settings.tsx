@@ -7,6 +7,7 @@ import { WithdrawalFunction } from '../components/WithdrawalFunction'
 import { invalidateAccount } from '../hooks/useAccount'
 import { MyCoachSection } from '../components/practice/MyCoachSection'
 import ActiveSessionsPanel from '../components/ActiveSessionsPanel'
+import { isDemoAccountError } from '@/lib/demo'
 import DeleteAccountModal from '../components/DeleteAccountModal'
 import { Account } from '../types'
 import { Button } from '@/components/ui/button'
@@ -137,7 +138,9 @@ export default function Settings() {
       await api.post('/auth/email-change/request', { new_email: newEmail.trim() })
       setEmailSent(true)
     } catch (e) {
-      if (e instanceof ApiError && e.status === 403 && e.message === 'reauth_required') {
+      if (isDemoAccountError(e)) {
+        setEmailError(t('settings.demoUnavailable'))
+      } else if (e instanceof ApiError && e.status === 403 && e.message === 'reauth_required') {
         // Keep the modal open and show the message inline — do NOT close it
         // here, or the user loses the new address they typed.
         setEmailError(t('settings.reauthRequired'))
@@ -285,10 +288,14 @@ export default function Settings() {
                     <span className="truncate text-sm text-foreground">{account?.email}</span>
                   </div>
                   <Button variant="outline" className="h-10 shrink-0"
+                    disabled={account?.is_demo}
                     onClick={() => setEmailModalOpen(true)}>
                     {t('settings.changeEmail')}
                   </Button>
                 </div>
+                {account?.is_demo && (
+                  <p className="text-xs text-muted-foreground">{t('settings.demoUnavailable')}</p>
+                )}
               </div>
               {/* Name + contact details now live on Career Base (the "Your details"
                   card), where they're visible alongside the CV content they feed. */}
@@ -479,11 +486,17 @@ export default function Settings() {
                   <p className="text-xs text-muted-foreground mt-1 max-w-prose">
                     {t('settings.deleteAccountHint')}
                   </p>
+                  {account?.is_demo && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {t('settings.demoUnavailable')}
+                    </p>
+                  )}
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setDeleteModal(true)}
+                  disabled={account?.is_demo}
                   className="shrink-0 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
                 >
                   {t('common.delete')}…

@@ -344,7 +344,8 @@
     "exportHint": "Descarga un ZIP con tus datos de carrera, CV maestros y todos los artefactos generados.",
     "dangerSection": "Zona de peligro",
     "deleteAccount": "Eliminar esta cuenta",
-    "deleteAccountHint": "Elimina permanentemente todos los datos de carrera, CV, ofertas y archivos generados. No se puede deshacer."
+    "deleteAccountHint": "Elimina permanentemente todos los datos de carrera, CV, ofertas y archivos generados. No se puede deshacer.",
+    "demoUnavailable": "No disponible en modo demo"
   },
   "onboarding": {
     "askTitle": "¿Qué está pasando con tu carrera ahora mismo?",
@@ -2475,6 +2476,19 @@
     "success": "Gracias — comentario recibido.",
     "error": "No se ha podido enviar el comentario"
   },
+  "demo": {
+    "badge": "Demo — datos de ejemplo",
+    "badgeShort": "Demo",
+    "description": "Estás viendo datos de ejemplo. Nada aquí es real.",
+    "switchLabel": "Cambiar de persona de ejemplo",
+    "switchPlaceholder": "Cambiar persona",
+    "current": "actual",
+    "exit": "Salir de la demo",
+    "exiting": "Saliendo…",
+    "switchFailed": "No se pudo cambiar de persona. Inténtalo de nuevo.",
+    "exitFailed": "No se pudo salir de la demo. Inténtalo de nuevo.",
+    "loadFailed": "No se pudieron cargar las personas de ejemplo."
+  },
   "admin": {
     "sidebar": {
       "sections": {
@@ -2493,6 +2507,7 @@
       "accounts": "Cuentas",
       "analytics": "Analíticas",
       "leads": "Leads",
+      "demo": "Demo",
       "backToApp": "Volver a la app"
     }
   },

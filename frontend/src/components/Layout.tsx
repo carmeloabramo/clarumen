@@ -33,6 +33,7 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { Toaster } from '@/components/ui/sonner'
 import FeedbackDialog from './FeedbackDialog'
+import DemoBanner from './DemoBanner'
 import { ThemeToggle } from './ThemeToggle'
 import { cn } from '@/lib/utils'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -85,7 +86,17 @@ export default function Layout() {
   const showAlert = !!me && me.subscription_status !== 'active'
 
   return (
-    <div className="min-h-full flex flex-col bg-background text-foreground [--topbar-h:57px] md:[--topbar-h:0px]">
+    <div
+      className={cn(
+        'min-h-full flex flex-col bg-background text-foreground',
+        // --demo-h is the sticky demo banner (2.5rem); it shifts every sticky
+        // surface below it and is added to --topbar-h for height-math pages.
+        me?.is_demo
+          ? '[--demo-h:2.5rem] [--topbar-h:97px] md:[--topbar-h:40px]'
+          : '[--demo-h:0px] [--topbar-h:57px] md:[--topbar-h:0px]',
+      )}
+    >
+      {me?.is_demo && <DemoBanner />}
       <AnimatePresence initial={false}>
         {showAlert && (
           <motion.div
@@ -113,7 +124,7 @@ export default function Layout() {
       </AnimatePresence>
 
       {/* ── Mobile top bar (<md): logo + hamburger; the Sheet is unchanged ── */}
-      <header className="md:hidden sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+      <header className="md:hidden sticky top-[var(--demo-h)] z-30 border-b border-border bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
         <div className="px-3 h-14 flex items-center justify-between">
           <Link
             to="/home"
@@ -189,7 +200,7 @@ export default function Layout() {
 
       {/* ── md+: sidebar rail + content column ─────────────────────────── */}
       <div className="flex-1 flex min-h-0">
-        <aside className="hidden md:flex w-60 shrink-0 flex-col gap-0.5 px-4 py-6 border-r border-border sticky top-0 h-dvh overflow-y-auto">
+        <aside className="hidden md:flex w-60 shrink-0 flex-col gap-0.5 px-4 py-6 border-r border-border sticky top-[var(--demo-h)] h-[calc(100dvh-var(--demo-h))] overflow-y-auto">
           <Link
             to="/home"
             className="inline-flex items-center gap-2.5 px-2.5 pb-6 text-[15px] font-semibold tracking-tight text-foreground"

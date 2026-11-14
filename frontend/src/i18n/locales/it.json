@@ -344,7 +344,8 @@
     "exportHint": "Scarica un archivio ZIP con i tuoi dati di carriera, i CV master e tutti gli artefatti generati.",
     "dangerSection": "Zona pericolosa",
     "deleteAccount": "Elimina questo account",
-    "deleteAccountHint": "Rimuove definitivamente tutti i dati di carriera, i CV, i lavori e i file generati. Non può essere annullato."
+    "deleteAccountHint": "Rimuove definitivamente tutti i dati di carriera, i CV, i lavori e i file generati. Non può essere annullato.",
+    "demoUnavailable": "Non disponibile in modalità demo"
   },
   "onboarding": {
     "askTitle": "Cosa sta succedendo con la tua carriera in questo momento?",
@@ -2475,6 +2476,19 @@
     "success": "Grazie — feedback ricevuto.",
     "error": "Impossibile inviare il feedback"
   },
+  "demo": {
+    "badge": "Demo — dati di esempio",
+    "badgeShort": "Demo",
+    "description": "Stai vedendo dati di esempio. Niente qui è reale.",
+    "switchLabel": "Cambia persona di esempio",
+    "switchPlaceholder": "Cambia persona",
+    "current": "attuale",
+    "exit": "Esci dalla demo",
+    "exiting": "Uscita…",
+    "switchFailed": "Impossibile cambiare persona. Riprova.",
+    "exitFailed": "Impossibile uscire dalla demo. Riprova.",
+    "loadFailed": "Impossibile caricare le persone di esempio."
+  },
   "admin": {
     "sidebar": {
       "sections": {
@@ -2493,6 +2507,7 @@
       "accounts": "Account",
       "analytics": "Analitiche",
       "leads": "Lead",
+      "demo": "Demo",
       "backToApp": "Torna all'app"
     }
   },

@@ -344,7 +344,8 @@
     "exportHint": "Download a ZIP with your career data, master CVs, and all generated artefacts.",
     "dangerSection": "Danger zone",
     "deleteAccount": "Delete this account",
-    "deleteAccountHint": "Permanently removes all career data, CVs, jobs, and generated files. Cannot be undone."
+    "deleteAccountHint": "Permanently removes all career data, CVs, jobs, and generated files. Cannot be undone.",
+    "demoUnavailable": "Not available in demo mode"
   },
   "onboarding": {
     "askTitle": "What's going on with your career right now?",
@@ -2475,6 +2476,19 @@
     "success": "Thanks — feedback received.",
     "error": "Could not send feedback"
   },
+  "demo": {
+    "badge": "Demo — sample data",
+    "badgeShort": "Demo",
+    "description": "You are viewing sample data. Nothing here is real.",
+    "switchLabel": "Switch sample person",
+    "switchPlaceholder": "Switch person",
+    "current": "current",
+    "exit": "Exit demo",
+    "exiting": "Exiting…",
+    "switchFailed": "Could not switch person. Try again.",
+    "exitFailed": "Could not exit demo. Try again.",
+    "loadFailed": "Could not load sample people."
+  },
   "admin": {
     "sidebar": {
       "sections": {
@@ -2493,6 +2507,7 @@
       "accounts": "Accounts",
       "analytics": "Analytics",
       "leads": "Leads",
+      "demo": "Demo",
       "backToApp": "Back to app"
     }
   },
