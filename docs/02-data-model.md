@@ -2,7 +2,14 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0205`.**
+**Current migration head: `0206`.**
+
+> `0206` (2026-11-14) bumps `coach_system` v13 → v14: four splices so the base coach prompt knows
+> about the human-coach actions block from `0205` (data-handling rule admits third-party text; the
+> block list goes from 7 to 8; a human-coach block never adds a second opening question; a human
+> coach's action is never presented as the candidate's own commitment). Everything else is
+> byte-identical. No schema change. It is the one signed-off exception to the "no prompt edits after
+> 0200" guard in `tests/api/test_cv_provenance_wiring.py`.
 
 > `0205` (2026-11-14, coach features PR B3) creates `practitioner_actions` — next steps a human
 > coach sets for a client: `link_id`, `practitioner_account_id`, `client_account_id` (all three
