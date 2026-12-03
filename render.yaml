@@ -200,6 +200,10 @@ services:
         sync: false
       - key: STRIPE_PRICE_PRO_QUARTERLY
         sync: false
+      # Admin -> Model lab only (OpenRouter comparisons on test data). Scoped
+      # to this service like the Stripe keys; unset = the lab is off.
+      - key: OPENROUTER_API_KEY
+        sync: false
       - key: DB_URL
         fromDatabase:
           name: clarumen-db

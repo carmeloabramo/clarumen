@@ -2,7 +2,11 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0209`.**
+**Current migration head: `0210`.**
+
+> `0210` (2026-12-03) adds `model_lab_runs` — Admin → Model lab comparisons via OpenRouter: the
+> prompt kind (or pasted system prompt), the made-up test input, and per-model `results` JSONB
+> (output, latency, tokens, billed cost in USD). `created_by` FK `accounts` `ON DELETE SET NULL`.
 
 > `0209` (2026-12-03, invite-only free beta) adds `platform_config.signup_cap` (int, default 0 =
 > no cap, CHECK ≥ 0) — the most verified, non-demo accounts the platform will admit; enforced in
