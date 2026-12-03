@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/table'
 import { safeLinkOrPath } from '@/lib/safeUrl'
 import { cn } from '@/lib/utils'
+import PaySurveyResults from './PaySurveyResults'
 
 type Feedback = {
   id: string
@@ -84,6 +85,8 @@ export default function AdminFeedback() {
   }
 
   return (
+    <div className="space-y-8">
+    <PaySurveyResults />
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
@@ -171,6 +174,7 @@ export default function AdminFeedback() {
           </TableBody>
         </Table>
       )}
+    </div>
     </div>
   )
 }

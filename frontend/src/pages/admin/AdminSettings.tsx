@@ -12,8 +12,19 @@ type Config = {
   account_daily_budget_cents: number
   coach_max_chars_per_message: number
   coach_max_turns_per_session: number
+  free_limits: Record<string, number>
+  free_limit_defaults: Record<string, number>
   updated_at: string
 }
+
+// Order + labels for the free-tier allowances (backend quotas.QuotaKind).
+const FREE_LIMIT_FIELDS: Array<{ key: string; label: string }> = [
+  { key: 'jobs', label: 'Jobs added' },
+  { key: 'apps', label: 'Tailored applications (CV + cover letter)' },
+  { key: 'coach_sessions', label: 'Coach sessions with synthesis' },
+  { key: 'cv_uploads', label: 'CV imports' },
+  { key: 'coach_turns', label: 'Coach messages' },
+]
 
 function centsToDisplay(cents: number): string {
   return cents === 0 ? '' : (cents / 100).toFixed(2)
@@ -35,6 +46,7 @@ export default function AdminSettings() {
   const [accountVal, setAccountVal] = useState('')
   const [maxChars, setMaxChars] = useState('4000')
   const [maxTurns, setMaxTurns] = useState('50')
+  const [limits, setLimits] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -44,6 +56,7 @@ export default function AdminSettings() {
       setAccountVal(centsToDisplay(c.account_daily_budget_cents))
       setMaxChars(String(c.coach_max_chars_per_message))
       setMaxTurns(String(c.coach_max_turns_per_session))
+      setLimits(Object.fromEntries(Object.entries(c.free_limits).map(([k, v]) => [k, String(v)])))
     }).catch(() => toast.error('Failed to load settings'))
   }, [])
 
@@ -55,8 +68,15 @@ export default function AdminSettings() {
         account_daily_budget_cents: displayToCents(accountVal),
         coach_max_chars_per_message: parseInt0(maxChars, 4000),
         coach_max_turns_per_session: parseInt0(maxTurns, 50),
+        free_limits: Object.fromEntries(
+          FREE_LIMIT_FIELDS.map(({ key }) => [
+            key,
+            parseInt0(limits[key] ?? '', config?.free_limit_defaults[key] ?? 0),
+          ]),
+        ),
       })
       setConfig(updated)
+      setLimits(Object.fromEntries(Object.entries(updated.free_limits).map(([k, v]) => [k, String(v)])))
       toast.success('Settings saved')
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Save failed')
@@ -165,6 +185,39 @@ export default function AdminSettings() {
 
           <p className="text-xs text-muted-foreground">
             Defaults 4000 / 50. Each "turn" = one user message + assistant reply.
+          </p>
+        </div>
+      </div>
+
+      <Separator />
+
+      <div>
+        <h2 className="text-sm font-semibold text-foreground mb-1">Free-tier allowances</h2>
+        <p className="text-xs text-muted-foreground mb-4">
+          What each free account gets in total (not per month). Accounts marked full access aren&apos;t limited.
+        </p>
+        <div className="space-y-3">
+          {FREE_LIMIT_FIELDS.map(({ key, label }) => (
+            <div key={key} className="flex items-center justify-between gap-3">
+              <Label htmlFor={`limit-${key}`} className="text-xs text-muted-foreground">
+                {label}
+                <span className="ml-1 text-muted-foreground/70">
+                  (default {config.free_limit_defaults[key]})
+                </span>
+              </Label>
+              <Input
+                id={`limit-${key}`}
+                type="number"
+                min="0"
+                step="1"
+                value={limits[key] ?? ''}
+                onChange={(e) => setLimits((prev) => ({ ...prev, [key]: e.target.value }))}
+                className="w-24"
+              />
+            </div>
+          ))}
+          <p className="text-xs text-muted-foreground">
+            Raising a limit applies to people who already hit it. When someone runs out during the beta, they&apos;re asked whether they&apos;d pay to keep going (answers in Feedback).
           </p>
         </div>
       </div>

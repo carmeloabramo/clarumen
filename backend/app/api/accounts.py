@@ -128,15 +128,18 @@ router = APIRouter(prefix="/accounts", tags=["accounts"])
 _LAST_HOME_DEBOUNCE = timedelta(minutes=5)
 
 
-def _quota_snapshot(a: Account) -> dict[str, dict[str, int | None]]:
+def _quota_snapshot(
+    a: Account, db: Session | None = None
+) -> dict[str, dict[str, int | None]]:
     """Per-kind {used, limit, remaining} for the client. `limit`/`remaining` are
     None for unlimited (paid or billing-exempt), because JSON has no infinity
     and `null` reads as "no ceiling" more clearly than a sentinel number."""
-    from app.services.quotas import _FREE_LIMITS, monthly_quota
+    from app.services.quotas import _FREE_LIMITS, free_limits, monthly_quota
 
+    limits = free_limits(db) if db is not None else None
     out: dict[str, dict[str, int | None]] = {}
     for kind in _FREE_LIMITS:
-        used, limit = monthly_quota(a, kind)  # type: ignore[arg-type]
+        used, limit = monthly_quota(a, kind, limits)  # type: ignore[arg-type]
         # Counters are NOT NULL in the DB but None on an Account that has not
         # been flushed yet — a shape a real request can hit on the signup path,
         # not just in tests. Treat unset as zero rather than raising.
@@ -184,7 +187,7 @@ class AccountMeOut(BaseModel):
     coach_consent: bool
 
     @classmethod
-    def from_model(cls, a: Account) -> "AccountMeOut":
+    def from_model(cls, a: Account, db: Session | None = None) -> "AccountMeOut":
         return cls(
             id=a.id,
             email=a.email,
@@ -204,7 +207,7 @@ class AccountMeOut(BaseModel):
             # column default applies on INSERT, so an Account that has not
             # been flushed still reads None here.
             billing_exempt=a.billing_exempt or False,
-            quotas=_quota_snapshot(a),
+            quotas=_quota_snapshot(a, db),
             intent_path=a.intent_path or "",
             interface_language=a.interface_language,
             cv_language=a.cv_language,
@@ -246,7 +249,7 @@ def get_me(
     a = db.get(Account, aid)
     if not a:
         raise HTTPException(status_code=404, detail="Account not found")
-    return AccountMeOut.from_model(a)
+    return AccountMeOut.from_model(a, db)
 
 
 @router.patch("/me", response_model=AccountMeOut)
@@ -278,7 +281,7 @@ def update_me(
             setattr(a, attr, cleaned or None)
     db.commit()
     db.refresh(a)
-    return AccountMeOut.from_model(a)
+    return AccountMeOut.from_model(a, db)
 
 
 @router.get("/me/home-summary")
@@ -645,7 +648,7 @@ def grant_mood_consent(
     _emit_auth_event(db, account_id=aid, event_type="mood_consent_granted", request=request)
     db.commit()
     db.refresh(a)
-    return AccountMeOut.from_model(a)
+    return AccountMeOut.from_model(a, db)
 
 
 @router.delete("/me/mood-consent", status_code=204)
@@ -688,7 +691,7 @@ def grant_coach_consent(
     _emit_auth_event(db, account_id=aid, event_type="coach_consent_granted", request=request)
     db.commit()
     db.refresh(a)
-    return AccountMeOut.from_model(a)
+    return AccountMeOut.from_model(a, db)
 
 
 @router.delete("/me/coach-consent", status_code=204)
@@ -938,7 +941,7 @@ def update_intent(
         properties={"intent_path": body.path},
     )
 
-    return AccountMeOut.from_model(a)
+    return AccountMeOut.from_model(a, db)
 
 
 @router.get("/me/export")

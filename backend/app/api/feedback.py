@@ -203,3 +203,105 @@ def export_feedback_csv(
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+# ── "Would you pay?" beta survey (migration 0209) ─────────────────────────────
+# Asked when a free user hits an allowance while prices are hidden. The answer
+# is the beta's core signal, so it gets its own table instead of free text.
+
+
+class PaySurveyIn(BaseModel):
+    answer: Literal["yes", "maybe", "no"]
+    # Which allowance ran out; same values as quotas.QuotaKind.
+    trigger_kind: (
+        Literal["jobs", "apps", "coach_sessions", "cv_uploads", "coach_turns"] | None
+    ) = None
+    price_eur_month: int | None = Field(default=None, ge=0, le=1000)
+    comment: str | None = Field(default=None, max_length=1000)
+
+
+class PaySurveyOut(BaseModel):
+    id: UUID
+    answer: str
+    trigger_kind: str | None
+    price_eur_month: int | None
+    comment: str | None
+    account_email: str | None
+    created_at: datetime
+
+
+class PaySurveySummary(BaseModel):
+    yes: int
+    maybe: int
+    no: int
+    #: Median of the prices given by yes/maybe answers, or None if none given.
+    median_price_eur_month: float | None
+    responses: list[PaySurveyOut]
+
+
+@router.post("/feedback/pay-survey", status_code=201)
+def submit_pay_survey(
+    body: PaySurveyIn,
+    account_id: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> dict:
+    from app.models.pay_survey import PaySurveyResponse
+
+    comment = (body.comment or "").strip() or None
+    row = PaySurveyResponse(
+        account_id=account_id,
+        answer=body.answer,
+        trigger_kind=body.trigger_kind,
+        price_eur_month=body.price_eur_month if body.answer != "no" else None,
+        comment=comment,
+    )
+    db.add(row)
+    db.commit()
+    track(
+        "pay_survey_answered",
+        account_id=account_id,
+        properties={"answer": body.answer, "trigger_kind": body.trigger_kind},
+    )
+    return {"id": str(row.id), "ok": True}
+
+
+@router.get("/admin/pay-survey", response_model=PaySurveySummary)
+def list_pay_survey(
+    _: UUID = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> PaySurveySummary:
+    from statistics import median
+
+    from app.models.pay_survey import PaySurveyResponse
+
+    rows = (
+        db.execute(
+            select(PaySurveyResponse, Account.email)
+            .outerjoin(Account, Account.id == PaySurveyResponse.account_id)
+            .order_by(PaySurveyResponse.created_at.desc())
+            .limit(1000)
+        )
+        .all()
+    )
+    counts = {"yes": 0, "maybe": 0, "no": 0}
+    prices: list[int] = []
+    for r, _email in rows:
+        counts[r.answer] = counts.get(r.answer, 0) + 1
+        if r.answer != "no" and r.price_eur_month is not None:
+            prices.append(r.price_eur_month)
+    return PaySurveySummary(
+        **counts,
+        median_price_eur_month=float(median(prices)) if prices else None,
+        responses=[
+            PaySurveyOut(
+                id=r.id,
+                answer=r.answer,
+                trigger_kind=r.trigger_kind,
+                price_eur_month=r.price_eur_month,
+                comment=r.comment,
+                account_email=email,
+                created_at=r.created_at,
+            )
+            for r, email in rows
+        ],
+    )

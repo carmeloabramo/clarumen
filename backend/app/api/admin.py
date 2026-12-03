@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import Date, case, cast, func, select, text
 from sqlalchemy.orm import Session
 
@@ -870,6 +870,10 @@ class PlatformConfigOut(BaseModel):
     account_daily_budget_cents: int
     coach_max_chars_per_message: int
     coach_max_turns_per_session: int
+    #: Effective free-tier allowances (code defaults + overrides), and the code
+    #: defaults so the page can show what "reset" means. Migration 0209.
+    free_limits: dict[str, int]
+    free_limit_defaults: dict[str, int]
     updated_at: datetime
 
 
@@ -878,10 +882,30 @@ class PlatformConfigUpdate(BaseModel):
     account_daily_budget_cents: int = Field(ge=0)
     coach_max_chars_per_message: int = Field(ge=200, le=20000)
     coach_max_turns_per_session: int = Field(ge=5, le=500)
+    # Omitted = unchanged. Keys outside the quota kinds are rejected.
+    free_limits: dict[str, int] | None = None
+
+    @field_validator("free_limits")
+    @classmethod
+    def _known_kinds(cls, v: dict[str, int] | None) -> dict[str, int] | None:
+        if v is None:
+            return v
+        from app.services.quotas import _FREE_LIMITS
+
+        unknown = set(v) - set(_FREE_LIMITS)
+        if unknown:
+            raise ValueError(f"unknown quota kinds: {sorted(unknown)}")
+        if any(n < 0 or n > 100_000 for n in v.values()):
+            raise ValueError("limits must be between 0 and 100000")
+        return v
 
 
-def _config_out(row: PlatformConfig) -> PlatformConfigOut:
+def _config_out(row: PlatformConfig, db: Session) -> PlatformConfigOut:
+    from app.services.quotas import _FREE_LIMITS, free_limits
+
     return PlatformConfigOut(
+        free_limits=dict(free_limits(db)),
+        free_limit_defaults=dict(_FREE_LIMITS),
         global_daily_budget_cents=row.global_daily_budget_cents,
         account_daily_budget_cents=row.account_daily_budget_cents,
         coach_max_chars_per_message=row.coach_max_chars_per_message,
@@ -900,7 +924,7 @@ def get_settings(
         db.add(row)
         db.commit()
         db.refresh(row)
-    return _config_out(row)
+    return _config_out(row, db)
 
 
 @router.put("/settings", response_model=PlatformConfigOut)
@@ -921,10 +945,18 @@ def update_settings(
     row.account_daily_budget_cents = body.account_daily_budget_cents
     row.coach_max_chars_per_message = body.coach_max_chars_per_message
     row.coach_max_turns_per_session = body.coach_max_turns_per_session
+    if body.free_limits is not None:
+        from app.services.quotas import _FREE_LIMITS
+
+        # Store only what differs from the code default, so a later change to
+        # a default still reaches every kind the admin never touched.
+        row.free_limits = {
+            k: n for k, n in body.free_limits.items() if n != _FREE_LIMITS[k]  # type: ignore[index]
+        } or None
     db.commit()
     db.refresh(row)
     _budget.bust_cache()
-    return _config_out(row)
+    return _config_out(row, db)
 
 
 # ── Invite codes (friends-and-family signup gate) ─────────────────────────────

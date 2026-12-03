@@ -2699,13 +2699,24 @@
   },
   "quota": {
     "cta": "Voir les forfaits",
-    "resetsMonthly": "Réinitialisé au début du mois prochain.",
     "limits": {
-      "jobs": "Vous avez utilisé les {{limit}} ajouts d'offres inclus ce mois-ci.",
-      "apps": "Vous avez utilisé votre {{limit}} candidature personnalisée du mois.",
-      "coach_sessions": "Vous avez utilisé votre {{limit}} synthèse du coach du mois.",
-      "cv_uploads": "Vous avez utilisé votre {{limit}} import de CV du mois.",
-      "generic": "Vous avez atteint une limite incluse dans votre forfait actuel."
+      "jobs": "Vous avez utilisé les ajouts d'offres inclus dans le forfait gratuit ({{limit}}).",
+      "apps": "Vous avez utilisé les candidatures personnalisées incluses dans le forfait gratuit ({{limit}}).",
+      "coach_sessions": "Vous avez utilisé les synthèses du coach incluses dans le forfait gratuit ({{limit}}).",
+      "cv_uploads": "Vous avez utilisé les imports de CV inclus dans le forfait gratuit ({{limit}}).",
+      "generic": "Vous avez atteint une limite incluse dans le forfait gratuit."
+    },
+    "notRenewed": "Le forfait gratuit inclut ce quota une seule fois ; il ne se renouvelle pas.",
+    "survey": {
+      "question": "Paieriez-vous pour continuer à utiliser Clarumen ?",
+      "yes": "Oui",
+      "maybe": "Peut-être",
+      "no": "Non",
+      "priceLabel": "Quel montant mensuel vous semblerait juste ? (€)",
+      "commentLabel": "Autre chose à nous dire ? (facultatif)",
+      "submit": "Envoyer",
+      "thanks": "Merci ! Votre réponse nous aide à décider de la suite.",
+      "error": "Impossible d'envoyer votre réponse. Veuillez réessayer."
     }
   },
   "synthesis": {

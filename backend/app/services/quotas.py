@@ -87,6 +87,26 @@ _FREE_LIMITS: dict[QuotaKind, int] = {
     "coach_turns": 20,
 }
 
+
+
+def free_limits(db: Session) -> dict[QuotaKind, int]:
+    """Effective free-tier allowances: `_FREE_LIMITS` overlaid with the admin
+    overrides in `platform_config.free_limits` (migration 0209, edited in
+    Admin -> Settings). Unknown keys and non-integer or negative values in the
+    override are ignored, so a bad row can't lift a gate."""
+    from app.models.platform import PlatformConfig
+
+    out = dict(_FREE_LIMITS)
+    cfg = db.get(PlatformConfig, 1)
+    raw = getattr(cfg, "free_limits", None) if cfg is not None else None
+    if isinstance(raw, dict):
+        for kind, value in raw.items():
+            valid = isinstance(value, int) and not isinstance(value, bool) and value >= 0
+            if kind in out and valid:
+                out[kind] = value  # type: ignore[index]
+    return out
+
+
 _USED_ATTR: dict[QuotaKind, str] = {
     "jobs": "lifetime_jobs_added",
     "apps": "lifetime_apps_used",
@@ -148,12 +168,19 @@ def is_free(account: Account) -> bool:
     return account.plan_tier == "free"
 
 
-def monthly_quota(account: Account, kind: QuotaKind) -> tuple[int, int | float]:
-    """Return (used, limit) for a quota kind. Limit is math.inf for paid tiers."""
+def monthly_quota(
+    account: Account,
+    kind: QuotaKind,
+    limits: dict[QuotaKind, int] | None = None,
+) -> tuple[int, int | float]:
+    """Return (used, limit) for a quota kind. Limit is math.inf for paid tiers.
+
+    Pass `limits=free_limits(db)` to honour the admin overrides; without it the
+    code defaults apply."""
     used: int = getattr(account, _USED_ATTR[kind])
     if not is_free(account):
         return (used, math.inf)
-    return (used, _FREE_LIMITS[kind])
+    return (used, (limits or _FREE_LIMITS)[kind])
 
 
 def cv_uploads_remaining(account: Account) -> int | float:
@@ -349,5 +376,5 @@ def reserve_quota(
     # No reset call since 0197: free allowances are LIFETIME, so there is no
     # window to roll. `_maybe_reset_monthly_quota` and `should_reset_quota` are
     # kept for the revert path and have no callers.
-    limit: int | None = _FREE_LIMITS[kind] if is_free(account) else None
+    limit: int | None = free_limits(db)[kind] if is_free(account) else None
     return _atomic_increment_counter(db, aid, kind, limit=limit)

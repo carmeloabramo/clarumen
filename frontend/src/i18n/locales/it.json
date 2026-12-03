@@ -2699,13 +2699,24 @@
   },
   "quota": {
     "cta": "Vedi i piani",
-    "resetsMonthly": "Si azzera all'inizio del mese prossimo.",
     "limits": {
-      "jobs": "Hai usato tutte le {{limit}} aggiunte di offerte incluse questo mese.",
-      "apps": "Hai usato la tua {{limit}} candidatura personalizzata di questo mese.",
-      "coach_sessions": "Hai usato la tua {{limit}} sintesi del coach di questo mese.",
-      "cv_uploads": "Hai usato il tuo {{limit}} import del CV di questo mese.",
-      "generic": "Hai raggiunto un limite incluso nel tuo piano attuale."
+      "jobs": "Hai usato le aggiunte di offerte incluse nel piano gratuito ({{limit}}).",
+      "apps": "Hai usato le candidature personalizzate incluse nel piano gratuito ({{limit}}).",
+      "coach_sessions": "Hai usato le sintesi del coach incluse nel piano gratuito ({{limit}}).",
+      "cv_uploads": "Hai usato gli import del CV inclusi nel piano gratuito ({{limit}}).",
+      "generic": "Hai raggiunto un limite incluso nel piano gratuito."
+    },
+    "notRenewed": "Il piano gratuito include questa quota una sola volta: non si rinnova.",
+    "survey": {
+      "question": "Pagheresti per continuare a usare Clarumen?",
+      "yes": "Sì",
+      "maybe": "Forse",
+      "no": "No",
+      "priceLabel": "Quanto al mese ti sembrerebbe giusto? (€)",
+      "commentLabel": "Vuoi dirci qualcos'altro? (facoltativo)",
+      "submit": "Invia",
+      "thanks": "Grazie! La tua risposta ci aiuta a decidere i prossimi passi.",
+      "error": "Impossibile inviare la risposta. Riprova."
     }
   },
   "synthesis": {
