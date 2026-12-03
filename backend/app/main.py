@@ -23,6 +23,7 @@ from app.api.health import router as health_router
 from app.api.jobs import router as jobs_router
 from app.api.leads import router as leads_router
 from app.api.mock_interview import router as mock_interview_router
+from app.api.model_lab import router as model_lab_router
 from app.api.personality import router as personality_router
 from app.api.practice import actions_router as practice_actions_router
 from app.api.practice import client_router as practice_client_router
@@ -242,6 +243,7 @@ app.include_router(accounts_router, prefix="/api")
 # Before admin_router so /admin/demo is matched here, not by a broader admin path.
 app.include_router(demo_admin_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
+app.include_router(model_lab_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(demo_router, prefix="/api")
 app.include_router(background_router, prefix="/api")

@@ -25,6 +25,7 @@ from app.models.invite_code import InviteCode  # noqa: F401
 from app.models.job import Job, JobEvent  # noqa: F401
 from app.models.linkedin_profile import LinkedInProfile  # noqa: F401
 from app.models.mock_interview import MockInterviewSession, MockInterviewTurn  # noqa: F401
+from app.models.model_lab import ModelLabRun  # noqa: F401
 from app.models.moderation_label import ModerationLabel  # noqa: F401
 from app.models.mood import MoodLog  # noqa: F401
 from app.models.pay_survey import PaySurveyResponse  # noqa: F401

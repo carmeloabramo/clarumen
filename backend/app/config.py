@@ -144,6 +144,15 @@ class Settings(BaseSettings):
     # the frontend's SHOW_PRICES — see docs/26-stripe-go-live.md.
     payments_enabled: bool = False
 
+    # ── Model lab (Admin -> Model lab, 2026-12-03) ────────────────────────
+    # OpenRouter key for side-by-side model comparisons. Admin-only, test
+    # inputs only: OpenRouter routes to providers outside the EU, so it must
+    # never carry user data — production calls stay on Bedrock EU. Unset = the
+    # page explains how to enable it and the run endpoint answers 503. Scope it
+    # to clarumen-api only, like the Stripe keys.
+    openrouter_api_key: str = ""
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+
     # Assessment queue (Stage 0 throughput design, 2026-06-06).
     # Global ceiling on in-flight assessments across ALL accounts — the
     # backstop that keeps aggregate Opus concurrency under the org rate
