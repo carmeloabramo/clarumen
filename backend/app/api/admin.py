@@ -935,6 +935,7 @@ class InviteCodeOut(BaseModel):
     label: str
     max_uses: int
     uses: int
+    grants_full_access: bool
     expires_at: datetime | None
     revoked_at: datetime | None
     created_at: datetime
@@ -942,6 +943,10 @@ class InviteCodeOut(BaseModel):
 
 class InviteListOut(BaseModel):
     invites_required: bool
+    # Migration 0209: 0 = no cap. `signed_up` is what counts against it
+    # (verified, non-demo accounts) so the page can show "12 of 30".
+    signup_cap: int
+    signed_up: int
     codes: list[InviteCodeOut]
 
 
@@ -949,6 +954,8 @@ class InviteCreate(BaseModel):
     label: str = Field(min_length=1, max_length=200)
     max_uses: int = Field(default=1, ge=1, le=1000)
     expires_at: datetime | None = None
+    # Beta-tester code: the redeeming account is billing_exempt (full access).
+    grants_full_access: bool = False
 
 
 class InviteCreated(BaseModel):
@@ -960,6 +967,9 @@ class InviteCreated(BaseModel):
 
 class InviteToggle(BaseModel):
     invites_required: bool
+    # Omitted = leave the cap as it is, so an older client toggling the gate
+    # can't reset it. 0 = no cap.
+    signup_cap: int | None = Field(default=None, ge=0, le=100_000)
 
 
 def _invite_out(row: InviteCode) -> InviteCodeOut:
@@ -968,6 +978,7 @@ def _invite_out(row: InviteCode) -> InviteCodeOut:
         label=row.label,
         max_uses=row.max_uses,
         uses=row.uses,
+        grants_full_access=row.grants_full_access,
         expires_at=row.expires_at,
         revoked_at=row.revoked_at,
         created_at=row.created_at,
@@ -985,8 +996,12 @@ def _list_invites(db: Session) -> InviteListOut:
         .scalars()
         .all()
     )
+    from app.services import signup_cap
+
     return InviteListOut(
         invites_required=_invites_required(db),
+        signup_cap=signup_cap.cap(db),
+        signed_up=signup_cap.signed_up(db),
         codes=[_invite_out(r) for r in rows],
     )
 
@@ -1013,6 +1028,8 @@ def set_invites_required(
         cfg = PlatformConfig(id=1)
         db.add(cfg)
     cfg.invites_required = body.invites_required
+    if body.signup_cap is not None:
+        cfg.signup_cap = body.signup_cap
     db.commit()
     return _list_invites(db)
 
@@ -1032,6 +1049,7 @@ def create_invite(
         label=body.label,
         max_uses=body.max_uses,
         expires_at=body.expires_at,
+        grants_full_access=body.grants_full_access,
         created_by=admin.id,
     )
     db.commit()

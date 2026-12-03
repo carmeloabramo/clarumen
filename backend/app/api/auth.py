@@ -21,8 +21,9 @@ from app.models.account import (
     hash_token,
 )
 from app.models.auth_session import AuthSession
+from app.models.invite_code import InviteCode
 from app.models.platform import PlatformConfig
-from app.services import invites, mailer, practice, rate_limit
+from app.services import invites, mailer, practice, rate_limit, signup_cap
 from app.services.mailer import SUPPORTED_LANGUAGES
 from app.services.seed import seed_account_defaults
 from app.services.session import (
@@ -212,6 +213,28 @@ def request_magic_link(
     # have signed in before skip it. A coach's open invitation for this exact
     # address counts as an invite: the link still goes to that mailbox, so it
     # admits the owner of the address and nobody else.
+    # Invite-only beta signup cap (migration 0209). Checked before the invite
+    # gate so a full beta doesn't hold anyone's code hostage, and for every
+    # address that hasn't signed in yet, invited or not. Refused by email, same
+    # as a missing invite, so the response still says nothing about the address.
+    # /auth/verify enforces the cap again under a lock; this is the early no.
+    if (account is None or account.first_verified_at is None) and signup_cap.is_full(db):
+        _emit_auth_event(
+            db,
+            account_id=account.id if account is not None else None,
+            event_type="signup_refused",
+            request=request,
+            meta={"reason": "signup_cap_reached"},
+        )
+        db.commit()
+        lang = requested_interface or (account.interface_language if account else "en")
+        try:
+            mailer.send_signups_closed(email, language=lang)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception("Failed to send signups-closed notice")
+        return {"ok": True}
+
     cfg = db.get(PlatformConfig, 1)
     unadmitted = account is None or (
         account.first_verified_at is None and account.invite_code_id is None
@@ -392,6 +415,33 @@ def verify_magic_link(
 
     row.used_at = now
 
+    # Signup cap (migration 0209), the binding check: a first sign-in takes a
+    # seat under an advisory lock held until this transaction commits, so a
+    # burst of new users can't overshoot the cap. Runs before invite
+    # redemption so a refused sign-in doesn't spend the code.
+    first_target = db.get(Account, row.account_id)
+    if (
+        first_target is not None
+        and first_target.first_verified_at is None
+        and not signup_cap.reserve_seat(db)
+    ):
+        _emit_auth_event(
+            db,
+            account_id=row.account_id,
+            event_type="verify_failure",
+            request=request,
+            meta={"reason": "signup_cap_reached"},
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "signups_closed",
+                "message": "The beta is full right now, so no new accounts can be "
+                "created. You're welcome to try again later.",
+            },
+        )
+
     # Invite redemption (A4): the code given at /auth/request is claimed now,
     # after mailbox proof. Only for an account that hasn't signed in before
     # and wasn't admitted already. If the code was used up in between, the
@@ -421,6 +471,11 @@ def verify_magic_link(
                     },
                 )
             target.invite_code_id = row.invite_code_id
+            # Beta-tester codes (migration 0209): full features, never billed.
+            # Daily LLM spend limits still apply to the account.
+            code = db.get(InviteCode, row.invite_code_id)
+            if code is not None and code.grants_full_access:
+                target.billing_exempt = True
 
     # A cookie this browser already carried (another account, or an older
     # session of this one) is replaced below — revoke its row too, so the

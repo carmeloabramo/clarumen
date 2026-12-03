@@ -18,6 +18,11 @@ class PlatformConfig(Base):
     invites_required: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # Invite-only beta (migration 0209): the most accounts that may ever
+    # complete a first sign-in. 0 = no cap. Enforced in services/signup_cap.py.
+    signup_cap: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     global_daily_budget_cents: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default="0"
     )

@@ -80,6 +80,7 @@ export type InviteCodeOut = {
   label: string
   max_uses: number
   uses: number
+  grants_full_access: boolean
   expires_at: string | null
   revoked_at: string | null
   created_at: string
@@ -87,6 +88,10 @@ export type InviteCodeOut = {
 
 export type InviteListResponse = {
   invites_required: boolean
+  /** 0 = no cap. */
+  signup_cap: number
+  /** Verified, non-demo accounts: what counts against the cap. */
+  signed_up: number
   codes: InviteCodeOut[]
 }
 
@@ -98,9 +103,17 @@ export type MintInviteResponse = {
 
 export const inviteApi = {
   list: () => api.get<InviteListResponse>('/admin/invites'),
-  updateSettings: (invites_required: boolean) =>
-    api.put<InviteListResponse>('/admin/invites/settings', { invites_required }),
-  mint: (body: { label: string; max_uses?: number; expires_at?: string | null }) =>
+  updateSettings: (invites_required: boolean, signup_cap?: number) =>
+    api.put<InviteListResponse>(
+      '/admin/invites/settings',
+      signup_cap === undefined ? { invites_required } : { invites_required, signup_cap },
+    ),
+  mint: (body: {
+    label: string
+    max_uses?: number
+    expires_at?: string | null
+    grants_full_access?: boolean
+  }) =>
     api.post<MintInviteResponse>('/admin/invites', body),
   revoke: (id: string) => api.post<void>(`/admin/invites/${id}/revoke`),
 }

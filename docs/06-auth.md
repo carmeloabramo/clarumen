@@ -32,6 +32,15 @@ Until 2026-05-14 the model had a second `ja_profile` cookie for switching betwee
      the JS bundle and only gated the SPA UI; this server-side invite gate is the real
      boundary and superseded it, so `PasswordGate` was unwired from `App.tsx` on
      2026-06-18 (kept in the tree for re-enable).
+   - **Signup cap (migration 0209):** checked *before* the invite gate. When
+     `platform_config.signup_cap` > 0 and that many verified, non-demo accounts exist, an
+     address that has never signed in gets the same `200 {"ok": true}`, a `signup_refused`
+     event (`reason: signup_cap_reached`) and a "the beta is full" email
+     (`mailer.send_signups_closed`); no link is sent. `/auth/verify` re-checks under
+     `pg_advisory_xact_lock` before stamping `first_verified_at` and answers
+     `403 {"code": "signups_closed"}` if the last seat went meanwhile — before invite
+     redemption, so the code is not spent. Codes minted with `grants_full_access` set the
+     new account `billing_exempt` at redemption. Admin → Invites sets the cap.
    - Find or create Account by email. New accounts get the language prefs from the
      request; an existing account's prefs are never changed here (A4 — this endpoint is
      unauthenticated).

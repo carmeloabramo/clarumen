@@ -2,7 +2,13 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0208`.**
+**Current migration head: `0209`.**
+
+> `0209` (2026-12-03, invite-only free beta) adds `platform_config.signup_cap` (int, default 0 =
+> no cap, CHECK ≥ 0) — the most verified, non-demo accounts the platform will admit; enforced in
+> `services/signup_cap.py` at `/auth/request` (refusal by email) and at `/auth/verify` under a
+> `pg_advisory_xact_lock` — and `invite_codes.grants_full_access` (bool, default false): the
+> account that redeems such a code is set `billing_exempt` at its first sign-in.
 
 > `0208` (2026-11-14, security batch A4) adds `magic_tokens.browser_binding_hash` (sha256 of an
 > HttpOnly cookie set on the browser that asked for the link; `/auth/verify` signs in silently only
