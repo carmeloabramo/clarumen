@@ -2,7 +2,11 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0210`.**
+**Current migration head: `0211`.**
+
+> `0211` (2026-12-03) adds `pay_survey_responses.wants_job_matches` (`varchar(8)`, NULL = not
+> answered, CHECK yes/maybe/no) — an optional second question on the beta "would you pay?"
+> survey: would the tester want Clarumen to find matching jobs. Demand test before any job feed.
 
 > `0210` (2026-12-03) adds `model_lab_runs` — Admin → Model lab comparisons via OpenRouter: the
 > prompt kind (or pasted system prompt), the made-up test input, and per-model `results` JSONB

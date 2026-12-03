@@ -26,6 +26,7 @@ export default function PaySurvey({
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [price, setPrice] = useState('')
   const [comment, setComment] = useState('')
+  const [wantsJobs, setWantsJobs] = useState<Answer | null>(null)
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
 
   if (state === 'sent') {
@@ -42,6 +43,7 @@ export default function PaySurvey({
         trigger_kind: triggerKind,
         price_eur_month: answer !== 'no' && !isNaN(n) && n >= 0 ? Math.min(n, 1000) : null,
         comment: comment.trim() || null,
+        wants_job_matches: wantsJobs,
       })
       setState('sent')
     } catch {
@@ -95,6 +97,29 @@ export default function PaySurvey({
               />
             </div>
           )}
+          {/* Demand test for a job feed (migration 0211). Optional. */}
+          <div className="space-y-1.5">
+            <p className="text-xs text-muted-foreground">{t('quota.survey.jobMatchesQuestion')}</p>
+            <div
+              className="flex flex-wrap gap-2"
+              role="radiogroup"
+              aria-label={t('quota.survey.jobMatchesQuestion')}
+            >
+              {options.map((o) => (
+                <Button
+                  key={o.value}
+                  type="button"
+                  size="sm"
+                  variant={wantsJobs === o.value ? 'default' : 'outline'}
+                  role="radio"
+                  aria-checked={wantsJobs === o.value}
+                  onClick={() => setWantsJobs(wantsJobs === o.value ? null : o.value)}
+                >
+                  {o.label}
+                </Button>
+              ))}
+            </div>
+          </div>
           <div className="space-y-1.5">
             <Label htmlFor="pay-survey-comment" className="text-xs text-muted-foreground">
               {t('quota.survey.commentLabel')}

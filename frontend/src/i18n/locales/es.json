@@ -2710,6 +2710,7 @@
     "notRenewed": "El plan gratuito incluye esta cuota una sola vez; no se renueva.",
     "survey": {
       "question": "¿Pagarías por seguir usando Clarumen?",
+      "jobMatchesQuestion": "¿Te gustaría que Clarumen buscara ofertas de empleo que encajen con tu perfil? (opcional)",
       "yes": "Sí",
       "maybe": "Quizás",
       "no": "No",
