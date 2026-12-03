@@ -69,7 +69,9 @@ export default function AdminInvites() {
   const [mintLabel, setMintLabel] = useState('')
   const [mintMaxUses, setMintMaxUses] = useState('1')
   const [mintExpiresAt, setMintExpiresAt] = useState('')
-  const [mintFullAccess, setMintFullAccess] = useState(true)
+  // Off by default: beta testers get the free-tier allowance; full access is
+  // for complimentary accounts only.
+  const [mintFullAccess, setMintFullAccess] = useState(false)
   const [minting, setMinting] = useState(false)
   const [mintResult, setMintResult] = useState<MintResult | null>(null)
 
@@ -151,6 +153,7 @@ export default function AdminInvites() {
       setMintLabel('')
       setMintMaxUses('1')
       setMintExpiresAt('')
+      setMintFullAccess(false)
       toast.success('Invite code created')
     } catch (e) {
       if (e instanceof ApiError && e.status === 403 && e.message === 'reauth_required') {
@@ -301,7 +304,7 @@ export default function AdminInvites() {
             />
             <div>
               <Label htmlFor="mint-full-access" className="text-sm cursor-pointer">
-                Full access (beta tester)
+                Full access (complimentary)
               </Label>
               <p className="text-xs text-muted-foreground">
                 Accounts that sign up with this code get every feature and are never billed. Daily spend limits in Settings still apply.
