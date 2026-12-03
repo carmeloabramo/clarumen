@@ -79,12 +79,15 @@ def test_pay_survey_round_trip(db, account) -> None:
         r = c.post(
             "/api/feedback/pay-survey",
             json={"answer": "yes", "trigger_kind": "apps", "price_eur_month": 15,
-                  "comment": "  worth it  "},
+                  "comment": "  worth it  ", "wants_job_matches": "yes"},
         )
         assert r.status_code == 201, r.text
         r = c.post("/api/feedback/pay-survey", json={"answer": "no", "price_eur_month": 5})
         assert r.status_code == 201
         assert c.post("/api/feedback/pay-survey", json={"answer": "sure"}).status_code == 422
+        assert c.post(
+            "/api/feedback/pay-survey", json={"answer": "yes", "wants_job_matches": "sure"}
+        ).status_code == 422
 
         summary = c.get("/api/admin/pay-survey").json()
         mine = [x for x in summary["responses"] if x["account_email"] == account.email]
@@ -93,6 +96,9 @@ def test_pay_survey_round_trip(db, account) -> None:
         assert no["price_eur_month"] is None  # a price only counts with yes/maybe
         yes = next(x for x in mine if x["answer"] == "yes")
         assert yes["comment"] == "worth it"
+        assert yes["wants_job_matches"] == "yes"
+        assert no["wants_job_matches"] is None  # optional, not answered
+        assert summary["job_matches"]["yes"] >= 1
         assert summary["yes"] >= 1 and summary["no"] >= 1
     finally:
         app.dependency_overrides.pop(current_account_id, None)

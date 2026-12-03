@@ -29,6 +29,9 @@ class PaySurveyResponse(Base):
     answer: Mapped[str] = mapped_column(String(8), nullable=False)  # yes | maybe | no
     price_eur_month: Mapped[int | None] = mapped_column(Integer, nullable=True)
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # "Would you want Clarumen to find matching jobs for you?" (migration 0211).
+    # Optional demand test for a job feed; NULL = not answered.
+    wants_job_matches: Mapped[str | None] = mapped_column(String(8), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -38,5 +41,9 @@ class PaySurveyResponse(Base):
         CheckConstraint(
             "price_eur_month IS NULL OR (price_eur_month >= 0 AND price_eur_month <= 1000)",
             name="ck_pay_survey_price",
+        ),
+        CheckConstraint(
+            "wants_job_matches IS NULL OR wants_job_matches IN ('yes', 'maybe', 'no')",
+            name="ck_pay_survey_wants_job_matches",
         ),
     )

@@ -2710,6 +2710,7 @@
     "notRenewed": "The free plan includes this allowance once; it doesn't renew.",
     "survey": {
       "question": "Would you pay to keep using Clarumen?",
+      "jobMatchesQuestion": "Would you want Clarumen to find jobs that match your profile? (optional)",
       "yes": "Yes",
       "maybe": "Maybe",
       "no": "No",

@@ -9330,3 +9330,21 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Consequences.** A sign-up with a wrong invite code now learns that from email, not the form — slower feedback for a real user, in exchange for the endpoint no longer revealing which addresses exist. Links requested before this deploy carry no binding and get the confirm step once. Dev-only npm findings (vitest, typescript-eslint, @tailwindcss/typography) need major bumps and are left.
 
 **Refs.** Migration `0208`. Backend: `api/auth.py` (`request_magic_link`, `verify_magic_link`, `LOGIN_BINDING_COOKIE`), `services/invites.py` (`peek`, `claim_by_id`), `services/mailer.py` (`send_invite_required`, escaping), `api/{feedback,mock_interview,accounts,strategy,admin}.py`, `services/pdf.py::_RefusingFetcher`. Frontend: `pages/VerifyMagicLink.tsx`, `pages/Login.tsx`, `public/_headers`. Tests: `tests/api/test_a4_hardening.py`, `tests/api/test_invite_gate.py`, `tests/integration/test_magic_link_binding_pg.py`, `tests/services/test_render_untrusted_markdown.py`. Docs: `docs/06-auth.md`.
+
+## 2026-12-03 — Job sourcing: test demand during the beta before building any feed
+
+**Status.** Decided (Carmelo, 2026-12-03). Supersedes nothing; narrows the open "product shape" question in the 2026-06-23 job-sourcing entry.
+
+**Context.** Carmelo asked whether jobs could be sourced and served to candidates without breaching terms, using two reference repos: `matthewprice/JobFinderOS` (MIT; personal Claude Code setup that polls target companies' Greenhouse/Lever/Ashby boards and scores roles against a rubric) and `elliottdehn/open-jobs` (CC0 crawler + dataset over ~65k career sites; **shut down 2026-10-10**, last snapshot 2026-10-05).
+
+**Findings.**
+- Terms-safe sources: the public job-board endpoints of Greenhouse, Lever, Ashby, Workable, Recruitee and Personio (employer-published, no auth). Adzuna only under a commercial licence — its free key is a 14-day trial, and revenue- or lead-generating use needs an agreement plus an "Adzuna" attribution link. Not safe: JobSpy-style scraping of LinkedIn/Indeed/Glassdoor; bulk crawling Workday's internal API or HTML career sites.
+- Competitors either buy licensed feeds or scrape; "auto apply" is a browser extension in the user's own logged-in session, which pushes the ToS risk onto the user's account. Auto-apply is out of scope.
+- Cost: ingestion and embedding are near zero. The cost is `assessor` (~[amount]/job incl. `normalizer`) — auto-assessing 20 matches/day would be ~[amount]/user/month, more than a Pro subscription nets. Any feed must assess only on the user's click.
+- Coverage: these ATS boards skew to tech/startups; IT/ES mid-career roles sit largely on Workday, InfoJobs and Indeed, so a free-source feed would be thin for the core audience.
+
+**Decision.** No job feed during the beta. Add an optional "would you want Clarumen to find matching jobs?" question to the pay survey (migration `0211`) and decide on evidence. If demand is there, build a **company watch** first (users list target companies; we poll their public boards and notify on matching roles; embeddings-only on free, cheap one-line fit reasons on Pro).
+
+**Consequences.** The beta keeps testing one thing (willingness to pay for coaching + tailoring). Carmelo also intends to drop Bedrock for OpenRouter; for any future feed, run embeddings on our own worker so profiles are not sent out for matching.
+
+**Refs.** Migration `0211`; `api/feedback.py` (`PaySurveyIn.wants_job_matches`, `PaySurveySummary.job_matches`); `components/PaySurvey.tsx`; `pages/admin/PaySurveyResults.tsx`; 2026-06-23 job-sourcing entry above.

@@ -218,6 +218,8 @@ class PaySurveyIn(BaseModel):
     ) = None
     price_eur_month: int | None = Field(default=None, ge=0, le=1000)
     comment: str | None = Field(default=None, max_length=1000)
+    # Optional: would they want Clarumen to find matching jobs? (migration 0211)
+    wants_job_matches: Literal["yes", "maybe", "no"] | None = None
 
 
 class PaySurveyOut(BaseModel):
@@ -226,6 +228,7 @@ class PaySurveyOut(BaseModel):
     trigger_kind: str | None
     price_eur_month: int | None
     comment: str | None
+    wants_job_matches: str | None
     account_email: str | None
     created_at: datetime
 
@@ -234,6 +237,8 @@ class PaySurveySummary(BaseModel):
     yes: int
     maybe: int
     no: int
+    #: Answers to "would you want matched jobs?", keyed yes/maybe/no.
+    job_matches: dict[str, int]
     #: Median of the prices given by yes/maybe answers, or None if none given.
     median_price_eur_month: float | None
     responses: list[PaySurveyOut]
@@ -254,13 +259,18 @@ def submit_pay_survey(
         trigger_kind=body.trigger_kind,
         price_eur_month=body.price_eur_month if body.answer != "no" else None,
         comment=comment,
+        wants_job_matches=body.wants_job_matches,
     )
     db.add(row)
     db.commit()
     track(
         "pay_survey_answered",
         account_id=account_id,
-        properties={"answer": body.answer, "trigger_kind": body.trigger_kind},
+        properties={
+            "answer": body.answer,
+            "trigger_kind": body.trigger_kind,
+            "wants_job_matches": body.wants_job_matches,
+        },
     )
     return {"id": str(row.id), "ok": True}
 
@@ -284,13 +294,17 @@ def list_pay_survey(
         .all()
     )
     counts = {"yes": 0, "maybe": 0, "no": 0}
+    job_matches = {"yes": 0, "maybe": 0, "no": 0}
     prices: list[int] = []
     for r, _email in rows:
         counts[r.answer] = counts.get(r.answer, 0) + 1
+        if r.wants_job_matches:
+            job_matches[r.wants_job_matches] = job_matches.get(r.wants_job_matches, 0) + 1
         if r.answer != "no" and r.price_eur_month is not None:
             prices.append(r.price_eur_month)
     return PaySurveySummary(
         **counts,
+        job_matches=job_matches,
         median_price_eur_month=float(median(prices)) if prices else None,
         responses=[
             PaySurveyOut(
@@ -299,6 +313,7 @@ def list_pay_survey(
                 trigger_kind=r.trigger_kind,
                 price_eur_month=r.price_eur_month,
                 comment=r.comment,
+                wants_job_matches=r.wants_job_matches,
                 account_email=email,
                 created_at=r.created_at,
             )

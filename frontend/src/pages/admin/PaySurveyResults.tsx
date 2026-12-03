@@ -16,6 +16,7 @@ type Response = {
   trigger_kind: string | null
   price_eur_month: number | null
   comment: string | null
+  wants_job_matches: 'yes' | 'maybe' | 'no' | null
   account_email: string | null
   created_at: string
 }
@@ -24,6 +25,7 @@ type Summary = {
   yes: number
   maybe: number
   no: number
+  job_matches: { yes: number; maybe: number; no: number }
   median_price_eur_month: number | null
   responses: Response[]
 }
@@ -74,6 +76,10 @@ export default function PaySurveyResults() {
           </div>
         </div>
       </div>
+      <p className="text-xs text-muted-foreground">
+        Want matched jobs? Yes {data.job_matches.yes} · Maybe {data.job_matches.maybe} · No{' '}
+        {data.job_matches.no}
+      </p>
       {total === 0 ? (
         <p className="text-sm text-muted-foreground">
           No answers yet. Free users are asked when they use up an allowance.
@@ -86,6 +92,7 @@ export default function PaySurveyResults() {
                 <TableHead>Answer</TableHead>
                 <TableHead>€/month</TableHead>
                 <TableHead>Ran out of</TableHead>
+                <TableHead>Wants jobs</TableHead>
                 <TableHead>Comment</TableHead>
                 <TableHead>Who</TableHead>
                 <TableHead>When</TableHead>
@@ -98,6 +105,9 @@ export default function PaySurveyResults() {
                   <TableCell className="text-sm tabular-nums">{r.price_eur_month ?? '—'}</TableCell>
                   <TableCell className="text-xs text-muted-foreground">
                     {r.trigger_kind ? TRIGGER_LABEL[r.trigger_kind] ?? r.trigger_kind : '—'}
+                  </TableCell>
+                  <TableCell className="text-xs capitalize text-muted-foreground">
+                    {r.wants_job_matches ?? '—'}
                   </TableCell>
                   <TableCell className="text-sm whitespace-pre-wrap break-words max-w-md">
                     {r.comment ?? ''}

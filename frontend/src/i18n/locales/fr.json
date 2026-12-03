@@ -2710,6 +2710,7 @@
     "notRenewed": "Le forfait gratuit inclut ce quota une seule fois ; il ne se renouvelle pas.",
     "survey": {
       "question": "Paieriez-vous pour continuer à utiliser Clarumen ?",
+      "jobMatchesQuestion": "Aimeriez-vous que Clarumen trouve des offres d'emploi adaptées à votre profil ? (facultatif)",
       "yes": "Oui",
       "maybe": "Peut-être",
       "no": "Non",
