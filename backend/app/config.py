@@ -136,6 +136,13 @@ class Settings(BaseSettings):
     # `stripe_price_pro_monthly` — see services/billing.py for why the pass is a
     # two-phase schedule rather than a renewing quarterly plan (Wet van Dam).
     stripe_price_pro_quarterly: str = ""
+    # Master switch for SELLING (invite-only free beta, 2026-12-03). False =
+    # POST /billing/checkout answers 503 even when live Stripe keys are set, so
+    # nobody can be charged by accident. Only checkout is gated: the portal and
+    # the webhook stay up so an existing subscriber can always cancel (Dutch law
+    # requires cancellation in the same manner as sign-up). Flip together with
+    # the frontend's SHOW_PRICES — see docs/26-stripe-go-live.md.
+    payments_enabled: bool = False
 
     # Assessment queue (Stage 0 throughput design, 2026-06-06).
     # Global ceiling on in-flight assessments across ALL accounts — the
