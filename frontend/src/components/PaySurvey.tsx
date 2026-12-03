@@ -32,8 +32,7 @@ export default function PaySurvey({
     return <p className={cn('text-sm text-muted-foreground', className)}>{t('quota.survey.thanks')}</p>
   }
 
-  const submit = async (ev: React.FormEvent) => {
-    ev.preventDefault()
+  const submit = async () => {
     if (!answer) return
     setState('sending')
     const n = parseInt(price, 10)
@@ -57,7 +56,9 @@ export default function PaySurvey({
   ]
 
   return (
-    <form onSubmit={submit} className={cn('space-y-3', className)}>
+    // A div, not a <form>: this renders inside other forms (AddJobModal), and a
+    // nested form's submit button would submit the outer one.
+    <div className={cn('space-y-3', className)}>
       <p className="text-sm font-medium text-foreground">{t('quota.survey.question')}</p>
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('quota.survey.question')}>
         {options.map((o) => (
@@ -107,7 +108,7 @@ export default function PaySurvey({
             />
           </div>
           <div className="flex items-center gap-3">
-            <Button type="submit" size="sm" disabled={state === 'sending'}>
+            <Button type="button" size="sm" disabled={state === 'sending'} onClick={() => void submit()}>
               {t('quota.survey.submit')}
             </Button>
             {state === 'error' && (
@@ -116,6 +117,6 @@ export default function PaySurvey({
           </div>
         </>
       )}
-    </form>
+    </div>
   )
 }
