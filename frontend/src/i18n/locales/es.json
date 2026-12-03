@@ -2508,6 +2508,7 @@
       "feedback": "Comentarios",
       "moderation": "Moderación",
       "prompts": "Prompts",
+      "modelLab": "Laboratorio de modelos",
       "invites": "Invitaciones",
       "settings": "Ajustes",
       "accounts": "Cuentas",
@@ -2699,13 +2700,24 @@
   },
   "quota": {
     "cta": "Ver planes",
-    "resetsMonthly": "Se reinicia al principio del mes que viene.",
     "limits": {
-      "jobs": "Has usado las {{limit}} ofertas incluidas este mes.",
-      "apps": "Has usado tu {{limit}} candidatura personalizada de este mes.",
-      "coach_sessions": "Has usado tu {{limit}} síntesis del coach de este mes.",
-      "cv_uploads": "Has usado tu {{limit}} importación de CV de este mes.",
-      "generic": "Has alcanzado un límite incluido en tu plan actual."
+      "jobs": "Has usado las ofertas incluidas en el plan gratuito ({{limit}}).",
+      "apps": "Has usado las candidaturas personalizadas incluidas en el plan gratuito ({{limit}}).",
+      "coach_sessions": "Has usado las síntesis del coach incluidas en el plan gratuito ({{limit}}).",
+      "cv_uploads": "Has usado las importaciones de CV incluidas en el plan gratuito ({{limit}}).",
+      "generic": "Has alcanzado un límite incluido en el plan gratuito."
+    },
+    "notRenewed": "El plan gratuito incluye esta cuota una sola vez; no se renueva.",
+    "survey": {
+      "question": "¿Pagarías por seguir usando Clarumen?",
+      "yes": "Sí",
+      "maybe": "Quizás",
+      "no": "No",
+      "priceLabel": "¿Cuánto al mes te parecería justo? (€)",
+      "commentLabel": "¿Algo más que quieras contarnos? (opcional)",
+      "submit": "Enviar",
+      "thanks": "¡Gracias! Tu respuesta nos ayuda a decidir los próximos pasos.",
+      "error": "No se pudo enviar tu respuesta. Inténtalo de nuevo."
     }
   },
   "synthesis": {

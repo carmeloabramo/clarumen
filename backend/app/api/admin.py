@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import Date, case, cast, func, select, text
 from sqlalchemy.orm import Session
 
@@ -870,6 +870,10 @@ class PlatformConfigOut(BaseModel):
     account_daily_budget_cents: int
     coach_max_chars_per_message: int
     coach_max_turns_per_session: int
+    #: Effective free-tier allowances (code defaults + overrides), and the code
+    #: defaults so the page can show what "reset" means. Migration 0209.
+    free_limits: dict[str, int]
+    free_limit_defaults: dict[str, int]
     updated_at: datetime
 
 
@@ -878,10 +882,30 @@ class PlatformConfigUpdate(BaseModel):
     account_daily_budget_cents: int = Field(ge=0)
     coach_max_chars_per_message: int = Field(ge=200, le=20000)
     coach_max_turns_per_session: int = Field(ge=5, le=500)
+    # Omitted = unchanged. Keys outside the quota kinds are rejected.
+    free_limits: dict[str, int] | None = None
+
+    @field_validator("free_limits")
+    @classmethod
+    def _known_kinds(cls, v: dict[str, int] | None) -> dict[str, int] | None:
+        if v is None:
+            return v
+        from app.services.quotas import _FREE_LIMITS
+
+        unknown = set(v) - set(_FREE_LIMITS)
+        if unknown:
+            raise ValueError(f"unknown quota kinds: {sorted(unknown)}")
+        if any(n < 0 or n > 100_000 for n in v.values()):
+            raise ValueError("limits must be between 0 and 100000")
+        return v
 
 
-def _config_out(row: PlatformConfig) -> PlatformConfigOut:
+def _config_out(row: PlatformConfig, db: Session) -> PlatformConfigOut:
+    from app.services.quotas import _FREE_LIMITS, free_limits
+
     return PlatformConfigOut(
+        free_limits=dict(free_limits(db)),
+        free_limit_defaults=dict(_FREE_LIMITS),
         global_daily_budget_cents=row.global_daily_budget_cents,
         account_daily_budget_cents=row.account_daily_budget_cents,
         coach_max_chars_per_message=row.coach_max_chars_per_message,
@@ -900,7 +924,7 @@ def get_settings(
         db.add(row)
         db.commit()
         db.refresh(row)
-    return _config_out(row)
+    return _config_out(row, db)
 
 
 @router.put("/settings", response_model=PlatformConfigOut)
@@ -921,10 +945,18 @@ def update_settings(
     row.account_daily_budget_cents = body.account_daily_budget_cents
     row.coach_max_chars_per_message = body.coach_max_chars_per_message
     row.coach_max_turns_per_session = body.coach_max_turns_per_session
+    if body.free_limits is not None:
+        from app.services.quotas import _FREE_LIMITS
+
+        # Store only what differs from the code default, so a later change to
+        # a default still reaches every kind the admin never touched.
+        row.free_limits = {
+            k: n for k, n in body.free_limits.items() if n != _FREE_LIMITS[k]  # type: ignore[index]
+        } or None
     db.commit()
     db.refresh(row)
     _budget.bust_cache()
-    return _config_out(row)
+    return _config_out(row, db)
 
 
 # ── Invite codes (friends-and-family signup gate) ─────────────────────────────
@@ -935,6 +967,7 @@ class InviteCodeOut(BaseModel):
     label: str
     max_uses: int
     uses: int
+    grants_full_access: bool
     expires_at: datetime | None
     revoked_at: datetime | None
     created_at: datetime
@@ -942,6 +975,10 @@ class InviteCodeOut(BaseModel):
 
 class InviteListOut(BaseModel):
     invites_required: bool
+    # Migration 0209: 0 = no cap. `signed_up` is what counts against it
+    # (verified, non-demo accounts) so the page can show "12 of 30".
+    signup_cap: int
+    signed_up: int
     codes: list[InviteCodeOut]
 
 
@@ -949,6 +986,8 @@ class InviteCreate(BaseModel):
     label: str = Field(min_length=1, max_length=200)
     max_uses: int = Field(default=1, ge=1, le=1000)
     expires_at: datetime | None = None
+    # Beta-tester code: the redeeming account is billing_exempt (full access).
+    grants_full_access: bool = False
 
 
 class InviteCreated(BaseModel):
@@ -960,6 +999,9 @@ class InviteCreated(BaseModel):
 
 class InviteToggle(BaseModel):
     invites_required: bool
+    # Omitted = leave the cap as it is, so an older client toggling the gate
+    # can't reset it. 0 = no cap.
+    signup_cap: int | None = Field(default=None, ge=0, le=100_000)
 
 
 def _invite_out(row: InviteCode) -> InviteCodeOut:
@@ -968,6 +1010,7 @@ def _invite_out(row: InviteCode) -> InviteCodeOut:
         label=row.label,
         max_uses=row.max_uses,
         uses=row.uses,
+        grants_full_access=row.grants_full_access,
         expires_at=row.expires_at,
         revoked_at=row.revoked_at,
         created_at=row.created_at,
@@ -985,8 +1028,12 @@ def _list_invites(db: Session) -> InviteListOut:
         .scalars()
         .all()
     )
+    from app.services import signup_cap
+
     return InviteListOut(
         invites_required=_invites_required(db),
+        signup_cap=signup_cap.cap(db),
+        signed_up=signup_cap.signed_up(db),
         codes=[_invite_out(r) for r in rows],
     )
 
@@ -1013,6 +1060,8 @@ def set_invites_required(
         cfg = PlatformConfig(id=1)
         db.add(cfg)
     cfg.invites_required = body.invites_required
+    if body.signup_cap is not None:
+        cfg.signup_cap = body.signup_cap
     db.commit()
     return _list_invites(db)
 
@@ -1032,6 +1081,7 @@ def create_invite(
         label=body.label,
         max_uses=body.max_uses,
         expires_at=body.expires_at,
+        grants_full_access=body.grants_full_access,
         created_by=admin.id,
     )
     db.commit()

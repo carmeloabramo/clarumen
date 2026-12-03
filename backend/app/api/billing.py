@@ -20,6 +20,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import account_in_good_standing
+from app.config import settings
 from app.db import get_db
 from app.models.account import Account
 from app.models.withdrawal import WithdrawalRequest
@@ -55,6 +56,9 @@ def create_checkout(
     Checkout URLs are single-use, and a redirect response is the kind of thing an
     intermediary might cache.
     """
+    if not settings.payments_enabled:
+        # Free beta: nothing is for sale, whatever Stripe keys are configured.
+        raise HTTPException(status_code=503, detail="Billing is not available yet.")
     if not body.immediate_performance_requested:
         # CJEU Sky Österreich (C-234/25, 2026-07-09) puts a personalised
         # subscription on the "digital service" side of the line, so Art. 16(m)'s

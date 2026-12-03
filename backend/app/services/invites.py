@@ -90,6 +90,7 @@ def mint(
     label: str,
     max_uses: int = 1,
     expires_at: datetime | None = None,
+    grants_full_access: bool = False,
     created_by: UUID | None = None,
 ) -> tuple[InviteCode, str]:
     """Create a new invite code. Returns (row, raw_code). The raw code is shown
@@ -100,6 +101,7 @@ def mint(
         label=(label or "").strip() or "unlabeled",
         max_uses=max(1, max_uses),
         expires_at=expires_at,
+        grants_full_access=grants_full_access,
         created_by=created_by,
     )
     db.add(row)

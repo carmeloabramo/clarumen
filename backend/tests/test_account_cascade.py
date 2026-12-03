@@ -133,7 +133,9 @@ def test_every_account_fk_uses_allowed_ondelete() -> None:
             "job.py",
             "linkedin_profile.py",
             "mock_interview.py",
+            "model_lab.py",  # ModelLabRun.created_by SET NULL (admin model lab, 0210)
             "moderation_label.py",  # ModerationLabel (guardrail feedback, 0171)
+            "pay_survey.py",  # PaySurveyResponse (beta "would you pay?", 0209) CASCADE
             "mood.py",
             # PractitionerLink (0204): both FKs CASCADE — erasing the coach or
             # the client erases the link. Email-only invitations are purged by

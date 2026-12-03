@@ -2,7 +2,22 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0208`.**
+**Current migration head: `0210`.**
+
+> `0210` (2026-12-03) adds `model_lab_runs` — Admin → Model lab comparisons via OpenRouter: the
+> prompt kind (or pasted system prompt), the made-up test input, and per-model `results` JSONB
+> (output, latency, tokens, billed cost in USD). `created_by` FK `accounts` `ON DELETE SET NULL`.
+
+> `0209` (2026-12-03, invite-only free beta) adds `platform_config.signup_cap` (int, default 0 =
+> no cap, CHECK ≥ 0) — the most verified, non-demo accounts the platform will admit; enforced in
+> `services/signup_cap.py` at `/auth/request` (refusal by email) and at `/auth/verify` under a
+> `pg_advisory_xact_lock` — and `invite_codes.grants_full_access` (bool, default false): the
+> account that redeems such a code is set `billing_exempt` at its first sign-in. It also adds
+> `platform_config.free_limits` (JSONB, nullable) — admin overrides of the free-tier allowances in
+> `services/quotas.py:_FREE_LIMITS`, read by `quotas.free_limits(db)` — and the
+> `pay_survey_responses` table (`account_id` FK CASCADE, `trigger_kind`, `answer` yes|maybe|no,
+> `price_eur_month` 0–1000, `comment`): the "would you pay?" answer asked in place of the upgrade
+> CTA while `SHOW_PRICES` is false.
 
 > `0208` (2026-11-14, security batch A4) adds `magic_tokens.browser_binding_hash` (sha256 of an
 > HttpOnly cookie set on the browser that asked for the link; `/auth/verify` signs in silently only

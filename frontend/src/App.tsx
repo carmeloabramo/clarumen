@@ -61,6 +61,7 @@ const AdminAccounts = lazy(() => import('./pages/admin/AdminAccounts'))
 const AdminHealth = lazy(() => import('./pages/admin/AdminHealth'))
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'))
 const AdminInvites = lazy(() => import('./pages/admin/AdminInvites'))
+const AdminModelLab = lazy(() => import('./pages/admin/AdminModelLab'))
 const AdminLeads = lazy(() => import('./pages/admin/AdminLeads'))
 const AdminFeedback = lazy(() => import('./pages/admin/AdminFeedback'))
 const AdminModeration = lazy(() => import('./pages/admin/AdminModeration'))
@@ -161,6 +162,7 @@ export default function App() {
             <Route path="prompts" element={<AdminPrompts />} />
             <Route path="accounts" element={<AdminAccounts />} />
             <Route path="invites" element={<AdminInvites />} />
+            <Route path="model-lab" element={<AdminModelLab />} />
             <Route path="leads" element={<AdminLeads />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="health" element={<AdminHealth />} />

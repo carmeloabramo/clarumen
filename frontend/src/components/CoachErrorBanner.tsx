@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom'
 import { type CoachError } from '../lib/coachErrors'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { cn } from '@/lib/utils'
+import { SHOW_PRICES } from '@/lib/pricing'
+import PaySurvey from './PaySurvey'
 
 /** Shared coach error banner (extracted 2026-06-06 from two divergent
  * copies in CareerCoach.tsx and CoachChat.tsx; standardised on the sage
@@ -50,12 +52,15 @@ export default function CoachErrorBanner({
             {t('coachChat.startFresh')}
           </button>
         )}
-        {quota && (
+        {quota && SHOW_PRICES && (
           <Link to="/billing" className="underline font-medium shrink-0">
             {t('quota.cta')}
           </Link>
         )}
       </AlertDescription>
+      {quota && !SHOW_PRICES && (
+        <PaySurvey triggerKind="coach_sessions" className="mt-3" />
+      )}
     </Alert>
   )
 }

@@ -202,6 +202,51 @@ def send_invite_required(email: str, base_url: str, language: str = "en") -> Non
     _send(email, subject, f"<p>{escape(body)}</p>", body, what="invite-required")
 
 
+# (subject, body) for the reply to a sign-up attempt once the beta signup cap
+# (platform_config.signup_cap, migration 0209) is reached. Same reasoning as
+# _INVITE_REQUIRED: the API answers every address alike, the reason goes here.
+_SIGNUPS_CLOSED: dict[str, tuple[str, str]] = {
+    "en": (
+        "Your Clarumen sign-up",
+        "Someone — hopefully you — tried to create a Clarumen account with this address. "
+        "The beta is full right now, so no new accounts can be created, even with an invite "
+        "code (your code has not been used). We'll let people in again as places open up. "
+        "If you didn't try to sign up, ignore this email.",
+    ),
+    "it": (
+        "La tua iscrizione a Clarumen",
+        "Qualcuno — speriamo tu — ha provato a creare un account Clarumen con questo "
+        "indirizzo. Al momento la beta è al completo, quindi non è possibile creare nuovi "
+        "account, nemmeno con un codice di invito (il tuo codice non è stato usato). "
+        "Riapriremo le iscrizioni quando si libereranno posti. Se non hai provato a "
+        "iscriverti, ignora questa email.",
+    ),
+    "es": (
+        "Tu registro en Clarumen",
+        "Alguien — esperamos que tú — intentó crear una cuenta de Clarumen con esta "
+        "dirección. Ahora mismo la beta está completa, así que no se pueden crear cuentas "
+        "nuevas, ni siquiera con un código de invitación (tu código no se ha usado). "
+        "Volveremos a abrir el registro cuando haya plazas. Si no intentaste registrarte, "
+        "ignora este correo.",
+    ),
+    "fr": (
+        "Votre inscription à Clarumen",
+        "Quelqu'un — vous, espérons-le — a essayé de créer un compte Clarumen avec cette "
+        "adresse. La bêta est complète pour le moment : aucun nouveau compte ne peut être "
+        "créé, même avec un code d'invitation (votre code n'a pas été utilisé). Nous "
+        "rouvrirons les inscriptions dès que des places se libéreront. Si vous n'avez pas "
+        "essayé de vous inscrire, ignorez cet e-mail.",
+    ),
+}
+
+
+def send_signups_closed(email: str, language: str = "en") -> None:
+    """Tell a would-be new user why no sign-in link came: the beta is full."""
+    lang = language if language in _SIGNUPS_CLOSED else "en"
+    subject, body = _SIGNUPS_CLOSED[lang]
+    _send(email, subject, f"<p>{escape(body)}</p>", body, what="signups-closed")
+
+
 def _send(to: str, subject: str, html: str, text: str, *, what: str) -> None:
     """Shared transactional send used by every notice below. Kept as the seam
     the tests monkeypatch — provider selection lives in `_deliver`."""

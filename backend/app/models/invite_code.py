@@ -10,6 +10,7 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -34,6 +35,11 @@ class InviteCode(Base):
     label: Mapped[str] = mapped_column(Text, nullable=False)
     max_uses: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     uses: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # Migration 0209: the redeeming account is marked `billing_exempt` at its
+    # first sign-in (full features, never billed). Beta-tester codes.
+    grants_full_access: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_by: Mapped[UUID | None] = mapped_column(

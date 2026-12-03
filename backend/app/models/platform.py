@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy import Boolean, Integer, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -18,6 +19,14 @@ class PlatformConfig(Base):
     invites_required: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # Invite-only beta (migration 0209): the most accounts that may ever
+    # complete a first sign-in. 0 = no cap. Enforced in services/signup_cap.py.
+    signup_cap: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    # Free-tier allowance overrides (migration 0209), e.g. {"jobs": 5}. NULL or
+    # a missing key = the code default in services/quotas.py _FREE_LIMITS.
+    free_limits: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     global_daily_budget_cents: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default="0"
     )

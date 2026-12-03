@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, Link as LinkIcon, Ticket } from 'lucide-react'
 import { toast } from 'sonner'
-import { ApiError, InviteCodeOut, inviteApi } from '../../api'
+import { ApiError, InviteCodeOut, InviteListResponse, inviteApi } from '../../api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { Checkbox } from '@/components/ui/checkbox'
 
 // Derive display status from the invite code fields.
 type InviteStatus = 'Active' | 'Revoked' | 'Expired' | 'Exhausted'
@@ -58,10 +59,19 @@ export default function AdminInvites() {
   const [loading, setLoading] = useState(true)
   const [togglingGate, setTogglingGate] = useState(false)
 
+  // Signup cap (0 = no cap) and how many accounts count against it
+  const [signupCap, setSignupCap] = useState(0)
+  const [signedUp, setSignedUp] = useState(0)
+  const [capDraft, setCapDraft] = useState('0')
+  const [savingCap, setSavingCap] = useState(false)
+
   // Mint form state
   const [mintLabel, setMintLabel] = useState('')
   const [mintMaxUses, setMintMaxUses] = useState('1')
   const [mintExpiresAt, setMintExpiresAt] = useState('')
+  // Off by default: beta testers get the free-tier allowance; full access is
+  // for complimentary accounts only.
+  const [mintFullAccess, setMintFullAccess] = useState(false)
   const [minting, setMinting] = useState(false)
   const [mintResult, setMintResult] = useState<MintResult | null>(null)
 
@@ -71,11 +81,18 @@ export default function AdminInvites() {
 
   const mintLabelRef = useRef<HTMLInputElement>(null)
 
+  const applyList = (data: InviteListResponse) => {
+    setInvitesRequired(data.invites_required)
+    setSignupCap(data.signup_cap)
+    setCapDraft(String(data.signup_cap))
+    setSignedUp(data.signed_up)
+    setCodes(data.codes)
+  }
+
   const load = async () => {
     try {
       const data = await inviteApi.list()
-      setInvitesRequired(data.invites_required)
-      setCodes(data.codes)
+      applyList(data)
     } catch {
       toast.error('Failed to load invite settings')
     } finally {
@@ -89,8 +106,7 @@ export default function AdminInvites() {
     setTogglingGate(true)
     try {
       const data = await inviteApi.updateSettings(checked)
-      setInvitesRequired(data.invites_required)
-      setCodes(data.codes)
+      applyList(data)
       toast.success(checked ? 'Invite gate enabled' : 'Invite gate disabled')
     } catch (e) {
       if (e instanceof ApiError && e.status === 403 && e.message === 'reauth_required') {
@@ -100,6 +116,22 @@ export default function AdminInvites() {
       }
     } finally {
       setTogglingGate(false)
+    }
+  }
+
+  const saveCap = async (ev: React.FormEvent) => {
+    ev.preventDefault()
+    const parsed = parseInt(capDraft, 10)
+    const cap = isNaN(parsed) || parsed < 0 ? 0 : parsed
+    setSavingCap(true)
+    try {
+      const data = await inviteApi.updateSettings(invitesRequired, cap)
+      applyList(data)
+      toast.success(cap === 0 ? 'Signup cap removed' : `Signups capped at ${cap}`)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to update the cap')
+    } finally {
+      setSavingCap(false)
     }
   }
 
@@ -113,6 +145,7 @@ export default function AdminInvites() {
         label: mintLabel.trim(),
         max_uses: isNaN(maxUses) || maxUses < 1 ? 1 : maxUses,
         expires_at: mintExpiresAt ? mintExpiresAt : null,
+        grants_full_access: mintFullAccess,
       })
       setMintResult({ code: res.code, signup_url: res.signup_url })
       setCodes((prev) => [res.invite, ...prev])
@@ -120,6 +153,7 @@ export default function AdminInvites() {
       setMintLabel('')
       setMintMaxUses('1')
       setMintExpiresAt('')
+      setMintFullAccess(false)
       toast.success('Invite code created')
     } catch (e) {
       if (e instanceof ApiError && e.status === 403 && e.message === 'reauth_required') {
@@ -184,6 +218,32 @@ export default function AdminInvites() {
         <p className="mt-2 text-xs text-muted-foreground">
           When on, new signups are blocked unless they supply a valid, unused invite code. Existing accounts and logins are never affected.
         </p>
+
+        <form onSubmit={saveCap} className="mt-6 space-y-1.5">
+          <Label htmlFor="signup-cap" className="text-xs text-muted-foreground">
+            Maximum accounts (0 = no cap)
+          </Label>
+          <div className="flex items-center gap-3">
+            <Input
+              id="signup-cap"
+              type="number"
+              min="0"
+              step="1"
+              value={capDraft}
+              onChange={(e) => setCapDraft(e.target.value)}
+              className="w-28"
+            />
+            <Button type="submit" variant="outline" size="sm" disabled={savingCap}>
+              {savingCap ? 'Saving…' : 'Save'}
+            </Button>
+            <span className="text-sm tabular-nums text-foreground">
+              {signupCap > 0 ? `${signedUp} of ${signupCap} used` : `${signedUp} accounts, no cap`}
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Once this many accounts have signed in, new signups are refused even with a valid invite code, and their code is not spent. Existing accounts keep signing in. Demo accounts don&apos;t count.
+          </p>
+        </form>
       </div>
 
       <Separator />
@@ -233,6 +293,23 @@ export default function AdminInvites() {
               onChange={(e) => setMintExpiresAt(e.target.value)}
               className="w-44"
             />
+          </div>
+
+          <div className="flex items-start gap-2">
+            <Checkbox
+              id="mint-full-access"
+              checked={mintFullAccess}
+              onCheckedChange={(v) => setMintFullAccess(v === true)}
+              className="mt-0.5"
+            />
+            <div>
+              <Label htmlFor="mint-full-access" className="text-sm cursor-pointer">
+                Full access (complimentary)
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                Accounts that sign up with this code get every feature and are never billed. Daily spend limits in Settings still apply.
+              </p>
+            </div>
           </div>
 
           <Button type="submit" disabled={minting}>
@@ -297,6 +374,7 @@ export default function AdminInvites() {
                 <tr className="border-b border-border bg-muted/40">
                   <th className="px-3 py-2 text-left text-xs text-muted-foreground font-medium">Label</th>
                   <th className="px-3 py-2 text-left text-xs text-muted-foreground font-medium">Uses</th>
+                  <th className="px-3 py-2 text-left text-xs text-muted-foreground font-medium">Access</th>
                   <th className="px-3 py-2 text-left text-xs text-muted-foreground font-medium">Status</th>
                   <th className="px-3 py-2 text-left text-xs text-muted-foreground font-medium">Created</th>
                   <th className="px-3 py-2 text-left text-xs text-muted-foreground font-medium">Expires</th>
@@ -314,6 +392,9 @@ export default function AdminInvites() {
                       </td>
                       <td className="px-3 py-2 text-xs text-muted-foreground tabular-nums">
                         {c.uses} / {c.max_uses}
+                      </td>
+                      <td className="px-3 py-2 text-xs text-muted-foreground">
+                        {c.grants_full_access ? 'Full' : 'Free tier'}
                       </td>
                       <td className="px-3 py-2 text-xs">
                         <span className={STATUS_COLOUR[status]}>{status}</span>

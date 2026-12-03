@@ -2508,6 +2508,7 @@
       "feedback": "Feedback",
       "moderation": "Moderation",
       "prompts": "Prompts",
+      "modelLab": "Model lab",
       "invites": "Invites",
       "settings": "Settings",
       "accounts": "Accounts",
@@ -2699,13 +2700,24 @@
   },
   "quota": {
     "cta": "See plans",
-    "resetsMonthly": "Resets at the start of next month.",
     "limits": {
-      "jobs": "You've used all {{limit}} job adds included this month.",
-      "apps": "You've used your {{limit}} tailored application for this month.",
-      "coach_sessions": "You've used your {{limit}} coach synthesis for this month.",
-      "cv_uploads": "You've used your {{limit}} CV import for this month.",
-      "generic": "You've reached a limit included in your current plan."
+      "jobs": "You've used the job adds included in the free plan ({{limit}}).",
+      "apps": "You've used the tailored applications included in the free plan ({{limit}}).",
+      "coach_sessions": "You've used the coach syntheses included in the free plan ({{limit}}).",
+      "cv_uploads": "You've used the CV imports included in the free plan ({{limit}}).",
+      "generic": "You've reached a limit included in the free plan."
+    },
+    "notRenewed": "The free plan includes this allowance once; it doesn't renew.",
+    "survey": {
+      "question": "Would you pay to keep using Clarumen?",
+      "yes": "Yes",
+      "maybe": "Maybe",
+      "no": "No",
+      "priceLabel": "How much per month would feel fair? (€)",
+      "commentLabel": "Anything you'd like us to know? (optional)",
+      "submit": "Send",
+      "thanks": "Thank you! Your answer helps us decide what comes next.",
+      "error": "Couldn't send your answer. Please try again."
     }
   },
   "synthesis": {
