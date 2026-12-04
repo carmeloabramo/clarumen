@@ -2,7 +2,14 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0211`.**
+**Current migration head: `0212`.**
+
+> `0212` (2026-12-04) adds `model_lab_batches` (one row per Admin → Model lab test-suite run:
+> `models` JSONB, `case_ids` JSONB, `temperature`, `status` running/done/interrupted with a CHECK,
+> `updated_at` as the progress heartbeat, `finished_at`; `created_by` FK `accounts` `ON DELETE SET
+> NULL`) and, on `model_lab_runs`, `batch_id` (FK `model_lab_batches` `ON DELETE CASCADE`,
+> indexed), `case_id` (the fixture case in `app/model_lab_fixtures/cases.yaml`) and
+> `preferred_model` (the admin's A/B pick for that case). Single-prompt runs keep `batch_id` NULL.
 
 > `0211` (2026-12-03) adds `pay_survey_responses.wants_job_matches` (`varchar(8)`, NULL = not
 > answered, CHECK yes/maybe/no) — an optional second question on the beta "would you pay?"

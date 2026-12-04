@@ -46,6 +46,10 @@ For coach-prompt modalities (vs the classifier helpers), the case needs to (a) b
 
 **Harness status (May 27, 2026)**: the coach-prompt harness is not yet built. `coach_turn` requires a populated `Account` + the full `_strategy_context` query chain (CareerBaseDoc / AchievementDoc / PositioningDoc / MasterCV / personality results / mood / weekly reflection / etc.); the classifier-style monkey-patch from `conftest.py` is not enough. The realistic options are (a) seed a sqlite test DB with minimal fixtures, or (b) bypass `coach_turn` and call `anthropic.Anthropic().messages.create()` directly with the system blocks assembled by hand — losing one layer of production fidelity. The 8 modality stubs below stay queued until this harness ships.
 
+## Shared fixtures
+
+Admin → Model lab → Test suites (2026-12-04) ships made-up personas, job ads and per-prompt cases in `backend/app/model_lab_fixtures/`, plus `services/model_lab_suite.py::build_case`, which assembles a case into the production system blocks + messages without a DB account. That is most of the coach-prompt harness described above; reuse it rather than seeding a second fixture set.
+
 ## Why not in default CI
 
 Each run hits real Anthropic. Cost-per-PR if these ran on every push: ~$0.30 × (PRs/day) × (devs). Manual gate before any prompt migration is the right cadence — the suite catches model-upgrade drift, not pull-request drift.

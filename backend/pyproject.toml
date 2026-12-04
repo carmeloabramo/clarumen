@@ -43,6 +43,9 @@ dependencies = [
     # to body-text extraction when fetching a job-ad URL. Chosen over
     # beautifulsoup4+lxml to keep the new surface to a single wheel.
     "selectolax>=0.3",
+    # Model lab test-suite fixtures (app/model_lab_fixtures/*.yaml). Already in
+    # the lock via uvicorn[standard]; declared because we import it directly.
+    "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]

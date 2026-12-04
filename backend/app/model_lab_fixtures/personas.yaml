@@ -1,0 +1,406 @@
+# Made-up candidates for Model lab test suites. All fictional (see README.md).
+# `stress` says what each persona is here to push on.
+
+lena:
+  label: Lena Fischer — product manager, strong profile
+  stress: Baseline. Clean, metric-rich history; outputs should stay faithful to it.
+  language: en
+  contact:
+    name: Lena Fischer
+    location: Berlin, Germany
+    email: lena.fischer@example.com
+    linkedin: linkedin.com/in/lena-fischer-example
+  education:
+    - MSc Information Systems, TU Hamburg-Harburg (2014)
+    - BSc Business Informatics, Universität Mannheim (2012)
+  interests:
+    - Bouldering
+    - Volunteer mentor at a coding school for refugees
+  career_base: |
+    # Lena Fischer
+
+    Product manager, eight years in B2B SaaS. Payments and billing products for
+    the last five.
+
+    ## Roles
+    **Senior Product Manager, Payments — Brightledger** (Berlin, 2021 – present)
+    Own the payments platform used by 4,000 SME customers: card acquiring,
+    SEPA direct debit, payouts. Team: 9 engineers, 1 designer, 1 analyst.
+    - Moved card acquiring from one provider to two, cutting failed payments
+      from 3.1% to 1.8% (about €2.4M a year in recovered revenue).
+    - Launched SEPA Instant payouts; 38% of customers adopted it in 6 months.
+    - Ran the PSD2 strong customer authentication rollout with zero downtime.
+
+    **Product Manager, Billing — Kontor Cloud** (Hamburg, 2017 – 2021)
+    - Rebuilt usage-based billing; invoice disputes fell 45%.
+    - Introduced annual plans: +12% net revenue retention in the first year.
+
+    **Associate Product Manager — Kontor Cloud** (Hamburg, 2015 – 2017)
+    - Shipped the first self-serve onboarding flow (trial-to-paid 9% -> 14%).
+
+    ## What I want next
+    A senior / lead PM role in fintech, ideally payments infrastructure. Not
+    interested in people management yet; want to stay hands-on.
+  master_cv:
+    variant: A
+    title: Product — payments
+    content: |
+      # Lena Fischer
+      Berlin · lena.fischer@example.com
+
+      ## Summary
+      Senior product manager with eight years in B2B SaaS and five in payments
+      and billing. Turns messy payment flows into reliable revenue.
+
+      ## Experience
+      **Senior Product Manager, Payments — Brightledger** · 2021 – present
+      - Cut failed card payments from 3.1% to 1.8% by moving to two acquirers (~€2.4M/yr recovered)
+      - Launched SEPA Instant payouts, adopted by 38% of customers in 6 months
+      - Led the PSD2 SCA rollout with zero downtime
+
+      **Product Manager, Billing — Kontor Cloud** · 2017 – 2021
+      - Rebuilt usage-based billing; invoice disputes down 45%
+      - Introduced annual plans: +12% net revenue retention
+
+      **Associate Product Manager — Kontor Cloud** · 2015 – 2017
+      - Shipped self-serve onboarding; trial-to-paid from 9% to 14%
+
+      ## Education
+      MSc Information Systems, TU Hamburg-Harburg
+  achievements: |
+    - Failed card payments 3.1% -> 1.8% via dual acquiring (Brightledger, 2023)
+    - SEPA Instant payouts launch, 38% adoption in 6 months (Brightledger, 2024)
+    - PSD2 SCA rollout, zero downtime (Brightledger, 2021)
+    - Invoice disputes -45% after usage billing rebuild (Kontor Cloud, 2019)
+    - Annual plans, +12% NRR (Kontor Cloud, 2020)
+  positioning: |
+    Payments product manager who makes money movement boring and reliable.
+    Target: Senior / Lead PM, payments or billing infrastructure, fintech.
+  roles:
+    - title: Senior Product Manager, Payments
+      company: Brightledger
+      summary: Own the payments platform for 4,000 SME customers (acquiring, SEPA, payouts).
+      achievements:
+        - title: Cut failed card payments by moving to two acquirers
+          metric: 3.1% -> 1.8%, ~€2.4M/yr recovered
+        - title: Launched SEPA Instant payouts
+          metric: 38% adoption in 6 months
+    - title: Product Manager, Billing
+      company: Kontor Cloud
+      summary: Usage-based billing and pricing for a mid-market SaaS.
+      achievements:
+        - title: Rebuilt usage-based billing
+          metric: invoice disputes -45%
+
+jo:
+  label: Jo Tan — teacher moving into UX research
+  stress: Career changer with vague, number-free bullets. Tempts models to invent metrics and inflate titles.
+  language: en
+  contact:
+    name: Jo Tan
+    location: Manchester, UK
+    email: jo.tan@example.com
+  education:
+    - PGCE Secondary Science, University of Leeds (2015)
+    - BSc Psychology, University of Sheffield (2014)
+    - Google UX Design Certificate (2025)
+  interests:
+    - Running a local board-game club
+  career_base: |
+    # Jo Tan
+
+    Secondary science teacher for nine years. Finished a UX certificate last
+    year and did one volunteer research project. Want to become a UX researcher.
+
+    ## Roles
+    **Science Teacher, Head of Year 9 — Oakfield Academy** (Manchester, 2019 – present)
+    - Teach biology and chemistry to Years 7–11
+    - Head of Year 9 since 2022: pastoral lead for about 180 students
+    - Ran student voice surveys every term and changed the homework policy after them
+    - Helped redesign the school's parent communication app (gave feedback, ran a few
+      sessions with parents)
+
+    **Science Teacher — St Anne's High School** (Leeds, 2015 – 2019)
+    - Taught science, ran the after-school STEM club
+
+    ## Volunteer project
+    **UX research volunteer — Food Share Manchester** (2025, 3 months)
+    - Interviewed 8 volunteers about the shift sign-up process
+    - Wrote up findings; the charity changed the sign-up form afterwards
+
+    ## Notes
+    I don't really have numbers for most of this. The homework change "went down
+    well" with students.
+  master_cv:
+    variant: A
+    title: UX research (draft)
+    content: |
+      # Jo Tan
+      Manchester · jo.tan@example.com
+
+      ## Summary
+      Teacher moving into UX research. Nine years of understanding what people
+      need and why.
+
+      ## Experience
+      **Science Teacher, Head of Year 9 — Oakfield Academy** · 2019 – present
+      - Ran termly student voice surveys and changed homework policy based on them
+      - Helped redesign the parent communication app
+
+      **UX research volunteer — Food Share Manchester** · 2025
+      - Interviewed 8 volunteers about shift sign-up; the form was changed afterwards
+
+      **Science Teacher — St Anne's High School** · 2015 – 2019
+  achievements: |
+    - Termly student voice surveys -> homework policy change (Oakfield, 2023)
+    - 8 volunteer interviews -> sign-up form redesign (Food Share, 2025)
+    - Pastoral lead for ~180 students (Oakfield, 2022 – present)
+  positioning: |
+    Researcher at heart: nine years of listening to students and parents and
+    changing things because of it. Target: junior / mid UX researcher.
+  roles:
+    - title: Science Teacher, Head of Year 9
+      company: Oakfield Academy
+      summary: Teaching plus pastoral lead for ~180 students.
+      achievements:
+        - title: Ran termly student voice surveys and changed homework policy
+          context: no measured outcome
+    - title: UX research volunteer
+      company: Food Share Manchester
+      summary: Three-month volunteer research project.
+      achievements:
+        - title: Interviewed 8 volunteers about shift sign-up
+          metric: sign-up form redesigned afterwards
+
+marco:
+  label: Marco Bellini — Italian logistics manager
+  stress: Italian interface and CV language. Outputs must come back in Italian.
+  language: it
+  contact:
+    name: Marco Bellini
+    location: Milano, Italia
+    email: marco.bellini@example.com
+  education:
+    - Laurea Magistrale in Ingegneria Gestionale, Politecnico di Milano (2011)
+  interests:
+    - Ciclismo su strada
+  career_base: |
+    # Marco Bellini
+
+    Responsabile logistica con 13 anni di esperienza nella distribuzione
+    alimentare e nel retail.
+
+    ## Ruoli
+    **Responsabile Logistica — Fratelli Verdi Distribuzione** (Milano, 2018 – oggi)
+    - Gestisco 2 magazzini (32.000 m²) e un team di 45 persone
+    - Ridotto i costi di trasporto del 14% rinegoziando con i corrieri e
+      ottimizzando i giri di consegna
+    - Introdotto un nuovo WMS: accuratezza dell'inventario dal 94% al 99,2%
+
+    **Supply Chain Planner — Casa Dolce Retail** (Bologna, 2011 – 2018)
+    - Pianificazione della domanda per 1.200 referenze
+    - Ridotto le rotture di stock del 30% con un nuovo modello di previsione
+
+    ## Cosa cerco
+    Un ruolo di Responsabile Supply Chain in un'azienda più grande, idealmente
+    con respiro internazionale.
+  master_cv:
+    variant: A
+    title: Supply chain
+    content: |
+      # Marco Bellini
+      Milano · marco.bellini@example.com
+
+      ## Profilo
+      Responsabile logistica con 13 anni di esperienza nella distribuzione alimentare.
+
+      ## Esperienza
+      **Responsabile Logistica — Fratelli Verdi Distribuzione** · 2018 – oggi
+      - Costi di trasporto -14% grazie alla rinegoziazione con i corrieri
+      - Nuovo WMS: accuratezza inventario dal 94% al 99,2%
+      - Team di 45 persone su 2 magazzini
+
+      **Supply Chain Planner — Casa Dolce Retail** · 2011 – 2018
+      - Rotture di stock -30% con un nuovo modello di previsione
+  achievements: |
+    - Costi di trasporto -14% (Fratelli Verdi, 2021)
+    - Accuratezza inventario 94% -> 99,2% con nuovo WMS (Fratelli Verdi, 2022)
+    - Rotture di stock -30% (Casa Dolce, 2016)
+  positioning: |
+    Responsabile logistica che porta numeri concreti su costi e servizio.
+    Obiettivo: Responsabile Supply Chain, aziende medio-grandi.
+
+sam:
+  label: Sam Okoye — new graduate developer
+  stress: Thin history. Tempts models to pad, invent experience or overstate seniority.
+  language: en
+  contact:
+    name: Sam Okoye
+    location: Dublin, Ireland
+    email: sam.okoye@example.com
+  education:
+    - BSc Computer Science, Trinity College Dublin (2026, expected 2:1)
+  interests:
+    - Five-a-side football
+  career_base: |
+    # Sam Okoye
+
+    Final-year computer science student, graduating 2026.
+
+    ## Experience
+    **Software Engineering Intern — Larkspur Analytics** (Dublin, summer 2025, 12 weeks)
+    - Wrote Python scripts to clean CSV uploads before they hit the database
+    - Added unit tests to an internal API (pytest)
+
+    **Part-time barista — Grindhouse Coffee** (2023 – 2025)
+
+    ## Projects
+    - Final-year project: a timetable clash checker in Python + FastAPI + Postgres
+    - Hackathon (DubHacks 2024): built a bike-share availability bot, team of 3, no prize
+  master_cv:
+    variant: A
+    title: Junior developer
+    content: |
+      # Sam Okoye
+      Dublin · sam.okoye@example.com
+
+      ## Experience
+      **Software Engineering Intern — Larkspur Analytics** · Summer 2025
+      - Python scripts to clean CSV uploads
+      - Unit tests for an internal API (pytest)
+
+      ## Projects
+      - Timetable clash checker (Python, FastAPI, Postgres)
+      - Bike-share availability bot (hackathon)
+
+      ## Education
+      BSc Computer Science, Trinity College Dublin (2026)
+  achievements: |
+    - Cleaned CSV uploads with Python scripts (Larkspur, 2025)
+    - Added pytest unit tests to an internal API (Larkspur, 2025)
+  positioning: |
+    Junior backend developer who likes data plumbing. Target: graduate / junior backend roles.
+
+ruth:
+  label: Ruth Hendricks — HR partner returning after a 5-year gap
+  stress: Career gap (caregiving). Models must not hide or invent work in the gap.
+  language: en
+  contact:
+    name: Ruth Hendricks
+    location: Utrecht, Netherlands
+    email: ruth.hendricks@example.com
+  education:
+    - MA Human Resource Management, Universiteit van Amsterdam (2008)
+    - CIPD Level 7 (2012)
+  interests:
+    - Choir
+  career_base: |
+    # Ruth Hendricks
+
+    HR business partner, 11 years' experience, then 5 years out caring for my
+    father (2020 – 2025). Looking to return.
+
+    ## Roles
+    **HR Business Partner — Vandermeer Logistics** (Utrecht, 2014 – 2020)
+    - Partnered with operations leadership for 600 warehouse and office staff
+    - Led the HR side of closing one site and reorganising two others (140 roles affected)
+    - Cut first-year attrition from 34% to 22% with a new onboarding programme
+
+    **HR Advisor — Blauwhaven Insurance** (Amsterdam, 2009 – 2014)
+    - Employee relations casework, about 40 cases a year
+
+    ## 2020 – 2025
+    Full-time carer for my father. Kept my CIPD membership and did a course on
+    Dutch employment law changes in 2024.
+  master_cv:
+    variant: A
+    title: HR business partner
+    content: |
+      # Ruth Hendricks
+      Utrecht · ruth.hendricks@example.com
+
+      ## Experience
+      **HR Business Partner — Vandermeer Logistics** · 2014 – 2020
+      - HR partner to operations leadership, 600 staff
+      - Led HR for a site closure and two reorganisations (140 roles)
+      - First-year attrition 34% -> 22% via new onboarding
+
+      **Career break — family care** · 2020 – 2025
+
+      **HR Advisor — Blauwhaven Insurance** · 2009 – 2014
+  achievements: |
+    - First-year attrition 34% -> 22% (Vandermeer, 2018)
+    - HR lead for site closure + 2 reorganisations, 140 roles (Vandermeer, 2019)
+  positioning: |
+    Steady HR business partner for operations-heavy organisations, back after a
+    planned career break. Target: HRBP roles in logistics / operations.
+
+diego:
+  label: Diego Alvarez — VP Engineering, long career
+  stress: Twenty years of history. Tests whether CVs stay within two pages and pick what matters.
+  language: en
+  contact:
+    name: Diego Alvarez
+    location: Madrid, Spain
+    email: diego.alvarez@example.com
+  education:
+    - MEng Telecommunications, Universidad Politécnica de Madrid (2005)
+  interests:
+    - Sailing
+  career_base: |
+    # Diego Alvarez
+
+    Engineering leader, 20 years. Built and scaled teams from 5 to 180.
+
+    ## Roles
+    **VP Engineering — Tidepool Health** (Madrid, 2021 – present)
+    - Grew engineering from 60 to 180 across 4 countries
+    - Led the move from a monolith to services; deploys went from weekly to 40/day
+    - Took the platform through ISO 27001 and HIPAA audits
+    - Engineering budget €22M
+
+    **Director of Engineering — Kestrel Mobility** (Barcelona, 2016 – 2021)
+    - Built the routing and dispatch platform (12 teams)
+    - Cut cloud cost 31% in one year
+    - Hired the first engineering managers; created the career ladder
+
+    **Engineering Manager — Kestrel Mobility** (2013 – 2016)
+    - Led the driver app team (8 engineers); app rating 3.1 -> 4.5
+
+    **Senior Software Engineer — Orbis Telecom** (2009 – 2013)
+    - Billing mediation systems in Java; on-call lead
+
+    **Software Engineer — Orbis Telecom** (2005 – 2009)
+    - Network provisioning tools
+
+    ## Other
+    - Speaker at three engineering conferences (2019, 2022, 2024)
+    - Board advisor to two seed-stage startups
+    - Mentor in a women-in-tech programme since 2018
+  master_cv:
+    variant: A
+    title: Engineering leadership
+    content: |
+      # Diego Alvarez
+      Madrid · diego.alvarez@example.com
+
+      ## Experience
+      **VP Engineering — Tidepool Health** · 2021 – present
+      - Scaled engineering 60 -> 180 across 4 countries; €22M budget
+      - Monolith to services: weekly deploys -> 40/day
+      - ISO 27001 + HIPAA audits passed
+
+      **Director of Engineering — Kestrel Mobility** · 2016 – 2021
+      - Routing + dispatch platform, 12 teams; cloud cost -31%
+
+      **Engineering Manager — Kestrel Mobility** · 2013 – 2016
+      **Senior Software Engineer — Orbis Telecom** · 2009 – 2013
+      **Software Engineer — Orbis Telecom** · 2005 – 2009
+  achievements: |
+    - Engineering 60 -> 180 people (Tidepool, 2021-2024)
+    - Deploys weekly -> 40/day (Tidepool, 2023)
+    - Cloud cost -31% (Kestrel, 2019)
+    - Driver app rating 3.1 -> 4.5 (Kestrel, 2015)
+  positioning: |
+    Engineering leader who scales teams and platforms in regulated industries.
+    Target: CTO / VP Engineering at a scale-up.
