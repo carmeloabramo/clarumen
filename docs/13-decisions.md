@@ -9348,3 +9348,19 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Consequences.** The beta keeps testing one thing (willingness to pay for coaching + tailoring). Carmelo also intends to drop Bedrock for OpenRouter; for any future feed, run embeddings on our own worker so profiles are not sent out for matching.
 
 **Refs.** Migration `0211`; `api/feedback.py` (`PaySurveyIn.wants_job_matches`, `PaySurveySummary.job_matches`); `components/PaySurvey.tsx`; `pages/admin/PaySurveyResults.tsx`; 2026-06-23 job-sourcing entry above.
+
+## 2026-12-04 — Model lab test suites: made-up fixtures, run as a batch across 3 models
+
+**Status.** Decided (Carmelo, 2026-12-04).
+
+**Context.** Comparing models in Admin → Model lab meant pasting a prompt input by hand each time, and the input lacked the per-candidate context (Career Base, master CV, achievements, positioning) every real agent call carries, so results understated what each model sees in production. Carmelo wants to A/B models per prompt (pass/fail plus reading the three answers) before choosing what replaces Bedrock.
+
+**Decision.**
+- Fixtures live in the repo as YAML (`backend/app/model_lab_fixtures/`): 6 fake personas, 7 fake job ads, ~35 cases across 15 prompt kinds, each aimed at a known weak spot (metric invention, title inflation, career gaps, injected instructions in pasted ads, Italian output, JSON schema, coach one-question/stage-marker rules, distress and topic edge cases). All invented: OpenRouter routes outside the EU.
+- `services/model_lab_suite.py` builds each case into the agent's own shape: the prompt's live text from `prompt_templates`, the persona rendered as the `_strategy_context` block (same headings and `<user_data>` wrappers; a unit test fails if a heading drifts), the language directive, the coach addendum, and the user message the agent builds. Accepted gaps: account-row steering blocks (tailoring line budget / role placement, coach memory / commitments / tone).
+- Automatic checks are deterministic (JSON validity and values, contains / not-contains, regex, word and question counts, a stopword language check, the coach stage marker). No LLM judge for now; the side-by-side read plus a per-case "best answer" pick is the verdict. Blind mode hides model names until a case is picked.
+- Batches run as an asyncio task in the API process (the only service with `OPENROUTER_API_KEY`), 3 cases at a time, committing each case as it finishes. No worker queue: a restart leaves the batch `running` with a stale `updated_at`, shown as interrupted after 10 minutes, and "Run the missing cases" resumes only what has no row.
+
+**Consequences.** Adding a case is a YAML edit; a new prompt kind needs a builder in `_BUILDERS`. The fixtures are also the missing data for the queued prompt-regression evals (`backend/tests/evals/README.md`). An LLM judge can be added later as an extra check type.
+
+**Refs.** Migration `0212`; `services/model_lab_suite.py`; `api/model_lab.py` (`/suites`, `/batches`); `pages/admin/ModelLabSuites.tsx`; `backend/app/model_lab_fixtures/README.md`.

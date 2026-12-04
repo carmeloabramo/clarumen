@@ -101,12 +101,29 @@ async def _run_one(
     max_tokens: int,
     temperature: float | None,
 ) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "model": model,
-        "messages": [
+    return await _run_messages(
+        client,
+        model,
+        [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_input},
         ],
+        max_tokens,
+        temperature,
+    )
+
+
+async def _run_messages(
+    client: httpx.AsyncClient,
+    model: str,
+    messages: list[dict[str, str]],
+    max_tokens: int,
+    temperature: float | None,
+) -> dict[str, Any]:
+    """One OpenAI-style chat call (system first, then the conversation)."""
+    body: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
         "max_tokens": max_tokens,
     }
     if temperature is not None:
@@ -167,3 +184,25 @@ async def run(
                 ]
             )
         )
+
+
+async def run_messages(
+    client: httpx.AsyncClient,
+    models: list[str],
+    messages: list[dict[str, str]],
+    *,
+    max_tokens: int,
+    temperature: float | None = None,
+) -> list[dict[str, Any]]:
+    """Same as `run` for a whole conversation, on a caller-owned client (the
+    test-suite runner shares one client across every case of a batch)."""
+    _headers()
+    return list(
+        await asyncio.gather(
+            *[_run_messages(client, m, messages, max_tokens, temperature) for m in models]
+        )
+    )
+
+
+def new_client() -> httpx.AsyncClient:
+    return httpx.AsyncClient(timeout=_TIMEOUT)

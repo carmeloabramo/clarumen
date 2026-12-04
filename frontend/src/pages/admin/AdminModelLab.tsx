@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, Play, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,18 +16,10 @@ import {
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-
-type Status = { configured: boolean; max_models: number; prompt_kinds: string[] }
-
-type ModelInfo = {
-  id: string
-  name: string
-  context_length: number | null
-  input_usd_per_mtok: number
-  output_usd_per_mtok: number
-  applies_as: string | null
-}
+import ModelLabSuites from './ModelLabSuites'
+import { errorText, seconds, usd, type ModelInfo, type Status } from './modelLabShared'
 
 type Result = {
   model: string
@@ -53,28 +45,11 @@ type Run = {
 const CUSTOM = '__custom__'
 const DEFAULT_MODELS = ['anthropic/claude-sonnet-4.6', 'openai/gpt-5-mini', 'google/gemini-2.5-flash']
 
-function usd(n: number | null): string {
-  if (n === null || n === undefined) return '—'
-  return n < 0.01 ? `$${n.toFixed(4)}` : `$${n.toFixed(3)}`
-}
-
-function seconds(ms: number | null): string {
-  return ms === null || ms === undefined ? '—' : `${(ms / 1000).toFixed(1)} s`
-}
-
-function errorText(e: unknown, fallback: string): string {
-  if (e instanceof ApiError) {
-    const d = e.detail as unknown
-    if (typeof d === 'string') return d
-    return e.message || fallback
-  }
-  return e instanceof Error ? e.message : fallback
-}
-
 /**
  * Admin → Model lab. Runs one prompt + test input through up to three models
  * via OpenRouter and shows output, latency, tokens and the billed cost side by
- * side. Test data only: OpenRouter routes outside the EU. Picking the model a
+ * side, or runs a whole built-in test suite (ModelLabSuites). Test data only:
+ * OpenRouter routes outside the EU. Picking the model a
  * prompt uses in production stays in Admin → Prompts (Claude models only).
  */
 export default function AdminModelLab() {
@@ -102,8 +77,6 @@ export default function AdminModelLab() {
     }).catch(() => toast.error('Failed to load the model lab'))
     api.get<Run[]>('/admin/model-lab/runs').then(setHistory).catch(() => setHistory([]))
   }, [])
-
-  const byId = useMemo(() => new Map(catalog.map((m) => [m.id, m])), [catalog])
 
   const run = async (ev: React.FormEvent) => {
     ev.preventDefault()
@@ -180,43 +153,21 @@ export default function AdminModelLab() {
         </Alert>
       )}
 
+      <Tabs defaultValue="suites">
+        <TabsList>
+          <TabsTrigger value="suites">Test suites</TabsTrigger>
+          <TabsTrigger value="single">Single prompt</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="suites" className="pt-4">
+          <ModelLabSuites status={status} models={models}>
+            <ModelPickers max={status.max_models} catalog={catalog} models={models} setModels={setModels} />
+          </ModelLabSuites>
+        </TabsContent>
+
+        <TabsContent value="single" className="space-y-6 pt-4">
       <form onSubmit={run} className="space-y-5">
-        <div className="grid gap-4 md:grid-cols-3">
-          {Array.from({ length: status.max_models }, (_, i) => {
-            const info = byId.get(models[i] ?? '')
-            return (
-              <div key={i} className="space-y-1.5">
-                <Label htmlFor={`model-${i}`} className="text-xs text-muted-foreground">
-                  Model {i + 1}
-                </Label>
-                <Input
-                  id={`model-${i}`}
-                  list="openrouter-models"
-                  value={models[i] ?? ''}
-                  placeholder="provider/model"
-                  onChange={(e) =>
-                    setModels((prev) => {
-                      const next = [...prev]
-                      next[i] = e.target.value
-                      return next
-                    })
-                  }
-                  className="font-mono text-xs"
-                />
-                <p className="text-xs text-muted-foreground min-h-4">
-                  {info
-                    ? `$${info.input_usd_per_mtok} in / $${info.output_usd_per_mtok} out per 1M tokens`
-                    : models[i] && catalog.length ? 'Not in the OpenRouter list' : ''}
-                </p>
-              </div>
-            )
-          })}
-          <datalist id="openrouter-models">
-            {catalog.map((m) => (
-              <option key={m.id} value={m.id}>{m.name}</option>
-            ))}
-          </datalist>
-        </div>
+        <ModelPickers max={status.max_models} catalog={catalog} models={models} setModels={setModels} />
 
         <div className="space-y-1.5">
           <Label className="text-xs text-muted-foreground">Prompt</Label>
@@ -362,6 +313,62 @@ export default function AdminModelLab() {
           </ul>
         )}
       </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}
+
+/** The up-to-3 OpenRouter model ids, each with its list price. Shared by the
+ * test-suite and single-prompt tabs so a pick carries across. */
+function ModelPickers({
+  max,
+  catalog,
+  models,
+  setModels,
+}: {
+  max: number
+  catalog: ModelInfo[]
+  models: string[]
+  setModels: React.Dispatch<React.SetStateAction<string[]>>
+}) {
+  const byId = useMemo(() => new Map(catalog.map((m) => [m.id, m])), [catalog])
+  return (
+    <div className="grid gap-4 md:grid-cols-3">
+      {Array.from({ length: max }, (_, i) => {
+        const info = byId.get(models[i] ?? '')
+        return (
+          <div key={i} className="space-y-1.5">
+            <Label htmlFor={`model-${i}`} className="text-xs text-muted-foreground">
+              Model {i + 1}
+            </Label>
+            <Input
+              id={`model-${i}`}
+              list="openrouter-models"
+              value={models[i] ?? ''}
+              placeholder="provider/model"
+              onChange={(e) =>
+                setModels((prev) => {
+                  const next = [...prev]
+                  next[i] = e.target.value
+                  return next
+                })
+              }
+              className="font-mono text-xs"
+            />
+            <p className="text-xs text-muted-foreground min-h-4">
+              {info
+                ? `$${info.input_usd_per_mtok} in / $${info.output_usd_per_mtok} out per 1M tokens`
+                : models[i] && catalog.length ? 'Not in the OpenRouter list' : ''}
+            </p>
+          </div>
+        )
+      })}
+      <datalist id="openrouter-models">
+        {catalog.map((m) => (
+          <option key={m.id} value={m.id}>{m.name}</option>
+        ))}
+      </datalist>
     </div>
   )
 }
