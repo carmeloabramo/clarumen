@@ -80,6 +80,14 @@ _SUB_ENTITLED = {"active", "trialing"}
 _SUB_DELINQUENT = {"past_due", "unpaid"}
 
 
+def _suspend_for_payment(account: Account) -> None:
+    """Dunning suspension. Never downgrades an admin suspension to a
+    payment one, which a later payment could then lift."""
+    account.subscription_status = "inactive"
+    if account.suspension_reason != "admin":
+        account.suspension_reason = "payment"
+
+
 class BillingNotConfigured(RuntimeError):
     """Raised when a Stripe key is missing. The caller turns this into a 503 —
     it is an operator problem, not a user error."""
@@ -260,7 +268,9 @@ def cancel_subscription_now(account: Account) -> str:
             # hand. Nothing left to cancel is the outcome we wanted.
             return "already-gone"
         raise
-    account.subscription_status = "inactive"
+    # Standing is left alone: a cancelled (withdrawn) customer is an ordinary
+    # free account, same as after `customer.subscription.deleted`. Setting
+    # 'inactive' here used to lock them out of the free tier too.
     account.plan_tier = "free"
     account.stripe_subscription_id = None
     return "cancelled"
@@ -547,7 +557,7 @@ def apply_event(db: Session, event: dict) -> str:
         # Standing, not entitlement. Dunning suspends; it does not downgrade.
         # `require_good_standing` already gates 21 LLM endpoints on this, so the
         # suspension needs no new mechanism.
-        account.subscription_status = "inactive"
+        _suspend_for_payment(account)
 
         # Best-effort, and outside the entitlement change on purpose: a mail
         # provider outage must not roll back the suspension, and must not make
@@ -591,7 +601,7 @@ def apply_event(db: Session, event: dict) -> str:
         else:
             sub_status = obj.get("status")
             if sub_status in _SUB_DELINQUENT:
-                account.subscription_status = "inactive"
+                _suspend_for_payment(account)
                 return f"suspended account={account.id} sub_status={sub_status}"
             if sub_status not in _SUB_ENTITLED:
                 # incomplete / incomplete_expired / canceled / paused / absent.
@@ -635,7 +645,12 @@ def apply_event(db: Session, event: dict) -> str:
         # Downgrading here would take away time the customer already paid for;
         # `customer.subscription.deleted` fires when it genuinely ends.
         set_tier(db, account, tier, event_id=event.get("id"))
-        account.subscription_status = "active"
+        # A payment lifts only a payment suspension (0269). An admin
+        # suspension (abuse, fraud) stays until an admin lifts it; a card
+        # change must not undo it.
+        if account.suspension_reason != "admin":
+            account.subscription_status = "active"
+            account.suspension_reason = None
 
         # The withdrawal period runs 14 days from conclusion of the contract
         # (art. 6:230o(1)(a) BW), and the function art. 6:230oa requires cannot

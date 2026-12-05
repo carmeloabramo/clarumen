@@ -148,6 +148,8 @@ class TestCancellationSemantics:
         assert deleted == ["sub_1"]
         assert a.plan_tier == "free"
         assert a.stripe_subscription_id is None
+        # A withdrawn customer is an ordinary free account, not a suspended one.
+        assert a.subscription_status == "active"
 
     def test_an_already_gone_subscription_is_not_an_error(self, monkeypatch) -> None:
         class _Sub:

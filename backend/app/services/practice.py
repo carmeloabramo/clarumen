@@ -452,7 +452,14 @@ def purge_for_email(db: Session, email: str) -> int:
         return 0
     return (
         db.execute(
-            delete(PractitionerLink).where(PractitionerLink.client_email == email)
+            delete(PractitionerLink).where(
+                PractitionerLink.client_email == email,
+                # Only invitation rows. A link bound to an account goes with
+                # that account via the FK cascade; matching it by email here
+                # could delete another person's link if they later changed
+                # address and this one was reused.
+                PractitionerLink.client_account_id.is_(None),
+            )
         ).rowcount
         or 0
     )

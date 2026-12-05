@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
-from app.api.deps import account_in_good_standing
+from app.api.deps import account_in_good_standing, current_account
 from app.config import settings
 from app.db import get_db
 from app.models.account import Account
@@ -108,7 +108,7 @@ class WithdrawalEligibility(BaseModel):
 
 @router.get("/withdrawal", response_model=WithdrawalEligibility)
 def withdrawal_eligibility(
-    account: Account = Depends(account_in_good_standing),
+    account: Account = Depends(current_account),
 ) -> WithdrawalEligibility:
     """Drives the withdrawal function's visibility.
 
@@ -151,7 +151,7 @@ class WithdrawBody(BaseModel):
 @router.post("/withdraw", status_code=201)
 def withdraw(
     body: WithdrawBody,
-    account: Account = Depends(account_in_good_standing),
+    account: Account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> dict:
     """Record a withdrawal, cancel the subscription, and confirm receipt.
@@ -231,7 +231,7 @@ def withdraw(
 
 @router.post("/portal")
 def create_portal(
-    account: Account = Depends(account_in_good_standing),
+    account: Account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> dict:
     """Return a Stripe Customer Portal URL — cancel, change card, get invoices.

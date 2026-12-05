@@ -454,8 +454,12 @@ def list_roles(
 def create_role(
     body: RoleIn,
     aid: UUID = Depends(current_account_id),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> RoleOut:
+    # Two LLM calls (summary restructure + achievement extraction), and the
+    # restructurer bypasses call() budget accounting, so cap it here.
+    rate_limit.check(aid)
     if body.end_date and body.start_date and body.end_date < body.start_date:
         raise HTTPException(status_code=422, detail="end_date cannot precede start_date")
     role = CareerRole(
@@ -496,6 +500,7 @@ def update_role(
     role_id: UUID,
     body: RoleIn,
     aid: UUID = Depends(current_account_id),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> RoleOut:
     if body.end_date and body.start_date and body.end_date < body.start_date:
@@ -510,6 +515,9 @@ def update_role(
     role.location = body.location
     role.employment_type = body.employment_type
     summary_changed = (role.summary or "") != body.summary
+    if summary_changed:
+        # The restructurer bypasses call() budget accounting; cap it here.
+        rate_limit.check(aid)
     role.summary = body.summary
     if summary_changed:
         role.summary_bullets = restructure_role_summary(body.summary, db=db)

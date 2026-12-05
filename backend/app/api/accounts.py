@@ -18,7 +18,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.api.auth import _emit_auth_event
-from app.api.deps import current_account_id
+from app.api.deps import current_account_id, require_good_standing
 from app.config import settings
 from app.db import get_db
 from app.models.access_request import AccessRequest
@@ -34,21 +34,29 @@ from app.models.background import (
 )
 from app.models.career_role import CareerRole
 from app.models.coach_commitment import CoachCommitment
-from app.models.coach_memory import CoachMemoryEntry
+from app.models.coach_extraction import CoachExtractionProposal
+from app.models.coach_memory import CoachMemory, CoachMemoryEntry
 from app.models.coach_session import CoachSession
+from app.models.feedback import Feedback
 from app.models.job import Job, JobEvent
+from app.models.linkedin_profile import LinkedInProfile
+from app.models.mock_interview import MockInterviewSession, MockInterviewTurn
 from app.models.mood import MoodLog
+from app.models.pay_survey import PaySurveyResponse
+from app.models.practitioner_action import PractitionerAction
 from app.models.profile_preference import ProfilePreference
 from app.models.profile_signal import ProfileSignal
 from app.models.reflection import WeeklyReflection
 from app.models.strategy import (
     AchievementDoc,
     CareerBaseDoc,
+    CareerBrief,
     LinkedInDoc,
     MasterCV,
     PersonalityResult,
     PositioningDoc,
 )
+from app.models.withdrawal import WithdrawalRequest
 from app.services import billing, injection_filter, practice, profile_signals, rate_limit
 from app.services.seed import CV_SLOTS, DEFAULT_CV_TITLES
 from app.services.session import COOKIE_NAME
@@ -838,6 +846,7 @@ class SeedFromCVBody(BaseModel):
 def seed_from_cv(
     body: SeedFromCVBody,
     aid: UUID = Depends(current_account_id),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> dict:
     """Split a pasted CV into up to 3 master variants. Called from onboarding."""
@@ -911,6 +920,7 @@ class ClassifyIntentBody(BaseModel):
 def classify_intent(
     body: ClassifyIntentBody,
     aid: UUID = Depends(current_account_id),
+    _sub: UUID = Depends(require_good_standing),
     db: Session = Depends(get_db),
 ) -> dict:
     from app.agents import classifier
@@ -955,6 +965,166 @@ def update_intent(
     )
 
     return AccountMeOut.from_model(a, db)
+
+
+def _cols(obj: object, *names: str) -> dict:
+    return {n: getattr(obj, n) for n in names}
+
+
+def _all(db: Session, stmt) -> list:
+    return list(db.execute(stmt).scalars().all())
+
+
+def _export_extra(db: Session, aid: UUID, jobs: list) -> dict:
+    """Tables added to the export in v8 (2026-12-05). Every model with an
+    ``account_id`` is either exported here / above or listed with a reason in
+    tests/api/test_account_export_coverage.py."""
+    sessions = _all(
+        db,
+        select(CoachSession).where(CoachSession.account_id == aid)
+        .order_by(CoachSession.created_at),
+    )
+    mocks = _all(
+        db,
+        select(MockInterviewSession).where(MockInterviewSession.account_id == aid)
+        .order_by(MockInterviewSession.created_at),
+    )
+    turns_by_session: dict = {}
+    if mocks:
+        for t in _all(
+            db,
+            select(MockInterviewTurn)
+            .where(MockInterviewTurn.session_id.in_([m.id for m in mocks]))
+            .order_by(MockInterviewTurn.idx),
+        ):
+            turns_by_session.setdefault(t.session_id, []).append(t)
+    job_events: dict = {}
+    if jobs:
+        for e in _all(
+            db,
+            select(JobEvent).where(JobEvent.job_id.in_([j.id for j in jobs]))
+            .order_by(JobEvent.created_at),
+        ):
+            job_events.setdefault(e.job_id, []).append(
+                _cols(e, "event_type", "payload_json", "created_at")
+            )
+    linkedin_profile = db.execute(
+        select(LinkedInProfile).where(LinkedInProfile.account_id == aid)
+    ).scalar_one_or_none()
+    brief = db.execute(
+        select(CareerBrief).where(CareerBrief.account_id == aid)
+    ).scalar_one_or_none()
+
+    return {
+        "_job_events": job_events,
+        "coach_sessions": [
+            _cols(
+                s, "id", "title", "context", "phase", "status", "tone", "messages",
+                "focus_notes", "synthesis", "synthesis_kind", "created_at", "updated_at",
+            )
+            for s in sessions
+        ],
+        "coach_memory_digests": [
+            _cols(m, "context", "digest_md", "updated_at")
+            for m in _all(db, select(CoachMemory).where(CoachMemory.account_id == aid))
+        ],
+        "coach_proposals": [
+            _cols(
+                p, "coach_session_id", "target_table", "field", "intent", "proposed_value",
+                "previous_value", "rationale", "status", "created_at", "resolved_at",
+            )
+            for p in _all(
+                db,
+                select(CoachExtractionProposal)
+                .where(CoachExtractionProposal.account_id == aid)
+                .order_by(CoachExtractionProposal.created_at),
+            )
+        ],
+        "mood_logs": [
+            _cols(m, "score", "note", "created_at")
+            for m in _all(
+                db, select(MoodLog).where(MoodLog.account_id == aid).order_by(MoodLog.created_at)
+            )
+        ],
+        "weekly_reflections": [
+            _cols(r, "week_start", "content", "created_at")
+            for r in _all(
+                db,
+                select(WeeklyReflection).where(WeeklyReflection.account_id == aid)
+                .order_by(WeeklyReflection.week_start),
+            )
+        ],
+        "mock_interviews": [
+            {
+                **_cols(m, "job_id", "status", "language", "created_at", "completed_at"),
+                "turns": [
+                    _cols(t, "idx", "question", "answer", "feedback_json", "score", "created_at")
+                    for t in turns_by_session.get(m.id, [])
+                ],
+            }
+            for m in mocks
+        ],
+        "linkedin_profile": (
+            _cols(linkedin_profile, "headline", "about", "top_skills", "featured_md", "updated_at")
+            if linkedin_profile else None
+        ),
+        "career_brief": (
+            _cols(brief, "content_md", "composed_at") if brief else None
+        ),
+        "career_roles": [
+            _cols(
+                r, "id", "company", "title", "start_date", "end_date", "location",
+                "employment_type", "summary", "summary_bullets", "created_at", "updated_at",
+            )
+            for r in _all(
+                db,
+                select(CareerRole).where(CareerRole.account_id == aid)
+                .order_by(CareerRole.start_date),
+            )
+        ],
+        "achievement_items": [
+            _cols(a, "role_id", "title", "context", "metric", "skills", "created_at")
+            for a in _all(
+                db,
+                select(Achievement).where(Achievement.account_id == aid)
+                .order_by(Achievement.created_at),
+            )
+        ],
+        "feedback": [
+            _cols(f, "kind", "text", "url", "contact_email", "created_at")
+            for f in _all(
+                db, select(Feedback).where(Feedback.account_id == aid)
+                .order_by(Feedback.created_at)
+            )
+        ],
+        # Actions a human coach set for this account, with the client's notes.
+        "practice_actions": [
+            _cols(a, "text", "due_date", "status", "client_note", "created_at", "resolved_at")
+            for a in _all(
+                db,
+                select(PractitionerAction).where(PractitionerAction.client_account_id == aid)
+                .order_by(PractitionerAction.created_at),
+            )
+        ],
+        "pay_survey": [
+            _cols(
+                p, "trigger_kind", "answer", "price_eur_month", "comment",
+                "wants_job_matches", "created_at",
+            )
+            for p in _all(
+                db, select(PaySurveyResponse).where(PaySurveyResponse.account_id == aid)
+            )
+        ],
+        "withdrawal_requests": [
+            _cols(
+                w, "consumer_name", "plan_tier", "contract_started_at", "submitted_at",
+                "receipt_sent_at", "cancelled_at", "refunded_at",
+            )
+            for w in _all(
+                db, select(WithdrawalRequest).where(WithdrawalRequest.account_id == aid)
+            )
+        ],
+    }
 
 
 @router.get("/me/export")
@@ -1077,13 +1247,21 @@ def export_account(
         .all()
     )
 
+    extra = _export_extra(db, aid, jobs)
+    extra_job_events = extra.pop("_job_events")
+
     data = {
         # v3: + coach_memory, + coach_commitments (2026-09-06)
         # v4: + coach_sharing (2026-11-14) — who you share with and what
         # v5: + coach_memory observed_at / valid_until (2026-12-05, 0225)
         # v6: + profile_signals, + account.profile_learning (2026-12-05, 0226)
         # v7: + profile_preferences (2026-12-05, 0227)
-        "schema_version": 7,
+        # v8: + coach_sessions, mood_logs, weekly_reflections, mock_interviews,
+        #     linkedin_profile, career_brief, career_roles, achievement_items,
+        #     coach_memory_digests, coach_proposals, feedback, practice_actions,
+        #     pay_survey, withdrawal_requests; jobs + cover letter, provenance,
+        #     placements, events (2026-12-05 bug hunt: Art. 15/20 gaps)
+        "schema_version": 8,
         "exported_at": datetime.now(UTC).isoformat(),
         "note": (
             "Tailored CV PDFs are derived artefacts and not included; the markdown source "
@@ -1166,6 +1344,10 @@ def export_account(
                 "rejected_at": j.rejected_at,
                 "outcome_reason": j.outcome_reason, "pass_driver": j.pass_driver,
                 "outcome_note": j.outcome_note, "outcome_recorded_at": j.outcome_recorded_at,
+                "cover_letter_md": j.cover_letter_md,
+                "cover_letter_language": j.cover_letter_language,
+                "cv_provenance": j.cv_provenance, "role_placements": j.role_placements,
+                "events": extra_job_events.get(j.id, []),
             }
             for j in jobs
         ],
@@ -1222,6 +1404,7 @@ def export_account(
             }
             for link, coach in practice.links_for_client(db, a)
         ],
+        **extra,
     }
 
     content = json.dumps(data, default=_json_serial, indent=2, ensure_ascii=False)

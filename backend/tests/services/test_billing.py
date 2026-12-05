@@ -538,3 +538,46 @@ class TestCloseCustomer:
         a = _account(stripe_customer_id="cus_abc")
         with pytest.raises(billing.BillingNotConfigured):
             billing.close_customer(a)
+
+
+class TestPaymentLiftsOnlyPaymentSuspensions:
+    """Owner decision Dec 5 2026 (0269): an admin suspension (abuse, fraud)
+    survives Stripe events; only a payment-caused one is lifted by paying."""
+
+    @pytest.fixture(autouse=True)
+    def _prices(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(billing.settings, "stripe_price_pro_monthly", "price_m")
+        monkeypatch.setattr(billing, "attach_quarterly_schedule", lambda sub_id: None)
+
+    def test_card_update_does_not_lift_an_admin_suspension(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        a = _account(subscription_status="inactive", suspension_reason="admin")
+        monkeypatch.setattr(billing, "_account_for_customer", lambda db, c: a)
+        billing.apply_event(_DB(), _sub_event("customer.subscription.updated", price="price_m"))
+        assert a.subscription_status == "inactive"
+        assert a.suspension_reason == "admin"
+        assert a.plan_tier == "pro_monthly", "entitlement still follows the payment"
+
+    def test_payment_lifts_a_payment_suspension(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        a = _account(subscription_status="inactive", suspension_reason="payment")
+        monkeypatch.setattr(billing, "_account_for_customer", lambda db, c: a)
+        billing.apply_event(_DB(), _sub_event("customer.subscription.updated", price="price_m"))
+        assert a.subscription_status == "active"
+        assert a.suspension_reason is None
+
+    def test_dunning_records_payment_reason(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        a = _account(plan_tier="pro_monthly")
+        monkeypatch.setattr(billing, "_account_for_customer", lambda db, c: a)
+        billing.apply_event(_DB(), _sub_event(
+            "customer.subscription.updated", price="price_m", status="past_due"))
+        assert a.suspension_reason == "payment"
+
+    def test_dunning_never_downgrades_an_admin_reason(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        a = _account(subscription_status="inactive", suspension_reason="admin")
+        monkeypatch.setattr(billing, "_account_for_customer", lambda db, c: a)
+        billing.apply_event(_DB(), _sub_event(
+            "customer.subscription.updated", price="price_m", status="past_due"))
+        assert a.suspension_reason == "admin"

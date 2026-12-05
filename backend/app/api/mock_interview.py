@@ -36,7 +36,7 @@ from app.agents.interview_mock import (
     generate_feedback,
     generate_questions,
 )
-from app.api.deps import current_account
+from app.api.deps import account_in_good_standing, current_account
 from app.db import get_db
 from app.models.account import Account
 from app.models.job import Job
@@ -122,7 +122,7 @@ class SessionOut(BaseModel):
 @router.post("/jobs/{job_id}/mock-interview/start", response_model=StartResponse)
 def start_mock_interview(
     job_id: UUID,
-    account: Account = Depends(current_account),
+    account: Account = Depends(account_in_good_standing),
     db: Session = Depends(get_db),
 ) -> StartResponse:
     """Create a mock-interview session for a specific job + generate the
@@ -268,7 +268,7 @@ def _record_completed_signal(
 def submit_answer(
     session_id: UUID,
     body: AnswerBody,
-    account: Account = Depends(current_account),
+    account: Account = Depends(account_in_good_standing),
     db: Session = Depends(get_db),
 ) -> AnswerResponse:
     """Persist the user's answer for the current question, generate

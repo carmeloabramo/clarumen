@@ -308,7 +308,7 @@ export default function AdminInvites() {
                 Full access (complimentary)
               </Label>
               <p className="text-xs text-muted-foreground">
-                Accounts that sign up with this code get every feature and are never billed. Daily spend limits in Settings still apply.
+                Accounts that sign up with this code get every feature and are never billed. Daily spend limits in Settings still apply. Full-access codes are single-use and expire within 30 days (14 if left blank), and minting one needs a recent sign-in.
               </p>
             </div>
           </div>

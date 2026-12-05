@@ -74,14 +74,14 @@ _EXPORT_SRC = (Path(__file__).resolve().parents[2] / "app" / "api" / "accounts.p
 )
 
 
-def test_export_schema_is_v7_with_memory_sharing_signals_and_preferences() -> None:
+def test_export_schema_is_v8_with_memory_sharing_signals_and_preferences() -> None:
     tree = ast.parse(_EXPORT_SRC)
     fn = next(
         n for n in ast.walk(tree)
         if isinstance(n, ast.FunctionDef) and n.name == "export_account"
     )
     src = ast.unparse(fn)
-    assert "'schema_version': 7" in src, "profile preferences are new keys (0227)"
+    assert "'schema_version': 8" in src, "v8: coach sessions, mood, mock interviews (bug hunt)"
     for key in (
         "'coach_memory'", "'coach_commitments'", "'outcome_reason'", "'rejected_at'",
         # v4 (2026-11-14): the recipients of the data — Art. 15(1)(c).

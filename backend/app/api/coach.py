@@ -1602,7 +1602,10 @@ def _hydrate(db: Session, proposals: list[CoachExtractionProposal]) -> list[Prop
     roles_by_id: dict[UUID, CareerRole] = {}
     if role_ids:
         rows = db.execute(
-            select(CareerRole).where(CareerRole.id.in_(role_ids))
+            select(CareerRole).where(
+                CareerRole.id.in_(role_ids),
+                CareerRole.account_id.in_({p.account_id for p in proposals}),
+            )
         ).scalars().all()
         roles_by_id = {r.id: r for r in rows}
     return [_proposal_to_out(p, role=roles_by_id.get(p.target_id)) for p in proposals]
@@ -2065,4 +2068,6 @@ def reject_proposal(
     db.commit()
     db.refresh(p)
     role = db.get(CareerRole, p.target_id) if p.target_table == "career_roles" else None
+    if role is not None and role.account_id != aid:
+        role = None
     return _proposal_to_out(p, role=role)

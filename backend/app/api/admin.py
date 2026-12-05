@@ -10,13 +10,20 @@ from sqlalchemy import Date, case, cast, func, select, text
 from sqlalchemy.orm import Session
 
 from app.api.auth import _emit_auth_event
-from app.api.deps import require_admin, require_admin_account, require_recent_admin
+from app.api.deps import (
+    _ADMIN_STEPUP_WINDOW,
+    current_session,
+    require_admin,
+    require_admin_account,
+    require_recent_admin,
+)
 from app.config import settings
 from app.db import get_db
 from app.models.access_request import AccessRequest
 from app.models.account import Account
 from app.models.api_write_flag import APIWriteFlag
 from app.models.assessment_queue import AssessmentQueue
+from app.models.auth_session import AuthSession
 from app.models.coach_session import CoachSession
 from app.models.event import Event
 from app.models.feedback import Feedback
@@ -541,8 +548,22 @@ def update_account(
             meta={"from": a.is_admin, "to": body.is_admin, "by_admin": str(admin_aid)},
         )
         a.is_admin = body.is_admin
-    if body.subscription_status is not None:
+    if body.subscription_status is not None and body.subscription_status != a.subscription_status:
+        # Admin suspensions are recorded as such so a Stripe payment can't
+        # lift them (0269), and audited like the other privilege changes.
+        _emit_auth_event(
+            db,
+            account_id=a.id,
+            event_type="standing_changed",
+            request=request,
+            meta={
+                "from": a.subscription_status,
+                "to": body.subscription_status,
+                "by_admin": str(admin_aid),
+            },
+        )
         a.subscription_status = body.subscription_status
+        a.suspension_reason = "admin" if body.subscription_status != "active" else None
     if body.plan_tier is not None and body.plan_tier != a.plan_tier:
         # Entitlement changes are revenue-affecting and, until Stripe lands,
         # are the only record that someone paid. Log to the append-only auth
@@ -1182,24 +1203,67 @@ def set_invites_required(
     return _list_invites(db)
 
 
+#: Full-access codes hand out billing_exempt, so they are single-use and
+#: short-lived (owner decision Dec 5 2026, bug hunt item 12).
+FULL_ACCESS_DEFAULT_TTL = timedelta(days=14)
+FULL_ACCESS_MAX_TTL = timedelta(days=30)
+
+
 @router.post("/invites", response_model=InviteCreated)
 def create_invite(
     body: InviteCreate,
+    request: Request,
     admin: Account = Depends(require_admin_account),
+    session_row: AuthSession = Depends(current_session),
     db: Session = Depends(get_db),
 ) -> InviteCreated:
-    """Mint an invite code. Returns the raw code ONCE (+ a ready-to-share link)."""
+    """Mint an invite code. Returns the raw code ONCE (+ a ready-to-share link).
+
+    Free-tier codes stay plain-admin (minted often). A full-access code grants
+    billing_exempt, the same privilege the step-up'd account update audits, so
+    it needs step-up too, is single-use, expires within 30 days and is logged.
+    """
     from app.config import settings
     from app.services import invites
+
+    expires_at = body.expires_at
+    if body.grants_full_access:
+        now = datetime.now(UTC)
+        if now - session_row.created_at > _ADMIN_STEPUP_WINDOW:
+            raise HTTPException(status_code=403, detail="reauth_required")
+        if body.max_uses != 1:
+            raise HTTPException(
+                status_code=422, detail="Full-access codes are single-use (max uses 1)."
+            )
+        if expires_at is None:
+            expires_at = now + FULL_ACCESS_DEFAULT_TTL
+        elif expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=UTC)
+        if expires_at > now + FULL_ACCESS_MAX_TTL:
+            raise HTTPException(
+                status_code=422, detail="Full-access codes must expire within 30 days."
+            )
 
     row, raw = invites.mint(
         db,
         label=body.label,
         max_uses=body.max_uses,
-        expires_at=body.expires_at,
+        expires_at=expires_at,
         grants_full_access=body.grants_full_access,
         created_by=admin.id,
     )
+    if body.grants_full_access:
+        _emit_auth_event(
+            db,
+            account_id=admin.id,
+            event_type="full_access_invite_minted",
+            request=request,
+            meta={
+                "invite_id": str(row.id),
+                "label": body.label,
+                "expires_at": expires_at.isoformat() if expires_at else None,
+            },
+        )
     db.commit()
     db.refresh(row)
     signup_url = f"{settings.base_url.rstrip('/')}/signup?invite={raw}"

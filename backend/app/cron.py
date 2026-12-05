@@ -173,6 +173,11 @@ def main() -> None:
     try:
         run_maintenance(db)
         log.info("cron: maintenance sweep complete")
+    except Exception:
+        # A sweep failure must not stop the backup below (see
+        # run_backup_step). Logged at error level so Sentry still pages.
+        db.rollback()
+        log.error("cron: maintenance sweep failed", exc_info=True)
     finally:
         db.close()
 

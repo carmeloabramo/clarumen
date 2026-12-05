@@ -62,3 +62,24 @@ def test_run_maintenance_runs_retention_and_reaps_counters(rl_table, monkeypatch
     assert called["retention"] is True
     with SessionLocal() as db:
         assert db.query(RateLimitCounter).count() == 0  # dead window reaped
+
+
+def test_sweep_failure_still_runs_backup(monkeypatch) -> None:
+    """A failing maintenance sweep must not skip the nightly backup."""
+    from unittest.mock import MagicMock
+
+    from app import cron
+
+    calls: list[str] = []
+
+    def boom(db) -> None:
+        raise RuntimeError("sweep exploded")
+
+    monkeypatch.setattr(cron, "SessionLocal", lambda: MagicMock())
+    monkeypatch.setattr(cron, "run_maintenance", boom)
+    monkeypatch.setattr(cron, "run_backup_step", lambda: calls.append("backup"))
+    monkeypatch.setattr("app.observability.init_sentry", lambda name: False)
+
+    cron.main()
+
+    assert calls == ["backup"]

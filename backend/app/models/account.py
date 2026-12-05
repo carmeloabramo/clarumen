@@ -52,6 +52,9 @@ class Account(Base):
     subscription_status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="active", server_default="active"
     )
+    #: Why the account is suspended (migration 0269): 'payment' (dunning) or
+    #: 'admin'. NULL while active. A Stripe payment lifts only 'payment'.
+    suspension_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # Phase 2.0 pricing tier foundation (migration 0092). Enum enforced via
     # CHECK constraint at the DB layer. Values: 'free' | 'pro_monthly' |
     # 'pro_annual'. Not yet gating any endpoint — see docs/14-pricing.md.

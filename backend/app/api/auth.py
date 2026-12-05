@@ -372,6 +372,9 @@ def verify_magic_link(
             MagicToken.used_at.is_(None),
             MagicToken.expires_at > now,
         )
+        # Lock the row: two concurrent verifies of one link must not both
+        # pass the used_at check (two sessions, invite claimed twice).
+        .with_for_update()
         .first()
     )
     if not row:
@@ -998,6 +1001,13 @@ def confirm_email_change(
         update(AuthSession)
         .where(AuthSession.account_id == account.id, AuthSession.revoked_at.is_(None))
         .values(revoked_at=now)
+    )
+    # ...and spend any sign-in link still outstanding: it went to the old
+    # (possibly compromised) mailbox and would otherwise outlive the change.
+    db.execute(
+        update(MagicToken)
+        .where(MagicToken.account_id == account.id, MagicToken.used_at.is_(None))
+        .values(used_at=now)
     )
     _emit_auth_event(
         db, account_id=account.id, event_type="email_change_confirmed",
