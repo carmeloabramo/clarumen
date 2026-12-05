@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, Info, Pencil, X } from 'lucide-react'
+import { Check, Info, Pencil, RotateCcw, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api } from '../api'
@@ -960,12 +960,13 @@ export default function CareerCoach() {
                 </Button>
               )}
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={startFresh}
                 disabled={loading}
-                className="text-xs"
+                className="h-8 text-xs"
               >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                 {t('careerCoach.startFresh')}
               </Button>
             </div>

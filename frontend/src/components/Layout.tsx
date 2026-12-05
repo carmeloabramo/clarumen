@@ -333,10 +333,9 @@ function LayoutContentFallback() {
   )
 }
 
-/** The coach companion: the one filled control in the rail. Sage is spent
- * here because talking to the coach is the action the rooms lead to; the
- * rooms themselves stay quiet. Active state (any /coach route) flips to the
- * accent tint so the rail never shows two filled items. */
+/** The coach companion: a tinted, outlined sage link so it stays findable
+ * without competing with the FloatingCoach pill (Your Career) or the active
+ * nav tint. Filled only while on a /coach route. */
 function CoachRailLink({ label, className }: { label: string; className?: string }) {
   return (
     <NavLink
@@ -345,8 +344,8 @@ function CoachRailLink({ label, className }: { label: string; className?: string
         cn(
           'flex items-center gap-2.5 px-3 min-h-11 rounded-lg text-sm font-semibold transition-colors',
           isActive
-            ? 'bg-accent text-accent-foreground'
-            : 'bg-primary text-primary-foreground hover:bg-primary/90',
+            ? 'bg-primary text-primary-foreground'
+            : 'border border-primary/40 text-primary bg-primary/5 hover:bg-primary/10',
           className,
         )
       }

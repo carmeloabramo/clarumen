@@ -563,6 +563,7 @@
         }
       },
       "changeStatus": "Change status",
+      "emptyColumn": "Nothing here yet. Drag a role in.",
       "emptyState": "No jobs yet. Add your first one to get started.",
       "untitled": "(untitled)",
       "statuses": {
@@ -607,6 +608,7 @@
         "structured": "Structured"
       },
       "tabSelectorAria": "Section",
+      "moreActions": "More actions",
       "overview": {
         "atAGlance": "At a glance",
         "status": "Status",
@@ -657,7 +659,7 @@
       "rerunning": "Re-running…",
       "pendingQueued": "Assessment queued",
       "queuePosition": "Position in queue: {{position}}",
-      "runningAuto": "Assessing this role against your Strategy Library…",
+      "runningAuto": "Assessing this role against your direction…",
       "runningHint": "This usually takes about a minute. You can close this tab and check back later.",
       "requeue": "Stuck? Re-queue",
       "failedTitle": "Assessment failed",
@@ -836,7 +838,7 @@
   },
   "careerCoach": {
     "title": "Career Coach",
-    "subtitle": "A guided coaching session to understand what you want from your career and build your Strategy Library. The coach reads your career history automatically.",
+    "subtitle": "A guided coaching session to understand what you want from your career and build your direction. The coach reads your career history automatically.",
     "careerBaseEmptyPrefix": "Nothing in Your Career yet — you can start anyway, and the coach will ask about your background as you go. Filling in ",
     "careerBaseEmptyLink": "Your Career",
     "careerBaseEmptySuffix": " later gives every session this context from the start.",
@@ -931,20 +933,20 @@
     },
     "synthesis": {
       "title": "Your strategy — review & save",
-      "subtitle": "Edit the drafts below, then save to your Strategy Library.",
-      "save": "Save to Strategy Library",
+      "subtitle": "Edit the drafts below, then save to your direction.",
+      "save": "Save to your direction",
       "saving": "Saving…",
       "masterCvs": "Master CVs",
       "achievementLibrary": "Achievement library",
       "positioning": "Positioning",
       "savesToCareerBase": "Saves to Your Career",
-      "savesToStrategy": "Saves to Strategy Library",
-      "savedToast": "Saved to your Strategy Library. Review each CV's role configuration.",
+      "savesToStrategy": "Saves to your direction",
+      "savedToast": "Saved to your direction. Review each CV's role configuration.",
       "replacesCurrent": "Replaces your current {{section}}",
       "viewCurrent": "View current",
       "confirmReplaceTitle": "Replace existing library content?",
       "confirmReplaceBody": "This replaces your current: {{sections}}. Your edits here become the new content.",
-      "confirmReplaceGeneric": "This may replace existing content in your Strategy Library. Your edits here become the new content.",
+      "confirmReplaceGeneric": "This may replace existing content in your direction. Your edits here become the new content.",
       "confirmReplaceCta": "Replace"
     },
     "programs": {
@@ -1321,7 +1323,7 @@
     "addCurrentRoleCta": "Open Your Career",
     "backToCareerBase": "Back to Your Career",
     "noSessionYet": "Send the coach a message first to start a session.",
-    "extractFailedNote": "We couldn't auto-extract proposals from this conversation — your development plan is still here. Open Your Career or the Strategy Library to add insights manually.",
+    "extractFailedNote": "We couldn't auto-extract proposals from this conversation — your development plan is still here. Open Your Career or your direction to add insights manually.",
     "priority": {
       "high": "High",
       "medium": "Medium",
@@ -1917,7 +1919,7 @@
       "coachLink": "Career Coach",
       "emptySuffix": " to generate a draft, or write your CV below.",
       "generatedCvLabel": "Generated CV — hand-tune below if needed",
-      "staleBanner": "Your Strategy Library has changed since this CV was composed.",
+      "staleBanner": "Your direction has changed since this CV was composed.",
       "recompose": "Recompose",
       "olderFormatNudge": "This CV was built with an older format. Recompose to get the new layout.",
       "editAdvanced": "Edit raw (advanced)",
@@ -1999,7 +2001,7 @@
       }
     },
     "linkedin": {
-      "intro": "Generates headline, about, experience blurbs, and skills from your Strategy Library. Edit freely after generation.",
+      "intro": "Generates headline, about, experience blurbs, and skills from your direction. Edit freely after generation.",
       "generationFailed": "Generation failed",
       "generatedFromSlot": "Generated from your {{slot}} CV — the primary direction.",
       "changePrimaryLink": "Change primary",
@@ -2009,7 +2011,7 @@
       "loadLegacyFailed": "Couldn't check for legacy LinkedIn content: {{error}}",
       "loadPrimaryFailed": "Couldn't load primary CV direction: {{error}}",
       "saved": "LinkedIn profile saved.",
-      "generated": "Generated from your Strategy Library.",
+      "generated": "Generated from your direction.",
       "reformatToastExtracted": "Reformatted into fields.",
       "reformatToastNothing": "Nothing to reformat.",
       "reformatFailed": "Reformatting failed.",
@@ -2038,7 +2040,7 @@
       "recomposing": "Recomposing…",
       "composedAt": "Composed {{when}}",
       "downloadPdf": "Download PDF",
-      "staleBanner": "Your Strategy Library has changed since this brief was composed. Recompose to refresh.",
+      "staleBanner": "Your direction has changed since this brief was composed. Recompose to refresh.",
       "composeSuccess": "Brief composed.",
       "composeFailed": "Couldn't compose the brief — please try again.",
       "loadError": "Couldn't load the brief.",

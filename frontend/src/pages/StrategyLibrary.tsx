@@ -733,8 +733,10 @@ function MasterCVs() {
             LinkedIn generator falls back to all-slots when content_md is
             empty, making the "Generated from <slot>" banner misleading. */}
         <Button
-          variant={cv.is_linkedin_primary ? 'default' : 'outline'}
+          variant="outline"
           size="sm"
+          aria-pressed={!!cv.is_linkedin_primary}
+          className={cn(cv.is_linkedin_primary && 'border-primary/60 bg-accent text-accent-foreground')}
           onClick={togglePrimary}
           disabled={
             savingPrimary ||
@@ -777,21 +779,9 @@ function MasterCVs() {
             since the last compose. Hidden when content_md is empty
             (never-composed slots can't be stale). */}
         {cv.is_stale && cv.content_md?.trim() && (
-          <Alert className="mb-3 bg-attention/20 border-attention/40">
+          <Alert className="mb-3 border-attention/30 border-l-4 border-l-attention bg-attention-tint [&>svg]:text-attention">
             <AlertCircle className="h-4 w-4" />
-            <AlertDescription className="flex items-center justify-between gap-3">
-              <span>{t('strategyLibrary.masterCvs.staleBanner')}</span>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={compose}
-                disabled={composing || savingConfig || effectiveRoleIds.length === 0}
-                title={effectiveRoleIds.length === 0 ? t('strategyLibrary.masterCvs.composeNeedsRoles') : undefined}
-              >
-                {composing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {t('strategyLibrary.masterCvs.recompose')}
-              </Button>
-            </AlertDescription>
+            <AlertDescription>{t('strategyLibrary.masterCvs.staleBanner')}</AlertDescription>
           </Alert>
         )}
 

@@ -563,6 +563,7 @@
         }
       },
       "changeStatus": "Cambia stato",
+      "emptyColumn": "Ancora nulla qui. Trascina un ruolo.",
       "emptyState": "Ancora nessun lavoro. Aggiungi il primo per iniziare.",
       "untitled": "(senza titolo)",
       "statuses": {
@@ -607,6 +608,7 @@
         "structured": "Strutturato"
       },
       "tabSelectorAria": "Sezione",
+      "moreActions": "Altre azioni",
       "overview": {
         "atAGlance": "In sintesi",
         "status": "Stato",
@@ -657,7 +659,7 @@
       "rerunning": "In esecuzione…",
       "pendingQueued": "Valutazione in coda",
       "queuePosition": "Posizione in coda: {{position}}",
-      "runningAuto": "Valutazione in corso rispetto alla tua Libreria strategica…",
+      "runningAuto": "Valutazione in corso rispetto alla tua direzione…",
       "runningHint": "Di solito richiede circa un minuto. Puoi chiudere questa scheda e tornare più tardi.",
       "requeue": "Bloccato? Rimetti in coda",
       "failedTitle": "Valutazione non riuscita",
@@ -836,7 +838,7 @@
   },
   "careerCoach": {
     "title": "Career Coach",
-    "subtitle": "Una sessione di coaching guidata per capire cosa vuoi dalla tua carriera e costruire la tua Libreria strategica. Il coach legge automaticamente la tua storia professionale.",
+    "subtitle": "Una sessione di coaching guidata per capire cosa vuoi dalla tua carriera e costruire la tua direzione. Il coach legge automaticamente la tua storia professionale.",
     "careerBaseEmptyPrefix": "La tua carriera è ancora vuota — puoi iniziare comunque: il coach ti chiederà del tuo percorso durante la conversazione. Compilare ",
     "careerBaseEmptyLink": "la tua carriera",
     "careerBaseEmptySuffix": " in seguito darà a ogni sessione questo contesto fin dall'inizio.",
@@ -885,20 +887,20 @@
     },
     "synthesis": {
       "title": "La tua strategia — rivedi e salva",
-      "subtitle": "Modifica le bozze qui sotto, poi salva nella tua Libreria strategica.",
-      "save": "Salva nella Libreria strategica",
+      "subtitle": "Modifica le bozze qui sotto, poi salva nella tua direzione.",
+      "save": "Salva nella tua direzione",
       "saving": "Salvataggio…",
       "masterCvs": "CV master",
       "achievementLibrary": "Libreria dei risultati",
       "positioning": "Posizionamento",
       "savesToCareerBase": "Salva nella tua carriera",
-      "savesToStrategy": "Salva nella Libreria strategica",
-      "savedToast": "Salvato nella tua Libreria strategica. Controlla la configurazione dei ruoli di ogni CV.",
+      "savesToStrategy": "Salva nella tua direzione",
+      "savedToast": "Salvato nella tua direzione. Controlla la configurazione dei ruoli di ogni CV.",
       "replacesCurrent": "Sostituisce la {{section}} attuale",
       "viewCurrent": "Vedi attuale",
       "confirmReplaceTitle": "Sostituire i contenuti esistenti nella libreria?",
       "confirmReplaceBody": "Questo sostituisce: {{sections}}. Le tue modifiche qui diventano il nuovo contenuto.",
-      "confirmReplaceGeneric": "Questo potrebbe sostituire contenuti esistenti nella tua Libreria strategica. Le tue modifiche qui diventano il nuovo contenuto.",
+      "confirmReplaceGeneric": "Questo potrebbe sostituire contenuti esistenti nella tua direzione. Le tue modifiche qui diventano il nuovo contenuto.",
       "confirmReplaceCta": "Sostituisci"
     },
     "untitledSession": "Sessione senza titolo",
@@ -1321,7 +1323,7 @@
     "addCurrentRoleCta": "Apri la tua carriera",
     "backToCareerBase": "Torna alla tua carriera",
     "noSessionYet": "Manda prima un messaggio al coach per avviare una sessione.",
-    "extractFailedNote": "Non siamo riusciti a estrarre automaticamente i suggerimenti da questa conversazione — il piano di sviluppo è comunque qui. Apri la tua carriera o la Libreria strategica per aggiungere insight manualmente.",
+    "extractFailedNote": "Non siamo riusciti a estrarre automaticamente i suggerimenti da questa conversazione — il piano di sviluppo è comunque qui. Apri la tua carriera o la tua direzione per aggiungere insight manualmente.",
     "priority": {
       "high": "Alta",
       "medium": "Media",
@@ -1917,7 +1919,7 @@
       "coachLink": "Career Coach",
       "emptySuffix": " per generare una bozza, oppure scrivi il tuo CV qui sotto.",
       "generatedCvLabel": "CV generato — affina manualmente qui sotto se serve",
-      "staleBanner": "La tua Libreria strategica è cambiata da quando hai composto questo CV.",
+      "staleBanner": "La tua direzione è cambiata da quando hai composto questo CV.",
       "recompose": "Ricomponi",
       "olderFormatNudge": "Questo CV è stato creato con un formato precedente. Ricomponilo per ottenere il nuovo layout.",
       "editAdvanced": "Modifica grezzo (avanzato)",
@@ -1999,7 +2001,7 @@
       }
     },
     "linkedin": {
-      "intro": "Genera headline, about, descrizioni delle esperienze e competenze dalla tua Libreria strategica. Modifica liberamente dopo la generazione.",
+      "intro": "Genera headline, about, descrizioni delle esperienze e competenze dalla tua direzione. Modifica liberamente dopo la generazione.",
       "generationFailed": "Generazione fallita",
       "generatedFromSlot": "Generato dal tuo CV {{slot}} — la direzione primaria.",
       "changePrimaryLink": "Cambia primaria",
@@ -2009,7 +2011,7 @@
       "loadLegacyFailed": "Impossibile verificare i contenuti LinkedIn legacy: {{error}}",
       "loadPrimaryFailed": "Impossibile caricare la direzione CV primaria: {{error}}",
       "saved": "Profilo LinkedIn salvato.",
-      "generated": "Generato dalla tua Libreria strategica.",
+      "generated": "Generato dalla tua direzione.",
       "reformatToastExtracted": "Riformattato nei campi.",
       "reformatToastNothing": "Nulla da riformattare.",
       "reformatFailed": "Riformattazione non riuscita.",
@@ -2038,7 +2040,7 @@
       "recomposing": "Ricomposizione in corso…",
       "composedAt": "Composto il {{when}}",
       "downloadPdf": "Scarica PDF",
-      "staleBanner": "La tua Libreria strategica è cambiata dopo la composizione del brief. Ricomponi per aggiornarlo.",
+      "staleBanner": "La tua direzione è cambiata dopo la composizione del brief. Ricomponi per aggiornarlo.",
       "composeSuccess": "Brief composto.",
       "composeFailed": "Impossibile comporre il brief — riprova.",
       "loadError": "Impossibile caricare il brief.",
@@ -2596,7 +2598,7 @@
       "searcher": {
         "session": "Fai la tua prima sessione di coaching",
         "careerBase": "Compila la tua carriera",
-        "direction": "Salva una direzione nella Libreria strategica",
+        "direction": "Salva una direzione",
         "target": "Aggiungi il tuo primo lavoro"
       },
       "optimizer": {

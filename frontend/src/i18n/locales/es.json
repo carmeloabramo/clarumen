@@ -563,6 +563,7 @@
         }
       },
       "changeStatus": "Cambiar estado",
+      "emptyColumn": "Aún no hay nada. Arrastra un puesto aquí.",
       "emptyState": "Aún no hay ofertas. Añade la primera para empezar.",
       "untitled": "(sin título)",
       "statuses": {
@@ -607,6 +608,7 @@
         "structured": "Estructurado"
       },
       "tabSelectorAria": "Sección",
+      "moreActions": "Más acciones",
       "overview": {
         "atAGlance": "De un vistazo",
         "status": "Estado",
@@ -657,7 +659,7 @@
       "rerunning": "Reejecutando…",
       "pendingQueued": "Evaluación en cola",
       "queuePosition": "Posición en la cola: {{position}}",
-      "runningAuto": "Evaluando este puesto frente a tu Biblioteca de estrategia…",
+      "runningAuto": "Evaluando este puesto frente a tu dirección…",
       "runningHint": "Suele tardar alrededor de un minuto. Puedes cerrar esta pestaña y volver más tarde.",
       "requeue": "¿Atascado? Volver a encolar",
       "failedTitle": "La evaluación falló",
@@ -836,7 +838,7 @@
   },
   "careerCoach": {
     "title": "Career Coach",
-    "subtitle": "Una sesión de coaching guiada para entender qué quieres de tu carrera y construir tu Biblioteca de estrategia. El coach lee tu historial profesional automáticamente.",
+    "subtitle": "Una sesión de coaching guiada para entender qué quieres de tu carrera y construir tu dirección. El coach lee tu historial profesional automáticamente.",
     "careerBaseEmptyPrefix": "Tu carrera aún está vacía — puedes empezar igualmente: el coach te preguntará por tu trayectoria sobre la marcha. Completar ",
     "careerBaseEmptyLink": "tu carrera",
     "careerBaseEmptySuffix": " más adelante dará a cada sesión este contexto desde el principio.",
@@ -885,20 +887,20 @@
     },
     "synthesis": {
       "title": "Tu estrategia — revisa y guarda",
-      "subtitle": "Edita los borradores debajo y guarda en tu Biblioteca de estrategia.",
-      "save": "Guardar en la Biblioteca de estrategia",
+      "subtitle": "Edita los borradores debajo y guarda en tu dirección.",
+      "save": "Guardar en tu dirección",
       "saving": "Guardando…",
       "masterCvs": "CVs maestros",
       "achievementLibrary": "Biblioteca de logros",
       "positioning": "Posicionamiento",
       "savesToCareerBase": "Se guarda en tu carrera",
-      "savesToStrategy": "Se guarda en la Biblioteca de estrategia",
-      "savedToast": "Guardado en tu Biblioteca de estrategia. Revisa la configuración de puestos de cada CV.",
+      "savesToStrategy": "Se guarda en tu dirección",
+      "savedToast": "Guardado en tu dirección. Revisa la configuración de puestos de cada CV.",
       "replacesCurrent": "Reemplaza tu {{section}} actual",
       "viewCurrent": "Ver actual",
       "confirmReplaceTitle": "¿Reemplazar el contenido existente en la biblioteca?",
       "confirmReplaceBody": "Esto reemplaza: {{sections}}. Tus ediciones aquí pasan a ser el nuevo contenido.",
-      "confirmReplaceGeneric": "Esto podría reemplazar contenido existente en tu Biblioteca de estrategia. Tus ediciones aquí pasan a ser el nuevo contenido.",
+      "confirmReplaceGeneric": "Esto podría reemplazar contenido existente en tu dirección. Tus ediciones aquí pasan a ser el nuevo contenido.",
       "confirmReplaceCta": "Reemplazar"
     },
     "untitledSession": "Sesión sin título",
@@ -1321,7 +1323,7 @@
     "addCurrentRoleCta": "Abrir tu carrera",
     "backToCareerBase": "Volver a tu carrera",
     "noSessionYet": "Envía primero un mensaje al coach para iniciar una sesión.",
-    "extractFailedNote": "No pudimos extraer automáticamente sugerencias de esta conversación — tu plan de desarrollo sigue aquí. Abre tu carrera o la Biblioteca de estrategia para añadir insights manualmente.",
+    "extractFailedNote": "No pudimos extraer automáticamente sugerencias de esta conversación — tu plan de desarrollo sigue aquí. Abre tu carrera o tu dirección para añadir insights manualmente.",
     "priority": {
       "high": "Alta",
       "medium": "Media",
@@ -1917,7 +1919,7 @@
       "coachLink": "Career Coach",
       "emptySuffix": " para generar un borrador, o escribe tu CV abajo.",
       "generatedCvLabel": "CV generado — ajústalo a mano abajo si hace falta",
-      "staleBanner": "Tu Biblioteca de estrategia ha cambiado desde que compusiste este CV.",
+      "staleBanner": "Tu dirección ha cambiado desde que compusiste este CV.",
       "recompose": "Recomponer",
       "olderFormatNudge": "Este CV se creó con un formato anterior. Vuelve a componerlo para obtener el nuevo diseño.",
       "editAdvanced": "Editar en crudo (avanzado)",
@@ -1999,7 +2001,7 @@
       }
     },
     "linkedin": {
-      "intro": "Genera titular, sobre mí, descripciones de experiencia y habilidades desde tu Biblioteca de estrategia. Edita libremente tras la generación.",
+      "intro": "Genera titular, sobre mí, descripciones de experiencia y habilidades desde tu dirección. Edita libremente tras la generación.",
       "generationFailed": "Generación fallida",
       "generatedFromSlot": "Generado desde tu CV {{slot}} — la dirección principal.",
       "changePrimaryLink": "Cambiar principal",
@@ -2009,7 +2011,7 @@
       "loadLegacyFailed": "No se pudo comprobar el contenido heredado de LinkedIn: {{error}}",
       "loadPrimaryFailed": "No se pudo cargar la dirección de CV principal: {{error}}",
       "saved": "Perfil de LinkedIn guardado.",
-      "generated": "Generado desde tu Biblioteca de estrategia.",
+      "generated": "Generado desde tu dirección.",
       "reformatToastExtracted": "Reformateado en los campos.",
       "reformatToastNothing": "Nada que reformatear.",
       "reformatFailed": "El reformateo falló.",
@@ -2038,7 +2040,7 @@
       "recomposing": "Recomponiendo…",
       "composedAt": "Compuesto el {{when}}",
       "downloadPdf": "Descargar PDF",
-      "staleBanner": "Tu Biblioteca de estrategia ha cambiado desde que se compuso este resumen. Vuelve a componerlo para actualizarlo.",
+      "staleBanner": "Tu dirección ha cambiado desde que se compuso este resumen. Vuelve a componerlo para actualizarlo.",
       "composeSuccess": "Resumen compuesto.",
       "composeFailed": "No se pudo componer el resumen — inténtalo de nuevo.",
       "loadError": "No se pudo cargar el resumen.",
@@ -2596,7 +2598,7 @@
       "searcher": {
         "session": "Ten tu primera sesión de coaching",
         "careerBase": "Completa tu carrera",
-        "direction": "Guarda una dirección en tu Biblioteca de estrategia",
+        "direction": "Guarda una dirección",
         "target": "Añade tu primera oferta"
       },
       "optimizer": {

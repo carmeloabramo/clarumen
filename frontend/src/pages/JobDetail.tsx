@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ChevronDown, ExternalLink, Handshake, Info, Star } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ExternalLink, Handshake, Info, MoreHorizontal, Star, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api } from '../api'
@@ -39,6 +39,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -163,14 +164,22 @@ export default function JobDetail() {
                 {t('jobs.detail.negotiate')}
               </Button>
             )}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setDeleteOpen(true)}
-              className="text-destructive hover:text-destructive hover:bg-destructive/10"
-            >
-              {t('jobs.detail.delete')}
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" aria-label={t('jobs.detail.moreActions')}>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onSelect={() => setDeleteOpen(true)}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  {t('jobs.detail.delete')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         }
         divider={false}
@@ -198,8 +207,8 @@ export default function JobDetail() {
             <TabsTrigger value="cover">{t('jobs.detail.tabs.cover')}</TabsTrigger>
             <TabsTrigger value="prep">{t('jobs.detail.tabs.prep')}</TabsTrigger>
             <TabsTrigger value="mock">{t('jobs.detail.tabs.mock')}</TabsTrigger>
-            <TabsTrigger value="structured">{t('jobs.detail.tabs.structured')}</TabsTrigger>
-            <TabsTrigger value="raw">{t('jobs.detail.tabs.raw')}</TabsTrigger>
+            <TabsTrigger value="structured" className="text-muted-foreground">{t('jobs.detail.tabs.structured')}</TabsTrigger>
+            <TabsTrigger value="raw" className="text-muted-foreground">{t('jobs.detail.tabs.raw')}</TabsTrigger>
           </TabsList>
         )}
 

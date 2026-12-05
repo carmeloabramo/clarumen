@@ -423,6 +423,9 @@ function Column({
         </span>
       </div>
       <div className="space-y-2">
+        {jobs.length === 0 && (
+          <p className="px-1 py-6 text-center text-xs text-muted-foreground">{t('jobs.board.emptyColumn')}</p>
+        )}
         {jobs.map((j) => (
           <JobCard key={j.id} job={j} prevStatus={prevStatusById[j.id] ?? null} onOutcomeRecorded={onOutcomeRecorded} />
         ))}
@@ -489,22 +492,22 @@ function MobileJobCard({
 }) {
   const { t } = useTranslation()
   const nav = useNavigate()
+  const closed = job.status === 'rejected'
 
   return (
     <div
       onClick={() => nav(`/jobs/${job.id}`)}
       className={cn(
-        'bg-card border border-hairline rounded-md p-3 text-sm shadow-xs flex gap-2 items-start',
-        job.status === 'rejected' && 'opacity-60'
+        'bg-card border border-hairline rounded-md p-3 text-sm shadow-xs flex gap-2 items-start'
       )}
     >
       <div className="flex-1 min-w-0">
-        <div className="font-medium line-clamp-2 text-card-foreground">
+        <div className={cn('font-medium line-clamp-2', closed ? 'text-muted-foreground' : 'text-card-foreground')}>
           {job.title || t('jobs.board.untitled')}
         </div>
         <div className="text-xs text-muted-foreground truncate">{job.company}</div>
         {job.location && (
-          <div className="text-xs text-faint truncate">{job.location}</div>
+          <div className={cn('text-xs truncate', closed ? 'text-muted-foreground' : 'text-faint')}>{job.location}</div>
         )}
         <div className="flex flex-wrap gap-2 mt-2 text-xs items-center">
           {(job.assessment_status === 'pending' || job.assessment_status === 'running') && (
@@ -570,6 +573,7 @@ function JobCard({
   const { t } = useTranslation()
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: job.id })
   const nav = useNavigate()
+  const closed = job.status === 'rejected'
   const style = transform
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
     : undefined
@@ -583,13 +587,12 @@ function JobCard({
       onClick={() => nav(`/jobs/${job.id}`)}
       className={cn(
         'bg-card border border-hairline rounded-md p-3 cursor-grab text-sm shadow-xs transition-all hover:border-border-strong hover:shadow-sm',
-        isDragging && 'opacity-50',
-        job.status === 'rejected' && 'opacity-60'
+        isDragging && 'opacity-50'
       )}
     >
-      <div className="font-medium line-clamp-2 text-card-foreground">{job.title || t('jobs.board.untitled')}</div>
+      <div className={cn('font-medium line-clamp-2', closed ? 'text-muted-foreground' : 'text-card-foreground')}>{job.title || t('jobs.board.untitled')}</div>
       <div className="text-xs text-muted-foreground">{job.company}</div>
-      <div className="text-xs text-faint">{job.location}</div>
+      <div className={cn('text-xs', closed ? 'text-muted-foreground' : 'text-faint')}>{job.location}</div>
       <div className="flex gap-2 mt-2 text-xs items-center">
         {(job.assessment_status === 'pending' || job.assessment_status === 'running') && (
           <span className="inline-flex items-center gap-1 text-muted-foreground">

@@ -155,7 +155,7 @@ export default function CareerBase() {
 
   if (loading) {
     return (
-      <PageContainer className="space-y-4">
+      <PageContainer size="md" className="space-y-4">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-96" />
         <Skeleton className="h-10 w-full" />
@@ -167,7 +167,7 @@ export default function CareerBase() {
   const isEmpty = !doc?.content_md?.trim()
 
   return (
-    <PageContainer>
+    <PageContainer size="md">
       <PageHeader
         title={t('careerBase.title')}
         description={

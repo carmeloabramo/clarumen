@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, Loader2 } from 'lucide-react'
+import { AlertTriangle, ChevronDown, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { jobsApi } from '../../api'
 import type { AssessmentGap, Job, JobDetail, PassDriver } from '../../types'
@@ -98,8 +98,11 @@ export default function AssessmentRead({ job, onChange }: Props) {
 
         {/* 2. The one thing to be honest about */}
         {honest && (
-          <section className="rounded-lg bg-attention-tint px-4 py-3">
-            <p className="eyebrow mb-1 text-attention">{t('jobs.assessment.read.honestHeading')}</p>
+          <section className="rounded-lg border-l-4 border-attention bg-attention-tint px-4 py-3">
+            <p className="eyebrow mb-1 flex items-center gap-1.5 text-attention">
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
+              {t('jobs.assessment.read.honestHeading')}
+            </p>
             <p className="text-sm font-medium text-foreground">{honest.requirement}</p>
             <p className="mt-1 text-sm text-foreground/90">{honest.what_is_missing}</p>
             {honest.mitigation && (

@@ -241,7 +241,7 @@ export default function Settings() {
 
   if (loading) {
     return (
-      <PageContainer size="sm" className="space-y-5">
+      <PageContainer size="md" className="space-y-5">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-20 w-full" />
         <Skeleton className="h-20 w-full" />
@@ -271,7 +271,7 @@ export default function Settings() {
   }
 
   return (
-    <PageContainer>
+    <PageContainer size="md">
       <PageHeader title={t('settings.title')} divider={false} />
 
       <div className="mt-6">

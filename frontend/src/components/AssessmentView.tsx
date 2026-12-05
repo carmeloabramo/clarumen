@@ -396,7 +396,7 @@ export default function AssessmentView({ job, onChange }: Props) {
           confidence read isn't lost at the foot of the narrative (NN/G +
           GOV.UK callout guidance). Only rendered when the JD surfaced any. */}
       {a.hidden_signals.length > 0 && (
-        <div className="rounded-lg border border-attention/40 bg-attention/10 p-5">
+        <div className="rounded-lg border border-attention/30 border-l-4 border-l-attention bg-attention-tint p-5">
           <h3 className="t-section text-foreground flex items-center gap-2 mb-3">
             <Flag className="h-3.5 w-3.5 text-attention" aria-hidden />
             {t('jobs.assessment.hiddenSignalsHeading')}
