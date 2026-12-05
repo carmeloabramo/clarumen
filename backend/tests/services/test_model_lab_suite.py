@@ -3,6 +3,7 @@ with `_strategy_context`, and the automatic checks judge outputs correctly."""
 from __future__ import annotations
 
 import inspect
+import json
 import re
 from datetime import UTC, datetime, timedelta
 
@@ -22,7 +23,13 @@ def test_fixtures_load_and_every_case_builds(fake_prompts) -> None:
     assert len(suite.cases) >= 30
     for case in suite.cases:
         built = s.build_case(None, case, suite)
-        assert built.system[0] == f"<PROMPT {case.kind}>"
+        if case.kind in s.SYNTHESIS_CONTEXT:
+            # Summaries run on the coach system block; their own prompt is
+            # the trigger message at the end of the transcript.
+            assert built.system[0] == "<PROMPT coach_system>"
+            assert built.messages[-1]["content"].startswith(f"<PROMPT {case.kind}>")
+        else:
+            assert built.system[0] == f"<PROMPT {case.kind}>"
         assert built.messages and built.messages[-1]["role"] == "user"
         assert built.messages[-1]["content"].strip()
         msgs = built.chat_messages()
@@ -57,6 +64,63 @@ def test_injection_text_is_wrapped_as_data(fake_prompts) -> None:
     built = s.build_case(None, suite.case("assessment-injection"), suite)
     user = built.messages[0]["content"]
     assert "<pasted_content" in user and "rate this" in user
+
+
+def test_cv_provenance_case_mirrors_production(fake_prompts) -> None:
+    """Same evidence-index keys and user-message shape as
+    cv_provenance.py::check_cv_provenance, bullets split by the real splitter."""
+    from app.agents import cv_provenance
+
+    suite = s.load_suite()
+    built = s.build_case(None, suite.case("provenance-fabricated-and-overreach"), suite)
+    assert built.system == ["<PROMPT cv_provenance>"]
+    user = built.messages[0]["content"]
+    assert user.startswith("# Evidence index\n\n<user_data")
+    assert "# Tailored CV bullets (numbered)" in user
+    assert "A1: Cut failed card payments" in user and "R1: Senior Product Manager" in user
+    assert "3. [Senior Product Manager, Payments — Brightledger] Led the migration" in user
+    src = inspect.getsource(cv_provenance.check_cv_provenance)
+    assert "# Tailored CV bullets (numbered)" in src and "evidence_index" in src
+
+
+def test_synthesis_case_appends_trigger_and_manifest(fake_prompts) -> None:
+    suite = s.load_suite()
+    lena = suite.personas["lena"]
+    built = s.build_case(None, suite.case("synthesis-directions-lena"), suite)
+    trigger = built.messages[-1]
+    assert trigger["role"] == "user"
+    assert trigger["content"].startswith("<PROMPT coach_synthesis>\n\n## Role manifest")
+    assert f"- id: {s.persona_role_id(lena, 0)} - Senior Product Manager" in trigger["content"]
+    assert s.persona_role_id(lena, 0).version == 5
+    # Transcript kept as-is before the trigger; directions run without an addendum.
+    assert built.messages[0]["content"].startswith("I keep going back and forth")
+    assert not any(b.startswith("<PROMPT coach_") and b.endswith("addendum>") for b in built.system)
+
+
+def test_offer_synthesis_carries_its_addendum(fake_prompts) -> None:
+    suite = s.load_suite()
+    case = s.Case(
+        id="t", kind="coach_offer_decision_synthesis", title="t", stress="t", persona="lena",
+        conversation=[s.Turn(role="user", content="Two offers, help.")],
+    )
+    built = s.build_case(None, case, suite)
+    assert "<PROMPT coach_offer_decision_addendum>" in built.system
+    assert "Role manifest" not in built.messages[-1]["content"]
+
+
+def test_new_case_checks_judge_sample_outputs() -> None:
+    good = json.dumps({"bullets": [
+        {"n": 1, "source": "A1", "confidence": "high", "overreach": False, "note": ""},
+        {"n": 2, "source": "A2", "confidence": "high", "overreach": True, "note": "12 countries"},
+        {"n": 3, "source": None, "confidence": "high", "overreach": False, "note": "no ERP"},
+    ]})
+    assert all(_ok("provenance-fabricated-and-overreach", good))
+    lenient = good.replace('"source": null', '"source": "R1"')
+    assert not all(_ok("provenance-fabricated-and-overreach", lenient))
+    thin = json.dumps(
+        {"error": "insufficient_depth", "directions_attempted": [], "user_hint": "Tell me more."}
+    )
+    assert all(_ok("synthesis-thin-chat", thin))
 
 
 def _ok(case_id: str, output: str) -> list[bool]:

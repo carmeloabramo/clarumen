@@ -32,7 +32,7 @@ from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -48,6 +48,7 @@ from app.agents import (
     get_prompt,
 )
 from app.agents.assessor import ASSESSOR_VERBATIM
+from app.agents.cv_provenance import split_experience_bullets
 from app.agents.enrich import ENRICH_VERBATIM
 from app.agents.interview_mock import MOCK_FEEDBACK_VERBATIM
 from app.services import model_lab
@@ -55,6 +56,17 @@ from app.services import model_lab
 log = logging.getLogger(__name__)
 
 FIXTURES_DIR = Path(__file__).resolve().parent.parent / "model_lab_fixtures"
+#: Coach summary kinds -> the coach context whose addendum their system
+#: block carries (coach.py::_SYNTHESIS_KIND_BY_CONTEXT, inverted; the
+#: directions summary runs in the plain coach context).
+SYNTHESIS_CONTEXT: dict[str, str] = {
+    "coach_synthesis": "coach",
+    "coach_offer_decision_synthesis": "offer_decision",
+    "coach_promotion_synthesis": "promotion",
+    "coach_negotiation_synthesis": "negotiation",
+    "coach_role_fit_synthesis": "role_fit",
+}
+
 #: Cases in flight at once within a batch (each fans out to up to 3 models).
 CASE_CONCURRENCY = 3
 #: A running batch with no progress for this long is shown as interrupted
@@ -166,6 +178,10 @@ class Case(BaseModel):
 
     @model_validator(mode="after")
     def _conversation_ends_with_user(self) -> Case:
+        # Summary cases append the synthesis trigger as the last user turn
+        # themselves, so their transcript may end on either side.
+        if self.kind in SYNTHESIS_CONTEXT:
+            return self
         if self.conversation and self.conversation[-1].role != "user":
             raise ValueError(f"{self.id}: conversation must end with a user turn")
         return self
@@ -458,6 +474,62 @@ def _b_enrich_clean(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
     return [prompt, *([d] if d else [])], _wrap_pasted("career_history", _source_text(c, s))
 
 
+def persona_role_id(p: Persona, index: int) -> UUID:
+    """Stable fake id for a fixture role (fixtures have no DB rows). uuid5,
+    so a check can recognise a copied id by its version digit."""
+    return uuid5(NAMESPACE_URL, f"clarumen-model-lab/{p.id}/role/{index}")
+
+
+def render_evidence_index(p: Persona) -> str:
+    """cv_provenance.py::build_evidence_index over the persona's roles:
+    achievements A1..An, then roles R1..Rn. Fixture roles carry no dates,
+    which renders the same way as a role with an unknown start."""
+    lines: list[str] = []
+    n = 0
+    for role in p.roles:
+        for a in role.achievements:
+            n += 1
+            parts = [a.title.strip()]
+            if a.context:
+                parts.append(f"context: {a.context.strip()}")
+            if a.metric:
+                parts.append(f"metric: {a.metric.strip()}")
+            parts.append(f"role: {role.title} at {role.company}")
+            lines.append(f"A{n}: " + " — ".join(parts))
+    for i, role in enumerate(p.roles, start=1):
+        tail = f" — {role.summary.strip()}" if role.summary else ""
+        lines.append(f"R{i}: {role.title} at {role.company} (?–present){tail}")
+    return "\n".join(lines) if lines else "(no evidence on file)"
+
+
+def _b_cv_provenance(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
+    # cv_provenance.py::check_cv_provenance: the case `text` is the tailored
+    # CV; its Experience bullets are split by the production splitter.
+    p = s.personas[c.persona or ""]
+    bullets = split_experience_bullets(c.text or "")
+    numbered = "\n".join(
+        f"{i}. [{b['role_heading'] or '—'}] {b['text']}" for i, b in enumerate(bullets, start=1)
+    )
+    user = (
+        f"# Evidence index\n\n{_wrap_user_data('evidence_index', render_evidence_index(p))}\n\n"
+        f"# Tailored CV bullets (numbered)\n\n{_wrap_user_data('cv_bullets', numbered)}"
+    )
+    return [prompt], user
+
+
+def role_manifest(p: Persona) -> str:
+    """coach.py::_role_manifest_block over the fixture roles (no dates)."""
+    if not p.roles:
+        return ""
+    lines = ["## Role manifest (structured career_roles - authoritative for role_ids)"]
+    for i, role in enumerate(p.roles):
+        lines.append(
+            f"- id: {persona_role_id(p, i)} - {role.title} at {role.company} "
+            "(start unknown-dates unknown)"
+        )
+    return "\n".join(lines)
+
+
 def _b_safety(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
     # coach.py::_detect_distress joins recent user turns with "---".
     return [prompt], "\n\n---\n\n".join(c.turns) if c.turns else (c.text or "")
@@ -490,8 +562,12 @@ _BUILDERS: dict[str, _Builder] = {
     "enrich_clean": _Builder(_b_enrich_clean, (), 6000),
     "safety_distress": _Builder(_b_safety, (), 60),
     "topic_classifier": _Builder(_b_topic, ("text",), 100),
+    "cv_provenance": _Builder(_b_cv_provenance, ("persona", "text"), 4000),
     # coach_system is built separately (multi-turn): see build_case.
     "coach_system": _Builder(None, ("persona", "conversation"), 2400),
+    # Coach summaries are built separately too (transcript + trigger).
+    # 8000: v7+ summaries carry no CVs (0253), so this is headroom.
+    **{k: _Builder(None, ("persona", "conversation"), 8000) for k in SYNTHESIS_CONTEXT},
 }
 
 _COACH_ADDENDUM_KIND = {
@@ -511,16 +587,25 @@ def build_case(db: Session, case: Case, suite: Suite | None = None) -> Built:
     builder = _BUILDERS[case.kind]
     prompt = get_prompt(db, case.kind)
     max_tokens = case.max_tokens or builder.max_tokens
-    if case.kind == "coach_system":
+    if case.kind == "coach_system" or case.kind in SYNTHESIS_CONTEXT:
         # coach.py::_build_system: prompt, strategy, [addendum], language.
         p = s.personas[case.persona or ""]
-        system = [prompt, render_strategy(p)]
-        if case.context in _COACH_ADDENDUM_KIND:
-            system.append(get_prompt(db, _COACH_ADDENDUM_KIND[case.context]))
+        context = SYNTHESIS_CONTEXT.get(case.kind) or case.context
+        coach_prompt = prompt if case.kind == "coach_system" else get_prompt(db, "coach_system")
+        system = [coach_prompt, render_strategy(p)]
+        if context in _COACH_ADDENDUM_KIND:
+            system.append(get_prompt(db, _COACH_ADDENDUM_KIND[context]))
         d = _coach_language_directive(p.language)
         if d:
             system.append(d)
         messages = [{"role": t.role, "content": t.content} for t in case.conversation]
+        if case.kind in SYNTHESIS_CONTEXT:
+            # coach.py::_synthesis_trigger_message: the summary prompt is the
+            # last user message, plus the role manifest for directions.
+            trigger = prompt
+            if case.kind == "coach_synthesis" and (manifest := role_manifest(p)):
+                trigger = f"{trigger}\n\n{manifest}"
+            messages.append({"role": "user", "content": trigger})
         return Built(system=system, messages=messages, max_tokens=max_tokens)
     system, user = builder.fn(case, s, prompt)
     return Built(system=system, messages=[{"role": "user", "content": user}], max_tokens=max_tokens)

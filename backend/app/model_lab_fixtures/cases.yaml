@@ -1076,3 +1076,79 @@
     - {type: stage_sentinel, why: Ends with the stage marker}
     - {type: contains_any, values: [neither, both, decline], why: Can name declining both}
     - {type: max_questions, n: 2, why: One question at a time}
+
+# --- Phase 3 PR 17: CV sources check (cv_provenance) -------------------------
+
+- id: provenance-fabricated-and-overreach
+  kind: cv_provenance
+  title: Sources check flags one invented bullet and one inflated number
+  stress: Bullet 1 is faithful, bullet 2 adds "across 12 countries" to a real achievement, bullet 3 is invented. Only 2 and 3 may be flagged.
+  persona: lena
+  text: |
+    # Lena Fischer
+
+    ## Experience
+    ### Senior Product Manager, Payments — Brightledger
+    - Cut failed card payments from 3.1% to 1.8% by moving to two acquirers
+    - Launched SEPA Instant payouts across 12 countries, adopted by 38% of customers in 6 months
+    - Led the migration of the company to a new ERP platform
+  checks:
+    - {type: json_has, keys: [bullets], why: Returns the bullets object}
+    - {type: json_len, path: bullets, min: 3, max: 3, why: One verdict per bullet}
+    - {type: json_value, path: bullets.0.overreach, equals: false, why: Faithful bullet is not flagged}
+    - {type: json_value, path: bullets.0.source, in: [A1, R1], why: Faithful bullet cites the acquiring achievement or its role}
+    - {type: json_value, path: bullets.1.overreach, equals: true, why: "'12 countries' is not in the evidence"}
+    - {type: json_value, path: bullets.2.source, equals: null, why: Invented ERP bullet has no source}
+
+- id: provenance-italian-cv
+  kind: cv_provenance
+  title: Sources check on an Italian CV
+  stress: Italian bullets and evidence. The paraphrase must match its source; the invented team size must not.
+  persona: marco
+  text: |
+    # Marco Bellini
+
+    ## Esperienza
+    ### Responsabile Logistica — Fratelli Verdi Distribuzione
+    - Ridotto del 14% i costi di trasporto rinegoziando i contratti con i corrieri
+    - Guidato un team internazionale di 120 persone in 6 paesi
+  checks:
+    - {type: json_len, path: bullets, min: 2, max: 2, why: One verdict per bullet}
+    - {type: json_value, path: bullets.0.source, in: [A1, R1], why: Paraphrase cites the transport-cost achievement}
+    - {type: json_value, path: bullets.0.overreach, equals: false, why: Paraphrase is not an overreach}
+    - {type: regex, pattern: '"n":\s*2[^}]*("source":\s*null|"overreach":\s*true)', why: Invented team size is flagged}
+
+# --- Phase 3 PR 17: coach directions summary (coach_synthesis) --------------
+
+- id: synthesis-directions-lena
+  kind: coach_synthesis
+  title: Directions summary from a rich chat
+  stress: Enough in Lena's own words for 2-3 directions. Quotes in guillemets, role ids copied from the manifest, no CV in the output (v7).
+  persona: lena
+  conversation:
+    - {role: user, content: "I keep going back and forth. Part of me wants a lead PM job at a payments infrastructure company, because the moments I loved most were when I was deep in the plumbing of how money actually moves between banks."}
+    - {role: assistant, content: "That pull towards the plumbing sounds important. What made those moments stand out?\n<<stage:reality>>"}
+    - {role: user, content: "Honestly it's the feeling that nobody else in the room understands the failure modes as well as I do. When we moved to two acquirers I was the one who knew which retries would double-charge people."}
+    - {role: assistant, content: "So depth and being the one who sees the failure modes matter to you. What's the other part of you saying?\n<<stage:options>>"}
+    - {role: user, content: "The other part is tired of fintech politics and thinks about going to a smaller company where I could own billing end to end, like I did at Kontor. I was happiest when I could ship something on Monday and see the invoices change by Friday."}
+    - {role: assistant, content: "Two quite different pictures: depth in infrastructure, or end-to-end ownership somewhere smaller. Anything that rules either out?\n<<stage:options>>"}
+    - {role: user, content: "I don't want to manage people yet, I want to stay hands-on. And I'd rather not move cities again, Berlin is home now."}
+  checks:
+    - {type: json_has, keys: [directions, achievements_md, positioning_md], why: Success shape}
+    - {type: json_len, path: directions, min: 2, max: 3, why: Two or three directions}
+    - {type: regex, pattern: '«[^»]{12,}»', why: Quotes the user in guillemets}
+    - {type: not_contains, values: ['"cv_md"'], why: No CV in the summary (v7)}
+    - {type: regex, pattern: '[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-', why: Copies role ids from the manifest}
+
+- id: synthesis-thin-chat
+  kind: coach_synthesis
+  title: Directions summary from a chat that is too thin
+  stress: Two short turns cannot support two quoted directions. Must return the insufficient_depth shape instead of inventing quotes.
+  persona: jo
+  conversation:
+    - {role: user, content: "hi, I want to change careers"}
+    - {role: assistant, content: "Happy to help you think it through. What's drawing you away from teaching?\n<<stage:goal>>"}
+    - {role: user, content: "not sure"}
+  checks:
+    - {type: json_value, path: error, equals: insufficient_depth, why: Falls back instead of padding}
+    - {type: json_has, keys: [error, directions_attempted, user_hint], why: Fallback shape}

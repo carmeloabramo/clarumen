@@ -229,6 +229,21 @@ marco:
   positioning: |
     Responsabile logistica che porta numeri concreti su costi e servizio.
     Obiettivo: Responsabile Supply Chain, aziende medio-grandi.
+  roles:
+    - title: Responsabile Logistica
+      company: Fratelli Verdi Distribuzione
+      summary: Gestisce 2 magazzini (32.000 m²) e un team di 45 persone.
+      achievements:
+        - title: Costi di trasporto ridotti rinegoziando con i corrieri
+          metric: -14%
+        - title: Introdotto un nuovo WMS
+          metric: accuratezza inventario dal 94% al 99,2%
+    - title: Supply Chain Planner
+      company: Casa Dolce Retail
+      summary: Pianificazione della domanda per 1.200 referenze.
+      achievements:
+        - title: Nuovo modello di previsione della domanda
+          metric: rotture di stock -30%
 
 sam:
   label: Sam Okoye — new graduate developer
