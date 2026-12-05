@@ -4,6 +4,18 @@ import { api } from '../../api'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { ChevronRight, Info } from 'lucide-react'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import {
   Select,
   SelectContent,
@@ -102,6 +114,40 @@ function diffLines(a: string, b: string): { kind: 'eq' | 'add' | 'del'; text: st
   return out
 }
 
+// Group kinds by name prefix. Order here is display order; anything that
+// matches no rule lands in "Other".
+const GROUP_RULES: Array<{ group: string; re: RegExp; strip?: boolean }> = [
+  { group: 'Coach', re: /^coach(?=_|$)/, strip: true },
+  { group: 'Interview', re: /^interview(?=_|$)/, strip: true },
+  { group: 'CV & career base', re: /^(cv|cover_letter|tailoring|achievements?|career_base|career_brief|linkedin|enrich|positioning|role_summary)(?=_|$)/ },
+  { group: 'Jobs', re: /^(assessment|normalize|normalizer|job|jobs)(?=_|$)/ },
+  { group: 'Safety & routing', re: /^(safety|topic|intent)(?=_|$)/ },
+]
+
+function groupPrompts(rows: Prompt[]) {
+  const buckets = new Map<string, Array<{ prompt: Prompt; label: string }>>()
+  for (const p of rows) {
+    let group = 'Other'
+    let label = p.kind
+    for (const r of GROUP_RULES) {
+      const m = p.kind.match(r.re)
+      if (m) {
+        group = r.group
+        // Strip the group prefix; keep the full kind when nothing remains.
+        const rest = p.kind.slice(m[0].length).replace(/^_/, '')
+        if (rest && r.strip) label = rest
+        break
+      }
+    }
+    if (!buckets.has(group)) buckets.set(group, [])
+    buckets.get(group)!.push({ prompt: p, label })
+  }
+  const order = [...GROUP_RULES.map((r) => r.group), 'Other']
+  return order
+    .filter((g) => buckets.has(g))
+    .map((g) => ({ group: g, items: buckets.get(g)! }))
+}
+
 function UsageRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center gap-3 text-sm">
@@ -126,6 +172,8 @@ export default function AdminPrompts() {
   const [versions, setVersions] = useState<PromptVersion[]>([])
   const [selectedVersion, setSelectedVersion] = useState<number | null>(null)
   const [reverting, setReverting] = useState(false)
+  const [filter, setFilter] = useState('')
+  const [usageOpen, setUsageOpen] = useState(false)
 
   useEffect(() => {
     api.get<Prompt[]>('/admin/prompts').then((rows) => {
@@ -246,54 +294,83 @@ export default function AdminPrompts() {
   const compareVersion = selectedVersion != null ? versions.find((v) => v.version === selectedVersion) : null
   const diff = compareVersion ? diffLines(compareVersion.content, draft) : null
 
+  const q = filter.trim().toLowerCase()
+  const grouped = groupPrompts(prompts.filter((p) => !q || p.kind.toLowerCase().includes(q)))
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6">
-      {/* Left rail — prompt kinds */}
-      <nav className="space-y-1 lg:max-h-[calc(100vh-8rem)] lg:overflow-auto lg:pr-1">
-        {prompts.map((p) => (
-          <button
-            key={p.kind}
-            type="button"
-            onClick={() => selectPrompt(p.kind)}
-            className={cn(
-              'flex w-full items-center justify-between gap-2 rounded-md border-l-2 px-3 py-2 text-left font-mono text-sm',
-              active === p.kind
-                ? 'border-primary bg-muted font-medium text-foreground'
-                : 'border-transparent text-muted-foreground hover:bg-muted/50',
-            )}
-          >
-            <span className="truncate">{p.kind}</span>
-            <span className="flex shrink-0 items-center gap-1">
-              {drift[p.kind]?.status === 'differs' && (
-                <Badge
-                  variant="outline"
-                  className="border-attention/60 text-[10px]"
-                  title="Live text differs from its migration baseline"
-                >
-                  edited
-                </Badge>
-              )}
-              <Badge variant="outline" className="font-mono text-[10px]">
-                v{p.version}
-              </Badge>
-            </span>
-          </button>
+      {/* Left rail — prompt kinds, grouped by prefix */}
+      <nav
+        aria-label="Prompt kinds"
+        className="space-y-3 lg:sticky lg:top-0 lg:max-h-[calc(100dvh-7.5rem)] lg:self-start lg:overflow-auto lg:pr-1"
+      >
+        <div className="sticky top-0 z-10 bg-background pb-1">
+          <Input
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder="Filter prompts…"
+            aria-label="Filter prompts"
+            className="h-8 text-sm"
+          />
+        </div>
+        {grouped.length === 0 && (
+          <p className="px-1 text-xs text-muted-foreground">No prompts match.</p>
+        )}
+        {grouped.map(({ group, items }) => (
+          <div key={group} className="space-y-0.5">
+            <div className="px-3 pb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              {group} <span className="font-mono">· {items.length}</span>
+            </div>
+            {items.map(({ prompt: p, label }) => (
+              <button
+                key={p.kind}
+                type="button"
+                title={p.kind}
+                onClick={() => selectPrompt(p.kind)}
+                className={cn(
+                  'flex w-full items-start justify-between gap-2 rounded-md border-l-2 px-3 py-1.5 text-left font-mono text-xs',
+                  active === p.kind
+                    ? 'border-primary bg-muted font-medium text-foreground'
+                    : 'border-transparent text-muted-foreground hover:bg-muted/50',
+                )}
+              >
+                <span className="min-w-0 break-words [overflow-wrap:anywhere]">{label}</span>
+                <span className="flex shrink-0 items-center gap-1">
+                  {drift[p.kind]?.status === 'differs' && (
+                    <Badge
+                      variant="outline"
+                      className="border-attention/60 text-[10px]"
+                      title="Live text differs from its migration baseline"
+                    >
+                      edited
+                    </Badge>
+                  )}
+                  <Badge variant="outline" className="font-mono text-[10px]">
+                    v{p.version}
+                  </Badge>
+                </span>
+              </button>
+            ))}
+          </div>
         ))}
       </nav>
 
       {/* Right detail */}
       {active && activePrompt ? (
-        <div className="space-y-4 min-w-0">
-          <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div>
-              <h2 className="font-mono text-lg font-semibold text-foreground">{active}</h2>
-              <p className="text-xs text-muted-foreground">
-                Last edited {new Date(activePrompt.updated_at).toLocaleString()} · v{activePrompt.version}
-              </p>
-            </div>
-            <Button onClick={save} disabled={saving || reverting}>
-              {saving ? 'Saving…' : 'Save changes'}
-            </Button>
+        <div className="space-y-3 min-w-0">
+          <div>
+            <h2 className="break-all font-mono text-lg font-semibold text-foreground">{active}</h2>
+            <p className="text-xs text-muted-foreground">
+              Last edited {new Date(activePrompt.updated_at).toLocaleString()} · v{activePrompt.version}
+              {u && (
+                <>
+                  {' '}
+                  · {u.calls_30d.toLocaleString()} calls / 30d · {fmtLatency(u.avg_latency_ms)} avg ·{' '}
+                  <span className="font-mono">{resolvedModel}</span>
+                  {u.shared && ' · covers all coach prompts'}
+                </>
+              )}
+            </p>
           </div>
 
           {drift[active]?.status === 'differs' && (
@@ -311,32 +388,28 @@ export default function AdminPrompts() {
             </div>
           )}
 
-          {/* Where this prompt is used */}
+          {/* Where this prompt is used — collapsed by default */}
           {u && (
-            <div className="rounded-lg border border-border p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Where this prompt is used
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {u.calls_30d.toLocaleString()} calls / 30d · {fmtLatency(u.avg_latency_ms)} avg ·{' '}
-                  <span className="font-mono">{resolvedModel}</span>
-                  {u.shared && ' · covers all coach prompts'}
-                </span>
-              </div>
-              <div className="space-y-1.5">
-                <UsageRow label="Route" value={u.route} />
-                <UsageRow label="Backend" value={u.backend} />
-                <UsageRow label="Trigger" value={u.trigger} />
-                <UsageRow label="Frontend" value={u.frontend} />
-              </div>
-              <p className="text-sm text-muted-foreground">{u.description}</p>
-            </div>
+            <Collapsible open={usageOpen} onOpenChange={setUsageOpen}>
+              <CollapsibleTrigger className="group flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground">
+                <ChevronRight className="h-3.5 w-3.5 transition-transform group-data-[state=open]:rotate-90" />
+                Where this prompt is used
+              </CollapsibleTrigger>
+              <CollapsibleContent className="mt-2 space-y-3 rounded-lg border border-border bg-card p-3">
+                <p className="text-sm text-muted-foreground">{u.description}</p>
+                <div className="space-y-1.5">
+                  <UsageRow label="Route" value={u.route} />
+                  <UsageRow label="Backend" value={u.backend} />
+                  <UsageRow label="Trigger" value={u.trigger} />
+                  <UsageRow label="Frontend" value={u.frontend} />
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
           )}
 
-          {/* Model + thinking effort */}
-          <div className="flex gap-3 flex-wrap items-end">
-            <div className="space-y-1 min-w-[260px]">
+          {/* Toolbar: model + thinking effort + save */}
+          <div className="sticky top-0 z-10 -mx-1 flex flex-wrap items-end gap-3 border-b border-border bg-background px-1 py-2">
+            <div className="space-y-1 w-full sm:w-[260px]">
               <label className="text-xs font-medium text-muted-foreground">Model</label>
               <Select value={modelDraft} onValueChange={setModelDraft}>
                 <SelectTrigger className="w-full">
@@ -351,7 +424,7 @@ export default function AdminPrompts() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1 min-w-[260px]">
+            <div className="space-y-1 w-full sm:w-[220px]">
               <label className="text-xs font-medium text-muted-foreground">Thinking effort</label>
               <Select value={effortDraft} onValueChange={setEffortDraft}>
                 <SelectTrigger className="w-full">
@@ -366,16 +439,38 @@ export default function AdminPrompts() {
                 </SelectContent>
               </Select>
             </div>
-            <p className="text-xs text-muted-foreground italic max-w-md">
-              System default ={' '}
-              {models ? modelLabel(models.default) : 'the LLM_MODEL setting'} with no thinking.
-              Effort enables adaptive thinking and hints depth; the model decides on its own.
-            </p>
+            <TooltipProvider delayDuration={150}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="About model and thinking effort"
+                  className="mb-2 text-muted-foreground hover:text-foreground"
+                >
+                  <Info className="h-4 w-4" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">
+                System default = {models ? modelLabel(models.default) : 'the LLM_MODEL setting'} with no
+                thinking. Effort enables adaptive thinking and hints depth; the model decides on its own.
+              </TooltipContent>
+            </Tooltip>
+            </TooltipProvider>
+            <div className="ml-auto flex items-center gap-2">
+              {diff && (
+                <Button variant="secondary" onClick={() => setSelectedVersion(null)}>
+                  Close diff
+                </Button>
+              )}
+              <Button onClick={save} disabled={saving || reverting}>
+                {saving ? 'Saving…' : 'Save changes'}
+              </Button>
+            </div>
           </div>
 
           {/* Editor / diff */}
           {diff ? (
-            <div className="font-mono text-xs border border-border rounded-md p-3 bg-muted/30 max-h-[480px] overflow-auto">
+            <div className="min-h-[calc(100dvh-16rem)] overflow-auto rounded-md border border-border bg-card p-3 font-mono text-xs">
               <div className="text-muted-foreground mb-2">
                 Diff: v{compareVersion!.version} (left) → current draft (right)
               </div>
@@ -401,54 +496,62 @@ export default function AdminPrompts() {
             <Textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              rows={20}
-              className="font-mono resize-y"
+              spellCheck={false}
+              aria-label={`${active} prompt text`}
+              className="min-h-[calc(100dvh-16rem)] resize-y whitespace-pre-wrap break-words bg-card font-mono text-[13px] leading-relaxed"
             />
-          )}
-          {diff && (
-            <div className="flex justify-end">
-              <Button variant="secondary" size="sm" onClick={() => setSelectedVersion(null)}>
-                Close diff
-              </Button>
-            </div>
           )}
 
           {/* Version history */}
-          <div className="border border-border rounded-md p-3">
-            <div className="text-sm font-semibold mb-2">Version history</div>
+          <div className="rounded-md border border-border bg-card">
+            <div className="border-b border-border px-3 py-2 text-sm font-semibold">Version history</div>
             {versions.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No prior versions.</p>
+              <p className="p-3 text-xs text-muted-foreground">No prior versions.</p>
             ) : (
-              <div className="flex flex-wrap gap-2">
-                {versions.map((v) => (
-                  <div
-                    key={v.version}
-                    className={cn(
-                      'flex items-center gap-2 rounded border border-border p-2 text-xs',
-                      selectedVersion === v.version ? 'bg-muted' : 'hover:bg-muted/50',
-                    )}
-                  >
-                    <div>
-                      <div className="font-mono">v{v.version}</div>
-                      <div className="text-muted-foreground">
-                        {new Date(v.created_at).toLocaleString()}
-                      </div>
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <Button variant="outline" size="sm" onClick={() => setSelectedVersion(v.version)}>
-                        Diff
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => revert(v.version)}
-                        disabled={reverting || saving}
+              <div className="max-h-64 overflow-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="h-8 w-20">Version</TableHead>
+                      <TableHead className="h-8">Date</TableHead>
+                      <TableHead className="h-8 text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {versions.map((v) => (
+                      <TableRow
+                        key={v.version}
+                        data-state={selectedVersion === v.version ? 'selected' : undefined}
                       >
-                        Revert
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+                        <TableCell className="py-1 font-mono text-xs">v{v.version}</TableCell>
+                        <TableCell className="py-1 text-xs text-muted-foreground">
+                          {new Date(v.created_at).toLocaleString()}
+                        </TableCell>
+                        <TableCell className="py-1 text-right">
+                          <div className="flex justify-end gap-1">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-7"
+                              onClick={() => setSelectedVersion(v.version)}
+                            >
+                              Diff
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7"
+                              onClick={() => revert(v.version)}
+                              disabled={reverting || saving}
+                            >
+                              Revert
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </div>
             )}
           </div>
