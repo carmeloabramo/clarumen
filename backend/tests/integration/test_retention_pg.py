@@ -153,6 +153,67 @@ def test_sweep_deletes_old_closed_coach_sessions_only(db) -> None:
     db.commit()
 
 
+def test_sweep_deletes_unpinned_memory_once_its_sources_are_gone(db) -> None:
+    """Coach memory retention (owner decision 2026-12-05, ROPA item 8): a
+    non-pinned entry goes once every source session is gone AND it hasn't been
+    confirmed for COACH_SESSION_RETENTION_DAYS + the after-sources window.
+    Each kept case is one way the rule could over-delete."""
+    from app.models.coach_memory import CoachMemoryEntry
+
+    now = datetime.now(UTC)
+    window = (
+        retention.COACH_SESSION_RETENTION_DAYS
+        + retention.COACH_MEMORY_RETENTION_DAYS_AFTER_SOURCES
+    )
+    old = (now - timedelta(days=window + 10)).date()
+    young = (now - timedelta(days=window - 10)).date()
+
+    acct = Account(email=f"memory-retention-it-{uuid4().hex[:10]}@example.test")
+    db.add(acct)
+    db.commit()
+    aid = acct.id
+
+    live = CoachSession(account_id=aid, messages=[], status="open")
+    db.add(live)
+    db.commit()
+    gone_id = str(uuid4())  # a session retention already deleted
+
+    def entry(text, *, observed, sources, pinned=False):
+        e = CoachMemoryEntry(
+            account_id=aid, context="coach", text=text, pinned=pinned,
+            source_session_ids=sources, observed_at=observed,
+        )
+        db.add(e)
+        return e
+
+    expired = entry("old and orphaned", observed=old, sources=[gone_id])
+    no_sources = entry("legacy backfill", observed=old, sources=[])
+    pinned = entry("user's own words", observed=old, sources=[gone_id], pinned=True)
+    still_live = entry("tied to an open session", observed=old, sources=[gone_id, str(live.id)])
+    recent = entry("confirmed recently", observed=young, sources=[gone_id])
+    db.commit()
+    ids = {k: e.id for k, e in {
+        "expired": expired, "no_sources": no_sources, "pinned": pinned,
+        "still_live": still_live, "recent": recent,
+    }.items()}
+
+    counts = retention.sweep(db, now=now)
+    assert counts["coach_memory_entries_deleted"] >= 2
+
+    db.expire_all()
+    assert db.get(CoachMemoryEntry, ids["expired"]) is None
+    assert db.get(CoachMemoryEntry, ids["no_sources"]) is None
+    assert db.get(CoachMemoryEntry, ids["pinned"]) is not None, "pinned lines are the user's"
+    assert db.get(CoachMemoryEntry, ids["still_live"]) is not None, "a live source keeps it"
+    assert db.get(CoachMemoryEntry, ids["recent"]) is not None, "inside the window"
+
+    again = retention.sweep(db, now=now)
+    assert again["coach_memory_entries_deleted"] == 0
+
+    db.delete(db.get(Account, aid))
+    db.commit()
+
+
 def test_sweep_expires_old_flag_text_but_keeps_the_row_and_escalations(db) -> None:
     """Pre-launch audit #8: `api_write_flags.raw_value` (the user's own
     flagged text) had no retention policy."""

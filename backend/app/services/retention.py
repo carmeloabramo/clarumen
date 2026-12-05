@@ -42,12 +42,19 @@ Five policies. Four at 90 days, one at 12 months:
     "necessary" past the point the digest exists. 12 months also matches the
     stage-2 auth_events purge, so one number covers both.
 
-    ⚠ KNOWN GAP: `coach_memory` / `coach_memory_entries` are DERIVED from
-    these transcripts and are NOT swept here. Expiring the transcript does
-    not expire the digest distilled from it. That is a deliberate scope
-    boundary, not an oversight — the digest needs its own retention position
-    (docs/22-ropa.md A3). Do not describe this sweep as "coach data expires
-    after 12 months"; it is the transcripts that expire.
+    Memory distilled from these transcripts has its own, later rule since
+    2026-12-05 (see "Coach memory entries" below): it does not expire with
+    the transcript. Do not describe this sweep as "coach data expires after
+    12 months"; it is the transcripts that expire.
+
+Coach memory entries (`coach_memory_entries`, owner decision 2026-12-05):
+    a NON-PINNED entry is deleted once every session it came from has been
+    swept AND it has not been confirmed again (`observed_at`, migration 0225)
+    for 12 months after those transcripts expired — in practice two years after
+    the candidate last said it. Pinned entries are the user's own words and
+    stay until the user forgets them or the account is erased. An entry still
+    tied to a live session (an open one, or a closed one inside its 12 months)
+    is kept. This closes docs/22-ropa.md open item 8.
 
 Idempotent and safe to run on any schedule — the worker calls it daily. If the
 worker is scaled to N replicas each runs it; the second pass simply matches
@@ -58,12 +65,13 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, or_, update
+from sqlalchemy import String, cast, delete, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models.api_write_flag import APIWriteFlag
 from app.models.auth_event import AuthEvent
 from app.models.auth_session import AuthSession
+from app.models.coach_memory import CoachMemoryEntry
 from app.models.coach_session import CoachSession
 from app.models.event import Event
 from app.services.injection_filter import ERASED_MARKER, EXPIRED_MARKER
@@ -77,6 +85,10 @@ EVENTS_RETENTION_DAYS = 90
 # record of a real conversation, and continuity is carried by `coach_memory`
 # rather than the raw text. Closed sessions only.
 COACH_SESSION_RETENTION_DAYS = 365
+# Coach memory outlives its transcripts by this long (owner decision
+# 2026-12-05). Measured from the entry's `observed_at`, so the effective age at
+# deletion is COACH_SESSION_RETENTION_DAYS + this.
+COACH_MEMORY_RETENTION_DAYS_AFTER_SOURCES = 365
 # Injection-filter flags keep up to 4,000 characters of the user's own text
 # (`api_write_flags.raw_value`) so an admin can triage them. 90 days is ample
 # for triage; after that the text goes and the row stays as the audit record.
@@ -150,6 +162,30 @@ def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         or 0
     )
 
+    # GDPR Art. 5(1)(e) — coach memory. Runs AFTER the transcript delete so a
+    # session swept in this same pass already counts as gone. Non-pinned only;
+    # "every source gone" is a NOT EXISTS over the entry's JSONB id list, so an
+    # entry with no sources at all (the 0193 legacy backfill) qualifies on age.
+    memory_cutoff = (
+        now
+        - timedelta(days=COACH_SESSION_RETENTION_DAYS + COACH_MEMORY_RETENTION_DAYS_AFTER_SOURCES)
+    ).date()
+    live_source = (
+        select(CoachSession.id)
+        .where(CoachMemoryEntry.source_session_ids.has_key(cast(CoachSession.id, String)))
+        .exists()
+    )
+    memory_entries_deleted = (
+        db.execute(
+            delete(CoachMemoryEntry).where(
+                CoachMemoryEntry.pinned.is_(False),
+                CoachMemoryEntry.observed_at < memory_cutoff,
+                ~live_source,
+            )
+        ).rowcount
+        or 0
+    )
+
     # GDPR Art. 5(1)(e) — flagged free text. Until 2026-11 this table had no
     # retention position at all (pre-launch audit #8).
     flag_cutoff = now - timedelta(days=API_WRITE_FLAG_TEXT_RETENTION_DAYS)
@@ -172,6 +208,7 @@ def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         "revoked_sessions_deleted": deleted_sessions,
         "analytics_events_anonymised": analytics_anonymised,
         "coach_sessions_deleted": coach_sessions_deleted,
+        "coach_memory_entries_deleted": memory_entries_deleted,
         "flag_texts_expired": flag_texts_expired,
     }
     if any(counts.values()):
