@@ -2,7 +2,14 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0225`.**
+**Current migration head: `0226`.**
+
+> `0226` (2026-12-05) adds `profile_signals` (cross-tab learning ledger: `account_id` FK CASCADE,
+> `source`, `source_id` (no FK), `kind`, `payload` JSONB, `created_at`, `updated_at`, `consumed_at`;
+> partial index on `(account_id, created_at) WHERE consumed_at IS NULL`, plus
+> `(account_id, kind, source_id)`) and `accounts.profile_learning_enabled` (BOOL NOT NULL DEFAULT
+> true). Rows are written by `services/profile_signals.py` only while the switch is on and coach
+> consent is given; retention sweeps them at 90 days.
 
 > `0225` (2026-12-05) adds `coach_memory_entries.observed_at` (DATE, NOT NULL, default today, backfilled
 > from `updated_at`) and `valid_until` (DATE, nullable), and bumps `coach_memory_compact_ops` to v2

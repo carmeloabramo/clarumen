@@ -2669,7 +2669,11 @@
     "coachConsentRevokeCta": "Turn off",
     "coachConsentRevoked": "Coaching turned off. Your past conversations are kept and still readable; no new coaching will run until you agree again.",
     "moodConsentGrantCta": "Turn on",
-    "moodConsentGranted": "Mood tracking is on."
+    "moodConsentGranted": "Mood tracking is on.",
+    "profileLearningLabel": "Learn from everything you do",
+    "profileLearningHint": "Clarumen notes what happens in your other tabs, such as job outcomes, assessment gaps, mock interviews and edits to your CVs and cover letters, so the coach can learn from it. Nothing reaches your profile unless you confirm it. Needs coaching to be on. Turning this off deletes anything not yet learned from.",
+    "profileLearningOnToast": "Learning from your other tabs is on.",
+    "profileLearningOffToast": "Learning from your other tabs is off. Anything not yet learned from was deleted."
   },
   "roleFit": {
     "title": "Should you pursue this role?",

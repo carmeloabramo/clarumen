@@ -2669,7 +2669,11 @@
     "coachConsentRevokeCta": "Disattiva",
     "coachConsentRevoked": "Coaching disattivato. Le conversazioni passate restano leggibili; nessuna nuova sessione di coaching partirà finché non acconsenti di nuovo.",
     "moodConsentGrantCta": "Attiva",
-    "moodConsentGranted": "Il monitoraggio dell'umore è attivo."
+    "moodConsentGranted": "Il monitoraggio dell'umore è attivo.",
+    "profileLearningLabel": "Impara da tutto ciò che fai",
+    "profileLearningHint": "Clarumen prende nota di ciò che accade nelle altre schede, come gli esiti delle candidature, le lacune emerse nelle valutazioni, i colloqui simulati e le modifiche a CV e lettere di presentazione, così il coach può impararne. Nulla entra nel tuo profilo senza la tua conferma. Richiede che il coaching sia attivo. Disattivandolo elimini ciò che non è ancora stato elaborato.",
+    "profileLearningOnToast": "L'apprendimento dalle altre schede è attivo.",
+    "profileLearningOffToast": "L'apprendimento dalle altre schede è disattivato. Ciò che non era ancora stato elaborato è stato eliminato."
   },
   "roleFit": {
     "title": "Dovresti candidarti per questo ruolo?",

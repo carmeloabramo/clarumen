@@ -2669,7 +2669,11 @@
     "coachConsentRevokeCta": "Désactiver",
     "coachConsentRevoked": "Coaching désactivé. Vos conversations passées sont conservées et restent lisibles ; aucun nouveau coaching ne sera lancé tant que vous n'aurez pas accepté à nouveau.",
     "moodConsentGrantCta": "Activer",
-    "moodConsentGranted": "Le suivi de l'humeur est activé."
+    "moodConsentGranted": "Le suivi de l'humeur est activé.",
+    "profileLearningLabel": "Apprendre de tout ce que vous faites",
+    "profileLearningHint": "Clarumen note ce qui se passe dans vos autres onglets, comme l'issue de vos candidatures, les lacunes relevées par les évaluations, les entretiens simulés et les modifications de vos CV et lettres de motivation, pour que le coach en tire des enseignements. Rien n'entre dans votre profil sans votre confirmation. Nécessite que le coaching soit activé. Le désactiver supprime ce qui n'a pas encore été pris en compte.",
+    "profileLearningOnToast": "L'apprentissage à partir de vos autres onglets est activé.",
+    "profileLearningOffToast": "L'apprentissage à partir de vos autres onglets est désactivé. Ce qui n'avait pas encore été pris en compte a été supprimé."
   },
   "roleFit": {
     "title": "Devriez-vous postuler à ce poste ?",

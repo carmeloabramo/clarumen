@@ -38,6 +38,7 @@ from app.models.coach_memory import CoachMemoryEntry
 from app.models.coach_session import CoachSession
 from app.models.job import Job, JobEvent
 from app.models.mood import MoodLog
+from app.models.profile_signal import ProfileSignal
 from app.models.reflection import WeeklyReflection
 from app.models.strategy import (
     AchievementDoc,
@@ -47,7 +48,7 @@ from app.models.strategy import (
     PersonalityResult,
     PositioningDoc,
 )
-from app.services import billing, injection_filter, practice, rate_limit
+from app.services import billing, injection_filter, practice, profile_signals, rate_limit
 from app.services.seed import CV_SLOTS, DEFAULT_CV_TITLES
 from app.services.session import COOKIE_NAME
 from app.services.storage import get_storage
@@ -185,6 +186,8 @@ class AccountMeOut(BaseModel):
     cv_language: str
     mood_tracking_consent: bool
     coach_consent: bool
+    #: Cross-tab learning switch (migration 0226).
+    profile_learning: bool
 
     @classmethod
     def from_model(cls, a: Account, db: Session | None = None) -> "AccountMeOut":
@@ -213,6 +216,8 @@ class AccountMeOut(BaseModel):
             cv_language=a.cv_language,
             mood_tracking_consent=a.mood_tracking_consent_at is not None,
             coach_consent=a.coach_consent_at is not None,
+            # `is not False`: an unflushed Account reads None, which is "on".
+            profile_learning=a.profile_learning_enabled is not False,
         )
 
 
@@ -226,6 +231,9 @@ class AccountUpdate(BaseModel):
     location: str | None = Field(default=None, max_length=200)
     linkedin_url: str | None = Field(default=None, max_length=300)
     website: str | None = Field(default=None, max_length=300)
+    # Cross-tab learning switch. None leaves it unchanged; False also deletes
+    # the signals not yet folded in.
+    profile_learning: bool | None = None
 
     @field_validator("linkedin_url", "website")
     @classmethod
@@ -279,6 +287,10 @@ def update_me(
         if val is not None:
             cleaned = val.strip()
             setattr(a, attr, cleaned or None)
+    if body.profile_learning is not None and body.profile_learning != a.profile_learning_enabled:
+        a.profile_learning_enabled = body.profile_learning
+        if not body.profile_learning:
+            profile_signals.discard_pending(db, aid)
     db.commit()
     db.refresh(a)
     return AccountMeOut.from_model(a, db)
@@ -1044,11 +1056,22 @@ def export_account(
         .all()
     )
 
+    signals = (
+        db.execute(
+            select(ProfileSignal)
+            .where(ProfileSignal.account_id == aid)
+            .order_by(ProfileSignal.created_at, ProfileSignal.id)
+        )
+        .scalars()
+        .all()
+    )
+
     data = {
         # v3: + coach_memory, + coach_commitments (2026-09-06)
         # v4: + coach_sharing (2026-11-14) — who you share with and what
         # v5: + coach_memory observed_at / valid_until (2026-12-05, 0225)
-        "schema_version": 5,
+        # v6: + profile_signals, + account.profile_learning (2026-12-05, 0226)
+        "schema_version": 6,
         "exported_at": datetime.now(UTC).isoformat(),
         "note": (
             "Tailored CV PDFs are derived artefacts and not included; the markdown source "
@@ -1061,6 +1084,7 @@ def export_account(
             "linkedin_url": a.linkedin_url, "website": a.website,
             "intent_answer": a.intent_answer, "intent_path": a.intent_path,
             "interface_language": a.interface_language, "cv_language": a.cv_language,
+            "profile_learning": a.profile_learning_enabled,
             "created_at": a.created_at,
         },
         "career_base": {"content_md": career_base.content_md if career_base else ""},
@@ -1149,6 +1173,15 @@ def export_account(
                 "created_at": c.created_at, "resolved_at": c.resolved_at,
             }
             for c in commitments
+        ],
+        # Cross-tab learning ledger (0226): what other tabs recorded for the
+        # nightly pass, and whether it has been folded in yet.
+        "profile_signals": [
+            {
+                "source": sg.source, "kind": sg.kind, "payload": sg.payload,
+                "created_at": sg.created_at, "consumed_at": sg.consumed_at,
+            }
+            for sg in signals
         ],
         # Human coaches this account shares with (or has been invited by),
         # and exactly which scopes are on. Art. 15(1)(c): the recipients of

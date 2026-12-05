@@ -40,6 +40,7 @@ from app.services import (
     injection_filter,
     job_outcomes,
     pdf,
+    profile_signals,
     rate_limit,
     url_fetch,
 )
@@ -445,6 +446,8 @@ def update_status(
             "reason": body.outcome_reason,
         },
     ))
+    if body.outcome_reason is not None:
+        _record_outcome_signal(db, aid, j, prev)
     db.commit()
     db.refresh(j)
     if note:
@@ -488,6 +491,30 @@ def _write_outcome(
     j.outcome_recorded_at = now
 
 
+def _record_outcome_signal(db: Session, aid: UUID, j: Job, prev: str | None) -> None:
+    """Cross-tab learning: an outcome and its reason is the clearest signal of
+    what the user wants (or what the market says). Staged before commit."""
+    profile_signals.record(
+        db,
+        aid,
+        source="jobs",
+        source_id=j.id,
+        kind="job_outcome",
+        replace_pending=True,
+        payload={
+            "title": profile_signals.clip(j.title, 200),
+            "company": profile_signals.clip(j.company, 200),
+            "from_status": prev,
+            "status": j.status,
+            "reason": j.outcome_reason,
+            "pass_driver": j.pass_driver,
+            "note": profile_signals.clip(j.outcome_note),
+            "fit_score": j.fit_score,
+            "tier": j.tier,
+        },
+    )
+
+
 def _flag_outcome_note(db: Session, aid: UUID, endpoint: str, note: str) -> None:
     """Outcome notes are user-authored career data that reaches the coach
     (Step 4), so they pass the same injection filter as weekly reflections.
@@ -529,6 +556,7 @@ def set_outcome(
             "pass_driver": j.pass_driver,
         },
     ))
+    _record_outcome_signal(db, aid, j, None)
     db.commit()
     db.refresh(j)
     if note:
@@ -722,6 +750,7 @@ def tailor(
     except LLMError as e:
         log.warning("Tailor failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
+    profile_signals.seal_pending_edit(db, j.account_id, kind="tailored_cv_edited", source_id=j.id)
     j.tailored_cv_md = md.strip()
     j.cv_variant_used = body.variant
     # Persisted even when the render below fails — this records the user's
@@ -798,6 +827,15 @@ def update_tailored_cv(
     db: Session = Depends(get_db),
 ) -> dict:
     j = _job_for_account(db, job_id, aid)
+    profile_signals.record_edit(
+        db,
+        aid,
+        kind="tailored_cv_edited",
+        source_id=j.id,
+        before=j.tailored_cv_md,
+        after=body.markdown,
+        context={"title": profile_signals.clip(j.title, 200)},
+    )
     j.tailored_cv_md = body.markdown
     # Manual edit invalidates the previously rendered files (same reason as
     # in /tailor — see the comment there).
@@ -961,6 +999,7 @@ def condense_tailored_cv(
     except LLMError as e:
         log.warning("Condense failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
+    profile_signals.seal_pending_edit(db, j.account_id, kind="tailored_cv_edited", source_id=j.id)
     j.tailored_cv_md = md.strip()
     j.cv_template_used = body.template_key
     j.tailored_cv_pdf_path = None
@@ -1053,6 +1092,15 @@ def update_cover_letter(
     db: Session = Depends(get_db),
 ) -> dict:
     j = _job_for_account(db, job_id, aid)
+    profile_signals.record_edit(
+        db,
+        aid,
+        kind="cover_letter_edited",
+        source_id=j.id,
+        before=j.cover_letter_md,
+        after=body.markdown,
+        context={"title": profile_signals.clip(j.title, 200)},
+    )
     j.cover_letter_md = body.markdown
     # Manual edit invalidates the previously rendered files (same reason as
     # in /tailor — see the comment there).
@@ -1239,6 +1287,7 @@ def gen_cover_letter(
     except LLMError as e:
         log.warning("Cover letter failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
+    profile_signals.seal_pending_edit(db, j.account_id, kind="cover_letter_edited", source_id=j.id)
     j.cover_letter_md = md.strip()
     # The language the letter was actually written in — localizes the
     # renderer's sign-off (same resolution write_cover_letter uses).

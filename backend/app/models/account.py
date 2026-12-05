@@ -164,6 +164,13 @@ class Account(Base):
     # re-reading that reasoning. Granting/revoking both emit an AuthEvent so
     # the history survives withdrawal.
     coach_consent_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    # Cross-tab learning switch (migration 0226). When on, features write
+    # `profile_signals` rows that the nightly pass folds into memory and
+    # suggestions. Signals are recorded only when this is on AND coach consent
+    # is given, because they feed coach memory. Off deletes pending signals.
+    profile_learning_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     # Which invite code (if any) this account redeemed at signup — attribution
     # for the friends-and-family gate (migration 0174). SET NULL so revoking or
     # deleting a code never blocks account deletion / GDPR erasure.

@@ -28,6 +28,8 @@ export type Account = {
   // classifier and the stored transcript. Gates the coach write paths;
   // reads stay open so withdrawal never removes access to your own history.
   coach_consent: boolean
+  // Cross-tab learning switch (migration 0226): other tabs feed the profile.
+  profile_learning: boolean
 }
 
 /** Subset returned by GET /auth/me — auth identity + language prefs only.

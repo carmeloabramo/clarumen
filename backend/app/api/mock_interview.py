@@ -42,7 +42,7 @@ from app.models.account import Account
 from app.models.job import Job
 from app.models.mock_interview import MockInterviewSession, MockInterviewTurn
 from app.models.strategy import MasterCV
-from app.services import rate_limit
+from app.services import profile_signals, rate_limit
 from app.services.quotas import is_free
 
 log = logging.getLogger(__name__)
@@ -224,6 +224,46 @@ def start_mock_interview(
     )
 
 
+def _record_completed_signal(
+    db: Session, account_id: UUID, session_row: MockInterviewSession, job: Job
+) -> None:
+    """Cross-tab learning: per-question score and gap lines, so the nightly
+    pass can see gaps that keep coming back across interviews. Staged before
+    the caller's commit; the just-answered turn is already on the session."""
+    turns = (
+        db.execute(
+            select(MockInterviewTurn)
+            .where(MockInterviewTurn.session_id == session_row.id)
+            .order_by(MockInterviewTurn.idx)
+        )
+        .scalars()
+        .all()
+    )
+    profile_signals.record(
+        db,
+        account_id,
+        source="mock_interview",
+        source_id=session_row.id,
+        kind="mock_interview_completed",
+        payload={
+            "job_id": str(job.id),
+            "title": profile_signals.clip(job.title, 200),
+            "company": profile_signals.clip(job.company, 200),
+            "questions": [
+                {
+                    "question": profile_signals.clip(t.question, 300),
+                    "score": t.score,
+                    "gaps": [
+                        profile_signals.clip(str(g), 300)
+                        for g in ((t.feedback_json or {}).get("gaps") or [])[:4]
+                    ],
+                }
+                for t in turns
+            ],
+        },
+    )
+
+
 @router.post("/mock-interview/{session_id}/answer", response_model=AnswerResponse)
 def submit_answer(
     session_id: UUID,
@@ -289,6 +329,7 @@ def submit_answer(
     if completed:
         session_row.status = "completed"
         session_row.completed_at = datetime.now(UTC)
+        _record_completed_signal(db, account.id, session_row, job)
 
     db.commit()
 

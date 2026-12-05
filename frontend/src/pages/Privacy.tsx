@@ -30,6 +30,8 @@ Some of what you choose to enter — for example mood check-ins, weekly reflecti
 
 **The coach conversation itself is stored**, so anything you write to the coach is kept until you delete it or your account, or until the retention limit below removes it. The coach also keeps short notes of what it has learned about you (its memory), so later conversations can build on earlier ones. You can see, edit, pin or forget each note in the app.
 
+**Learning across the app.** So the coach gets better the more you use Clarumen, other parts of the app keep short records for it: how a job you tracked ended and why, the main gaps a job-fit assessment found, how a mock interview went, the changes you make to a tailored CV or cover letter, and coach suggestions you dismissed. Mood check-ins and weekly reflections are never used this way. Nothing reaches your profile unless you confirm it. This is on by default while coaching is on, and you can turn it off in Settings → Privacy, which also deletes any records not yet learned from.
+
 We do not use device fingerprinting, cross-site tracking, or third-party advertising cookies.
 
 ## Why we process it, and our legal basis
@@ -78,6 +80,7 @@ Several of these providers are US-incorporated companies operating European regi
 - **Account and career data** — until you delete it, except where a limit below applies. You can delete individual items in the app, or your whole account (Settings → Delete account).
 - **Coach conversations** — a closed conversation is deleted about 12 months after its last message.
 - **Coach memory** — a note the coach keeps is deleted about 12 months after the conversations it came from have been deleted, so roughly two years after it was learned. Notes you pin are kept until you unpin or delete them, or delete your account.
+- **Learning records from other tabs** — about 90 days, then deleted whether or not they have been learned from.
 - **Magic-link sign-in tokens** — 15 minutes, then they expire whether used or not.
 - **Authentication audit log** — the link to your account is removed about 90 days after each event. The row that remains still contains the IP address and browser user-agent, so we describe it as **pseudonymised, not anonymous**, and we keep it for security analysis.
 - **Pseudonymous usage analytics** — both the link to your account and the device identifier are removed about 90 days after each event, and immediately when you delete your account. The rows that remain carry no direct identifier and are used for aggregate product-usage counts.

@@ -37,7 +37,7 @@ from app.models.coach_commitment import CoachCommitment
 from app.models.coach_extraction import CoachExtractionProposal
 from app.models.coach_memory import CoachMemory, CoachMemoryEntry
 from app.models.coach_session import CoachSession
-from app.services import injection_filter, rate_limit
+from app.services import injection_filter, profile_signals, rate_limit
 from app.services.agent_refusals import log_refusal
 from app.services.coach_config import get_coach_config
 from app.services.coach_library import save_synthesis_to_library
@@ -2059,6 +2059,21 @@ def reject_proposal(
         raise HTTPException(status_code=409, detail=f"Proposal is {p.status}, not pending")
     p.status = "rejected"
     p.resolved_at = datetime.now(UTC)
+    # Cross-tab learning: a dismissed suggestion says what NOT to propose.
+    profile_signals.record(
+        db,
+        aid,
+        source="coach",
+        source_id=p.id,
+        kind="proposal_dismissed",
+        payload={
+            "target": p.target_table,
+            "field": p.field,
+            "intent": p.intent,
+            "proposed": profile_signals.clip(p.proposed_value),
+            "rationale": profile_signals.clip(p.rationale, 300),
+        },
+    )
     db.commit()
     db.refresh(p)
     role = db.get(CareerRole, p.target_id) if p.target_table == "career_roles" else None

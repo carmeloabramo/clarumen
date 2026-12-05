@@ -13,6 +13,7 @@ import { Account } from '../types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -84,6 +85,7 @@ export default function Settings() {
   const [revokingMoodConsent, setRevokingMoodConsent] = useState(false)
   const [grantingMoodConsent, setGrantingMoodConsent] = useState(false)
   const [revokingCoachConsent, setRevokingCoachConsent] = useState(false)
+  const [savingProfileLearning, setSavingProfileLearning] = useState(false)
   const [portalPending, setPortalPending] = useState(false)
 
   // Granting lived only inside the mood check-in card on Today, which hides
@@ -115,6 +117,21 @@ export default function Settings() {
       toast.error(e instanceof Error ? e.message : t('common.error'))
     } finally {
       setRevokingMoodConsent(false)
+    }
+  }
+
+  const setProfileLearning = async (on: boolean) => {
+    setSavingProfileLearning(true)
+    try {
+      const fresh = await api.patch<Account>('/accounts/me', { profile_learning: on })
+      setAccount(fresh)
+      toast.success(
+        on ? t('settingsPrivacy.profileLearningOnToast') : t('settingsPrivacy.profileLearningOffToast'),
+      )
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('common.error'))
+    } finally {
+      setSavingProfileLearning(false)
     }
   }
 
@@ -391,6 +408,20 @@ export default function Settings() {
                   </Button>
                 )}
               </div>
+            </div>
+            {/* Cross-tab learning switch (migration 0226). On by default;
+                off stops new signals and deletes the ones not yet folded in. */}
+            <div className="space-y-1.5 border-t border-hairline pt-6">
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="profile-learning">{t('settingsPrivacy.profileLearningLabel')}</Label>
+                <Switch
+                  id="profile-learning"
+                  checked={account?.profile_learning ?? true}
+                  onCheckedChange={setProfileLearning}
+                  disabled={account === null || savingProfileLearning}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">{t('settingsPrivacy.profileLearningHint')}</p>
             </div>
             <div className="space-y-1.5 border-t border-hairline pt-6">
               <Label>{t('settingsPrivacy.moodConsentLabel')}</Label>

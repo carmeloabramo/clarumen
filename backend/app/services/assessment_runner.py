@@ -39,6 +39,7 @@ from app.agents import LLMError, assessor
 from app.models.job import Job, JobEvent
 from app.schemas.assessment import Assessment, ValidationError, render_markdown
 from app.services import budget as budget_service
+from app.services import profile_signals
 from app.services.analytics import track
 
 log = logging.getLogger(__name__)
@@ -140,6 +141,8 @@ def run_to_terminal(db, account_id: UUID, job_id: UUID) -> tuple[bool, str | Non
         )
     )
 
+    _record_gap_signal(db, account_id, job, parsed)
+
     track(
         "job_assessment_auto_succeeded",
         account_id=account_id,
@@ -158,6 +161,38 @@ def run_to_terminal(db, account_id: UUID, job_id: UUID) -> tuple[bool, str | Non
         properties={"fit_score": job.fit_score, "tier": job.tier},
     )
     return True, None
+
+
+def _record_gap_signal(db, account_id: UUID, job: Job, parsed: Assessment) -> None:
+    """Cross-tab learning: blocker and soft gaps, so the nightly pass can spot
+    the ones that recur across roles the user wants. Nice-to-have gaps are
+    noise at this level and are left out."""
+    gaps = [
+        {
+            "requirement": profile_signals.clip(g.requirement, 200),
+            "severity": g.severity,
+            "what_is_missing": profile_signals.clip(g.what_is_missing, 300),
+        }
+        for g in parsed.gaps
+        if g.severity in ("blocker", "soft")
+    ][:6]
+    if not gaps:
+        return
+    profile_signals.record(
+        db,
+        account_id,
+        source="assessment",
+        source_id=job.id,
+        kind="assessment_gaps",
+        replace_pending=True,
+        payload={
+            "title": profile_signals.clip(job.title, 200),
+            "company": profile_signals.clip(job.company, 200),
+            "fit_score": job.fit_score,
+            "tier": job.tier,
+            "gaps": gaps,
+        },
+    )
 
 
 def _stage_failed(job: Job, error_message: str) -> None:
