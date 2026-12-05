@@ -49,6 +49,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
@@ -1308,6 +1309,9 @@ type LinkedInProfileData = {
   about: string | null
   top_skills: string[]
   featured_md: string | null
+  // Server default for the "say what I'm looking for" toggle: off when the
+  // user has a current role, because the About is public.
+  looking_for_default?: boolean
 }
 
 function LinkedInTab() {
@@ -1320,6 +1324,8 @@ function LinkedInTab() {
   const [skillsInput, setSkillsInput] = useState('')
   const [featured, setFeatured] = useState('')
   const [generating, setGenerating] = useState(false)
+  // null until the user flips it, so the server default applies.
+  const [lookingFor, setLookingFor] = useState<boolean | null>(null)
   const [extracting, setExtracting] = useState(false)
   const [hasBeenExtracted, setHasBeenExtracted] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -1399,7 +1405,9 @@ function LinkedInTab() {
   const generate = async () => {
     setGenerating(true)
     try {
-      const next = await api.post<LinkedInProfileData>('/strategy/linkedin/profile/generate')
+      const next = await api.post<LinkedInProfileData>('/strategy/linkedin/profile/generate', {
+        include_looking_for: lookingFor ?? profile?.looking_for_default ?? false,
+      })
       applyResult(next)
       toast.success(t('strategyLibrary.linkedin.generated'))
     } catch (e) {
@@ -1504,6 +1512,18 @@ function LinkedInTab() {
             ? t('common.regenerate')
             : t('common.generate')}
         </Button>
+      </div>
+
+      <div className="flex items-start gap-3">
+        <Switch
+          id="li-looking-for"
+          checked={lookingFor ?? profile.looking_for_default ?? false}
+          onCheckedChange={setLookingFor}
+        />
+        <div className="space-y-0.5">
+          <Label htmlFor="li-looking-for">{t('strategyLibrary.linkedin.lookingForLabel')}</Label>
+          <p className="text-xs text-muted-foreground">{t('strategyLibrary.linkedin.lookingForHint')}</p>
+        </div>
       </div>
 
       <div className="space-y-1.5">

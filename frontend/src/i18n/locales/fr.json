@@ -2007,6 +2007,8 @@
       "generationFailed": "Échec de la génération",
       "generatedFromSlot": "Généré depuis votre CV {{slot}} — la direction principale.",
       "changePrimaryLink": "Changer le principal",
+      "lookingForLabel": "Indiquer le type de poste que je recherche",
+      "lookingForHint": "Votre section Infos est publique. Laissez désactivé si votre employeur actuel ne doit pas voir que vous cherchez.",
       "noPrimarySetBanner": "Aucune direction de CV principale choisie. La génération LinkedIn utilisera les trois slots — choisissez un principal pour un profil plus ciblé.",
       "pickPrimaryCta": "Choisir le principal",
       "loadProfileFailed": "Impossible de charger le profil LinkedIn : {{error}}",

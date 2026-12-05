@@ -698,6 +698,22 @@ def _format_patents(rows: list) -> str:
     return "\n".join(lines)
 
 
+def _current_role(db: Session, account_id: UUID) -> CareerRole | None:
+    """The candidate's current job, or None. A role with no dates at all is
+    an undated import (0220), not the current job: a NULL end_date only means
+    "current" when the start is known. Ties go to the most recently started."""
+    return db.execute(
+        select(CareerRole)
+        .where(
+            CareerRole.account_id == account_id,
+            CareerRole.end_date.is_(None),
+            CareerRole.start_date.is_not(None),
+        )
+        .order_by(CareerRole.start_date.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+
+
 def _strategy_context(
     db: Session,
     account_id: UUID,
@@ -1128,18 +1144,7 @@ def _strategy_context(
     # === null)` agrees with this ordering today via the
     # `byStartDateDesc` sort applied to the GET /career-base/roles
     # response — pin that contract if the API's order ever changes.
-    current_role = db.execute(
-        select(CareerRole)
-        # A role with no dates at all is an undated import (0220), not the
-        # current job: NULL end_date only means "current" when start is known.
-        .where(
-            CareerRole.account_id == account_id,
-            CareerRole.end_date.is_(None),
-            CareerRole.start_date.is_not(None),
-        )
-        .order_by(CareerRole.start_date.desc())
-        .limit(1)
-    ).scalar_one_or_none()
+    current_role = _current_role(db, account_id)
     if current_role is not None:
         bullets_block = "\n".join(
             f"  - {b}" for b in (current_role.summary_bullets or [])

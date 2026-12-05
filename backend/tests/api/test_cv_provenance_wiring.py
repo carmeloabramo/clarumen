@@ -155,6 +155,12 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     ("0235_tailoring_v19_contradictions.py", "tailoring"),
     ("0236_cv_composer_v11_style_only_sonnet.py", "cv_composer"),
     ("0237_cv_splitter_v4_translated_headings.py", "cv_splitter"),
+    # Letters, LinkedIn, career brief (2026-12-05, Phase 2 PR 12): cover_letter
+    # v5, linkedin v6, career_brief_compose v5. The owner chose "Allow these
+    # edits" when asked about this guard directly for these three migrations.
+    ("0238_cover_letter_v5_company_facts_languages.py", "cover_letter"),
+    ("0239_linkedin_v6_looking_for_toggle.py", "linkedin"),
+    ("0240_career_brief_v5_privacy_voice_headings.py", "career_brief_compose"),
 }
 
 

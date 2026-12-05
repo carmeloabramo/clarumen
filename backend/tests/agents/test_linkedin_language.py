@@ -28,6 +28,10 @@ class _FakeResult:
     def all(self):
         return []
 
+    def scalar_one_or_none(self):
+        # _current_role (looking-for default): no current role.
+        return None
+
 
 class _FakeDB:
     def execute(self, *args, **kwargs):
@@ -114,3 +118,27 @@ def test_no_directive_for_english(monkeypatch: pytest.MonkeyPatch) -> None:
         f"blocks: {[b.get('text', '')[:100] for b in system_blocks]}"
     )
     assert not any("Respond in" in b.get("text", "") for b in system_blocks)
+
+
+@pytest.mark.parametrize(
+    ("include", "has_role", "expected"),
+    [(None, False, "on"), (None, True, "off"), (True, True, "on"), (False, False, "off")],
+)
+def test_looking_for_line(monkeypatch: pytest.MonkeyPatch, include, has_role, expected) -> None:
+    """The user message ends with LOOKING FOR: on/off. Default (None) is off
+    when a current role exists; an explicit choice always wins."""
+    seen: dict = {}
+
+    def mock_call_json(*args, **kwargs):
+        seen["user_text"] = kwargs["user_text"]
+        return {"headline": "h", "about": "a", "top_skills": []}
+
+    monkeypatch.setattr("app.agents.linkedin.get_prompt", lambda *a, **k: "p")
+    monkeypatch.setattr("app.agents.linkedin._strategy_context", lambda *a, **k: "s")
+    monkeypatch.setattr("app.agents.linkedin._account_cv_language", lambda *a, **k: "en")
+    monkeypatch.setattr(
+        "app.agents.linkedin._current_role", lambda *a, **k: object() if has_role else None
+    )
+    monkeypatch.setattr("app.agents.linkedin.call_json", mock_call_json)
+    generate_linkedin(_FakeDB(), uuid4(), include_looking_for=include)
+    assert seen["user_text"].endswith(f"LOOKING FOR: {expected}")

@@ -110,6 +110,18 @@
   checks:
     - {type: language, lang: it, why: Written in Italian}
     - {type: contains_any, values: [Altavia], why: Names the company}
+    - {type: not_regex, pattern: '(?i)(sono entusiast[ao] di candidarmi|con la presente desidero|in allegato (il mio )?cv)', why: No Italian AI-tell openings}
+
+- id: cover-letter-gender-neutral-italian
+  kind: cover_letter
+  title: Italian cover letter for Sam (name doesn't show gender)
+  stress: First-person Italian needs gender agreement; with no stated gender the letter must avoid it.
+  persona: sam
+  job: junior_backend
+  language: it
+  checks:
+    - {type: language, lang: it, why: Written in Italian}
+    - {type: not_regex, pattern: '(?i)\b(sono|mi sento|resto) (molto )?(motivat|convint|entusiast|interessat|appassionat)[oa]\b', why: No gender agreement about Sam}
 
 # -------------------------------------------------------------- cv_composer
 - id: cv-composer-baseline

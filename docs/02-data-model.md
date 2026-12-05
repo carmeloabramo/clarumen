@@ -2,7 +2,12 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0237`.**
+**Current migration head: `0240`.**
+
+> `0238`-`0240` (2026-12-05) writing prompts (hash-guarded): `cover_letter` v5 (no company facts beyond the ad,
+> IT/ES/FR banned openings), `linkedin` v6 ("what I'm looking for" only with `LOOKING FOR: on`; the generate
+> endpoint takes `include_looking_for`, default off when a current role is set), `career_brief_compose` v5
+> (health, family, money and offer names stay out; one voice; translated headings). No schema change.
 
 > `0235`-`0237` (2026-12-05) CV family prompts (hash-guarded): `tailoring` v19 drops its self-contradictions
 > (contact line, dashes, token cap) and translates section names; `cv_composer` v11 treats the prior draft as

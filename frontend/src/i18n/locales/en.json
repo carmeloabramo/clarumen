@@ -2007,6 +2007,8 @@
       "generationFailed": "Generation failed",
       "generatedFromSlot": "Generated from your {{slot}} CV — the primary direction.",
       "changePrimaryLink": "Change primary",
+      "lookingForLabel": "Say what kind of role I'm looking for",
+      "lookingForHint": "Your About section is public. Leave this off if your current employer shouldn't see that you're looking.",
       "noPrimarySetBanner": "No primary CV direction picked. LinkedIn generation will pull from all three slots — pick a primary for a more focused profile.",
       "pickPrimaryCta": "Pick primary",
       "loadProfileFailed": "Couldn't load LinkedIn profile: {{error}}",

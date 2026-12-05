@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import (
     _account_cv_language,
+    _current_role,
     _language_directive,
     _strategy_context,
     call_json,
@@ -20,7 +21,16 @@ from app.models.strategy import MasterCV
 # tailoring, normalizer, assessor, interview, cover_letter).
 
 
-def generate_linkedin(db: Session, account_id: UUID) -> dict:
+def looking_for_default(db: Session, account_id: UUID) -> bool:
+    """Whether the About should say what the candidate is looking for when the
+    user hasn't chosen. Off when a current role is set: the About is public and
+    the current employer can read it (owner decision 7, Dec 2026)."""
+    return _current_role(db, account_id) is None
+
+
+def generate_linkedin(
+    db: Session, account_id: UUID, *, include_looking_for: bool | None = None
+) -> dict:
     """Generate structured LinkedIn fields (headline + about + top_skills)
     from the candidate's strategy library. Returns the dict directly so the
     API layer can persist into the LinkedInProfile row without an
@@ -62,6 +72,11 @@ def generate_linkedin(db: Session, account_id: UUID) -> dict:
         )
         strategy = primary_block + strategy
 
+    looking_for = (
+        looking_for_default(db, account_id)
+        if include_looking_for is None
+        else include_looking_for
+    )
     system = [
         {"type": "text", "text": get_prompt(db, "linkedin")},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
@@ -72,7 +87,10 @@ def generate_linkedin(db: Session, account_id: UUID) -> dict:
     data = call_json(
         "linkedin", db, account_id,
         system_blocks=system,
-        user_text="Generate LinkedIn profile content based on the strategy library above.",
+        user_text=(
+            "Generate LinkedIn profile content based on the strategy library above."
+            f"\n\nLOOKING FOR: {'on' if looking_for else 'off'}"
+        ),
         max_tokens=4000,
         prompt_kind="linkedin",
     )

@@ -145,8 +145,22 @@ class LinkedInProfileOut(BaseModel):
     about: str | None
     top_skills: list[str]
     featured_md: str | None
+    # Default for the "mention what I'm looking for" toggle: off when the
+    # user has a current role (the About is public). Not stored.
+    looking_for_default: bool = True
 
     model_config = {"from_attributes": True}
+
+
+class LinkedInGenerateIn(BaseModel):
+    # None = use looking_for_default.
+    include_looking_for: bool | None = None
+
+
+def _linkedin_out(db: Session, aid: UUID, row: LinkedInProfile) -> LinkedInProfileOut:
+    out = LinkedInProfileOut.model_validate(row)
+    out.looking_for_default = linkedin_agent.looking_for_default(db, aid)
+    return out
 
 
 class LinkedInProfileIn(BaseModel):
@@ -191,7 +205,7 @@ def get_linkedin_profile(
     # Snapshot before commit (expire-on-commit pattern), then commit so
     # the lazy-create still persists on a pure GET — behaviour-preserving
     # vs the old in-helper commit.
-    out = LinkedInProfileOut.model_validate(row)
+    out = _linkedin_out(db, aid, row)
     db.commit()
     return out
 
@@ -209,13 +223,14 @@ def update_linkedin_profile(
     row.featured_md = body.featured_md
     db.commit()
     db.refresh(row)
-    out = LinkedInProfileOut.model_validate(row)  # snapshot before sync's second commit
+    out = _linkedin_out(db, aid, row)  # snapshot before sync's second commit
     sync_linkedin_doc(db, aid)
     return out
 
 
 @router.post("/linkedin/profile/generate", response_model=LinkedInProfileOut)
 def generate_linkedin_profile(
+    body: LinkedInGenerateIn | None = None,
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_good_standing),
     _paid: object = Depends(require_paid()),
@@ -223,7 +238,9 @@ def generate_linkedin_profile(
 ) -> LinkedInProfileOut:
     rate_limit.check(aid)
     try:
-        generated = linkedin_agent.generate_linkedin(db, aid)
+        generated = linkedin_agent.generate_linkedin(
+            db, aid, include_looking_for=body.include_looking_for if body else None
+        )
     except BudgetExceeded as e:
         raise HTTPException(status_code=429, detail=str(e)) from e
     except LLMError as e:
@@ -240,7 +257,7 @@ def generate_linkedin_profile(
     # rewriting from the strategy library.
     db.commit()
     db.refresh(row)
-    out = LinkedInProfileOut.model_validate(row)
+    out = _linkedin_out(db, aid, row)
     sync_linkedin_doc(db, aid)
     return out
 
