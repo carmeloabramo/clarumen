@@ -649,9 +649,10 @@ def coach_synthesize(
         #
         # 24000 (2026-06-12 CV-in-chat journey fix; prior bumps 8000→16000
         # on 2026-06-01, 12000→8000 in 0135): thinking_effort=medium burns
-        # 3-5k tokens internally on long transcripts, and v3's full
+        # 3-5k tokens internally on long transcripts, and v3-v6's full
         # success-path payload (3 directions × cv_md + achievements_md +
-        # positioning_md) runs 4-6k output tokens — more when sessions get
+        # positioning_md) ran 4-6k output tokens (v7, 0253, drops cv_md:
+        # the CV composer writes CVs after save, so this is now headroom) — more when sessions get
         # long now that the empty-base flow coaches history into the
         # transcript. Truncated synthesis JSON is unparseable even with
         # strict=False, so headroom is cheap insurance. Opus 4.7 allows up

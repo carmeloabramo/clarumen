@@ -902,7 +902,10 @@
       "confirmReplaceTitle": "Sostituire i contenuti esistenti nella libreria?",
       "confirmReplaceBody": "Questo sostituisce: {{sections}}. Le tue modifiche qui diventano il nuovo contenuto.",
       "confirmReplaceGeneric": "Questo potrebbe sostituire contenuti esistenti nella tua direzione. Le tue modifiche qui diventano il nuovo contenuto.",
-      "confirmReplaceCta": "Sostituisci"
+      "confirmReplaceCta": "Sostituisci",
+      "cvAfterSave": "I tuoi CV vengono scritti dopo il salvataggio: uno per direzione, a partire dai ruoli e dal pubblico di riferimento scelti dal coach. Potrai modificarli nella tua direzione.",
+      "composing": "Scrittura CV {{current}} di {{total}}…",
+      "composeFailed": "Salvato. {{count}} CV non sono ancora stati scritti: apri il CV vuoto nella tua direzione e premi Componi CV."
     },
     "untitledSession": "Sessione senza titolo",
     "renameSession": "Rinomina la sessione",

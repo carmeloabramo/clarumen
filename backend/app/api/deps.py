@@ -349,11 +349,20 @@ require_active_subscription = require_good_standing
 #: `free` + `billing_exempt`, because with no payment integration no account can
 #: legitimately hold a paid tier. So this currently admits ONLY comp accounts —
 #: which is correct. There are no paying customers to admit.
+# pro_quarterly is the EUR 69 three-month pass (0197). pro_annual stays
+# listed although it is no longer sold — retiring a plan means not
+# offering it, not locking out anyone who already holds it.
+PAID_TIERS: tuple[str, ...] = ("pro_monthly", "pro_quarterly", "pro_annual")
+
+
+def has_plan(account: Account, *tiers: str) -> bool:
+    """The check behind ``require_plan``, for an endpoint that gates only
+    some requests (comp accounts pass every tier check)."""
+    return bool(account.billing_exempt) or account.plan_tier in set(tiers)
+
+
 def require_paid():
-    # pro_quarterly is the EUR 69 three-month pass (0197). pro_annual stays
-    # listed although it is no longer sold — retiring a plan means not
-    # offering it, not locking out anyone who already holds it.
-    return require_plan("pro_monthly", "pro_quarterly", "pro_annual")
+    return require_plan(*PAID_TIERS)
 
 
 def require_plan(*tiers: str):
@@ -379,14 +388,11 @@ def require_plan(*tiers: str):
 
     Values come from ``accounts.plan_tier`` — see docs/14-pricing.md.
     """
-    allowed = set(tiers)
-
     def _dep(account: Account = Depends(current_account)) -> Account:
-        # Comp accounts pass every tier gate. Same reasoning as
-        # quotas.is_free: one place, so a new gate cannot forget it.
-        if account.billing_exempt:
-            return account
-        if account.plan_tier not in allowed:
+        # Comp accounts pass every tier gate (inside has_plan). Same
+        # reasoning as quotas.is_free: one place, so a new gate cannot
+        # forget it.
+        if not has_plan(account, *tiers):
             # Fixed user-facing copy. Internal tier names stay out of the
             # client response; the API client maps the 402 to its own CTA copy.
             raise HTTPException(status_code=402, detail="Upgrade required")

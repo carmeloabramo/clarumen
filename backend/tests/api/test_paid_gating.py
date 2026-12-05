@@ -51,7 +51,6 @@ PAID_ENDPOINTS = [
     ("jobs.py", "serve_cv_docx", "DOCX export"),
     ("jobs.py", "serve_cover_letter_docx", "DOCX export"),
     ("strategy.py", "generate_linkedin_profile", "LinkedIn variant generation"),
-    ("strategy.py", "compose_master_cv", "Master CV re-compose"),
     ("strategy.py", "compose_career_brief", "Career Brief PDF"),
     ("career_base.py", "regenerate_role_bullets", "Role bullet regenerate"),
 ]
@@ -63,6 +62,18 @@ def test_documented_paid_endpoint_has_the_gate(filename: str, func: str, why: st
     assert "require_paid" in deps, (
         f"{filename}::{func} is documented as paid ({why}) but has no tier gate"
     )
+
+
+def test_master_cv_compose_gates_in_the_body() -> None:
+    """Master CV (re)compose is paid, but the gate sits in the body since PR
+    15b: the first compose of a coach-configured slot is free (it replaces
+    the CV coach_synthesis wrote before v7). The behaviour is pinned in
+    tests/integration/test_coach_first_compose_pg.py; this pins the shape."""
+    fn = _function(_API / "strategy.py", "compose_master_cv")
+    src = ast.unparse(fn)
+    assert "has_plan(account, *PAID_TIERS)" in src
+    assert "coach_first_compose" in src
+    assert "require_good_standing" in _dependency_names(fn)
 
 
 def test_regenerate_bullets_also_gained_a_standing_check() -> None:

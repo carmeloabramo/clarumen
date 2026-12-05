@@ -2,8 +2,10 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0252`.**
+**Current migration head: `0253`.**
 
+> `0253` (2026-12-05) coach_synthesis v7 (hash-guarded): the directions summary no longer writes a CV (`cv_md` key removed). save-to-library saves those slots empty with `composed_at` NULL and returns `compose_slots`; the client composes each with the CV composer. That first compose of a coach-built slot is free (`compose_master_cv` gates in the body); recomposes stay paid.
+>
 > `0248`-`0252` (2026-12-05) coach summary prompts (hash-guarded): user quotes in « » instead of straight double
 > quotes (JSON safety); `coach_synthesis` v6 accepts a quoted chat theme as the signal when there are no
 > personality results; `coach_offer_decision_synthesis` v4 returns a null lean instead of an error for thin chats.

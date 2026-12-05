@@ -54,7 +54,9 @@ type Direction = {
   slot: string
   title: string
   rationale: string
-  cv_md: string
+  // Absent since coach_synthesis v7 (0253): the CV composer writes each CV
+  // after save. Pre-v7 sessions still carry one, edited and saved as before.
+  cv_md?: string
   // Prompt v4 (migration 0137): emitted role config the save-to-library
   // endpoint resolves server-side. Optional — pre-v4 syntheses omit both;
   // not rendered on the review screen.
@@ -172,6 +174,9 @@ export default function CareerCoach() {
   const [drafts, setDrafts] = useState<Drafts>({})
   const [activeSlot, setActiveSlot] = useState<string>('slot_1')
   const [saving, setSaving] = useState(false)
+  // Post-save CV composition (coach_synthesis v7): 1-based index of the CV
+  // being written, null when idle.
+  const [composeStep, setComposeStep] = useState<{ current: number; total: number } | null>(null)
   const [error, setError] = useState<CoachError | null>(null)
   // Inline "ready to synthesise" offer — dismissed per session (in-memory; a
   // resumed session re-offers, which is fine). Sticky once dismissed; the side
@@ -290,7 +295,7 @@ export default function CareerCoach() {
       achievements_md: s.achievements_md,
       positioning_md: s.positioning_md,
     }
-    for (const dir of s.directions) d[dir.slot] = dir.cv_md
+    for (const dir of s.directions) if (dir.cv_md) d[dir.slot] = dir.cv_md
     setDrafts(d)
     setActiveSlot(s.directions[0]?.slot ?? 'slot_1')
   }
@@ -613,13 +618,36 @@ export default function CareerCoach() {
       // review view on revisit) — see POST /coach/sessions/{id}/save-to-library.
       const cv_md_by_slot: Record<string, string> = {}
       for (const d of synthesis.directions) {
-        cv_md_by_slot[d.slot] = drafts[d.slot] ?? d.cv_md
+        const md = drafts[d.slot] ?? d.cv_md
+        if (md) cv_md_by_slot[d.slot] = md
       }
-      await api.post(`/coach/sessions/${sessionId}/save-to-library`, {
-        cv_md_by_slot,
-        achievements_md: drafts.achievements_md ?? '',
-        positioning_md: drafts.positioning_md ?? '',
-      })
+      const saved = await api.post<{ slots_saved: string[]; compose_slots?: string[] }>(
+        `/coach/sessions/${sessionId}/save-to-library`,
+        {
+          cv_md_by_slot,
+          achievements_md: drafts.achievements_md ?? '',
+          positioning_md: drafts.positioning_md ?? '',
+        },
+      )
+      // coach_synthesis v7: the summary no longer writes CVs. The save left
+      // those slots empty; the CV composer writes them now, one at a time
+      // (the first compose of a coach-built slot is free). The library is
+      // already saved, so a failure here never undoes it: the user can
+      // press Compose on the empty slot in their direction.
+      const toCompose = saved.compose_slots ?? []
+      let failed = 0
+      for (let i = 0; i < toCompose.length; i++) {
+        setComposeStep({ current: i + 1, total: toCompose.length })
+        try {
+          await api.post(`/strategy/master-cvs/${toCompose[i]}/compose`)
+        } catch {
+          failed += 1
+        }
+      }
+      setComposeStep(null)
+      if (failed > 0) {
+        toast.error(t('careerCoach.synthesis.composeFailed', { count: failed }))
+      }
       // 0138 UX: the redirect lands the user cold on the Strategy Library
       // with the coach-written role config preselected. The toast bridges
       // the handoff (sonner is mounted once in Layout.tsx and survives
@@ -1003,6 +1031,12 @@ export default function CareerCoach() {
   // Sections whose existing library content this save would overwrite — drives
   // the pre-save confirm. Save always writes positioning + achievements + every
   // direction slot, so "existing non-empty" == "will be replaced".
+  const hasCvDrafts = synthesis.directions.some((d) => !!d.cv_md)
+  const saveLabel = composeStep
+    ? t('careerCoach.synthesis.composing', composeStep)
+    : saving
+      ? t('careerCoach.synthesis.saving')
+      : t('careerCoach.synthesis.save')
   const replacedLabels: string[] = []
   for (const d of synthesis.directions) {
     if ((existingCvBySlot[d.slot] ?? '').trim()) replacedLabels.push(d.title)
@@ -1032,7 +1066,7 @@ export default function CareerCoach() {
             {t('careerCoach.startFresh')}
           </Button>
           <Button onClick={requestSave} disabled={saving}>
-            {saving ? t('careerCoach.synthesis.saving') : t('careerCoach.synthesis.save')}
+            {saveLabel}
           </Button>
         </div>
       </div>
@@ -1064,6 +1098,12 @@ export default function CareerCoach() {
             {t('careerCoach.synthesis.savesToStrategy')} <span aria-hidden>→</span>
           </Link>
         </div>
+        {!hasCvDrafts && (
+          <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
+            {t('careerCoach.synthesis.cvAfterSave')}
+          </p>
+        )}
+        {hasCvDrafts && (
         <div className="flex gap-2 mb-4 flex-wrap">
           {synthesis.directions.map((d) => (
             <Button
@@ -1076,7 +1116,8 @@ export default function CareerCoach() {
             </Button>
           ))}
         </div>
-        {synthesis.directions.map((d) =>
+        )}
+        {hasCvDrafts && synthesis.directions.map((d) =>
           activeSlot === d.slot ? (
             <div key={d.slot}>
               <SynthesisReplaceNotice
@@ -1131,7 +1172,7 @@ export default function CareerCoach() {
 
       <div className="flex justify-end pb-8">
         <Button onClick={requestSave} disabled={saving}>
-          {saving ? t('careerCoach.synthesis.saving') : t('careerCoach.synthesis.save')}
+          {saveLabel}
         </Button>
       </div>
 

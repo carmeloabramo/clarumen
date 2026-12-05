@@ -948,7 +948,10 @@
       "confirmReplaceTitle": "Replace existing library content?",
       "confirmReplaceBody": "This replaces your current: {{sections}}. Your edits here become the new content.",
       "confirmReplaceGeneric": "This may replace existing content in your direction. Your edits here become the new content.",
-      "confirmReplaceCta": "Replace"
+      "confirmReplaceCta": "Replace",
+      "cvAfterSave": "Your CVs are written after you save: one per direction, built from the roles and target audience your coach picked. You can edit each one in your direction afterwards.",
+      "composing": "Writing CV {{current}} of {{total}}…",
+      "composeFailed": "Saved. {{count}} CV(s) could not be written yet: open the empty CV in your direction and press Compose CV."
     },
     "programs": {
       "heading": "Or pick a moment"

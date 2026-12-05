@@ -997,7 +997,9 @@ def close_session(
 class SaveToLibraryIn(BaseModel):
     """Drafts as reviewed/edited on the synthesis screen. `cv_md_by_slot`
     is keyed by direction slot (slot_1..slot_3); missing keys fall back to
-    the stored synthesis `cv_md` for that direction."""
+    the stored synthesis `cv_md` for that direction. Since coach_synthesis
+    v7 (0253) neither exists for new sessions: those slots are saved empty
+    and returned in `compose_slots`."""
 
     cv_md_by_slot: dict[str, str] = Field(default_factory=dict)
     achievements_md: str = ""
@@ -1029,7 +1031,8 @@ def save_session_to_library(
     read as fresh.
 
     No LLM call → no subscription gate / rate limit, matching the PUT
-    endpoints this replaces.
+    endpoints this replaces. Since coach_synthesis v7 (0253) the CVs are
+    composed after this call, slot by slot, by the client.
 
     Validation + mutation + commit + injection audit live in
     `services/coach_library.py::save_synthesis_to_library` (P1-15, Batch 5);
@@ -1038,7 +1041,7 @@ def save_session_to_library(
     """
     session = _get_session_owned_by(db, session_id, aid)
     _require_open(session)
-    slots_saved = save_synthesis_to_library(
+    slots_saved, compose_slots = save_synthesis_to_library(
         db,
         aid,
         session,
@@ -1063,7 +1066,10 @@ def save_session_to_library(
     db.refresh(session)
     wrap_up_session(db, aid, session.context, session)
 
-    return {"ok": True, "slots_saved": slots_saved}
+    # compose_slots: saved slots without a CV yet (coach_synthesis v7 no longer
+    # writes one). The client runs POST /strategy/master-cvs/{slot}/compose
+    # for each, which is free for this first compose of a coach-built slot.
+    return {"ok": True, "slots_saved": slots_saved, "compose_slots": compose_slots}
 
 
 class TitleIn(BaseModel):

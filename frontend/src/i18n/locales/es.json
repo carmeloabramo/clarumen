@@ -902,7 +902,10 @@
       "confirmReplaceTitle": "¿Reemplazar el contenido existente en la biblioteca?",
       "confirmReplaceBody": "Esto reemplaza: {{sections}}. Tus ediciones aquí pasan a ser el nuevo contenido.",
       "confirmReplaceGeneric": "Esto podría reemplazar contenido existente en tu dirección. Tus ediciones aquí pasan a ser el nuevo contenido.",
-      "confirmReplaceCta": "Reemplazar"
+      "confirmReplaceCta": "Reemplazar",
+      "cvAfterSave": "Tus CV se escriben después de guardar: uno por dirección, a partir de los roles y el público objetivo que eligió tu coach. Podrás editarlos después en tu dirección.",
+      "composing": "Escribiendo CV {{current}} de {{total}}…",
+      "composeFailed": "Guardado. {{count}} CV aún no se han podido escribir: abre el CV vacío en tu dirección y pulsa Componer CV."
     },
     "untitledSession": "Sesión sin título",
     "renameSession": "Renombrar la sesión",

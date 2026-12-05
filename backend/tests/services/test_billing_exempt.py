@@ -97,7 +97,8 @@ class TestRequirePaidGate:
         from app.api import deps
 
         src = inspect.getsource(deps.require_paid)
-        assert "pro_monthly" in src and "pro_annual" in src
+        assert "PAID_TIERS" in src
+        assert "pro_monthly" in deps.PAID_TIERS and "pro_annual" in deps.PAID_TIERS
 
 
 class TestExemptAccountsAreNotMetered:

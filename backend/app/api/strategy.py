@@ -15,8 +15,16 @@ from app.agents import cv_composer as cv_composer_agent
 from app.agents import enrich as enrich_agent
 from app.agents import linkedin as linkedin_agent
 from app.api.artifacts import serve_artifact
-from app.api.deps import current_account_id, require_good_standing, require_paid
+from app.api.deps import (
+    PAID_TIERS,
+    current_account,
+    current_account_id,
+    has_plan,
+    require_good_standing,
+    require_paid,
+)
 from app.db import get_db
+from app.models.account import Account
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 from app.models.coach_session import CoachSession
@@ -417,7 +425,7 @@ def compose_master_cv(
     slot: str,
     aid: UUID = Depends(current_account_id),
     _sub: UUID = Depends(require_good_standing),
-    _paid: object = Depends(require_paid()),
+    account: Account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> MasterCVOut:
     """Run the cv_composer agent against the slot's saved configuration and
@@ -425,6 +433,13 @@ def compose_master_cv(
     saved via PUT before calling this — compose doesn't take a request body;
     it reads what was previously stored. This makes compose idempotent and
     cacheable (same config → same prompt → same result modulo LLM nondet).
+
+    Paid feature, with one exception: the FIRST compose of a slot the coach
+    just configured (coach_synthesis v7, 0253 — the summary no longer writes
+    the CV, save-to-library leaves the slot empty with `composed_at` NULL).
+    That replaces the CV the coach session used to write for free, so it
+    stays free; once composed, `composed_at` is set and any recompose is
+    paid again. The coach provenance is kept on that first compose.
     """
     if slot not in CV_SLOTS:
         raise HTTPException(status_code=400, detail=f"Invalid slot, must be one of {CV_SLOTS}")
@@ -434,6 +449,14 @@ def compose_master_cv(
     ).scalar_one_or_none()
     if not row:
         raise HTTPException(status_code=404, detail="Slot not found")
+    coach_first_compose = (
+        row.config_source in ("coach", "coach_fallback")
+        and row.composed_at is None
+        and not (row.content_md or "").strip()
+    )
+    if not coach_first_compose and not has_plan(account, *PAID_TIERS):
+        # Same fixed copy as require_plan.
+        raise HTTPException(status_code=402, detail="Upgrade required")
 
     try:
         md = cv_composer_agent.compose_master_cv(
@@ -459,7 +482,10 @@ def compose_master_cv(
     # provenance no longer describes what's in the slot. Without this
     # clear, the "built by your coach on <date>" banner survives the
     # Recompose AND shows the Recompose date instead of the session date.
-    row.config_source = None
+    # The coach's own first compose (see docstring) keeps it: that CV is
+    # still the coach's.
+    if not coach_first_compose:
+        row.config_source = None
     db.commit()
     db.refresh(row)
     out = MasterCVOut.model_validate(row)

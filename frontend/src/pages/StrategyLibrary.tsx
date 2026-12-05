@@ -332,14 +332,26 @@ function MasterCVs() {
     setComposing(true)
     try {
       // Save config first so compose reads the current draft.
+      const nextRoleIds = effectiveRoleSelection(cv, roleIds, roles.map(r => r.id))
+      // PR 15b: the first compose of a coach-built slot (saved empty by the
+      // coach, never composed) is free on the backend, but only while the
+      // slot keeps its coach provenance, and a PUT with a role/achievement
+      // selection clears it. So for that slot send the selection only when
+      // the user actually changed it.
+      const coachFirstCompose =
+        !!cv.config_source && !cv.composed_at && !(cv.content_md ?? '').trim()
+      const selectionChanged =
+        JSON.stringify(nextRoleIds) !== JSON.stringify(cv.role_ids) ||
+        JSON.stringify(achievementIdsByRole) !== JSON.stringify(cv.achievement_ids_by_role)
       const saved = await api.put<MasterCVFull>(`/strategy/master-cvs/${cv.variant}`, {
         title: titleDraft,
         target_audience: targetAudience || null,
         positioning_override: positioningOverride || null,
         // Effective selection: fresh slot composes from all roles even though
         // the draft roleIds is still empty (auto-select "empty = all").
-        role_ids: effectiveRoleSelection(cv, roleIds, roles.map(r => r.id)),
-        achievement_ids_by_role: achievementIdsByRole,
+        ...(coachFirstCompose && !selectionChanged
+          ? {}
+          : { role_ids: nextRoleIds, achievement_ids_by_role: achievementIdsByRole }),
       })
       setCvs(prev => prev.map(c => (c.variant === saved.variant ? saved : c)))
       const composed = await api.post<MasterCVFull>(`/strategy/master-cvs/${cv.variant}/compose`)

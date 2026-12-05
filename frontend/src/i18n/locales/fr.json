@@ -902,7 +902,10 @@
       "confirmReplaceTitle": "Remplacer le contenu existant de la bibliothèque ?",
       "confirmReplaceBody": "Ceci remplace : {{sections}}. Vos modifications ici deviennent le nouveau contenu.",
       "confirmReplaceGeneric": "Ceci pourrait remplacer du contenu existant dans votre direction. Vos modifications ici deviennent le nouveau contenu.",
-      "confirmReplaceCta": "Remplacer"
+      "confirmReplaceCta": "Remplacer",
+      "cvAfterSave": "Vos CV sont rédigés après l'enregistrement : un par direction, à partir des postes et du public cible choisis par votre coach. Vous pourrez ensuite les modifier dans votre direction.",
+      "composing": "Rédaction du CV {{current}} sur {{total}}…",
+      "composeFailed": "Enregistré. {{count}} CV n'ont pas encore pu être rédigés : ouvrez le CV vide dans votre direction et cliquez sur Composer le CV."
     },
     "untitledSession": "Session sans titre",
     "renameSession": "Renommer la session",

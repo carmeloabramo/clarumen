@@ -89,10 +89,12 @@ def save_synthesis_to_library(
     achievements_md: str,
     positioning_md: str,
     default_kind: str,
-) -> list[str]:
-    """Validate + persist the synthesis in one transaction; returns the
-    slots saved. See the route docstring in `api/coach.py` for the
-    product history (replaces five parallel PUTs, 2026-06-05 bug)."""
+) -> tuple[list[str], list[str]]:
+    """Validate + persist the synthesis in one transaction; returns
+    ``(slots_saved, compose_slots)``: compose_slots are the saved slots left
+    without a CV, which the client composes next (coach_synthesis v7). See
+    the route docstring in `api/coach.py` for the product history
+    (replaces five parallel PUTs, 2026-06-05 bug)."""
     if session.status != "open":
         raise HTTPException(status_code=409, detail="Session is already closed")
     if session.phase != "synthesis" or not isinstance(session.synthesis, dict):
@@ -116,6 +118,7 @@ def save_synthesis_to_library(
     owned_role_ids = set(all_role_ids)
 
     slots_saved: list[str] = []
+    compose_slots: list[str] = []
     scan_targets: list[tuple[str, str | None, str | None]] = []
     for direction in directions:
         if not isinstance(direction, dict):
@@ -142,7 +145,12 @@ def save_synthesis_to_library(
             )
 
         title = direction.get("title")
-        content_md = cv_md_by_slot.get(slot) or direction.get("cv_md") or ""
+        # coach_synthesis v7 (0253, PR 15b) no longer writes a CV: the slot is
+        # saved empty and `composed_at=None`, and the client then runs the CV
+        # composer per slot (POST /strategy/master-cvs/{slot}/compose, free
+        # for this first compose of a coach-configured slot). A CV still in
+        # the request or in a pre-v7 synthesis is saved as before.
+        content_md = (cv_md_by_slot.get(slot) or direction.get("cv_md") or "").strip()
         target_audience = direction.get("target_audience")
 
         if title:
@@ -171,13 +179,15 @@ def save_synthesis_to_library(
         # strategy PUT when the user submits their own role/achievement
         # config.
         row.config_source = "coach_fallback" if used_fallback else "coach"
-        # The coach CV counts as a composition: content was just generated
+        # A coach CV counts as a composition: content was just generated
         # from the current strategy data, so the slot is fresh by
         # definition. Without this, the doc writes below instantly trip
         # `_master_cv_is_stale` against a composed_at from a past manual
         # compose (or leave NULL semantics for never-composed slots).
-        row.composed_at = now
+        row.composed_at = now if content_md else None
         slots_saved.append(slot)
+        if not content_md:
+            compose_slots.append(slot)
         scan_targets.append((slot, content_md, row.title))
 
     if not slots_saved:
@@ -242,4 +252,4 @@ def save_synthesis_to_library(
                 field_name, text, matched,
             )
 
-    return slots_saved
+    return slots_saved, compose_slots

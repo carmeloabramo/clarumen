@@ -179,6 +179,10 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     ("0250_coach_promotion_synthesis_v3_quotes.py", "coach_promotion_synthesis"),
     ("0251_coach_negotiation_synthesis_v2_quotes.py", "coach_negotiation_synthesis"),
     ("0252_coach_role_fit_synthesis_v2_quotes.py", "coach_role_fit_synthesis"),
+    # Coach summary CV handoff (2026-12-05, Phase 2 PR 15b): coach_synthesis
+    # v7 drops cv_md. The owner chose "Allow this edit" when asked about this
+    # guard directly for this migration.
+    ("0253_coach_synthesis_v7_no_cv.py", "coach_synthesis"),
 }
 
 
