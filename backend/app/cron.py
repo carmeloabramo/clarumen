@@ -40,6 +40,21 @@ def run_maintenance(db) -> None:
         deleted,
         stale_events,
     )
+    run_memory_fold_step(db)
+
+
+def run_memory_fold_step(db) -> None:
+    """Fold idle, unclosed and previously-failed coach sessions into coach
+    memory (migration 0224). LLM calls, so last and fenced: a provider outage
+    must never cost the sweeps above, and those have already committed."""
+    from app.agents.coach_memory import fold_pending_sessions
+
+    try:
+        folds = fold_pending_sessions(db)
+        log.info("cron: coach memory fold sweep %s", folds)
+    except Exception:
+        db.rollback()
+        log.error("cron: coach memory fold sweep failed", exc_info=True)
 
 
 def _record_run(

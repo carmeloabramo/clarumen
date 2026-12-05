@@ -17,12 +17,22 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import set_committed_value
 
-from app.agents import LLMError, _extract_json, _wrap_user_data, call, get_prompt
+from app.agents import (
+    BudgetExceeded,
+    LLMError,
+    _extract_json,
+    _wrap_user_data,
+    call,
+    get_prompt,
+)
+from app.models.account import Account
 from app.models.coach_memory import CoachMemory, CoachMemoryEntry
 from app.models.coach_session import CoachSession
 
@@ -56,20 +66,25 @@ _MAX_TURN_CHARS = 1500
 _COMPACT_MAX_TOKENS = 3000
 
 
-def _serialise_session_for_compact(session: CoachSession) -> str:
+def _serialise_session_for_compact(session: CoachSession, from_message: int = 0) -> str:
     """Render the closed session as compact context for the
     compactor: focus_notes + last N user turns (trimmed) + synthesis
     JSON if present. We deliberately exclude assistant turns — they
     are LLM-generated paraphrase, and re-folding them into a memory
     digest amplifies drift. The candidate's own words are the signal.
+
+    ``from_message`` skips the first N entries of ``messages``: a session
+    resumed after an earlier fold is refolded from its watermark, so turns
+    already in memory are not sent again (migration 0224). focus_notes belong
+    to the first fold only.
     """
     parts: list[str] = []
     focus = (session.focus_notes or "").strip()
-    if focus:
+    if focus and from_message == 0:
         parts.append(f"focus_notes: {focus[:500]}")
 
     user_turns: list[str] = []
-    for m in session.messages or []:
+    for m in (session.messages or [])[from_message:]:
         if not isinstance(m, dict) or m.get("role") != "user":
             continue
         content = m.get("content")
@@ -120,6 +135,88 @@ _OPS_PROMPT_KIND = "coach_memory_compact_ops"
 
 _VALID_OPS = {"add", "replace", "remove"}
 _VALID_LAYERS = {"core", "context"}
+
+
+class CompactionRefused(LLMError):
+    """The compactor's operations were still over budget after the one
+    consolidation retry, so nothing was written. Raised (rather than returning
+    quietly) so callers can count it as a failed fold and the daily sweep can
+    retry it — see `record_fold_failure`."""
+
+
+# ── Fold watermark (migration 0224) ──────────────────────────────────────────
+# A session is folded when it is closed OR idle this long. Sessions are rarely
+# closed explicitly: `/coach/sessions/current` hands the same open session back
+# on every visit, so without the idle rule a user who simply leaves is never
+# remembered.
+FOLD_IDLE_HOURS = 24
+# Failed folds (LLM error, or still over budget) are retried by the daily sweep
+# up to this many times, then left alone. A budget refusal doesn't count.
+MAX_FOLD_FAILURES = 3
+# Per-run cap so one cron run can't turn into an unbounded LLM bill.
+FOLD_SWEEP_LIMIT = 200
+
+
+def _message_count(session: CoachSession) -> int:
+    return len(session.messages or [])
+
+
+def fold_is_due(session: CoachSession) -> bool:
+    """Has this session got content the last fold didn't include?
+
+    Python twin of the sweep's SQL filter in `fold_pending_sessions`."""
+    watermark = session.memory_folded_msgs or 0
+    if _message_count(session) > watermark:
+        return True
+    return bool(session.synthesis) and not session.memory_folded_synthesis
+
+
+def _write_fold_state(db: Session, session: CoachSession, **values) -> None:
+    """Write fold bookkeeping WITHOUT touching ``updated_at``.
+
+    ``coach_sessions.updated_at`` is ``onupdate=now()`` and means "last user
+    activity": the idle rule reads it, the session list sorts on it, and for a
+    closed session it is shown as the close date. An ORM write would bump it,
+    so an idle session would look freshly active after every fold. A Core
+    UPDATE that sets ``updated_at`` to itself keeps it, and the in-memory
+    object is synced without marking it dirty. Not committed here."""
+    db.execute(
+        update(CoachSession)
+        .where(CoachSession.id == session.id)
+        .values(updated_at=CoachSession.updated_at, **values)
+    )
+    for key, value in values.items():
+        set_committed_value(session, key, value)
+
+
+def _mark_folded(db: Session, session: CoachSession) -> None:
+    _write_fold_state(
+        db,
+        session,
+        memory_folded_msgs=_message_count(session),
+        memory_folded_synthesis=bool(session.synthesis),
+        memory_fold_failures=0,
+    )
+
+
+def record_fold_failure(db: Session, session_id: UUID) -> None:
+    """Count one failed fold against a session. Rolls back the failed
+    compaction first, then commits only the counter. Never raises: this is
+    bookkeeping on an already-failed path."""
+    try:
+        db.rollback()
+        db.execute(
+            update(CoachSession)
+            .where(CoachSession.id == session_id)
+            .values(
+                updated_at=CoachSession.updated_at,
+                memory_fold_failures=CoachSession.memory_fold_failures + 1,
+            )
+        )
+        db.commit()
+    except Exception:
+        log.warning("could not record fold failure for session %s", session_id, exc_info=True)
+        db.rollback()
 
 
 def _budget_for(context: str) -> int:
@@ -297,10 +394,18 @@ def compact_coach_memory(
     Returns the container ``CoachMemory`` row, or None when the compaction was a
     no-op (already folded, or the session had nothing usable).
 
-    Raises ``LLMError`` on compactor failure; callers wrap in try/except so the
-    close path stays robust. Note that a truncated response now fails HERE, at
-    the JSON parse, rather than degrading into a corrupted digest — that is the
-    structural point of the operations contract.
+    Also called for idle open sessions by `fold_pending_sessions`, and for a
+    session resumed after an earlier fold, in which case only the turns after
+    the watermark are sent.
+
+    Raises ``LLMError`` on compactor failure, and ``CompactionRefused`` (an
+    ``LLMError``) when still over budget after the retry; callers wrap in
+    try/except so the close path stays robust, and count the failure with
+    `record_fold_failure` so the daily sweep retries it.
+
+    A truncated response fails HERE, at the JSON parse, rather than degrading
+    into a corrupted digest — that is the structural point of the operations
+    contract.
     """
     if str(closed_session.account_id) != str(account_id):
         # Defensive — caller is api/coach.py which already ownership-checks, but
@@ -325,16 +430,26 @@ def compact_coach_memory(
     ).scalar_one_or_none()
 
     session_id_str = str(closed_session.id)
-    # Idempotency gates on the ENTRIES-era list, not `source_session_ids`. A
-    # session folded by an old instance during the 0193 rollout appends only to
-    # the legacy list, so it must still be foldable here. See 0193's docstring.
-    if row is not None and session_id_str in (row.entry_source_session_ids or []):
+    already_listed = row is not None and session_id_str in (row.entry_source_session_ids or [])
+    if closed_session.memory_folded_msgs is None and already_listed:
+        # Folded by an instance that predates the 0224 watermark (deploy
+        # window). Adopt it as folded rather than fold it a second time.
+        _mark_folded(db, closed_session)
+        db.commit()
         return None
+    # Idempotency is the per-session watermark since 0224: fold only when the
+    # session has turns (or a synthesis) the last fold didn't include. A
+    # session resumed after an idle fold is refolded from its watermark.
+    if not fold_is_due(closed_session):
+        return None
+    watermark = closed_session.memory_folded_msgs or 0
 
-    new_content = _serialise_session_for_compact(closed_session)
+    new_content = _serialise_session_for_compact(closed_session, from_message=watermark)
     if not new_content.strip():
         # No user turns, no synthesis, no focus_notes — nothing to fold. Don't
-        # burn an LLM call.
+        # burn an LLM call, and don't let the sweep pick it up again.
+        _mark_folded(db, closed_session)
+        db.commit()
         return None
 
     core_entries = _load_entries(db, account_id, _CORE_CONTEXT)
@@ -412,14 +527,16 @@ def compact_coach_memory(
         over = _over_budget(_project_sizes(current, plan, context))
         if over:
             # Refuse rather than store something over budget or silently evict
-            # on the model's behalf. Prior memory is untouched and the session
-            # stays unfolded, so the next close retries it.
+            # on the model's behalf.
+            detail = ", ".join(f"{k} by {v}" for k, v in over.items())
             log.warning(
                 "compactor still over budget after retry (%s) for account %s context %r — "
                 "keeping prior memory",
-                ", ".join(f"{k} by {v}" for k, v in over.items()), account_id, context,
+                detail, account_id, context,
             )
-            return row
+            # Prior memory is untouched and the watermark not advanced, so the
+            # daily sweep retries this session (bounded by MAX_FOLD_FAILURES).
+            raise CompactionRefused(f"still over budget after retry: {detail}")
 
     if not plan:
         # A session that changes nothing is a legitimate outcome the prompt
@@ -463,10 +580,11 @@ def compact_coach_memory(
             token_estimate=0,
         )
         db.add(row)
-    else:
+    elif not already_listed:
         folded = list(row.entry_source_session_ids or [])
         folded.append(session_id_str)
         row.entry_source_session_ids = folded
+    _mark_folded(db, closed_session)
 
     # Rough token estimate over the context layer, for ops visibility. The
     # billed figure is in llm_usage; this is the cheap surface.
@@ -482,3 +600,67 @@ def compact_coach_memory(
     db.commit()
     db.refresh(row)
     return row
+
+
+def fold_pending_sessions(
+    db: Session,
+    *,
+    now: datetime | None = None,
+    limit: int = FOLD_SWEEP_LIMIT,
+    account_id: UUID | None = None,
+) -> dict[str, int]:
+    """Daily sweep: fold every session that is closed or idle for
+    ``FOLD_IDLE_HOURS`` and has turns its last fold didn't include.
+
+    Covers the three ways memory used to be lost: a session never closed, a fold
+    that errored, and a fold refused as over budget. Oldest first, so when a
+    user has a backlog the newest session is folded last and wins any conflict.
+
+    Only accounts with coach consent (Art. 9: folding sends the transcript to
+    the model, exactly as the close path does). Sessions of withdrawn accounts
+    are left untouched. Run from `app.cron.run_maintenance`; returns counts for
+    its log line. ``account_id`` scopes the sweep to one account (tests).
+    """
+    now = now or datetime.now(UTC)
+    idle_before = now - timedelta(hours=FOLD_IDLE_HOURS)
+    msg_count = func.jsonb_array_length(CoachSession.messages)
+
+    stmt = (
+        select(CoachSession)
+        .join(Account, Account.id == CoachSession.account_id)
+        .where(
+            Account.coach_consent_at.is_not(None),
+            CoachSession.context != _CORE_CONTEXT,
+            CoachSession.memory_fold_failures < MAX_FOLD_FAILURES,
+            or_(CoachSession.status == "closed", CoachSession.updated_at < idle_before),
+            or_(
+                msg_count > func.coalesce(CoachSession.memory_folded_msgs, 0),
+                # jsonb_typeof, not IS NOT NULL: a synthesis explicitly set to
+                # None is stored as JSON null, which is not a synthesis.
+                (func.jsonb_typeof(CoachSession.synthesis) == "object")
+                & (CoachSession.memory_folded_synthesis.is_(False)),
+            ),
+        )
+        .order_by(CoachSession.updated_at, CoachSession.id)
+        .limit(limit)
+    )
+    if account_id is not None:
+        stmt = stmt.where(CoachSession.account_id == account_id)
+    sessions = list(db.execute(stmt).scalars())
+
+    counts = {"due": len(sessions), "folded": 0, "failed": 0, "skipped_budget": 0}
+    for session in sessions:
+        session_id = session.id
+        try:
+            compact_coach_memory(db, session.account_id, session.context, session)
+            counts["folded"] += 1
+        except BudgetExceeded:
+            # The account's daily LLM budget is spent. Not the session's fault:
+            # leave it due for tomorrow without burning a retry.
+            db.rollback()
+            counts["skipped_budget"] += 1
+        except Exception:
+            log.warning("fold sweep: compaction failed for session %s", session_id, exc_info=True)
+            record_fold_failure(db, session_id)
+            counts["failed"] += 1
+    return counts

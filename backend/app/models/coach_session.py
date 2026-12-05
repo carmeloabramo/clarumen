@@ -1,7 +1,17 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import ForeignKey, Index, String, Text, func
+from sqlalchemy import (
+    Boolean,
+    ForeignKey,
+    Index,
+    Integer,
+    SmallInteger,
+    String,
+    Text,
+    false,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -44,6 +54,18 @@ class CoachSession(Base):
     # constraint; the agent's `_TONE_DIRECTIVES` dict is the matching
     # client-side source of truth.
     tone: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # Coach-memory fold watermark (migration 0224). `memory_folded_msgs` is
+    # len(messages) at the last successful fold (NULL = never folded); the
+    # session is due for a fold again once it has more messages than that, or
+    # a synthesis the last fold didn't include. `memory_fold_failures` bounds
+    # the daily sweep's retries. See `agents.coach_memory.fold_pending_sessions`.
+    memory_folded_msgs: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    memory_folded_synthesis: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    memory_fold_failures: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default="0"
+    )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False

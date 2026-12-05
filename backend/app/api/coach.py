@@ -17,7 +17,12 @@ from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError, safety, 
 from app.agents import coach as coach_agent
 from app.agents.coach_commitment import capture_commitment
 from app.agents.coach_extractor import extract_proposals as run_extractor
-from app.agents.coach_memory import _CORE_CONTEXT, compact_coach_memory, edit_fits_budget
+from app.agents.coach_memory import (
+    _CORE_CONTEXT,
+    compact_coach_memory,
+    edit_fits_budget,
+    record_fold_failure,
+)
 from app.api.deps import (
     _quota_detail,
     account_in_good_standing,
@@ -967,9 +972,9 @@ def close_session(
     # commit that races *between* this refresh and the compaction read
     # (or a `/message` stream that commits its final `messages` append
     # after our refresh but before we run) will be missed by the first
-    # compaction. No data loss: the next time the user closes a session
-    # in this context the compactor picks up the prior session's
-    # synthesis via the source_session_ids replay. We deliberately do
+    # compaction. No data loss: the session's fold watermark (0224) then
+    # trails its content, so the daily fold sweep folds the missed turns
+    # or synthesis. We deliberately do
     # NOT `with_for_update()` here — serialising close against synth /
     # message would add round-trips on the hot path for a quality-of-
     # digest defect, not a correctness one. Same single-user-scale
@@ -980,11 +985,13 @@ def close_session(
     # digest. Inline (one Haiku call, ~1-2s) — accepted latency given
     # we already do a synthesis call inline at higher cost. Wrap in
     # try/except: a compaction failure MUST NOT block the close path.
-    # The next session close retries from a clean prior digest.
+    # A failure is counted on the session and the daily fold sweep
+    # (`fold_pending_sessions`, migration 0224) retries it.
     try:
         compact_coach_memory(db, aid, session.context, session)
     except Exception:
         log.exception("coach memory compaction failed for session %s", session_id)
+        record_fold_failure(db, session_id)
     # Capture the session's closing commitment (C-P1-10). Own try/except,
     # SEPARATE from the compactor's — memory and commitment are
     # independent continuity features; one failing must not skip the
@@ -1065,6 +1072,7 @@ def save_session_to_library(
         compact_coach_memory(db, aid, session.context, session)
     except Exception:
         log.exception("coach memory compaction failed for session %s", session_id)
+        record_fold_failure(db, session_id)
 
     # Capture the closing commitment (C-P1-10) — same independent
     # best-effort contract as in `close_session`.
