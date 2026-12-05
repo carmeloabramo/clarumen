@@ -15,14 +15,12 @@ from sqlalchemy.orm import Session
 
 from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError, safety, topic_classifier
 from app.agents import coach as coach_agent
-from app.agents.coach_commitment import capture_commitment
 from app.agents.coach_extractor import extract_proposals as run_extractor
 from app.agents.coach_memory import (
     _CORE_CONTEXT,
-    compact_coach_memory,
     edit_fits_budget,
-    record_fold_failure,
 )
+from app.agents.coach_wrapup import wrap_up_session
 from app.api.deps import (
     _quota_detail,
     account_in_good_standing,
@@ -987,19 +985,12 @@ def close_session(
     # try/except: a compaction failure MUST NOT block the close path.
     # A failure is counted on the session and the daily fold sweep
     # (`fold_pending_sessions`, migration 0224) retries it.
-    try:
-        compact_coach_memory(db, aid, session.context, session)
-    except Exception:
-        log.exception("coach memory compaction failed for session %s", session_id)
-        record_fold_failure(db, session_id)
-    # Capture the session's closing commitment (C-P1-10). Own try/except,
-    # SEPARATE from the compactor's — memory and commitment are
-    # independent continuity features; one failing must not skip the
-    # other, and neither may block the close.
-    try:
-        capture_commitment(db, aid, session.context, session)
-    except Exception:
-        log.exception("commitment capture failed for session %s", session_id)
+    #
+    # The same wrap-up captures the closing commitment (C-P1-10): one Haiku
+    # call for both since 0229, falling back to the separate commitment call
+    # when that can't be used. Memory and commitment still fail independently,
+    # and neither may block the close — see agents/coach_wrapup.py.
+    wrap_up_session(db, aid, session.context, session)
     return {"ok": True}
 
 
@@ -1067,19 +1058,10 @@ def save_session_to_library(
     # Fold the closed session into the rolling per-context memory digest —
     # same best-effort contract as `close_session`: a compaction failure
     # MUST NOT fail a save that already committed.
+    # Same wrap-up as `close_session`: memory plus the closing commitment
+    # (C-P1-10), best-effort, never failing a save that already committed.
     db.refresh(session)
-    try:
-        compact_coach_memory(db, aid, session.context, session)
-    except Exception:
-        log.exception("coach memory compaction failed for session %s", session_id)
-        record_fold_failure(db, session_id)
-
-    # Capture the closing commitment (C-P1-10) — same independent
-    # best-effort contract as in `close_session`.
-    try:
-        capture_commitment(db, aid, session.context, session)
-    except Exception:
-        log.exception("commitment capture failed for session %s", session_id)
+    wrap_up_session(db, aid, session.context, session)
 
     return {"ok": True, "slots_saved": slots_saved}
 

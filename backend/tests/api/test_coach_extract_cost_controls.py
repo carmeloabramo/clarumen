@@ -94,10 +94,10 @@ def test_close_skips_model_processing_without_consent() -> None:
         if isinstance(n, ast.Attribute) and n.attr == "coach_consent_at"
     ]
     assert consent_checks, "close_session no longer looks at coach_consent_at"
-    for callee in ("compact_coach_memory", "capture_commitment"):
-        line = _call_line(fn, name=callee)
-        assert line is not None
-        assert min(consent_checks) < line
+    # Since 0229 both run inside wrap_up_session (agents/coach_wrapup.py).
+    line = _call_line(fn, name="wrap_up_session")
+    assert line is not None
+    assert min(consent_checks) < line
 
 
 # ── extractor: budget gate + usage row ───────────────────────────────────────

@@ -31,6 +31,9 @@ _COACH_API_TREE = ast.parse(
 _COMMITMENT_AGENT_TREE = ast.parse(
     (_BACKEND / "app" / "agents" / "coach_commitment.py").read_text(encoding="utf-8")
 )
+_WRAPUP_AGENT_TREE = ast.parse(
+    (_BACKEND / "app" / "agents" / "coach_wrapup.py").read_text(encoding="utf-8")
+)
 _COACH_AGENT_TREE = ast.parse(
     (_BACKEND / "app" / "agents" / "coach.py").read_text(encoding="utf-8")
 )
@@ -139,7 +142,7 @@ def _calls_function(fn: ast.AST, callee: str) -> bool:
 
 def test_close_session_captures_commitment() -> None:
     fn = _find_function(_COACH_API_TREE, "close_session")
-    assert _calls_function(fn, "capture_commitment"), (
+    assert _calls_function(fn, "wrap_up_session"), (
         "close_session no longer captures the closing commitment — the "
         "next session's opening ritual would check on a stale (or absent) "
         "commitment for sessions closed without saving (C-P1-10)."
@@ -148,11 +151,20 @@ def test_close_session_captures_commitment() -> None:
 
 def test_save_to_library_captures_commitment() -> None:
     fn = _find_function(_COACH_API_TREE, "save_session_to_library")
-    assert _calls_function(fn, "capture_commitment"), (
+    assert _calls_function(fn, "wrap_up_session"), (
         "save_session_to_library no longer captures the closing commitment "
         "— sessions closed via the library path would silently skip the "
         "capture that close_session performs (C-P1-10)."
     )
+
+
+def test_wrap_up_folds_memory_and_keeps_both_commitment_paths() -> None:
+    """The wrap-up (0229) must fold memory, persist the combined call's
+    commitment, AND keep the separate capture as its fallback, or a session
+    the idle sweep already folded would lose its commitment."""
+    fn = _find_function(_WRAPUP_AGENT_TREE, "wrap_up_session")
+    for callee in ("compact_coach_memory", "persist_commitment", "capture_commitment"):
+        assert _calls_function(fn, callee), f"wrap_up_session no longer calls {callee}"
 
 
 def test_build_system_injects_commitment_block() -> None:

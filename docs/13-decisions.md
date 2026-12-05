@@ -9364,3 +9364,15 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Consequences.** Adding a case is a YAML edit; a new prompt kind needs a builder in `_BUILDERS`. The fixtures are also the missing data for the queued prompt-regression evals (`backend/tests/evals/README.md`). An LLM judge can be added later as an extra check type.
 
 **Refs.** Migration `0212`; `services/model_lab_suite.py`; `api/model_lab.py` (`/suites`, `/batches`); `pages/admin/ModelLabSuites.tsx`; `backend/app/model_lab_fixtures/README.md`.
+
+## 2026-12-05 — One wrap-up call at coach session close (memory + commitment)
+
+**Status.** Decided (Carmelo, 2026-12-05: "memory and next step in one call").
+
+**Context.** A session close ran two Haiku calls over the same serialised session (memory operations, then the closing commitment), and the extractor ran a third, Sonnet, call on drawer close. The 2026-05 commitment ADR kept the commitment out of the compactor because the compactor then returned markdown and one parse failure would have corrupted both. Since `0193` the compactor returns strict JSON operations, so that reason is gone.
+
+**Decision.** New kind `coach_session_wrapup` (`0229`, Haiku) returns `{"operations", "commitment"}`; `agents/coach_wrapup.py` runs it at both close paths. Fallback to the separate `coach_commitment_extract` call whenever the combined call can't see the whole session (already partly folded by the idle sweep) or yields no parsed answer, so the worst case is the old behaviour. A refused compaction still stores the commitment from the first answer. Switch `COACH_WRAPUP_COMBINED` (default on). The extractor stays separate: Sonnet vs Haiku, different trigger, and its proposals must show in the UI at once.
+
+**Consequences.** One Haiku call instead of two on most closes (same input tokens sent once, ~0.5k fewer output-side tokens). The old kinds stay live (sweep + fallback). Quality of the combined prompt is to be checked in Model lab when models are locked.
+
+**Refs.** Migration `0229`; `agents/coach_wrapup.py`; `agents/coach_memory.compact_coach_memory(wrapup=...)`; `agents/coach_commitment.persist_commitment`; `tests/integration/test_coach_wrapup_pg.py`.

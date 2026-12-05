@@ -178,6 +178,12 @@ class Settings(BaseSettings):
     # to queue-drain + reaper only (A7, cloud migration).
     retention_in_worker: bool = True
 
+    # Coach session close (agents/coach_wrapup.py, migration 0229): one Haiku
+    # call returns the memory operations AND the closing commitment. False
+    # falls back to the two separate calls (coach_memory_compact_ops +
+    # coach_commitment_extract) without a redeploy of code.
+    coach_wrapup_combined: bool = True
+
     # Job-ad URL extraction (services/url_fetch.py). The endpoint fetches a
     # user-supplied URL server-side, so it is an SSRF surface — these knobs
     # bound the blast radius.

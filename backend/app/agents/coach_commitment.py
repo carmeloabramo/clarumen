@@ -105,12 +105,7 @@ def capture_commitment(
     # Idempotency vs double-close: `/close` can run twice on the same
     # session (`_get_session_owned_by` does not check status). One capture
     # per session, ever.
-    existing = db.execute(
-        select(CoachCommitment.id).where(
-            CoachCommitment.coach_session_id == closed_session.id
-        )
-    ).first()
-    if existing is not None:
+    if commitment_captured(db, closed_session.id):
         return None
 
     content = _serialise_session_for_compact(closed_session)
@@ -137,8 +132,40 @@ def capture_commitment(
         # Bubble up — caller decides whether to swallow (close path does).
         raise
 
-    cleaned = _validate_commitment_json(raw)
+    return persist_commitment(
+        db, account_id, context, closed_session, _validate_commitment_json(raw)
+    )
+
+
+def commitment_captured(db: Session, session_id: UUID) -> bool:
+    """Has this session already produced a commitment row?"""
+    return (
+        db.execute(
+            select(CoachCommitment.id).where(CoachCommitment.coach_session_id == session_id)
+        ).first()
+        is not None
+    )
+
+
+def persist_commitment(
+    db: Session,
+    account_id: UUID,
+    context: str,
+    closed_session: CoachSession,
+    cleaned: dict | None,
+) -> CoachCommitment | None:
+    """Store an already-validated commitment (`_validate_commitment_json`
+    output) for `closed_session`. Shared by `capture_commitment` and the
+    combined wrap-up call (agents/coach_wrapup.py, migration 0229).
+
+    No-op for None (no commitment made) and for a session that already has
+    one (double-close). Supersede-then-insert, committed here.
+    """
     if cleaned is None:
+        return None
+    if str(closed_session.account_id) != str(account_id):
+        return None
+    if commitment_captured(db, closed_session.id):
         return None
 
     now = datetime.now(UTC)

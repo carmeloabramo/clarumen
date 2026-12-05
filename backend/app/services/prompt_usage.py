@@ -289,6 +289,18 @@ PROMPT_USAGE: dict[str, PromptUsageMeta] = {
         ),
         user_facing=False,
     ),
+    "coach_session_wrapup": PromptUsageMeta(
+        agent="coach_session_wrapup",
+        route=INTERNAL,
+        backend="app/agents/coach_wrapup.py",
+        trigger="Coach session closed (close / save-to-library)",
+        frontend=INTERNAL,
+        description=(
+            "Memory operations and the closing commitment in one call "
+            "(migration 0229). Falls back to coach_commitment_extract."
+        ),
+        user_facing=False,
+    ),
     "profile_consolidate": PromptUsageMeta(
         agent="profile_consolidate",
         route=INTERNAL,

@@ -132,6 +132,13 @@ _CONTEXT_BUDGET_CHARS = 3000
 # Seeded by 0193 under a NEW kind. The old `coach_memory_compact` kind (the
 # sentinel-based v2 body) was kept through that rollout and retired in 0223.
 _OPS_PROMPT_KIND = "coach_memory_compact_ops"
+# Seeded by 0229: the same operations contract plus the closing commitment, for
+# the explicit close paths (see agents/coach_wrapup.py). The daily sweep keeps
+# the operations-only kind: an idle session has no closing commitment.
+_WRAPUP_PROMPT_KIND = "coach_session_wrapup"
+# The wrap-up answer carries a commitment (4 fields, <= 300 chars each) on top
+# of the operations, so it gets that much more room.
+_WRAPUP_MAX_TOKENS = _COMPACT_MAX_TOKENS + 500
 
 _VALID_OPS = {"add", "replace", "remove"}
 _VALID_LAYERS = {"core", "context"}
@@ -429,6 +436,7 @@ def compact_coach_memory(
     closed_session: CoachSession,
     *,
     today: date | None = None,
+    wrapup: dict | None = None,
 ) -> CoachMemory | None:
     """Fold a freshly-closed coach session into the entry-based memory for
     (account_id, context), plus the cross-context ``_core`` layer.
@@ -448,6 +456,13 @@ def compact_coach_memory(
     A truncated response fails HERE, at the JSON parse, rather than degrading
     into a corrupted digest — that is the structural point of the operations
     contract.
+
+    ``wrapup`` (a caller-owned dict, migration 0229): when given, the call uses
+    the ``coach_session_wrapup`` kind, which also returns the closing
+    commitment. The first parsed answer is stored in ``wrapup["parsed"]``
+    before the budget check, so the commitment survives a refused compaction.
+    The key is absent when no answer was parsed (no-op, LLM error,
+    truncation); the caller then falls back to the separate commitment call.
     """
     if str(closed_session.account_id) != str(account_id):
         # Defensive — caller is api/coach.py which already ownership-checks, but
@@ -498,7 +513,9 @@ def compact_coach_memory(
     context_entries = _load_entries(db, account_id, context)
     by_id = {str(e.id): e for e in (*core_entries, *context_entries)}
 
-    prompt = get_prompt(db, _OPS_PROMPT_KIND)
+    prompt_kind = _WRAPUP_PROMPT_KIND if wrapup is not None else _OPS_PROMPT_KIND
+    max_tokens = _WRAPUP_MAX_TOKENS if wrapup is not None else _COMPACT_MAX_TOKENS
+    prompt = get_prompt(db, prompt_kind)
     system_blocks = [{"type": "text", "text": prompt}]
     today = today or datetime.now(UTC).date()
     # The session's last activity, not today: a backlog fold of an idle session
@@ -531,16 +548,18 @@ def compact_coach_memory(
 
     def _ask(extra: str = "") -> tuple[list, dict]:
         meta: dict = {}
-        raw = call(
-            "coach_memory_compact",
-            db,
-            account_id,
-            system_blocks=system_blocks,
-            messages=[{"role": "user", "content": _user_message(extra)}],
-            max_tokens=_COMPACT_MAX_TOKENS,
-            prompt_kind=_OPS_PROMPT_KIND,
-            meta=meta,
-        )
+        kwargs = {
+            "system_blocks": system_blocks,
+            "messages": [{"role": "user", "content": _user_message(extra)}],
+            "max_tokens": max_tokens,
+            "prompt_kind": prompt_kind,
+            "meta": meta,
+        }
+        # Literal agent names: Admin -> Prompts reads usage stats by them.
+        if wrapup is not None:
+            raw = call("coach_session_wrapup", db, account_id, **kwargs)
+        else:
+            raw = call("coach_memory_compact", db, account_id, **kwargs)
         if meta.get("truncated"):
             # Backstop from Phase 1. The operations contract makes this far less
             # likely — a cut response usually fails to parse first — but a cut
@@ -550,6 +569,9 @@ def compact_coach_memory(
                 f"compactor response truncated (out_tokens={meta.get('out_tokens')})"
             )
         parsed = _extract_json(raw)
+        if wrapup is not None and "parsed" not in wrapup:
+            # First answer only: the budget retry is about operations.
+            wrapup["parsed"] = parsed
         return parsed.get("operations", []), meta
 
     raw_ops, _ = _ask()
@@ -575,6 +597,7 @@ def compact_coach_memory(
             "Return a revised, complete operations list that fits. Merge related "
             "entries with `replace` and `remove` the leftovers. Do not drop "
             "anything important, and do not touch PINNED entries."
+            + (" Keep the same JSON shape." if wrapup is not None else "")
         )
         plan, rejected = _plan_operations(retry_ops, by_id, today)
         over = _over_budget(_project_sizes(current, plan, context))

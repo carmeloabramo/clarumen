@@ -2,7 +2,11 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0228`.**
+**Current migration head: `0229`.**
+
+> `0229` (2026-12-05) seeds a NEW prompt kind `coach_session_wrapup` (v1, pinned to Haiku 4.5): memory
+> operations and the closing commitment in one call at session close. No schema change and no
+> existing prompt edited.
 
 > `0228` (2026-12-05) seeds a NEW prompt kind `profile_consolidate` (v1, pinned to Haiku 4.5) for the
 > nightly cross-tab learning pass. No schema change and no existing prompt edited.

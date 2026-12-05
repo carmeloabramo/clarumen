@@ -189,7 +189,9 @@ def test_save_to_library_route_delegates_to_service() -> None:
 
 def test_save_to_library_compacts_memory() -> None:
     fn = _find_function(_COACH_API_TREE, "save_session_to_library")
-    assert _calls_function(fn, "compact_coach_memory"), (
+    # Since 0229 the fold runs inside wrap_up_session (agents/coach_wrapup.py,
+    # whose own guard is in test_coach_commitments.py).
+    assert _calls_function(fn, "wrap_up_session"), (
         "save_session_to_library no longer folds the closed session into "
         "coach memory — sessions saved via the library path would silently "
         "skip the per-context digest that close_session maintains."
