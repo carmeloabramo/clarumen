@@ -53,11 +53,20 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 # either column means "use the system default" (LLM_MODEL env for model,
 # no output_config.effort for thinking_effort). The frontend renders
 # these as Select options with "System default" mapping to NULL on save.
-ALLOWED_PROMPT_MODELS: set[str] = {
-    "claude-opus-4-8",
-    "claude-sonnet-5",
-    "claude-haiku-4-5-20251001",
+#
+# Single source of truth for the Admin -> Prompts Model selector: the frontend
+# reads this through GET /admin/prompts/models instead of keeping its own list.
+# `claude-sonnet-4-6` must stay here while migrations pin rows to it (0179 /
+# 0188: fifteen kinds, achievements_extract among them). It was missing, so
+# those rows rendered an empty selector and every save of them failed the
+# whitelist below with a 422.
+PROMPT_MODEL_LABELS: dict[str, str] = {
+    "claude-opus-4-8": "Opus 4.8",
+    "claude-sonnet-5": "Sonnet 5",
+    "claude-sonnet-4-6": "Sonnet 4.6",
+    "claude-haiku-4-5-20251001": "Haiku 4.5",
 }
+ALLOWED_PROMPT_MODELS: set[str] = set(PROMPT_MODEL_LABELS)
 ALLOWED_THINKING_EFFORTS: set[str] = {"low", "medium", "high"}
 
 
@@ -248,6 +257,53 @@ class PromptUsageOut(BaseModel):
     # True when this kind's agent backs more than one prompt (the coach
     # family): stats are the shared agent total, not per-kind.
     shared: bool
+
+
+class PromptModelOption(BaseModel):
+    value: str
+    label: str
+    # What the active provider actually sends for this logical name, e.g.
+    # Bedrock maps `claude-opus-4-8` to Opus 4.6 while 4.8 is gated. Equal to
+    # `value` on providers that need no mapping.
+    runs: str
+
+
+class PromptModelsOut(BaseModel):
+    provider: str
+    # Used when a row's `model` is NULL (LLM_MODEL env, else claude-opus-4-8).
+    default: PromptModelOption
+    options: list[PromptModelOption]
+
+
+def _runs_as(name: str) -> str:
+    """Provider id for a logical name, shortened for display: Bedrock's
+    `eu.anthropic.claude-opus-4-6-v1` reads as `claude-opus-4-6`."""
+    from app.agents import resolve_model
+
+    rid = resolve_model(name)
+    for prefix in ("eu.anthropic.", "anthropic."):
+        rid = rid.removeprefix(prefix)
+    return rid.split(":")[0].removesuffix("-v1")
+
+
+def _model_option(name: str) -> PromptModelOption:
+    return PromptModelOption(
+        value=name, label=PROMPT_MODEL_LABELS.get(name, name), runs=_runs_as(name)
+    )
+
+
+@router.get("/prompts/models", response_model=PromptModelsOut)
+def prompt_models(_: UUID = Depends(require_admin)) -> PromptModelsOut:
+    """Model selector data for Admin -> Prompts: the allowed names, the system
+    default used when a row's model is NULL, and what each one actually runs
+    on the active provider."""
+    from app.agents import _default_model
+
+    return PromptModelsOut(
+        provider=settings.llm_provider,
+        default=_model_option(_default_model()),
+        options=[_model_option(m) for m in PROMPT_MODEL_LABELS],
+    )
 
 
 @router.get("/prompts/usage", response_model=dict[str, PromptUsageOut])

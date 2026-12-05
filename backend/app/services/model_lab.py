@@ -12,6 +12,7 @@ from `agents/pricing.py`.
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from typing import Any
 
@@ -38,7 +39,9 @@ def applies_as(openrouter_id: str | None) -> str | None:
     name = openrouter_id.removeprefix("anthropic/").split(":")[0].replace(".", "-")
     if name in ALLOWED_PROMPT_MODELS:
         return name
-    dated = [m for m in ALLOWED_PROMPT_MODELS if m.startswith(name + "-")]
+    # Only a date suffix counts (haiku-4-5 -> haiku-4-5-20251001), so that
+    # `claude-sonnet-4` does not match `claude-sonnet-4-6`.
+    dated = [m for m in ALLOWED_PROMPT_MODELS if re.fullmatch(re.escape(name) + r"-\d{8}", m)]
     return dated[0] if len(dated) == 1 else None
 
 

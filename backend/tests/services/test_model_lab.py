@@ -69,6 +69,8 @@ def test_unconfigured_refuses(monkeypatch) -> None:
         ("anthropic/claude-opus-4.8", "claude-opus-4-8"),
         ("anthropic/claude-haiku-4.5", "claude-haiku-4-5-20251001"),
         ("anthropic/claude-sonnet-5:beta", "claude-sonnet-5"),
+        ("anthropic/claude-sonnet-4.6", "claude-sonnet-4-6"),
+        ("anthropic/claude-sonnet-4", None),
         ("openai/gpt-5", None),
         ("anthropic/claude-2", None),
         (None, None),

@@ -16,15 +16,16 @@ import { cn } from '@/lib/utils'
 // Sentinel for the "System default" option in the Select. Maps to NULL
 // on save. Radix Select disallows empty-string values, hence the sentinel.
 const DEFAULT_SENTINEL = '__default__'
-// Mirrors backend _default_model() (LLM_MODEL env, default Opus 4.8).
-const DEFAULT_MODEL = 'claude-opus-4-8'
 
-const MODEL_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: DEFAULT_SENTINEL, label: 'System default (Opus 4.8)' },
-  { value: 'claude-opus-4-8', label: 'Opus 4.8 (highest reasoning)' },
-  { value: 'claude-sonnet-5', label: 'Sonnet 5 (balanced)' },
-  { value: 'claude-haiku-4-5-20251001', label: 'Haiku 4.5 (cheapest)' },
-]
+// Model options come from GET /admin/prompts/models (backend
+// PROMPT_MODEL_LABELS), so the list, the system default and what each name
+// actually runs on the active provider can't drift from the backend again.
+type ModelOption = { value: string; label: string; runs: string }
+type PromptModels = { provider: string; default: ModelOption; options: ModelOption[] }
+
+function modelLabel(o: ModelOption): string {
+  return o.runs !== o.value ? `${o.label} (runs ${o.runs})` : o.label
+}
 
 const EFFORT_OPTIONS: Array<{ value: string; label: string }> = [
   { value: DEFAULT_SENTINEL, label: 'No thinking' },
@@ -116,6 +117,7 @@ export default function AdminPrompts() {
   const [prompts, setPrompts] = useState<Prompt[]>([])
   const [usage, setUsage] = useState<Record<string, PromptUsage>>({})
   const [drift, setDrift] = useState<Record<string, PromptDrift>>({})
+  const [models, setModels] = useState<PromptModels | null>(null)
   const [active, setActive] = useState<string>('')
   const [draft, setDraft] = useState('')
   const [modelDraft, setModelDraft] = useState<string>(DEFAULT_SENTINEL)
@@ -140,6 +142,10 @@ export default function AdminPrompts() {
       .get<Record<string, PromptUsage>>('/admin/prompts/usage')
       .then(setUsage)
       .catch(() => setUsage({}))
+    api
+      .get<PromptModels>('/admin/prompts/models')
+      .then(setModels)
+      .catch(() => setModels(null))
     api
       .get<PromptDrift[]>('/admin/prompts/drift')
       .then((rows) => setDrift(Object.fromEntries(rows.map((r) => [r.kind, r]))))
@@ -209,7 +215,34 @@ export default function AdminPrompts() {
 
   const activePrompt = prompts.find((p) => p.kind === active)
   const u = usage[active]
-  const resolvedModel = activePrompt ? (activePrompt.model ?? `${DEFAULT_MODEL} (default)`) : ''
+  // Header label: the model this prompt actually calls. NULL rows use the
+  // system default; when the provider maps the name (Bedrock serves Opus 4.6
+  // for claude-opus-4-8 while 4.8 is gated), say what really runs.
+  const effectiveOption = activePrompt
+    ? activePrompt.model
+      ? models?.options.find((o) => o.value === activePrompt.model)
+      : models?.default
+    : undefined
+  const effectiveName = activePrompt?.model ?? models?.default.value ?? 'system default'
+  const resolvedModel = activePrompt
+    ? `${effectiveName}${activePrompt.model ? '' : ' (default)'}${
+        effectiveOption && effectiveOption.runs !== effectiveOption.value
+          ? ` → runs ${effectiveOption.runs}`
+          : ''
+      }`
+    : ''
+  const modelOptions: Array<{ value: string; label: string }> = [
+    {
+      value: DEFAULT_SENTINEL,
+      label: models ? `System default: ${modelLabel(models.default)}` : 'System default',
+    },
+    ...(models?.options ?? []).map((o) => ({ value: o.value, label: modelLabel(o) })),
+  ]
+  // A row pinned to a name outside the list must still show its value, not
+  // an empty selector.
+  if (modelDraft !== DEFAULT_SENTINEL && !modelOptions.some((o) => o.value === modelDraft)) {
+    modelOptions.push({ value: modelDraft, label: `${modelDraft} (not in list)` })
+  }
   const compareVersion = selectedVersion != null ? versions.find((v) => v.version === selectedVersion) : null
   const diff = compareVersion ? diffLines(compareVersion.content, draft) : null
 
@@ -310,7 +343,7 @@ export default function AdminPrompts() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {MODEL_OPTIONS.map((opt) => (
+                  {modelOptions.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value}>
                       {opt.label}
                     </SelectItem>
@@ -334,8 +367,9 @@ export default function AdminPrompts() {
               </Select>
             </div>
             <p className="text-xs text-muted-foreground italic max-w-md">
-              System default = Opus 4.8 with no thinking. Effort enables adaptive
-              thinking and hints depth; the model decides on its own.
+              System default ={' '}
+              {models ? modelLabel(models.default) : 'the LLM_MODEL setting'} with no thinking.
+              Effort enables adaptive thinking and hints depth; the model decides on its own.
             </p>
           </div>
 
