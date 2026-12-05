@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, or_, select, update
@@ -244,18 +244,55 @@ def _load_entries(db: Session, account_id: UUID, context: str) -> list[CoachMemo
     )
 
 
-def _render_entries_for_prompt(entries: list[CoachMemoryEntry]) -> str:
-    """Entry list as ``<id> [PINNED] text`` lines for the compactor."""
+def is_expired(entry: CoachMemoryEntry, today: date) -> bool:
+    return entry.valid_until is not None and entry.valid_until < today
+
+
+def _date_note(entry: CoachMemoryEntry) -> str:
+    parts = []
+    if entry.observed_at is not None:
+        parts.append(f"as of {entry.observed_at.isoformat()}")
+    if entry.valid_until is not None:
+        parts.append(f"until {entry.valid_until.isoformat()}")
+    return f" ({'; '.join(parts)})" if parts else ""
+
+
+def _render_entries_for_prompt(entries: list[CoachMemoryEntry], today: date) -> str:
+    """Entry list as ``<id> [PINNED] [EXPIRED] (as of …; until …): text``
+    lines for the compactor (dates since migration 0225)."""
     if not entries:
         return "(none yet)"
     return "\n".join(
-        f"{e.id}{' [PINNED]' if e.pinned else ''}: {e.text}" for e in entries
+        f"{e.id}{' [PINNED]' if e.pinned else ''}"
+        f"{' [EXPIRED]' if is_expired(e, today) else ''}{_date_note(e)}: {e.text}"
+        for e in entries
     )
+
+
+# Furthest ahead a compactor-set `valid_until` may sit. Anything later is a
+# hallucinated or mis-parsed date, not a time-bound fact.
+_MAX_VALID_UNTIL_DAYS = 5 * 366
+
+
+def _parse_valid_until(raw: object, today: date) -> date | None:
+    """The model's optional `valid_until`, or None when absent or unusable.
+    Never a reason to reject the operation itself: the fact is still worth
+    keeping without its end date."""
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    try:
+        parsed = date.fromisoformat(raw.strip()[:10])
+    except ValueError:
+        return None
+    if parsed > today + timedelta(days=_MAX_VALID_UNTIL_DAYS):
+        return None
+    return parsed
 
 
 def _plan_operations(
     raw_ops: list,
     by_id: dict[str, CoachMemoryEntry],
+    today: date | None = None,
 ) -> tuple[list[tuple], list[str]]:
     """Turn the model's operations into concrete actions, dropping invalid ones.
 
@@ -272,6 +309,7 @@ def _plan_operations(
     """
     plan: list[tuple] = []
     rejected: list[str] = []
+    today = today or datetime.now(UTC).date()
 
     for raw in raw_ops if isinstance(raw_ops, list) else []:
         if not isinstance(raw, dict):
@@ -291,7 +329,7 @@ def _plan_operations(
             if not text:
                 rejected.append("add with empty text")
                 continue
-            plan.append(("add", layer, text))
+            plan.append(("add", layer, text, _parse_valid_until(raw.get("valid_until"), today)))
             continue
 
         entry = by_id.get(str(raw.get("id") or "").strip())
@@ -310,7 +348,9 @@ def _plan_operations(
             if not text:
                 rejected.append("replace with empty text")
                 continue
-            plan.append(("replace", entry, text))
+            plan.append(
+                ("replace", entry, text, _parse_valid_until(raw.get("valid_until"), today))
+            )
 
     return plan, rejected
 
@@ -331,14 +371,14 @@ def _project_sizes(
     for action in plan:
         kind = action[0]
         if kind == "add":
-            _, layer, text = action
+            layer, text = action[1], action[2]
             target = _CORE_CONTEXT if layer == "core" else context
             sizes[target] = sizes.get(target, 0) + len(text)
         elif kind == "remove":
-            _, entry, _ = action
+            entry = action[1]
             sizes[entry.context] = sizes.get(entry.context, 0) - len(entry.text)
         else:
-            _, entry, text = action
+            entry, text = action[1], action[2]
             sizes[entry.context] = sizes.get(entry.context, 0) - len(entry.text) + len(text)
     return sizes
 
@@ -387,6 +427,8 @@ def compact_coach_memory(
     account_id: UUID,
     context: str,
     closed_session: CoachSession,
+    *,
+    today: date | None = None,
 ) -> CoachMemory | None:
     """Fold a freshly-closed coach session into the entry-based memory for
     (account_id, context), plus the cross-context ``_core`` layer.
@@ -458,6 +500,12 @@ def compact_coach_memory(
 
     prompt = get_prompt(db, _OPS_PROMPT_KIND)
     system_blocks = [{"type": "text", "text": prompt}]
+    today = today or datetime.now(UTC).date()
+    # The session's last activity, not today: a backlog fold of an idle session
+    # must date its facts to when the candidate said them.
+    session_date = (
+        closed_session.updated_at.date() if closed_session.updated_at else today
+    )
 
     def _user_message(extra: str = "") -> str:
         # Session content and stored entries are BOTH user-derived, so both go
@@ -466,11 +514,16 @@ def compact_coach_memory(
         # it was created in 0067, after 0054, and simply never got it. It
         # matters more now: v3 can write directly into `_core`, which is
         # injected into every future coach turn in every context.
+        # Dates are system-provided, so they sit OUTSIDE the data envelope.
         return (
+            f"TODAY: {today.isoformat()}\n"
+            f"SESSION DATE: {session_date.isoformat()}\n\n"
             "CURRENT CORE ENTRIES:\n"
-            + _wrap_user_data("core_entries", _render_entries_for_prompt(core_entries))
+            + _wrap_user_data("core_entries", _render_entries_for_prompt(core_entries, today))
             + "\n\nCURRENT CONTEXT ENTRIES:\n"
-            + _wrap_user_data("context_entries", _render_entries_for_prompt(context_entries))
+            + _wrap_user_data(
+                "context_entries", _render_entries_for_prompt(context_entries, today)
+            )
             + "\n\nNEWLY CLOSED SESSION:\n"
             + _wrap_user_data("closed_session", new_content)
             + extra
@@ -500,7 +553,7 @@ def compact_coach_memory(
         return parsed.get("operations", []), meta
 
     raw_ops, _ = _ask()
-    plan, rejected = _plan_operations(raw_ops, by_id)
+    plan, rejected = _plan_operations(raw_ops, by_id, today)
     if rejected:
         log.warning(
             "compactor: %d operation(s) rejected for account %s context %r: %s",
@@ -523,7 +576,7 @@ def compact_coach_memory(
             "entries with `replace` and `remove` the leftovers. Do not drop "
             "anything important, and do not touch PINNED entries."
         )
-        plan, rejected = _plan_operations(retry_ops, by_id)
+        plan, rejected = _plan_operations(retry_ops, by_id, today)
         over = _over_budget(_project_sizes(current, plan, context))
         if over:
             # Refuse rather than store something over budget or silently evict
@@ -548,7 +601,7 @@ def compact_coach_memory(
     for action in plan:
         kind = action[0]
         if kind == "add":
-            _, layer, text = action
+            _, layer, text, valid_until = action
             db.add(
                 CoachMemoryEntry(
                     id=uuid4(),
@@ -557,13 +610,17 @@ def compact_coach_memory(
                     text=text,
                     pinned=False,
                     source_session_ids=list(now_sources),
+                    observed_at=session_date,
+                    valid_until=valid_until,
                 )
             )
         elif kind == "remove":
             db.delete(action[1])
         else:
-            _, entry, text = action
+            _, entry, text, valid_until = action
             entry.text = text
+            entry.observed_at = session_date
+            entry.valid_until = valid_until
             sources = list(entry.source_session_ids or [])
             if session_id_str not in sources:
                 sources.append(session_id_str)

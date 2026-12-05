@@ -1,6 +1,7 @@
 import logging
 import re
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -170,8 +171,24 @@ def _memory_block(db: Session, account_id: UUID, context: str) -> str | None:
         .order_by(CoachMemoryEntry.created_at, CoachMemoryEntry.id)
     ).scalars().all()
 
+    # Dates since migration 0225. "as of" is month-level so a fact confirmed
+    # again in the same month doesn't change the block's bytes; an expired
+    # entry changes them once, on the day it expires, which is the point.
+    today = datetime.now(UTC).date()
+
+    def _line(e) -> str:
+        notes = []
+        if getattr(e, "observed_at", None) is not None:
+            notes.append(f"as of {e.observed_at.strftime('%b %Y')}")
+        until = getattr(e, "valid_until", None)
+        if until is not None:
+            verb = "was expected to hold until" if until < today else "until"
+            notes.append(f"{verb} {until.isoformat()}")
+        suffix = f" ({'; '.join(notes)})" if notes else ""
+        return f"- {e.text.strip()}{suffix}"
+
     def _render(entries: list) -> str | None:
-        lines = [f"- {e.text.strip()}" for e in entries if (e.text or "").strip()]
+        lines = [_line(e) for e in entries if (e.text or "").strip()]
         return "\n".join(lines) if lines else None
 
     core = _render([r for r in rows if r.context == "_core"])
@@ -184,8 +201,11 @@ def _memory_block(db: Session, account_id: UUID, context: str) -> str | None:
         "candidate has shared with you in prior coaching sessions. "
         "Treat it as recall, not as new claims about the candidate — "
         "if the candidate contradicts it in this session, the new "
-        "session wins. Use it to ground continuity ('last time you "
-        "named X') without forcing it."
+        "session wins. Each line says when it was last confirmed; "
+        "older lines may be out of date, and a line marked 'was "
+        "expected to hold until' a past date is probably no longer "
+        "true, so check it rather than assume it. Use it to ground "
+        "continuity ('last time you named X') without forcing it."
     ]
     if core:
         parts.append(

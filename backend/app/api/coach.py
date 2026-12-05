@@ -1,7 +1,7 @@
 import json
 import logging
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
@@ -1192,6 +1192,10 @@ class CoachMemoryEntryOut(BaseModel):
     text: str
     pinned: bool
     updated_at: datetime
+    # Migration 0225: when the line was last confirmed, and when a time-bound
+    # line stops being true (None for most lines).
+    observed_at: date | None = None
+    valid_until: date | None = None
     # Plan Step 2 (2026-09-06): where this line came from. Sessions retention
     # has deleted are skipped, so the count can be lower than the id list.
     source_session_count: int = 0
@@ -1312,6 +1316,8 @@ def _entries_out(
                 text=e.text,
                 pinned=e.pinned,
                 updated_at=e.updated_at,
+                observed_at=e.observed_at,
+                valid_until=e.valid_until,
                 source_session_count=len(found),
                 source_sessions=found,
             )
@@ -1395,6 +1401,10 @@ def update_memory_entry(
         # A text edit auto-pins: the line is the user's now, and the compactor
         # must never overwrite it (mirrors `_plan_operations`).
         e.pinned = True
+        # The user just confirmed it in their own words (migration 0225): date
+        # it today, and drop any compactor end date that was about old text.
+        e.observed_at = datetime.now(UTC).date()
+        e.valid_until = None
     pinned_changed = body.pinned is not None and body.pinned != e.pinned and not edited
     if body.pinned is not None and not edited:
         e.pinned = body.pinned
@@ -1482,6 +1492,7 @@ def add_memory_entry(
         text=text,
         pinned=True,
         source_session_ids=[],
+        observed_at=datetime.now(UTC).date(),
     )
     db.add(e)
     _touch_memory_container(db, aid, body.context)

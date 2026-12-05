@@ -107,7 +107,7 @@ def test_malformed_operations_are_skipped_individually():
     )
 
     assert len(plan) == 1, "only the one well-formed operation should survive"
-    assert plan[0] == ("add", "core", "Wants systems work")
+    assert plan[0] == ("add", "core", "Wants systems work", None)
     assert len(rejected) == 5
 
 

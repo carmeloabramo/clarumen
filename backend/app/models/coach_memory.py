@@ -1,7 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Boolean, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import Boolean, Date, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import text as sa_text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -124,6 +125,16 @@ class CoachMemoryEntry(Base):
     source_session_ids: Mapped[list] = mapped_column(
         JSONB, nullable=False, default=list, server_default="[]"
     )
+    # When the fact was last confirmed (migration 0225): the source session's
+    # last-activity date for compactor writes, the day of the edit for user
+    # writes. Shown to the coach as "(as of Nov 2026)".
+    observed_at: Mapped[date] = mapped_column(
+        Date, nullable=False, default=date.today, server_default=sa_text("CURRENT_DATE")
+    )
+    # When a time-bound fact stops being true (an interview date, an offer
+    # deadline). Set only by the compactor; past it the entry is marked EXPIRED
+    # for the compactor to rewrite or remove. A user text edit clears it.
+    valid_until: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False

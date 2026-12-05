@@ -1047,7 +1047,8 @@ def export_account(
     data = {
         # v3: + coach_memory, + coach_commitments (2026-09-06)
         # v4: + coach_sharing (2026-11-14) — who you share with and what
-        "schema_version": 4,
+        # v5: + coach_memory observed_at / valid_until (2026-12-05, 0225)
+        "schema_version": 5,
         "exported_at": datetime.now(UTC).isoformat(),
         "note": (
             "Tailored CV PDFs are derived artefacts and not included; the markdown source "
@@ -1136,6 +1137,7 @@ def export_account(
             {
                 "context": m.context, "text": m.text, "pinned": m.pinned,
                 "created_at": m.created_at, "updated_at": m.updated_at,
+                "observed_at": m.observed_at, "valid_until": m.valid_until,
             }
             for m in memory_entries
         ],

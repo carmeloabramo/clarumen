@@ -74,18 +74,20 @@ _EXPORT_SRC = (Path(__file__).resolve().parents[2] / "app" / "api" / "accounts.p
 )
 
 
-def test_export_schema_is_v4_with_memory_commitments_and_sharing() -> None:
+def test_export_schema_is_v5_with_memory_commitments_and_sharing() -> None:
     tree = ast.parse(_EXPORT_SRC)
     fn = next(
         n for n in ast.walk(tree)
         if isinstance(n, ast.FunctionDef) and n.name == "export_account"
     )
     src = ast.unparse(fn)
-    assert "'schema_version': 4" in src, "coach_sharing is a new top-level key"
+    assert "'schema_version': 5" in src, "memory dates are new keys (0225)"
     for key in (
         "'coach_memory'", "'coach_commitments'", "'outcome_reason'", "'rejected_at'",
         # v4 (2026-11-14): the recipients of the data — Art. 15(1)(c).
         "'coach_sharing'", "'share_profile'", "'share_strategy'", "'share_search'",
+        # v5 (2026-12-05): memory dates, migration 0225.
+        "'observed_at'", "'valid_until'",
     ):
         assert key in src, f"export must carry {key}"
 

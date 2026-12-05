@@ -130,6 +130,10 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # asked for its removal and chose "Allow this edit" when asked about this
     # guard directly for this migration.
     ("0223_prompt_cleanup_version_cap.py", "coach_memory_compact"),
+    # coach_memory_compact_ops v2 (2026-12-05): P0 fix 2 of the Dec 2026
+    # memory review (DATES section, optional valid_until). The owner chose
+    # "Allow this edit" when asked about this guard directly for this migration.
+    ("0225_coach_memory_dates.py", "coach_memory_compact_ops"),
 }
 
 
