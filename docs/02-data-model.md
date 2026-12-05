@@ -2,11 +2,14 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0222`.**
+**Current migration head: `0223`.**
 
 > `0213`–`0219` (2026-12-05) are prompt-only audit migrations from the Dec 2026 prompt fix plan:
 > `topic_classifier` v6, `safety_distress` v5, and a DATA HANDLING clause for `enrich_clean`,
 > `career_base_extract`, `achievements_extract`, `linkedin_extract`, `role_summary_restructurer`.
+> `0223` retires the unread `coach_memory_compact` kind and caps `prompt_template_versions` at the current
+> version plus the two before it (one-time prune, then trigger `trg_prune_prompt_template_versions` on
+> `prompt_templates` whenever `version` changes, so admin saves, reverts and audit migrations all prune).
 > `0222` makes `achievements_extract` return `{"achievements": [...]}` instead of a bare array, so every
 > JSON agent can share `call_json` (one parse retry); `agents/enrich.py` still accepts the old array.
 > `0220` makes `career_roles.start_date` nullable (and `0221` tells `career_base_extract` to return null for a role with no start year): an imported role with no date is kept with
@@ -185,7 +188,7 @@ accounts ──< profiles ──< jobs ──< job_events
     │         coach_sessions
     │
 prompt_templates (global, editable via admin UI)
-  └── prompt_template_versions (immutable archive — every save/revert appends one row)
+  └── prompt_template_versions (archive — every save/revert appends one row; capped at current + 2 prior since 0223)
 magic_tokens (auth — linked to accounts)
 platform_config (admin settings)
 llm_usage (LLM cost tracking)
@@ -321,7 +324,7 @@ Audit trail of status changes and LLM calls on a job.
 | `coach_memory_entries` | Discrete memory facts (migration **0193**), replacing the prose blob. One row per fact, per `(account_id, context)`, index `ix_coach_memory_entries_account_context`. Edited by add/replace/remove operations from the `coach_memory_compact_ops` prompt (Haiku) — the code owns id ownership, the `pinned` (user-locked) rule, and the per-layer character budget (`_CORE_BUDGET_CHARS` 1500 / `_CONTEXT_BUDGET_CHARS` 3000 in `agents/coach_memory.py`). Rendered in `(created_at, id)` order — **load-bearing**, since `agents/coach._memory_block` ships them as a system block with `cache_control: ephemeral` and a reshuffle would bust the prompt cache every turn. The `context='_core'` sentinel layer carries cross-context core facts, written as a side effect of every compaction and injected ahead of the per-context layer; `'_core'` is not a session context (`_ALLOWED_CONTEXTS` in `api/coach.py` excludes it). |
 | `coach_commitments` | Structured next-step captured at coach session close (C-P1-10, migration 0161). Columns: `account_id`/`coach_session_id` FKs (CASCADE), `context`, `next_step`, `due`/`obstacle`/`accountability` (candidate's own words, nullable), `status` CHECK `open`/`superseded`/`reviewed`, `created_at`/`resolved_at`. At most one `open` row per (account, context), enforced application-side by supersede-then-insert in `agents/coach_commitment.py` (not a partial unique index — the test suite runs SQLite where `postgresql_where` is silently unenforced). `reviewed` is reserved for a future UI confirm flow. Injected at session open by `agents.coach._commitment_block`. |
 | `prompt_templates` | **Global** (not per-profile) — editable LLM system prompts per task kind, managed via admin UI. Carries `version INT` bumped on every content change. |
-| `prompt_template_versions` | Append-only archive of every prior content for each `prompt_templates` row. Powers diff + one-click revert in `/admin/prompts`. Columns: `template_id` (FK CASCADE), `kind`, `version`, `content`, `created_at`, `created_by_account_id` (nullable). `UNIQUE(template_id, version)`. |
+| `prompt_template_versions` | Archive of prior content for each `prompt_templates` row, capped since `0223` at the current version and the two before it (trigger on `prompt_templates.version`). Powers diff + one-click revert in `/admin/prompts`. Columns: `template_id` (FK CASCADE), `kind`, `version`, `content`, `created_at`, `created_by_account_id` (nullable). `UNIQUE(template_id, version)`. |
 | `feedback` | User feedback submissions from the in-app widget. Columns: `account_id`, optional `profile_id`, `kind` (bug/idea/praise/question), `text`, optional `url`, `user_agent`, `contact_email`, `created_at`. Indexed on `created_at` and `kind`. |
 
 The structured `career_roles` and `achievements` tables (account-scoped, Phase C) carry the canonical role + achievement library. `achievements` columns: `account_id`, `role_id` (FK → career_roles, `SET NULL` on delete), `title`, `context`, `metric` (nullable — null = no quantified impact yet), `skills[]`, `user_edited_at`, and `metric_dismissed_at` (nullable, migration `0114` — set when the user marks a number-less achievement "not applicable"; drives the derived `needs_metric` UI nudge = `metric` empty AND `metric_dismissed_at IS NULL`).

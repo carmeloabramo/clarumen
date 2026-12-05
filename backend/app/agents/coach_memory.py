@@ -114,10 +114,8 @@ def _serialise_session_for_compact(session: CoachSession) -> str:
 _CORE_BUDGET_CHARS = 1500
 _CONTEXT_BUDGET_CHARS = 3000
 
-# Seeded by 0193 under a NEW kind. `coach_memory_compact` (the sentinel-based v2
-# body) is deliberately left live and unread by this code — during a Render
-# rollout the migration commits while old instances still serve, and they must
-# keep getting the prompt shape they were built for. See 0193's docstring.
+# Seeded by 0193 under a NEW kind. The old `coach_memory_compact` kind (the
+# sentinel-based v2 body) was kept through that rollout and retired in 0223.
 _OPS_PROMPT_KIND = "coach_memory_compact_ops"
 
 _VALID_OPS = {"add", "replace", "remove"}

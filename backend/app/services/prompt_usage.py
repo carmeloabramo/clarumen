@@ -277,20 +277,6 @@ PROMPT_USAGE: dict[str, PromptUsageMeta] = {
         description="Extracts commitments from a closed session",
         user_facing=False,
     ),
-    "coach_memory_compact": PromptUsageMeta(
-        agent="coach_memory_compact",
-        route=INTERNAL,
-        backend="app/agents/coach_memory.py",
-        trigger="Coach memory compaction (background)",
-        frontend=INTERNAL,
-        description=(
-            "DEPRECATED (migration 0193) — the sentinel-based v2 compactor. No "
-            "longer read by any code; kept live only so instances still running "
-            "the pre-0193 image keep working through a rollout. Retire in a "
-            "later contract migration."
-        ),
-        user_facing=False,
-    ),
     "coach_memory_compact_ops": PromptUsageMeta(
         agent="coach_memory_compact",
         route=INTERNAL,

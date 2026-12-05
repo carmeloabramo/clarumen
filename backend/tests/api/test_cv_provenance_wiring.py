@@ -126,6 +126,10 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # instead of a bare array so it can share call_json (Phase 1 PR 8). The
     # owner chose "Allow this edit" when asked about this guard directly.
     ("0222_achievements_extract_v3_object.py", "achievements_extract"),
+    # coach_memory_compact retired (2026-12-05): unread since 0193; the owner
+    # asked for its removal and chose "Allow this edit" when asked about this
+    # guard directly for this migration.
+    ("0223_prompt_cleanup_version_cap.py", "coach_memory_compact"),
 }
 
 
