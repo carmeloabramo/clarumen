@@ -2,7 +2,11 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0233`.**
+**Current migration head: `0234`.**
+
+> `0234` (2026-12-05) bumps `normalize_ad` to v6 (hash-guarded): monthly and net pay give null
+> `comp_min`/`comp_max` (no annualising; the raw ad text is kept), European number formats, remote /
+> hybrid / onsite phrases in IT/ES/FR/DE/PT, and extracted values stay in the ad's language. No schema change.
 
 > `0231`-`0233` (2026-12-05) interview prompts (hash-guarded, one per kind): `interview_prep` v4 writes
 > "[your part?]" when a source only says "we" instead of inventing a first-person Action;

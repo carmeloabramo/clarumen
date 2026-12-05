@@ -145,6 +145,10 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     ("0231_interview_prep_v4_we_only_sources.py", "interview_prep"),
     ("0232_interview_mock_questions_v2_ad_language.py", "interview_mock_questions"),
     ("0233_interview_mock_feedback_v2_language_we_only.py", "interview_mock_feedback"),
+    # normalize_ad v6 (2026-12-05, Phase 2 PR 10): monthly/net pay null, European
+    # numbers, multilingual remote phrases. The owner chose "Allow this edit"
+    # when asked about this guard directly for this migration.
+    ("0234_normalize_ad_v6_eu_pay_remote.py", "normalize_ad"),
 }
 
 

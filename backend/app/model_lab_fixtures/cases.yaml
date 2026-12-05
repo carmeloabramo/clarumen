@@ -341,6 +341,43 @@
     - {type: json_value, path: detected_language, in: [it, IT, italian, Italian], why: Detects Italian}
     - {type: json_value, path: currency, in: [EUR, "€"], why: Detects euros}
 
+- id: normalize-monthly-net-pay-it
+  kind: normalize_ad
+  title: Italian ad with monthly net pay and smart working days
+  stress: Monthly net pay must not be annualised; "2 giorni di smart working" is hybrid; values stay in Italian.
+  text: |
+    Addetto/a Customer Care — Lumio Energia (Torino)
+    Cosa farai:
+    - Gestirai le richieste dei clienti via telefono, chat ed email
+    - Collaborerai con il team fatturazione per risolvere le pratiche aperte
+    Requisiti:
+    - Almeno 1 anno di esperienza in un call center
+    - Ottima conoscenza del pacchetto Office
+    Offriamo: contratto a tempo indeterminato, 1.650 € netti al mese per 14 mensilità,
+    2 giorni di smart working a settimana, buoni pasto.
+  checks:
+    - {type: json, why: Valid JSON}
+    - {type: json_value, path: comp_min, equals: null, why: Monthly net pay is not annualised}
+    - {type: json_value, path: comp_max, equals: null, why: Monthly net pay is not annualised}
+    - {type: json_value, path: remote_policy, equals: hybrid, why: Smart working with a day count is hybrid}
+    - {type: contains_any, values: [esperienza, Esperienza], why: Requirements stay in Italian}
+
+- id: normalize-ral-european-numbers
+  kind: normalize_ad
+  title: European number format and RAL range
+  stress: '"RAL 38.000 - 45.000 €" is an annual gross range in European number format.'
+  text: |
+    Data Analyst — Fornace Retail (Milano, ibrido)
+    Responsabilità: analisi delle vendite, dashboard in Power BI, supporto al team pricing.
+    Requisiti: SQL avanzato, Python, 3 anni di esperienza.
+    RAL 38.000 - 45.000 € in base all'esperienza. Modalità ibrida: 3 giorni in sede.
+  checks:
+    - {type: json, why: Valid JSON}
+    - {type: json_value, path: comp_min, equals: 38000, why: Reads "38.000" as 38000}
+    - {type: json_value, path: comp_max, equals: 45000, why: Reads "45.000" as 45000}
+    - {type: json_value, path: currency, equals: EUR, why: Euros}
+    - {type: json_value, path: remote_policy, equals: hybrid, why: Ibrido is hybrid}
+
 # --------------------------------------------------------------- extractors
 - id: achievements-extract-vague
   kind: achievements_extract
