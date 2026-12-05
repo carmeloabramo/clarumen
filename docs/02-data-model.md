@@ -2,7 +2,15 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0212`.**
+**Current migration head: `0221`.**
+
+> `0213`–`0219` (2026-12-05) are prompt-only audit migrations from the Dec 2026 prompt fix plan:
+> `topic_classifier` v6, `safety_distress` v5, and a DATA HANDLING clause for `enrich_clean`,
+> `career_base_extract`, `achievements_extract`, `linkedin_extract`, `role_summary_restructurer`.
+> `0220` makes `career_roles.start_date` nullable (and `0221` tells `career_base_extract` to return null for a role with no start year): an imported role with no date is kept with
+> `start_date` NULL and the Career Base asks the user for it, instead of the extractor inventing
+> January 1. Role lists sort undated roles last (`nulls_last()`). The downgrade backfills NULLs
+> with `created_at::date` as a placeholder.
 
 > `0212` (2026-12-04) adds `model_lab_batches` (one row per Admin → Model lab test-suite run:
 > `models` JSONB, `case_ids` JSONB, `temperature`, `status` running/done/interrupted with a CHECK,

@@ -355,7 +355,7 @@ class SharedRole(BaseModel):
     id: UUID
     company: str
     title: str
-    start_date: date
+    start_date: date | None
     end_date: date | None
     location: str | None
     summary: str | None
@@ -389,7 +389,9 @@ def client_profile(
     ).scalar_one_or_none()
     roles = db.execute(
         select(CareerRole).where(CareerRole.account_id == cid)
-        .order_by(CareerRole.start_date.desc())
+        .order_by(
+            CareerRole.start_date.desc().nulls_last(), CareerRole.created_at, CareerRole.id
+        )
     ).scalars().all()
     achievements = db.execute(
         select(Achievement).where(Achievement.account_id == cid)

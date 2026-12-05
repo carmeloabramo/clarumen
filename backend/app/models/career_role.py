@@ -20,7 +20,9 @@ class CareerRole(Base):
     )
     company: Mapped[str] = mapped_column(String(200), nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
-    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    # Nullable since 0220: an import with no date leaves it empty for the user
+    # to fill in, instead of the extractor inventing January 1.
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     location: Mapped[str | None] = mapped_column(String(200), nullable=True)
     employment_type: Mapped[str | None] = mapped_column(String(40), nullable=True)

@@ -1042,7 +1042,13 @@ def _strategy_context(
     # response — pin that contract if the API's order ever changes.
     current_role = db.execute(
         select(CareerRole)
-        .where(CareerRole.account_id == account_id, CareerRole.end_date.is_(None))
+        # A role with no dates at all is an undated import (0220), not the
+        # current job: NULL end_date only means "current" when start is known.
+        .where(
+            CareerRole.account_id == account_id,
+            CareerRole.end_date.is_(None),
+            CareerRole.start_date.is_not(None),
+        )
         .order_by(CareerRole.start_date.desc())
         .limit(1)
     ).scalar_one_or_none()
@@ -1061,10 +1067,11 @@ def _strategy_context(
         # role_id is system-generated, safe outside the envelope (it's a UUID).
         # Everything else (title, company, summary, bullets) is user-supplied.
         parts.append(f"role_id: {current_role.id}")
+        started = current_role.start_date.isoformat() if current_role.start_date else "unknown"
         role_body = (
             f"title: {current_role.title}\n"
             f"company: {current_role.company}\n"
-            f"started: {current_role.start_date.isoformat()}\n"
+            f"started: {started}\n"
             f"summary: {current_role.summary or '(empty)'}"
         )
         if bullets_block:

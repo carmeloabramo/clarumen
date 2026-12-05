@@ -117,6 +117,10 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     ("0217_achievements_extract_v2_data_handling.py", "achievements_extract"),
     ("0218_linkedin_extract_v2_data_handling.py", "linkedin_extract"),
     ("0219_role_summary_restructurer_v4_no_floor.py", "role_summary_restructurer"),
+    # career_base_extract v6 (2026-12-05): null start_date for undated roles,
+    # paired with 0220 (owner decision 5). The owner chose "Allow this edit"
+    # when asked about this guard directly for this migration.
+    ("0221_career_base_extract_v6_undated_roles.py", "career_base_extract"),
 }
 
 

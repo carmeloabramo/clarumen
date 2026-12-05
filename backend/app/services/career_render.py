@@ -16,11 +16,19 @@ def _format_date(d: date | None, *, current_label: str = "Present") -> str:
     return d.strftime("%b %Y")
 
 
+def _date_range(start: date | None, end: date | None) -> str:
+    """"Jan 2020 – Present", or just the end side when the start is unknown
+    (an undated import the user hasn't filled in yet)."""
+    if start is None:
+        return _format_date(end) if end else ""
+    return f"{_format_date(start)} – {_format_date(end)}"
+
+
 def _format_role(role: CareerRole) -> str:
     header = f"## {role.company}"
     title_line = f"### {role.title}"
-    dates = f"{_format_date(role.start_date)} – {_format_date(role.end_date)}"
-    meta_bits = [dates]
+    dates = _date_range(role.start_date, role.end_date)
+    meta_bits = [dates] if dates else []
     if role.location:
         meta_bits.append(role.location)
     if role.employment_type:
@@ -54,9 +62,13 @@ def render_career_base_md(db: Session, account_id: UUID) -> str:
             select(CareerRole)
             .where(CareerRole.account_id == account_id)
             .order_by(
-                CareerRole.start_date.desc(),
+                CareerRole.start_date.desc().nulls_last(),
                 CareerRole.end_date.is_(None).desc(),
                 CareerRole.end_date.desc(),
+                # Stable order for undated roles (0220): the rendered Career
+                # Base must not reshuffle between runs.
+                CareerRole.created_at,
+                CareerRole.id,
             )
         )
         .scalars()
@@ -159,8 +171,8 @@ def render_linkedin_doc_md(profile: LinkedInProfile, roles: list[CareerRole]) ->
     if roles:
         lines.append("## Experience")
         for r in roles:
-            dates = f"{_format_date(r.start_date)} – {_format_date(r.end_date)}"
-            lines += ["", f"### {r.title} at {r.company}", "", dates]
+            dates = _date_range(r.start_date, r.end_date)
+            lines += ["", f"### {r.title} at {r.company}"] + (["", dates] if dates else [])
             if r.summary:
                 lines += ["", r.summary.strip()]
     skills = profile.top_skills or []
@@ -190,9 +202,11 @@ def sync_linkedin_doc(db: Session, account_id: UUID) -> None:
                 select(CareerRole)
                 .where(CareerRole.account_id == account_id)
                 .order_by(
-                    CareerRole.start_date.desc(),
+                    CareerRole.start_date.desc().nulls_last(),
                     CareerRole.end_date.is_(None).desc(),
                     CareerRole.end_date.desc(),
+                    CareerRole.created_at,
+                    CareerRole.id,
                 )
             )
             .scalars()

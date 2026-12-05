@@ -150,7 +150,7 @@ export function groupAchievementsByRole(
 ): { groups: RoleGroup[]; unassigned: SharedAchievement[] } {
   const ids = new Set(roles.map((r) => r.id))
   const groups = [...roles]
-    .sort((a, b) => b.start_date.localeCompare(a.start_date))
+    .sort((a, b) => (b.start_date ?? '').localeCompare(a.start_date ?? ''))
     .map((role) => ({ role, achievements: achievements.filter((a) => a.role_id === role.id) }))
   const unassigned = achievements.filter((a) => !a.role_id || !ids.has(a.role_id))
   return { groups, unassigned }

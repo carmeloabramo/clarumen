@@ -76,7 +76,7 @@ export type ProgramState = {
 
 export function buildPrograms(jobs: Job[], roles: Role[]): ProgramState[] {
   const offers = jobs.filter((j) => j.status === 'offer')
-  const hasCurrentRole = roles.some((r) => r.end_date === null)
+  const hasCurrentRole = roles.some((r) => r.end_date === null && r.start_date !== null)
   // Most recently assessed job — the canonical role-fit entry point.
   const latestAssessed = jobs
     .filter((j) => j.assessment_status === 'succeeded')

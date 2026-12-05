@@ -231,9 +231,13 @@ def _role_placement_block(
         role = roles.get(str(role_id))
         if role is None or state not in groups:
             continue
-        end = role.end_date.year if role.end_date else "now"
+        if role.start_date is None and role.end_date is None:
+            end = "dates unknown"
+        else:
+            end = role.end_date.year if role.end_date else "now"
         groups[state].append(
-            f"- {role.company} — {role.title} ({role.start_date.year}–{end})"
+            f"- {role.company} — {role.title} "
+            f"({role.start_date.year if role.start_date else '?'}–{end})"
         )
     sections = "\n".join(
         f"{_PLACEMENT_LABELS[state]}\n" + "\n".join(entries)
@@ -403,11 +407,12 @@ def _length_budget_block(
             CareerRole.account_id == account_id
         )
     ).all()
-    if not rows:
+    starts = [r.start_date for r in rows if r.start_date is not None]
+    if not starts:
         return None
 
     years = max(0, (max((r.end_date or today) for r in rows)
-                    - min(r.start_date for r in rows)).days // 365)
+                    - min(starts)).days // 365)
     pages = 1 if years < 10 else 2
     total = pages * _LINES_PER_PAGE
     target = total - _STEER_MARGIN_LINES
@@ -419,7 +424,11 @@ def _length_budget_block(
     # rather than date.replace(year=...) — the latter raises on 29 February.
     cutoff = role_cutoff_years if role_cutoff_years is not None else 12
     boundary = today - timedelta(days=cutoff * 365)
-    n_full = sum(1 for r in rows if (r.end_date or today) >= boundary)
+    # Undated roles (0220) are not assumed current.
+    n_full = sum(
+        1 for r in rows
+        if (r.end_date or (today if r.start_date is not None else date.min)) >= boundary
+    )
     roles_clause = f" across the {n_full} role(s) carrying full bullets" if n_full else ""
 
     return _LENGTH_BUDGET_DIRECTIVE.format(

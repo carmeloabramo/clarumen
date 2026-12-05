@@ -1126,6 +1126,7 @@
       "roleDeleted": "Rôle supprimé",
       "deleteFailed": "Échec de la suppression",
       "present": "En cours",
+      "startDateMissing": "Date de début manquante : modifiez pour l'ajouter",
       "editRoleAria": "Modifier le rôle",
       "deleteRoleAria": "Supprimer le rôle",
       "headerCounts": "{{roles}} postes · {{proof}} preuves. Ce que vous avez réellement fait, dans vos mots.",

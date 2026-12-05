@@ -535,7 +535,9 @@ def _role_manifest_block(db: Session, account_id: UUID) -> str:
         db.execute(
             select(CareerRole)
             .where(CareerRole.account_id == account_id)
-            .order_by(CareerRole.start_date.desc())
+            .order_by(
+                CareerRole.start_date.desc().nulls_last(), CareerRole.created_at, CareerRole.id
+            )
         )
         .scalars()
         .all()
@@ -544,9 +546,13 @@ def _role_manifest_block(db: Session, account_id: UUID) -> str:
         return ""
     lines = ["## Role manifest (structured career_roles - authoritative for role_ids)"]
     for r in rows:
-        end = r.end_date.isoformat() if r.end_date else "present"
+        if r.start_date is None and r.end_date is None:
+            end = "dates unknown"
+        else:
+            end = r.end_date.isoformat() if r.end_date else "present"
         lines.append(
-            f"- id: {r.id} - {r.title} at {r.company} ({r.start_date.isoformat()}-{end})"
+            f"- id: {r.id} - {r.title} at {r.company} "
+            f"({r.start_date.isoformat() if r.start_date else 'start unknown'}-{end})"
         )
     return "\n".join(lines)
 

@@ -1126,6 +1126,7 @@
       "roleDeleted": "Ruolo eliminato",
       "deleteFailed": "Eliminazione fallita",
       "present": "Attuale",
+      "startDateMissing": "Data di inizio mancante: modifica per aggiungerla",
       "editRoleAria": "Modifica ruolo",
       "deleteRoleAria": "Elimina ruolo",
       "headerCounts": "{{roles}} ruoli · {{proof}} prove. Quello che hai fatto davvero, con parole tue.",

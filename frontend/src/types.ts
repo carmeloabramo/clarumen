@@ -472,7 +472,7 @@ export type SharedRole = {
   id: string
   company: string
   title: string
-  start_date: string
+  start_date: string | null
   end_date: string | null
   location: string | null
   summary: string | null

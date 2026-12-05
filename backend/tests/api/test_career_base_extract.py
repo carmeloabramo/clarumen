@@ -165,6 +165,41 @@ def test_extract_flushes_role_before_its_achievements(monkeypatch):
     assert i_role < i_flush < i_ach, f"role must be flushed before its achievement: {seq}"
 
 
+def test_extract_keeps_an_undated_role(monkeypatch):
+    """Owner decision 2026-12-05 (migration 0220): a role the source gives no
+    start year for is kept with start_date None, not dropped by validation
+    and not given an invented date."""
+    import app.api.career_base as cb
+
+    monkeypatch.setattr(
+        cb.enrich_agent,
+        "extract_career_base_from_md",
+        lambda db, aid, md: {
+            "roles": [
+                {"company": "Acme", "title": "Engineer", "start_date": None,
+                 "summary": "Did meaningful things."},
+            ],
+            "education": [],
+            "credentials": [],
+        },
+    )
+    monkeypatch.setattr(cb, "restructure_role_summary", lambda prose, db=None: [])
+    monkeypatch.setattr(cb, "sync_career_base_doc", lambda db, aid: None)
+    monkeypatch.setattr(cb, "sync_achievement_doc", lambda db, aid: None)
+
+    added: list[object] = []
+
+    class _Session(_OrderSpySession):
+        def add(self, obj: object) -> None:
+            added.append(obj)
+            super().add(obj)
+
+    res = cb._extract_roles_into_db(_Session(), uuid4(), "some career markdown")
+    assert res.created == 1 and res.skipped == 0
+    role = next(o for o in added if type(o).__name__ == "CareerRole")
+    assert role.start_date is None
+
+
 # ── _extract_achievements_for_role (manual-create auto-extraction) ──────────────
 
 

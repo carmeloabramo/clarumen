@@ -16,7 +16,9 @@ type Props = {
  */
 export default function CurrentRoleSummary({ role }: Props) {
   const { t } = useTranslation()
-  const startedDate = formatDate(role.start_date, { month: 'short', year: 'numeric' })
+  const startedDate = role.start_date
+    ? formatDate(role.start_date, { month: 'short', year: 'numeric' })
+    : null
 
   return (
     <Card>
@@ -28,9 +30,11 @@ export default function CurrentRoleSummary({ role }: Props) {
               {role.company}
               {role.location ? ` · ${role.location}` : ''}
             </p>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {t('promotion.startedAt', { date: startedDate })}
-            </p>
+            {startedDate && (
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {t('promotion.startedAt', { date: startedDate })}
+              </p>
+            )}
             {role.summary_bullets.length > 0 && (
               <ul className="list-disc pl-5 text-sm text-muted-foreground mt-2 space-y-0.5">
                 {role.summary_bullets.slice(0, 4).map((b, i) => (

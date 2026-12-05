@@ -44,9 +44,12 @@ export type RolePayload = {
 // `summary` is `string | null` on the read side because legacy rows in the
 // DB pre-date the new mandatory rule. Write side (RolePayload) requires a
 // non-empty string — the API enforces it via Pydantic min_length=1.
-export type Role = Omit<RolePayload, 'summary'> & {
+// `start_date` is nullable on the read side too (migration 0220): an imported
+// role with no date is kept and the user fills it in here, where it is required.
+export type Role = Omit<RolePayload, 'summary' | 'start_date'> & {
   id: string
   summary: string | null
+  start_date: string | null
   summary_bullets: string[]
   // Only set on the create response — how many achievements the backend mined
   // from the pasted summary. Absent/0 on edits and list fetches.
@@ -88,7 +91,7 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
       ? {
           company: initial.company,
           title: initial.title,
-          start_date: initial.start_date,
+          start_date: initial.start_date ?? '',
           end_date: initial.end_date,
           location: initial.location,
           employment_type: initial.employment_type,
@@ -96,7 +99,7 @@ export default function RoleEditModal({ initial, linkedAchievements = [], onClos
         }
       : emptyPayload(),
   )
-  const [currentRole, setCurrentRole] = useState(initial ? initial.end_date === null : false)
+  const [currentRole, setCurrentRole] = useState(initial ? initial.end_date === null && initial.start_date !== null : false)
   const [busy, setBusy] = useState(false)
   const [regenerating, setRegenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)

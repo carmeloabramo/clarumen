@@ -71,7 +71,9 @@ class RoleIn(BaseModel):
     the user manages them via the Achievements tab in StrategyLibrary."""
     company: str = Field(min_length=1, max_length=200)
     title: str = Field(min_length=1, max_length=200)
-    start_date: date
+    # Optional since 0220 (owner decision 2026-12-05): an imported role with
+    # no date is kept with start_date null and flagged in the UI.
+    start_date: date | None = None
     end_date: date | None = None
     location: str | None = Field(default=None, max_length=200)
     employment_type: EmploymentType | None = None
@@ -109,7 +111,7 @@ class RoleOut(BaseModel):
     id: UUID
     company: str
     title: str
-    start_date: date
+    start_date: date | None
     end_date: date | None
     location: str | None
     employment_type: str | None
@@ -422,9 +424,13 @@ def _list_roles(db: Session, aid: UUID) -> list[CareerRole]:
             select(CareerRole)
             .where(CareerRole.account_id == aid)
             .order_by(
-                CareerRole.start_date.desc(),
+                CareerRole.start_date.desc().nulls_last(),
                 CareerRole.end_date.is_(None).desc(),
                 CareerRole.end_date.desc(),
+                # Stable order for undated roles (0220): the rendered Career
+                # Base must not reshuffle between runs.
+                CareerRole.created_at,
+                CareerRole.id,
             )
         )
         .scalars()
@@ -450,7 +456,7 @@ def create_role(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> RoleOut:
-    if body.end_date and body.end_date < body.start_date:
+    if body.end_date and body.start_date and body.end_date < body.start_date:
         raise HTTPException(status_code=422, detail="end_date cannot precede start_date")
     role = CareerRole(
         id=uuid4(),
@@ -492,7 +498,7 @@ def update_role(
     aid: UUID = Depends(current_account_id),
     db: Session = Depends(get_db),
 ) -> RoleOut:
-    if body.end_date and body.end_date < body.start_date:
+    if body.end_date and body.start_date and body.end_date < body.start_date:
         raise HTTPException(status_code=422, detail="end_date cannot precede start_date")
     role = db.get(CareerRole, role_id)
     if not role or role.account_id != aid:
@@ -692,7 +698,7 @@ def _extract_roles_into_db(db: Session, aid: UUID, source_md: str) -> ExtractRes
         except ValidationError:
             skipped += 1
             continue
-        if parsed.end_date and parsed.end_date < parsed.start_date:
+        if parsed.end_date and parsed.start_date and parsed.end_date < parsed.start_date:
             skipped += 1
             continue
         role_id = uuid4()

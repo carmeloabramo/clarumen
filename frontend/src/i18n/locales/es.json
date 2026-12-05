@@ -1126,6 +1126,7 @@
       "roleDeleted": "Rol eliminado",
       "deleteFailed": "La eliminación falló",
       "present": "Actual",
+      "startDateMissing": "Falta la fecha de inicio: edita para añadirla",
       "editRoleAria": "Editar rol",
       "deleteRoleAria": "Eliminar rol",
       "headerCounts": "{{roles}} puestos · {{proof}} pruebas. Lo que realmente has hecho, con tus palabras.",

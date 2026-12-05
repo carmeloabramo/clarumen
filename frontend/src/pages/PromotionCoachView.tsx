@@ -57,7 +57,7 @@ export default function PromotionCoachView() {
     api
       .get<Role[]>('/career-base/roles')
       .then((roles) => {
-        const current = roles.find((r) => r.end_date === null) ?? null
+        const current = roles.find((r) => r.end_date === null && r.start_date !== null) ?? null
         setCurrentRole(current)
       })
       .catch(() => setCurrentRole(null))

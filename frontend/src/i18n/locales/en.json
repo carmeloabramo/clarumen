@@ -1126,6 +1126,7 @@
       "roleDeleted": "Role deleted",
       "deleteFailed": "Delete failed",
       "present": "Present",
+      "startDateMissing": "Start date missing: edit to add it",
       "editRoleAria": "Edit role",
       "deleteRoleAria": "Delete role",
       "headerCounts": "{{roles}} roles · {{proof}} pieces of proof. What you have actually done, in your own words.",

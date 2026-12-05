@@ -297,11 +297,14 @@ export default function CareerBase() {
 // Roles panel — structured timeline
 // ---------------------------------------------------------------------------
 
-function formatDateRange(start: string, end: string | null, locale: string, presentLabel: string): string {
+function formatDateRange(start: string | null, end: string | null, locale: string, presentLabel: string): string {
   const fmt = (iso: string) => {
     const d = new Date(iso)
     return d.toLocaleDateString(uiLocale(locale), { month: 'short', year: 'numeric' })
   }
+  // Undated import (migration 0220): show only the end side; the card adds a
+  // "start date missing" prompt next to it.
+  if (!start) return end ? fmt(end) : ''
   return `${fmt(start)} – ${end ? fmt(end) : presentLabel}`
 }
 
@@ -374,7 +377,7 @@ function RolesPanel({
   // on the canvas — a long history should read as a list, not a wall.
   useEffect(() => {
     if (!roles) return
-    const current = roles.find(r => r.end_date === null)
+    const current = roles.find(r => r.end_date === null && r.start_date !== null)
     if (current) setExpanded(e => (e[current.id] === undefined ? { ...e, [current.id]: true } : e))
   }, [roles])
 
@@ -484,7 +487,7 @@ function RolesPanel({
 
       {(() => {
         // Find current role; component handles its own dismissal state.
-        const currentRole = roles.find(r => r.end_date === null)
+        const currentRole = roles.find(r => r.end_date === null && r.start_date !== null)
         if (!currentRole) return null
         return <PromotionNudge key={currentRole.id} roleId={currentRole.id} title={currentRole.title} company={currentRole.company} />
       })()}
@@ -596,7 +599,12 @@ function PromotionNudge({ roleId, title, company }: { roleId: string; title: str
 }
 
 function byStartDateDesc(a: Role, b: Role): number {
-  if (a.start_date !== b.start_date) return a.start_date < b.start_date ? 1 : -1
+  if (a.start_date !== b.start_date) {
+    // Undated roles sort last, matching the API's nulls_last().
+    if (a.start_date === null) return 1
+    if (b.start_date === null) return -1
+    return a.start_date < b.start_date ? 1 : -1
+  }
   if (a.end_date === null && b.end_date !== null) return -1
   if (b.end_date === null && a.end_date !== null) return 1
   return (b.end_date ?? '').localeCompare(a.end_date ?? '')
@@ -621,7 +629,8 @@ function RoleCard({
   const [searchParams] = useSearchParams()
   const [highlight, setHighlight] = useState(false)
   const cardRef = useRef<HTMLDivElement | null>(null)
-  const isCurrent = role.end_date === null
+  // An undated import (both dates null) is not the current role.
+  const isCurrent = role.end_date === null && role.start_date !== null
 
   // T1d inbound: when the URL carries ?roleId=THIS, scroll the card into view
   // and apply a transient highlight ring so the arrival point is obvious.
@@ -670,8 +679,18 @@ function RoleCard({
                 <MapPin className="h-3 w-3" /> {role.location}
               </span>
             )}
-            <span aria-hidden>·</span>
-            <span>{dates}</span>
+            {dates && (
+              <>
+                <span aria-hidden>·</span>
+                <span>{dates}</span>
+              </>
+            )}
+            {!role.start_date && (
+              <>
+                <span aria-hidden>·</span>
+                <span className="font-medium text-attention">{t('careerBase.timeline.startDateMissing')}</span>
+              </>
+            )}
             {!open && (
               <>
                 <span aria-hidden>·</span>
