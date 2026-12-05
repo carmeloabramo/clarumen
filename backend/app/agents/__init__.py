@@ -836,11 +836,14 @@ def _strategy_context(
         "\n## Master CVs — HISTORICAL DRAFTS\n"
         "Prior composed drafts for framing/wording reference. NOT authoritative for "
         "the contact header, identity, or Education — those come from the structured "
-        "blocks above (the platform prepends the authoritative contact header itself)."
+        "blocks above (the platform prepends the authoritative contact header itself). "
+        "Each draft is headed by its title; the bracketed id (slot_1, slot_2, slot_3) is an "
+        "internal key for structured output fields only (e.g. recommended_cv_slot, a quote's "
+        "source). Never write that id in prose to the candidate: refer to a CV by its title."
     )
     for cv in cvs:
         cv_body = _wrap_user_data(f"master_cv_{cv.variant}", cv.content_md or "")
-        parts.append(f"\n### Variant: {cv.variant} — {cv.title}\n{cv_body or '(empty)'}")
+        parts.append(f"\n### Master CV: {cv.title} [id: {cv.variant}]\n{cv_body or '(empty)'}")
     parts.append("\n## Achievement library")
     parts.append(
         _wrap_user_data(

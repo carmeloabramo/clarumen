@@ -296,8 +296,11 @@ def render_strategy(p: Persona) -> str:
         "\n## Master CVs — HISTORICAL DRAFTS\n"
         "Prior composed drafts for framing/wording reference. NOT authoritative for "
         "the contact header, identity, or Education — those come from the structured "
-        "blocks above (the platform prepends the authoritative contact header itself).",
-        f"\n### Variant: {cv.variant} — {cv.title}\n"
+        "blocks above (the platform prepends the authoritative contact header itself). "
+        "Each draft is headed by its title; the bracketed id (slot_1, slot_2, slot_3) is an "
+        "internal key for structured output fields only (e.g. recommended_cv_slot, a quote's "
+        "source). Never write that id in prose to the candidate: refer to a CV by its title.",
+        f"\n### Master CV: {cv.title} [id: {cv.variant}]\n"
         f"{_wrap_user_data(f'master_cv_{cv.variant}', cv.content) or '(empty)'}",
         "\n## Achievement library",
         _wrap_user_data("achievement_library", p.achievements.strip()) or "(empty)",
