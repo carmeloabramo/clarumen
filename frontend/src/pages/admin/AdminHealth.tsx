@@ -148,6 +148,11 @@ export default function AdminHealth() {
   const oldest = health.queue_oldest_pending_age_s
   const stalled = oldest != null && oldest > 120
 
+  // Worker last job >24h ago: the queue may be empty (fine) or the worker dead.
+  const workerStale =
+    health.worker_last_active != null &&
+    now - new Date(health.worker_last_active).getTime() > 24 * 3600 * 1000
+
   const limit = health.daily_budget_cents
   const accountLimit = health.account_daily_budget_cents
   const spent = health.spend_today_cents
@@ -213,7 +218,9 @@ export default function AdminHealth() {
       stalled
         ? <span className={`font-medium ${oldest! > 600 ? TONE.bad : TONE.warn}`}>behind · oldest pending {formatAge(oldest!)}</span>
         : health.worker_last_active
-          ? <span className={TONE.ok}>active · last job {ago(health.worker_last_active, now)} ago</span>
+          ? <span className={workerStale ? `font-medium ${TONE.warn}` : TONE.ok}>
+              {workerStale ? 'stale' : 'active'} · last job {ago(health.worker_last_active, now)} ago
+            </span>
           : <span className={TONE.muted}>idle · no jobs yet</span>,
     ],
   ]
@@ -227,7 +234,7 @@ export default function AdminHealth() {
     ['p95 latency (24h)',
       health.llm_p95_latency_ms === null
         ? <span className={TONE.muted}>—</span>
-        : <span className={health.llm_p95_latency_ms > 8000 ? TONE.warn : undefined}>{formatLatency(health.llm_p95_latency_ms)}</span>,
+        : <span className={health.llm_p95_latency_ms > 60000 ? `font-medium ${TONE.warn}` : health.llm_p95_latency_ms > 8000 ? TONE.warn : undefined}>{formatLatency(health.llm_p95_latency_ms)}</span>,
     ],
     ['Last successful call',
       health.last_successful_call

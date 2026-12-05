@@ -29,6 +29,23 @@ function formatTokens(n: number) {
   return String(n)
 }
 
+type DayStat = { calls: number; cost_cents: number }
+
+function fillDays(byDay: Record<string, DayStat>, periodDays: number): [string, DayStat][] {
+  const out: [string, DayStat][] = []
+  const today = new Date()
+  const base = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+  for (let i = periodDays - 1; i >= 0; i--) {
+    const key = new Date(base - i * 86_400_000).toISOString().slice(0, 10)
+    out.push([key, byDay[key] ?? { calls: 0, cost_cents: 0 }])
+  }
+  // Keep any out-of-range keys the API returned rather than dropping spend.
+  for (const [k, v] of Object.entries(byDay)) {
+    if (!out.some(([d]) => d === k)) out.push([k, v])
+  }
+  return out.sort((a, b) => a[0].localeCompare(b[0]))
+}
+
 export default function AdminUsage() {
   const [summary, setSummary] = useState<Summary | null>(null)
   const [days, setDays] = useState(30)
@@ -55,8 +72,10 @@ export default function AdminUsage() {
   if (!summary) return <p className="text-destructive text-sm">Failed to load usage data.</p>
 
   const agentEntries = Object.entries(summary.by_agent).sort((a, b) => b[1].cost_cents - a[1].cost_cents)
-  const dayEntries = Object.entries(summary.by_day).sort((a, b) => a[0].localeCompare(b[0]))
-  const maxDayCost = Math.max(...dayEntries.map(([, d]) => d.cost_cents), 1)
+  // Fill every day of the period (zero where no spend) so bars are evenly
+  // spaced and the x-axis is truthful. Keys are ISO dates (UTC).
+  const dayEntries = fillDays(summary.by_day, summary.period_days)
+  const maxDayCost = Math.max(...dayEntries.map(([, d]) => d.cost_cents), 0)
 
   return (
     <div className="space-y-8">
@@ -92,20 +111,40 @@ export default function AdminUsage() {
 
       {dayEntries.length > 0 && (
         <div>
-          <h2 className="text-sm font-medium text-foreground mb-3">Daily cost</h2>
-          <div className="flex items-end gap-1 h-24">
-            {dayEntries.map(([day, d]) => (
-              <div
-                key={day}
-                className="flex flex-col items-center flex-1 min-w-0"
-                title={`${day}: ${formatCost(d.cost_cents)}`}
-              >
+          <div className="flex items-baseline justify-between mb-3">
+            <h2 className="text-sm font-medium text-foreground">Daily cost</h2>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              Peak {formatCost(maxDayCost)}
+            </span>
+          </div>
+          <div className="relative h-28 border-b border-border">
+            <span className="absolute left-0 top-0 text-[10px] text-muted-foreground tabular-nums leading-none">
+              {formatCost(maxDayCost)}
+            </span>
+            <div className="absolute inset-x-0 top-0 border-t border-dashed border-border/60" />
+            <div className="flex items-end gap-px h-full" role="img" aria-label="Daily cost bar chart">
+              {dayEntries.map(([day, d]) => (
                 <div
-                  className="bg-primary rounded-sm w-full"
-                  style={{ height: `${Math.max(2, (d.cost_cents / maxDayCost) * 80)}px` }}
-                />
-              </div>
-            ))}
+                  key={day}
+                  className="group flex-1 min-w-0 h-full flex items-end"
+                  title={`${day}: ${formatCost(d.cost_cents)} (${d.calls} calls)`}
+                >
+                  <div
+                    className={
+                      d.cost_cents > 0
+                        ? 'w-full rounded-t-sm bg-primary group-hover:bg-primary/70'
+                        : 'w-full bg-muted-foreground/20'
+                    }
+                    style={{
+                      height:
+                        d.cost_cents > 0
+                          ? `${Math.max(2, (d.cost_cents / maxDayCost) * 100)}%`
+                          : '1px',
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
           <div className="flex justify-between text-xs text-muted-foreground mt-1">
             <span>{dayEntries[0]?.[0]}</span>

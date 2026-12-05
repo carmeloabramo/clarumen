@@ -115,6 +115,11 @@ export default function AdminFunnel() {
 
       <div>
         <h2 className="text-sm font-medium text-foreground mb-3">Funnel</h2>
+        {cohortTotal === 0 && (
+          <p className="text-sm text-muted-foreground rounded-md border border-dashed border-border px-3 py-2 mb-3">
+            No signups in this window. Pick a longer period or wait for the first cohort to arrive.
+          </p>
+        )}
         <div className="space-y-2">
           {rows.map((row, i) => {
             const widthPct = (row.accounts / barMax) * 100
@@ -139,11 +144,6 @@ export default function AdminFunnel() {
               </div>
             )
           })}
-          {cohortTotal === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-6">
-              No signups in this window. Pick a longer period or wait for the first cohort to arrive.
-            </p>
-          )}
         </div>
       </div>
 

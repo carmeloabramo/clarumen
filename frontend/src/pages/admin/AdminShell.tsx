@@ -147,18 +147,18 @@ export default function AdminShell() {
   return (
     <SidebarProvider>
       <Sidebar>
-        <SidebarHeader>
-          <Link to="/admin" className="flex items-center gap-2 px-2 py-1.5">
+        <SidebarHeader className="p-1">
+          <Link to="/admin" className="flex items-center gap-2 px-2 py-1">
             <BarChart3 className="h-5 w-5 text-primary" />
             <span className="font-semibold text-foreground">Clarumen Admin</span>
           </Link>
         </SidebarHeader>
-        <SidebarContent>
+        <SidebarContent className="gap-0">
           {SECTIONS.map((section) => (
-            <SidebarGroup key={section.labelKey}>
-              <SidebarGroupLabel>{t(section.labelKey)}</SidebarGroupLabel>
+            <SidebarGroup key={section.labelKey} className="px-2 py-1">
+              <SidebarGroupLabel className="h-6">{t(section.labelKey)}</SidebarGroupLabel>
               <SidebarGroupContent>
-                <SidebarMenu>
+                <SidebarMenu className="gap-0">
                   {section.items.map((item) => (
                     <SidebarMenuItem key={item.to}>
                       <NavLink to={item.to} end={'end' in item ? item.end : false}>
@@ -176,8 +176,8 @@ export default function AdminShell() {
             </SidebarGroup>
           ))}
         </SidebarContent>
-        <SidebarFooter>
-          <SidebarMenu>
+        <SidebarFooter className="gap-1 p-1">
+          <SidebarMenu className="gap-0">
             <SidebarMenuItem>
               <NavLink to="/home">
                 <SidebarMenuButton tooltip={t('admin.sidebar.backToApp')}>
@@ -193,7 +193,7 @@ export default function AdminShell() {
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
-          <div className="px-2 py-1.5 flex items-center justify-between text-xs text-muted-foreground">
+          <div className="px-2 py-0.5 flex items-center justify-between text-xs text-muted-foreground">
             <span className="truncate">{account.email}</span>
             <ThemeToggle />
           </div>
@@ -207,9 +207,13 @@ export default function AdminShell() {
           </span>
         </header>
         <main className="flex-1 overflow-auto p-6">
-          <Suspense fallback={<AdminContentFallback />}>
-            <Outlet />
-          </Suspense>
+          {/* One readable max-width for all admin pages; Prompts is a
+              master-detail editor and keeps the full width. */}
+          <div className={location.pathname === '/admin/prompts' ? undefined : 'mx-auto w-full max-w-6xl'}>
+            <Suspense fallback={<AdminContentFallback />}>
+              <Outlet />
+            </Suspense>
+          </div>
         </main>
       </SidebarInset>
       {/* Mounted here, not in Layout — AdminShell is a sibling of <Layout>,

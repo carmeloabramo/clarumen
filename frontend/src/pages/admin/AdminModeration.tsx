@@ -3,6 +3,16 @@ import { ChevronDown, ChevronRight, ShieldAlert, ShieldCheck } from 'lucide-reac
 import { toast } from 'sonner'
 import { api, ApiError } from '../../api'
 import { Badge } from '@/components/ui/badge'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -105,11 +115,14 @@ function VerdictControls({
   sourceType,
   sourceId,
   labelable = true,
+  compact = false,
 }: {
   sourceType: string
   sourceId: string
   labelable?: boolean
+  compact?: boolean
 }) {
+  const btnCls = compact ? 'h-7 px-2 text-xs' : undefined
   const { labelFor, record } = useLabels()
   const [busy, setBusy] = useState(false)
   const existing = labelFor(sourceType, sourceId)
@@ -149,7 +162,7 @@ function VerdictControls({
         </span>
       )}
       {existing?.verdict !== 'safe' && (
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => vote('safe')}>
+        <Button size="sm" variant="outline" className={btnCls} disabled={busy} onClick={() => vote('safe')}>
           Mark safe
         </Button>
       )}
@@ -159,7 +172,7 @@ function VerdictControls({
           variant="ghost"
           disabled={busy}
           onClick={() => vote('unsafe')}
-          className="text-destructive hover:text-destructive/80"
+          className={cn('text-destructive hover:text-destructive/80', btnCls)}
         >
           Confirm
         </Button>
@@ -223,8 +236,10 @@ function Section({
   blurb,
   total,
   shown,
+  actions,
   children,
 }: {
+  actions?: React.ReactNode
   title: string
   blurb: string
   total: number | null
@@ -248,6 +263,7 @@ function Section({
             </span>
           )}
         </button>
+        {actions}
       </div>
       <p className="text-xs text-muted-foreground">{blurb}</p>
       {open && children}
@@ -356,14 +372,44 @@ function LLMOutputFlagsSection() {
 }
 
 function SpendAnomaliesSection() {
-  const { labelFor, showResolved } = useLabels()
+  const { labelFor, record, showResolved } = useLabels()
   const [rows, setRows] = useState<SpendAnomaly[] | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [bulkBusy, setBulkBusy] = useState(false)
 
   useEffect(() => {
     api.get<SpendAnomaly[]>('/admin/moderation/spend-anomalies').then(setRows).catch(() => setRows([]))
   }, [])
 
   const visible = rows?.filter((r) => showResolved || !labelFor('spend_anomaly', r.id)) ?? null
+  const unresolved = rows?.filter((r) => !labelFor('spend_anomaly', r.id)) ?? []
+
+  // Loops the existing per-item label endpoint client-side (no bulk API).
+  // Sequential on purpose: gentle on the API and a failure stops the loop
+  // with an accurate count instead of firing 79 doomed requests.
+  async function markAllSafe() {
+    setConfirmOpen(false)
+    setBulkBusy(true)
+    let done = 0
+    try {
+      for (const r of unresolved) {
+        const label = await api.post<ModerationLabel>('/admin/moderation/labels', {
+          source_type: 'spend_anomaly',
+          source_id: r.id,
+          verdict: 'safe',
+        })
+        record(label)
+        done++
+      }
+      toast.success(`Marked ${done} spend anomalies safe`)
+    } catch (e) {
+      toast.error(
+        `${e instanceof ApiError ? e.message : 'Failed to save label'} — marked ${done} of ${unresolved.length}`,
+      )
+    } finally {
+      setBulkBusy(false)
+    }
+  }
 
   return (
     <Section
@@ -371,30 +417,58 @@ function SpendAnomaliesSection() {
       blurb="Per-account spend trips: ratio-burst (1h > 3× prior-23h avg) or slow-burn (24h > 50% of cap). Labels here tune the thresholds in spend_anomaly.py, not a classifier prompt."
       total={rows?.length ?? null}
       shown={visible?.length ?? 0}
+      actions={
+        unresolved.length > 1 ? (
+          <Button size="sm" variant="outline" disabled={bulkBusy} onClick={() => setConfirmOpen(true)}>
+            {bulkBusy ? 'Marking…' : `Mark all safe (${unresolved.length})`}
+          </Button>
+        ) : undefined
+      }
     >
       {visible === null ? (
         <Loading />
       ) : visible.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing open.</p>
       ) : (
-        <div className="space-y-3">
+        <div className="rounded-lg border border-border divide-y divide-border">
           {visible.map((r) => (
-            <ModerationCard
-              key={r.id}
-              tone="text-attention"
-              category="Spend"
-              context={r.trip_reason}
-              excerpt={`1h ${fmtCost(r.s_1h_cents)} · 24h ${fmtCost(r.s_24h_cents)} · daily cap ${
-                r.daily_cap_cents > 0 ? fmtCost(r.daily_cap_cents) : '—'
-              }`}
-              email={r.account_email}
-              createdAt={fmtTime(r.created_at)}
-            >
-              <VerdictControls sourceType="spend_anomaly" sourceId={r.id} />
-            </ModerationCard>
+            <div key={r.id} className="flex items-center gap-3 px-3 py-1.5 text-sm">
+              <span className="inline-flex items-center gap-1.5 font-medium text-attention shrink-0">
+                <span className="h-2 w-2 rounded-full bg-current" />
+                {r.trip_reason}
+              </span>
+              <span className="font-mono text-xs text-muted-foreground tabular-nums shrink-0">
+                1h {fmtCost(r.s_1h_cents)} · 24h {fmtCost(r.s_24h_cents)} · cap{' '}
+                {r.daily_cap_cents > 0 ? fmtCost(r.daily_cap_cents) : '—'}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-xs text-foreground" title={r.account_email ?? undefined}>
+                {r.account_email ?? 'unknown'}
+              </span>
+              <span className="text-xs text-muted-foreground shrink-0 hidden md:inline">
+                {fmtTime(r.created_at)}
+              </span>
+              <div className="shrink-0">
+                <VerdictControls sourceType="spend_anomaly" sourceId={r.id} compact />
+              </div>
+            </div>
           ))}
         </div>
       )}
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mark {unresolved.length} spend anomalies safe?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This records a "safe" (false positive) label for every open spend anomaly. The labels feed
+              threshold tuning, so only do this if none of them are real.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={markAllSafe}>Mark all safe</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Section>
   )
 }
