@@ -103,6 +103,11 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # multilingual injection). The owner chose "Allow this edit" when asked
     # about this guard directly for this migration.
     ("0213_topic_classifier_v6_app_help.py", "topic_classifier"),
+    # safety_distress v5 (2026-12-05): Phase 1 PR 5 of the Dec 2026 prompt
+    # fix plan (explicit self-harm wording as hyperbole >= medium, IT/ES/FR
+    # exemplars). The owner chose "Allow this edit" when asked about this
+    # guard directly for this migration.
+    ("0214_safety_distress_v5_explicit_hyperbole.py", "safety_distress"),
 }
 
 

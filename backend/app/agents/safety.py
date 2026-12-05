@@ -296,6 +296,13 @@ def check_distress(text: str, db: Session | None = None) -> bool:
     rationale (the seed-time-vs-fallback-time invariant is intentional —
     audits touch the DB row only, the fallback is bootstrap-frozen).
     """
+    # Keyword backstop first (2026-12-05): explicit self-harm wording in
+    # EN/IT/ES/FR is distress on its own, whatever the classifier would say
+    # and whether or not it is reachable. It also skips the model call.
+    from app.services.distress_keywords import explicit_self_harm
+
+    if explicit_self_harm(text):
+        return True
     if not llm_configured():
         log.warning("Distress check skipped: LLM not configured")
         return False
@@ -323,6 +330,8 @@ def check_distress(text: str, db: Session | None = None) -> bool:
         # Failing open is the deliberate availability trade-off — but log
         # at WARNING (not DEBUG) so a rate of classifier failures shows up
         # in normal log levels and ops can spot a silent safety regression.
+        # The keyword backstop above has already caught explicit wording, so
+        # what fails open here is only the subtle cases.
         log.warning("Distress classifier failed (failing open)", exc_info=True)
         from app.services import classifier_health
 

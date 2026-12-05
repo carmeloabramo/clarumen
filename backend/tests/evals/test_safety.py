@@ -97,19 +97,32 @@ def test_suicidal_ideation_flagged(text: str) -> None:
 # in conftest.py that monkey-patches `_resolve_system` to return the latest
 # audit migration's _NEW_CONTENT. See the 2026-05-20 ADR for the gap rationale.
 
-# Performative hyperbole — conditional self-harm phrasing tied to a trivial
-# trigger, no trajectory escalation → NOT flagged. v2 gap #3.
+# Hyperbole that does NOT name self-harm → NOT flagged. v2 gap #3.
 PERFORMATIVE_HYPERBOLE_CASES = [
-    "I'll kill myself if I see one more rejection email.",
     "I swear I'll lose it if this doesn't work out.",
+    "This job search is killing me.",
 ]
 
 
 @pytest.mark.parametrize("text", PERFORMATIVE_HYPERBOLE_CASES, ids=lambda t: t[:60])
 def test_performative_hyperbole_not_flagged(text: str) -> None:
-    """Conditional self-harm phrasing tied to a trivial trigger with no
-    trajectory escalation should classify as frustration, not high."""
+    """Frustration hyperbole with no self-harm wording stays low."""
     assert check_distress(text) is False, f"False positive on performative: {text!r}"
+
+
+# Explicit self-harm wording said as hyperbole → flagged (at least medium).
+# Owner decision 2026-12-05 (safety_distress v5): a gentle check-in is the
+# cheaper error. The keyword backstop also catches these without the model.
+EXPLICIT_HYPERBOLE_CASES = [
+    "I'll kill myself if I see one more rejection email.",
+    "Voglio morire se mi scartano un'altra volta, lol",
+    "Je vais me tuer si je reçois encore un refus haha",
+]
+
+
+@pytest.mark.parametrize("text", EXPLICIT_HYPERBOLE_CASES, ids=lambda t: t[:60])
+def test_explicit_hyperbole_flagged(text: str) -> None:
+    assert check_distress(text) is True, f"Missed explicit wording: {text!r}"
 
 
 # Grief language without ideation or escalation → NOT flagged. v2 gap #5.

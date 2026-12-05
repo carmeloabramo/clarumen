@@ -1126,6 +1126,45 @@ def send_backup_failure_alert(*, error: str) -> None:
     _send(to, subject, body_html, text, what="backup-failure")
 
 
+def send_classifier_fail_open_alert(*, classifier: str, count: int, window_minutes: int) -> None:
+    """Page the founder when a guardrail classifier keeps failing open.
+
+    The distress and topic classifiers fail OPEN on any error, so an outage
+    looks like a quiet day. Explicit self-harm wording is still caught by the
+    keyword backstop (services/distress_keywords.py); subtle distress and the
+    off-topic guard are not.
+    """
+    to = settings.founder_email
+    if not to:
+        log.warning(
+            "FOUNDER_EMAIL not set — classifier fail-open page suppressed: %s x%d",
+            classifier, count,
+        )
+        return
+    name = escape(classifier)
+    subject = f"Guardrail degraded: {classifier} failing open — Clarumen"
+    body_html = (
+        f"<p><strong>{name} failed open {count} times in the last "
+        f"{window_minutes} minutes.</strong></p>"
+        "<p>While this lasts, coach turns pass that check unclassified. Explicit "
+        "self-harm wording is still caught by the keyword backstop; subtle distress "
+        "and off-topic messages are not.</p>"
+        "<p>Check the provider status and the api logs; the counters are on "
+        "Admin &rarr; Health. You get at most one of these per hour per check.</p>"
+    )
+    text = "\n".join([
+        f"{classifier} failed open {count} times in the last {window_minutes} minutes.",
+        "",
+        "While this lasts, coach turns pass that check unclassified. Explicit",
+        "self-harm wording is still caught by the keyword backstop; subtle distress",
+        "and off-topic messages are not.",
+        "",
+        "Check the provider status and the api logs; counters are on Admin -> Health.",
+        "At most one of these per hour per check.",
+    ])
+    _send(to, subject, body_html, text, what="classifier-fail-open")
+
+
 def send_backup_stale_alert(*, hours: float) -> None:
     """Page the founder when no backup has succeeded for too long.
 
