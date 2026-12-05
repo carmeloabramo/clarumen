@@ -510,7 +510,7 @@ export default function AdminAccounts() {
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
                 autoComplete="off"
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
+                className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm font-mono"
               />
             </div>
           </div>

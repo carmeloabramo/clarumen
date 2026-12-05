@@ -18,7 +18,7 @@
 @layer base {
   :root {
     /* warm stone canvas — the desk the sheets sit on */
-    --background: 45 17% 93%;
+    --background: 45 16% 92%;
     --foreground: 30 8% 14%;
     --card: 0 0% 100%;
     --card-foreground: 30 8% 14%;
@@ -30,9 +30,9 @@
     --primary: 150 26% 33%;
     --primary-foreground: 60 20% 99%;
 
-    --secondary: 45 14% 94%;
+    --secondary: 45 14% 90%;
     --secondary-foreground: 30 8% 18%;
-    --muted: 45 14% 94%;
+    --muted: 45 14% 89%;
     /* darkened from 42% L: secondary text holds ~5.9:1 on the canvas */
     --muted-foreground: 30 6% 34%;
     /* captions, timestamps, and genuinely incidental text ONLY — the one
@@ -47,15 +47,15 @@
     --destructive: 14 70% 41%;
     --destructive-foreground: 60 20% 99%;
     --destructive-tint: 18 55% 90%;
-    --border: 42 18% 86%;
-    --input: 42 18% 86%;
+    --border: 42 18% 84%;
+    --input: 40 14% 74%;
     --ring: 150 26% 33%;
     --radius: 0.75rem;
 
-    --hairline: 42 16% 89%;
-    --border-strong: 40 12% 76%;
+    --hairline: 42 16% 88%;
+    --border-strong: 40 12% 68%;
     --surface-1: 45 15% 96%;
-    --surface-2: 45 12% 91%;
+    --surface-2: 45 12% 86%;
 
     /* Marketing-only tokens (2026-09-06, landing "Bold signature"): the dark
        bands, the cream on them and the mint accent. Nothing in the app reads
