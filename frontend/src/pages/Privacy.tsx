@@ -28,7 +28,7 @@ Some of what you choose to enter — for example mood check-ins, weekly reflecti
 
 **The coach also runs an automated safety check** on messages you send it, to spot signs of distress and respond with crisis resources rather than ordinary coaching. It looks at your most recent messages only, it decides one thing — whether to answer with crisis resources instead of coaching — and **its result is never stored**. This runs on every coach message and cannot be switched off separately today, because a coach that cannot recognise a crisis is not safe to operate. **We treat what that check infers as special-category data** (GDPR Art. 9), on the same footing as mood check-ins. We rely on performance of our contract with you (Art. 6(1)(b)) to run the coach at all, and we are taking legal advice on the Art. 9 condition specifically; we will state the answer here rather than leave it unstated.
 
-**The coach conversation itself is stored** for as long as your account exists, so anything you write to the coach is kept until you delete that session or your account.
+**The coach conversation itself is stored**, so anything you write to the coach is kept until you delete it or your account, or until the retention limit below removes it. The coach also keeps short notes of what it has learned about you (its memory), so later conversations can build on earlier ones. You can see, edit, pin or forget each note in the app.
 
 We do not use device fingerprinting, cross-site tracking, or third-party advertising cookies.
 
@@ -75,7 +75,9 @@ Several of these providers are US-incorporated companies operating European regi
 
 ## How long we keep it
 
-- **Account and career data** — until you delete it. You can delete individual items in the app, or your whole account (Settings → Delete account).
+- **Account and career data** — until you delete it, except where a limit below applies. You can delete individual items in the app, or your whole account (Settings → Delete account).
+- **Coach conversations** — a closed conversation is deleted about 12 months after its last message.
+- **Coach memory** — a note the coach keeps is deleted about 12 months after the conversations it came from have been deleted, so roughly two years after it was learned. Notes you pin are kept until you unpin or delete them, or delete your account.
 - **Magic-link sign-in tokens** — 15 minutes, then they expire whether used or not.
 - **Authentication audit log** — the link to your account is removed about 90 days after each event. The row that remains still contains the IP address and browser user-agent, so we describe it as **pseudonymised, not anonymous**, and we keep it for security analysis.
 - **Pseudonymous usage analytics** — both the link to your account and the device identifier are removed about 90 days after each event, and immediately when you delete your account. The rows that remain carry no direct identifier and are used for aggregate product-usage counts.
@@ -111,7 +113,7 @@ Questions or requests about your personal data: [our contact form](/contact).
 
 ---
 
-_Last updated: 2026-08-23. **This is a working draft, not legally-reviewed copy.** It describes Clarumen's current private-beta data practices and must be reviewed by a qualified lawyer before public launch._
+_Last updated: 2026-12-05. **This is a working draft, not legally-reviewed copy.** It describes Clarumen's current private-beta data practices and must be reviewed by a qualified lawyer before public launch._
 `.trim()
 
 
