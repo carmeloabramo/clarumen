@@ -2679,6 +2679,13 @@
     "profileLearningOffToast": "El aprendizaje desde tus otras pestañas está desactivado. Se borró lo que aún no se había aprovechado."
   },
   "roleFit": {
+    "opener": {
+      "role": "Puesto: {{role}}",
+      "assessment": "Evaluación: {{recommendation}} · Nivel {{tier}} · Puntuación {{score}}/10",
+      "topGaps": "Principales carencias:",
+      "energy": "Alineación de energía: {{energy}}",
+      "ask": "Ayúdame a pensar si de verdad debería optar a este puesto."
+    },
     "title": "¿Deberías postularte a este puesto?",
     "subtitle": "Reflexiona la decisión con el coach — tu energía, las brechas, lo que ganarías y lo que darías a cambio.",
     "roleUnderDiscussion": "Puesto en discusión",

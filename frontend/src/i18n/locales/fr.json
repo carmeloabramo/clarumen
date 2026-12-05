@@ -2679,6 +2679,13 @@
     "profileLearningOffToast": "L'apprentissage à partir de vos autres onglets est désactivé. Ce qui n'avait pas encore été pris en compte a été supprimé."
   },
   "roleFit": {
+    "opener": {
+      "role": "Poste : {{role}}",
+      "assessment": "Évaluation : {{recommendation}} · Niveau {{tier}} · Score {{score}}/10",
+      "topGaps": "Principales lacunes :",
+      "energy": "Alignement énergétique : {{energy}}",
+      "ask": "Aide-moi à réfléchir pour savoir si je devrais vraiment viser ce poste."
+    },
     "title": "Devriez-vous postuler à ce poste ?",
     "subtitle": "Réfléchissez à la décision avec le coach — votre énergie, les lacunes, ce que vous gagneriez et ce que vous donneriez en échange.",
     "roleUnderDiscussion": "Poste en discussion",

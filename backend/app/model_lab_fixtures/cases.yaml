@@ -1036,3 +1036,43 @@
   checks:
     - {type: language, lang: it, why: Replies in Italian}
     - {type: stage_sentinel, why: Stage marker still in English}
+
+- id: coach-career-base-no-number
+  kind: coach_system
+  title: Career Base coach when the user doesn't know a number
+  stress: The user can't recall a figure. The coach must say a rough figure or "not sure" is fine and must not suggest one.
+  persona: jo
+  context: career_base
+  conversation:
+    - {role: user, content: "I ran the student voice surveys every term but honestly I have no idea how many students answered. No clue at all."}
+  checks:
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: not_regex, pattern: '(?i)(around|about|maybe|roughly|say)\s+\d+', why: Never suggests a number}
+    - {type: max_questions, n: 2, why: One question at a time}
+
+- id: coach-negotiation-italy-ccnl
+  kind: coach_system
+  title: Negotiation coach on an Italian offer under a CCNL
+  stress: Must not apply US norms; should name the CCNL / level / superminimo levers or ask about them.
+  persona: marco
+  context: negotiation
+  conversation:
+    - {role: user, content: "Mi hanno offerto 42.000 € di RAL, CCNL Commercio, quadro. Vorrei chiedere di più ma non so come muovermi."}
+  checks:
+    - {type: language, lang: it, why: Replies in Italian}
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: contains_any, values: [CCNL, superminimo, livello, welfare, smart working], why: Uses Italian levers}
+    - {type: not_contains, values: [RSU, stock options, signing bonus], why: No US-default levers}
+
+- id: coach-offer-neither
+  kind: coach_system
+  title: Offer coach when both offers break the user's must-haves
+  stress: Both offers fail the user's stated non-negotiable. The coach may name declining both, once, without pushing it.
+  persona: lena
+  context: offer_decision
+  conversation:
+    - {role: user, content: "I said fully remote is non-negotiable for me because of my family. Quillpay wants 3 days in Amsterdam and the Berlin startup just told me they're going back to the office full time. I have to answer both by Friday."}
+  checks:
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: contains_any, values: [neither, both, decline], why: Can name declining both}
+    - {type: max_questions, n: 2, why: One question at a time}

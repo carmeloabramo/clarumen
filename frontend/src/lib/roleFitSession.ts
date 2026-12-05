@@ -1,5 +1,6 @@
 import type { NavigateFunction } from 'react-router-dom'
 import { api } from '../api'
+import i18n from '../i18n'
 import type { JobDetail } from '../types'
 
 /**
@@ -17,12 +18,20 @@ export function buildRoleFitFocusNotes(job: JobDetail): string {
     .map((g) => `- ${g.requirement} (${g.severity}): ${g.what_is_missing}`)
     .join('\n')
   const roleLabel = [job.title, job.company].filter(Boolean).join(' at ')
+  // Labels follow the UI language so the coach (which mirrors the user's
+  // language) doesn't answer an Italian user in English. Data values stay as
+  // the assessment wrote them.
+  const t = i18n.t.bind(i18n)
   return [
-    `Role: ${roleLabel}`,
-    `Assessment: ${a.overall.apply_recommendation.toUpperCase()} · Tier ${a.overall.tier} · Fit score ${a.overall.fit_score}/10`,
-    topGaps ? `Top gaps:\n${topGaps}` : null,
-    `Energy alignment: ${(a.energy_alignment ?? '').slice(0, 200)}`,
-    `Help me think through whether I should actually pursue this role.`,
+    t('roleFit.opener.role', { role: roleLabel }),
+    t('roleFit.opener.assessment', {
+      recommendation: a.overall.apply_recommendation.toUpperCase(),
+      tier: a.overall.tier,
+      score: a.overall.fit_score,
+    }),
+    topGaps ? `${t('roleFit.opener.topGaps')}\n${topGaps}` : null,
+    t('roleFit.opener.energy', { energy: (a.energy_alignment ?? '').slice(0, 200) }),
+    t('roleFit.opener.ask'),
   ]
     .filter(Boolean)
     .join('\n')

@@ -2679,6 +2679,13 @@
     "profileLearningOffToast": "Learning from your other tabs is off. Anything not yet learned from was deleted."
   },
   "roleFit": {
+    "opener": {
+      "role": "Role: {{role}}",
+      "assessment": "Assessment: {{recommendation}} · Tier {{tier}} · Fit score {{score}}/10",
+      "topGaps": "Top gaps:",
+      "energy": "Energy alignment: {{energy}}",
+      "ask": "Help me think through whether I should actually pursue this role."
+    },
     "title": "Should you pursue this role?",
     "subtitle": "Work through the discernment with your coach — your energy, the gaps, what you'd gain and give up.",
     "roleUnderDiscussion": "Role under discussion",

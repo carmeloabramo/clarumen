@@ -161,6 +161,16 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     ("0238_cover_letter_v5_company_facts_languages.py", "cover_letter"),
     ("0239_linkedin_v6_looking_for_toggle.py", "linkedin"),
     ("0240_career_brief_v5_privacy_voice_headings.py", "career_brief_compose"),
+    # Coach turn prompts (2026-12-05, Phase 2 PR 14): seven coach prompts. The
+    # owner chose "Allow these edits" when asked about this guard directly for
+    # these seven migrations.
+    ("0241_coach_system_v15_no_dev_notes.py", "coach_system"),
+    ("0242_coach_career_base_v5_no_number_pressure.py", "coach_career_base_addendum"),
+    ("0243_coach_offer_decision_v5_neither_deadlines.py", "coach_offer_decision_addendum"),
+    ("0244_coach_role_fit_v2_corrections.py", "coach_role_fit_addendum"),
+    ("0245_coach_promotion_v5_dedupe.py", "coach_promotion_addendum"),
+    ("0246_coach_negotiation_v2_current_data_country_norms.py", "coach_negotiation_addendum"),
+    ("0247_coach_extractor_v4_language_echo.py", "coach_extractor"),
 }
 
 

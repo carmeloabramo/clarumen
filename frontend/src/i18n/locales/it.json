@@ -2679,6 +2679,13 @@
     "profileLearningOffToast": "L'apprendimento dalle altre schede è disattivato. Ciò che non era ancora stato elaborato è stato eliminato."
   },
   "roleFit": {
+    "opener": {
+      "role": "Ruolo: {{role}}",
+      "assessment": "Valutazione: {{recommendation}} · Fascia {{tier}} · Punteggio {{score}}/10",
+      "topGaps": "Principali lacune:",
+      "energy": "Allineamento energetico: {{energy}}",
+      "ask": "Aiutami a capire se dovrei davvero candidarmi per questo ruolo."
+    },
     "title": "Dovresti candidarti per questo ruolo?",
     "subtitle": "Ragiona la decisione con il coach — l'energia, i gap, cosa guadagneresti e cosa daresti in cambio.",
     "roleUnderDiscussion": "Ruolo in discussione",

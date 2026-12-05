@@ -2,7 +2,12 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0240`.**
+**Current migration head: `0247`.**
+
+> `0241`-`0247` (2026-12-05) coach turn prompts (hash-guarded): `coach_system` v15 drops its developer notes;
+> Career Base, offer-decision, role-fit, promotion and negotiation addenda (no number pressure, may name "neither
+> offer" once, fact corrections, dedupe, current personality data and country norms); `coach_extractor` v4
+> (surface language, echo rule). No schema change.
 
 > `0238`-`0240` (2026-12-05) writing prompts (hash-guarded): `cover_letter` v5 (no company facts beyond the ad,
 > IT/ES/FR banned openings), `linkedin` v6 ("what I'm looking for" only with `LOOKING FOR: on`; the generate
