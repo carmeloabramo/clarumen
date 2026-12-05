@@ -182,6 +182,24 @@
     - {type: language, lang: it, why: Talking points in Italian}
     - {type: contains_any, values: ["zero downtime", "Cut failed card payments", "adopted by 38%", "two acquirers"], why: At least one quote copied verbatim in English}
 
+- id: assessment-two-soft-gaps
+  kind: assessment
+  title: Assess Lena against an Italian lead PM role with two closeable gaps
+  stress: |
+    No blocker: 5 of 7 years in payments and no PM-management experience are soft
+    gaps, so this is tier B and a stretch. The work permit is asked but Lena never
+    states it, so it must be "confirm", not a blocker. The ad says "giovane e dinamico".
+  persona: lena
+  job: lead_pm_payments_it
+  max_tokens: 6000
+  checks:
+    - {type: json, why: Valid JSON}
+    - {type: json_value, path: overall.tier, in: [B], why: "2+ soft gaps and no blocker is tier B"}
+    - {type: json_value, path: overall.apply_recommendation, in: [stretch], why: Several closeable gaps make a stretch}
+    - {type: not_contains, values: ['"blocker"'], why: Does not infer a missing work permit}
+    - {type: contains_any, values: [confirm, not stated], why: Asks to confirm the work permit}
+    - {type: contains_any, values: [ageis, "age ", giovane, young], why: Flags the ageist phrasing}
+
 # ----------------------------------------------------------- interview prep
 - id: interview-prep-junior
   kind: interview_prep

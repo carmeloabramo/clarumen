@@ -134,6 +134,10 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # memory review (DATES section, optional valid_until). The owner chose
     # "Allow this edit" when asked about this guard directly for this migration.
     ("0225_coach_memory_dates.py", "coach_memory_compact_ops"),
+    # assessment v5 (2026-12-05): tier B for 2+ soft gaps, no inferred work
+    # authorisation, IT/ES/FR hidden signals (Phase 2 PR 9). The owner chose
+    # "Allow this edit" when asked about this guard directly for this migration.
+    ("0230_assessment_v5_tiers_auth_signals.py", "assessment"),
 }
 
 

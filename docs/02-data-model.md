@@ -2,7 +2,12 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0229`.**
+**Current migration head: `0230`.**
+
+> `0230` (2026-12-05) bumps `assessment` to v5 (hash-guarded): tier B now covers no-blocker fits with
+> 2+ soft gaps ("stretch"), work authorisation is never inferred from location or name (soft gap
+> unless the documents say otherwise), personality list matches what the strategy context sends
+> (Schwartz/WLCS removed), and hidden-signal patterns cover IT/ES/FR ads. No schema change.
 
 > `0229` (2026-12-05) seeds a NEW prompt kind `coach_session_wrapup` (v1, pinned to Haiku 4.5): memory
 > operations and the closing commitment in one call at session close. No schema change and no
