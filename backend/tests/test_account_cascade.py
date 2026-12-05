@@ -143,6 +143,7 @@ def test_every_account_fk_uses_allowed_ondelete() -> None:
             # PractitionerAction (0205): link, coach and client FKs all CASCADE.
             "practitioner_action.py",
             "practitioner_link.py",
+            "profile_preference.py",
             "profile_signal.py",
             "reflection.py",
             "refusal.py",

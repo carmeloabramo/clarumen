@@ -2,7 +2,12 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0226`.**
+**Current migration head: `0227`.**
+
+> `0227` (2026-12-05) adds `profile_preferences` (preferences layer: `account_id` FK CASCADE, `text`,
+> `status` CHECK suggested/confirmed/dismissed, `origin` CHECK user/nightly/coach, `evidence` JSONB,
+> `rationale`, `created_at`, `updated_at`, `resolved_at`; index `(account_id, status)`). Confirmed rows
+> are rendered into `agents._strategy_context`; the section is omitted when there are none.
 
 > `0226` (2026-12-05) adds `profile_signals` (cross-tab learning ledger: `account_id` FK CASCADE,
 > `source`, `source_id` (no FK), `kind`, `payload` JSONB, `created_at`, `updated_at`, `consumed_at`;

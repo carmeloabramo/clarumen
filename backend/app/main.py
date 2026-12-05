@@ -28,6 +28,7 @@ from app.api.personality import router as personality_router
 from app.api.practice import actions_router as practice_actions_router
 from app.api.practice import client_router as practice_client_router
 from app.api.practice import router as practice_router
+from app.api.profile import router as profile_router
 from app.api.strategy import router as strategy_router
 from app.observability import init_sentry
 
@@ -261,6 +262,7 @@ app.include_router(strategy_router, prefix="/api")
 app.include_router(jobs_router, prefix="/api")
 app.include_router(leads_router, prefix="/api")
 app.include_router(mock_interview_router, prefix="/api")
+app.include_router(profile_router, prefix="/api")
 
 
 @app.get("/")

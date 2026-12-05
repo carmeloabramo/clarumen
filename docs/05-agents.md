@@ -29,7 +29,7 @@ All LLM tasks live in `backend/app/agents/`. Each agent is a Python module with 
 
 ### Prompt caching
 
-The shared helper `_strategy_context(db, profile_id)` in `backend/app/agents/__init__.py` loads every per-profile asset (Career Base, master CVs, achievements, positioning, personality results — Big5, RIASEC, Schwartz, WLCS) and assembles a single markdown context block. Every agent that needs profile context passes it as the **second system block** with ephemeral cache:
+The shared helper `_strategy_context(db, profile_id)` in `backend/app/agents/__init__.py` loads every per-profile asset (Career Base, master CVs, achievements, positioning, personality results — Big5, RIASEC, Schwartz, WLCS) and assembles a single markdown context block. Since migration `0227` it also carries the user's **confirmed preferences** (`profile_preferences`, `## Preferences the candidate confirmed — FOLLOW THESE`, wrapped as `<user_data label="preferences">`) right after the contact block; the section is omitted when there are none, so those accounts get a byte-identical block. Preferences are per account, not per coaching context, so this keeps the block's context-independence contract. Suggested and dismissed rows never reach a prompt. Every agent that needs profile context passes it as the **second system block** with ephemeral cache:
 
 ```python
 system = [

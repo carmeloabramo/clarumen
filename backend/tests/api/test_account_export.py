@@ -74,14 +74,14 @@ _EXPORT_SRC = (Path(__file__).resolve().parents[2] / "app" / "api" / "accounts.p
 )
 
 
-def test_export_schema_is_v6_with_memory_commitments_sharing_and_signals() -> None:
+def test_export_schema_is_v7_with_memory_sharing_signals_and_preferences() -> None:
     tree = ast.parse(_EXPORT_SRC)
     fn = next(
         n for n in ast.walk(tree)
         if isinstance(n, ast.FunctionDef) and n.name == "export_account"
     )
     src = ast.unparse(fn)
-    assert "'schema_version': 6" in src, "profile signals are new keys (0226)"
+    assert "'schema_version': 7" in src, "profile preferences are new keys (0227)"
     for key in (
         "'coach_memory'", "'coach_commitments'", "'outcome_reason'", "'rejected_at'",
         # v4 (2026-11-14): the recipients of the data — Art. 15(1)(c).
@@ -90,6 +90,8 @@ def test_export_schema_is_v6_with_memory_commitments_sharing_and_signals() -> No
         "'observed_at'", "'valid_until'",
         # v6 (2026-12-05): cross-tab learning ledger + switch, migration 0226.
         "'profile_signals'", "'consumed_at'", "'profile_learning'",
+        # v7 (2026-12-05): preferences layer, migration 0227.
+        "'profile_preferences'", "'resolved_at'",
     ):
         assert key in src, f"export must carry {key}"
 

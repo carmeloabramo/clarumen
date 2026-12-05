@@ -38,6 +38,7 @@ from app.models.coach_memory import CoachMemoryEntry
 from app.models.coach_session import CoachSession
 from app.models.job import Job, JobEvent
 from app.models.mood import MoodLog
+from app.models.profile_preference import ProfilePreference
 from app.models.profile_signal import ProfileSignal
 from app.models.reflection import WeeklyReflection
 from app.models.strategy import (
@@ -1066,12 +1067,23 @@ def export_account(
         .all()
     )
 
+    preferences = (
+        db.execute(
+            select(ProfilePreference)
+            .where(ProfilePreference.account_id == aid)
+            .order_by(ProfilePreference.created_at, ProfilePreference.id)
+        )
+        .scalars()
+        .all()
+    )
+
     data = {
         # v3: + coach_memory, + coach_commitments (2026-09-06)
         # v4: + coach_sharing (2026-11-14) — who you share with and what
         # v5: + coach_memory observed_at / valid_until (2026-12-05, 0225)
         # v6: + profile_signals, + account.profile_learning (2026-12-05, 0226)
-        "schema_version": 6,
+        # v7: + profile_preferences (2026-12-05, 0227)
+        "schema_version": 7,
         "exported_at": datetime.now(UTC).isoformat(),
         "note": (
             "Tailored CV PDFs are derived artefacts and not included; the markdown source "
@@ -1182,6 +1194,15 @@ def export_account(
                 "created_at": sg.created_at, "consumed_at": sg.consumed_at,
             }
             for sg in signals
+        ],
+        # Preferences layer (0227): confirmed ones reach every agent.
+        "profile_preferences": [
+            {
+                "text": pf.text, "status": pf.status, "origin": pf.origin,
+                "evidence": pf.evidence, "rationale": pf.rationale,
+                "created_at": pf.created_at, "resolved_at": pf.resolved_at,
+            }
+            for pf in preferences
         ],
         # Human coaches this account shares with (or has been invited by),
         # and exactly which scopes are on. Art. 15(1)(c): the recipients of

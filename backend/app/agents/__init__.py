@@ -753,6 +753,19 @@ def _strategy_context(
         _wrap_user_data("contact", "\n".join(_contact_lines(acct))) or "(none provided)"
     )
 
+    # Preferences layer (migration 0227). Only rows the user confirmed, and the
+    # section is omitted entirely when there are none, so accounts without
+    # preferences get a byte-identical block (no cache churn, no eval drift).
+    from app.services import profile_preferences
+
+    confirmed_prefs = profile_preferences.confirmed(db, account_id)
+    if confirmed_prefs:
+        parts.append("\n" + profile_preferences.PROMPT_HEADING)
+        parts.append(profile_preferences.PROMPT_GUIDE)
+        parts.append(
+            _wrap_user_data("preferences", profile_preferences.render_lines(confirmed_prefs))
+        )
+
     parts.append(
         "\n## Career Base (full career history) — HISTORICAL REFERENCE\n"
         "Background only. NOT the source for the contact header, the candidate's "

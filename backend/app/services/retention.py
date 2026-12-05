@@ -65,7 +65,7 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import String, cast, delete, or_, select, update
+from sqlalchemy import String, cast, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models.api_write_flag import APIWriteFlag
@@ -74,6 +74,7 @@ from app.models.auth_session import AuthSession
 from app.models.coach_memory import CoachMemoryEntry
 from app.models.coach_session import CoachSession
 from app.models.event import Event
+from app.models.profile_preference import ProfilePreference
 from app.models.profile_signal import ProfileSignal
 from app.services.injection_filter import ERASED_MARKER, EXPIRED_MARKER
 
@@ -94,6 +95,10 @@ COACH_MEMORY_RETENTION_DAYS_AFTER_SOURCES = 365
 # not a record: what they teach lives on in memory. 90 days covers a pass that
 # was paused or failing for a while, then the raw rows go, consumed or not.
 PROFILE_SIGNAL_RETENTION_DAYS = 90
+# Preference suggestions the user never answered, and ones they dismissed
+# (kept only so the nightly pass doesn't repeat itself), go after 90 days.
+# Confirmed preferences are the user's own and stay for the life of the account.
+PREFERENCE_SUGGESTION_RETENTION_DAYS = 90
 # Injection-filter flags keep up to 4,000 characters of the user's own text
 # (`api_write_flags.raw_value`) so an admin can triage them. 90 days is ample
 # for triage; after that the text goes and the row stays as the audit record.
@@ -200,6 +205,19 @@ def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         or 0
     )
 
+    # GDPR Art. 5(1)(e) — unanswered and dismissed preference suggestions (0227).
+    pref_cutoff = now - timedelta(days=PREFERENCE_SUGGESTION_RETENTION_DAYS)
+    preference_suggestions_deleted = (
+        db.execute(
+            delete(ProfilePreference).where(
+                ProfilePreference.status.in_(("suggested", "dismissed")),
+                func.coalesce(ProfilePreference.resolved_at, ProfilePreference.created_at)
+                < pref_cutoff,
+            )
+        ).rowcount
+        or 0
+    )
+
     # GDPR Art. 5(1)(e) — flagged free text. Until 2026-11 this table had no
     # retention position at all (pre-launch audit #8).
     flag_cutoff = now - timedelta(days=API_WRITE_FLAG_TEXT_RETENTION_DAYS)
@@ -224,6 +242,7 @@ def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         "coach_sessions_deleted": coach_sessions_deleted,
         "coach_memory_entries_deleted": memory_entries_deleted,
         "profile_signals_deleted": profile_signals_deleted,
+        "preference_suggestions_deleted": preference_suggestions_deleted,
         "flag_texts_expired": flag_texts_expired,
     }
     if any(counts.values()):
