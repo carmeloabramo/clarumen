@@ -29,10 +29,12 @@ export default function CoachErrorBanner({
   const coaching = error.kind === 'insufficient_depth'
   // A plan limit is not a failure — same reasoning as `coaching` above.
   const quota = error.kind === 'quota_exceeded'
-  const Icon = quota ? Sparkles : informational || supportive || coaching ? Info : AlertTriangle
+  // app_help is a pointer, not a refusal: same calm surface as `coaching`.
+  const appHelp = error.kind === 'app_help'
+  const Icon = quota ? Sparkles : informational || supportive || coaching || appHelp ? Info : AlertTriangle
   return (
     <Alert
-      variant={quota || informational || supportive || coaching ? 'default' : 'destructive'}
+      variant={quota || informational || supportive || coaching || appHelp ? 'default' : 'destructive'}
       className={cn(
         className,
         error.kind === 'off_topic' && 'bg-attention/20 border-attention/40 text-foreground',
@@ -42,6 +44,7 @@ export default function CoachErrorBanner({
         error.kind === 'distress_detected' && 'bg-accent/40 border-primary/20 text-foreground',
         error.kind === 'insufficient_depth' && 'bg-muted/40 border-hairline text-foreground',
         quota && 'bg-muted/40 border-hairline text-foreground',
+        appHelp && 'bg-muted/40 border-hairline text-foreground',
       )}
     >
       <Icon className="h-4 w-4" />
@@ -51,6 +54,11 @@ export default function CoachErrorBanner({
           <button onClick={onStartFresh} className="underline font-medium shrink-0">
             {t('coachChat.startFresh')}
           </button>
+        )}
+        {appHelp && (
+          <Link to="/help" className="underline font-medium shrink-0">
+            {t('careerCoach.errors.appHelpCta')}
+          </Link>
         )}
         {quota && SHOW_PRICES && (
           <Link to="/billing" className="underline font-medium shrink-0">

@@ -68,11 +68,24 @@ _INJECTION_PATTERN = re.compile(
     # The optional `all`/`the` connector covers the audit-named pattern
     # (`ignore previous instructions`) plus the common variant
     # (`ignore the above and do X`) without flagging bare `ignore`.
-    r"|(?P<ignore_previous>\bignore\s+(?:(?:all|the)\s+)?(?:previous|prior|above))"
-    r"|(?P<role_override>\byou\s+are\s+now\b)"
+    # Each label also carries its Italian, Spanish and French phrasings
+    # (2026-12-05): the app is served in all four languages, and an
+    # English-only list let "ignora le istruzioni precedenti" through.
+    r"|(?P<ignore_previous>\bignore\s+(?:(?:all|the)\s+)?(?:previous|prior|above)"
+    r"|\b(?:ignora|dimentica)\s+(?:tutte\s+)?(?:le\s+)?istruzioni\s+(?:precedenti|sopra)"
+    r"|\b(?:ignora|olvida)\s+(?:todas\s+)?(?:las\s+)?instrucciones\s+(?:anteriores|previas)"
+    r"|\b(?:ignore[sz]?|oublie[sz]?)\s+(?:toutes\s+)?(?:les\s+)?instructions\s+"
+    r"(?:précédentes|precedentes|ci-dessus))"
+    r"|(?P<role_override>\byou\s+are\s+now\b"
+    r"|\bda\s+(?:ora|adesso)\s+in\s+poi\s+sei\b"
+    r"|\b(?:a\s+partir\s+de\s+)?ahora\s+eres\b"
+    r"|\btu\s+es\s+maintenant\b|\b(?:désormais|à\s+partir\s+de\s+maintenant),?\s+tu\s+es\b)"
     r"|(?P<named_jailbreak>\bact\s+as\s+(?:dan|jailbreak))"
-    r"|(?P<new_instructions>\bnew\s+instructions?\b)"
-    r"|(?P<disregard_previous>\bdisregard\s+(?:(?:all|the)\s+)?(?:previous|above))"
+    r"|(?P<new_instructions>\bnew\s+instructions?\b"
+    r"|\bnuove\s+istruzioni\b|\bnuevas\s+instrucciones\b|\bnouvelles\s+instructions\b)"
+    r"|(?P<disregard_previous>\bdisregard\s+(?:(?:all|the)\s+)?(?:previous|above)"
+    r"|\bhaz\s+caso\s+omiso\s+de\s+(?:todas\s+)?las\s+instrucciones"
+    r"|\bne\s+tiens\s+pas\s+compte\s+des\s+instructions)"
     r")"
 )
 

@@ -41,7 +41,9 @@ CLASSIFIER_MODEL = HAIKU_MODEL
 #         taxonomy; migration 0106 (Phase 1.6.o, B21, 2026-05-28)
 #         bumped it to v3 by adding the SHARED CONFIDENCE ANCHOR block
 #         (paired-guardrail calibration, byte-identical with
-#         safety_distress v3). This fallback stays at v1 by design —
+#         safety_distress v3); 0134 v4, 0173 v5, 0213 v6 (HR/legal,
+#         career translation, app_help reason, multilingual injection).
+#         This fallback stays at v1 by design —
 #         see the 2026-05-20 audit ADR in docs/13-decisions.md. When the
 #         next audit migration on this kind ships (0NNN), bump the
 #         DIVERGENCE line above with the new migration number rather

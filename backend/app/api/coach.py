@@ -529,17 +529,15 @@ async def send_message(
                     coach_session_id=session.id,
                     prior_assistant_turn=prior_assistant_turn,
                 )
+                # Code + reason only: the frontend owns the wording, translated
+                # per reason (the old hardcoded English `message` overrode the
+                # i18n string for IT/ES/FR users). `app_help` renders a help
+                # card linking to /help rather than a refusal.
                 raise HTTPException(
                     status_code=422,
                     detail={
                         "code": "off_topic",
-                        "reason": verdict.get("reason", "outside career scope"),
-                        "message": (
-                            "That's outside what I can help with here — but if any of this "
-                            "connects to your work, your career, or what you want next, I'm "
-                            "right here for that. Try your CV, a job you're weighing, your "
-                            "direction, or interview prep."
-                        ),
+                        "reason": verdict.get("reason", "other_off_topic"),
                     },
                 )
         return distressed

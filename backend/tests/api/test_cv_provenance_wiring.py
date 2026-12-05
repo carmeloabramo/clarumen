@@ -98,6 +98,11 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # prompt-engineer review of coach features B3; the owner chose "allow
     # this one edit" when asked about this guard directly.
     ("0206_coach_system_v14_human_coach_actions.py", "coach_system"),
+    # topic_classifier v6 (2026-12-05): Phase 1 PR 4 of the Dec 2026 prompt
+    # fix plan (HR/legal and career translation on-topic, app_help reason,
+    # multilingual injection). The owner chose "Allow this edit" when asked
+    # about this guard directly for this migration.
+    ("0213_topic_classifier_v6_app_help.py", "topic_classifier"),
 }
 
 

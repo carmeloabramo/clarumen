@@ -4,6 +4,7 @@ import { parseQuotaError } from './quotaErrors'
 
 export type CoachErrorKind =
   | 'off_topic'
+  | 'app_help'
   | 'session_cap'
   | 'budget_exceeded'
   | 'too_long'
@@ -14,6 +15,19 @@ export type CoachErrorKind =
   | 'generic'
 
 export type CoachError = { kind: CoachErrorKind; message: string }
+
+/** Off-topic refusals carry only `code` + `reason`; the wording lives here
+ * so it is translated. `app_help` (how-to questions about the app) is not a
+ * refusal: it renders as a help card pointing to /help. */
+export function offTopicError(reason: string | undefined): CoachError {
+  if (reason === 'app_help') {
+    return { kind: 'app_help', message: i18n.t('careerCoach.errors.appHelp') }
+  }
+  if (reason === 'meta_question') {
+    return { kind: 'off_topic', message: i18n.t('careerCoach.errors.offTopicMeta') }
+  }
+  return { kind: 'off_topic', message: i18n.t('careerCoach.errors.offTopic') }
+}
 
 /** Map a raw exception from a /coach API call into a structured error
  * the UI can render with the right tone (amber for off-topic advisory,
@@ -45,10 +59,7 @@ export function parseCoachError(e: unknown): CoachError {
       }
     }
     if (e.status === 422 && detail?.code === 'off_topic') {
-      return {
-        kind: 'off_topic',
-        message: detail.message ?? i18n.t('careerCoach.errors.offTopicDefault'),
-      }
+      return offTopicError((detail as { reason?: string }).reason)
     }
     if (e.status === 400 && detail?.code === 'insufficient_depth') {
       return {
@@ -79,7 +90,7 @@ export function coachErrorFromStream(ev: { code: string; message: string }): Coa
     return { kind: 'budget_exceeded', message: ev.message || i18n.t('careerCoach.errors.budgetExceededDefault') }
   }
   if (ev.code === 'off_topic') {
-    return { kind: 'off_topic', message: ev.message || i18n.t('careerCoach.errors.offTopicDefault') }
+    return offTopicError((ev as { reason?: string }).reason)
   }
   if (ev.code === 'synthesis_truncated') {
     // Backend sends an empty message by design — the localized default
