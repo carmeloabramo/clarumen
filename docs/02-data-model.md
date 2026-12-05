@@ -2,7 +2,9 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0253`.**
+**Current migration head: `0268`.**
+
+> `0254`-`0268` (2026-12-05) developer-note cleanup, one hash-guarded migration per kind (career_brief_compose, coach_career_base_addendum, coach_extractor, coach_offer_decision_addendum, coach_offer_decision_synthesis, coach_promotion_addendum, coach_promotion_synthesis, coach_role_fit_addendum, coach_synthesis, cv_composer, enrich_clean, intent_classifier, linkedin, role_summary_restructurer, topic_classifier): code names, file paths, migration numbers and version history removed from the prompt text; instructions and output contracts unchanged. Prompt-migration downgrades from `0193` on now restore `_PRIOR_CONTENT` from the migration file when the version-cap trigger (`0223`) has pruned that row.
 
 > `0253` (2026-12-05) coach_synthesis v7 (hash-guarded): the directions summary no longer writes a CV (`cv_md` key removed). save-to-library saves those slots empty with `composed_at` NULL and returns `compose_slots`; the client composes each with the CV composer. That first compose of a coach-built slot is free (`compose_master_cv` gates in the body); recomposes stay paid.
 >

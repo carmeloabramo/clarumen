@@ -183,6 +183,22 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # v7 drops cv_md. The owner chose "Allow this edit" when asked about this
     # guard directly for this migration.
     ("0253_coach_synthesis_v7_no_cv.py", "coach_synthesis"),
+    # 0254-0268: developer-note cleanup (Phase 3 PR 16); owner signed off 2026-12-05.
+    ("0254_career_brief_compose_no_dev_notes.py", "career_brief_compose"),
+    ("0255_coach_career_base_addendum_no_dev_notes.py", "coach_career_base_addendum"),
+    ("0256_coach_extractor_no_dev_notes.py", "coach_extractor"),
+    ("0257_coach_offer_decision_addendum_no_dev_notes.py", "coach_offer_decision_addendum"),
+    ("0258_coach_offer_decision_synthesis_no_dev_notes.py", "coach_offer_decision_synthesis"),
+    ("0259_coach_promotion_addendum_no_dev_notes.py", "coach_promotion_addendum"),
+    ("0260_coach_promotion_synthesis_no_dev_notes.py", "coach_promotion_synthesis"),
+    ("0261_coach_role_fit_addendum_no_dev_notes.py", "coach_role_fit_addendum"),
+    ("0262_coach_synthesis_no_dev_notes.py", "coach_synthesis"),
+    ("0263_cv_composer_no_dev_notes.py", "cv_composer"),
+    ("0264_enrich_clean_no_dev_notes.py", "enrich_clean"),
+    ("0265_intent_classifier_no_dev_notes.py", "intent_classifier"),
+    ("0266_linkedin_no_dev_notes.py", "linkedin"),
+    ("0267_role_summary_restructurer_no_dev_notes.py", "role_summary_restructurer"),
+    ("0268_topic_classifier_no_dev_notes.py", "topic_classifier"),
 }
 
 

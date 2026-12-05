@@ -134,9 +134,18 @@ def downgrade() -> None:
         {"tid": template_id, "c": _PRIOR_CONTENT},
     ).scalar()
     if prior_version is None:
-        raise RuntimeError(
-            f"{_KIND}: prior content missing from prompt_template_versions; "
-            "downgrade cannot restore."
+        # The version-cap trigger (0223) keeps only current + 2 prior rows, so
+        # a kind edited 3+ times since may have lost this row. _PRIOR_CONTENT
+        # is in this file, so restore it as the version just below current.
+        prior_version = current_version - 1
+        bind.execute(
+            sa.text(
+                "INSERT INTO prompt_template_versions "
+                "(id, template_id, kind, version, content) "
+                "VALUES (gen_random_uuid(), :tid, :k, :v, :c) "
+                "ON CONFLICT ON CONSTRAINT uq_prompt_version DO NOTHING"
+            ),
+            {"tid": template_id, "k": _KIND, "v": prior_version, "c": _PRIOR_CONTENT},
         )
 
     bind.execute(
