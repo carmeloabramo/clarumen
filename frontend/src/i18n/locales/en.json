@@ -466,6 +466,7 @@
       "title": "Open loops",
       "commitmentEyebrow": "You said",
       "lastTime": "Last time you said you'd",
+      "quote": "“{{text}}”",
       "done": "Done",
       "partly": "Partly",
       "dropped": "Dropped",

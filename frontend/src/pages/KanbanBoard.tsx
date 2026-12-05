@@ -37,6 +37,7 @@ import { EmptyState } from '@/components/app/EmptyState'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useSurfaceView } from '../hooks/useSurfaceView'
 import { cn } from '@/lib/utils'
+import { formatDate } from '@/lib/formatDate'
 
 // localStorage flag for the multi-offer banner. Keyed against the count
 // so adding a new offer to the set re-surfaces the banner — same shape
@@ -652,7 +653,7 @@ function ClosedView({
   search: string
   onBack: () => void
 } & OutcomeProps) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const nav = useNavigate()
   const list = jobs
     .filter((j) => !search || `${j.title} ${j.company}`.toLowerCase().includes(search))
@@ -693,7 +694,7 @@ function ClosedView({
                       <div className="text-xs text-muted-foreground truncate">
                         {j.company}
                         {j.tier && <> · {t('jobs.board.tierBadge', { tier: j.tier })}</>}
-                        {when && <> · {new Date(when).toLocaleDateString(i18n.language, { dateStyle: 'medium' })}</>}
+                        {when && <> · {formatDate(when, { dateStyle: 'medium' })}</>}
                       </div>
                     </div>
                     {j.outcome_reason && <OutcomeLabel reason={j.outcome_reason} driver={j.pass_driver} className="shrink-0" />}

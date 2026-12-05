@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatDate } from '@/lib/formatDate'
 
 /**
  * The withdrawal function required by art. 6:230oa BW.
@@ -91,7 +92,7 @@ export function WithdrawalFunction() {
   }
 
   const deadline = eligibility.deadline
-    ? new Date(eligibility.deadline).toLocaleDateString()
+    ? formatDate(eligibility.deadline)
     : null
 
   return (
@@ -127,9 +128,7 @@ export function WithdrawalFunction() {
               readOnly
               value={
                 eligibility.contract_started_at
-                  ? `${eligibility.plan_tier} — ${new Date(
-                      eligibility.contract_started_at,
-                    ).toLocaleDateString()}`
+                  ? `${eligibility.plan_tier} — ${formatDate(eligibility.contract_started_at)}`
                   : (eligibility.plan_tier ?? '')
               }
             />

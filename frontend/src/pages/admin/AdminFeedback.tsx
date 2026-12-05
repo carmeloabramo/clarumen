@@ -16,6 +16,7 @@ import {
 import { safeLinkOrPath } from '@/lib/safeUrl'
 import { cn } from '@/lib/utils'
 import PaySurveyResults from './PaySurveyResults'
+import { formatDateTime } from '@/lib/formatDate'
 
 type Feedback = {
   id: string
@@ -154,7 +155,7 @@ export default function AdminFeedback() {
                     {!r.url && <Badge variant="secondary" className="text-[10px] py-0">—</Badge>}
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
-                    {new Date(r.created_at).toLocaleString()}
+                    {formatDateTime(r.created_at)}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button

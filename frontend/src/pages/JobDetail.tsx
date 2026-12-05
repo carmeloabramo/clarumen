@@ -48,6 +48,7 @@ import { safeHttpUrl } from '@/lib/safeUrl'
 import { cn } from '@/lib/utils'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
+import { formatDate } from '@/lib/formatDate'
 
 const TAB_KEYS = ['overview', 'assessment', 'tailor', 'cover', 'prep', 'mock', 'structured', 'raw'] as const
 type Tab = (typeof TAB_KEYS)[number]
@@ -417,7 +418,7 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
       <Card className="border-hairline shadow-xs">
         <CardContent className="p-5 space-y-3 text-sm">
           <h3 className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{t('jobs.detail.overview.atAGlance')}</h3>
-          <div><span className="text-muted-foreground">{t('jobs.detail.overview.status')}:</span> {job.status}</div>
+          <div><span className="text-muted-foreground">{t('jobs.detail.overview.status')}:</span> {t(`jobs.board.statuses.${job.status}` as 'jobs.board.statuses.applied')}</div>
           {isTerminal(job.status) && <OutcomeLine job={job} onChange={onChange} />}
           <div className="flex items-baseline gap-2">
             <span className="text-muted-foreground">{t('jobs.detail.overview.match')}:</span>
@@ -463,8 +464,8 @@ function Overview({ job, onChange }: { job: JobDetailT; onChange: () => void }) 
               dash
             )}
           </div>
-          <div><span className="text-muted-foreground">{t('jobs.detail.overview.created')}:</span> {new Date(job.created_at).toLocaleDateString()}</div>
-          <div><span className="text-muted-foreground">{t('jobs.detail.overview.applied')}:</span> {job.applied_at ? new Date(job.applied_at).toLocaleDateString() : dash}</div>
+          <div><span className="text-muted-foreground">{t('jobs.detail.overview.created')}:</span> {formatDate(job.created_at)}</div>
+          <div><span className="text-muted-foreground">{t('jobs.detail.overview.applied')}:</span> {job.applied_at ? formatDate(job.applied_at) : dash}</div>
         </CardContent>
       </Card>
       <Card className="border-hairline shadow-xs">
@@ -567,7 +568,7 @@ function FullReport({ children }: { children: React.ReactNode }) {
 /** The outcome on a closed role / offer, inside At a glance: the recorded
  * chip with a Change link, or the chips when nothing is recorded yet. */
 function OutcomeLine({ job, onChange }: { job: JobDetailT; onChange: () => void }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
   if (job.outcome_reason && !editing) {
     return (
@@ -576,7 +577,7 @@ function OutcomeLine({ job, onChange }: { job: JobDetailT; onChange: () => void 
         <OutcomeLabel reason={job.outcome_reason} driver={job.pass_driver} />
         {job.outcome_recorded_at && (
           <span className="text-xs text-faint">
-            {t('jobs.outcome.recordedOn', { date: new Date(job.outcome_recorded_at).toLocaleDateString(i18n.language, { dateStyle: 'medium' }) })}
+            {t('jobs.outcome.recordedOn', { date: formatDate(job.outcome_recorded_at, { dateStyle: 'medium' }) })}
           </span>
         )}
         <button type="button" onClick={() => setEditing(true)} className="text-xs text-muted-foreground hover:text-primary underline-offset-2 hover:underline">

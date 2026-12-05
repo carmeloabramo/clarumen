@@ -4,6 +4,7 @@ import { Pencil } from 'lucide-react'
 import { Role } from './RoleEditModal'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { formatDate } from '@/lib/formatDate'
 
 type Props = {
   role: Role
@@ -15,10 +16,7 @@ type Props = {
  */
 export default function CurrentRoleSummary({ role }: Props) {
   const { t } = useTranslation()
-  const startedDate = new Date(role.start_date).toLocaleDateString(undefined, {
-    month: 'short',
-    year: 'numeric',
-  })
+  const startedDate = formatDate(role.start_date, { month: 'short', year: 'numeric' })
 
   return (
     <Card>

@@ -1,3 +1,5 @@
+import { uiLocale } from '@/lib/formatDate'
+
 // Month-precision date helpers — the canonical pattern for CV-adjacent
 // dates per docs/04-frontend.md. Moved out of BackgroundSections.tsx in
 // the Batch 6 cleanup so other components can import instead of copying.
@@ -20,7 +22,7 @@ export function fmtMonth(iso: string | null, locale?: string): string {
   if (!iso) return ''
   const [y, m] = iso.split('-')
   if (!y || !m) return ''
-  return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(locale, {
+  return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(uiLocale(locale), {
     year: 'numeric',
     month: 'short',
   })
@@ -34,5 +36,5 @@ export function fmtDate(iso: string | null | undefined, locale?: string): string
   const bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
   const d = bare ? new Date(Number(bare[1]), Number(bare[2]) - 1, Number(bare[3])) : new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(uiLocale(locale), { year: 'numeric', month: 'short', day: 'numeric' })
 }

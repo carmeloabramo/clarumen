@@ -55,6 +55,7 @@ import { cn } from '@/lib/utils'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { EmptyState } from '@/components/app/EmptyState'
+import { formatDate, formatDateTime } from '@/lib/formatDate'
 
 type Tab = 'cvs' | 'achievements' | 'positioning' | 'linkedin' | 'brief'
 
@@ -517,7 +518,7 @@ function MasterCVs() {
           <Sparkles className="h-4 w-4" />
           <AlertDescription>
             {t('strategyLibrary.masterCvs.coachBuiltBanner', {
-              date: new Date(cv.composed_at).toLocaleDateString(),
+              date: formatDate(cv.composed_at),
             })}
           </AlertDescription>
         </Alert>
@@ -1687,7 +1688,7 @@ function BriefTab() {
   }
 
   const composedAtLabel = brief.composed_at
-    ? new Date(brief.composed_at).toLocaleString()
+    ? formatDateTime(brief.composed_at)
     : ''
 
   return (

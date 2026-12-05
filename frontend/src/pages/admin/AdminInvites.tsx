@@ -9,6 +9,7 @@ import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Checkbox } from '@/components/ui/checkbox'
+import { formatDate } from '@/lib/formatDate'
 
 // Derive display status from the invite code fields.
 type InviteStatus = 'Active' | 'Revoked' | 'Expired' | 'Exhausted'
@@ -400,10 +401,10 @@ export default function AdminInvites() {
                         <span className={STATUS_COLOUR[status]}>{status}</span>
                       </td>
                       <td className="px-3 py-2 text-xs text-muted-foreground tabular-nums">
-                        {new Date(c.created_at).toLocaleDateString()}
+                        {formatDate(c.created_at)}
                       </td>
                       <td className="px-3 py-2 text-xs text-muted-foreground tabular-nums">
-                        {c.expires_at ? new Date(c.expires_at).toLocaleDateString() : '—'}
+                        {c.expires_at ? formatDate(c.expires_at) : '—'}
                       </td>
                       <td className="px-3 py-2 text-right">
                         {isActive && (

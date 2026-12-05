@@ -3,6 +3,7 @@ import { CheckCircle2, RefreshCw, XCircle } from 'lucide-react'
 import { api } from '../../api'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatDateTime } from '@/lib/formatDate'
 
 type TopModel = { model: string; cents: number }
 
@@ -230,7 +231,7 @@ export default function AdminHealth() {
     ],
     ['Last successful call',
       health.last_successful_call
-        ? new Date(health.last_successful_call).toLocaleString()
+        ? formatDateTime(health.last_successful_call)
         : <span className={TONE.muted}>None yet</span>,
     ],
     ['Daily budget (global)',

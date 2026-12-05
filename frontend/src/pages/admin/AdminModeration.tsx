@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { formatDateTime } from '@/lib/formatDate'
 
 // Admin-only page (English-only per project convention, docs/04-frontend.md:161).
 // Four flag sources rendered as cards; each card captures an admin "safe"
@@ -78,7 +79,7 @@ type SpendAnomaly = {
   created_at: string
 }
 
-const fmtTime = (iso: string) => new Date(iso).toLocaleString()
+const fmtTime = (iso: string) => formatDateTime(iso)
 const fmtCost = (cents: number) => `$${(cents / 100).toFixed(2)}`
 
 // ── Labels context ──────────────────────────────────────────────────────────

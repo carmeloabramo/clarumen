@@ -466,6 +466,7 @@
       "title": "Asuntos abiertos",
       "commitmentEyebrow": "Dijiste",
       "lastTime": "La última vez dijiste que ibas a",
+      "quote": "«{{text}}»",
       "done": "Hecho",
       "partly": "En parte",
       "dropped": "Lo dejé",

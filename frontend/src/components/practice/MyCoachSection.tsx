@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { ShareScopeToggles } from './ShareScopeToggles'
+import { formatDate } from '@/lib/formatDate'
 
 function flagsOf(l: ShareFlags): ShareFlags {
   return {
@@ -214,7 +215,7 @@ function ActiveLink({
   }
 
   const since = link.responded_at
-    ? new Date(link.responded_at).toLocaleDateString(dateLocale)
+    ? formatDate(link.responded_at, undefined, dateLocale)
     : null
 
   return (

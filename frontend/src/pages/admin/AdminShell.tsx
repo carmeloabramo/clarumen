@@ -107,6 +107,15 @@ export default function AdminShell() {
     api.get<Account>('/accounts/me').then(setAccount).catch(() => setAccount(null))
   }, [])
 
+  // Restore the pre-admin title when leaving admin, so user pages don't
+  // inherit "[Admin] Clarumen — …".
+  useEffect(() => {
+    const prevTitle = document.title
+    return () => {
+      document.title = prevTitle
+    }
+  }, [])
+
   useEffect(() => {
     const titleKey = PAGE_TITLE_KEY[location.pathname as AdminPath]
     if (!titleKey && import.meta.env.DEV) {

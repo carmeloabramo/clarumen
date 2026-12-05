@@ -33,6 +33,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
+import { uiLocale } from '@/lib/formatDate'
 import { isFlagSet, setLocalFlag } from '@/lib/localFlags'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
@@ -299,7 +300,7 @@ export default function CareerBase() {
 function formatDateRange(start: string, end: string | null, locale: string, presentLabel: string): string {
   const fmt = (iso: string) => {
     const d = new Date(iso)
-    return d.toLocaleDateString(locale, { month: 'short', year: 'numeric' })
+    return d.toLocaleDateString(uiLocale(locale), { month: 'short', year: 'numeric' })
   }
   return `${fmt(start)} – ${end ? fmt(end) : presentLabel}`
 }

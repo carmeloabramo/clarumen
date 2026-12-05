@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatDateTime } from '@/lib/formatDate'
 
 type Config = {
   global_daily_budget_cents: number
@@ -228,7 +229,7 @@ export default function AdminSettings() {
         </Button>
         {config.updated_at && (
           <span className="text-xs text-muted-foreground">
-            Last saved {new Date(config.updated_at).toLocaleString()}
+            Last saved {formatDateTime(config.updated_at)}
           </span>
         )}
       </div>

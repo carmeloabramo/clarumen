@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate, useOutletContext } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   LogOut,
@@ -65,9 +65,28 @@ const NAV: Array<{ to: string; labelKey: 'layout.nav.home' | 'layout.nav.careerB
  * md (slim bar + hairline), 0 at md+ (no top bar). CareerCoach's chat
  * height math consumes it.
  */
+const TITLE_KEYS: Array<[string, 'layout.nav.home' | 'layout.nav.board' | 'layout.nav.careerBase' | 'layout.nav.strategy' | 'layout.nav.coach' | 'layout.nav.practice' | 'layout.settings' | 'layout.billing' | 'layout.help']> = [
+  ['/home', 'layout.nav.home'],
+  ['/board', 'layout.nav.board'],
+  ['/jobs', 'layout.nav.board'],
+  ['/career-base', 'layout.nav.careerBase'],
+  ['/strategy', 'layout.nav.strategy'],
+  ['/coach', 'layout.nav.coach'],
+  ['/practice', 'layout.nav.practice'],
+  ['/settings', 'layout.settings'],
+  ['/billing', 'layout.billing'],
+  ['/help', 'layout.help'],
+]
+
 export default function Layout() {
   const nav = useNavigate()
   const { t } = useTranslation()
+  const { pathname } = useLocation()
+  const titleKey = TITLE_KEYS.find(([p]) => pathname === p || pathname.startsWith(`${p}/`))?.[1]
+  const pageTitle = titleKey ? `${t(titleKey)} — Clarumen` : 'Clarumen'
+  useEffect(() => {
+    document.title = pageTitle
+  }, [pageTitle])
   const ctx = useOutletContext<AccountCtx>() ?? {}
   const [me, setMe] = useState<Account | null>(null)
   const [feedbackOpen, setFeedbackOpen] = useState(false)

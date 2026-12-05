@@ -466,6 +466,7 @@
       "title": "Questioni aperte",
       "commitmentEyebrow": "Avevi detto",
       "lastTime": "L'ultima volta avevi detto che avresti",
+      "quote": "«{{text}}»",
       "done": "Fatto",
       "partly": "In parte",
       "dropped": "Lasciato perdere",

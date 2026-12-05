@@ -28,6 +28,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
+import { formatDate } from '@/lib/formatDate'
 
 type Props = {
   context?: string
@@ -108,7 +109,7 @@ export default function CoachMemoryCard({
             {t('careerCoach.memory.fromSessions', { count: memory.source_session_count })}
           </span>
           <span className="ml-auto shrink-0 flex items-center gap-2 text-xs text-muted-foreground">
-            <span>{t('careerCoach.memory.updated', { date: updated.toLocaleDateString() })}</span>
+            <span>{t('careerCoach.memory.updated', { date: formatDate(updated) })}</span>
             {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
           </span>
         </button>

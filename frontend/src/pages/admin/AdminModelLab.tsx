@@ -20,6 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import ModelLabSuites from './ModelLabSuites'
 import { errorText, seconds, usd, type ModelInfo, type Status } from './modelLabShared'
+import { formatDateTime } from '@/lib/formatDate'
 
 type Result = {
   model: string
@@ -301,7 +302,7 @@ export default function AdminModelLab() {
                     {r.prompt_kind ?? 'Custom prompt'} · {r.results.map((x) => x.model).join(', ')}
                   </div>
                   <div className="text-xs text-muted-foreground tabular-nums">
-                    {new Date(r.created_at).toLocaleString()} · total{' '}
+                    {formatDateTime(r.created_at)} · total{' '}
                     {usd(r.results.reduce((s, x) => s + (x.cost_usd ?? 0), 0))}
                   </div>
                 </button>

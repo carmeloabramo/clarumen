@@ -84,7 +84,12 @@ export default function Billing() {
   // marketing homepage. Every answer here is checkable against
   // services/billing.py — keep it that way.
   const rawFaq = t('billing.faq.items', { returnObjects: true })
-  const faqItems: Array<{ q: string; a: string }> = Array.isArray(rawFaq) ? rawFaq : []
+  // Indices of payment-only entries (cancel, pro-rate, invoices, failed
+  // payment) — nothing can be paid for during the free beta.
+  const PAYMENT_FAQ = new Set([0, 1, 4, 5])
+  const faqItems: Array<{ q: string; a: string }> = (Array.isArray(rawFaq) ? rawFaq : []).filter(
+    (_, i) => SHOW_PRICES || !PAYMENT_FAQ.has(i),
+  )
 
   return (
     <PageContainer size="md" className="space-y-10">
@@ -129,6 +134,7 @@ export default function Billing() {
         <PlanCard
           tier="proQuarterly"
           featured
+          hideBadge={!SHOW_PRICES}
           currentTier={currentTier}
           onCtaClick={handleUpgradeClick}
           onCheckout={startCheckout}

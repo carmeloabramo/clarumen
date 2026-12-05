@@ -466,6 +466,7 @@
       "title": "Boucles ouvertes",
       "commitmentEyebrow": "Vous aviez dit",
       "lastTime": "La dernière fois, vous aviez dit que vous alliez",
+      "quote": "« {{text}} »",
       "done": "Fait",
       "partly": "En partie",
       "dropped": "Abandonné",

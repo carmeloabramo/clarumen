@@ -28,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { formatDate } from '@/lib/formatDate'
 
 export type AdminAccount = {
   id: string
@@ -101,7 +102,7 @@ function DocRow({ label, iso }: { label: string; iso: string | null }) {
     <div className="flex justify-between text-xs py-0.5">
       <span className="text-muted-foreground">{label}</span>
       <span className={iso ? 'text-foreground' : 'text-faint'}>
-        {iso ? new Date(iso).toLocaleDateString() : 'never'}
+        {iso ? formatDate(iso) : 'never'}
       </span>
     </div>
   )
@@ -200,7 +201,7 @@ function MetricsPanel({ accountId }: { accountId: string }) {
             : data.personality.map((t) => (
               <div key={t.kind} className="flex justify-between text-xs py-0.5">
                 <span className="text-muted-foreground">{t.kind}</span>
-                <span className="text-foreground">{new Date(t.taken_at).toLocaleDateString()}</span>
+                <span className="text-foreground">{formatDate(t.taken_at)}</span>
               </div>
             ))
           }
@@ -372,7 +373,7 @@ export default function AdminAccounts() {
                 <span className="font-medium text-foreground">{a.name || '(no name)'}</span>
               </TableCell>
               <TableCell className="text-muted-foreground text-xs">{a.email}</TableCell>
-              <TableCell className="text-muted-foreground">{new Date(a.created_at).toLocaleDateString()}</TableCell>
+              <TableCell className="text-muted-foreground">{formatDate(a.created_at)}</TableCell>
               <TableCell className="text-foreground">{a.llm_calls_30d}</TableCell>
               <TableCell className="text-foreground">{fmtCost(a.llm_cost_cents_30d)}</TableCell>
               <TableCell className="text-foreground">{a.jobs_total}</TableCell>

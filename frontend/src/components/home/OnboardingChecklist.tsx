@@ -79,13 +79,21 @@ export function buildOnboardingSteps(
   // accounts (see the comment in VerifyMagicLink.tsx). Once intent_path is
   // set, the full intent-aware list below takes over.
   if (account.intent_path === '') {
+    // An account with real activity has clearly moved past onboarding (legacy
+    // accounts predate intent_path), so don't nag it to "choose a path".
+    const hasActivity =
+      summary.coach_sessions_count >= 1 ||
+      summary.career_base_filled ||
+      summary.strategy_counts.cvs >= 1 ||
+      summary.strategy_counts.positioning >= 1 ||
+      jobsTotal >= 1
     return [
       accountCreated,
       {
         id: 'choosePath',
         labelKey: 'homeChecklist.steps.choosePath',
         href: '/onboarding',
-        done: false,
+        done: hasActivity,
       },
     ]
   }

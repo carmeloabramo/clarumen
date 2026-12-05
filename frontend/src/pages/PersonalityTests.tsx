@@ -22,6 +22,7 @@ import { useSurfaceView } from '../hooks/useSurfaceView'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
+import { formatDate } from '@/lib/formatDate'
 
 const STAGGER_EASE = [0.16, 1, 0.3, 1] as const
 const STAGGER_CONTAINER: Variants = {
@@ -692,7 +693,7 @@ function ResultBars({
  * changes: loading, the quiz, results, reset and the O*NET notice are the
  * same tree either way. */
 export function PersonalityTestsBody({ embedded = false }: { embedded?: boolean }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   useSurfaceView('personality')
   const [activeTest, setActiveTest] = useState<TestDef | null>(null)
   const [results, setResults] = useState<PersonalityResult[]>([])
@@ -846,7 +847,7 @@ export function PersonalityTestsBody({ embedded = false }: { embedded?: boolean 
                       </div>
                     )}
                     <p className="text-xs text-muted-foreground mt-3">
-                      {t('personalityTests.lastTaken', { date: new Date(result.taken_at).toLocaleDateString(i18n.language, { dateStyle: 'medium' }) })}
+                      {t('personalityTests.lastTaken', { date: formatDate(result.taken_at, { dateStyle: 'medium' }) })}
                     </p>
                   </div>
                 )}

@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { AccessRequestOut, LeadSegment, leadApi } from '../../api'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatDate } from '@/lib/formatDate'
 
 // Admin pages are internal + English-only (same convention as AdminInvites).
 type Filter = 'all' | LeadSegment
@@ -105,7 +106,7 @@ export default function AdminLeads() {
                     {l.message || '—'}
                   </td>
                   <td className="px-3 py-2 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
-                    {new Date(l.created_at).toLocaleDateString()}
+                    {formatDate(l.created_at)}
                   </td>
                 </tr>
               ))}

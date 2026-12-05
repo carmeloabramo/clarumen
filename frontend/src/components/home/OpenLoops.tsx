@@ -113,7 +113,7 @@ function CommitmentRow({ commitment, onDone }: { commitment: OpenCommitment; onD
       <CardContent className="p-4">
         <p className="eyebrow mb-1.5">{t('home.openLoops.commitmentEyebrow')}</p>
         <p className="text-sm text-foreground">
-          {t('home.openLoops.lastTime')} <span className="font-medium">{commitment.next_step}</span>
+          {t('home.openLoops.lastTime')} <span className="font-medium">{t('home.openLoops.quote', { text: commitment.next_step })}</span>
           {commitment.due && <span className="text-muted-foreground"> ({commitment.due})</span>}
         </p>
         {kind === null ? (

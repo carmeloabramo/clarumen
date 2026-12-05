@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { formatDate } from '@/lib/formatDate'
 
 type Response = {
   id: string
@@ -114,7 +115,7 @@ export default function PaySurveyResults() {
                   </TableCell>
                   <TableCell className="text-xs">{r.account_email ?? 'deleted'}</TableCell>
                   <TableCell className="text-xs text-muted-foreground tabular-nums">
-                    {new Date(r.created_at).toLocaleDateString()}
+                    {formatDate(r.created_at)}
                   </TableCell>
                 </TableRow>
               ))}

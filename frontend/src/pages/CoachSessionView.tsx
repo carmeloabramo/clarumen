@@ -27,6 +27,7 @@ import { PageHeader } from '@/components/app/PageHeader'
 import { cn } from '@/lib/utils'
 import { useSurfaceView } from '../hooks/useSurfaceView'
 import AiDisclosureFooter from '../components/AiDisclosureFooter'
+import { formatDate } from '@/lib/formatDate'
 
 /**
  * Read-only view of a single (typically closed) coach session — the
@@ -246,7 +247,7 @@ export default function CoachSessionView() {
             {session.status === 'closed' && (
               <span className="text-xs text-muted-foreground">
                 {t('coachHistory.view.closedOn', {
-                  date: new Date(session.updated_at).toLocaleDateString(),
+                  date: formatDate(session.updated_at),
                 })}
               </span>
             )}

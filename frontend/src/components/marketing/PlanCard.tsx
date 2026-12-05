@@ -37,6 +37,8 @@ type Props = {
   // every card's CTA reads the same and lands on the waitlist section.
   tone?: 'light' | 'dark'
   ctaLabel?: string
+  // Billing during free beta: no "Most popular" ribbon on a free product.
+  hideBadge?: boolean
 }
 
 function arr<T>(value: unknown): T[] {
@@ -54,6 +56,7 @@ export function PlanCard({
   pending = false,
   tone = 'light',
   ctaLabel,
+  hideBadge = false,
 }: Props) {
   const { t } = useTranslation()
   const dark = tone === 'dark'
@@ -64,7 +67,11 @@ export function PlanCard({
   const k = (suffix: string) =>
     `landing.pricing.tiers.${tier}.${suffix}` as 'landing.pricing.tiers.free.name'
 
-  const includes = arr<string>(t(k('includes'), { returnObjects: true }))
+  // The 2nd quarterly bullet is the "~21% off the monthly price" claim;
+  // meaningless while prices are hidden.
+  const includes = arr<string>(t(k('includes'), { returnObjects: true })).filter(
+    (_, i) => SHOW_PRICES || tier !== 'proQuarterly' || i !== 1,
+  )
   const isCurrent = currentTier === TIER_TO_BACKEND[tier]
   const showTermNote = tier === 'proQuarterly'
 
@@ -97,7 +104,7 @@ export function PlanCard({
     >
       {/* When the user is on the featured plan, the "Your plan" badge wins —
           ownership is the more useful signal than recommendation. */}
-      {featured && !isCurrent && (
+      {featured && !isCurrent && !hideBadge && (
         <span className={cn('absolute -top-3 left-6 inline-flex items-center rounded-full px-3 py-1 text-[11px] font-medium tracking-tight', dark ? 'bg-marketing-mint text-marketing-dark' : 'bg-primary text-primary-foreground')}>
           {t('landing.pricing.featuredBadge')}
         </span>

@@ -19,6 +19,7 @@ import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { errorText, seconds, usd, type Status } from './modelLabShared'
+import { formatDateTime } from '@/lib/formatDate'
 
 type SuiteCase = {
   id: string
@@ -324,7 +325,7 @@ export default function ModelLabSuites({
                     {b.models.map(short).join(' · ')}
                   </div>
                   <div className="text-xs text-muted-foreground tabular-nums">
-                    {new Date(b.created_at).toLocaleString()} · {b.cases_done}/{b.cases_total} cases ·{' '}
+                    {formatDateTime(b.created_at)} · {b.cases_done}/{b.cases_total} cases ·{' '}
                     {b.status === 'done' ? 'done' : b.status === 'running' ? 'running' : 'interrupted'} · total{' '}
                     {usd(b.per_model.reduce((s, m) => s + m.cost_usd, 0))}
                   </div>
@@ -375,7 +376,7 @@ function BatchView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-foreground">
-            Batch of {new Date(batch.created_at).toLocaleString()}
+            Batch of {formatDateTime(batch.created_at)}
           </h2>
           <p className="text-xs text-muted-foreground tabular-nums">
             {batch.cases_done} of {batch.cases_total} cases done

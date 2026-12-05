@@ -15,6 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { formatDate } from '@/lib/formatDate'
 
 type AuthSessionRow = {
   id: string
@@ -60,7 +61,7 @@ function relativeAge(iso: string, t: TFunction): string {
   const diffDay = Math.floor(diffHr / 24)
   if (diffDay < 30) return t('settingsSessions.ageDaysAgo', { count: diffDay })
   // Past 30 days: native locale date formatting via the i18n language.
-  return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  return formatDate(iso)
 }
 
 export default function ActiveSessionsPanel() {

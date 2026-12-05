@@ -86,11 +86,11 @@ describe('fmtMonth', () => {
 
 describe('fmtDate', () => {
   it('formats a bare date from numeric parts, in the given locale', () => {
-    expect(fmtDate('2026-11-14', 'en')).toBe('Nov 14, 2026')
+    expect(fmtDate('2026-11-14', 'en')).toBe('14 Nov 2026')
     expect(fmtDate('2026-11-14', 'fr')).toBe('14 nov. 2026')
   })
   it('accepts a full timestamp', () => {
-    expect(fmtDate('2026-11-14T12:00:00Z', 'en')).toBe('Nov 14, 2026')
+    expect(fmtDate('2026-11-14T12:00:00Z', 'en')).toBe('14 Nov 2026')
   })
   it('returns empty for missing or unparseable input', () => {
     expect(fmtDate(null)).toBe('')
