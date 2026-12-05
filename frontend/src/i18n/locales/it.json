@@ -766,6 +766,7 @@
         "summary": "{{sourced}} righe su {{count}} risalgono al tuo Career Base",
         "clean": "Tutte le {{count}} righe risalgono al tuo Career Base.",
         "none": "Nessun punto elenco nell'esperienza da verificare.",
+        "unchecked": "Sezione Esperienza non trovata: queste righe non sono state verificate.",
         "check": "Verifica le fonti",
         "checking": "Verifica in corso…",
         "stale": "Le fonti potrebbero non essere aggiornate: verifica di nuovo.",

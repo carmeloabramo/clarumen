@@ -50,6 +50,7 @@ export default function SourcesPanel({ provenance, stale, md, busy, hasCv, open,
   const summaryLine = () => {
     if (busy) return t('jobs.tailoring.sources.checking')
     if (!p) return null
+    if (p.summary.unchecked) return t('jobs.tailoring.sources.unchecked')
     if (p.summary.bullets === 0) return t('jobs.tailoring.sources.none')
     if (clean) return t('jobs.tailoring.sources.clean', { count: p.summary.bullets })
     return t('jobs.tailoring.sources.summary', { sourced: p.summary.sourced, count: p.summary.bullets })
@@ -79,7 +80,7 @@ export default function SourcesPanel({ provenance, stale, md, busy, hasCv, open,
           {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
           <span className="shrink-0">{t('jobs.tailoring.sources.title')}</span>
           {summaryLine() && (
-            <span className={cn('truncate', clean ? 'text-ok' : findings > 0 ? 'text-foreground' : '')}>{summaryLine()}</span>
+            <span className={cn('truncate', clean ? 'text-ok' : findings > 0 || p?.summary.unchecked ? 'text-foreground' : '')}>{summaryLine()}</span>
           )}
           {p && !busy && findings > 0 && !stale && (
             <Badge variant="secondary" className="ml-1 text-xs shrink-0 bg-attention-tint text-attention">{findings}</Badge>

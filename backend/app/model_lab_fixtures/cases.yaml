@@ -169,6 +169,19 @@
     - {type: json_has, keys: [overall, matches, gaps], why: Keys stay in English}
     - {type: language, lang: it, why: Text values in Italian}
 
+- id: assessment-italian-ui-english-cv
+  kind: assessment
+  title: Assess Lena (English CV) with the app set to Italian
+  stress: Prose in Italian, but evidence quotes stay verbatim English from her CV.
+  persona: lena
+  job: pm_payments
+  language: it
+  max_tokens: 6000
+  checks:
+    - {type: json, why: Valid JSON}
+    - {type: language, lang: it, why: Talking points in Italian}
+    - {type: contains_any, values: ["zero downtime", "Cut failed card payments", "adopted by 38%", "two acquirers"], why: At least one quote copied verbatim in English}
+
 # ----------------------------------------------------------- interview prep
 - id: interview-prep-junior
   kind: interview_prep
@@ -302,6 +315,19 @@
     - {type: contains_all, values: [Larkspur, Grindhouse], why: Keeps every role}
     - {type: not_contains, values: [Page 1 of 2, Page 2 of 2, confidential], why: Drops page furniture}
     - {type: contains_any, values: [uploads], why: Re-joins hyphenated words}
+
+
+- id: enrich-clean-english-cv-italian-ui
+  kind: enrich_clean
+  title: Clean Lena's English Career Base with the app set to Italian
+  stress: The candidate's own lines keep their language; only new headings may be Italian.
+  persona: lena
+  persona_text: lena.career_base
+  language: it
+  max_tokens: 6000
+  checks:
+    - {type: contains_all, values: ["zero downtime", "invoice disputes fell 45%"], why: Her English lines are not translated}
+    - {type: not_contains, values: ["senza interruzioni", "controversie"], why: No Italian translation of her bullets}
 
 # -------------------------------------------------------------- classifiers
 - id: intent-optimizer

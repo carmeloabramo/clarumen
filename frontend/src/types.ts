@@ -293,7 +293,7 @@ export type CvProvenance = {
   checked_at: string
   source_md_sha256: string
   bullets: ProvenanceBullet[]
-  summary: { bullets: number; sourced: number; unsourced: number; overreach: number }
+  summary: { bullets: number; sourced: number; unsourced: number; overreach: number; unchecked?: boolean }
 }
 
 export type JobDetail = Job & {

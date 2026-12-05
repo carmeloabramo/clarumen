@@ -44,6 +44,27 @@ _EMPHASIS = re.compile(r"(\*\*|__|\*|_|`)")
 _HEADING = re.compile(r"^(#{2,3})\s+(.*?)\s*$")
 _BULLET = re.compile(r"^\s*[-*+]\s+(.*\S)\s*$")
 
+# `## …` section titles that hold the role bullets. Headings follow the CV
+# language (tailoring and cv_composer write them in the target language), so
+# matching only "experience" silently skipped every Italian, Spanish, French
+# and German CV and the Sources panel reported nothing to check.
+_EXPERIENCE_WORDS = (
+    "experience", "expérience", "experiencia", "esperienz", "erfahrung",
+    "work history", "employment", "parcours professionnel", "trayectoria",
+)
+# The narrative "Other experiences" section carries no bullets by design.
+_OTHER_PREFIXES = (
+    "other", "additional", "altre", "altri", "otras", "otros", "autres",
+    "weitere", "sonstige",
+)
+
+
+def is_experience_heading(title: str) -> bool:
+    low = title.lower().strip()
+    if low.startswith(_OTHER_PREFIXES):
+        return False
+    return any(w in low for w in _EXPERIENCE_WORDS)
+
 
 def sha256_of(markdown: str) -> str:
     return hashlib.sha256((markdown or "").encode("utf-8")).hexdigest()
@@ -54,7 +75,8 @@ def strip_emphasis(text: str) -> str:
 
 
 def split_experience_bullets(markdown: str) -> list[dict[str, str]]:
-    """Bullets under any `## …Experience…` section, each with its nearest
+    """Bullets under any `## …Experience…` section (in any supported CV
+    language, see `is_experience_heading`), each with its nearest
     `###` role heading. Summary, Skills, Education and the narrative
     "Other experiences" paragraph carry no bullets and are excluded by
     construction; a bullet outside an experience section is ignored.
@@ -68,8 +90,7 @@ def split_experience_bullets(markdown: str) -> list[dict[str, str]]:
         if h:
             level, title = h.group(1), strip_emphasis(h.group(2))
             if level == "##":
-                low = title.lower()
-                in_experience = "experience" in low and not low.startswith("other")
+                in_experience = is_experience_heading(title)
                 role_heading = ""
             elif in_experience:
                 role_heading = title
@@ -193,7 +214,12 @@ def summarise(provenance: dict[str, Any] | None) -> dict[str, int]:
         "sourced": sourced,
         "unsourced": unsourced,
         "overreach": overreach,
+        "unchecked": bool((provenance or {}).get("unchecked")),
     }
+
+
+def has_any_bullets(markdown: str) -> bool:
+    return any(_BULLET.match(line) for line in (markdown or "").splitlines())
 
 
 def check_cv_provenance(db: Session, account_id: UUID, tailored_md: str) -> dict[str, Any]:
@@ -203,12 +229,18 @@ def check_cv_provenance(db: Session, account_id: UUID, tailored_md: str) -> dict
     checked_at = datetime.now(UTC).isoformat()
     sha = sha256_of(tailored_md)
     if not bullets:
-        return {
+        # Zero experience bullets on a CV that still has bullets means the
+        # section heading wasn't recognised, not that every line checks out.
+        # `unchecked` makes the panel say "couldn't check" instead of
+        # reading as an empty all-clear.
+        stored: dict[str, Any] = {
             "checked_at": checked_at,
             "source_md_sha256": sha,
             "bullets": [],
-            "summary": summarise(None),
         }
+        if has_any_bullets(tailored_md):
+            stored["unchecked"] = True
+        return {**stored, "summary": summarise(stored)}
     index, keys = build_evidence_index(db, account_id)
     numbered = "\n".join(
         f"{i}. [{b['role_heading'] or '—'}] {b['text']}" for i, b in enumerate(bullets, start=1)

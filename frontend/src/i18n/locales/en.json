@@ -766,6 +766,7 @@
         "summary": "{{sourced}} of {{count}} lines trace to your Career Base",
         "clean": "All {{count}} lines trace to your Career Base.",
         "none": "No Experience bullets to check yet.",
+        "unchecked": "Couldn't find the Experience section, so these lines weren't checked.",
         "check": "Check sources",
         "checking": "Checking…",
         "stale": "Sources may be out of date — check again.",

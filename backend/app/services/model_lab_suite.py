@@ -47,6 +47,8 @@ from app.agents import (
     _wrap_user_data,
     get_prompt,
 )
+from app.agents.assessor import ASSESSOR_VERBATIM
+from app.agents.enrich import ENRICH_VERBATIM
 from app.services import model_lab
 
 log = logging.getLogger(__name__)
@@ -147,6 +149,9 @@ class Case(BaseModel):
     # Kind-specific inputs.
     text: str | None = None
     persona_text: str | None = None  # "<persona>.<field>", e.g. diego.career_base
+    # Interface language override, for "English CV, Italian UI" cases. Defaults
+    # to the persona's language.
+    language: str | None = None
     prior: str | None = None
     turns: list[str] = []
     conversation: list[Turn] = []
@@ -326,14 +331,18 @@ class _Builder:
         self.max_tokens = max_tokens
 
 
-def _strict_lang(p: Persona) -> list[str]:
-    d = _language_directive(p.language)
-    return [d] if d else []
+def _case_lang(c: Case, s: Suite) -> str:
+    if c.language:
+        return c.language
+    return s.personas[c.persona].language if c.persona else "en"
 
 
-def _persona_doc_blocks(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
+def _persona_doc_blocks(
+    c: Case, s: Suite, prompt: str, keep_original: list[str] | None = None
+) -> tuple[list[str], str]:
     p = s.personas[c.persona or ""]
-    return [prompt, render_strategy(p), *_strict_lang(p)], p.master_cv.variant
+    d = _language_directive(_case_lang(c, s), keep_original=keep_original)
+    return [prompt, render_strategy(p), *([d] if d else [])], p.master_cv.variant
 
 
 def _b_cv_plus_job(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
@@ -347,7 +356,7 @@ def _b_cv_plus_job(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
 
 
 def _b_assessment(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
-    system, _ = _persona_doc_blocks(c, s, prompt)
+    system, _ = _persona_doc_blocks(c, s, prompt, keep_original=ASSESSOR_VERBATIM)
     return system, f"# Job ad\n\n{_wrap_pasted('job_ad', s.jobs[c.job or ''].text)}"
 
 
@@ -439,8 +448,7 @@ def _b_raw(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
 
 
 def _b_enrich_clean(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
-    lang = s.personas[c.persona].language if c.persona else "en"
-    d = _language_directive(lang)
+    d = _language_directive(_case_lang(c, s), keep_original=ENRICH_VERBATIM)
     return [prompt, *([d] if d else [])], _source_text(c, s)
 
 

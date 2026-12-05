@@ -371,7 +371,9 @@ def _account_cv_language(db: Session, account_id: UUID) -> str:
     return account.cv_language if account else "en"
 
 
-def _language_directive(language: str | None) -> str | None:
+def _language_directive(
+    language: str | None, keep_original: list[str] | None = None
+) -> str | None:
     """Return a system-block directive instructing the model to respond in the
     given language. Returns ``None`` when the language is unset or ``"en"`` —
     English is the prompt's default voice, so no extra instruction is needed.
@@ -383,12 +385,19 @@ def _language_directive(language: str | None) -> str | None:
     output mode the calling agent uses; the unused clause is harmless noise
     for the model.
 
+    ``keep_original`` names the fields the agent must copy verbatim from a
+    source document (an assessor evidence quote, the candidate's own lines
+    in a cleaned Career Base). Without the carve-out the blanket "all output
+    in {name}" clause tells the model to translate them, which turns a
+    verbatim quote into a paraphrase and breaks every downstream check that
+    matches it against the source.
+
     Caller decides where to insert the directive in the ``system_blocks`` list.
     """
     if not language or language == "en":
         return None
     name = _LANGUAGE_NAMES.get(language, language)
-    return (
+    directive = (
         f"Respond in {name}. All natural-language output — Markdown headings, "
         f"bullets, prose, and the string VALUES inside any JSON object you "
         f"return — must be in {name}. "
@@ -399,6 +408,15 @@ def _language_directive(language: str | None) -> str | None:
         f"form. The schema stays in English; the user-facing content is in "
         f"{name}."
     )
+    if keep_original:
+        fields = "; ".join(keep_original)
+        directive += (
+            f" Exception: the following are copied verbatim from a source "
+            f"document and stay in that document's language, character for "
+            f"character, even when it is not {name}. Never translate them: "
+            f"{fields}."
+        )
+    return directive
 
 
 def _coach_language_directive(language: str | None) -> str | None:

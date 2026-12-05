@@ -64,6 +64,25 @@ class TestLanguageDirective:
         assert directive is not None
         assert "xx" in directive
 
+    def test_no_carve_out_by_default(self) -> None:
+        assert "Never translate" not in (_language_directive("it") or "")
+
+    def test_keep_original_names_the_verbatim_fields(self) -> None:
+        directive = _language_directive("it", keep_original=["`evidence[].quote`"])
+        assert directive is not None
+        assert "`evidence[].quote`" in directive
+        assert "Never translate" in directive
+
+    def test_keep_original_ignored_for_english(self) -> None:
+        assert _language_directive("en", keep_original=["`quote`"]) is None
+
+    def test_assessor_and_enrich_pass_their_verbatim_fields(self) -> None:
+        from app.agents.assessor import ASSESSOR_VERBATIM
+        from app.agents.enrich import ENRICH_VERBATIM
+
+        assert any("evidence[].quote" in f for f in ASSESSOR_VERBATIM)
+        assert ENRICH_VERBATIM
+
 
 class TestApiKey:
     def test_returns_key_when_set(self, monkeypatch: pytest.MonkeyPatch) -> None:

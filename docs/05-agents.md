@@ -228,7 +228,7 @@ All agent prompts live as `PromptTemplate` rows in the database, fetched per-cal
 
 Two helpers in `backend/app/agents/__init__.py` produce language system blocks:
 
-- `_language_directive(language)` — **strict**: instructs the model to respond exclusively in the named language. Used by assessor, interview prep, cv splitter, and all document-producing agents. Returns `None` for English (the prompts' default voice).
+- `_language_directive(language)` — **strict**: instructs the model to respond exclusively in the named language. Used by assessor, interview prep, cv splitter, and all document-producing agents. Returns `None` for English (the prompts' default voice). Optional `keep_original=[...]` names fields copied verbatim from a source document; the directive tells the model to leave those in the source language. The assessor passes `ASSESSOR_VERBATIM` (`evidence[].quote`) and `enrich_clean` passes `ENRICH_VERBATIM` (the candidate's own lines), so an English CV under an Italian UI keeps English quotes and an English Career Base stays English (2026-12-05).
 - `_coach_language_directive(language)` — **soft / mirror**: tells the coach to follow the language the user writes in per turn, defaulting to `interface_language` only when the user's language is ambiguous. This matches the expected multilingual-user UX — someone coaching in English while their UI is Italian should get English replies without fighting the prompt. Returns `None` for English.
 
 Personal-artefact agents other than the coach call `_language_directive(_account_interface_language(db, profile_id))`. The coach's `_build_system()` calls `_coach_language_directive(_account_interface_language(db, account_id))` instead.

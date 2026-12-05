@@ -766,6 +766,7 @@
         "summary": "{{sourced}} de {{count}} líneas se remontan a tu Career Base",
         "clean": "Las {{count}} líneas se remontan a tu Career Base.",
         "none": "Aún no hay viñetas de experiencia que comprobar.",
+        "unchecked": "No se encontró la sección de Experiencia, así que estas líneas no se han comprobado.",
         "check": "Comprobar fuentes",
         "checking": "Comprobando…",
         "stale": "Las fuentes pueden estar desactualizadas: comprueba de nuevo.",

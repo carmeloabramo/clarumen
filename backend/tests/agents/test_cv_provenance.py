@@ -9,9 +9,14 @@ from __future__ import annotations
 
 import uuid
 from types import SimpleNamespace
+from unittest.mock import MagicMock
+from uuid import uuid4
+
+import pytest
 
 from app.agents.cv_provenance import (
     _normalise,
+    check_cv_provenance,
     sha256_of,
     split_experience_bullets,
     strip_emphasis,
@@ -134,8 +139,12 @@ def test_summary_counts_only_confident_unsourced() -> None:
         {"source_id": None, "confidence": "medium", "overreach": False},
         {"source_id": None, "confidence": "low", "overreach": False},
     ]}
-    assert summarise(prov) == {"bullets": 5, "sourced": 2, "unsourced": 2, "overreach": 1}
-    assert summarise(None) == {"bullets": 0, "sourced": 0, "unsourced": 0, "overreach": 0}
+    assert summarise(prov) == {
+        "bullets": 5, "sourced": 2, "unsourced": 2, "overreach": 1, "unchecked": False,
+    }
+    assert summarise(None) == {
+        "bullets": 0, "sourced": 0, "unsourced": 0, "overreach": 0, "unchecked": False,
+    }
 
 
 def test_index_orders_by_created_at_then_id() -> None:
@@ -152,3 +161,42 @@ def test_index_orders_by_created_at_then_id() -> None:
     # And the rendered line shape for an achievement carries the metric.
     fake = SimpleNamespace
     assert fake  # keep the import meaningful for readers of this test
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "Esperienza professionale",
+        "Esperienze lavorative",
+        "Experiencia profesional",
+        "Expérience professionnelle",
+        "Experiences professionnelles",
+        "Berufserfahrung",
+        "Work history",
+    ],
+)
+def test_translated_experience_headings_are_checked(heading: str) -> None:
+    md = f"## {heading}\n\n### Role — Co\n- Built the thing\n"
+    assert [b["text"] for b in split_experience_bullets(md)] == ["Built the thing"]
+
+
+@pytest.mark.parametrize(
+    "heading",
+    ["Other experiences", "Altre esperienze", "Otras experiencias", "Autres expériences"],
+)
+def test_other_experiences_stays_excluded_in_every_language(heading: str) -> None:
+    assert split_experience_bullets(f"## {heading}\n- a line\n") == []
+
+
+def test_unrecognised_heading_reports_unchecked_not_all_clear() -> None:
+    md = "## Parcours\n\n### Role\n- Did a thing\n"
+    result = check_cv_provenance(MagicMock(), uuid4(), md)
+    assert result["bullets"] == []
+    assert result["unchecked"] is True
+    assert result["summary"]["unchecked"] is True
+
+
+def test_cv_without_bullets_is_not_flagged_unchecked() -> None:
+    result = check_cv_provenance(MagicMock(), uuid4(), "## Summary\nJust prose.\n")
+    assert "unchecked" not in result
+    assert result["summary"]["unchecked"] is False

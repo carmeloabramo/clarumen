@@ -33,6 +33,11 @@ from app.agents import (
 _MAX_TOKENS = 16000
 
 
+# Fields the assessment copies from the candidate's documents. They keep the
+# source language so the quote still matches the CV it came from.
+ASSESSOR_VERBATIM = ["`evidence[].quote` (copied from the candidate's document)"]
+
+
 def assess_job(
     db: Session,
     account_id: UUID,
@@ -46,7 +51,9 @@ def assess_job(
         {"type": "text", "text": prompt},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
     ]
-    directive = _language_directive(_account_interface_language(db, account_id))
+    directive = _language_directive(
+        _account_interface_language(db, account_id), keep_original=ASSESSOR_VERBATIM
+    )
     if directive:
         system.append({"type": "text", "text": directive})
     jd_block = _wrap_pasted("job_ad", job_text)

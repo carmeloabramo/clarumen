@@ -766,6 +766,7 @@
         "summary": "{{sourced}} lignes sur {{count}} remontent à votre Career Base",
         "clean": "Les {{count}} lignes remontent toutes à votre Career Base.",
         "none": "Aucune puce d'expérience à vérifier pour l'instant.",
+        "unchecked": "Section Expérience introuvable : ces lignes n'ont pas été vérifiées.",
         "check": "Vérifier les sources",
         "checking": "Vérification…",
         "stale": "Les sources sont peut-être dépassées : vérifiez à nouveau.",

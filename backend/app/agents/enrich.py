@@ -6,10 +6,21 @@ from sqlalchemy.orm import Session
 
 from app.agents import LLMError, _account_interface_language, _language_directive, call, get_prompt
 
+# The cleaned Career Base is the canonical record every other agent reads, so
+# the candidate's own words keep their source language. Only headings the
+# model introduces follow the interface language (the enrich_clean prompt
+# already says this; the directive used to contradict it).
+ENRICH_VERBATIM = [
+    "every line of the candidate's own text (role descriptions, bullets, "
+    "achievements, summaries) — restructure it, but keep its original language"
+]
+
 
 def clean_career_base(db: Session, account_id: UUID, raw_text: str) -> str:
     system = [{"type": "text", "text": get_prompt(db, "enrich_clean")}]
-    directive = _language_directive(_account_interface_language(db, account_id))
+    directive = _language_directive(
+        _account_interface_language(db, account_id), keep_original=ENRICH_VERBATIM
+    )
     if directive:
         system.append({"type": "text", "text": directive})
     meta: dict[str, Any] = {}
