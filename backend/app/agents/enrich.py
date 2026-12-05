@@ -4,7 +4,18 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError, _account_interface_language, _language_directive, call, get_prompt
+from app.agents import (
+    LLMError,
+    _account_interface_language,
+    _language_directive,
+    _wrap_pasted,
+    call,
+    get_prompt,
+)
+
+# Every extractor below wraps its input with `_wrap_pasted`, which pairs with
+# the DATA HANDLING clause in each prompt (Phase 1 PR 7, 2026-12-05): pasted
+# CVs and profiles are the main indirect-injection surface on import.
 
 # The cleaned Career Base is the canonical record every other agent reads, so
 # the candidate's own words keep their source language. Only headings the
@@ -29,7 +40,7 @@ def clean_career_base(db: Session, account_id: UUID, raw_text: str) -> str:
         db,
         account_id,
         system_blocks=system,
-        user_text=raw_text,
+        user_text=_wrap_pasted("career_history", raw_text),
         max_tokens=6000,
         prompt_kind="enrich_clean",
         meta=meta,
@@ -59,7 +70,7 @@ def extract_linkedin_from_md(db: Session, account_id: UUID, linkedin_md: str) ->
         db,
         account_id,
         system_blocks=system,
-        user_text=linkedin_md,
+        user_text=_wrap_pasted("linkedin_profile", linkedin_md),
         max_tokens=4000,
         prompt_kind="linkedin_extract",
     )
@@ -92,7 +103,7 @@ def extract_achievements_from_md(db: Session, account_id: UUID, achievements_md:
         db,
         account_id,
         system_blocks=system,
-        user_text=achievements_md,
+        user_text=_wrap_pasted("achievements", achievements_md),
         max_tokens=8000,
         prompt_kind="achievements_extract",
     )
@@ -130,7 +141,7 @@ def extract_career_base_from_md(db: Session, account_id: UUID, career_base_md: s
         db,
         account_id,
         system_blocks=system,
-        user_text=career_base_md,
+        user_text=_wrap_pasted("career_base", career_base_md),
         max_tokens=8000,
         prompt_kind="career_base_extract",
     )

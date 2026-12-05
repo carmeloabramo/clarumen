@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import (
     HAIKU_MODEL,
+    _wrap_pasted,
     get_prompt,
     llm_configured,
     make_sync_client,
@@ -122,7 +123,8 @@ def _resolve_system(db: Session | None) -> str:
 
 
 def restructure_role_summary(prose: str, db: Session | None = None) -> list[str]:
-    """Return a list of 3-6 short bullets derived from ``prose``.
+    """Return a list of 1-6 short bullets derived from ``prose`` (no floor
+    since v3: thin prose gives fewer bullets rather than invented ones).
 
     Returns an empty list on any failure (missing API key, network error,
     parse failure, empty input). Callers should persist the empty list and
@@ -155,7 +157,7 @@ def restructure_role_summary(prose: str, db: Session | None = None) -> list[str]
             model=resolve_model(RESTRUCTURER_MODEL),
             max_tokens=400,
             system=system_prompt,
-            messages=[{"role": "user", "content": text[:4000]}],
+            messages=[{"role": "user", "content": _wrap_pasted("role_prose", text[:4000])}],
         )
         raw = msg.content[0].text if msg.content else "{}"
         raw = raw.strip().strip("`")

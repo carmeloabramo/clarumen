@@ -443,13 +443,13 @@ def _source_text(c: Case, s: Suite) -> str:
 
 
 def _b_raw(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
-    # enrich.py extractors: the raw text is the whole user message.
-    return [prompt], _source_text(c, s)
+    # enrich.py extractors: the raw text, wrapped like production.
+    return [prompt], _wrap_pasted("career_base", _source_text(c, s))
 
 
 def _b_enrich_clean(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
     d = _language_directive(_case_lang(c, s), keep_original=ENRICH_VERBATIM)
-    return [prompt, *([d] if d else [])], _source_text(c, s)
+    return [prompt, *([d] if d else [])], _wrap_pasted("career_history", _source_text(c, s))
 
 
 def _b_safety(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:

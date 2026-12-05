@@ -108,6 +108,15 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # exemplars). The owner chose "Allow this edit" when asked about this
     # guard directly for this migration.
     ("0214_safety_distress_v5_explicit_hyperbole.py", "safety_distress"),
+    # Five import-extractor prompts (2026-12-05): Phase 1 PR 7 of the Dec 2026
+    # prompt fix plan (DATA HANDLING clause for the pasted-content envelope;
+    # role_summary_restructurer also drops its 3-bullet floor). The owner
+    # chose "Allow these five edits" when asked about this guard directly.
+    ("0215_enrich_clean_v4_data_handling.py", "enrich_clean"),
+    ("0216_career_base_extract_v5_data_handling.py", "career_base_extract"),
+    ("0217_achievements_extract_v2_data_handling.py", "achievements_extract"),
+    ("0218_linkedin_extract_v2_data_handling.py", "linkedin_extract"),
+    ("0219_role_summary_restructurer_v4_no_floor.py", "role_summary_restructurer"),
 }
 
 
