@@ -1291,7 +1291,7 @@ committed**) · i18n completion (native ES/FR review, SEO localization, public s
 *"at public launch"*) · anonymous landing-page analytics · customer support tooling (trigger ~50
 users or ~5 feedback items/week — **not yet met at 3 accounts**) · no frontend *component* tests
 (runner adopted 2026-08-25; pure logic only, so React behaviour is still build-gated) · Cmd+K
-palette · **voice input on coach messages** (proposed 2026-08-25 — see below).
+palette · **voice input on coach messages** (proposed 2026-08-25, provider chosen 2026-12-05 — see below).
 
 ### ▶ Registered 2026-08-25 — voice input on coach messages (proposed, not committed)
 
@@ -1315,6 +1315,35 @@ precisely the surface where people are more fluent speaking than typing.
 are explicitly out — notes would widen the recorded content to named employers and change the DPIA
 picture, and the CV editor is long-form dictation rather than short turns, which is a different UX
 problem with different accuracy demands. **Trigger:** unset — this is a proposal, not committed.
+
+#### Update — 2026-12-05: provider researched, approach chosen (still not scheduled)
+
+Full comparison (browsers × OS, providers, how ChatGPT / Claude.ai / Gemini do it, privacy, cost):
+[Speech-to-text for the coach: options and recommendation](https://claude.ai/artifact/BRxxNVmMnzfDGTcveMZroR).
+
+- **Approach:** dictation, not voice mode. `MediaRecorder` in the browser (works in Chrome, Edge,
+  Firefox and Safari on desktop, Android and iOS) → authenticated upload to our API in Frankfurt →
+  server-side transcription → text into the composer for editing. Audio transcribed and discarded
+  in memory, never persisted. Same pattern ChatGPT and Claude.ai use on the web.
+- **Lead option: Mistral Voxtral Mini Transcribe on `api.eu.mistral.ai`** (EU/EFTA regional
+  inference, EU company). ~[amount]/min list +10% regional surcharge; vendor-reported ~4% WER on
+  FLEURS; IT/ES/FR/EN all supported. Realtime variant (~[amount]/min, WebSocket) if live words are
+  wanted later. **Verify before building:** Voxtral is actually served on the EU endpoint
+  (`models.list`), and sign Mistral's DPA.
+- **Fallback: Deepgram Nova-3 on `api.eu.deepgram.com`** — EU processing, no surcharge,
+  ~[amount]/min. Keep the provider behind a small interface so the swap is an env var.
+- **Not chosen:** AWS Transcribe `eu-central-1` (existing processor, but ~[amount]/min and weaker
+  accuracy, and AWS may leave the stack with Bedrock); OpenRouter (global endpoint is non-EU; EU
+  in-region routing needs the Business plan); in-browser Whisper (large downloads, too slow on
+  phones); browser `SpeechRecognition` (ruled out above; also no Firefox, flaky on iOS).
+- **Self-hosting later:** past roughly **100k min/month**, re-evaluate running Voxtral's open
+  weights (Apache 2.0) or Whisper ourselves in the EU — removes the sub-processor, adds GPU ops.
+- **Near-term, zero-build:** a one-line hint near the composer that the phone/OS keyboard
+  dictation already works in the textarea (iOS / Android keyboard mic, macOS Fn-Fn, Windows
+  Win+H). No new vendor, no DPIA change.
+- **Rough size:** 3–4 dev days (hook + mic button + i18n ×4, backend endpoint with per-tier minute
+  quota and usage logging, privacy page / DPIA / sub-processor row, cross-device QA). Cost
+  ~[amount]/month at 1,000 users × 10 min. Open owner decision: free-tier monthly minute cap.
 
 ---
 
