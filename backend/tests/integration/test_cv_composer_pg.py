@@ -59,7 +59,7 @@ def echo_llm(monkeypatch):
     (the names are imported there from app.agents / app.services)."""
     monkeypatch.setattr(cv_composer, "call", lambda *a, **k: k["user_text"])
     monkeypatch.setattr(cv_composer, "get_prompt", lambda db, kind: "SYSTEM")
-    monkeypatch.setattr(cv_composer, "_strategy_context", lambda db, aid: "CTX")
+    monkeypatch.setattr(cv_composer, "_strategy_context", lambda db, aid, **_kw: "CTX")
     monkeypatch.setattr(cv_composer, "_account_cv_language", lambda db, aid: None)
     monkeypatch.setattr(cv_composer, "_language_directive", lambda lang: None)
     # apply_profile_header prepends a contact header; keep the body intact so

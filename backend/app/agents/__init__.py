@@ -414,6 +414,21 @@ def _account_cv_language(db: Session, account_id: UUID) -> str:
     return account.cv_language if account else "en"
 
 
+# Languages where first- and second-person sentences about the candidate need
+# gender agreement. The candidate's gender is not stored, so the model must not
+# guess it from the name (owner decision 4, Dec 2026: neutral wording).
+_GENDERED_LANGUAGES = frozenset({"it", "es", "fr", "de", "pt"})
+_GENDER_NEUTRAL_CLAUSE = (
+    "Gender: the candidate's gender is not known. Never infer it from their "
+    "name. When writing about or to the candidate, use constructions that need "
+    "no gender agreement: active verbs instead of past participles or "
+    "adjectives that agree (Italian 'ho guidato' rather than 'sono stato "
+    "responsabile', 'Responsabile' rather than 'Direttore' or 'Direttrice'), "
+    "and no gendered adjectives about the candidate. Keep job titles exactly as "
+    "the candidate's own documents write them."
+)
+
+
 def _language_directive(
     language: str | None, keep_original: list[str] | None = None
 ) -> str | None:
@@ -451,6 +466,8 @@ def _language_directive(
         f"form. The schema stays in English; the user-facing content is in "
         f"{name}."
     )
+    if language in _GENDERED_LANGUAGES:
+        directive += " " + _GENDER_NEUTRAL_CLAUSE
     if keep_original:
         fields = "; ".join(keep_original)
         directive += (
@@ -686,13 +703,19 @@ def _strategy_context(
     account_id: UUID,
     *,
     master_cvs: list[MasterCV] | None = None,
+    include_mood: bool = True,
 ) -> str:
     """Assemble the per-account strategy context block. Optional
     `master_cvs` lets callers pass a precomputed list — used by
     `linkedin.py` to avoid issuing a duplicate `SELECT master_cvs` when
     the agent has already loaded the rows to identify the primary slot.
     When None, queries the rows internally as before (all other callers
-    take this path)."""
+    take this path).
+
+    `include_mood=False` leaves out the mood logs and weekly reflection.
+    Document agents (tailoring, cover letter, assessor, LinkedIn, career
+    brief, CV composer) pass it: their output can be shared with employers,
+    so the candidate's private state never reaches those calls at all."""
     career_base = db.execute(
         select(CareerBaseDoc).where(CareerBaseDoc.account_id == account_id)
     ).scalar_one_or_none()
@@ -1023,13 +1046,19 @@ def _strategy_context(
         )
         .scalars()
         .all()
+        if include_mood
+        else []
     )
-    latest_reflection = db.execute(
-        select(WeeklyReflection)
-        .where(WeeklyReflection.account_id == account_id)
-        .order_by(WeeklyReflection.week_start.desc())
-        .limit(1)
-    ).scalar_one_or_none()
+    latest_reflection = (
+        db.execute(
+            select(WeeklyReflection)
+            .where(WeeklyReflection.account_id == account_id)
+            .order_by(WeeklyReflection.week_start.desc())
+            .limit(1)
+        ).scalar_one_or_none()
+        if include_mood
+        else None
+    )
     if recent_mood or latest_reflection:
         parts.append("\n## Current emotional state")
         parts.append(

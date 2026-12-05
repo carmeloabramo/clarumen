@@ -40,7 +40,7 @@ def compose_career_brief(
 
     Returns the trimmed markdown body. Raises `LLMError` on empty
     output (matches the cv_composer contract)."""
-    strategy = _strategy_context(db, account_id)
+    strategy = _strategy_context(db, account_id, include_mood=False)
     system: list[dict] = [
         {"type": "text", "text": get_prompt(db, "career_brief_compose")},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},

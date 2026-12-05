@@ -48,7 +48,7 @@ def generate_linkedin(db: Session, account_id: UUID) -> dict:
     )
     primary = next((cv for cv in cvs if cv.is_linkedin_primary), None)
 
-    strategy = _strategy_context(db, account_id, master_cvs=list(cvs))
+    strategy = _strategy_context(db, account_id, master_cvs=list(cvs), include_mood=False)
     if primary is not None and (primary.content_md or "").strip():
         # Prepended block — distinguished from the all-slots dump that
         # follows so the model has a clear "lean on this" target.

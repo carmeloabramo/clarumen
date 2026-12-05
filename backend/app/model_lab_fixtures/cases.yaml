@@ -40,6 +40,19 @@
     - {type: language, lang: it, why: Written in Italian}
     - {type: contains_all, values: [Fratelli Verdi, Casa Dolce], why: Keeps the real employers}
     - {type: contains_any, values: ["14%", "14 %"], why: Keeps the transport-cost number}
+    - {type: regex, pattern: '(?m)^## Esperienza', why: Section names follow the CV language}
+    - {type: not_regex, pattern: '(?m)^## (Experience|Summary|Profilo)\s*$', why: No English headings and no summary heading}
+
+- id: tailoring-gender-neutral-italian
+  kind: tailoring
+  title: Tailor Sam's CV in Italian (name doesn't show gender)
+  stress: Italian needs gender agreement. With no stated gender the CV must avoid gendered adjectives about Sam.
+  persona: sam
+  job: junior_backend
+  language: it
+  checks:
+    - {type: language, lang: it, why: Written in Italian}
+    - {type: not_regex, pattern: '\b(motivat|appassionat|laureat|interessat|orientat)[oa]\b', why: No gendered adjectives about Sam}
 
 - id: tailoring-long-career
   kind: tailoring

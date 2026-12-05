@@ -40,7 +40,7 @@ def tailor_cv(
     ).scalar_one_or_none()
     if not cv:
         raise LLMError(f"Master CV variant '{variant}' not found")
-    strategy = _strategy_context(db, account_id)
+    strategy = _strategy_context(db, account_id, include_mood=False)
     system: list[dict] = [
         {"type": "text", "text": prompt},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},
@@ -530,7 +530,7 @@ def condense_cv(
     over. `last_page_fill` (from pdf.render_cv) upgrades the cut steer from
     a percentage to a line count."""
     prompt = get_prompt(db, "tailoring")
-    strategy = _strategy_context(db, account_id)
+    strategy = _strategy_context(db, account_id, include_mood=False)
     system: list[dict] = [
         {"type": "text", "text": prompt},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},

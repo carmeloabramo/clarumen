@@ -202,7 +202,7 @@ def compose_master_cv(
         achievements_by_role=achievements_by_role,
     )
 
-    strategy = _strategy_context(db, account_id)
+    strategy = _strategy_context(db, account_id, include_mood=False)
     system: list[dict] = [
         {"type": "text", "text": get_prompt(db, "cv_composer")},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},

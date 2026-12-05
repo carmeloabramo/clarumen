@@ -149,6 +149,12 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # numbers, multilingual remote phrases. The owner chose "Allow this edit"
     # when asked about this guard directly for this migration.
     ("0234_normalize_ad_v6_eu_pay_remote.py", "normalize_ad"),
+    # CV family (2026-12-05, Phase 2 PR 11): tailoring v19, cv_composer v11
+    # (+ Sonnet pin), cv_splitter v4. The owner chose "Allow these edits" when
+    # asked about this guard directly for these three migrations.
+    ("0235_tailoring_v19_contradictions.py", "tailoring"),
+    ("0236_cv_composer_v11_style_only_sonnet.py", "cv_composer"),
+    ("0237_cv_splitter_v4_translated_headings.py", "cv_splitter"),
 }
 
 

@@ -103,3 +103,15 @@ class TestDefaultModel:
     def test_default_when_unset(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("LLM_MODEL", raising=False)
         assert _default_model() == "claude-opus-4-8"
+
+
+class TestGenderNeutralClause:
+    @pytest.mark.parametrize("lang", ["it", "es", "fr", "de", "pt"])
+    def test_gendered_languages_get_the_clause(self, lang: str) -> None:
+        directive = _language_directive(lang)
+        assert directive is not None
+        assert "Never infer it from their name" in directive
+
+    def test_dutch_has_no_clause(self) -> None:
+        directive = _language_directive("nl")
+        assert directive is None or "Never infer it from their name" not in directive

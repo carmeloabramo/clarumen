@@ -44,7 +44,7 @@ def assess_job(
     effort_override: str | None = None,
 ) -> dict:
     prompt = get_prompt(db, "assessment")
-    strategy = _strategy_context(db, account_id)
+    strategy = _strategy_context(db, account_id, include_mood=False)
     system: list[dict] = [
         {"type": "text", "text": prompt},
         {"type": "text", "text": strategy, "cache_control": {"type": "ephemeral"}},

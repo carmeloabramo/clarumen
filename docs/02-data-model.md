@@ -2,7 +2,12 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0234`.**
+**Current migration head: `0237`.**
+
+> `0235`-`0237` (2026-12-05) CV family prompts (hash-guarded): `tailoring` v19 drops its self-contradictions
+> (contact line, dashes, token cap) and translates section names; `cv_composer` v11 treats the prior draft as
+> style only and is pinned to `claude-sonnet-4-6` when its model was NULL; `cv_splitter` v4 translates section
+> names. No schema change.
 
 > `0234` (2026-12-05) bumps `normalize_ad` to v6 (hash-guarded): monthly and net pay give null
 > `comp_min`/`comp_max` (no annualising; the raw ad text is kept), European number formats, remote /
