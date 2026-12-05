@@ -289,6 +289,18 @@ PROMPT_USAGE: dict[str, PromptUsageMeta] = {
         ),
         user_facing=False,
     ),
+    "profile_consolidate": PromptUsageMeta(
+        agent="profile_consolidate",
+        route=INTERNAL,
+        backend="app/agents/profile_consolidator.py",
+        trigger="Nightly cron (app.cron.run_maintenance)",
+        frontend=INTERNAL,
+        description=(
+            "Folds cross-tab profile signals (migration 0226) into core memory "
+            "operations and preference suggestions the user confirms (0228)."
+        ),
+        user_facing=False,
+    ),
     "coach_extractor": PromptUsageMeta(
         agent="coach_extractor",
         route=INTERNAL,

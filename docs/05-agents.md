@@ -363,3 +363,8 @@ Nothing auto-injects labels into a live prompt: that would change guardrail beha
 ## Cost tracking
 
 Token usage is logged per call. The `budget.py` service tracks cumulative cost per profile and can enforce per-profile spending limits (configurable via platform settings).
+
+## Nightly profile consolidation (`profile_consolidate`, migration 0228)
+
+`agents/profile_consolidator.py`, run from `app.cron.run_maintenance` right after the coach-memory fold sweep. For each account with pending `profile_signals` (0226), the learning switch on and coach consent given (oldest pending signal first, 200 accounts and 40 signals per account per night), one Haiku call reads the `_core` memory entries, the account's preferences (confirmed / suggested / dismissed) and the signals keyed `S1..Sn` (edit signals are rendered as a removed/added line diff, capped). It returns `operations` over `_core` only, planned with the compactor's own `_plan_operations` / `_project_sizes` so pinned entries, unknown ids and the 1,500-character budget are enforced in code (one retry, then memory is left unchanged), and up to three `preference_suggestions`, each of which must cite a real signal key and must not repeat a confirmed, suggested or dismissed preference. Suggestions land as `suggested` rows in `profile_preferences` with evidence chips; they reach no agent until the user confirms them. Signals are stamped `consumed_at` in the same transaction; a failure (or `BudgetExceeded`) leaves them pending for the next night, and retention drops them at 90 days regardless. **A new agent with a new kind; no existing prompt was edited.**
+

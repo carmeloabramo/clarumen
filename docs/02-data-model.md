@@ -2,7 +2,10 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0227`.**
+**Current migration head: `0228`.**
+
+> `0228` (2026-12-05) seeds a NEW prompt kind `profile_consolidate` (v1, pinned to Haiku 4.5) for the
+> nightly cross-tab learning pass. No schema change and no existing prompt edited.
 
 > `0227` (2026-12-05) adds `profile_preferences` (preferences layer: `account_id` FK CASCADE, `text`,
 > `status` CHECK suggested/confirmed/dismissed, `origin` CHECK user/nightly/coach, `evidence` JSONB,

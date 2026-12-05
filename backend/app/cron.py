@@ -41,6 +41,7 @@ def run_maintenance(db) -> None:
         stale_events,
     )
     run_memory_fold_step(db)
+    run_profile_consolidation_step(db)
 
 
 def run_memory_fold_step(db) -> None:
@@ -55,6 +56,21 @@ def run_memory_fold_step(db) -> None:
     except Exception:
         db.rollback()
         log.error("cron: coach memory fold sweep failed", exc_info=True)
+
+
+def run_profile_consolidation_step(db) -> None:
+    """Nightly cross-tab learning pass (migration 0228): fold each account's
+    pending profile signals into core memory and preference suggestions. LLM
+    calls, so fenced like the fold step, and run after it so tonight's folded
+    sessions are already in core memory when this reads it."""
+    from app.agents.profile_consolidator import consolidate_pending_accounts
+
+    try:
+        result = consolidate_pending_accounts(db)
+        log.info("cron: profile consolidation %s", result)
+    except Exception:
+        db.rollback()
+        log.error("cron: profile consolidation failed", exc_info=True)
 
 
 def _record_run(
