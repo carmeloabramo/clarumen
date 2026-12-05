@@ -533,3 +533,24 @@ export type SharedJobDetail = {
   tailored_cv_md: string
   cover_letter_md: string
 }
+
+/** Preferences layer (migration 0227). Only `confirmed` rows reach the AI
+ * features; `suggested` ones come from the nightly pass and wait for the user. */
+export interface ProfilePreferenceEvidence {
+  kind: string
+  id: string | null
+  label: string
+  date: string | null
+}
+
+export interface ProfilePreference {
+  id: string
+  text: string
+  status: 'suggested' | 'confirmed' | 'dismissed'
+  origin: 'user' | 'nightly' | 'coach'
+  evidence: ProfilePreferenceEvidence[]
+  rationale: string | null
+  created_at: string
+  resolved_at: string | null
+}
+

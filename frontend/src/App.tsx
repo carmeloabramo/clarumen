@@ -23,6 +23,7 @@ import StrategyLibrary from './pages/StrategyLibrary'
 import CareerCoach from './pages/CareerCoach'
 import CoachConsentGate from './components/CoachConsentGate'
 import Settings from './pages/Settings'
+import ProfileKnowledge from './pages/ProfileKnowledge'
 import Layout from './components/Layout'
 import RequireAccount from './components/RequireAccount'
 import RedirectIfAuthenticated from './components/RedirectIfAuthenticated'
@@ -147,6 +148,7 @@ export default function App() {
             <Route path="/personality/attributions" element={<PersonalityAttributions />} />
             <Route path="/practice" element={<Practice />} />
             <Route path="/practice/clients/:id" element={<PracticeClient />} />
+            <Route path="/profile" element={<ProfileKnowledge />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/billing" element={<Billing />} />
             <Route path="/help" element={<Help />} />

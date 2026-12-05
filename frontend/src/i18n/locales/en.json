@@ -246,7 +246,8 @@
     "signOut": "Sign out",
     "feedback": "Feedback",
     "adminMenu": "Admin",
-    "subscriptionInactive": "Your subscription is inactive. LLM features are paused."
+    "subscriptionInactive": "Your subscription is inactive. LLM features are paused.",
+    "profile": "Your profile"
   },
   "auth": {
     "processingDisclosure": "Your inputs are processed in the EU (AWS Bedrock, Frankfurt) using Anthropic's Claude models.",
@@ -3034,5 +3035,27 @@
     "emailNote": "Use the email address this invitation was sent to — that is how we match it to you.",
     "createAccount": "Create account",
     "signIn": "Sign in"
+  },
+  "profileKnowledge": {
+    "title": "What Clarumen knows about you",
+    "description": "Everything you do in Clarumen teaches it something. This is what it has learned, and you can correct any of it.",
+    "learningOff": "Learning from your other tabs is off, or coaching isn't on, so no new suggestions will appear.",
+    "openSettings": "Change this in Settings",
+    "suggestionsTitle_one": "{{count}} suggestion to review",
+    "suggestionsTitle_other": "{{count}} suggestions to review",
+    "suggestionsHint": "Clarumen noticed these from what you did in other tabs. Nothing is used until you confirm it.",
+    "preferencesTitle": "Your preferences",
+    "preferencesHint": "Tailored CVs, cover letters, job fit, interview prep, LinkedIn suggestions and the coach all follow these.",
+    "preferencesEmpty": "No preferences yet. Add one below, or confirm a suggestion when one appears.",
+    "addPlaceholder": "For example: won't relocate, or British spelling in documents",
+    "add": "Add",
+    "added": "Preference added.",
+    "confirm": "Confirm",
+    "confirmed": "Preference confirmed.",
+    "dismiss": "Dismiss",
+    "edit": "Edit",
+    "remove": "Remove",
+    "memoryTitle": "What the coach remembers",
+    "memoryHint": "Facts from your coaching conversations and from the rest of the app. Only the coach reads these."
   }
 }

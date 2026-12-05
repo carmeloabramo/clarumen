@@ -246,7 +246,8 @@
     "signOut": "Déconnexion",
     "feedback": "Retour",
     "adminMenu": "Administration",
-    "subscriptionInactive": "Votre abonnement n'est pas actif. Les fonctions IA sont en pause."
+    "subscriptionInactive": "Votre abonnement n'est pas actif. Les fonctions IA sont en pause.",
+    "profile": "Votre profil"
   },
   "auth": {
     "processingDisclosure": "Vos contenus sont traités dans l'UE (AWS Bedrock, Francfort) avec les modèles Claude d'Anthropic.",
@@ -3034,5 +3035,27 @@
     "emailNote": "Utilisez l'adresse e-mail à laquelle cette invitation a été envoyée : c'est ainsi que nous l'associons à vous.",
     "createAccount": "Créer un compte",
     "signIn": "Se connecter"
+  },
+  "profileKnowledge": {
+    "title": "Ce que Clarumen sait de vous",
+    "description": "Tout ce que vous faites dans Clarumen lui apprend quelque chose. Voici ce qu'il a appris, et vous pouvez tout corriger.",
+    "learningOff": "L'apprentissage à partir de vos autres onglets est désactivé, ou le coaching n'est pas activé : aucune nouvelle suggestion n'apparaîtra.",
+    "openSettings": "Modifier dans les Paramètres",
+    "suggestionsTitle_one": "{{count}} suggestion à examiner",
+    "suggestionsTitle_other": "{{count}} suggestions à examiner",
+    "suggestionsHint": "Clarumen les a repérées à partir de ce que vous avez fait dans d'autres onglets. Rien n'est utilisé avant votre confirmation.",
+    "preferencesTitle": "Vos préférences",
+    "preferencesHint": "Les CV adaptés, les lettres de motivation, l'évaluation des offres, la préparation aux entretiens, les suggestions LinkedIn et le coach les respectent tous.",
+    "preferencesEmpty": "Aucune préférence pour l'instant. Ajoutez-en une ci-dessous, ou confirmez une suggestion quand elle apparaît.",
+    "addPlaceholder": "Par exemple : pas de déménagement, ou anglais britannique dans les documents",
+    "add": "Ajouter",
+    "added": "Préférence ajoutée.",
+    "confirm": "Confirmer",
+    "confirmed": "Préférence confirmée.",
+    "dismiss": "Ignorer",
+    "edit": "Modifier",
+    "remove": "Supprimer",
+    "memoryTitle": "Ce dont le coach se souvient",
+    "memoryHint": "Des faits issus de vos conversations de coaching et du reste de l'application. Seul le coach les lit."
   }
 }

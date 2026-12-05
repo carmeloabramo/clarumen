@@ -197,7 +197,7 @@ export const leadApi = {
 
 // --- Jobs: status + outcome record (plan Step 1, 2026-09-06) ---
 
-import type { CoachAction, MyCoachAction, ClientLink, ClientOverview, SharedJob, SharedJobDetail, SharedProfile, SharedStrategy, CoachCommitment, CoachLink, ShareFlags, CoachMemoryEntry, CvProvenance, Job, JobStatus, OutcomeReason, PassDriver } from './types'
+import type { CoachAction, MyCoachAction, ClientLink, ClientOverview, SharedJob, SharedJobDetail, SharedProfile, SharedStrategy, CoachCommitment, CoachLink, ShareFlags, CoachMemoryEntry, ProfilePreference, CvProvenance, Job, JobStatus, OutcomeReason, PassDriver } from './types'
 
 export type StatusBody = {
   status: JobStatus
@@ -234,6 +234,21 @@ export const coachApi = {
   forgetMemoryEntry: (id: string) => api.delete<void>(`/coach/memory/entries/${id}`),
   addMemoryEntry: (context: string, text: string) =>
     api.post<CoachMemoryEntry>('/coach/memory/entries', { context, text }),
+}
+
+// --- Preferences layer (migration 0227): GET lists confirmed then suggested;
+// POST adds a confirmed one; PATCH edits (and confirms a suggestion). ---
+
+export const profileApi = {
+  listPreferences: () => api.get<ProfilePreference[]>('/profile/preferences'),
+  addPreference: (text: string) => api.post<ProfilePreference>('/profile/preferences', { text }),
+  editPreference: (id: string, text: string) =>
+    api.patch<ProfilePreference>(`/profile/preferences/${id}`, { text }),
+  confirmPreference: (id: string) =>
+    api.post<ProfilePreference>(`/profile/preferences/${id}/confirm`),
+  dismissPreference: (id: string) =>
+    api.post<ProfilePreference>(`/profile/preferences/${id}/dismiss`),
+  deletePreference: (id: string) => api.delete<void>(`/profile/preferences/${id}`),
 }
 
 // --- Coach–client link (PR B1). Client side = /accounts/me/coaches, coach

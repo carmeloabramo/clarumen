@@ -246,7 +246,8 @@
     "signOut": "Cerrar sesión",
     "feedback": "Comentarios",
     "adminMenu": "Administración",
-    "subscriptionInactive": "Tu suscripción no está activa. Las funciones de IA están en pausa."
+    "subscriptionInactive": "Tu suscripción no está activa. Las funciones de IA están en pausa.",
+    "profile": "Tu perfil"
   },
   "auth": {
     "processingDisclosure": "Tus contenidos se procesan en la UE (AWS Bedrock, Fráncfort) con los modelos Claude de Anthropic.",
@@ -3034,5 +3035,27 @@
     "emailNote": "Usa el correo electrónico al que se envió esta invitación: así es como la asociamos contigo.",
     "createAccount": "Crear cuenta",
     "signIn": "Iniciar sesión"
+  },
+  "profileKnowledge": {
+    "title": "Lo que Clarumen sabe de ti",
+    "description": "Todo lo que haces en Clarumen le enseña algo. Esto es lo que ha aprendido, y puedes corregir cualquier cosa.",
+    "learningOff": "El aprendizaje desde tus otras pestañas está desactivado, o el coaching no está activado, así que no aparecerán nuevas sugerencias.",
+    "openSettings": "Cámbialo en Ajustes",
+    "suggestionsTitle_one": "{{count}} sugerencia por revisar",
+    "suggestionsTitle_other": "{{count}} sugerencias por revisar",
+    "suggestionsHint": "Clarumen las detectó por lo que hiciste en otras pestañas. Nada se usa hasta que lo confirmes.",
+    "preferencesTitle": "Tus preferencias",
+    "preferencesHint": "Los CV adaptados, las cartas de presentación, la evaluación de ofertas, la preparación de entrevistas, las sugerencias de LinkedIn y el coach las siguen.",
+    "preferencesEmpty": "Aún no hay preferencias. Añade una abajo o confirma una sugerencia cuando aparezca.",
+    "addPlaceholder": "Por ejemplo: no me mudo, o inglés británico en los documentos",
+    "add": "Añadir",
+    "added": "Preferencia añadida.",
+    "confirm": "Confirmar",
+    "confirmed": "Preferencia confirmada.",
+    "dismiss": "Descartar",
+    "edit": "Editar",
+    "remove": "Quitar",
+    "memoryTitle": "Lo que recuerda el coach",
+    "memoryHint": "Datos de tus conversaciones de coaching y del resto de la aplicación. Solo el coach los lee."
   }
 }

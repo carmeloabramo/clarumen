@@ -14,6 +14,7 @@ import {
   KanbanSquare,
   Compass,
   Settings as SettingsIcon,
+  UserRound,
   CreditCard,
   Users,
 } from 'lucide-react'
@@ -65,7 +66,7 @@ const NAV: Array<{ to: string; labelKey: 'layout.nav.home' | 'layout.nav.careerB
  * md (slim bar + hairline), 0 at md+ (no top bar). CareerCoach's chat
  * height math consumes it.
  */
-const TITLE_KEYS: Array<[string, 'layout.nav.home' | 'layout.nav.board' | 'layout.nav.careerBase' | 'layout.nav.strategy' | 'layout.nav.coach' | 'layout.nav.practice' | 'layout.settings' | 'layout.billing' | 'layout.help']> = [
+const TITLE_KEYS: Array<[string, 'layout.nav.home' | 'layout.nav.board' | 'layout.nav.careerBase' | 'layout.nav.strategy' | 'layout.nav.coach' | 'layout.nav.practice' | 'layout.settings' | 'layout.billing' | 'layout.help' | 'layout.profile']> = [
   ['/home', 'layout.nav.home'],
   ['/board', 'layout.nav.board'],
   ['/jobs', 'layout.nav.board'],
@@ -73,6 +74,7 @@ const TITLE_KEYS: Array<[string, 'layout.nav.home' | 'layout.nav.board' | 'layou
   ['/strategy', 'layout.nav.strategy'],
   ['/coach', 'layout.nav.coach'],
   ['/practice', 'layout.nav.practice'],
+  ['/profile', 'layout.profile'],
   ['/settings', 'layout.settings'],
   ['/billing', 'layout.billing'],
   ['/help', 'layout.help'],
@@ -182,6 +184,7 @@ export default function Layout() {
               </nav>
               <Separator className="bg-border" />
               <div className="mt-auto px-3 py-4 flex flex-col gap-0.5 text-sm">
+                <MobileNavLink to="/profile">{t('layout.profile')}</MobileNavLink>
                 <MobileNavLink to="/settings">{t('layout.settings')}</MobileNavLink>
                 <MobileNavLink to="/help">{t('layout.help')}</MobileNavLink>
                 <MobileNavLink to="/billing">{t('layout.billing')}</MobileNavLink>
@@ -269,6 +272,7 @@ export default function Layout() {
           {/* Quiet bottom group — secondary destinations + session controls */}
           <nav className="flex flex-col gap-0.5 text-sm">
             <RailLink to="/help" Icon={CircleHelp}>{t('layout.help')}</RailLink>
+            <RailLink to="/profile" Icon={UserRound}>{t('layout.profile')}</RailLink>
             <RailLink to="/settings" Icon={SettingsIcon}>{t('layout.settings')}</RailLink>
             <RailLink to="/billing" Icon={CreditCard}>{t('layout.billing')}</RailLink>
             {me?.is_admin && (
