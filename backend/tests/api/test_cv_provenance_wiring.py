@@ -138,6 +138,13 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # authorisation, IT/ES/FR hidden signals (Phase 2 PR 9). The owner chose
     # "Allow this edit" when asked about this guard directly for this migration.
     ("0230_assessment_v5_tiers_auth_signals.py", "assessment"),
+    # interview prompts (2026-12-05, Phase 2 PR 13): "[your part?]" for
+    # we-only sources, questions in the job ad's language, feedback language.
+    # The owner chose "Allow these edits" when asked about this guard directly
+    # for these three migrations.
+    ("0231_interview_prep_v4_we_only_sources.py", "interview_prep"),
+    ("0232_interview_mock_questions_v2_ad_language.py", "interview_mock_questions"),
+    ("0233_interview_mock_feedback_v2_language_we_only.py", "interview_mock_feedback"),
 }
 
 

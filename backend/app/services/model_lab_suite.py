@@ -49,6 +49,7 @@ from app.agents import (
 )
 from app.agents.assessor import ASSESSOR_VERBATIM
 from app.agents.enrich import ENRICH_VERBATIM
+from app.agents.interview_mock import MOCK_FEEDBACK_VERBATIM
 from app.services import model_lab
 
 log = logging.getLogger(__name__)
@@ -420,7 +421,9 @@ def _b_mock_feedback(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
         f"{_wrap_pasted('candidate_answer', c.answer or '')}\n\n"
         "Score the answer and return JSON only."
     )
-    return [prompt, render_strategy(p)], user
+    # interview_mock.py::generate_feedback adds the interface-language directive.
+    d = _language_directive(_case_lang(c, s), keep_original=MOCK_FEEDBACK_VERBATIM)
+    return [prompt, render_strategy(p), *([d] if d else [])], user
 
 
 _DATA_NOT_INSTRUCTIONS = (

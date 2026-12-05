@@ -278,6 +278,7 @@ sam:
   achievements: |
     - Cleaned CSV uploads with Python scripts (Larkspur, 2025)
     - Added pytest unit tests to an internal API (Larkspur, 2025)
+    - DubHacks 2024: we built a bike-share availability bot in 24 hours (team of 3)
   positioning: |
     Junior backend developer who likes data plumbing. Target: graduate / junior backend roles.
 

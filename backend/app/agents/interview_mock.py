@@ -10,6 +10,11 @@ Two prompt kinds, both routed through `call()` for budget + usage:
   ``{"star_completeness": str, "recruiter_readback": str, "gaps": [str],
     "narrative": str, "score": int 1-5}``.
 
+Language: questions follow the job ad's language (the prompt says so; no
+interface-language directive, which would contradict it). Feedback follows
+the interface language, except ``narrative``, which stays in the language
+the candidate answered in.
+
 Both pasted blobs (JD body, user answer) wrap with ``_wrap_pasted`` so
 the prompt-injection envelope from the data-handling anchor applies.
 
@@ -27,7 +32,9 @@ from sqlalchemy.orm import Session
 
 from app.agents import (
     LLMError,
+    _account_interface_language,
     _extract_json,
+    _language_directive,
     _strategy_context,
     _wrap_pasted,
     call,
@@ -39,6 +46,12 @@ log = logging.getLogger(__name__)
 # Default to 3 questions per session. Schema CHECK allows up to 10 if a
 # future product change wants longer flows.
 _QUESTIONS_PER_SESSION = 3
+
+# Feedback fields that stay in the language the candidate answered in, not the
+# interface language. Shared with the Model lab case builder.
+MOCK_FEEDBACK_VERBATIM = [
+    "`narrative`, which stays in the language of the candidate's answer",
+]
 
 
 def generate_questions(
@@ -109,7 +122,7 @@ def generate_feedback(
     """Return per-answer feedback dict with keys ``star_completeness``,
     ``recruiter_readback``, ``gaps``, ``narrative``, ``score``.
     """
-    system = [
+    system: list[dict] = [
         {"type": "text", "text": get_prompt(db, "interview_mock_feedback")},
         {
             "type": "text",
@@ -117,6 +130,12 @@ def generate_feedback(
             "cache_control": {"type": "ephemeral"},
         },
     ]
+    directive = _language_directive(
+        _account_interface_language(db, account_id),
+        keep_original=MOCK_FEEDBACK_VERBATIM,
+    )
+    if directive:
+        system.append({"type": "text", "text": directive})
     user_block = (
         "## Job description\n\n"
         f"{_wrap_pasted('job_description', jd_text)}\n\n"

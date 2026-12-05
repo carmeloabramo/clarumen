@@ -2,7 +2,13 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0230`.**
+**Current migration head: `0233`.**
+
+> `0231`-`0233` (2026-12-05) interview prompts (hash-guarded, one per kind): `interview_prep` v4 writes
+> "[your part?]" when a source only says "we" instead of inventing a first-person Action;
+> `interview_mock_questions` v2 writes questions in the job ad's language; `interview_mock_feedback` v2
+> keeps `narrative` in the answer's language, nudges practising in the ad's language, and uses
+> "[your part?]" for we-only answers. No schema change.
 
 > `0230` (2026-12-05) bumps `assessment` to v5 (hash-guarded): tier B now covers no-blocker fits with
 > 2+ soft gaps ("stretch"), work authorisation is never inferred from location or name (soft gap

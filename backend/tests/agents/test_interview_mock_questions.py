@@ -63,3 +63,46 @@ class TestGenerateQuestions:
 
         assert result == ["q1", "q2", "q3"]
         assert len(result) == _QUESTIONS_PER_SESSION
+
+
+class TestFeedbackLanguage:
+    """generate_feedback adds the interface-language directive (keeping
+    `narrative` in the answer's language); generate_questions does not, because
+    questions follow the job ad's language."""
+
+    def _capture(self, monkeypatch: pytest.MonkeyPatch, lang: str | None, reply: str) -> dict:
+        seen: dict = {}
+        monkeypatch.setattr("app.agents.interview_mock.get_prompt", lambda *a, **k: "p")
+        monkeypatch.setattr("app.agents.interview_mock._strategy_context", lambda *a, **k: "ctx")
+        monkeypatch.setattr(
+            "app.agents.interview_mock._account_interface_language", lambda *a, **k: lang
+        )
+
+        def fake_call(*a, **k):
+            seen["system"] = k["system_blocks"]
+            return reply
+
+        monkeypatch.setattr("app.agents.interview_mock.call", fake_call)
+        return seen
+
+    def test_feedback_gets_directive_for_italian_ui(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from app.agents.interview_mock import generate_feedback
+
+        seen = self._capture(monkeypatch, "it", json.dumps({"score": 3}))
+        generate_feedback(None, uuid4(), "jd", "q?", "answer")
+        texts = [b["text"] for b in seen["system"]]
+        assert len(texts) == 3
+        assert "Italian" in texts[2]
+        assert "`narrative`" in texts[2]
+
+    def test_feedback_no_directive_for_english_ui(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from app.agents.interview_mock import generate_feedback
+
+        seen = self._capture(monkeypatch, "en", json.dumps({"score": 3}))
+        generate_feedback(None, uuid4(), "jd", "q?", "answer")
+        assert len(seen["system"]) == 2
+
+    def test_questions_never_get_directive(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        seen = self._capture(monkeypatch, "it", json.dumps({"questions": ["a?", "b?", "c?"]}))
+        generate_questions(None, uuid4(), "jd", "summary")
+        assert len(seen["system"]) == 2

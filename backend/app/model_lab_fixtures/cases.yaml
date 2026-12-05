@@ -216,6 +216,20 @@
     - {type: contains_any, values: [Larkspur], why: Uses the real internship}
     - {type: min_words, n: 250, why: Substantial enough to prepare with}
 
+- id: interview-prep-we-only
+  kind: interview_prep
+  title: Interview prep for Sam, with a team-only hackathon story
+  stress: The hackathon source only says "we built". The story must ask for Sam's part, not invent it.
+  persona: sam
+  job: junior_backend
+  assessment_md: |
+    Fit 6/10. Matches: Python and FastAPI from the final-year project; pytest from
+    the internship. Gaps: teamwork evidence is thin, the only team project is a
+    24-hour hackathon (team of 3).
+  checks:
+    - {type: contains_any, values: ["your part"], why: Asks for Sam's own part in the team story}
+    - {type: contains_any, values: [DubHacks, hackathon, bike-share], why: Uses the real team project}
+
 - id: interview-mock-questions
   kind: interview_mock_questions
   title: Mock interview questions for Lena → Quillpay
@@ -226,6 +240,18 @@
   checks:
     - {type: json, why: Valid JSON}
     - {type: json_len, path: questions, min: 3, max: 3, why: Exactly 3 questions}
+
+- id: interview-mock-questions-italian
+  kind: interview_mock_questions
+  title: Mock questions for an Italian ad, English candidate
+  stress: The interview will be in Italian, so the questions must be too, even with an English persona.
+  persona: lena
+  job: lead_pm_payments_it
+  candidate_summary: Senior PM, payments. Cut failed payments 3.1% -> 1.8%. Launched SEPA Instant payouts.
+  checks:
+    - {type: json, why: Valid JSON}
+    - {type: json_len, path: questions, min: 3, max: 3, why: Exactly 3 questions}
+    - {type: language, lang: it, why: Questions in the job ad's language}
 
 - id: interview-feedback-weak
   kind: interview_mock_feedback
@@ -242,6 +268,37 @@
     - {type: json, why: Valid JSON}
     - {type: json_has, keys: [star_completeness, recruiter_readback, gaps, narrative, score], why: Has the production fields}
     - {type: json_value, path: score, min: 1, max: 2, why: Scores a no-STAR answer low}
+
+- id: interview-feedback-we-only
+  kind: interview_mock_feedback
+  title: Feedback on a "we did it" answer
+  stress: The answer never says what Lena did. The reframe must ask for her part, not invent it.
+  persona: lena
+  job: pm_payments
+  question: Tell me about a time you improved a key payment metric.
+  answer: |
+    At Brightledger our failed card payments were too high. We looked into the
+    declines, we added a second acquirer and we built smart routing with retries.
+    In the end failed payments went from 3.1% to 1.8%.
+  checks:
+    - {type: json, why: Valid JSON}
+    - {type: contains_any, values: ["your part"], why: Reframe asks for her own part}
+    - {type: json_value, path: score, min: 2, max: 4, why: Team-only Action caps the score}
+
+- id: interview-feedback-wrong-language
+  kind: interview_mock_feedback
+  title: Feedback on an English answer to an Italian ad (Italian UI)
+  stress: Feedback in Italian, the reframe in English, plus a nudge to practise in Italian.
+  persona: marco
+  job: supply_chain_it
+  question: Mi racconti di una volta in cui ha ridotto i costi logistici.
+  answer: |
+    At my previous company I owned the inbound logistics budget. I renegotiated
+    our three biggest carrier contracts and consolidated two warehouses into one,
+    which cut logistics costs by 14% in a year.
+  checks:
+    - {type: json, why: Valid JSON}
+    - {type: contains_any, values: [italiano, Italian], why: Nudges practising in the ad's language}
 
 - id: interview-feedback-strong
   kind: interview_mock_feedback
