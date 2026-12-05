@@ -348,7 +348,12 @@ def _build_system(
 _DISTRESS_LOOKBACK_TURNS = 8
 
 
-def _detect_distress(db: Session, messages: list[dict[str, str]]) -> bool:
+def _detect_distress(
+    db: Session | None,
+    messages: list[dict[str, str]],
+    *,
+    prompt: tuple[str, str] | None = None,
+) -> bool:
     """Run the Haiku distress classifier over the recent user turns.
 
     Shared by the coach-turn AND synthesis paths so a session that has turned
@@ -360,6 +365,9 @@ def _detect_distress(db: Session, messages: list[dict[str, str]]) -> bool:
     `m["content"]` can legitimately be None on tool-result messages (Anthropic
     SDK contract), so narrow to str before the join — an un-guarded join would
     raise TypeError before the empty-input short-circuit could fire.
+
+    ``prompt`` (from ``safety.resolve_prompt``) lets the caller read the DB up
+    front and run this on a worker thread with ``db=None``.
     """
     recent_user_turns = [
         m["content"]
@@ -367,7 +375,7 @@ def _detect_distress(db: Session, messages: list[dict[str, str]]) -> bool:
         if m["role"] == "user" and isinstance(m.get("content"), str)
     ][-_DISTRESS_LOOKBACK_TURNS:]
     distress_input = "\n\n---\n\n".join(recent_user_turns)
-    return bool(distress_input) and check_distress(distress_input, db=db)
+    return bool(distress_input) and check_distress(distress_input, db=db, prompt=prompt)
 
 
 def coach_turn(

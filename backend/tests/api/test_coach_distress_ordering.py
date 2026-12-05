@@ -116,49 +116,47 @@ def _distress_guard_ifs(fn: ast.AST) -> list[ast.If]:
     return guards
 
 
-def test_distress_is_checked_before_topic_classifier_runs() -> None:
-    """`_detect_distress` must be called, and its result checked, before
-    `topic_classifier.classify` is ever reached — as a plain ordering
-    fact (earlier line) AND as a structural fact (classify() nested
-    inside the `not _detect_distress(...)` guard). Either alone could be
-    coincidental; both together pin the actual control flow."""
+def _is_result_call(node: ast.AST) -> bool:
+    """True for `<something>.result()` — reading a future's value."""
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "result"
+    )
+
+
+def test_distress_is_checked_before_topic_verdict_is_used() -> None:
+    """Since 2026-12-05 the topic classifier runs IN PARALLEL with the distress
+    check (each is a Haiku call of up to ~15 s). What must still hold: the
+    distress verdict is computed in send_message, and the topic verdict is
+    only ever READ inside the `not distressed` guard, so a distressed message
+    can never be scope-refused whatever the classifier returned."""
     fn = _find_function(_COACH_API_TREE, "send_message")
 
-    distress_call = next(
-        (node for node in ast.walk(fn) if _is_detect_distress_call(node)), None
-    )
-    assert distress_call is not None, (
+    assert any(_is_detect_distress_call(n) for n in ast.walk(fn)), (
         "send_message no longer calls `_detect_distress` — the ordering fix "
         "(distress outranks scope) has been removed."
     )
-
-    classify_call = next(
-        (node for node in ast.walk(fn) if _is_classify_call(node)), None
+    assert _distress_verdict_names(fn), (
+        "the distress verdict is no longer assigned to a local variable in "
+        "send_message, so it can't gate the topic verdict."
     )
-    assert classify_call is not None, (
+    assert any(_is_classify_call(n) for n in ast.walk(fn)), (
         "send_message no longer calls `topic_classifier.classify` — the "
         "off-topic gate has disappeared entirely."
     )
 
-    assert distress_call.lineno < classify_call.lineno, (
-        "_detect_distress must run BEFORE topic_classifier.classify — a "
-        "distressed+off-topic message must not reach the topic gate."
-    )
-
     guards = _distress_guard_ifs(fn)
     assert guards, (
-        "send_message has no `if not ..._detect_distress(...):` guard — "
-        "the topic gate is unconditional again, so a distressed message "
-        "can still be scope-refused instead of reaching the crisis handoff."
+        "send_message has no `if not <distress verdict>:` guard — the topic "
+        "gate is unconditional again."
     )
-    assert any(
-        any(_is_classify_call(n) for n in ast.walk(guard))
-        for guard in guards
-    ), (
-        "topic_classifier.classify is not nested inside the "
-        "`not _detect_distress(...)` guard — the topic gate must be "
-        "skipped entirely (not just its refusal) when the message is "
-        "distressed."
+    result_reads = [n for n in ast.walk(fn) if _is_result_call(n)]
+    assert result_reads, "the topic verdict is no longer read from its future"
+    guarded = {id(n) for guard in guards for n in ast.walk(guard)}
+    assert all(id(n) in guarded for n in result_reads), (
+        "the topic verdict (`.result()`) is read outside the `not distressed` "
+        "guard — a distressed message could be scope-refused."
     )
 
 

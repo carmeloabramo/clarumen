@@ -29,8 +29,10 @@ from sqlalchemy.orm import Session
 from app.agents import (
     BudgetExceeded,
     _cache_tokens,
+    _extract_json,
     _record_usage,
     _wrap_pasted,
+    bypass_model,
     get_prompt,
     llm_configured,
     make_sync_client,
@@ -251,7 +253,9 @@ def extract_proposals(
         log.info("coach_extractor skipped: daily LLM budget reached account=%s", account_id)
         return []
 
-    model = resolve_model(EXTRACTOR_MODEL)
+    # Logical model: the Admin -> Prompts row wins, else the pinned default.
+    logical_model = bypass_model(db, "coach_extractor", EXTRACTOR_MODEL)
+    model = resolve_model(logical_model)
     started = time.monotonic()
     try:
         client = make_sync_client(
@@ -273,22 +277,19 @@ def extract_proposals(
             )
         except Exception:
             _record_usage(
-                account_id, "coach_extractor", EXTRACTOR_MODEL, 0, 0,
+                account_id, "coach_extractor", logical_model, 0, 0,
                 int((time.monotonic() - started) * 1000), False,
             )
             raise
         cc_tokens, cr_tokens = _cache_tokens(msg.usage)
         _record_usage(
-            account_id, "coach_extractor", EXTRACTOR_MODEL,
+            account_id, "coach_extractor", logical_model,
             msg.usage.input_tokens, msg.usage.output_tokens,
             int((time.monotonic() - started) * 1000), True,
             cache_creation_tokens=cc_tokens, cache_read_tokens=cr_tokens,
         )
         raw = msg.content[0].text if msg.content else "{}"
-        raw = raw.strip().strip("`")
-        if raw.startswith("json\n"):
-            raw = raw[5:]
-        data = json.loads(raw)
+        data = _extract_json(raw)
         raw_proposals = data.get("proposals") or []
         if not isinstance(raw_proposals, list):
             return []

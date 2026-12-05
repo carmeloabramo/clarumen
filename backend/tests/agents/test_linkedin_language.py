@@ -57,7 +57,7 @@ def test_language_directive_uses_cv_language(monkeypatch: pytest.MonkeyPatch) ->
         return "it"
 
     monkeypatch.setattr("app.agents.linkedin.get_prompt", mock_get_prompt)
-    monkeypatch.setattr("app.agents.linkedin.call", mock_call)
+    monkeypatch.setattr("app.agents.call", mock_call)
     monkeypatch.setattr("app.agents.linkedin._strategy_context", mock_strategy_context)
     monkeypatch.setattr("app.agents.linkedin._account_cv_language", mock_account_cv_language)
 
@@ -99,7 +99,7 @@ def test_no_directive_for_english(monkeypatch: pytest.MonkeyPatch) -> None:
         return "en"
 
     monkeypatch.setattr("app.agents.linkedin.get_prompt", mock_get_prompt)
-    monkeypatch.setattr("app.agents.linkedin.call", mock_call)
+    monkeypatch.setattr("app.agents.call", mock_call)
     monkeypatch.setattr("app.agents.linkedin._strategy_context", mock_strategy_context)
     monkeypatch.setattr("app.agents.linkedin._account_cv_language", mock_account_cv_language)
 

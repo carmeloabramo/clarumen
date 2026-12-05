@@ -2,13 +2,13 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError, _extract_json, _wrap_pasted, call, get_prompt
+from app.agents import LLMError, _wrap_pasted, call_json, get_prompt
 
 
 def classify_intent(db: Session, account_id: UUID, answer: str) -> dict:
     system = [{"type": "text", "text": get_prompt(db, "intent_classifier")}]
     try:
-        out = call(
+        data = call_json(
             "classifier",
             db,
             account_id,
@@ -21,7 +21,6 @@ def classify_intent(db: Session, account_id: UUID, answer: str) -> dict:
             max_tokens=200,
             prompt_kind="intent_classifier",
         )
-        data = _extract_json(out)
         path = data.get("path", "unclear")
         if path not in ("optimizer", "searcher", "unclear"):
             path = "unclear"

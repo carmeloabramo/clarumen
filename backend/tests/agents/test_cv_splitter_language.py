@@ -42,7 +42,7 @@ def test_language_directive_uses_cv_language(monkeypatch: pytest.MonkeyPatch) ->
         return "it"
 
     monkeypatch.setattr("app.agents.cv_splitter.get_prompt", mock_get_prompt)
-    monkeypatch.setattr("app.agents.cv_splitter.call", mock_call)
+    monkeypatch.setattr("app.agents.call", mock_call)
     monkeypatch.setattr("app.agents.cv_splitter._account_cv_language", mock_account_cv_language)
 
     # Call the function

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.agents import (
     HAIKU_MODEL,
     _extract_json,
+    bypass_model,
     get_prompt,
     llm_configured,
     make_sync_client,
@@ -115,10 +116,19 @@ def _resolve_system(db: Session | None) -> str:
         return _BOOTSTRAP_SYSTEM
 
 
+def resolve_prompt(db: Session | None) -> tuple[str, str]:
+    """(system prompt, logical model) for the topic check. Reads ``db`` up
+    front so ``classify(..., prompt=...)`` can then run on another thread
+    without touching the request's Session."""
+    return _resolve_system(db), bypass_model(db, "topic_classifier", CLASSIFIER_MODEL)
+
+
 def classify(
     text: str,
     db: Session | None = None,
     prior_assistant_turn: str | None = None,
+    *,
+    prompt: tuple[str, str] | None = None,
 ) -> dict:
     """Return {'on_topic': bool, 'reason'?: str}. Fails open on errors.
 
@@ -151,13 +161,13 @@ def classify(
         log.warning("Topic classifier skipped: LLM not configured")
         return {"on_topic": True}
     sampled = _format_with_prior(prior_assistant_turn, text)
-    system_prompt = _resolve_system(db)
+    system_prompt, model = prompt or resolve_prompt(db)
     try:
         client = make_sync_client(
             timeout=sdk_timeout(connect=5.0, read=15.0, write=5.0, pool=5.0),
         )
         msg = client.messages.create(
-            model=resolve_model(CLASSIFIER_MODEL),
+            model=resolve_model(model),
             max_tokens=80,
             system=system_prompt,
             messages=[{"role": "user", "content": sampled}],

@@ -76,7 +76,8 @@ def test_tailor_body_and_agent_untouched() -> None:
 
 def test_verifier_routes_through_call_with_the_new_kind() -> None:
     fn = _fn(_AGENT_TREE, "check_cv_provenance")
-    assert "call" in _calls_in_order(fn)
+    # `call_json` is `call()` plus parsing and one retry (agents/__init__.py).
+    assert {"call", "call_json"} & set(_calls_in_order(fn))
     assert 'PROMPT_KIND = "cv_provenance"' in _AGENT_SRC
     assert "anthropic" not in _AGENT_SRC.lower(), "no fifth call() bypass"
 
@@ -121,6 +122,10 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # paired with 0220 (owner decision 5). The owner chose "Allow this edit"
     # when asked about this guard directly for this migration.
     ("0221_career_base_extract_v6_undated_roles.py", "career_base_extract"),
+    # achievements_extract v3 (2026-12-05): returns {"achievements": [...]}
+    # instead of a bare array so it can share call_json (Phase 1 PR 8). The
+    # owner chose "Allow this edit" when asked about this guard directly.
+    ("0222_achievements_extract_v3_object.py", "achievements_extract"),
 }
 
 

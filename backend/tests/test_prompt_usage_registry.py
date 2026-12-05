@@ -42,7 +42,7 @@ def _call_agent_literals() -> set[str]:
                     else fn.attr if isinstance(fn, ast.Attribute)
                     else None
                 )
-                if name not in ("call", "call_stream"):
+                if name not in ("call", "call_stream", "call_json"):
                     continue
                 first = node.args[0]
                 if isinstance(first, ast.Constant) and isinstance(first.value, str):

@@ -38,7 +38,8 @@ RAW_CAREER_BASE = (
 
 def _patch(monkeypatch: pytest.MonkeyPatch, reply: str) -> None:
     monkeypatch.setattr("app.agents.enrich.get_prompt", lambda *a, **k: "dummy prompt")
-    monkeypatch.setattr("app.agents.enrich.call", lambda *a, **k: reply)
+    # The extractors go through `call_json`, which calls `app.agents.call`.
+    monkeypatch.setattr("app.agents.call", lambda *a, **k: reply)
 
 
 class TestExtractLinkedinFromMd:
@@ -69,7 +70,7 @@ class TestExtractCareerBaseFromMd:
 class TestNonJsonStillRaises:
     def test_non_json_text_raises_llm_error(self, monkeypatch: pytest.MonkeyPatch) -> None:
         _patch(monkeypatch, "this is not json at all")
-        with pytest.raises(LLMError, match="non-JSON"):
+        with pytest.raises(LLMError):
             extract_career_base_from_md(None, uuid4(), "irrelevant")
 
 

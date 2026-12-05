@@ -12,14 +12,15 @@ context). Failure must never block a save — returns ``[]`` on any error.
 """
 from __future__ import annotations
 
-import json
 import logging
 
 from sqlalchemy.orm import Session
 
 from app.agents import (
     HAIKU_MODEL,
+    _extract_json,
     _wrap_pasted,
+    bypass_model,
     get_prompt,
     llm_configured,
     make_sync_client,
@@ -154,16 +155,15 @@ def restructure_role_summary(prose: str, db: Session | None = None) -> list[str]
             timeout=sdk_timeout(connect=5.0, read=20.0, write=5.0, pool=5.0),
         )
         msg = client.messages.create(
-            model=resolve_model(RESTRUCTURER_MODEL),
+            model=resolve_model(
+                bypass_model(db, "role_summary_restructurer", RESTRUCTURER_MODEL)
+            ),
             max_tokens=400,
             system=system_prompt,
             messages=[{"role": "user", "content": _wrap_pasted("role_prose", text[:4000])}],
         )
         raw = msg.content[0].text if msg.content else "{}"
-        raw = raw.strip().strip("`")
-        if raw.startswith("json\n"):
-            raw = raw[5:]
-        data = json.loads(raw)
+        data = _extract_json(raw)
         bullets = data.get("bullets") or []
         if not isinstance(bullets, list):
             return []

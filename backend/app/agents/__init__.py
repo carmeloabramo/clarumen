@@ -10,7 +10,7 @@ import re
 import threading
 import time
 import uuid as _uuid_mod
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -321,6 +321,49 @@ def get_prompt(db: Session, kind: str) -> str:
     metadata is read separately by ``call()`` via the same cache.
     """
     return _load_prompt_row(db, kind)[0]
+
+
+def bypass_model(db: Session | None, kind: str, pinned: str) -> str:
+    """Logical model for an agent that bypasses ``call()`` (safety,
+    topic_classifier, coach_extractor, role_summary_restructurer).
+
+    Returns the model set for ``kind`` in Admin -> Prompts when there is one,
+    else ``pinned`` (the agent's long-standing default). Before 2026-12-05
+    these four ignored the row's model, so changing it in the admin did
+    nothing, which would have silently kept them on Claude after a provider
+    switch. Never raises: a missing ``db`` or row, or a failed read, falls
+    back to ``pinned`` so these availability-critical paths stay up.
+    """
+    if db is None:
+        return pinned
+    try:
+        _content, model, _effort = _load_prompt_row(db, kind)
+    except Exception:
+        log.warning("bypass_model: prompt row %r unreadable; using %s", kind, pinned, exc_info=True)
+        return pinned
+    return model or pinned
+
+
+# Providers whose Messages API honours `cache_control` on system blocks. Both
+# current transports do; an OpenAI-compatible route (e.g. OpenRouter to a
+# non-Anthropic model) may reject the unknown key or bill it oddly, so blocks
+# are stripped for any provider not listed here.
+_PROMPT_CACHE_PROVIDERS = frozenset({"anthropic", "bedrock"})
+
+
+def provider_supports_prompt_cache() -> bool:
+    return settings.llm_provider in _PROMPT_CACHE_PROVIDERS
+
+
+def _system_for_provider(system_blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """``system_blocks`` as sent: unchanged where the provider honours
+    ``cache_control``, otherwise copies without it."""
+    if provider_supports_prompt_cache():
+        return system_blocks
+    return [
+        {k: v for k, v in b.items() if k != "cache_control"} if isinstance(b, dict) else b
+        for b in system_blocks
+    ]
 
 
 _LANGUAGE_NAMES: dict[str, str] = {
@@ -1568,7 +1611,7 @@ def call(
     kwargs: dict[str, Any] = {
         "model": model,
         "max_tokens": max_tokens,
-        "system": system_blocks,
+        "system": _system_for_provider(system_blocks),
         "messages": msgs,
     }
     if effort:
@@ -1718,6 +1761,59 @@ def call(
     raise LLMError(f"LLM unavailable after retry: {last_exc}") from last_exc
 
 
+JSON_RETRY_REMINDER = (
+    "Return ONLY a single valid JSON object matching the schema. "
+    "First character must be `{`, last character must be `}`. No code fences. "
+    "No prose. ASCII straight quotes only. No trailing commas. No comments."
+)
+
+
+def call_json(
+    agent_name: str,
+    db: Session,
+    account_id: UUID,
+    *,
+    system_blocks: list[dict[str, Any]],
+    user_text: str,
+    max_tokens: int = 8000,
+    prompt_kind: str | None = None,
+    effort_override: str | None = None,
+    parse: Callable[[str], Any] | None = None,
+) -> Any:
+    """``call()`` plus JSON parsing, shared by the JSON-returning agents.
+
+    Parses with ``_extract_json`` (fences, ``json`` prefix and trailing prose
+    tolerated), or with ``parse`` when given; ``parse`` must raise
+    ``LLMError`` on unusable output. On a parse failure it retries ONCE with ``JSON_RETRY_REMINDER``
+    appended to the user turn, unless the first reply was cut off at
+    ``max_tokens``: the same budget would truncate the retry too, so that
+    raises at once instead of paying for a second doomed call. A second parse
+    failure raises ``LLMError`` like a bare ``_extract_json`` would.
+    """
+    meta: dict[str, Any] = {}
+    out = call(
+        agent_name, db, account_id,
+        system_blocks=system_blocks, user_text=user_text, max_tokens=max_tokens,
+        prompt_kind=prompt_kind, effort_override=effort_override, meta=meta,
+    )
+    parse = parse or _extract_json
+    try:
+        return parse(out)
+    except LLMError:
+        if meta.get("truncated"):
+            log.warning("call_json agent=%s: reply hit max_tokens, not retrying", agent_name)
+            raise
+        log.info("call_json agent=%s: unparseable reply, retrying once", agent_name)
+    out2 = call(
+        agent_name, db, account_id,
+        system_blocks=system_blocks,
+        user_text=f"{user_text}\n\n{JSON_RETRY_REMINDER}",
+        max_tokens=max_tokens,
+        prompt_kind=prompt_kind, effort_override=effort_override,
+    )
+    return parse(out2)
+
+
 async def call_stream(
     agent_name: str,
     db: Session,
@@ -1769,7 +1865,7 @@ async def call_stream(
     kwargs: dict[str, Any] = {
         "model": model,
         "max_tokens": max_tokens,
-        "system": system_blocks,
+        "system": _system_for_provider(system_blocks),
         "messages": _sanitize_messages_for_api(messages),
     }
     if effort:

@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 from app.agents import (
     HAIKU_MODEL,
     _extract_json,
+    bypass_model,
     get_prompt,
     llm_configured,
     make_sync_client,
@@ -278,7 +279,19 @@ def _sample(text: str, limit: int = 4000) -> str:
     return f"{text[:half]}\n\n[...truncated...]\n\n{text[-half:]}"
 
 
-def check_distress(text: str, db: Session | None = None) -> bool:
+def resolve_prompt(db: Session | None) -> tuple[str, str]:
+    """(system prompt, logical model) for the distress check. Reads ``db``
+    up front so ``check_distress(..., prompt=...)`` can then run on another
+    thread without touching the request's Session."""
+    return _resolve_system(db), bypass_model(db, "safety_distress", HAIKU_MODEL)
+
+
+def check_distress(
+    text: str,
+    db: Session | None = None,
+    *,
+    prompt: tuple[str, str] | None = None,
+) -> bool:
     """Return True if medium/high distress detected. Uses Haiku — cheap and fast (~$0.0002).
 
     Caller should pass the last 1-3 user turns concatenated (newline-
@@ -307,13 +320,13 @@ def check_distress(text: str, db: Session | None = None) -> bool:
         log.warning("Distress check skipped: LLM not configured")
         return False
     sampled = _sample(text, limit=4000)
-    system_prompt = _resolve_system(db)
+    system_prompt, model = prompt or resolve_prompt(db)
     try:
         client = make_sync_client(
             timeout=sdk_timeout(connect=5.0, read=15.0, write=5.0, pool=5.0),
         )
         msg = client.messages.create(
-            model=resolve_model(HAIKU_MODEL),
+            model=resolve_model(model),
             max_tokens=60,
             system=system_prompt,
             messages=[{"role": "user", "content": sampled}],

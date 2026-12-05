@@ -7,9 +7,11 @@ from sqlalchemy.orm import Session
 from app.agents import (
     LLMError,
     _account_interface_language,
+    _extract_json,
     _language_directive,
     _wrap_pasted,
     call,
+    call_json,
     get_prompt,
 )
 
@@ -25,6 +27,25 @@ ENRICH_VERBATIM = [
     "every line of the candidate's own text (role descriptions, bullets, "
     "achievements, summaries) — restructure it, but keep its original language"
 ]
+
+
+def _parse_json_value(reply: str) -> Any:
+    """Parse an extractor reply that may be a JSON object OR a bare array
+    (achievements_extract before v3, career_base_extract v2). Strips code
+    fences; falls back to ``_extract_json`` for an object wrapped in prose.
+    Raises ``LLMError`` so ``call_json`` retries once."""
+    text = (reply or "").strip()
+    if not text:
+        raise LLMError("Empty extraction response")
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else text
+        if text.endswith("```"):
+            text = text[: text.rfind("```")]
+        text = text.strip()
+    try:
+        return json.loads(text, strict=False)
+    except json.JSONDecodeError:
+        return _extract_json(text)
 
 
 def clean_career_base(db: Session, account_id: UUID, raw_text: str) -> str:
@@ -65,7 +86,7 @@ def extract_linkedin_from_md(db: Session, account_id: UUID, linkedin_md: str) ->
     responsible for validating against the Pydantic model before persisting.
     """
     system = [{"type": "text", "text": get_prompt(db, "linkedin_extract")}]
-    reply = call(
+    data = call_json(
         "linkedin_extract",
         db,
         account_id,
@@ -73,19 +94,8 @@ def extract_linkedin_from_md(db: Session, account_id: UUID, linkedin_md: str) ->
         user_text=_wrap_pasted("linkedin_profile", linkedin_md),
         max_tokens=4000,
         prompt_kind="linkedin_extract",
+        parse=_parse_json_value,
     )
-    if not reply:
-        raise LLMError("Empty extraction response")
-    text = reply.strip()
-    if text.startswith("```"):
-        text = text.split("\n", 1)[1] if "\n" in text else text
-        if text.endswith("```"):
-            text = text[: text.rfind("```")]
-        text = text.strip()
-    try:
-        data = json.loads(text, strict=False)
-    except json.JSONDecodeError as e:
-        raise LLMError(f"Extraction returned non-JSON output: {e}") from e
     if not isinstance(data, dict):
         raise LLMError("Extraction did not return a JSON object")
     return data
@@ -98,7 +108,7 @@ def extract_achievements_from_md(db: Session, account_id: UUID, achievements_md:
     responsible for validating against the Pydantic model before persisting.
     """
     system = [{"type": "text", "text": get_prompt(db, "achievements_extract")}]
-    reply = call(
+    data = call_json(
         "achievements_extract",
         db,
         account_id,
@@ -106,21 +116,13 @@ def extract_achievements_from_md(db: Session, account_id: UUID, achievements_md:
         user_text=_wrap_pasted("achievements", achievements_md),
         max_tokens=8000,
         prompt_kind="achievements_extract",
+        parse=_parse_json_value,
     )
-    if not reply:
-        raise LLMError("Empty extraction response")
-    text = reply.strip()
-    if text.startswith("```"):
-        text = text.split("\n", 1)[1] if "\n" in text else text
-        if text.endswith("```"):
-            text = text[: text.rfind("```")]
-        text = text.strip()
-    try:
-        data = json.loads(text, strict=False)
-    except json.JSONDecodeError as e:
-        raise LLMError(f"Extraction returned non-JSON output: {e}") from e
+    # v3 (migration 0222) returns {"achievements": [...]}; v2 a bare array.
+    if isinstance(data, dict):
+        data = data.get("achievements")
     if not isinstance(data, list):
-        raise LLMError("Extraction did not return a JSON array")
+        raise LLMError("Extraction did not return a list of achievements")
     return data
 
 
@@ -136,7 +138,7 @@ def extract_career_base_from_md(db: Session, account_id: UUID, career_base_md: s
     empty contact / roles-only so the shape change never 500s.
     """
     system = [{"type": "text", "text": get_prompt(db, "career_base_extract")}]
-    reply = call(
+    data = call_json(
         "career_base_extract",
         db,
         account_id,
@@ -144,19 +146,8 @@ def extract_career_base_from_md(db: Session, account_id: UUID, career_base_md: s
         user_text=_wrap_pasted("career_base", career_base_md),
         max_tokens=8000,
         prompt_kind="career_base_extract",
+        parse=_parse_json_value,
     )
-    if not reply:
-        raise LLMError("Empty extraction response")
-    text = reply.strip()
-    if text.startswith("```"):
-        text = text.split("\n", 1)[1] if "\n" in text else text
-        if text.endswith("```"):
-            text = text[: text.rfind("```")]
-        text = text.strip()
-    try:
-        data = json.loads(text, strict=False)
-    except json.JSONDecodeError as e:
-        raise LLMError(f"Extraction returned non-JSON output: {e}") from e
     if isinstance(data, list):  # v2 back-compat: bare array of roles
         return {"contact": {}, "roles": data, "education": [], "credentials": []}
     if not isinstance(data, dict):

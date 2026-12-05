@@ -15,7 +15,7 @@ import app.agents.coach as coach
 def test_detect_distress_uses_last_8_user_turns(monkeypatch) -> None:
     captured: dict = {}
 
-    def fake_check(text, db=None):
+    def fake_check(text, db=None, **_kw):
         captured["text"] = text
         return False
 
@@ -37,7 +37,7 @@ def test_detect_distress_uses_last_8_user_turns(monkeypatch) -> None:
 def test_detect_distress_skips_classifier_when_no_user_turns(monkeypatch) -> None:
     calls = {"n": 0}
 
-    def fake_check(text, db=None):
+    def fake_check(text, db=None, **_kw):
         calls["n"] += 1
         return True
 
@@ -51,7 +51,7 @@ def test_detect_distress_skips_classifier_when_no_user_turns(monkeypatch) -> Non
 
 
 def test_synthesize_short_circuits_to_crisis_on_distress(monkeypatch) -> None:
-    monkeypatch.setattr(coach, "check_distress", lambda text, db=None: True)
+    monkeypatch.setattr(coach, "check_distress", lambda text, db=None, **_kw: True)
     monkeypatch.setattr(coach, "_account_interface_language", lambda db, aid: "en")
     # 0192/crisis-localization: the crisis path also resolves the account's
     # location for a national helpline. These tests pass a dummy `db`, so stub
@@ -71,7 +71,7 @@ def test_synthesize_short_circuits_to_crisis_on_distress(monkeypatch) -> None:
 
 
 def test_synthesize_proceeds_when_no_distress(monkeypatch) -> None:
-    monkeypatch.setattr(coach, "check_distress", lambda text, db=None: False)
+    monkeypatch.setattr(coach, "check_distress", lambda text, db=None, **_kw: False)
     monkeypatch.setattr(coach, "_account_interface_language", lambda db, aid: "en")
     # 0192/crisis-localization: the crisis path also resolves the account's
     # location for a national helpline. These tests pass a dummy `db`, so stub

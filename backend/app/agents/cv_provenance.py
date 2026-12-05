@@ -30,7 +30,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.agents import LLMError, _extract_json, _wrap_user_data, call, get_prompt
+from app.agents import _wrap_user_data, call_json, get_prompt
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
 
@@ -251,25 +251,10 @@ def check_cv_provenance(db: Session, account_id: UUID, tailored_md: str) -> dict
         f"# Evidence index\n\n{_wrap_user_data('evidence_index', index)}\n\n"
         f"# Tailored CV bullets (numbered)\n\n{_wrap_user_data('cv_bullets', numbered)}"
     )
-    out = call(
+    raw = call_json(
         "cv_provenance", db, account_id,
         system_blocks=system, user_text=user, max_tokens=_MAX_TOKENS, prompt_kind=PROMPT_KIND,
     )
-    try:
-        raw = _extract_json(out)
-    except LLMError:
-        out2 = call(
-            "cv_provenance", db, account_id,
-            system_blocks=system,
-            user_text=(
-                user + "\n\nReturn ONLY a single valid JSON object matching the schema. "
-                "First character must be `{`, last character must be `}`. No code fences. "
-                "No prose. ASCII straight quotes only. No trailing commas."
-            ),
-            max_tokens=_MAX_TOKENS,
-            prompt_kind=PROMPT_KIND,
-        )
-        raw = _extract_json(out2)
     result_bullets = _normalise(raw, bullets, keys)
     stored = {"checked_at": checked_at, "source_md_sha256": sha, "bullets": result_bullets}
     return {**stored, "summary": summarise(stored)}

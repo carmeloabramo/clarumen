@@ -18,8 +18,7 @@ from app.api import background as bg
 def test_extract_parses_object(monkeypatch) -> None:
     monkeypatch.setattr(enrich, "get_prompt", lambda db, kind: "sys")
     monkeypatch.setattr(
-        enrich,
-        "call",
+        "app.agents.call",
         lambda *a, **k: '{"contact": {"name": "Jane Doe", "phone": "+1 555"}, '
         '"roles": [{"company": "A"}], '
         '"education": [{"institution": "MIT"}], "credentials": []}',
@@ -34,7 +33,7 @@ def test_extract_parses_object(monkeypatch) -> None:
 def test_extract_missing_contact_key_defaults_empty(monkeypatch) -> None:
     # v3 object (no contact key) must degrade to {} not KeyError.
     monkeypatch.setattr(enrich, "get_prompt", lambda db, kind: "sys")
-    monkeypatch.setattr(enrich, "call", lambda *a, **k: '{"roles": [{"company": "A"}]}')
+    monkeypatch.setattr("app.agents.call", lambda *a, **k: '{"roles": [{"company": "A"}]}')
     out = enrich.extract_career_base_from_md(None, uuid4(), "md")
     assert out["contact"] == {}
     assert out["roles"] == [{"company": "A"}]
@@ -43,7 +42,7 @@ def test_extract_missing_contact_key_defaults_empty(monkeypatch) -> None:
 def test_extract_bare_array_backcompat(monkeypatch) -> None:
     # v2 prompt (or a cached response) returns a bare array of roles.
     monkeypatch.setattr(enrich, "get_prompt", lambda db, kind: "sys")
-    monkeypatch.setattr(enrich, "call", lambda *a, **k: '[{"company": "A"}]')
+    monkeypatch.setattr("app.agents.call", lambda *a, **k: '[{"company": "A"}]')
     out = enrich.extract_career_base_from_md(None, uuid4(), "md")
     assert out["contact"] == {}
     assert out["roles"] == [{"company": "A"}]

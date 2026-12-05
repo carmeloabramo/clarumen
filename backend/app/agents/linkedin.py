@@ -5,10 +5,9 @@ from sqlalchemy.orm import Session
 
 from app.agents import (
     _account_cv_language,
-    _extract_json,
     _language_directive,
     _strategy_context,
-    call,
+    call_json,
     get_prompt,
 )
 from app.models.strategy import MasterCV
@@ -70,14 +69,13 @@ def generate_linkedin(db: Session, account_id: UUID) -> dict:
     directive = _language_directive(_account_cv_language(db, account_id))
     if directive:
         system.append({"type": "text", "text": directive})
-    out = call(
+    data = call_json(
         "linkedin", db, account_id,
         system_blocks=system,
         user_text="Generate LinkedIn profile content based on the strategy library above.",
         max_tokens=4000,
         prompt_kind="linkedin",
     )
-    data = _extract_json(out)
     return {
         "headline": str(data.get("headline", "") or "")[:220],
         "about": str(data.get("about", "") or "") or None,

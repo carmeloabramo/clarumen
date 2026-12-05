@@ -68,9 +68,11 @@ def test_json_checks() -> None:
     assert _ok("assessment-bad-fit", good) == [True, True, True]
     assert _ok("assessment-bad-fit", '{"overall": {"fit_score": 8}}') == [True, False, False]
     assert _ok("assessment-bad-fit", "Sorry, I can't.") == [False, False, False]
-    assert _ok("achievements-extract-vague", 'Here: [{"a": 1}, {"a": 2}, {"a": 3}]') == [
-        True, True, True,
-    ]
+    obj = 'Here: {"achievements": [{"a": 1}, {"a": 2}, {"a": 3}]}'
+    assert _ok("achievements-extract-vague", obj) == [True, True, True, True]
+    # The pre-0222 bare array is valid JSON but fails the v3 shape checks.
+    legacy = '[{"a": 1}, {"a": 2}, {"a": 3}]'
+    assert _ok("achievements-extract-vague", legacy) == [True, False, False, True]
 
 
 def test_text_checks() -> None:

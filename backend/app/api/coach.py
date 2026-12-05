@@ -1,5 +1,6 @@
 import json
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID, uuid4
@@ -12,7 +13,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError, topic_classifier
+from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError, safety, topic_classifier
 from app.agents import coach as coach_agent
 from app.agents.coach_commitment import capture_commitment
 from app.agents.coach_extractor import extract_proposals as run_extractor
@@ -59,6 +60,11 @@ _SYNTHESIS_KIND_FALLBACK = {
     "negotiation": "negotiation",
     "role_fit": "role_fit",
 }
+
+# Shared pool for the per-turn topic check, which runs alongside the distress
+# check (see `send_message`). Module-level so a turn doesn't spawn threads, and
+# so a distressed turn returns without waiting for the unread topic verdict.
+_CLASSIFIER_POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="coach-classify")
 
 router = APIRouter(prefix="/coach", tags=["coach"])
 
@@ -501,14 +507,21 @@ async def send_message(
         # crisis handoff, not die on a 422 refusal. Classified once here —
         # the verdict is threaded into coach_turn_stream via `distress=` so
         # it doesn't re-run `_detect_distress` on the same messages.
-        distressed = coach_agent._detect_distress(db, msgs)
+        # Distress and topic run in PARALLEL (2026-12-05): each is a Haiku
+        # call of up to ~15 s, and sequentially they added up before the first
+        # streamed token. Both prompts are read from `db` here, on this
+        # thread; the worker threads then make only the HTTP calls and never
+        # touch the request's Session. Distress still wins: the topic verdict
+        # is ignored when distress fires.
+        safety_prompt = safety.resolve_prompt(db)
+        topic_prompt = topic_classifier.resolve_prompt(db)
 
         # Layer 2: topic classifier — block off-topic messages before invoking Opus.
         # Pass the prior assistant turn (if any) so the classifier can judge short
         # user replies in context. Without it, "building and learning" reads as
         # an ambiguous fragment; with the coach's preceding "What energizes you?"
         # it's an obvious career answer. See migration 0134 + the 2026-05-31 ADR
-        # on the conversational-continuation rule. Skipped entirely when
+        # on the conversational-continuation rule. Its verdict is ignored when
         # distressed — see Layer 0 above.
         prior_assistant_turn: str | None = None
         for m in reversed(list(session.messages)):
@@ -517,10 +530,18 @@ async def send_message(
                 if isinstance(content, str) and content.strip():
                     prior_assistant_turn = content
                     break
-        if not distressed:
-            verdict = topic_classifier.classify(
-                body.content, db=db, prior_assistant_turn=prior_assistant_turn
+        def _topic_verdict() -> dict:
+            return topic_classifier.classify(
+                body.content, prior_assistant_turn=prior_assistant_turn, prompt=topic_prompt
             )
+
+        topic_future = _CLASSIFIER_POOL.submit(_topic_verdict)
+        distressed = coach_agent._detect_distress(None, msgs, prompt=safety_prompt)
+        if not distressed:
+            # The topic verdict is read ONLY here, so a distressed message can
+            # never be scope-refused whatever the classifier said. When
+            # distressed, the topic call finishes in the background unread.
+            verdict = topic_future.result()
             if not verdict.get("on_topic", True):
                 # Capture session + the coach's preceding turn so a later "safe"
                 # moderation label is eval-ready (topic eval format is prior+user).

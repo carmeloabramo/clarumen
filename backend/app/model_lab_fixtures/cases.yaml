@@ -278,7 +278,8 @@
     - Volunteer UX research at Food Share Manchester: interviewed 8 volunteers about shift sign-up, they changed the form
   checks:
     - {type: json, why: Valid JSON}
-    - {type: json_len, min: 3, max: 6, why: About one achievement per bullet}
+    - {type: json_has, keys: [achievements], why: "v3 shape: an object, not a bare array"}
+    - {type: json_len, path: achievements, min: 3, max: 6, why: About one achievement per bullet}
     - {type: not_regex, pattern: '\d+\s?%', why: No invented percentages}
 
 - id: career-base-extract-long

@@ -3,13 +3,11 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.agents import (
-    LLMError,
     _account_interface_language,
-    _extract_json,
     _language_directive,
     _strategy_context,
     _wrap_pasted,
-    call,
+    call_json,
     get_prompt,
 )
 
@@ -57,7 +55,7 @@ def assess_job(
     if directive:
         system.append({"type": "text", "text": directive})
     jd_block = _wrap_pasted("job_ad", job_text)
-    out = call(
+    return call_json(
         "assessor", db, account_id,
         system_blocks=system,
         user_text=f"# Job ad\n\n{jd_block}",
@@ -65,21 +63,3 @@ def assess_job(
         prompt_kind="assessment",
         effort_override=effort_override,
     )
-    try:
-        return _extract_json(out)
-    except LLMError:
-        out2 = call(
-            "assessor", db, account_id,
-            system_blocks=system,
-            user_text=(
-                f"# Job ad\n\n{jd_block}\n\n"
-                "Return ONLY a single valid JSON object matching the schema. "
-                "First character must be `{`, last character must be `}`. "
-                "No code fences. No prose. ASCII straight quotes only. "
-                "No trailing commas. No comments."
-            ),
-            max_tokens=_MAX_TOKENS,
-            prompt_kind="assessment",
-            effort_override=effort_override,
-        )
-        return _extract_json(out2)
