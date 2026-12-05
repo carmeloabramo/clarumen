@@ -40,7 +40,7 @@ import pytest
 
 from app.agents import _wrap_pasted, _wrap_user_data
 from app.agents.tailoring import _length_budget_block
-from tests.evals.conftest import latest_db_body
+from tests.evals.prompt_bodies import latest_db_body
 
 pytestmark = pytest.mark.eval
 

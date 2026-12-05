@@ -16,6 +16,29 @@ ANTHROPIC_API_KEY=sk-... pytest -m eval
 | Topic classifier | `test_topic_classifier.py` | Haiku 4.5 | Shipped |
 | ICF reflection-citation | `test_coach_reflection_citation.py` | Opus 4.7 | **Stub — needs cases** |
 
+## Running the Model lab cases through OpenRouter (2026-12)
+
+`test_model_lab_cases.py` runs every case in `app/model_lab_fixtures/cases.yaml`
+against any OpenRouter model, with the prompt bodies migrations ship
+(`prompt_bodies.py`). Same cases as Admin -> Model lab -> Test suites, so a model
+swap or prompt bump is judged the same way in both places.
+
+```bash
+OPENROUTER_API_KEY=... EVAL_MODELS=anthropic/claude-haiku-4.5 \
+  EVAL_KINDS=safety_distress,topic_classifier pytest -m eval tests/evals/test_model_lab_cases.py
+```
+
+`EVAL_CASES` narrows to ids (`topic-it-*` style prefixes allowed). Kinds without
+an audit migration are skipped here; run them from Model lab. The classifier set
+now includes 5 safety + 5 topic cases each in Italian, Spanish and French.
+
+**Prompt bodies (fixed 2026-12-04).** `latest_db_body` used to regex-scan
+migrations and mis-read 14 of 21 kinds (topic_classifier came back as the
+17-char `"[...truncated...]"`), so results from earlier topic/tailoring/
+cv_composer eval runs did not test the production prompt. It now uses
+`app/services/prompt_baseline.py` (ast) and a pg_integration test keeps it
+byte-equal to the migrated DB.
+
 ## Queued for follow-up
 
 Per `docs/15-uat-readiness-assessment.md` Bucket A A20, the following modalities should each get a frozen 10-case suite. The framework supports them; only the case sets are missing. Each case set runs against ~$0.03 of Opus per execution, so the full suite costs roughly $0.30/run.

@@ -60,6 +60,14 @@ type PromptUsage = {
   shared: boolean
 }
 
+type PromptDrift = {
+  kind: string
+  status: 'matches' | 'differs' | 'no_baseline' | 'unknown'
+  baseline_migration: string | null
+  live_version: number
+  admin_edited: boolean
+}
+
 function fmtLatency(ms: number): string {
   if (!ms) return '—'
   return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`
@@ -107,6 +115,7 @@ function UsageRow({ label, value }: { label: string; value: string }) {
 export default function AdminPrompts() {
   const [prompts, setPrompts] = useState<Prompt[]>([])
   const [usage, setUsage] = useState<Record<string, PromptUsage>>({})
+  const [drift, setDrift] = useState<Record<string, PromptDrift>>({})
   const [active, setActive] = useState<string>('')
   const [draft, setDraft] = useState('')
   const [modelDraft, setModelDraft] = useState<string>(DEFAULT_SENTINEL)
@@ -131,6 +140,10 @@ export default function AdminPrompts() {
       .get<Record<string, PromptUsage>>('/admin/prompts/usage')
       .then(setUsage)
       .catch(() => setUsage({}))
+    api
+      .get<PromptDrift[]>('/admin/prompts/drift')
+      .then((rows) => setDrift(Object.fromEntries(rows.map((r) => [r.kind, r]))))
+      .catch(() => setDrift({}))
     // Load once on mount; the !active guard seeds the first selection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -217,9 +230,20 @@ export default function AdminPrompts() {
             )}
           >
             <span className="truncate">{p.kind}</span>
-            <Badge variant="outline" className="shrink-0 font-mono text-[10px]">
-              v{p.version}
-            </Badge>
+            <span className="flex shrink-0 items-center gap-1">
+              {drift[p.kind]?.status === 'differs' && (
+                <Badge
+                  variant="outline"
+                  className="border-attention/60 text-[10px]"
+                  title="Live text differs from its migration baseline"
+                >
+                  edited
+                </Badge>
+              )}
+              <Badge variant="outline" className="font-mono text-[10px]">
+                v{p.version}
+              </Badge>
+            </span>
           </button>
         ))}
       </nav>
@@ -238,6 +262,21 @@ export default function AdminPrompts() {
               {saving ? 'Saving…' : 'Save changes'}
             </Button>
           </div>
+
+          {drift[active]?.status === 'differs' && (
+            <div className="rounded-lg border border-attention/40 bg-attention/10 p-3 text-sm text-foreground">
+              This prompt no longer matches its migration baseline
+              {drift[active].baseline_migration && (
+                <>
+                  {' '}
+                  (<span className="font-mono text-xs">{drift[active].baseline_migration}</span>)
+                </>
+              )}
+              {drift[active].admin_edited ? ', most likely because it was edited here' : ''}. The next
+              prompt migration for this kind will refuse to run and block the deploy until the edit is
+              folded into that migration or reverted.
+            </div>
+          )}
 
           {/* Where this prompt is used */}
           {u && (

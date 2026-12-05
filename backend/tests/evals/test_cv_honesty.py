@@ -41,7 +41,7 @@ from uuid import uuid4
 import pytest
 
 from app.agents.cv_composer import _format_user_prompt
-from tests.evals.conftest import latest_db_body
+from tests.evals.prompt_bodies import latest_db_body
 
 pytestmark = pytest.mark.eval
 

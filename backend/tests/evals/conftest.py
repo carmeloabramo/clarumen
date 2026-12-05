@@ -21,10 +21,7 @@
 
 from __future__ import annotations
 
-import json
 import os
-import pathlib
-import re
 
 import pytest
 
@@ -47,7 +44,16 @@ _HAS_BEDROCK = os.environ.get("LLM_PROVIDER", "").strip().lower() == "bedrock" a
 )
 
 
+# OpenRouter-routed evals (test_model_lab_cases.py) need only an OpenRouter
+# key; they never touch the Anthropic or Bedrock clients.
+_HAS_OPENROUTER = bool(os.environ.get("OPENROUTER_API_KEY", "").strip())
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    skip_openrouter = pytest.mark.skip(reason="no OPENROUTER_API_KEY set")
+    for item in items:
+        if "openrouter_ok" in item.keywords and not _HAS_OPENROUTER:
+            item.add_marker(skip_openrouter)
     if _HAS_REAL_KEY:
         return
     skip_direct = pytest.mark.skip(reason="no real ANTHROPIC_API_KEY set (placeholder detected)")
@@ -55,7 +61,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         reason="no real ANTHROPIC_API_KEY and LLM_PROVIDER is not bedrock with AWS credentials"
     )
     for item in items:
-        if "eval" not in item.keywords:
+        if "eval" not in item.keywords or "openrouter_ok" in item.keywords:
             continue
         if _HAS_BEDROCK and "bedrock_ok" in item.keywords:
             continue
@@ -64,79 +70,10 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 # ── Latest-audit-body resolver + autouse fixture ───────────────────────────
 
-_ALEMBIC_DIR = pathlib.Path(__file__).parent.parent.parent / "alembic" / "versions"
-
-
-def _extract_quoted_body(src: str, marker: str) -> str | None:
-    """Extract a JSON-quoted string literal assigned to `marker` in the
-    migration source. Returns the decoded body or None if not found.
-    Audit migrations embed _NEW_CONTENT via json.dumps() in the builder
-    script, so the literal is always a JSON string we can decode.
-
-    LATENT-DEFECT NOTE: the hand-walked escape scanner handles `\\\\` and
-    `\\"` correctly but does not interpret `\\uXXXX` Unicode escape
-    sequences. Today's _NEW_CONTENT bodies are ASCII prose, so this is
-    fine. If a future audit introduces a prompt body containing
-    non-ASCII characters (emojis, smart quotes, IT/ES/FR idioms),
-    json.dumps will emit `\\uXXXX` escapes that the slice extraction
-    would skip over, producing a malformed slice that `json.loads`
-    then rejects (returning None). Surfaced in the 6e587fe postmortem
-    as a preventive note — switch to a proper JSON-literal parser if
-    a v3 audit introduces non-ASCII content."""
-    # Anchor to a line-start assignment (`^_NEW_CONTENT =`). A bare
-    # substring `find` would match the SAME constant name mentioned in an
-    # audit migration's Builder-extraction docstring (e.g. "_NEW_CONTENT =
-    # that body with the anchor spliced ...") before the real assignment,
-    # then decode `""` and return it — a silent false body. The real
-    # constant is always at column 0; docstring mentions never are.
-    m = re.search(rf'^{re.escape(marker)}\s*=\s*', src, re.MULTILINE)
-    if m is None:
-        return None
-    quote_start = src.find('"', m.end())
-    if quote_start < 0:
-        return None
-    i = quote_start + 1
-    while i < len(src):
-        ch = src[i]
-        if ch == "\\":
-            i += 2  # skip escape + next char
-            continue
-        if ch == '"':
-            break
-        i += 1
-    if i >= len(src):
-        return None
-    return json.loads(src[quote_start:i + 1])
-
-
-def latest_db_body(kind: str) -> str:
-    """Walk audit migrations newest-first; return _NEW_CONTENT of the
-    latest one whose _KIND == kind. Audit migrations carry both _KIND
-    and _NEW_CONTENT constants since the templating in 0068.
-
-    Extracts via regex/JSON-decode rather than importing the migration
-    module — alembic.op is not importable outside an alembic runtime
-    context, so importlib-loading the migration raises ImportError.
-
-    Raises RuntimeError when no audit migration touches the kind — the
-    case before the first audit on a freshly-seeded prompt (the eval
-    would use the bootstrap fallback in that state)."""
-    # GLOB-EXPIRY NOTE: `0[0-9][0-9][0-9]` matches 0000–0999. The prior
-    # `00[0-9][0-9]` bound expired at migration 0100 — it silently stopped
-    # seeing new audits (0100+), so the fixture fell back to the last
-    # ≤0099 body per kind and prompt changes shipped "tested" but unseen
-    # (B21 postmortem, 2026-05-28). Bump to `[0-9]{4}` semantics before
-    # migration 1000 ships. Same expiry-vigilance applies to any glob /
-    # regex / numeric range whose width is intentional but bounded.
-    candidates = sorted(_ALEMBIC_DIR.glob("0[0-9][0-9][0-9]_*.py"), reverse=True)
-    for path in candidates:
-        src = path.read_text(encoding="utf-8")
-        m = re.search(r'^_KIND\s*=\s*"([^"]+)"', src, re.MULTILINE)
-        if m and m.group(1) == kind:
-            body = _extract_quoted_body(src, "_NEW_CONTENT")
-            if body is not None:
-                return body
-    raise RuntimeError(f"no audit migration found for kind={kind!r}")
+# Re-exported so existing `from tests.evals.conftest import latest_db_body`
+# imports keep working. The resolver lives in prompt_bodies.py (ast-based;
+# the old regex scanner here mis-read 14 of 21 kinds, see that module).
+from tests.evals.prompt_bodies import latest_db_body  # noqa: E402,F401
 
 
 @pytest.fixture(autouse=True)

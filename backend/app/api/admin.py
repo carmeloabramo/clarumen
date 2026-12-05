@@ -294,6 +294,66 @@ def prompt_usage(
     return out
 
 
+class PromptDriftOut(BaseModel):
+    kind: str
+    # matches: live body equals the newest audit migration's body.
+    # differs: it doesn't (most often an edit made here) — the next audit
+    #          migration for this kind will refuse to run and block deploy.
+    # no_baseline: no audit migration owns this kind (seed-era prompt).
+    # unknown: the newest migration's body is computed, not a literal.
+    status: str
+    baseline_migration: str | None
+    live_version: int
+    # The current body was written from /admin/prompts (save or revert),
+    # judged from who archived the previous version. Covers kinds with
+    # no baseline too.
+    admin_edited: bool
+
+
+@router.get("/prompts/drift", response_model=list[PromptDriftOut])
+def prompt_drift(
+    _: UUID = Depends(require_admin), db: Session = Depends(get_db)
+) -> list[PromptDriftOut]:
+    """Live prompts vs their migration baseline. Read-only. Run before
+    merging a prompt PR: a `differs` kind makes that migration raise."""
+    from app.services.prompt_baseline import baselines
+
+    base = baselines()
+    rows = db.execute(select(PromptTemplate).order_by(PromptTemplate.kind)).scalars().all()
+    # Admin save/revert archives the outgoing version with the admin's id;
+    # migrations archive with NULL. So the archive row for version N-1
+    # tells us who wrote the live version N.
+    archived_by = {
+        (kind, version): who
+        for kind, version, who in db.execute(
+            select(
+                PromptTemplateVersion.kind,
+                PromptTemplateVersion.version,
+                PromptTemplateVersion.created_by_account_id,
+            )
+        ).all()
+    }
+    out: list[PromptDriftOut] = []
+    for r in rows:
+        b = base.get(r.kind)
+        if b is None:
+            status = "no_baseline"
+        elif b.body is None:
+            status = "unknown"
+        else:
+            status = "matches" if r.content == b.body else "differs"
+        out.append(
+            PromptDriftOut(
+                kind=r.kind,
+                status=status,
+                baseline_migration=b.migration if b else None,
+                live_version=r.version,
+                admin_edited=archived_by.get((r.kind, r.version - 1)) is not None,
+            )
+        )
+    return out
+
+
 # ── Accounts (admin view) ────────────────────────────────────────────────────
 
 

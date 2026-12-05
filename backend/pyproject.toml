@@ -75,6 +75,7 @@ packages = ["app"]
 markers = [
     "eval: real Anthropic API calls (deselect by default; run with `-m eval`)",
     "pg_integration: needs a real Postgres (CI backend-pg job; run with `-m pg_integration`)",
+    "openrouter_ok: eval routed through OpenRouter (needs OPENROUTER_API_KEY + EVAL_MODELS)",
     "bedrock_ok: eval that routes through the project client, so it runs on Bedrock without an Anthropic key",
 ]
 addopts = "-m 'not eval and not pg_integration'"
