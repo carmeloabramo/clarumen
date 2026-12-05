@@ -171,6 +171,14 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     ("0245_coach_promotion_v5_dedupe.py", "coach_promotion_addendum"),
     ("0246_coach_negotiation_v2_current_data_country_norms.py", "coach_negotiation_addendum"),
     ("0247_coach_extractor_v4_language_echo.py", "coach_extractor"),
+    # Coach summary prompts (2026-12-05, Phase 2 PR 15): five synthesis prompts.
+    # The owner chose "Allow these edits" when asked about this guard directly
+    # for these five migrations.
+    ("0248_coach_synthesis_v6_quotes_chat_signal.py", "coach_synthesis"),
+    ("0249_coach_offer_synthesis_v4_null_lean.py", "coach_offer_decision_synthesis"),
+    ("0250_coach_promotion_synthesis_v3_quotes.py", "coach_promotion_synthesis"),
+    ("0251_coach_negotiation_synthesis_v2_quotes.py", "coach_negotiation_synthesis"),
+    ("0252_coach_role_fit_synthesis_v2_quotes.py", "coach_role_fit_synthesis"),
 }
 
 

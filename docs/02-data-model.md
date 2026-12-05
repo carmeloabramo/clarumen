@@ -2,7 +2,12 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0247`.**
+**Current migration head: `0252`.**
+
+> `0248`-`0252` (2026-12-05) coach summary prompts (hash-guarded): user quotes in « » instead of straight double
+> quotes (JSON safety); `coach_synthesis` v6 accepts a quoted chat theme as the signal when there are no
+> personality results; `coach_offer_decision_synthesis` v4 returns a null lean instead of an error for thin chats.
+> No schema change.
 
 > `0241`-`0247` (2026-12-05) coach turn prompts (hash-guarded): `coach_system` v15 drops its developer notes;
 > Career Base, offer-decision, role-fit, promotion and negotiation addenda (no number pressure, may name "neither
