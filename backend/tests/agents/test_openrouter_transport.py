@@ -200,6 +200,9 @@ def test_is_openrouter_slug(name, ok) -> None:
         ("anthropic/claude-sonnet-5.5", True, {"type": "between_tools"}),
         ("anthropic/claude-sonnet-5.5", False, {"type": "between_tools"}),
         ("anthropic/claude-fable-5", True, {"type": "between_tools"}),
+        # Haiku 5.5 400s on between_tools and takes disabled (probe 2026-12-06).
+        ("anthropic/claude-haiku-5.5", True, {"type": "disabled"}),
+        ("anthropic/claude-haiku-5.5", False, {"type": "disabled"}),
     ],
 )
 def test_thinking_off_is_model_aware(model, explicit_off, thinking) -> None:

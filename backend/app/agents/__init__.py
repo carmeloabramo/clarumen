@@ -528,7 +528,9 @@ def _system_for_provider(system_blocks: list[dict[str, Any]]) -> list[dict[str, 
 #     Mistral Large 4 returned no text at all. Small budgets (the classifiers
 #     use 60-80) need a floor on those models or every reply comes back empty.
 _CLAUDE_4_RE = re.compile(r"claude-(?:opus|sonnet|haiku)-4\b")
-_REJECTS_THINKING_DISABLED_RE = re.compile(r"claude-(?:opus|sonnet|haiku)-5[.-]5|claude-fable")
+# Haiku 5.5 is not in it: it takes `disabled` and 400s on `between_tools`
+# (measured on the EU endpoint 2026-12-06; the Model lab caught it).
+_REJECTS_THINKING_DISABLED_RE = re.compile(r"claude-(?:opus|sonnet)-5[.-]5|claude-fable")
 # Output-token floor for models that always reason. Sized to clear the
 # 70-330 reasoning tokens seen for a one-line reply; tune per model from the
 # Model lab rather than raising it blindly (it is billed as output).
@@ -558,7 +560,8 @@ def request_options(
         ``explicit_off=False`` (the bypass classifiers, which have never sent a
         ``thinking`` key) nothing is added, so their Bedrock requests stay
         byte-identical while production is on Bedrock.
-      - Claude 5.x / Fable that reject ``disabled``: ``between_tools``.
+      - Opus / Sonnet 5.5 and Fable, which reject ``disabled``:
+        ``between_tools``. Haiku 5.5 is the opposite (``between_tools`` 400s).
       - Other Claude (Sonnet 5, Opus 5): ``disabled`` — Sonnet 5 thinks by
         default when ``thinking`` is omitted (the 0184 empty-reply bug).
       - Non-Claude: no ``thinking`` key, ``effort: low``; reasoning cannot be

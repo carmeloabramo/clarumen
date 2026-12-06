@@ -129,7 +129,8 @@ The OpenRouter transport landed 2026-12-06 (below); `response_format: json_schem
 |---|---|---|
 | Claude 4.x | `adaptive` + effort | `disabled` (bypass agents: nothing, as always) |
 | Claude 5 (Sonnet 5, Opus 5) | `adaptive` + effort | `disabled` (they think by default if omitted) |
-| Claude 5.5, Fable | `adaptive` + effort | `between_tools` (`disabled` → 400) |
+| Opus / Sonnet 5.5, Fable | `adaptive` + effort | `between_tools` (`disabled` → 400) |
+| Haiku 5.5 | `adaptive` + effort | `disabled` (`between_tools` → 400; omitted also works) |
 | Any non-Claude | `adaptive` + effort | no `thinking`, effort `low` (`disabled` → 400, "reasoning is mandatory") |
 
 Non-Claude models also get `max_tokens` raised to `NON_CLAUDE_MIN_MAX_TOKENS` (2048): they reason first, and with a small budget (the classifiers use 60-80) the reply comes back with no text. Reply text is `response_text(msg)` — the `text` blocks joined — never `content[0].text`, which is a thinking block on those models. Billed cost comes from `usage_cost_usd()` (OpenRouter's `usage.cost`; in `call_stream` from the `message_delta` event, because the SDK's final message drops it) into `llm_usage.cost_usd_micros`. An empty reply still records its usage (`ok=False`): the tokens were billed. The bypass classifiers (safety, topic_classifier, role_summary_restructurer) record a usage row through `record_bypass_usage(account_id, ...)` when the caller passes an account; it is a no-op without one (eval tests, the `0040` backfill) and never raises. The key is sent as `auth_token` only (Bearer); adding `api_key` (`X-Api-Key`) made OpenRouter answer 401 "User not found". No `user` / `metadata` / session fields are ever sent: OpenRouter forwards them to Broadcast. Tests: `tests/agents/test_openrouter_transport.py`.
