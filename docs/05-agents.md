@@ -129,7 +129,8 @@ The OpenRouter transport landed 2026-12-06 (below); `response_format: json_schem
 |---|---|---|
 | Claude 4.x | `adaptive` + effort | `disabled` (bypass agents: nothing, as always) |
 | Claude 5 (Sonnet 5, Opus 5) | `adaptive` + effort | `disabled` (they think by default if omitted) |
-| Opus / Sonnet 5.5, Fable | `adaptive` + effort | `between_tools` (`disabled` → 400) |
+| Sonnet 5.5, Fable | `adaptive` + effort | `between_tools` (`disabled` → 400) |
+| Opus 5.5 | `adaptive` + effort | `adaptive` + effort `low` (`between_tools` and `disabled` → 400, "reasoning is mandatory") |
 | Haiku 5.5 | `adaptive` + effort | `disabled` (`between_tools` → 400; omitted also works) |
 | Any non-Claude | `adaptive` + effort | no `thinking`, effort `low` (`disabled` → 400, "reasoning is mandatory") |
 

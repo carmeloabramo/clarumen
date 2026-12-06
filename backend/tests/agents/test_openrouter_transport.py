@@ -612,3 +612,18 @@ def test_applies_as_claude_only_on_bedrock(monkeypatch) -> None:
     assert applies_as("mistralai/mistral-large-4-0") is None
     assert applies_as("anthropic/claude-sonnet-4.6") == "claude-sonnet-4-6"
     assert applies_as("anthropic/claude-sonnet-5.5") is None
+
+
+@pytest.mark.parametrize("explicit_off", [True, False])
+def test_opus_55_off_is_adaptive_low(explicit_off) -> None:
+    # between_tools and disabled both 400 on Opus 5.5 (probe 2026-12-06).
+    opts = agents.request_options("anthropic/claude-opus-5.5", None, 2400,
+                                  explicit_off=explicit_off)
+    assert opts["thinking"] == {"type": "adaptive"}
+    assert opts["output_config"] == {"effort": "low"}
+    assert opts["max_tokens"] == 2400
+
+
+def test_opus_55_keeps_a_set_effort() -> None:
+    opts = agents.request_options("anthropic/claude-opus-5.5", "medium", 8000)
+    assert opts["output_config"] == {"effort": "medium"}

@@ -530,7 +530,11 @@ def _system_for_provider(system_blocks: list[dict[str, Any]]) -> list[dict[str, 
 _CLAUDE_4_RE = re.compile(r"claude-(?:opus|sonnet|haiku)-4\b")
 # Haiku 5.5 is not in it: it takes `disabled` and 400s on `between_tools`
 # (measured on the EU endpoint 2026-12-06; the Model lab caught it).
-_REJECTS_THINKING_DISABLED_RE = re.compile(r"claude-(?:opus|sonnet)-5[.-]5|claude-fable")
+_REJECTS_THINKING_DISABLED_RE = re.compile(r"claude-sonnet-5[.-]5|claude-fable")
+# Opus 5.5 can't think "off" at all: `between_tools` and `disabled` both 400
+# ("Reasoning is mandatory"); adaptive at effort low is the smallest setting
+# that works (EU endpoint probe 2026-12-06, found by the Model lab).
+_REASONING_MANDATORY_CLAUDE_RE = re.compile(r"claude-opus-5[.-]5")
 # Output-token floor for models that always reason. Sized to clear the
 # 70-330 reasoning tokens seen for a one-line reply; tune per model from the
 # Model lab rather than raising it blindly (it is billed as output).
@@ -560,8 +564,9 @@ def request_options(
         ``explicit_off=False`` (the bypass classifiers, which have never sent a
         ``thinking`` key) nothing is added, so their Bedrock requests stay
         byte-identical while production is on Bedrock.
-      - Opus / Sonnet 5.5 and Fable, which reject ``disabled``:
-        ``between_tools``. Haiku 5.5 is the opposite (``between_tools`` 400s).
+      - Sonnet 5.5 and Fable, which reject ``disabled``: ``between_tools``.
+        Haiku 5.5 is the opposite (``between_tools`` 400s).
+      - Opus 5.5, which rejects both: ``adaptive`` at effort ``low``.
       - Other Claude (Sonnet 5, Opus 5): ``disabled`` — Sonnet 5 thinks by
         default when ``thinking`` is omitted (the 0184 empty-reply bug).
       - Non-Claude: no ``thinking`` key, ``effort: low``; reasoning cannot be
@@ -578,6 +583,9 @@ def request_options(
         opts["thinking"] = {"type": "adaptive"}
         opts["output_config"] = {"effort": effort}
     elif not claude:
+        opts["output_config"] = {"effort": "low"}
+    elif _REASONING_MANDATORY_CLAUDE_RE.search(resolved_model):
+        opts["thinking"] = {"type": "adaptive"}
         opts["output_config"] = {"effort": "low"}
     elif _REJECTS_THINKING_DISABLED_RE.search(resolved_model):
         opts["thinking"] = {"type": "between_tools"}
