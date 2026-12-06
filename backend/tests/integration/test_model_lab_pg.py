@@ -77,22 +77,21 @@ def test_batch_runs_cases_records_checks_and_picks(monkeypatch) -> None:
     db.commit()
     calls: list[tuple[str, int]] = []
 
-    async def fake_run_messages(client, models, messages, *, max_tokens, temperature=None):
+    async def fake_run_like_prod(
+        client, model, system, messages, *, max_tokens, effort, temperature=None
+    ):
         calls.append((messages[0]["role"], max_tokens))
-        return [
-            {
-                "model": m,
-                "output": '{"path": "optimizer", "rationale": "x"}' if m == "a/good" else "nope",
-                "error": None,
-                "latency_ms": 100,
-                "cost_usd": 0.001,
-            }
-            for m in models
-        ]
+        return {
+            "model": model,
+            "output": '{"path": "optimizer", "rationale": "x"}' if model == "a/good" else "nope",
+            "error": None,
+            "latency_ms": 100,
+            "cost_usd": 0.001,
+        }
 
     started: list = []
     monkeypatch.setattr(settings, "openrouter_api_key", "sk-or-test")
-    monkeypatch.setattr(model_lab, "run_messages", fake_run_messages)
+    monkeypatch.setattr(model_lab, "run_like_prod", fake_run_like_prod)
     monkeypatch.setattr(model_lab_suite, "start_batch", lambda bid: started.append(bid))
     app.dependency_overrides[require_admin] = lambda: admin.id
     app.dependency_overrides[require_admin_account] = lambda: admin
@@ -112,7 +111,9 @@ def test_batch_runs_cases_records_checks_and_picks(monkeypatch) -> None:
 
         # Run the batch body directly (the route schedules it on the loop).
         asyncio.run(model_lab_suite._run_batch(started[0]))
-        assert calls == [("system", 200)]
+        # One production-shaped request per model; the conversation carries
+        # no system turn (system blocks travel separately, as in production).
+        assert calls == [("user", 200), ("user", 200)]
 
         d = c.get(f"/api/admin/model-lab/batches/{batch_id}").json()
         assert d["status"] == "done" and d["cases_done"] == 1
@@ -138,6 +139,98 @@ def test_batch_runs_cases_records_checks_and_picks(monkeypatch) -> None:
                       json={"models": ["a"], "case_ids": ["nope"]}).status_code == 422
         assert c.delete(f"/api/admin/model-lab/batches/{batch_id}").status_code == 204
         batch_id = None
+    finally:
+        app.dependency_overrides.pop(require_admin, None)
+        app.dependency_overrides.pop(require_admin_account, None)
+        if batch_id:
+            db.query(ModelLabRun).filter(ModelLabRun.batch_id == batch_id).delete()
+            db.query(ModelLabBatch).filter(ModelLabBatch.id == batch_id).delete()
+        db.delete(db.get(Account, admin.id))
+        db.commit()
+        db.close()
+
+
+def test_makers_batch_runs_each_case_at_its_class(monkeypatch) -> None:
+    """A makers batch: every lane runs its model for the case's size class,
+    a model shared by two lanes is called once, and the summary splits cost
+    and speed per class."""
+    import asyncio
+
+    from app.api.deps import require_admin, require_admin_account
+    from app.config import settings
+    from app.main import app
+    from app.models.model_lab import ModelLabBatch
+    from app.services import model_lab_suite
+
+    db = SessionLocal()
+    admin = Account(email=f"lab-{uuid4().hex[:8]}@example.com", is_admin=True)
+    db.add(admin)
+    db.commit()
+    calls: list[str] = []
+
+    async def fake_run_like_prod(
+        client, model, system, messages, *, max_tokens, effort, temperature=None
+    ):
+        calls.append(model)
+        return {
+            "model": model,
+            "output": '{"path": "optimizer", "rationale": "x"}',
+            "error": None,
+            "latency_ms": 200 if "mistral" in model else 100,
+            "cost_usd": 0.002 if "mistral" in model else 0.001,
+        }
+
+    started: list = []
+    monkeypatch.setattr(settings, "openrouter_api_key", "sk-or-test")
+    monkeypatch.setattr(model_lab, "run_like_prod", fake_run_like_prod)
+    monkeypatch.setattr(model_lab_suite, "start_batch", lambda bid: started.append(bid))
+    app.dependency_overrides[require_admin] = lambda: admin.id
+    app.dependency_overrides[require_admin_account] = lambda: admin
+    batch_id = None
+    lanes = [
+        {"label": "Claude", "small": "anthropic/h", "medium": "anthropic/s",
+         "large": "anthropic/o"},
+        {"label": "Mistral", "small": "mistralai/sm", "medium": "mistralai/lg",
+         "large": "mistralai/lg"},
+        # Shares Claude's small model: called once for both lanes.
+        {"label": "Mix", "small": "anthropic/h", "medium": "x/m", "large": "x/l"},
+    ]
+    try:
+        c = TestClient(app)
+        suites = c.get("/api/admin/model-lab/suites").json()
+        assert suites["classes"]["intent_classifier"] == "small"
+        assert suites["max_lanes"] == 5 and suites["presets"]
+        bad = c.post("/api/admin/model-lab/batches",
+                     json={"models": ["a/b"], "lanes": lanes, "case_ids": ["intent-optimizer"]})
+        assert bad.status_code == 422
+        r = c.post(
+            "/api/admin/model-lab/batches",
+            json={"lanes": lanes, "case_ids": ["intent-optimizer"],
+                  "class_overrides": {"tailoring": "large"}},
+        )
+        assert r.status_code == 200, r.text
+        batch_id = r.json()["id"]
+        assert r.json()["models"] == ["Claude", "Mistral", "Mix"]
+
+        asyncio.run(model_lab_suite._run_batch(started[0]))
+        assert sorted(calls) == ["anthropic/h", "mistralai/sm"]
+
+        d = c.get(f"/api/admin/model-lab/batches/{batch_id}").json()
+        res = {x["model"]: x for x in d["cases"][0]["results"]}
+        assert res["Claude"]["model_id"] == "anthropic/h"
+        assert res["Mix"]["model_id"] == "anthropic/h"
+        assert res["Mistral"]["model_id"] == "mistralai/sm"
+        assert {x["size_class"] for x in res.values()} == {"small"}
+        per = {m["model"]: m for m in d["per_model"]}
+        assert per["Mistral"]["per_class"]["small"] == {
+            "calls": 1, "cost_usd": 0.002, "avg_cost_usd": 0.002, "avg_latency_ms": 200,
+        }
+        assert d["class_overrides"] == {"tailoring": "large"}
+
+        url = f"/api/admin/model-lab/batches/{batch_id}/cases/{d['cases'][0]['run_id']}/preferred"
+        assert c.put(url, json={"model": "Mistral"}).status_code == 204
+        d = c.get(f"/api/admin/model-lab/batches/{batch_id}").json()
+        assert {m["model"]: m["preferred"] for m in d["per_model"]}["Mistral"] == 1
     finally:
         app.dependency_overrides.pop(require_admin, None)
         app.dependency_overrides.pop(require_admin_account, None)

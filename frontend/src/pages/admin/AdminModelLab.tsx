@@ -164,7 +164,7 @@ export default function AdminModelLab() {
         </TabsList>
 
         <TabsContent value="suites" className="pt-4">
-          <ModelLabSuites status={status} models={models}>
+          <ModelLabSuites status={status} models={models} catalog={catalog}>
             <ModelPickers max={status.max_models} catalog={catalog} models={models} setModels={setModels} />
           </ModelLabSuites>
         </TabsContent>

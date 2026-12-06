@@ -10,7 +10,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -20,6 +20,7 @@ from app.models.account import Account
 from app.models.model_lab import ModelLabBatch, ModelLabRun
 from app.models.strategy import PromptTemplate
 from app.services import model_lab, model_lab_suite
+from app.services.model_classes import MAKER_PRESETS, PROMPT_CLASS, SIZE_CLASSES
 
 router = APIRouter(prefix="/admin/model-lab", tags=["admin"])
 
@@ -177,6 +178,10 @@ def suites(_: UUID = Depends(require_admin)) -> dict[str, Any]:
             {"id": p.id, "label": p.label, "stress": p.stress} for p in s.personas.values()
         ],
         "jobs": [{"id": j.id, "label": j.label, "stress": j.stress} for j in s.jobs.values()],
+        # "Compare makers": each kind's size class and the editable presets.
+        "classes": PROMPT_CLASS,
+        "presets": MAKER_PRESETS,
+        "max_lanes": model_lab.MAX_LANES,
         "cases": [
             {
                 "id": c.id,
@@ -209,8 +214,37 @@ def preview_case(
     return {"system": built.system, "messages": built.messages, "max_tokens": built.max_tokens}
 
 
+class LaneIn(BaseModel):
+    """One maker in a "compare makers" batch: its model per size class."""
+
+    label: str = Field(min_length=1, max_length=40)
+    small: str = Field(min_length=3, max_length=200)
+    medium: str = Field(min_length=3, max_length=200)
+    large: str = Field(min_length=3, max_length=200)
+
+    @field_validator("label", "small", "medium", "large", mode="before")
+    @classmethod
+    def _strip(cls, v: object) -> object:
+        # Before the length checks, so "   " is rejected rather than stored
+        # as an empty label (results are keyed by it).
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("small", "medium", "large")
+    @classmethod
+    def _slug(cls, v: str) -> str:
+        from app.agents import is_openrouter_slug
+
+        if not is_openrouter_slug(v):
+            raise ValueError("use an OpenRouter id, vendor/model")
+        return v
+
+
 class BatchIn(BaseModel):
-    models: list[str] = Field(min_length=1, max_length=model_lab.MAX_MODELS)
+    # Exactly one of `models` (compare models) or `lanes` (compare makers).
+    models: list[str] = Field(default_factory=list, max_length=model_lab.MAX_MODELS)
+    lanes: list[LaneIn] = Field(default_factory=list, max_length=model_lab.MAX_LANES)
+    # {prompt_kind: small|medium|large}, this batch only (makers batches).
+    class_overrides: dict[str, str] = Field(default_factory=dict, max_length=100)
     # Empty = every case in the suite.
     case_ids: list[str] = Field(default_factory=list, max_length=500)
     temperature: float | None = Field(default=None, ge=0, le=2)
@@ -218,10 +252,39 @@ class BatchIn(BaseModel):
     @field_validator("models")
     @classmethod
     def _distinct(cls, v: list[str]) -> list[str]:
-        return LabRunIn._distinct(v)
+        return LabRunIn._distinct(v) if v else v
+
+    @field_validator("class_overrides")
+    @classmethod
+    def _classes(cls, v: dict[str, str]) -> dict[str, str]:
+        bad = {k: c for k, c in v.items() if c not in SIZE_CLASSES}
+        if bad:
+            raise ValueError(f"class must be one of {', '.join(SIZE_CLASSES)}")
+        unknown = sorted(set(v) - PROMPT_CLASS.keys())
+        if unknown:
+            # A typo would otherwise be ignored silently by class_for().
+            raise ValueError(f"unknown prompt kinds: {', '.join(unknown)}")
+        return v
+
+    @model_validator(mode="after")
+    def _one_mode(self) -> BatchIn:
+        if bool(self.models) == bool(self.lanes):
+            raise ValueError("send either models or lanes")
+        labels = [lane.label for lane in self.lanes]
+        if len(set(labels)) != len(labels):
+            raise ValueError("each maker needs its own label")
+        return self
+
+
+class ClassSummary(BaseModel):
+    calls: int
+    cost_usd: float
+    avg_cost_usd: float | None
+    avg_latency_ms: int | None
 
 
 class ModelSummary(BaseModel):
+    # The model id, or the lane label in a makers batch.
     model: str
     cost_usd: float
     avg_latency_ms: int | None
@@ -231,11 +294,15 @@ class ModelSummary(BaseModel):
     cases_all_passed: int
     errors: int
     preferred: int
+    # Makers batches: the same numbers per size class (empty otherwise).
+    per_class: dict[str, ClassSummary] = Field(default_factory=dict)
 
 
 class BatchSummary(BaseModel):
     id: UUID
     models: list[str]
+    lanes: list[dict[str, str]] | None = None
+    class_overrides: dict[str, str] | None = None
     status: str
     created_at: datetime
     finished_at: datetime | None
@@ -261,14 +328,30 @@ class BatchDetail(BatchSummary):
     cases: list[BatchCase]
 
 
+def _class_summary(rows: list[dict[str, Any]]) -> ClassSummary:
+    """Cost and speed of one lane's calls in one size class. Average cost is
+    per call that reported a cost, so an errored call doesn't drag it down."""
+    costs = [x["cost_usd"] for x in rows if x.get("cost_usd") is not None]
+    lats = [x["latency_ms"] for x in rows if x.get("latency_ms") is not None and not x.get("error")]
+    return ClassSummary(
+        calls=len(rows),
+        cost_usd=round(sum(costs), 6),
+        avg_cost_usd=round(sum(costs) / len(costs), 6) if costs else None,
+        avg_latency_ms=int(sum(lats) / len(lats)) if lats else None,
+    )
+
+
 def _summarise(b: ModelLabBatch, runs: list[ModelLabRun]) -> BatchSummary:
     per: list[ModelSummary] = []
     for m in b.models:
         cost, lats, passed, total, all_ok, errors = 0.0, [], 0, 0, 0, 0
+        by_class: dict[str, list[dict[str, Any]]] = {}
         for r in runs:
             res = next((x for x in r.results if x.get("model") == m), None)
             if res is None:
                 continue
+            if res.get("size_class"):
+                by_class.setdefault(res["size_class"], []).append(res)
             cost += res.get("cost_usd") or 0.0
             if res.get("latency_ms") is not None:
                 lats.append(res["latency_ms"])
@@ -291,11 +374,14 @@ def _summarise(b: ModelLabBatch, runs: list[ModelLabRun]) -> BatchSummary:
                 cases_all_passed=all_ok,
                 errors=errors,
                 preferred=sum(1 for r in runs if r.preferred_model == m),
+                per_class={c: _class_summary(rows) for c, rows in by_class.items()},
             )
         )
     return BatchSummary(
         id=b.id,
         models=list(b.models),
+        lanes=b.lanes,
+        class_overrides=b.class_overrides,
         status=model_lab_suite.effective_status(b.status, b.updated_at),
         created_at=b.created_at,
         finished_at=b.finished_at,
@@ -328,9 +414,13 @@ async def create_batch(
         raise HTTPException(status_code=422, detail=f"Unknown cases: {', '.join(sorted(unknown))}")
     if not case_ids:
         raise HTTPException(status_code=422, detail="Pick at least one case.")
+    lanes = [lane.model_dump() for lane in body.lanes] or None
     batch = ModelLabBatch(
         created_by=admin.id,
-        models=body.models,
+        # A makers batch keys its results by lane label (see _summarise).
+        models=[lane["label"] for lane in lanes] if lanes else body.models,
+        lanes=lanes,
+        class_overrides=(body.class_overrides or None) if lanes else None,
         case_ids=case_ids,
         temperature=body.temperature,
         status="running",

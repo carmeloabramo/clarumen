@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, Eye, EyeOff, Play, RotateCw, Trash2, Trophy, X } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { Check, ChevronDown, ChevronRight, Eye, EyeOff, Play, Plus, RotateCw, Trash2, Trophy, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '../../api'
 import { Badge } from '@/components/ui/badge'
@@ -18,7 +18,9 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
-import { errorText, seconds, usd, type Status } from './modelLabShared'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ModelPicker } from '@/components/admin/ModelPicker'
+import { errorText, seconds, usd, type ModelInfo, type Status } from './modelLabShared'
 import { formatDateTime } from '@/lib/formatDate'
 
 type SuiteCase = {
@@ -31,7 +33,15 @@ type SuiteCase = {
   checks: string[]
 }
 
+type SizeClass = 'small' | 'medium' | 'large'
+const CLASSES: SizeClass[] = ['small', 'medium', 'large']
+
+type Lane = { label: string; small: string; medium: string; large: string }
+
 type Suite = {
+  classes?: Record<string, SizeClass>
+  presets?: Lane[]
+  max_lanes?: number
   personas: { id: string; label: string; stress: string }[]
   jobs: { id: string; label: string; stress: string }[]
   cases: SuiteCase[]
@@ -48,7 +58,12 @@ type CaseResult = {
   completion_tokens: number | null
   cost_usd: number | null
   checks: CheckResult[]
+  model_id?: string | null
+  size_class?: SizeClass | null
+  stop_reason?: string | null
 }
+
+type ClassStats = { calls: number; cost_usd: number; avg_cost_usd: number | null; avg_latency_ms: number | null }
 
 type ModelSummary = {
   model: string
@@ -60,6 +75,7 @@ type ModelSummary = {
   cases_all_passed: number
   errors: number
   preferred: number
+  per_class?: Partial<Record<SizeClass, ClassStats>>
 }
 
 type BatchSummary = {
@@ -72,6 +88,8 @@ type BatchSummary = {
   cases_done: number
   preferred_total: number
   per_model: ModelSummary[]
+  lanes?: Lane[] | null
+  class_overrides?: Record<string, SizeClass> | null
 }
 
 type BatchCase = {
@@ -90,6 +108,17 @@ type BatchDetail = BatchSummary & { cases: BatchCase[] }
 
 const ALL = '__all__'
 const POLL_MS = 3000
+
+const XL_COLS: Record<number, string> = {
+  1: 'xl:grid-cols-1',
+  2: 'xl:grid-cols-2',
+  3: 'xl:grid-cols-3',
+  4: 'xl:grid-cols-4',
+  5: 'xl:grid-cols-5',
+}
+function gridCols(n: number): string {
+  return `grid gap-4 md:grid-cols-2 ${XL_COLS[Math.min(Math.max(n, 1), 5)]}`
+}
 
 /** Short display name for an OpenRouter id: `openai/gpt-5-mini` -> `gpt-5-mini`. */
 function short(model: string): string {
@@ -123,10 +152,12 @@ function passCount(r: CaseResult): [number, number] {
 export default function ModelLabSuites({
   status,
   models,
+  catalog,
   children,
 }: {
   status: Status
   models: string[]
+  catalog: ModelInfo[]
   children: React.ReactNode
 }) {
   const [suite, setSuite] = useState<Suite | null>(null)
@@ -136,11 +167,15 @@ export default function ModelLabSuites({
   const [starting, setStarting] = useState(false)
   const [batches, setBatches] = useState<BatchSummary[]>([])
   const [batch, setBatch] = useState<BatchDetail | null>(null)
+  const [mode, setMode] = useState<'models' | 'makers'>('models')
+  const [lanes, setLanes] = useState<Lane[]>([])
+  const [overrides, setOverrides] = useState<Record<string, SizeClass>>({})
 
   useEffect(() => {
     api.get<Suite>('/admin/model-lab/suites')
       .then((s) => {
         setSuite(s)
+        setLanes((s.presets ?? []).slice(0, 3).map((p) => ({ ...p })))
         setSelected(new Set(s.cases.map((c) => c.id)))
       })
       .catch((e) => setSuiteError(errorText(e, 'Could not load the test suites')))
@@ -180,7 +215,59 @@ export default function ModelLabSuites({
       return next
     })
 
+  const maxLanes = suite?.max_lanes ?? 5
+  const classOf = (kind: string): SizeClass => overrides[kind] ?? suite?.classes?.[kind] ?? 'medium'
+  const updateLane = (i: number, patch: Partial<Lane>) =>
+    setLanes((prev) => prev.map((l, j) => (j === i ? { ...l, ...patch } : l)))
+
+  const startMakers = async () => {
+    if (!lanes.length) {
+      toast.error('Add at least one maker')
+      return
+    }
+    const labels = lanes.map((l) => l.label.trim())
+    if (labels.some((l) => !l) || new Set(labels).size !== labels.length) {
+      toast.error('Every maker needs a distinct label')
+      return
+    }
+    if (lanes.some((l) => !l.small.trim() || !l.medium.trim() || !l.large.trim())) {
+      toast.error('Pick a small, medium and large model for every maker')
+      return
+    }
+    if (!selected.size) {
+      toast.error('Pick at least one case')
+      return
+    }
+    const classOverrides: Record<string, SizeClass> = {}
+    for (const [k, v] of Object.entries(overrides)) {
+      if (v !== suite?.classes?.[k]) classOverrides[k] = v
+    }
+    setStarting(true)
+    try {
+      const t = parseFloat(temperature)
+      const b = await api.post<BatchSummary>('/admin/model-lab/batches', {
+        lanes: lanes.map((l, i) => ({
+          label: labels[i],
+          small: l.small.trim(),
+          medium: l.medium.trim(),
+          large: l.large.trim(),
+        })),
+        class_overrides: classOverrides,
+        case_ids: [...selected],
+        temperature: isNaN(t) ? null : t,
+      })
+      setBatches((prev) => [b, ...prev])
+      setBatch({ ...b, cases: [] })
+      toast.success(`Running ${b.cases_total} cases on ${lanes.length} makers`)
+    } catch (e) {
+      toast.error(errorText(e, 'Could not start the batch'))
+    } finally {
+      setStarting(false)
+    }
+  }
+
   const start = async () => {
+    if (mode === 'makers') return startMakers()
     const picked = models.map((m) => m.trim()).filter(Boolean)
     if (!picked.length) {
       toast.error('Pick at least one model')
@@ -242,7 +329,22 @@ export default function ModelLabSuites({
 
   return (
     <div className="space-y-6">
-      {children}
+      <Tabs value={mode} onValueChange={(v) => setMode(v as 'models' | 'makers')}>
+        <TabsList>
+          <TabsTrigger value="models">Compare models</TabsTrigger>
+          <TabsTrigger value="makers">Compare makers</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {mode === 'models' ? children : (
+        <MakerLanes lanes={lanes} presets={suite.presets ?? []} max={maxLanes} catalog={catalog}
+          onUpdate={updateLane}
+          onAdd={() => setLanes((prev) => {
+            const p = (suite.presets ?? []).find((x) => !prev.some((l) => l.label === x.label))
+            return [...prev, p ? { ...p } : { label: `Maker ${prev.length + 1}`, small: '', medium: '', large: '' }]
+          })}
+          onRemove={(i) => setLanes((prev) => prev.filter((_, j) => j !== i))} />
+      )}
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -275,6 +377,22 @@ export default function ModelLabSuites({
                   <span className="font-mono text-xs">{kind}</span>
                   <span className="text-xs text-muted-foreground">({ids.length})</span>
                 </label>
+                {mode === 'makers' && (
+                  <div className="flex items-center gap-2 pl-6">
+                    <span className="text-xs text-muted-foreground">Class</span>
+                    <Select value={classOf(kind)} onValueChange={(v) => setOverrides((prev) => ({ ...prev, [kind]: v as SizeClass }))}>
+                      <SelectTrigger className="h-7 w-28 text-xs" aria-label={`Class for ${kind}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CLASSES.map((k) => <SelectItem key={k} value={k}>{k}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    {suite.classes?.[kind] && classOf(kind) !== suite.classes[kind] && (
+                      <span className="text-xs text-muted-foreground">(default {suite.classes[kind]})</span>
+                    )}
+                  </div>
+                )}
                 <ul className="space-y-1.5 pl-6">
                   {cases.map((c) => (
                     <li key={c.id}>
@@ -285,6 +403,9 @@ export default function ModelLabSuites({
                           onCheckedChange={(v) => toggle([c.id], v === true)}
                         />
                         <span>
+                          {mode === 'makers' && (
+                            <Badge variant="outline" className="mr-1.5 px-1.5 py-0 text-[10px] font-normal">{classOf(kind)}</Badge>
+                          )}
                           <span className="text-foreground">{c.title}</span>
                           <span className="block text-muted-foreground">{c.stress}</span>
                         </span>
@@ -304,7 +425,7 @@ export default function ModelLabSuites({
           <Input id="suite-temperature" type="number" min="0" max="2" step="0.1" placeholder="default"
             value={temperature} onChange={(e) => setTemperature(e.target.value)} className="w-28" />
         </div>
-        <Button onClick={() => void start()} disabled={starting || !status.configured || !selected.size}>
+        <Button onClick={() => void start()} disabled={starting || !status.configured || !selected.size || (mode === 'makers' && !lanes.length)}>
           <Play className="h-4 w-4 mr-2" />
           {starting ? 'Starting…' : `Run ${selected.size} cases`}
         </Button>
@@ -441,6 +562,109 @@ function BatchView({
   )
 }
 
+function PerClassTable({ batch }: { batch: BatchDetail }) {
+  return (
+    <div className="overflow-x-auto rounded-md border border-border">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-border bg-muted/40">
+            <th rowSpan={2} className="px-3 py-2 text-left font-medium text-muted-foreground">Per size class</th>
+            {CLASSES.map((k) => (
+              <th key={k} colSpan={2} className="px-3 py-1.5 text-left text-xs font-semibold text-foreground">{k}</th>
+            ))}
+          </tr>
+          <tr className="border-b border-border bg-muted/40">
+            {CLASSES.map((k) => (
+              <Fragment key={k}>
+                <th className="px-3 py-1 text-left text-xs font-normal text-muted-foreground">Cost / call</th>
+                <th className="px-3 py-1 text-left text-xs font-normal text-muted-foreground">Time / call</th>
+              </Fragment>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {batch.per_model.map((m) => (
+            <tr key={m.model} className="border-b border-border last:border-0">
+              <td className="px-3 py-1.5 font-mono text-xs font-semibold text-foreground">{m.model}</td>
+              {CLASSES.map((k) => {
+                const st = m.per_class?.[k]
+                return (
+                  <Fragment key={k}>
+                    <td className="px-3 py-1.5 tabular-nums text-foreground">{st ? usd(st.avg_cost_usd) : '—'}</td>
+                    <td className="px-3 py-1.5 tabular-nums text-foreground">{st ? seconds(st.avg_latency_ms) : '—'}</td>
+                  </Fragment>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function MakerLanes({
+  lanes, presets, max, catalog, onUpdate, onAdd, onRemove,
+}: {
+  lanes: Lane[]
+  presets: Lane[]
+  max: number
+  catalog: ModelInfo[]
+  onUpdate: (i: number, patch: Partial<Lane>) => void
+  onAdd: () => void
+  onRemove: (i: number) => void
+}) {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-foreground">
+          Makers <span className="font-normal text-muted-foreground">({lanes.length} of {max})</span>
+        </h2>
+        <Button variant="outline" size="sm" onClick={onAdd} disabled={lanes.length >= max}>
+          <Plus className="h-4 w-4 mr-1.5" />
+          Add maker
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Each maker answers every case with its small, medium or large model, depending on the case&apos;s class.
+      </p>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {lanes.map((l, i) => (
+          <div key={i} className="min-w-0 space-y-3 rounded-md border border-border p-3">
+            <div className="flex items-end gap-2">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Label htmlFor={`lane-label-${i}`} className="text-xs text-muted-foreground">Label</Label>
+                <Input id={`lane-label-${i}`} value={l.label} onChange={(e) => onUpdate(i, { label: e.target.value })} />
+              </div>
+              <Select value="" onValueChange={(v) => {
+                const p = presets.find((x) => x.label === v)
+                if (p) onUpdate(i, { ...p })
+              }}>
+                <SelectTrigger className="w-32" aria-label="Maker preset">
+                  <SelectValue placeholder="Preset" />
+                </SelectTrigger>
+                <SelectContent>
+                  {presets.map((p) => <SelectItem key={p.label} value={p.label}>{p.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Button variant="ghost" size="sm" aria-label="Remove maker" disabled={lanes.length <= 1} onClick={() => onRemove(i)}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+            {CLASSES.map((k) => (
+              <div key={k} className="space-y-1.5">
+                <Label htmlFor={`lane-${i}-${k}`} className="text-xs capitalize text-muted-foreground">{k}</Label>
+                <ModelPicker id={`lane-${i}-${k}`} value={l[k]} onChange={(v) => onUpdate(i, { [k]: v })}
+                  catalog={catalog} className="w-full" />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Summary({ batch }: { batch: BatchDetail }) {
   const rows: [string, (m: ModelSummary) => string][] = [
     ['Checks passed', (m) => `${m.checks_passed}/${m.checks_total}${m.checks_total ? ` (${Math.round((100 * m.checks_passed) / m.checks_total)}%)` : ''}`],
@@ -463,7 +687,9 @@ function Summary({ batch }: { batch: BatchDetail }) {
     'Total cost': best((m) => m.cost_usd, false),
     'Average response time': best((m) => m.avg_latency_ms ?? Infinity, false),
   }
+  const isMakers = !!batch.lanes?.length
   return (
+    <div className="space-y-3">
     <div className="overflow-x-auto rounded-md border border-border">
       <table className="w-full text-sm">
         <thead>
@@ -488,6 +714,8 @@ function Summary({ batch }: { batch: BatchDetail }) {
         </tbody>
       </table>
     </div>
+    {isMakers && <PerClassTable batch={batch} />}
+    </div>
   )
 }
 
@@ -504,7 +732,7 @@ function CaseRow({
   // Names stay hidden in blind mode until this case has a pick.
   const hide = blind && !c.preferred_model
   const results = hide ? blindOrder(c.results, c.run_id) : c.results
-  const name = (r: CaseResult, i: number) => (hide ? `Answer ${String.fromCharCode(65 + i)}` : short(r.model))
+  const name = (r: CaseResult, i: number) => (hide ? `Answer ${String.fromCharCode(65 + i)}` : r.model_id ? r.model : short(r.model))
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="rounded-md border border-border">
@@ -536,13 +764,24 @@ function CaseRow({
             <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/40 p-3 text-xs">{c.user_input}</pre>
           </CollapsibleContent>
         </Collapsible>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className={gridCols(results.length)}>
           {results.map((r, i) => {
             const picked = c.preferred_model === r.model
             return (
               <div key={r.model} className={`min-w-0 space-y-3 rounded-lg border p-3 ${picked ? 'border-primary' : 'border-border'}`}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-semibold text-foreground break-all">{name(r, i)}</span>
+                  <div className="min-w-0">
+                    <span className="font-mono text-xs font-semibold text-foreground break-all">{name(r, i)}</span>
+                    {r.model_id && !hide && (
+                      <span className="block font-mono text-[10px] text-muted-foreground break-all">{r.model_id}</span>
+                    )}
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {r.size_class && <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">{r.size_class}</Badge>}
+                      {r.stop_reason === 'max_tokens' && (
+                        <Badge variant="destructive" className="px-1.5 py-0 text-[10px] font-normal">cut off</Badge>
+                      )}
+                    </div>
+                  </div>
                   <Button
                     size="sm"
                     variant={picked ? 'default' : 'outline'}

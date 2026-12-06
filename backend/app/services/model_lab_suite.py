@@ -1,4 +1,5 @@
-"""Model lab test suites: made-up cases run as a batch across up to 3 models.
+"""Model lab test suites: made-up cases run as a batch across up to 3 models,
+or across up to 5 makers, each case at its size class (services/model_classes.py).
 
 Admin -> Model lab -> Test suites. The fixtures live in `app/model_lab_fixtures/`
 (fake personas, job ads and cases, all invented: the lab's OpenRouter
@@ -44,6 +45,7 @@ from app.agents import (
     _LANGUAGE_NAMES,
     _coach_language_directive,
     _language_directive,
+    _load_prompt_row,
     _wrap_pasted,
     _wrap_user_data,
     get_prompt,
@@ -53,6 +55,7 @@ from app.agents.cv_provenance import split_experience_bullets
 from app.agents.enrich import ENRICH_VERBATIM
 from app.agents.interview_mock import MOCK_FEEDBACK_VERBATIM
 from app.services import model_lab
+from app.services.model_classes import class_for
 
 log = logging.getLogger(__name__)
 
@@ -68,7 +71,7 @@ SYNTHESIS_CONTEXT: dict[str, str] = {
     "coach_role_fit_synthesis": "role_fit",
 }
 
-#: Cases in flight at once within a batch (each fans out to up to 3 models).
+#: Cases in flight at once within a batch (each fans out to up to 5 models).
 CASE_CONCURRENCY = 3
 #: A running batch with no progress for this long is shown as interrupted
 #: (the API process restarted under it). It can be resumed.
@@ -778,6 +781,52 @@ def start_batch(batch_id: UUID) -> None:
     task.add_done_callback(_tasks.discard)
 
 
+def plan_columns(
+    models: list[str],
+    lanes: list[dict[str, str]] | None,
+    kind: str | None,
+    overrides: dict[str, str] | None = None,
+) -> list[dict[str, Any]]:
+    """What each result column of one case runs.
+
+    Model batch: one column per model. Makers batch: one column per lane,
+    labelled with the lane and running the lane's model for the case's class.
+    The `model` key is what the summary, the "best" pick and the UI key on.
+    """
+    if not lanes:
+        return [{"model": m, "model_id": m} for m in models]
+    size = class_for(kind, overrides)
+    return [
+        {"model": lane["label"], "model_id": lane[size], "size_class": size} for lane in lanes
+    ]
+
+
+async def run_columns(
+    client: Any,
+    columns: list[dict[str, Any]],
+    built: Built,
+    *,
+    effort: str | None,
+    temperature: float | None,
+) -> list[dict[str, Any]]:
+    """Run each distinct model once, production-shaped, and give every column
+    its copy (two makers lanes may share a model). Each copy keeps the call's
+    cost, so a lane's totals are what that maker would cost on its own; the
+    batch's real spend is lower when lanes share a model."""
+    ids = list(dict.fromkeys(col["model_id"] for col in columns))
+    raw = await asyncio.gather(
+        *[
+            model_lab.run_like_prod(
+                client, mid, built.system, built.messages,
+                max_tokens=built.max_tokens, effort=effort, temperature=temperature,
+            )
+            for mid in ids
+        ]
+    )
+    by_id = dict(zip(ids, raw, strict=True))
+    return [{**by_id[col["model_id"]], **col} for col in columns]
+
+
 async def _run_batch(batch_id: UUID) -> None:
     """Run every case of a batch that has no result row yet (so a resumed
     batch only runs what is missing). Each case commits as it finishes."""
@@ -789,6 +838,8 @@ async def _run_batch(batch_id: UUID) -> None:
         if batch is None:
             return
         models: list[str] = list(batch.models)
+        lanes: list[dict[str, str]] | None = list(batch.lanes) if batch.lanes else None
+        overrides: dict[str, str] = dict(batch.class_overrides or {})
         temperature = batch.temperature
         created_by = batch.created_by
         done = set(
@@ -801,14 +852,24 @@ async def _run_batch(batch_id: UUID) -> None:
     suite = load_suite()
     sem = asyncio.Semaphore(CASE_CONCURRENCY)
 
-    def build(case: Case | None) -> tuple[Built | None, str | None]:
+    def build(case: Case | None) -> tuple[Built | None, str | None, str | None]:
+        """(built case, error, the kind's thinking_effort as production reads it)."""
         if case is None:
-            return None, "Case no longer exists in the fixtures."
+            return None, "Case no longer exists in the fixtures.", None
         with SessionLocal() as db:
             try:
-                return build_case(db, case, suite), None
+                built = build_case(db, case, suite)
             except Exception as e:  # e.g. the prompt kind is missing in this DB
-                return None, f"Could not build case: {e}"[:500]
+                return None, f"Could not build case: {e}"[:500], None
+            try:
+                effort = _load_prompt_row(db, case.kind)[2]
+            except Exception:
+                # Thinking off instead of the kind's effort: the case's cost
+                # and time would understate production for reasoning models.
+                log.warning("model lab: no thinking_effort for %s, running with none",
+                            case.kind, exc_info=True)
+                effort = None
+            return built, None, effort
 
     def save(case_id: str, kind: str | None, system: str, user: str, results: list) -> None:
         with SessionLocal() as db:
@@ -832,18 +893,18 @@ async def _run_batch(batch_id: UUID) -> None:
         # DB work runs in a thread: this coroutine lives on the API's loop.
         async with sem:
             case = suite.case(case_id)
-            built, error = await asyncio.to_thread(build, case)
+            built, error, effort = await asyncio.to_thread(build, case)
+            columns = plan_columns(models, lanes, case.kind if case else None, overrides)
             if built is not None and case is not None:
-                results = await model_lab.run_messages(
-                    client, models, built.chat_messages(),
-                    max_tokens=built.max_tokens, temperature=temperature,
+                results = await run_columns(
+                    client, columns, built, effort=effort, temperature=temperature
                 )
                 for r in results:
                     r["checks"] = evaluate_checks(case.checks, r["output"])
                 system, user = "\n\n".join(built.system), built.user_input()
             else:
                 results = [
-                    {"model": m, "output": None, "error": error, "checks": []} for m in models
+                    {**col, "output": None, "error": error, "checks": []} for col in columns
                 ]
                 system, user = "", ""
             await asyncio.to_thread(
@@ -851,7 +912,7 @@ async def _run_batch(batch_id: UUID) -> None:
             )
 
     try:
-        async with model_lab.new_client() as client:
+        async with model_lab.new_prod_client() as client:
             outcomes = await asyncio.gather(
                 *[one(client, cid) for cid in todo], return_exceptions=True
             )

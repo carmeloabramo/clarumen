@@ -2,7 +2,9 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0270`.**
+**Current migration head: `0271`.**
+
+> `0271` (2026-12-06) `model_lab_batches.lanes` and `class_overrides` (JSONB, nullable): Model lab "compare makers" batches. `lanes` is `[{label, small, medium, large}]` (OpenRouter ids); each case runs on the lane's model for its size class (`services/model_classes.py`). For these batches `models` holds the lane labels, which result rows use as their `model` key. NULL on "compare models" batches and every older row.
 
 > `0270` (2026-12-06) `llm_usage.cost_usd_micros` (BIGINT, nullable; CHECK `>= 0` added `NOT VALID` under `lock_timeout 5s`, so no table scan under lock): the charge the provider reported, in millionths of a USD. Filled for OpenRouter calls (`usage.cost`), NULL for the direct API, Bedrock and every older row. When set, `cost_cents` is derived from it; `services/budget.py` and `services/spend_anomaly.py` sum `models/usage.py::spent_cents()` (micros when present, else `cost_cents`), identical to before while every row is Bedrock.
 

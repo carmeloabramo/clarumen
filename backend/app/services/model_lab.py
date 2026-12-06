@@ -24,6 +24,8 @@ import httpx
 from app.config import settings
 
 MAX_MODELS = 3
+# Lanes in a "compare makers" test-suite batch (each lane is one maker).
+MAX_LANES = 5
 _UA = {"X-Title": "Clarumen model lab"}
 _TIMEOUT = httpx.Timeout(connect=10.0, read=180.0, write=30.0, pool=10.0)
 _MODELS_TTL = 3600.0
@@ -261,3 +263,92 @@ def eu_catalogue_ids() -> frozenset[str]:
     ids = frozenset(m["id"] for m in r.json().get("data", []) if m.get("id"))
     _catalogue_cache = (now, ids)
     return ids
+
+
+# --------------------------------------------------------------------------
+# Production-shaped calls (test-suite batches, since 2026-12-06)
+# --------------------------------------------------------------------------
+#
+# Test suites exist to choose production models on quality, cost and speed,
+# so they send what production would send: the Anthropic Messages API through
+# the same SDK, with `agents.request_options()` (model-aware thinking-off /
+# effort and the token floor for reasoning models) and the prompt kind's
+# `thinking_effort`. Chat Completions without those settings let reasoning
+# models think freely, which misstates both cost and latency.
+#
+# Always the LAB key and the lab base URL (EU host enforced): never the
+# production key, whose workspace carries real user data.
+
+
+def new_prod_client() -> Any:
+    """An AsyncAnthropic client on the lab workspace. Bearer only, no retries
+    (a lab number should be one call, not three)."""
+    from anthropic import AsyncAnthropic
+
+    _headers()  # LabNotConfigured without a key
+    base = _base_url().removesuffix("/v1")  # the SDK appends /v1/messages
+    return AsyncAnthropic(
+        base_url=base,
+        auth_token=settings.openrouter_api_key,
+        default_headers=_UA,
+        max_retries=0,
+        timeout=_TIMEOUT.read or 180.0,
+    )
+
+
+async def run_like_prod(
+    client: Any,
+    model: str,
+    system: list[str],
+    messages: list[dict[str, str]],
+    *,
+    max_tokens: int,
+    effort: str | None,
+    temperature: float | None = None,
+) -> dict[str, Any]:
+    """One call shaped like production. Same result keys as `_run_messages`,
+    plus `stop_reason`; never raises (a failure is the row's `error`)."""
+    from app.agents import request_options, response_text, usage_cost_usd
+
+    opts = request_options(model, effort, max_tokens)
+    blocks: list[dict[str, Any]] = [{"type": "text", "text": t} for t in system if t]
+    if len(blocks) > 1:
+        # Production marks the per-profile context block for prompt caching.
+        blocks[-1]["cache_control"] = {"type": "ephemeral"}
+    kwargs: dict[str, Any] = {"model": model, "system": blocks, "messages": messages, **opts}
+    # Adaptive thinking only accepts the default temperature.
+    if temperature is not None and opts.get("thinking", {}).get("type") != "adaptive":
+        kwargs["temperature"] = temperature
+    result: dict[str, Any] = {
+        "model": model,
+        "output": None,
+        "error": None,
+        "latency_ms": None,
+        "prompt_tokens": None,
+        "completion_tokens": None,
+        "cached_tokens": None,
+        "cost_usd": None,
+        "stop_reason": None,
+        "applies_as": applies_as(model),
+    }
+    started = time.perf_counter()
+    try:
+        msg = await client.messages.create(**kwargs)
+        result["latency_ms"] = int((time.perf_counter() - started) * 1000)
+        usage = getattr(msg, "usage", None)
+        cache_read = getattr(usage, "cache_read_input_tokens", 0) or 0
+        cache_write = getattr(usage, "cache_creation_input_tokens", 0) or 0
+        result["output"] = response_text(msg)
+        result["stop_reason"] = getattr(msg, "stop_reason", None)
+        uncached = getattr(usage, "input_tokens", 0) or 0
+        result["prompt_tokens"] = uncached + cache_read + cache_write
+        result["completion_tokens"] = getattr(usage, "output_tokens", None)
+        result["cached_tokens"] = cache_read
+        result["cost_usd"] = usage_cost_usd(usage)
+        if not result["output"]:
+            result["error"] = f"Empty reply (stop_reason={result['stop_reason']})"
+    except Exception as e:  # the SDK's APIError family and transport errors
+        result["latency_ms"] = int((time.perf_counter() - started) * 1000)
+        message = getattr(e, "message", None) or str(e)
+        result["error"] = f"{type(e).__name__}: {message}"[:500]
+    return result

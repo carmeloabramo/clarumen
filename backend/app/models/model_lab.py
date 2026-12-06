@@ -12,7 +12,9 @@ from app.db import Base
 
 
 class ModelLabBatch(Base):
-    """One test-suite run: a set of built-in cases through up to 3 models."""
+    """One test-suite run: a set of built-in cases through up to 3 models, or
+    (0271) through up to 5 maker lanes, each case on the lane's model for the
+    case's size class."""
 
     __tablename__ = "model_lab_batches"
 
@@ -22,7 +24,13 @@ class ModelLabBatch(Base):
         ForeignKey("accounts.id", ondelete="SET NULL"),
         nullable=True,
     )
+    # Model ids, or for a makers batch the lane labels (result rows use the
+    # label as their `model` key, so summaries and "best" picks work alike).
     models: Mapped[list] = mapped_column(JSONB, nullable=False)
+    # Makers batches only (0271): [{label, small, medium, large}] and an
+    # optional {prompt_kind: class} override for this batch.
+    lanes: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    class_overrides: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     case_ids: Mapped[list] = mapped_column(JSONB, nullable=False)
     temperature: Mapped[float | None] = mapped_column(Float, nullable=True)
     # running -> done; `interrupted` is set lazily when a running batch has
@@ -52,6 +60,8 @@ class ModelLabRun(Base):
     # [{model, output, error, latency_ms, prompt_tokens, completion_tokens,
     #   cached_tokens, cost_usd, applies_as, checks?}] in the order the models
     #   were picked. `checks` ([{label, ok, detail}]) only on test-suite rows.
+    #   Makers batches: `model` is the lane label, plus `model_id` (the
+    #   OpenRouter id that ran), `size_class` and `stop_reason`.
     results: Mapped[list] = mapped_column(JSONB, nullable=False)
     # Test-suite rows only (0212): the batch and the fixture case they ran.
     batch_id: Mapped[UUID | None] = mapped_column(

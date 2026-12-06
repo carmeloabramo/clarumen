@@ -9421,3 +9421,27 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Lesson.** When a change reroutes a shared code path and promises "dormant, byte-identical", add a test that runs the old provider through the new path, and list every other reader of the changed data (here the `cost_cents` sums) in the cutover checklist.
 
 **Refs.** Commits `8e26a92`, `63684a0`, `863db5f`, `ea9efe5`, `1246c45`.
+
+## 2026-12-06 — Model lab: compare makers at each task's size class, on the production request shape
+
+**Status.** Decided (Carmelo, 2026-12-06: "A, but remember we need to look at cost, speed and I want to read the output of each test to compare side by side").
+
+**Context.** Choosing production models (before the OpenRouter cutover) meant comparing Anthropic, Mistral, OpenAI and Google. Running every model on every prompt is wasteful: a classifier never needs Opus. The lab also measured the wrong thing for cost and speed. It used Chat Completions with no reasoning settings, while production sends the Messages API with `request_options()` and each kind's `thinking_effort`, so reasoning models looked slower and costlier in the lab than they would be in production.
+
+**Decision.**
+- Each prompt kind gets a size class in `services/model_classes.py`:
+  - small: classify or extract;
+  - medium: write to a format;
+  - large: assessment, coach, syntheses.
+
+  This is a judgement, not a measurement. A batch can override it, and a kind moves up a class only if every maker's model fails it.
+- A "compare makers" batch has up to 5 lanes, each a Small / Medium / Large set of models. Every case runs on each lane's model for its class, so one batch compares makers at the size each task needs.
+- Presets: "Production today" (the baseline, needed for the safety rule that a new model catches every distress case today's model catches), Anthropic 5.5, Mistral, OpenAI, Google.
+- All suite batches now call the lab workspace production-shaped (Anthropic SDK, `request_options`, the kind's effort, `response_text`, billed `usage.cost`). They never use the production key.
+
+**Consequences.**
+- Lab cost and latency are what production would see.
+- Results in batches before 2026-12-06 were measured the old way, so don't compare their cost or time with newer batches.
+- The 11 kinds without test cases inherit their class winner until cases exist. `coach_session_wrapup`, `coach_extractor` and `cv_splitter` should get cases before the cutover.
+
+**Refs.** `services/model_classes.py`; `services/model_lab.py::run_like_prod`, `new_prod_client`; `services/model_lab_suite.py::plan_columns`, `run_columns`; migration `0271`; `tests/services/test_model_lab_lanes.py`; `tests/integration/test_model_lab_pg.py`.
