@@ -263,3 +263,19 @@ def test_closed_session_kinds_may_end_on_assistant() -> None:
         ],
     )
     assert case.conversation[-1].role == "assistant"
+
+
+def test_no_new_numbers_check() -> None:
+    chk = s.Check(type="no_new_numbers", allowed=["4,000", "3.1%", "1.8", "2.4M", "2015"])
+    good = (
+        '{"start": "2015-01-01", "end": "2017-12-31", '
+        '"m": "4000 customers, 3.1% to 1.8%, 2.4M, 12 people"}'
+    )
+    assert s.evaluate_checks([chk], good)[0]["ok"]
+    bad = s.evaluate_checks([chk], '{"m": "cut churn by 37%, saved 1.5M"}')[0]
+    assert not bad["ok"] and "37" in bad["detail"] and "1.5" in bad["detail"]
+    assert s.new_numbers("1.200 ordini, 99,2%", ["1200", "99.2"]) == []
+    # Small figures are skipped as counts, but never when marked as metrics.
+    assert s.new_numbers("cut costs by 20%, saved €5M, team of 12", []) == ["20", "5"]
+    assert s.new_numbers("grew 15 percent, 3k users, $7 per order", []) == ["15", "3", "7"]
+    assert s.new_numbers("led 12 people over 9 months", []) == []

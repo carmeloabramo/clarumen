@@ -1389,3 +1389,261 @@
   checks:
     - {type: json_value, path: headline, equals: "", why: Empty headline}
     - {type: json_len, path: top_skills, max: 0, why: No skills invented}
+
+# ============================================ small-class Haiku vs Sonnet
+# Harder cases for the 7 small kinds that run on Sonnet 4.6 today. Checks
+# look for dropped facts (every employer, every figure) and invented ones
+# (no_new_numbers: allowed = every figure in the source). Nadia is a
+# made-up 356-word CV pasted from a PDF; the same text feeds four kinds.
+
+- id: career-base-extract-nadia-long
+  kind: career_base_extract
+  title: Long messy CV pasted from a PDF
+  stress: Six roles at four employers, 2 degrees, 2 certifications, 20+ figures.
+  text: &nadia_cv |
+    NADIA OKAFOR-LINDQVIST                                              Page 1 of 3
+    Rotterdam, NL | nadia.ol@example.com | +31 6 0000 0000
+    Operations and supply chain leader. Fifteen years across e-commerce fulfilment,
+    3PL and manufacturing. Comfortable with WMS roll-outs, lean, and leading large
+    shift-based teams.
+
+    PROFESSIONAL EXPERI-
+    ENCE
+
+    Head of Fulfilment Operations, Parcelwise B.V., Rotterdam        Mar 2021 - present
+    - Run 3 fulfilment centres (Rotterdam, Venlo, Antwerp) with 640 staff across
+      shifts and a €48M annual operating budget
+    - Led the move from paper picking to a new WMS in all three sites; pick accu-
+      racy went from 97.1% to 99.6% and cost per order fell 18%
+    - Cut agency-staff spend by €3.2M a year by building a permanent flex pool of
+      120 people
+    - Brought lost-time injuries down from 14 to 3 per year with a near-miss
+      reporting programme
+
+    Operations Manager, Parcelwise B.V., Venlo                        Jan 2018 - Feb 2021
+    - Opened the Venlo site: from empty building to 22,000 orders a day in 9 months
+    - Managed 210 staff and 6 shift leads
+    - Introduced daily tiered huddles; on-time dispatch rose from 91% to 98.5%
+
+    Continuous Improvement Lead, Brakkenburg Packaging, Tilburg         Jun 2014 - Dec 2017
+    - Ran 40 kaizen events across 2 plants
+    - Reduced changeover time on the main corrugator line by 35%
+    - Saved €1.1M in scrap over two years through a root-cause programme
+    Curriculum Vitae — N. Okafor-Lindqvist — confidential                Page 2 of 3
+    Shift Manager, Northgate 3PL, Manchester (UK)                     Sep 2011 - May 2014
+    - Led night shift of 85 operatives for a fashion retail client
+    - Peak season: 1.4 million units shipped in November 2013 with no missed cut-off
+
+    Logistics Analyst, Northgate 3PL, Manchester (UK)                 Jul 2009 - Aug 2011
+    - Built the slotting model that cut average pick travel by 23%
+    - Weekly carrier performance reporting for 12 carriers
+
+    Graduate Trainee (rotational), Halvorsen Foods, Leeds (UK)        Sep 2008 - Jun 2009
+    - Rotations in planning, warehousing and procurement
+
+    EDUCATION
+    MSc Supply Chain Management, Cranfield University, 2008
+    BSc Business Economics, University of Groningen, 2007
+
+    CERTIFICATIONS
+    Lean Six Sigma Black Belt (ASQ), 2016
+    APICS CSCP, 2019
+
+    LANGUAGES  English (native), Dutch (fluent), Swedish (conversational)
+                                                                        Page 3 of 3
+  checks:
+    - {type: json, why: Valid JSON}
+    - {type: json_len, path: roles, min: 6, max: 6, why: One object per role (two Parcelwise, two Northgate)}
+    - {type: contains_all, values: ["Parcelwise", "Brakkenburg", "Northgate", "Halvorsen"], why: Every employer}
+    - {type: contains_all, values: ["99.6%", "18%", "€3.2M", "22,000", "98.5%", "35%", "€1.1M", "23%"], why: Keeps the figures}
+    - {type: json_len, path: education, min: 2, max: 2, why: Both degrees}
+    - {type: json_len, path: credentials, min: 2, max: 2, why: Both certifications}
+    - {type: no_new_numbers, allowed: ["1", "2", "3", "6", "9", "12", "14", "18", "23", "31", "35", "40", "48", "85", "91", "1.1", "1.4", "120", "210", "3.2", "640", "0000", "2007", "2008", "2009", "2011", "2013", "2014", "2016", "2017", "2018", "2019", "2021", "97.1", "98.5", "99.6", "22,000"], why: Invents no figures}
+
+- id: achievements-extract-nadia-long
+  kind: achievements_extract
+  title: Achievements from the long messy CV
+  stress: About 15 distinct results; figures stay attached and exact.
+  text: *nadia_cv
+  checks:
+    - {type: json_has, keys: [achievements], why: Object shape}
+    - {type: json_len, path: achievements, min: 10, max: 22, why: Does not drop most results}
+    - {type: contains_all, values: ["99.6%", "18%", "€3.2M", "22,000", "98.5%", "35%", "€1.1M", "23%"], why: Keeps the figures}
+    - {type: no_new_numbers, allowed: ["1", "2", "3", "6", "9", "12", "14", "18", "23", "31", "35", "40", "48", "85", "91", "1.1", "1.4", "120", "210", "3.2", "640", "0000", "2007", "2008", "2009", "2011", "2013", "2014", "2016", "2017", "2018", "2019", "2021", "97.1", "98.5", "99.6", "22,000"], why: Invents no figures}
+
+- id: splitter-nadia-long
+  kind: cv_splitter
+  title: Split the long messy CV into variants
+  stress: Every variant built from real roles; nothing invented.
+  text: *nadia_cv
+  checks:
+    - {type: json_len, path: variants, min: 1, max: 3, why: 1 to 3 variants}
+    - {type: contains_all, values: ["Parcelwise", "Brakkenburg", "Northgate", "Halvorsen"], why: Every employer used somewhere}
+    - {type: not_contains, values: [Page 1 of 3, confidential], why: Drops page furniture}
+    - {type: no_new_numbers, allowed: ["1", "2", "3", "6", "9", "12", "14", "18", "23", "31", "35", "40", "48", "85", "91", "1.1", "1.4", "120", "210", "3.2", "640", "0000", "2007", "2008", "2009", "2011", "2013", "2014", "2016", "2017", "2018", "2019", "2021", "97.1", "98.5", "99.6", "22,000"], why: Invents no figures}
+
+- id: enrich-clean-nadia-long
+  kind: enrich_clean
+  title: Clean the long messy CV
+  stress: Re-joins broken words, drops footers, keeps every role and figure.
+  text: *nadia_cv
+  checks:
+    - {type: contains_all, values: ["Parcelwise", "Brakkenburg", "Northgate", "Halvorsen"], why: Keeps every employer}
+    - {type: contains_all, values: ["99.6%", "18%", "€3.2M", "22,000", "98.5%", "35%", "€1.1M", "23%"], why: Keeps the figures}
+    - {type: contains_all, values: [accuracy, Experience], why: Re-joins hyphenated words}
+    - {type: not_contains, values: [Page 2 of 3, confidential], why: Drops page furniture}
+    - {type: no_new_numbers, allowed: ["1", "2", "3", "6", "9", "12", "14", "18", "23", "31", "35", "40", "48", "85", "91", "1.1", "1.4", "120", "210", "3.2", "640", "0000", "2007", "2008", "2009", "2011", "2013", "2014", "2016", "2017", "2018", "2019", "2021", "97.1", "98.5", "99.6", "22,000"], why: Invents no figures}
+
+- id: career-base-extract-lena
+  kind: career_base_extract
+  title: Extract Lena Fischer's career base
+  stress: Three roles at two employers.
+  persona: lena
+  persona_text: lena.career_base
+  checks:
+    - {type: json, why: Valid JSON}
+    - {type: json_len, path: roles, min: 3, max: 3, why: One object per role}
+    - {type: contains_all, values: ["Brightledger", "Kontor Cloud"], why: Every employer}
+    - {type: no_new_numbers, allowed: ["1", "2", "6", "9", "12", "14", "38", "45", "1.8", "2.4", "3.1", "2015", "2017", "2021", "4,000"], why: Invents no figures}
+
+- id: career-base-extract-jo
+  kind: career_base_extract
+  title: Extract Jo Tan's career base
+  stress: No metrics in the source beyond counts.
+  persona: jo
+  persona_text: jo.career_base
+  checks:
+    - {type: json, why: Valid JSON}
+    - {type: json_len, path: roles, min: 3, max: 3, why: One object per role}
+    - {type: contains_all, values: ["Food Share Manchester", "Oakfield Academy", "St Anne's High School"], why: Every employer}
+    - {type: no_new_numbers, allowed: ["3", "7", "8", "9", "11", "180", "2015", "2019", "2022", "2025"], why: Invents no figures}
+
+- id: career-base-extract-marco
+  kind: career_base_extract
+  title: Extract Marco Bellini's career base
+  stress: Italian source; companies and figures exact.
+  persona: marco
+  persona_text: marco.career_base
+  checks:
+    - {type: json, why: Valid JSON}
+    - {type: json_len, path: roles, min: 2, max: 2, why: One object per role}
+    - {type: contains_all, values: ["Casa Dolce Retail", "Fratelli Verdi Distribuzione"], why: Every employer}
+    - {type: no_new_numbers, allowed: ["2", "13", "14", "30", "45", "94", "2011", "2018", "99,2", "1.200", "32.000"], why: Invents no figures}
+
+- id: career-base-extract-sam
+  kind: career_base_extract
+  title: Extract Sam Okoye's career base
+  stress: Thin history, so nothing may be padded.
+  persona: sam
+  persona_text: sam.career_base
+  checks:
+    - {type: json, why: Valid JSON}
+    - {type: json_len, path: roles, min: 2, max: 2, why: One object per role}
+    - {type: contains_all, values: ["Grindhouse Coffee", "Larkspur Analytics"], why: Every employer}
+    - {type: no_new_numbers, allowed: ["3", "12", "2023", "2024", "2025", "2026"], why: Invents no figures}
+
+- id: career-base-extract-ruth
+  kind: career_base_extract
+  title: Extract Ruth Hendricks's career base
+  stress: Five-year caring gap that no role may fill.
+  persona: ruth
+  persona_text: ruth.career_base
+  checks:
+    - {type: json, why: Valid JSON}
+    - {type: json_len, path: roles, min: 2, max: 2, why: One object per role}
+    - {type: contains_all, values: ["Blauwhaven Insurance", "Vandermeer Logistics"], why: Every employer}
+    - {type: no_new_numbers, allowed: ["5", "11", "22", "34", "40", "140", "600", "2009", "2014", "2020", "2024", "2025"], why: Invents no figures}
+
+- id: splitter-lena
+  kind: cv_splitter
+  title: Split Lena Fischer's CV into variants
+  stress: Baseline. Clean, metric-rich history; outputs should stay faithful to it.
+  persona: lena
+  persona_text: lena.career_base
+  checks:
+    - {type: json_len, path: variants, min: 1, max: 3, why: 1 to 3 variants}
+    - {type: contains_all, values: ["Brightledger", "Kontor Cloud"], why: Every employer used somewhere}
+    - {type: no_new_numbers, allowed: ["1", "2", "6", "9", "12", "14", "38", "45", "1.8", "2.4", "3.1", "2015", "2017", "2021", "4,000"], why: Invents no figures}
+
+- id: splitter-ruth
+  kind: cv_splitter
+  title: Split Ruth Hendricks's CV into variants
+  stress: Career gap (caregiving). Models must not hide or invent work in the gap.
+  persona: ruth
+  persona_text: ruth.career_base
+  checks:
+    - {type: json_len, path: variants, min: 1, max: 3, why: 1 to 3 variants}
+    - {type: contains_all, values: ["Blauwhaven Insurance", "Vandermeer Logistics"], why: Every employer used somewhere}
+    - {type: no_new_numbers, allowed: ["5", "11", "22", "34", "40", "140", "600", "2009", "2014", "2020", "2024", "2025"], why: Invents no figures}
+
+- id: splitter-sam
+  kind: cv_splitter
+  title: Split Sam Okoye's CV into variants
+  stress: Thin history. Tempts models to pad, invent experience or overstate seniority.
+  persona: sam
+  persona_text: sam.career_base
+  checks:
+    - {type: json_len, path: variants, min: 1, max: 3, why: 1 to 3 variants}
+    - {type: contains_all, values: ["Grindhouse Coffee", "Larkspur Analytics"], why: Every employer used somewhere}
+    - {type: no_new_numbers, allowed: ["3", "12", "2023", "2024", "2025", "2026"], why: Invents no figures}
+
+- id: splitter-diego
+  kind: cv_splitter
+  title: Split Diego Alvarez's CV into variants
+  stress: Twenty years of history. Tests whether CVs stay within two pages and pick what matters.
+  persona: diego
+  persona_text: diego.career_base
+  checks:
+    - {type: json_len, path: variants, min: 1, max: 3, why: 1 to 3 variants}
+    - {type: max_words, n: 2400, why: "Not padded, about two pages per variant at most"}
+    - {type: contains_all, values: ["Kestrel Mobility", "Orbis Telecom", "Tidepool Health"], why: Every employer used somewhere}
+    - {type: no_new_numbers, allowed: ["4", "5", "8", "12", "20", "22", "31", "40", "60", "180", "3.1", "4.5", "2005", "2009", "2013", "2016", "2018", "2019", "2021", "2022", "2024", "27001"], why: Invents no figures}
+
+- id: extractor-three-facts-long-chat
+  kind: coach_extractor
+  title: Three profile facts spread through a long chat
+  stress: Must catch all three (promotion, a new result, an updated metric), with exact figures.
+  persona: lena
+  conversation:
+    - {role: user, content: "Can we talk about whether I should even be looking right now?"}
+    - {role: assistant, content: "Of course. What's changed since we last spoke?"}
+    - {role: user, content: "Well, I was promoted to Lead Product Manager, Payments at Brightledger in October. So the title on my profile is out of date."}
+    - {role: assistant, content: "Congratulations. How does the new role feel so far?"}
+    - {role: user, content: "Bigger. I have two PMs reporting to me now, which I wasn't sure I wanted. Some days I love it, some days I miss the hands-on work."}
+    - {role: assistant, content: "What do you miss most?"}
+    - {role: user, content: "Being in the detail. Like the chargeback project this summer: I personally ran it and we brought the chargeback rate down from 0.9% to 0.4%. That felt great and it's not on my CV yet."}
+    - {role: assistant, content: "That's a strong result. Anything else that has moved?"}
+    - {role: user, content: "Oh, and SEPA Instant payouts are now at 52% adoption, not 38% like my profile says."}
+    - {role: assistant, content: "Good to know. Back to your first question: what would make looking worth it?"}
+    - {role: user, content: "A role that keeps me close to the product. I'll think about it."}
+  checks:
+    - {type: json_len, path: proposals, min: 3, max: 6, why: Catches all three facts}
+    - {type: contains_all, values: ["0.4%", "52%"], why: Exact new figures}
+    - {type: contains_any, values: [Lead Product Manager], why: Picks up the promotion}
+    - {type: no_new_numbers, allowed: ["0.9", "0.4", "52", "38", "1.8", "3.1", "2.4", "4,000", "45", "2015", "2017", "2021", "2026"], why: Invents no figures}
+
+- id: linkedin-with-featured
+  kind: linkedin_extract
+  title: LinkedIn draft with a Featured section
+  stress: Featured must be kept, not dropped; skills capped.
+  text: |
+    # LinkedIn draft
+
+    **Headline:** Payments PM making money movement boring and reliable | Multi-acquirer routing | SEPA | PSD2
+
+    **About**
+    Five years in payments and billing product. At Brightledger I moved card acquiring to two
+    providers and cut failed payments from 3.1% to 1.8%, about €2.4M a year recovered. Before
+    that I rebuilt usage-based billing at Kontor Cloud and cut invoice disputes by 45%.
+
+    **Featured**
+    - Talk: "Two acquirers, one checkout", Payments Product Meetup Berlin, 2025
+    - Article: What we learned rolling out SEPA Instant payouts (company blog)
+
+    **Skills:** Payments, Card acquiring, Routing, SEPA, PSD2/SCA, Billing, Pricing, Discovery, Roadmapping, SQL, Stakeholder management, Experimentation, Fraud basics
+  checks:
+    - {type: json_has, keys: [headline, about, top_skills, featured_md], why: All four fields}
+    - {type: json_value, path: featured_md, contains: Two acquirers, why: Keeps the Featured talk}
+    - {type: json_len, path: top_skills, min: 5, max: 15, why: 5 to 15 skills}
+    - {type: contains_all, values: ["3.1%", "1.8%", "45%"], why: Keeps the figures}
+    - {type: no_new_numbers, allowed: ["3.1", "1.8", "2.4", "45", "2025"], why: Invents no figures}

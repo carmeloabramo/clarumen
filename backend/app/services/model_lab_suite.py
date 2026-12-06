@@ -149,7 +149,7 @@ class Check(BaseModel):
         "json", "json_has", "json_value", "json_len",
         "contains_any", "contains_all", "not_contains",
         "regex", "not_regex", "min_words", "max_words",
-        "max_questions", "language", "stage_sentinel",
+        "max_questions", "language", "stage_sentinel", "no_new_numbers",
     ]
     why: str | None = None
 
@@ -811,6 +811,44 @@ _STOPWORDS = {
     }.items()
 }
 _WORD_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
+# no_new_numbers: ISO dates are structure, not facts from the prose.
+_ISO_DATE_RE = re.compile(r"\b\d{4}-\d{2}(?:-\d{2})?\b")
+_NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*")
+# A figure marked as a metric: currency before it, or %, k, M, bn after it.
+_METRIC_BEFORE_RE = re.compile(r"[€$£]\s?$")
+_METRIC_AFTER_RE = re.compile(r"^\s?(?:%|k\b|K\b|M\b|bn\b|million|billion|percent)")
+
+
+def _norm_number(raw: str) -> str:
+    """'4,000' / '4.000' / '4000' -> '4000'; '3.1' / '3,1' -> '3.1'. A
+    separator followed by exactly three digits is a thousands separator."""
+    parts = re.split(r"[.,]", raw)
+    if len(parts) > 1 and all(len(x) == 3 for x in parts[1:]):
+        return "".join(parts)
+    if len(parts) == 2:
+        return f"{parts[0]}.{parts[1]}"
+    return raw
+
+
+def new_numbers(output: str, allowed: list[Any]) -> list[str]:
+    """Figures in ``output`` that are not in ``allowed``. Ignores ISO dates
+    and plain integers up to 31 (counts, months, days): the check is for
+    invented metrics. A number with a currency sign, %, k, M or bn is always
+    checked, so an invented "20%" or "€5M" is caught whatever its size."""
+    ok = {_norm_number(m.group(0)) for a in allowed for m in _NUMBER_RE.finditer(str(a))}
+    found = []
+    text = _ISO_DATE_RE.sub(" ", output)
+    for m in _NUMBER_RE.finditer(text):
+        n = _norm_number(m.group(0))
+        is_metric = bool(
+            _METRIC_BEFORE_RE.search(text[max(0, m.start() - 2):m.start()])
+            or _METRIC_AFTER_RE.match(text[m.end():m.end() + 9])
+        )
+        if not is_metric and "." not in n and int(n) <= 31:
+            continue
+        if n not in ok and n not in found:
+            found.append(n)
+    return found
 _STAGE_RE = re.compile(r"<<\s*stage\s*:\s*(goal|reality|options|will|other)\s*>>\s*\Z", re.I)
 
 
@@ -886,6 +924,9 @@ def _check_one(chk: Check, output: str) -> tuple[bool, str]:
         want = p.get("lang", "en")
         got = _detect_language(output)
         return got == want, f"looks like {_LANGUAGE_NAMES.get(got or '', got) or 'unknown'}"
+    if t == "no_new_numbers":
+        extra = new_numbers(output, p.get("allowed", []))
+        return not extra, f"new: {', '.join(extra[:8])}" if extra else ""
     if t == "stage_sentinel":
         return bool(_STAGE_RE.search(output.strip())), ""
     return False, f"unknown check {t}"
