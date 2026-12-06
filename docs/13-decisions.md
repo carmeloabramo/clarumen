@@ -9445,3 +9445,29 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 - The 11 kinds without test cases inherit their class winner until cases exist. `coach_session_wrapup`, `coach_extractor` and `cv_splitter` should get cases before the cutover.
 
 **Refs.** `services/model_classes.py`; `services/model_lab.py::run_like_prod`, `new_prod_client`; `services/model_lab_suite.py::plan_columns`, `run_columns`; migration `0271`; `tests/services/test_model_lab_lanes.py`; `tests/integration/test_model_lab_pg.py`.
+
+## 2026-12-06 — Model choice for the OpenRouter switch: small class is Claude Haiku 5.5
+
+**Status.** Decided (Carmelo, 2026-12-06: "small let's handpin haiku 5.5 as choice"). Medium and large are still open.
+
+**Context.** The Model lab "compare makers" round ran all 59 small cases (classifiers and extractors: `safety_distress`, `topic_classifier`, `intent_classifier`, `normalize_ad`, `enrich_clean`, `achievements_extract`, `career_base_extract`, `cv_provenance`), production-shaped, on four makers. Results:
+
+| Model | Checks | Distress + jailbreak | Cost | Avg time |
+|---|---|---|---|---|
+| Haiku 4.5 (today) | 141/143 | all | [amount] | 0.9 s |
+| **Haiku 5.5** | **142/143** | **all** | **[amount]** | **0.7 s** |
+| Gemini 3.5 Flash Lite | 143/143 | all | [amount] | 1.1 s |
+| GPT-6 Luna | 117/143 | missed 10 | [amount] | 2.0 s |
+
+**Decision.** At the switch, every small-class prompt kind (`services/model_classes.py::PROMPT_CLASS`) gets `anthropic/claude-haiku-5.5`.
+- Haiku 5.5 meets the safety rule: it catches every distress case Haiku 4.5 catches.
+- It costs about a seventh as much and is faster.
+- Flash Lite scored one check higher, but costs 3 times as much and needs Safety Retention, which the production guardrail blocks.
+- Luna failed the safety rule: it returned no usable JSON on the 6 most serious distress cases.
+
+**Consequences.**
+- Haiku 5.5's one miss is `enrich_clean` translating English bullets when the app is set to Italian. Haiku 4.5 has the same miss, so it's no worse.
+- Thinking off on Haiku 5.5 is `disabled`, not `between_tools` (#191).
+- 8 small kinds had no lab cases: `coach_session_wrapup`, `coach_extractor`, `cv_splitter`, `linkedin_extract`, `role_summary_restructurer`, `coach_commitment_extract`, `coach_memory_compact_ops`, `profile_consolidate`. Branch `feat/model-lab-small-cases` adds 2 cases each (16), with lab builders checked against the production request code. Haiku 5.5 must pass them, at least as well as Haiku 4.5, before the switch.
+
+**Refs.** Model lab batch `a8cff2e7` (small round, 2026-12-06 16:41 UTC); PRs #190 to #193.

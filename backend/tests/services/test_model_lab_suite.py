@@ -176,3 +176,90 @@ def test_bad_fixture_is_reported(monkeypatch) -> None:
             s.load_suite()
     finally:
         s.load_suite.cache_clear()
+
+
+# --- small kinds added before the OpenRouter switch ---------------------------
+# Drift guards: the lab builders copy production request code; these compare
+# them against the production functions on the same input.
+
+def test_closed_session_matches_production_serialiser() -> None:
+    from types import SimpleNamespace
+
+    from app.agents.coach_memory import _serialise_session_for_compact
+
+    suite = s.load_suite()
+    case = suite.case("commitment-clear")
+    session = SimpleNamespace(
+        focus_notes=case.context,
+        messages=[{"role": t.role, "content": t.content} for t in case.conversation],
+        synthesis=None,
+    )
+    assert s.serialise_closed_session(case) == _serialise_session_for_compact(session)
+
+
+def test_coach_extractor_input_matches_production(fake_prompts) -> None:
+    from types import SimpleNamespace
+
+    from app.agents.coach_extractor import _build_user_prompt
+
+    suite = s.load_suite()
+    case = suite.case("extractor-new-achievement")
+    p = suite.personas["lena"]
+    roles = [
+        SimpleNamespace(
+            id=s.persona_role_id(p, i), title=r.title, company=r.company,
+            summary=r.summary, summary_bullets=[],
+        )
+        for i, r in enumerate(p.roles)
+    ]
+    achievements = [
+        SimpleNamespace(
+            id=s.persona_achievement_id(p, i, j), title=a.title, context=a.context,
+            metric=a.metric, skills=[], role_id=s.persona_role_id(p, i),
+        )
+        for i, r in enumerate(p.roles)
+        for j, a in enumerate(r.achievements)
+    ]
+    positioning = SimpleNamespace(id=s.persona_positioning_id(p), content_md=p.positioning)
+    messages = [{"role": t.role, "content": t.content} for t in case.conversation]
+    expected = _build_user_prompt(messages, roles, achievements, positioning, [])
+    assert s.build_case(None, case, suite).messages[0]["content"] == expected
+
+
+def test_new_small_kinds_build_like_production(fake_prompts) -> None:
+    suite = s.load_suite()
+    wrap = s.build_case(None, suite.case("wrapup-nothing-new"), suite)
+    user = wrap.messages[0]["content"]
+    assert user.startswith("TODAY: 2026-12-01\nSESSION DATE: 2026-12-01\n\nCURRENT CORE ENTRIES:\n")
+    assert '<user_data label="closed_session">' in user and "[PINNED]" in user
+    assert wrap.max_tokens == 3500
+    assert s.build_case(None, suite.case("memory-new-constraint"), suite).max_tokens == 3000
+    empty = s.build_case(None, suite.case("memory-new-constraint"), suite).messages[0]["content"]
+    assert "(none yet)" in empty
+
+    commit = s.build_case(None, suite.case("commitment-clear"), suite)
+    assert commit.messages[0]["content"].startswith("SESSION (just closed):\nfocus_notes: ")
+    assert commit.max_tokens == 500
+
+    cons = s.build_case(None, suite.case("consolidate-no-overreach"), suite).messages[0]["content"]
+    assert "\n\nPREFERENCES:\n" in cons and "DISMISSED:" in cons and "\n\nSIGNALS:\n" in cons
+
+    split = s.build_case(None, suite.case("splitter-italian"), suite)
+    assert split.system[-1].startswith("Respond in Italian")
+    assert '<pasted_content label="source_cv">' in split.messages[0]["content"]
+    assert split.max_tokens == 12000
+
+    role = s.build_case(None, suite.case("restructure-thin-prose"), suite)
+    assert role.messages[0]["content"].startswith('<pasted_content label="role_prose">')
+    assert role.max_tokens == 400
+
+
+def test_closed_session_kinds_may_end_on_assistant() -> None:
+    case = s.Case(
+        id="x", kind="coach_commitment_extract", title="t", stress="s",
+        conversation=[
+            {"role": "user", "content": "I'll do it."},
+            {"role": "assistant", "content": "Great."},
+        ],
+    )
+    assert case.conversation[-1].role == "assistant"

@@ -25,7 +25,9 @@ Both modes send what production would send: the Anthropic Messages API with
 `agents.request_options()` and the prompt kind's `thinking_effort`. Cost and
 time are what production would pay and wait. A case for a new prompt kind
 also needs the kind in `PROMPT_CLASS`; `tests/services/test_model_lab_lanes.py`
-fails until it has one.
+fails until it has one. It also needs a builder in `services/model_lab_suite.py::_BUILDERS`
+that copies the agent's own request code; where it can, `tests/services/test_model_lab_suite.py`
+compares the builder with the production function on the same input.
 
 Adding a case is a YAML edit:
 no code change unless it targets a prompt kind the runner does not know yet
