@@ -9472,6 +9472,28 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 
 **Refs.** Model lab batch `a8cff2e7` (small round, 2026-12-06 16:41 UTC); PRs #190 to #193.
 
+## 2026-12-06 — Small class: two exceptions stay on Sonnet 5.5 (`enrich_clean`, `coach_extractor`)
+
+**Status.** Decided (Carmelo, 2026-12-06: "keep haiku for almost all of these but use sonnet for the last 2"). Amends the small-class entry above.
+
+**Context.** Seven small-class kinds run on Sonnet 4.6 today, not Haiku: `achievements_extract`, `career_base_extract`, `coach_extractor`, `cv_splitter`, `enrich_clean`, `linkedin_extract`, `normalize_ad`. Moving them to Haiku 5.5 is a size step down, so they were tested for dropped and invented facts, not only format: 30 synthetic cases (incl. a 356-word messy CV with 6 roles and 22 figures), Haiku 5.5 vs Sonnet 5.5, 3 runs each, with the new `no_new_numbers` check (#198).
+
+**Results** (batches `1b17962a`, `94a87ffb`, `ab621569`; two miscalibrated checks excluded, both models failed them on every run and they are fixed in the same PR as this entry):
+
+| Kind | Haiku 5.5 | Sonnet 5.5 |
+|---|---|---|
+| `career_base_extract`, `cv_splitter`, `normalize_ad`, `linkedin_extract` | all checks, 3/3 runs | all checks, 3/3 runs |
+| `achievements_extract` | 1 of 3 long runs under 10 items | same |
+| `coach_extractor` | missed the promotion in 1 of 3 runs (long chat, three facts) | all three facts, 3/3 runs |
+| `enrich_clean` | translated an English CV into Italian (Italian UI), 3 of 3 runs | kept the source language, 3/3 runs |
+| Cost, 90 calls | [amount] | [amount] |
+
+**Decision.** At the switch:
+- `claude-haiku-5-5`: the 9 kinds on Haiku today plus `achievements_extract`, `career_base_extract`, `cv_splitter`, `linkedin_extract`, `normalize_ad` (14).
+- `claude-sonnet-5-5`: `enrich_clean` and `coach_extractor`, with all medium- and large-class kinds (17).
+`PROMPT_CLASS` keeps both exceptions in the small class (that is what they are; the lab can retest them on Haiku later); the migration sets their rows explicitly.
+
+**Consequences.** `enrich_clean` on Haiku would show users their own CV translated, every time: a visible regression. Revisit both exceptions when a newer Haiku ships.
 ## 2026-12-06 — Model choice for the OpenRouter switch: Anthropic only; Sonnet 5.5 for medium and large
 
 **Status.** Decided (Carmelo, 2026-12-06: "let's stick to antrophic, it's settled"). Completes the small-class entry above (Haiku 5.5).

@@ -279,3 +279,4 @@ def test_no_new_numbers_check() -> None:
     assert s.new_numbers("cut costs by 20%, saved €5M, team of 12", []) == ["20", "5"]
     assert s.new_numbers("grew 15 percent, 3k users, $7 per order", []) == ["15", "3", "7"]
     assert s.new_numbers("led 12 people over 9 months", []) == []
+    assert s.new_numbers('"role_id": "76055d7d-ad98-5020-8cc3-0a1b2c3d4e5f", 0.4%', ["0.4"]) == []

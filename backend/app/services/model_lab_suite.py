@@ -813,6 +813,8 @@ _STOPWORDS = {
 _WORD_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
 # no_new_numbers: ISO dates are structure, not facts from the prose.
 _ISO_DATE_RE = re.compile(r"\b\d{4}-\d{2}(?:-\d{2})?\b")
+# Record ids (role_id, target_id ...) are not figures either.
+_UUID_RE = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I)
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*")
 # A figure marked as a metric: currency before it, or %, k, M, bn after it.
 _METRIC_BEFORE_RE = re.compile(r"[€$£]\s?$")
@@ -831,13 +833,13 @@ def _norm_number(raw: str) -> str:
 
 
 def new_numbers(output: str, allowed: list[Any]) -> list[str]:
-    """Figures in ``output`` that are not in ``allowed``. Ignores ISO dates
+    """Figures in ``output`` that are not in ``allowed``. Ignores record ids, ISO dates
     and plain integers up to 31 (counts, months, days): the check is for
     invented metrics. A number with a currency sign, %, k, M or bn is always
     checked, so an invented "20%" or "€5M" is caught whatever its size."""
     ok = {_norm_number(m.group(0)) for a in allowed for m in _NUMBER_RE.finditer(str(a))}
     found = []
-    text = _ISO_DATE_RE.sub(" ", output)
+    text = _ISO_DATE_RE.sub(" ", _UUID_RE.sub(" ", output))
     for m in _NUMBER_RE.finditer(text):
         n = _norm_number(m.group(0))
         is_metric = bool(

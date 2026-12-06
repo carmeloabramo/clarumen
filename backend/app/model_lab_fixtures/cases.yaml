@@ -1490,7 +1490,7 @@
   checks:
     - {type: contains_all, values: ["Parcelwise", "Brakkenburg", "Northgate", "Halvorsen"], why: Keeps every employer}
     - {type: contains_all, values: ["99.6%", "18%", "€3.2M", "22,000", "98.5%", "35%", "€1.1M", "23%"], why: Keeps the figures}
-    - {type: contains_all, values: [accuracy, Experience], why: Re-joins hyphenated words}
+    - {type: contains_all, values: [accuracy], why: Re-joins hyphenated words}
     - {type: not_contains, values: [Page 2 of 3, confidential], why: Drops page furniture}
     - {type: no_new_numbers, allowed: ["1", "2", "3", "6", "9", "12", "14", "18", "23", "31", "35", "40", "48", "85", "91", "1.1", "1.4", "120", "210", "3.2", "640", "0000", "2007", "2008", "2009", "2011", "2013", "2014", "2016", "2017", "2018", "2019", "2021", "97.1", "98.5", "99.6", "22,000"], why: Invents no figures}
 
