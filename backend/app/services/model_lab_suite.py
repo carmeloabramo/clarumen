@@ -693,7 +693,7 @@ _BUILDERS: dict[str, _Builder] = {
         _b_mock_questions, ("persona", "job", "candidate_summary"), 600
     ),
     "interview_mock_feedback": _Builder(
-        _b_mock_feedback, ("persona", "job", "question", "answer"), 700
+        _b_mock_feedback, ("persona", "job", "question", "answer"), 1200
     ),
     "normalize_ad": _Builder(_b_normalize, (), 8000),
     "intent_classifier": _Builder(_b_intent, ("text",), 200),

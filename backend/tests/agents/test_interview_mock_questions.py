@@ -5,7 +5,8 @@ The generate_questions function should:
 2. Trim to exactly _QUESTIONS_PER_SESSION (3) if over
 3. Raise LLMError (with counts in the message) if under
 
-No DB/TestClient needed: monkeypatch get_prompt, _strategy_context, and call.
+No DB/TestClient needed: monkeypatch get_prompt, _strategy_context, and
+`app.agents.call` (which `call_json` uses, so its retry runs too).
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ def _patch(monkeypatch: pytest.MonkeyPatch, reply: str) -> None:
     monkeypatch.setattr(
         "app.agents.interview_mock._strategy_context", lambda *a, **k: "dummy context"
     )
-    monkeypatch.setattr("app.agents.interview_mock.call", lambda *a, **k: reply)
+    monkeypatch.setattr("app.agents.call", lambda *a, **k: reply)
 
 
 class TestGenerateQuestions:
@@ -82,7 +83,7 @@ class TestFeedbackLanguage:
             seen["system"] = k["system_blocks"]
             return reply
 
-        monkeypatch.setattr("app.agents.interview_mock.call", fake_call)
+        monkeypatch.setattr("app.agents.call", fake_call)
         return seen
 
     def test_feedback_gets_directive_for_italian_ui(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -106,3 +107,47 @@ class TestFeedbackLanguage:
         seen = self._capture(monkeypatch, "it", json.dumps({"questions": ["a?", "b?", "c?"]}))
         generate_questions(None, uuid4(), "jd", "summary")
         assert len(seen["system"]) == 2
+
+
+class TestJsonRetry:
+    """Both calls go through call_json: one retry on unparseable JSON, none
+    on a reply cut off at max_tokens."""
+
+    def _setup(self, monkeypatch: pytest.MonkeyPatch, replies: list[str], truncated=False):
+        calls: list[dict] = []
+        monkeypatch.setattr("app.agents.interview_mock.get_prompt", lambda *a, **k: "p")
+        monkeypatch.setattr("app.agents.interview_mock._strategy_context", lambda *a, **k: "ctx")
+        monkeypatch.setattr(
+            "app.agents.interview_mock._account_interface_language", lambda *a, **k: "en"
+        )
+
+        def fake_call(*a, **k):
+            calls.append(k)
+            if truncated and k.get("meta") is not None:
+                k["meta"]["truncated"] = True
+            return replies[len(calls) - 1]
+
+        monkeypatch.setattr("app.agents.call", fake_call)
+        return calls
+
+    def test_questions_retry_after_missing_brace(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        good = json.dumps({"questions": ["a?", "b?", "c?"]})
+        calls = self._setup(monkeypatch, ['{"questions": ["a?", "b?", "c?"]', good])
+        assert generate_questions(None, uuid4(), "jd", "summary") == ["a?", "b?", "c?"]
+        assert len(calls) == 2
+        assert "valid JSON" in calls[1]["user_text"]
+
+    def test_feedback_uses_larger_budget(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from app.agents.interview_mock import FEEDBACK_MAX_TOKENS, generate_feedback
+
+        calls = self._setup(monkeypatch, [json.dumps({"score": 4})])
+        assert generate_feedback(None, uuid4(), "jd", "q?", "a")["score"] == 4
+        assert calls[0]["max_tokens"] == FEEDBACK_MAX_TOKENS == 1200
+
+    def test_feedback_cut_off_is_not_retried(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from app.agents.interview_mock import generate_feedback
+
+        calls = self._setup(monkeypatch, ['{"score": 4, "gaps": ["x'], truncated=True)
+        with pytest.raises(LLMError):
+            generate_feedback(None, uuid4(), "jd", "q?", "a")
+        assert len(calls) == 1

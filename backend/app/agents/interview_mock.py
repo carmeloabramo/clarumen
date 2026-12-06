@@ -33,11 +33,10 @@ from sqlalchemy.orm import Session
 from app.agents import (
     LLMError,
     _account_interface_language,
-    _extract_json,
     _language_directive,
     _strategy_context,
     _wrap_pasted,
-    call,
+    call_json,
     get_prompt,
 )
 
@@ -46,6 +45,7 @@ log = logging.getLogger(__name__)
 # Default to 3 questions per session. Schema CHECK allows up to 10 if a
 # future product change wants longer flows.
 _QUESTIONS_PER_SESSION = 3
+FEEDBACK_MAX_TOKENS = 1200
 
 # Feedback fields that stay in the language the candidate answered in, not the
 # interface language. Shared with the Model lab case builder.
@@ -80,18 +80,17 @@ def generate_questions(
         f"Generate exactly {_QUESTIONS_PER_SESSION} STAR-suitable interview "
         "questions. Output JSON only."
     )
-    reply = call(
+    # call_json retries once on unparseable JSON (a dropped closing brace
+    # was seen on Sonnet 5.5 in the Model lab, 2026-12-06).
+    parsed = call_json(
         "interview_mock_questions",
         db,
         account_id,
         system_blocks=system,
-        messages=[{"role": "user", "content": user_block}],
+        user_text=user_block,
         max_tokens=600,
         prompt_kind="interview_mock_questions",
     )
-    if not reply:
-        raise LLMError("Empty mock-interview question response")
-    parsed = _extract_json(reply)
     if not isinstance(parsed, dict):
         raise LLMError(f"Mock-interview questions: expected dict, got {type(parsed).__name__}")
     questions = parsed.get("questions")
@@ -144,18 +143,17 @@ def generate_feedback(
         f"{_wrap_pasted('candidate_answer', answer)}\n\n"
         "Score the answer and return JSON only."
     )
-    reply = call(
+    # 1200, was 700: Sonnet 5.5 writes fuller feedback and was cut off at 700
+    # in the Model lab (2026-12-06). A cut reply is not retried by call_json.
+    parsed = call_json(
         "interview_mock_feedback",
         db,
         account_id,
         system_blocks=system,
-        messages=[{"role": "user", "content": user_block}],
-        max_tokens=700,
+        user_text=user_block,
+        max_tokens=FEEDBACK_MAX_TOKENS,
         prompt_kind="interview_mock_feedback",
     )
-    if not reply:
-        raise LLMError("Empty mock-interview feedback response")
-    parsed = _extract_json(reply)
     if not isinstance(parsed, dict):
         raise LLMError(f"Mock-interview feedback: expected dict, got {type(parsed).__name__}")
     # Normalise + clamp the score to the 1-5 contract.
