@@ -60,7 +60,10 @@ export function ModelPicker({
   }, [catalog])
 
   const typed = search.trim()
-  const showCustom = typed !== '' && !catalog.some((m) => m.id === typed)
+  // Only offer free entry for something shaped like an id (`vendor/model`),
+  // and list it after the matches: otherwise Enter on a plain search such as
+  // "mistral large" would set that text as the model.
+  const showCustom = typed.includes('/') && !catalog.some((m) => m.id === typed)
 
   const pick = (v: string) => {
     onChange(v)
@@ -93,13 +96,6 @@ export function ModelPicker({
           <CommandInput placeholder="Search models" value={search} onValueChange={setSearch} />
           <CommandList className="max-h-72">
             <CommandEmpty>No models found.</CommandEmpty>
-            {showCustom && (
-              <CommandGroup forceMount>
-                <CommandItem forceMount value={`__custom__ ${typed}`} onSelect={() => pick(typed)}>
-                  <span className="font-mono text-xs">Use “{typed}”</span>
-                </CommandItem>
-              </CommandGroup>
-            )}
             {clearLabel && value && (
               <>
                 <CommandGroup>
@@ -126,6 +122,13 @@ export function ModelPicker({
                 ))}
               </CommandGroup>
             ))}
+            {showCustom && (
+              <CommandGroup forceMount>
+                <CommandItem forceMount value={`__custom__ ${typed}`} onSelect={() => pick(typed)}>
+                  <span className="font-mono text-xs">Use “{typed}”</span>
+                </CommandItem>
+              </CommandGroup>
+            )}
           </CommandList>
         </Command>
       </PopoverContent>
