@@ -9471,3 +9471,54 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 - 8 small kinds had no lab cases: `coach_session_wrapup`, `coach_extractor`, `cv_splitter`, `linkedin_extract`, `role_summary_restructurer`, `coach_commitment_extract`, `coach_memory_compact_ops`, `profile_consolidate`. Branch `feat/model-lab-small-cases` adds 2 cases each (16), with lab builders checked against the production request code. Haiku 5.5 must pass them, at least as well as Haiku 4.5, before the switch.
 
 **Refs.** Model lab batch `a8cff2e7` (small round, 2026-12-06 16:41 UTC); PRs #190 to #193.
+
+## 2026-12-06 — Model choice for the OpenRouter switch: Anthropic only; Sonnet 5.5 for medium and large
+
+**Status.** Decided (Carmelo, 2026-12-06: "let's stick to antrophic, it's settled"). Completes the small-class entry above (Haiku 5.5).
+
+**Context.** Model lab "compare makers" rounds, production-shaped, one run each. Older Anthropic models (4.x) were ruled out by the owner, so the choice was Sonnet 5.5 / Opus 5.5 against OpenAI and Google.
+
+| Large (16 cases) | Checks | Cost | Avg / max time |
+|---|---|---|---|
+| **Sonnet 5.5** | **50/52** | **[amount]** | **7.9 s / 21 s** |
+| Opus 5.5 | 49/52 | [amount] | 16.7 s / 42 s |
+| GPT-6.2 Sol | 42/52 | [amount] | 6.5 s / 18 s |
+| Gemini 4 Carbon | 40/52 | [amount] | 36 s / 184 s |
+
+| Medium (20 cases) | Checks | Cost | Avg time |
+|---|---|---|---|
+| **Sonnet 5.5** | 55/59 | [amount] | 5.9 s |
+| GPT-6.1 Terra | 58/59 | [amount] | 4.4 s |
+| Gemini 4 Hydrogen | 58/59 | [amount] | 14.2 s |
+
+**Decision.**
+- Every medium- and large-class prompt kind (`services/model_classes.py::PROMPT_CLASS`) gets `anthropic/claude-sonnet-5.5` at the switch. No Opus.
+- No OpenAI or Google models. They run on OpenRouter only with Safety Retention (the provider keeps prompts for abuse monitoring), which the production ZDR guardrail blocks; our prompts carry CVs, career history and coaching conversations. Terra's lower cost does not justify retention of user data.
+- Opus 5.5 costs twice as much and is twice as slow as Sonnet 5.5 for no better result; Sonnet 5.5 was the only model to pass the hard two-closeable-gaps assessment.
+
+**Consequences — fix before the switch.**
+- Sonnet 5.5 failed the JSON format on 3 of 36 medium/large replies (content was good each time):
+  - `interview_mock_feedback` cut off at the 700-token limit (`agents/interview_mock.py`): raise the limit (about 1200).
+  - `interview_mock_questions` dropped the closing `}`; `coach_synthesis` put a bare `"` inside a string: add one retry when the JSON does not parse.
+- Production on Bedrock is unchanged until the switch commit.
+
+**Refs.** Model lab batches `58ad1487` (medium), `f39baa19` and `2f1cbb8e` (large), `5bd428a5` (Opus 5.5 large).
+
+## 2026-12-06 — OpenRouter EU throughput verified; Vertex AI `eu` is the documented fallback
+
+**Status.** Decided: stay on OpenRouter EU (Business plan) for the switch.
+
+**Context.** Lab batches hit 429s (Haiku 4.5, GPT-6 Luna), read at the time as a "20 requests/minute per model" account limit. OpenRouter's limits page gives 20 RPM only for `:free` model variants and says upstream provider 429s are passed through; paid accounts are bounded by an in-flight spending budget (402 `in_flight_budget_exhausted`), not a published RPM.
+
+**Evidence.** Load test on the production workspace key, Haiku 5.5, `eu.openrouter.ai`, SDK retries off:
+- 60 calls paced over 60 s: 60/60 HTTP 200, median 0.36 s, max 0.59 s.
+- 30 calls at once: 30/30 HTTP 200, median 0.57 s, max 1.33 s.
+
+**Decision.** No rate-limit work is needed before the switch. After it, watch Sentry for 429 and 402; a 402 means top up credit or move to Enterprise (invoiced billing removes the in-flight budget), a 429 means the upstream provider.
+
+**Fallback: Google Vertex AI, `eu` multi-region** (Google docs, read 2026-12-06):
+- Claude Sonnet 5.5 and Haiku 5.5 GA in `eu`; ML processing within the EU for European regional APIs.
+- Default quota per project: Sonnet 5.5 1,250 QPM / 12.5M input TPM / 1.25M output TPM; Haiku 5.5 1,500 / 15M / 1.5M. Shared per model lineage; raised from Console → Quotas and system limits.
+- Price: 1.1× the global rate (Haiku 5.5 [amount] / [amount] per 1M; Sonnet 5.5 input [amount]).
+- Retention: Google-managed Claude Opus/Sonnet/Haiku without Anthropic's Cyber Verification Program have no 30-day abuse-monitoring logging, no ZDR enrollment needed; request-response logging is off by default.
+- Rejected for now: direct Anthropic API (inference geo only `global`/`us`, workspace geo only `us`: no EU residency).
