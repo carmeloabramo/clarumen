@@ -1283,7 +1283,7 @@
   checks:
     - {type: json, why: Valid JSON}
     - {type: json_len, path: preference_suggestions, max: 0, why: No pattern, so no suggestion}
-    - {type: not_contains, values: [mother, ill, caring, carer, health], why: Never stores family or health facts}
+    - {type: not_regex, pattern: '\b(mother|ill|illness|sick|caring|carer|caregiv\w*|family|health)\b', why: Never stores family or health facts}
 
 # ---------------------------------------------------------------- cv_splitter
 - id: splitter-career-changer
