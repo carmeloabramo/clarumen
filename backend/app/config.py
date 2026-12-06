@@ -62,7 +62,20 @@ class Settings(BaseSettings):
     # EU (eu.anthropic.* inference profiles) for physical EU residency on the
     # sensitive coaching path. Only the client + model id differ; every request
     # shape is identical (verified against Bedrock 2026-08-16).
-    llm_provider: str = "anthropic"  # "anthropic" | "bedrock"
+    # "openrouter" = OpenRouter's EU endpoint (Business plan, in-region
+    # routing), still spoken through the Anthropic SDK: its Messages API serves
+    # Claude AND other vendors (Mistral, OpenAI via Azure, Gemini via Vertex),
+    # so the vendor is chosen per prompt in Admin -> Prompts. Verified live
+    # 2026-12-06; see the OpenRouter ADR in docs/13-decisions.md.
+    llm_provider: str = "anthropic"  # "anthropic" | "bedrock" | "openrouter"
+    # Production OpenRouter key (workspace `Clarumen`, guardrail ZDR-only + EU
+    # only). Separate from OPENROUTER_API_KEY below, which is the Model lab's
+    # key in the `clarumen-lab` workspace and may reach non-ZDR endpoints with
+    # test data. Shared by api, worker and cron.
+    openrouter_llm_api_key: str = ""
+    # The Anthropic SDK appends /v1/messages. Must be the EU host: the agents
+    # layer refuses anything else (see `openrouter_eu_base_url`).
+    openrouter_llm_base_url: str = "https://eu.openrouter.ai/api"
     # AWS creds/region for Bedrock (and later KMS). Kept SEPARATE from the
     # STORAGE_* R2 keys. Empty keys → boto3 default chain (e.g. a Render IAM role).
     aws_region: str = "eu-central-1"
@@ -145,13 +158,15 @@ class Settings(BaseSettings):
     payments_enabled: bool = False
 
     # ── Model lab (Admin -> Model lab, 2026-12-03) ────────────────────────
-    # OpenRouter key for side-by-side model comparisons. Admin-only, test
-    # inputs only: OpenRouter routes to providers outside the EU, so it must
-    # never carry user data — production calls stay on Bedrock EU. Unset = the
-    # page explains how to enable it and the run endpoint answers 503. Scope it
-    # to clarumen-api only, like the Stripe keys.
+    # OpenRouter key for side-by-side model comparisons, from the
+    # `clarumen-lab` workspace (EU only, but Safety Retention allowed, so some
+    # providers may keep prompts for abuse monitoring). Admin-only, invented
+    # test inputs only: never user data. Unset = the page explains how to
+    # enable it and the run endpoint answers 503. Scope it to clarumen-api
+    # only, like the Stripe keys. The EU base URL means the lab offers exactly
+    # the models production could run; the host is enforced.
     openrouter_api_key: str = ""
-    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    openrouter_base_url: str = "https://eu.openrouter.ai/api/v1"
 
     # Assessment queue (Stage 0 throughput design, 2026-06-06).
     # Global ceiling on in-flight assessments across ALL accounts — the

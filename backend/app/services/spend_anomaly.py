@@ -61,7 +61,7 @@ from sqlalchemy.orm import Session
 # test idiom — patches against the source module wouldn't apply here.
 # Going through the module each call preserves the patch-the-source contract.
 from app.models.auth_event import AuthEvent
-from app.models.usage import LLMUsage
+from app.models.usage import LLMUsage, spent_cents
 from app.services import budget
 
 log = logging.getLogger(__name__)
@@ -174,7 +174,7 @@ def check_and_flag(
         cutoff_24h = now - timedelta(hours=24)
 
         s_1h_cents = db.execute(
-            select(func.coalesce(func.sum(LLMUsage.cost_cents), 0))
+            select(func.coalesce(func.sum(spent_cents()), 0))
             .where(
                 LLMUsage.account_id == account_id,
                 LLMUsage.created_at >= cutoff_1h,
@@ -182,7 +182,7 @@ def check_and_flag(
         ).scalar_one() or 0
 
         s_24h_cents = db.execute(
-            select(func.coalesce(func.sum(LLMUsage.cost_cents), 0))
+            select(func.coalesce(func.sum(spent_cents()), 0))
             .where(
                 LLMUsage.account_id == account_id,
                 LLMUsage.created_at >= cutoff_24h,

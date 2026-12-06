@@ -22,7 +22,7 @@ drift silently.
 
 | Variable | Value | Why |
 |---|---|---|
-| `LLM_PROVIDER` | `bedrock` | Selects the AWS Bedrock transport. Default is `anthropic` (direct SDK) — that's the local/dev path. |
+| `LLM_PROVIDER` | `bedrock` | Selects the AWS Bedrock transport. Default is `anthropic` (direct SDK) — that's the local/dev path. `openrouter` selects OpenRouter's EU endpoint (needs `OPENROUTER_LLM_API_KEY`); built 2026-12-06, switched on only by the cutover commit. |
 | `AWS_REGION` | `eu-central-1` | Bedrock region. See `07-deployment.md` §LLM residency for why "eu-central-1" is shorthand for an EU **cross-region inference profile**. |
 | `STORAGE_BACKEND` | `s3` | Selects `S3Storage`. Default `local` writes to the filesystem — correct for dev, wrong for Render's ephemeral disk. |
 | `STORAGE_REGION` | `auto` | R2 requires `auto`; plain AWS S3 would use a real region. |
@@ -50,7 +50,8 @@ Render deploy failed.
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | IAM user `clarumen-bedrock` (invoke + discovery). Bedrock also resolves via the boto3 default chain. |
 | `SES_ACCESS_KEY_ID` / `SES_SECRET_ACCESS_KEY` | IAM user `clarumen-ses-send`: `ses:SendEmail` only, conditioned on `ses:FromAddress = noreply@clarumen.com`. Deliberately **not** the Bedrock `AWS_*` pair — a leaked mail key cannot spend the LLM budget, and a leaked Bedrock key cannot send mail. |
 | `SENTRY_DSN` | EU project (`ingest.de.sentry.io`), **set 2026-08-22**. Lives in `clarumen-config`, so all three services read it — API, worker and cron each call `init_sentry()` from `app/observability.py`. |
-| `OPENROUTER_API_KEY` | Admin → Model lab only (`services/model_lab.py`). Scoped to `clarumen-api`. Test data only — OpenRouter routes outside the EU and never carries user data; production LLM calls stay on Bedrock. Unset = the lab is off. |
+| `OPENROUTER_API_KEY` | Admin → Model lab only (`services/model_lab.py`). Scoped to `clarumen-api`. Key from the OpenRouter `clarumen-lab` workspace (EU only, Safety Retention allowed), so invented test data only, never user data. The lab calls `OPENROUTER_BASE_URL` (default and only accepted host: `https://eu.openrouter.ai/api/v1`). Unset = the lab is off. |
+| `OPENROUTER_LLM_API_KEY` | Production LLM key, read only when `LLM_PROVIDER=openrouter`. Shared group (api, worker, cron). Key from the OpenRouter `Clarumen` workspace (guardrail `clarumen-eu-zdr`: EU only, ZDR only, no training). Never the lab key. |
 | `PAYMENTS_ENABLED` | Default `false` (unset on Render). While false, `POST /billing/checkout` answers 503 before reaching Stripe, whatever keys are set; portal + webhook stay up. Flip together with `SHOW_PRICES` at paid launch — `docs/26-stripe-go-live.md`. |
 | `COACH_WRAPUP_COMBINED` | Default `true`. At coach session close, one Haiku call returns memory operations and the closing commitment (`coach_session_wrapup`, migration 0229). `false` goes back to two separate calls without a code change. |
 | `STRIPE_SECRET_KEY` | Sandbox key set 2026-08-23. **Scoped to `clarumen-api` ONLY**, not `clarumen-config` — the worker and cron have no business holding a key that can issue refunds. Same reasoning as the `BACKUP_*` keys on `clarumen-cron`. |
@@ -102,6 +103,8 @@ credentials the magic link is logged instead of sent, which is usually what you 
 | `STORAGE_LOCAL_ROOT` | `/data/pdfs` | Filesystem root for `LocalStorage`. **This is the last surviving trace of the old `PDF_DIR`** — the DB columns hold storage *keys* now, not paths. |
 | `LLM_MODEL` | `claude-opus-4-8` | Overrides the default model. **Not set in production.** |
 | `LLM_BEDROCK_MODEL_MAP` | — | JSON, merged over the built-in map. The upgrade path once Opus 4.8 / Sonnet 5 ungate on the AWS account — env-only, no code change. |
+| `OPENROUTER_LLM_BASE_URL` | `https://eu.openrouter.ai/api` | The SDK appends `/v1/messages`. Any host other than `eu.openrouter.ai` is refused (`LLMError`, ERROR log). |
+| `LLM_OPENROUTER_MODEL_MAP` | — | JSON, merged over the built-in logical-name → slug map (today: the same Claude models Bedrock serves). Non-slug values are ignored with an ERROR log. |
 | `LOG_LEVEL` / `LOG_FORMAT` | — | structlog output. |
 | `FOUNDER_EMAIL` | `owner@example.com` (in `render.yaml`) | Destination for **operational** notifications: inbound segment leads *and* spend-anomaly pages. Unset ⇒ both senders no-op with a log warning; the DB row is still written, so **the failure is silent**. `/admin/health` reports `spend_paging_configured` for exactly this reason. Was absent from `render.yaml` until 2026-08-22 while the code already depended on it. |
 | `WORKER_HEARTBEAT_PATH` | — | Worker liveness file. |

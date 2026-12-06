@@ -44,14 +44,16 @@ type Run = {
 }
 
 const CUSTOM = '__custom__'
-const DEFAULT_MODELS = ['anthropic/claude-sonnet-4.6', 'openai/gpt-5-mini', 'google/gemini-2.5-flash']
+const DEFAULT_MODELS = ['anthropic/claude-sonnet-4.6', 'openai/gpt-5-mini', 'google/gemini-3.5-flash-lite']
 
 /**
  * Admin → Model lab. Runs one prompt + test input through up to three models
  * via OpenRouter and shows output, latency, tokens and the billed cost side by
- * side, or runs a whole built-in test suite (ModelLabSuites). Test data only:
- * OpenRouter routes outside the EU. Picking the model a
- * prompt uses in production stays in Admin → Prompts (Claude models only).
+ * side, or runs a whole built-in test suite (ModelLabSuites). Runs on
+ * OpenRouter's EU endpoint with the clarumen-lab key, whose guardrail allows
+ * Safety Retention (providers may keep prompts for abuse monitoring), so test
+ * data only. Picking the model a prompt uses in production stays in Admin →
+ * Prompts (any vendor once LLM_PROVIDER=openrouter, Claude only before).
  */
 export default function AdminModelLab() {
   const [status, setStatus] = useState<Status | null>(null)
@@ -142,7 +144,7 @@ export default function AdminModelLab() {
       <Alert className="bg-attention/20 border-attention/40 text-foreground">
         <AlertTriangle className="h-4 w-4" />
         <AlertDescription>
-          Test data only. OpenRouter sends prompts to providers outside the EU, so never paste a real user&apos;s CV, job or coach conversation here. Production stays on Bedrock EU.
+          Test data only. The lab runs in the EU, but some providers it can reach keep prompts for abuse monitoring, so never paste a real user&apos;s CV, job or coach conversation here.
         </AlertDescription>
       </Alert>
 

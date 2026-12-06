@@ -472,7 +472,7 @@ def create_role(
         location=body.location,
         employment_type=body.employment_type,
         summary=body.summary,
-        summary_bullets=restructure_role_summary(body.summary, db=db),
+        summary_bullets=restructure_role_summary(body.summary, db=db, account_id=aid),
         user_edited_at=datetime.now(UTC),
     )
     db.add(role)
@@ -520,7 +520,7 @@ def update_role(
         rate_limit.check(aid)
     role.summary = body.summary
     if summary_changed:
-        role.summary_bullets = restructure_role_summary(body.summary, db=db)
+        role.summary_bullets = restructure_role_summary(body.summary, db=db, account_id=aid)
     role.user_edited_at = datetime.now(UTC)
     db.commit()
     db.refresh(role)
@@ -544,7 +544,7 @@ def regenerate_role_bullets(
         raise HTTPException(status_code=404, detail="Role not found")
     if not role.summary:
         raise HTTPException(status_code=422, detail="Role has no summary to restructure")
-    role.summary_bullets = restructure_role_summary(role.summary, db=db)
+    role.summary_bullets = restructure_role_summary(role.summary, db=db, account_id=aid)
     role.user_edited_at = datetime.now(UTC)
     db.commit()
     db.refresh(role)
@@ -722,7 +722,9 @@ def _extract_roles_into_db(db: Session, aid: UUID, source_md: str) -> ExtractRes
                 employment_type=parsed.employment_type,
                 summary=parsed.summary,
                 summary_bullets=(
-                    [] if summary_synthesised else restructure_role_summary(parsed.summary, db=db)
+                    []
+                    if summary_synthesised
+                    else restructure_role_summary(parsed.summary, db=db, account_id=aid)
                 ),
             )
         )

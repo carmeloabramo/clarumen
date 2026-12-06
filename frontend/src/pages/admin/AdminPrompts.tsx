@@ -33,7 +33,14 @@ const DEFAULT_SENTINEL = '__default__'
 // PROMPT_MODEL_LABELS), so the list, the system default and what each name
 // actually runs on the active provider can't drift from the backend again.
 type ModelOption = { value: string; label: string; runs: string }
-type PromptModels = { provider: string; default: ModelOption; options: ModelOption[] }
+// accepts_openrouter_slugs: LLM_PROVIDER=openrouter, so any `vendor/model` id
+// from OpenRouter's EU catalogue may be set too (the backend validates it).
+type PromptModels = {
+  provider: string
+  default: ModelOption
+  options: ModelOption[]
+  accepts_openrouter_slugs?: boolean
+}
 
 function modelLabel(o: ModelOption): string {
   return o.runs !== o.value ? `${o.label} (runs ${o.runs})` : o.label
@@ -423,6 +430,15 @@ export default function AdminPrompts() {
                   ))}
                 </SelectContent>
               </Select>
+              {models?.accepts_openrouter_slugs && (
+                <Input
+                  aria-label="OpenRouter model id"
+                  placeholder="or an OpenRouter id, e.g. mistralai/mistral-large-4-0"
+                  value={modelDraft.includes('/') ? modelDraft : ''}
+                  onChange={(e) => setModelDraft(e.target.value.trim() || DEFAULT_SENTINEL)}
+                  className="h-8 text-xs"
+                />
+              )}
             </div>
             <div className="space-y-1 w-full sm:w-[220px]">
               <label className="text-xs font-medium text-muted-foreground">Thinking effort</label>

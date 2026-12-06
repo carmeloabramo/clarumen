@@ -2,7 +2,9 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0269`.**
+**Current migration head: `0270`.**
+
+> `0270` (2026-12-06) `llm_usage.cost_usd_micros` (BIGINT, nullable; CHECK `>= 0` added `NOT VALID` under `lock_timeout 5s`, so no table scan under lock): the charge the provider reported, in millionths of a USD. Filled for OpenRouter calls (`usage.cost`), NULL for the direct API, Bedrock and every older row. When set, `cost_cents` is derived from it; `services/budget.py` and `services/spend_anomaly.py` sum `models/usage.py::spent_cents()` (micros when present, else `cost_cents`), identical to before while every row is Bedrock.
 
 > `0269` (2026-12-05) `accounts.suspension_reason` (`'payment'` | `'admin'` | NULL, CHECK-constrained): why an inactive account is suspended. A Stripe payment lifts only `'payment'`; an admin suspension stays until an admin lifts it. Backfill: inactive accounts without a Stripe subscription → `'admin'`, the rest → `'payment'`.
 

@@ -373,6 +373,7 @@ def _detect_distress(
     messages: list[dict[str, str]],
     *,
     prompt: tuple[str, str] | None = None,
+    account_id: UUID | None = None,
 ) -> bool:
     """Run the Haiku distress classifier over the recent user turns.
 
@@ -395,7 +396,9 @@ def _detect_distress(
         if m["role"] == "user" and isinstance(m.get("content"), str)
     ][-_DISTRESS_LOOKBACK_TURNS:]
     distress_input = "\n\n---\n\n".join(recent_user_turns)
-    return bool(distress_input) and check_distress(distress_input, db=db, prompt=prompt)
+    return bool(distress_input) and check_distress(
+        distress_input, db=db, prompt=prompt, account_id=account_id
+    )
 
 
 def coach_turn(
@@ -409,7 +412,10 @@ def coach_turn(
 ) -> tuple[str, str]:
     """Run one non-streaming coach turn; pass `distress` to reuse a verdict
     the caller already computed instead of re-running `_detect_distress`."""
-    distressed = distress if distress is not None else _detect_distress(db, messages)
+    distressed = (
+        distress if distress is not None
+        else _detect_distress(db, messages, account_id=account_id)
+    )
     if distressed:
         # Localize the crisis handoff to the user's interface language. The
         # template body + the helpline list are both in their language;
@@ -481,7 +487,10 @@ async def coach_turn_stream(
     need to distinguish between "single-chunk crisis" and "streamed
     normal turn."
     """
-    distressed = distress if distress is not None else _detect_distress(db, messages)
+    distressed = (
+        distress if distress is not None
+        else _detect_distress(db, messages, account_id=account_id)
+    )
     if distressed:
         # One-shot stream — the crisis handoff is not GROW-paced;
         # frontend renders the same way it would any final tuple.
@@ -616,7 +625,7 @@ def coach_synthesize(
     # synthesis replayed the whole transcript to Opus with no gate — a user who
     # escalated then hit "Synthesize" got a chirpy directions payload instead of
     # a crisis handoff. Check here too and short-circuit before the Opus call.
-    if _detect_distress(db, messages):
+    if _detect_distress(db, messages, account_id=account_id):
         return {
             "error": "distress_detected",
             "message": crisis_message(
@@ -701,7 +710,7 @@ async def coach_synthesize_stream(
     # transcript that has turned to acute distress. Runs before call_stream, so
     # Opus is never invoked. The API translates this into an SSE error frame
     # carrying the crisis message (mirrors the insufficient_depth path).
-    if _detect_distress(db, messages):
+    if _detect_distress(db, messages, account_id=account_id):
         yield "", {
             "error": "distress_detected",
             "message": crisis_message(

@@ -119,6 +119,11 @@ envVarGroups:
         sync: false
       - key: AWS_SECRET_ACCESS_KEY    # IAM clarumen-bedrock
         sync: false
+      # Production OpenRouter key (workspace `Clarumen`: ZDR only, EU only).
+      # Read only when LLM_PROVIDER=openrouter; set it before flipping that.
+      # Not the Model lab's OPENROUTER_API_KEY (clarumen-lab workspace).
+      - key: OPENROUTER_LLM_API_KEY
+        sync: false
       # Destination for operational notifications: inbound segment leads
       # (`send_access_request_notification`) and spend-anomaly pages
       # (`send_spend_anomaly_alert`). NOT a credential — a plain value so the
@@ -200,8 +205,9 @@ services:
         sync: false
       - key: STRIPE_PRICE_PRO_QUARTERLY
         sync: false
-      # Admin -> Model lab only (OpenRouter comparisons on test data). Scoped
-      # to this service like the Stripe keys; unset = the lab is off.
+      # Admin -> Model lab only (OpenRouter EU comparisons on invented test
+      # data): the `clarumen-lab` workspace key, which may reach non-ZDR
+      # endpoints. Scoped to this service like the Stripe keys; unset = off.
       - key: OPENROUTER_API_KEY
         sync: false
       - key: DB_URL

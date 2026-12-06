@@ -9376,3 +9376,48 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Consequences.** One Haiku call instead of two on most closes (same input tokens sent once, ~0.5k fewer output-side tokens). The old kinds stay live (sweep + fallback). Quality of the combined prompt is to be checked in Model lab when models are locked.
 
 **Refs.** Migration `0229`; `agents/coach_wrapup.py`; `agents/coach_memory.compact_coach_memory(wrapup=...)`; `agents/coach_commitment.persist_commitment`; `tests/integration/test_coach_wrapup_pg.py`.
+
+## 2026-12-06 — OpenRouter EU replaces Bedrock as the LLM transport (built dormant); vendor chosen per prompt
+
+**Status.** Decided (Carmelo, 2026-12-06). Code merged dormant (`LLM_PROVIDER` stays `bedrock`); the cutover is a separate one-line commit gated on the legal and docs work below. **Supersedes the OpenRouter rejection in the 2026-08-01 entry.**
+
+**Context.** Bedrock never opened Opus 4.8 / Sonnet 5 (or anything newer) to the `clarumen` AWS account, and AWS sales declined to, so production has run one generation behind (`opus-4-8` and `sonnet-5` silently served as 4.6). The 2026-08-01 rejection of OpenRouter rested on three facts that have changed: the DPA was enterprise-only (it is now in the Business plan), there was no EU processing (the Business plan's `eu.openrouter.ai` keeps inference in the EU, DPA Addendum A), and OpenRouter acted as a controller of prompt content (it is a processor for API payload; only transaction metadata goes to the US, with OpenRouter as controller, under SCC Module 2). The owner also wants to compare and use other vendors (OpenAI, Mistral) during the model tests and after.
+
+**Decision.**
+- One transport: OpenRouter's EU Anthropic-format `/messages` endpoint through the existing Anthropic SDK. Spikes on 2026-12-06 showed it serves Claude, Mistral, OpenAI (Azure) and Gemini (Vertex), with cutoffs, streaming, multi-turn and `usage.cost` intact, so the planned second OpenAI-style adapter was dropped. The model-aware request rules (thinking off, token floor, text extraction) are in `docs/05-agents.md`.
+- The cutover keeps the same models Bedrock serves. Models then change per prompt in Admin → Prompts (Claude logical names or any `vendor/model` slug from the EU catalogue), after Admin → Model lab comparisons.
+- Two OpenRouter workspaces. `Clarumen` (production, `OPENROUTER_LLM_API_KEY`): guardrail `clarumen-eu-zdr` — EU only, ZDR only, no training, providers Bedrock / Vertex / Azure / Mistral. `clarumen-lab` (Model lab, `OPENROUTER_API_KEY`): EU only, Safety Retention allowed, invented data only. The account level allows Safety Retention so the workspace guardrails decide.
+- The EU host is enforced in code for both keys; a wrong host refuses the call.
+- Real billed cost per call (`llm_usage.cost_usd_micros`, `0270`) feeds budgets, because the static price table can't price other vendors or OpenRouter's EU uplift and credit fee.
+
+**Consequences.**
+- Vendor reach today, measured: with the production key, Claude and Mistral answer (Mistral passed ZDR-only). OpenAI and Gemini need Safety Retention, which DPA §2(f) does not allow for sensitive data such as CVs; using them in production needs its own decision, made from the Model lab results.
+- DPA §2(f) conditions to keep true: ZDR-only routing, no input/output logging, no Broadcast, no web search / plugins / tools, and Temporary Output Storage disabled (by written notice; no toggle exists).
+- Gates before the cutover commit: privacy page in 4 locales, sub-processors in `docs/01`, DPIA `docs/18`, RoPA `docs/22`, DSAR `docs/25` (OpenRouter deletion takes up to 30 business days), any user notice, and the DPA's effective date (2027-01-10).
+- Rollback is `LLM_PROVIDER: bedrock` again; prompt rows set to a slug fall back to the default model with an ERROR log.
+- Small changes that also apply on Bedrock: an empty reply now records an `ok=False` usage row (the tokens were billed); safety, topic_classifier and role_summary_restructurer now record usage rows (`record_bypass_usage`) whenever an account is known, so classifier spend counts toward budgets for the first time; the admin spend views sum exact spend (`sum_spent_cents()`).
+- AWS stays for SES. Remove the Bedrock IAM user only after confirming `SES_ACCESS_KEY_ID` is set (`mailer.py` and the spend-paging check fall back to the Bedrock key pair).
+
+**Refs.** `agents/__init__.py` (`openrouter_eu_base_url`, `_OPENROUTER_MODEL_MAP_DEFAULT`, `request_options`, `response_text`, `usage_cost_usd`); `api/admin.py::_validate_prompt_model`; `services/model_lab.py`; migration `0270`; `render.yaml` (`OPENROUTER_LLM_API_KEY`); `tests/agents/test_openrouter_transport.py`.
+
+## 2026-12-06 — Postmortem: OpenRouter EU transport, built dormant (feat/llm-openrouter-transport)
+
+**Context.** Ship 1 of the Bedrock → OpenRouter plan: the transport merged with `LLM_PROVIDER=bedrock`, so production should be unchanged until the cutover commit.
+
+**What shipped.**
+- `llm_usage.cost_usd_micros` (`0270`); budget and spend-anomaly sums use `spent_cents()`.
+- `LLM_PROVIDER=openrouter` on the existing Anthropic SDK, EU host enforced, same Claude models on cutover, any `vendor/model` slug per prompt; `request_options` / `response_text` / `usage_cost_usd`.
+- Admin → Prompts accepts catalogued slugs on OpenRouter only; Model lab on the EU endpoint and public catalogue.
+- `OPENROUTER_LLM_API_KEY` in the shared Render group; docs and ADR.
+
+**What surprised us.**
+- The planned second (Chat Completions) adapter was unnecessary: OpenRouter's Messages endpoint served Mistral, OpenAI and Gemini correctly once "thinking off" was made model-aware.
+- `/models` called with a key listed only Claude while other vendors answered that key; the public catalogue is the accurate list.
+- First live smoke test: 401 "User not found" because the SDK sent the key as both `X-Api-Key` and Bearer. Bearer only fixed it.
+- Review (code-reviewer, 🟡 ship with notes): Bedrock request shapes unchanged, EU guard and credential isolation sound. Not byte-identical on Bedrock in two small ways: `call()` now records an `ok=False` usage row on an empty reply (intended: those tokens were billed), and a bypass row pinned to a non-4.x Claude now sends `thinking: disabled`. Before the cutover: the admin spend views (`api/admin.py`) still sum `cost_cents`, so sub-cent OpenRouter calls show as 0 there; safety, topic_classifier and role_summary_restructurer record no usage row at all, so their spend is invisible to budgets (pre-existing, now fixable with `usage.cost`). Smaller: a reported cost of 0.0 is treated as missing in `call_stream`; no Bedrock-mode test drives the new event-iterating stream path.
+
+**Follow-up (same day, before merge).** All review items fixed: admin spend views on `sum_spent_cents()`; the 3 classifiers record usage via `record_bypass_usage` (account threaded from the coach and career-base callers; no-op without one, never raises); a reported cost of 0.0 is kept; the unmapped-model fallback logs at ERROR; new tests run Bedrock through the event-iterating stream path and check the async client ignores env Anthropic keys.
+
+**Lesson.** When a change reroutes a shared code path and promises "dormant, byte-identical", add a test that runs the old provider through the new path, and list every other reader of the changed data (here the `cost_cents` sums) in the cutover checklist.
+
+**Refs.** Commits `8e26a92`, `63684a0`, `863db5f`, `ea9efe5`, `1246c45`.

@@ -49,14 +49,15 @@ _BLOCKS = [
 ]
 
 
-@pytest.mark.parametrize("provider", ["anthropic", "bedrock"])
+@pytest.mark.parametrize("provider", ["anthropic", "bedrock", "openrouter"])
 def test_cache_control_kept_where_honoured(monkeypatch, provider) -> None:
+    # OpenRouter's Messages endpoint honours it for Claude (verified 2026-12-06).
     monkeypatch.setattr(settings, "llm_provider", provider)
     assert agents._system_for_provider(_BLOCKS) is _BLOCKS
 
 
 def test_cache_control_stripped_elsewhere(monkeypatch) -> None:
-    monkeypatch.setattr(settings, "llm_provider", "openrouter")
+    monkeypatch.setattr(settings, "llm_provider", "some-future-provider")
     out = agents._system_for_provider(_BLOCKS)
     assert out == [{"type": "text", "text": "prompt"}, {"type": "text", "text": "ctx"}]
     assert "cache_control" in _BLOCKS[1], "input must not be mutated"

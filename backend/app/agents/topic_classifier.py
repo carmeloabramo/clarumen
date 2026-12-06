@@ -4,6 +4,8 @@ Uses Haiku (cheap, fast). Fails open on any error so user-facing failures
 during classifier outages never block legitimate users.
 """
 import logging
+import time
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
@@ -14,7 +16,10 @@ from app.agents import (
     get_prompt,
     llm_configured,
     make_sync_client,
+    record_bypass_usage,
+    request_options,
     resolve_model,
+    response_text,
     sdk_timeout,
 )
 
@@ -129,6 +134,7 @@ def classify(
     prior_assistant_turn: str | None = None,
     *,
     prompt: tuple[str, str] | None = None,
+    account_id: UUID | None = None,
 ) -> dict:
     """Return {'on_topic': bool, 'reason'?: str}. Fails open on errors.
 
@@ -166,13 +172,16 @@ def classify(
         client = make_sync_client(
             timeout=sdk_timeout(connect=5.0, read=15.0, write=5.0, pool=5.0),
         )
+        resolved = resolve_model(model)
+        started = time.monotonic()
         msg = client.messages.create(
-            model=resolve_model(model),
-            max_tokens=80,
+            model=resolved,
             system=system_prompt,
             messages=[{"role": "user", "content": sampled}],
+            **request_options(resolved, None, 80, explicit_off=False),
         )
-        raw = msg.content[0].text if msg.content else "{}"
+        record_bypass_usage(account_id, "topic_classifier", model, msg, started)
+        raw = response_text(msg) or "{}"
         # Route through the shared `_extract_json` so we tolerate the
         # Haiku failure modes seen in prod: code fences, `json\n` prefix,
         # and trailing prose after the JSON object ("Extra data" error

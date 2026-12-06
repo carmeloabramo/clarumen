@@ -1,8 +1,9 @@
 # Model lab test suites — made-up fixtures
 
 Everything in this folder is invented. These people, companies and job ads do
-not exist. The Model lab sends them to OpenRouter (providers outside the EU),
-so **never put real user data here**.
+not exist. The Model lab sends them to OpenRouter's EU endpoint through the
+`clarumen-lab` workspace, whose providers may keep prompts for abuse
+monitoring, so **never put real user data here**.
 
 * `personas.yaml` — fake candidates. Each one becomes the same "candidate
   strategy library" block the real agents get from `_strategy_context`

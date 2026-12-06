@@ -36,8 +36,11 @@ from app.agents import (
     get_prompt,
     llm_configured,
     make_sync_client,
+    request_options,
     resolve_model,
+    response_text,
     sdk_timeout,
+    usage_cost_usd,
 )
 from app.models.achievement import Achievement
 from app.models.career_role import CareerRole
@@ -264,7 +267,7 @@ def extract_proposals(
         try:
             msg = client.messages.create(
                 model=model,
-                max_tokens=4000,
+                **request_options(model, None, 4000, explicit_off=False),
                 system=get_prompt(db, "coach_extractor"),
                 messages=[
                     {
@@ -287,8 +290,9 @@ def extract_proposals(
             msg.usage.input_tokens, msg.usage.output_tokens,
             int((time.monotonic() - started) * 1000), True,
             cache_creation_tokens=cc_tokens, cache_read_tokens=cr_tokens,
+            cost_usd=usage_cost_usd(msg.usage),
         )
-        raw = msg.content[0].text if msg.content else "{}"
+        raw = response_text(msg) or "{}"
         data = _extract_json(raw)
         raw_proposals = data.get("proposals") or []
         if not isinstance(raw_proposals, list):

@@ -42,7 +42,7 @@ from app.models.strategy import (
     PromptTemplate,
     PromptTemplateVersion,
 )
-from app.models.usage import LLMUsage
+from app.models.usage import LLMUsage, sum_spent_cents
 from app.services import billing, injection_filter, practice
 from app.services.funnel import aggregate as funnel_aggregate
 from app.services.funnel import weekly_cohorts
@@ -152,12 +152,8 @@ def upsert_prompt(
     # allowed set (or anything other than NULL/sentinel "default") is
     # rejected so the DB never holds a value the agent layer can't
     # actually send to Anthropic.
-    if body.model is not None and body.model not in ALLOWED_PROMPT_MODELS:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Unknown model {body.model!r}; "
-            f"allowed: {sorted(ALLOWED_PROMPT_MODELS)} or null",
-        )
+    if body.model is not None:
+        _validate_prompt_model(body.model)
     if body.thinking_effort is not None and body.thinking_effort not in ALLOWED_THINKING_EFFORTS:
         raise HTTPException(
             status_code=422,
@@ -280,6 +276,49 @@ class PromptModelsOut(BaseModel):
     # Used when a row's `model` is NULL (LLM_MODEL env, else claude-opus-4-8).
     default: PromptModelOption
     options: list[PromptModelOption]
+    # True on LLM_PROVIDER=openrouter: any `vendor/model` slug from the EU
+    # catalogue may also be set (the editor offers a free-text field).
+    accepts_openrouter_slugs: bool = False
+
+
+def _validate_prompt_model(name: str) -> None:
+    """422 unless ``name`` is a Claude logical name, or — on OpenRouter only —
+    a slug in the EU catalogue. A slug set while on Bedrock would silently run
+    on the default model (resolve_model's rollback fallback), so it is refused
+    up front instead; a slug missing from the catalogue would fail every call
+    of the prompt."""
+    from app.agents import is_openrouter_slug
+
+    if name in ALLOWED_PROMPT_MODELS:
+        return
+    if not is_openrouter_slug(name):
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown model {name!r}; allowed: {sorted(ALLOWED_PROMPT_MODELS)}, "
+            "an OpenRouter vendor/model slug (LLM_PROVIDER=openrouter only), or null",
+        )
+    if settings.llm_provider != "openrouter":
+        raise HTTPException(
+            status_code=422,
+            detail=f"{name!r} is an OpenRouter model; it can only be set while "
+            f"LLM_PROVIDER=openrouter (now {settings.llm_provider!r})",
+        )
+    import httpx
+
+    from app.services.model_lab import eu_catalogue_ids
+
+    try:
+        catalogue = eu_catalogue_ids()
+    except (httpx.HTTPError, ValueError) as e:
+        log.warning("OpenRouter EU catalogue unavailable for prompt model check", exc_info=True)
+        raise HTTPException(
+            status_code=503, detail="Could not check the model against OpenRouter; try again"
+        ) from e
+    if name not in catalogue:
+        raise HTTPException(
+            status_code=422,
+            detail=f"{name!r} is not in OpenRouter's EU catalogue",
+        )
 
 
 def _runs_as(name: str) -> str:
@@ -288,7 +327,7 @@ def _runs_as(name: str) -> str:
     from app.agents import resolve_model
 
     rid = resolve_model(name)
-    for prefix in ("eu.anthropic.", "anthropic."):
+    for prefix in ("eu.anthropic.", "anthropic.", "anthropic/"):
         rid = rid.removeprefix(prefix)
     return rid.split(":")[0].removesuffix("-v1")
 
@@ -310,6 +349,7 @@ def prompt_models(_: UUID = Depends(require_admin)) -> PromptModelsOut:
         provider=settings.llm_provider,
         default=_model_option(_default_model()),
         options=[_model_option(m) for m in PROMPT_MODEL_LABELS],
+        accepts_openrouter_slugs=settings.llm_provider == "openrouter",
     )
 
 
@@ -489,7 +529,7 @@ def list_accounts(
             select(
                 LLMUsage.account_id,
                 func.count().label("calls"),
-                func.coalesce(func.sum(LLMUsage.cost_cents), 0).label("cost"),
+                func.coalesce(sum_spent_cents(), 0).label("cost"),
             )
             .where(LLMUsage.created_at >= since)
             .group_by(LLMUsage.account_id)
@@ -770,7 +810,7 @@ def usage_summary(
             func.count(LLMUsage.id),
             func.coalesce(func.sum(LLMUsage.input_tokens), 0),
             func.coalesce(func.sum(LLMUsage.output_tokens), 0),
-            func.coalesce(func.sum(LLMUsage.cost_cents), 0),
+            func.coalesce(sum_spent_cents(), 0),
         ).where(in_window)
     ).one()
     totals = {
@@ -797,7 +837,7 @@ def usage_summary(
                 # None where the old loop guaranteed int.
                 func.coalesce(func.sum(LLMUsage.input_tokens), 0),
                 func.coalesce(func.sum(LLMUsage.output_tokens), 0),
-                func.coalesce(func.sum(LLMUsage.cost_cents), 0),
+                func.coalesce(sum_spent_cents(), 0),
             )
             .where(in_window)
             .group_by(LLMUsage.agent)
@@ -814,7 +854,7 @@ def usage_summary(
             select(
                 day_col,
                 func.count(LLMUsage.id),
-                func.coalesce(func.sum(LLMUsage.cost_cents), 0),
+                func.coalesce(sum_spent_cents(), 0),
             )
             .where(in_window)
             .group_by(day_col)
@@ -898,7 +938,7 @@ def account_metrics(
             func.count(LLMUsage.id),
             func.coalesce(func.sum(LLMUsage.input_tokens), 0),
             func.coalesce(func.sum(LLMUsage.output_tokens), 0),
-            func.coalesce(func.sum(LLMUsage.cost_cents), 0),
+            func.coalesce(sum_spent_cents(), 0),
             func.coalesce(func.sum(case((LLMUsage.ok, 1), else_=0)), 0),
             func.max(LLMUsage.created_at),
         ).where(mine)
@@ -909,7 +949,7 @@ def account_metrics(
     calls_30d, cost_30d = db.execute(
         select(
             func.count(LLMUsage.id),
-            func.coalesce(func.sum(LLMUsage.cost_cents), 0),
+            func.coalesce(sum_spent_cents(), 0),
         ).where(mine, LLMUsage.created_at >= since)
     ).one()
 
@@ -920,7 +960,7 @@ def account_metrics(
             select(
                 LLMUsage.agent,
                 func.count(LLMUsage.id),
-                func.sum(LLMUsage.cost_cents),
+                sum_spent_cents(),
             )
             .where(mine)
             .group_by(LLMUsage.agent)
@@ -1489,7 +1529,7 @@ def admin_health(
     # ── Spend ────────────────────────────────────────────────────────────
     spend_today_cents = (
         db.execute(
-            select(func.coalesce(func.sum(LLMUsage.cost_cents), 0)).where(
+            select(func.coalesce(sum_spent_cents(), 0)).where(
                 LLMUsage.created_at >= since_24h
             )
         ).scalar()
@@ -1497,7 +1537,7 @@ def admin_health(
     )
     spend_last_1h_cents = (
         db.execute(
-            select(func.coalesce(func.sum(LLMUsage.cost_cents), 0)).where(
+            select(func.coalesce(sum_spent_cents(), 0)).where(
                 LLMUsage.created_at >= since_1h
             )
         ).scalar()
@@ -1513,11 +1553,11 @@ def admin_health(
     top_model = db.execute(
         select(
             LLMUsage.model,
-            func.coalesce(func.sum(LLMUsage.cost_cents), 0).label("cents"),
+            func.coalesce(sum_spent_cents(), 0).label("cents"),
         )
         .where(LLMUsage.created_at >= since_24h)
         .group_by(LLMUsage.model)
-        .order_by(func.sum(LLMUsage.cost_cents).desc())
+        .order_by(sum_spent_cents().desc())
         .limit(1)
     ).first()
     top_model_today = (
@@ -1597,7 +1637,11 @@ def admin_health(
     return {
         "llm_configured": llm_ok,
         "llm_provider": llm_provider,
-        "llm_region": settings.aws_region if llm_provider == "bedrock" else None,
+        "llm_region": (
+            settings.aws_region if llm_provider == "bedrock"
+            else "eu (openrouter)" if llm_provider == "openrouter"
+            else None
+        ),
         "default_model": model,
         "default_model_resolved": model_resolved,
         "prompt_kinds_loaded": prompt_count,

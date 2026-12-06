@@ -149,7 +149,7 @@ def test_extract_flushes_role_before_its_achievements(monkeypatch):
         },
     )
     # Avoid real LLM / DB side-effects from the loop's collaborators.
-    monkeypatch.setattr(cb, "restructure_role_summary", lambda prose, db=None: [])
+    monkeypatch.setattr(cb, "restructure_role_summary", lambda prose, db=None, **kw: [])
     monkeypatch.setattr(cb, "sync_career_base_doc", lambda db, aid: None)
     monkeypatch.setattr(cb, "sync_achievement_doc", lambda db, aid: None)
 
@@ -183,7 +183,7 @@ def test_extract_keeps_an_undated_role(monkeypatch):
             "credentials": [],
         },
     )
-    monkeypatch.setattr(cb, "restructure_role_summary", lambda prose, db=None: [])
+    monkeypatch.setattr(cb, "restructure_role_summary", lambda prose, db=None, **kw: [])
     monkeypatch.setattr(cb, "sync_career_base_doc", lambda db, aid: None)
     monkeypatch.setattr(cb, "sync_achievement_doc", lambda db, aid: None)
 

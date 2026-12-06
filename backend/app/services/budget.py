@@ -58,13 +58,13 @@ def check(db: Session, account_id: UUID) -> None:
         return
 
     from app.agents import BudgetExceeded
-    from app.models.usage import LLMUsage
+    from app.models.usage import LLMUsage, spent_cents
 
     since = datetime.now(UTC) - timedelta(days=1)
 
     if account_cents > 0:
-        spent: int = db.execute(
-            select(func.coalesce(func.sum(LLMUsage.cost_cents), 0))
+        spent = db.execute(
+            select(func.coalesce(func.sum(spent_cents()), 0))
             .where(LLMUsage.account_id == account_id, LLMUsage.created_at >= since)
         ).scalar() or 0
         if spent >= account_cents:
@@ -76,12 +76,12 @@ def check(db: Session, account_id: UUID) -> None:
             )
 
     if global_cents > 0:
-        total: int = db.execute(
-            select(func.coalesce(func.sum(LLMUsage.cost_cents), 0))
+        total = db.execute(
+            select(func.coalesce(func.sum(spent_cents()), 0))
             .where(LLMUsage.created_at >= since)
         ).scalar() or 0
         if total >= global_cents:
-            log.error("Global daily LLM budget hit: %d cents spent", total)
+            log.error("Global daily LLM budget hit: %.2f cents spent", total)
             raise BudgetExceeded(
                 "global",
                 "Platform LLM budget reached for today. Please try again tomorrow.",

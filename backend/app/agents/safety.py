@@ -24,6 +24,8 @@ forgotten:
 """
 import logging
 import re
+import time
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
@@ -34,7 +36,10 @@ from app.agents import (
     get_prompt,
     llm_configured,
     make_sync_client,
+    record_bypass_usage,
+    request_options,
     resolve_model,
+    response_text,
     sdk_timeout,
 )
 
@@ -291,6 +296,7 @@ def check_distress(
     db: Session | None = None,
     *,
     prompt: tuple[str, str] | None = None,
+    account_id: UUID | None = None,
 ) -> bool:
     """Return True if medium/high distress detected. Uses Haiku — cheap and fast (~$0.0002).
 
@@ -325,13 +331,16 @@ def check_distress(
         client = make_sync_client(
             timeout=sdk_timeout(connect=5.0, read=15.0, write=5.0, pool=5.0),
         )
+        resolved = resolve_model(model)
+        started = time.monotonic()
         msg = client.messages.create(
-            model=resolve_model(model),
-            max_tokens=60,
+            model=resolved,
             system=system_prompt,
             messages=[{"role": "user", "content": sampled}],
+            **request_options(resolved, None, 60, explicit_off=False),
         )
-        raw = msg.content[0].text if msg.content else "{}"
+        record_bypass_usage(account_id, "safety_distress", model, msg, started)
+        raw = response_text(msg) or "{}"
         # Route through the shared `_extract_json` so we tolerate the
         # Haiku failure modes seen in prod: code fences, `json\n` prefix,
         # and trailing prose after the JSON object. A bare json.loads

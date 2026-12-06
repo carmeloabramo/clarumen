@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import random
 import re
@@ -13,6 +14,7 @@ import uuid as _uuid_mod
 from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import urlparse
 from uuid import UUID
 
 from anthropic import (
@@ -78,7 +80,12 @@ def _get_async_client() -> AsyncAnthropic | AsyncAnthropicBedrock:
     # Cache key is provider-aware: the direct path keys on the API key so a
     # rotated ANTHROPIC_API_KEY rebuilds the client (improvement report P1-11);
     # Bedrock keys on the region (creds resolved by boto3 at call time).
-    key = f"bedrock:{settings.aws_region}" if settings.llm_provider == "bedrock" else _api_key()
+    if settings.llm_provider == "bedrock":
+        key = f"bedrock:{settings.aws_region}"
+    elif settings.llm_provider == "openrouter":
+        key = f"openrouter:{_openrouter_llm_key()}"
+    else:
+        key = _api_key()
     with _async_client_lock:
         if _async_client is not None and _async_client_key == key:
             return _async_client
@@ -129,6 +136,39 @@ def _api_key() -> str:
     if not key:
         raise LLMError("ANTHROPIC_API_KEY not configured")
     return key
+
+
+def _openrouter_llm_key() -> str:
+    if not settings.openrouter_llm_api_key:
+        raise LLMError("OPENROUTER_LLM_API_KEY not configured")
+    return settings.openrouter_llm_api_key
+
+
+# ── OpenRouter EU residency guard ───────────────────────────────────────────
+# OpenRouter serves the same API on three hosts: openrouter.ai (global routing,
+# any region), us.openrouter.ai and eu.openrouter.ai. Only the EU host keeps
+# inference — and, under DPA Addendum A, the prompt payload — inside the EU.
+# The base URL is an environment variable, so a one-character edit would move
+# every prompt out of the EU with no code change and no review, while the
+# privacy policy and DPIA keep asserting EU processing. Same shape of risk as
+# the `eu.`-only Bedrock map guard below, but here a wrong host is FATAL rather
+# than dropped: there is no safe default to degrade to except refusing the call.
+OPENROUTER_EU_HOST = "eu.openrouter.ai"
+
+
+def openrouter_eu_base_url(url: str, setting: str) -> str:
+    """``url`` unchanged when it is an https URL on the OpenRouter EU host;
+    otherwise log at ERROR (reaches Sentry) and raise ``LLMError``. Used for
+    both the production transport and the Model lab."""
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname != OPENROUTER_EU_HOST:
+        log.error(
+            "%s=%r REFUSED: OpenRouter traffic must go to https://%s, the EU in-region "
+            "endpoint asserted in the privacy policy and DPIA",
+            setting, url, OPENROUTER_EU_HOST,
+        )
+        raise LLMError(f"{setting} is not the OpenRouter EU endpoint")
+    return url.rstrip("/")
 
 
 # Canonical Haiku 4.5 model id. Use this everywhere a Haiku call is wired
@@ -214,14 +254,92 @@ def _bedrock_model_map() -> dict[str, str]:
     return {**_BEDROCK_MODEL_MAP_DEFAULT, **safe}
 
 
+# Logical Anthropic model name → OpenRouter slug. The first cutover keeps the
+# SAME models production runs on Bedrock today (Opus 4.6 / Sonnet 4.6 / Haiku
+# 4.5 — including the one-generation downgrade of opus-4-8 and sonnet-5), so
+# moving the transport changes nothing about output quality. Model upgrades are
+# a separate, deliberate step: either edit this map (or LLM_OPENROUTER_MODEL_MAP)
+# or set an OpenRouter slug on the prompt row in Admin -> Prompts, after the
+# Model lab has compared them.
+_OPENROUTER_MODEL_MAP_DEFAULT: dict[str, str] = {
+    "claude-opus-4-8": "anthropic/claude-opus-4.6",
+    "claude-opus-4-7": "anthropic/claude-opus-4.6",
+    "claude-opus-4-6": "anthropic/claude-opus-4.6",
+    "claude-sonnet-5": "anthropic/claude-sonnet-4.6",
+    "claude-sonnet-4-6": "anthropic/claude-sonnet-4.6",
+    "claude-haiku-4-5-20251001": "anthropic/claude-haiku-4.5",
+    "claude-haiku-4-5": "anthropic/claude-haiku-4.5",
+}
+
+
+def is_openrouter_slug(name: str) -> bool:
+    """``vendor/model`` — the only shape OpenRouter accepts and the only names
+    containing a slash (Anthropic and Bedrock ids never do)."""
+    vendor, sep, model = name.partition("/")
+    return bool(sep and vendor and model and "/" not in model)
+
+
+def _openrouter_model_map() -> dict[str, str]:
+    raw = os.environ.get("LLM_OPENROUTER_MODEL_MAP", "").strip()
+    if not raw:
+        return _OPENROUTER_MODEL_MAP_DEFAULT
+    try:
+        override = json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        log.warning("LLM_OPENROUTER_MODEL_MAP is not valid JSON; using defaults")
+        return _OPENROUTER_MODEL_MAP_DEFAULT
+    if not isinstance(override, dict):
+        log.warning("LLM_OPENROUTER_MODEL_MAP is not a JSON object; using defaults")
+        return _OPENROUTER_MODEL_MAP_DEFAULT
+    # Residency is enforced by the host, not the slug, so the only check here
+    # is shape: a non-slug target would 400 on every call that maps to it.
+    safe = {k: v for k, v in override.items() if isinstance(v, str) and is_openrouter_slug(v)}
+    if len(safe) != len(override):
+        log.error(
+            "LLM_OPENROUTER_MODEL_MAP entries IGNORED (not vendor/model slugs): %s",
+            {k: v for k, v in override.items() if k not in safe},
+        )
+    return {**_OPENROUTER_MODEL_MAP_DEFAULT, **safe}
+
+
 def resolve_model(name: str) -> str:
     """Translate a logical model name to the id the active provider expects.
-    No-op on the direct API. For Bedrock: map to the EU inference profile; an
-    already-Bedrock id passes through; an unmapped name falls back to the heavy
-    model (with a warning) rather than 400ing on an unknown id. Applied only at
-    the `messages.create(model=...)` boundary — usage logging + pricing keep the
-    logical name, so `pricing.py` needs no change."""
-    if settings.llm_provider != "bedrock":
+    Applied only at the `messages.create(model=...)` boundary — usage logging
+    keeps the logical name.
+
+    - direct API: no-op for Claude names.
+    - Bedrock: map to the EU inference profile; an already-Bedrock id passes
+      through; an unmapped name falls back to the default model's profile.
+    - OpenRouter: map Claude logical names to slugs (same models as Bedrock
+      today); a slug (``mistralai/...``, ``anthropic/...``) passes through, so
+      any vendor can be set per prompt; an unmapped name falls back.
+
+    An OpenRouter slug reaching the direct API or Bedrock (a prompt row set
+    while on OpenRouter, then a rollback) cannot be served there: it falls back
+    to the default model and logs at ERROR, so a rollback degrades to "works,
+    on the default model" instead of failing every call of that prompt.
+    """
+    provider = settings.llm_provider
+    if provider == "openrouter":
+        if is_openrouter_slug(name):
+            return name
+        mapping = _openrouter_model_map()
+        resolved = mapping.get(name)
+        if resolved:
+            return resolved
+        fallback = mapping.get(_default_model(), "anthropic/claude-sonnet-4.6")
+        # ERROR, not WARNING: the prompt silently runs on a different model.
+        log.error("No OpenRouter mapping for model %r; falling back to %s", name, fallback)
+        return fallback
+    if is_openrouter_slug(name):
+        log.error(
+            "Model %r is an OpenRouter slug but LLM_PROVIDER=%s; using the default model",
+            name, provider,
+        )
+        default = _default_model()
+        # LLM_MODEL itself may be a slug left over from OpenRouter; never recurse on it.
+        return resolve_model("claude-opus-4-8" if is_openrouter_slug(default) else default)
+    if provider != "bedrock":
         return name
     if name.startswith(("eu.anthropic.", "anthropic.")):
         return name
@@ -237,10 +355,13 @@ def resolve_model(name: str) -> str:
 def llm_configured() -> bool:
     """True when the active provider can make a call. The bypass classifiers use
     this to skip cleanly (fail-open) when the LLM isn't wired: the direct path
-    needs ANTHROPIC_API_KEY; Bedrock resolves creds at call time (settings or the
-    boto3 default chain), so being in bedrock mode is enough."""
+    needs ANTHROPIC_API_KEY, OpenRouter its own key; Bedrock resolves creds at
+    call time (settings or the boto3 default chain), so being in bedrock mode is
+    enough."""
     if settings.llm_provider == "bedrock":
         return True
+    if settings.llm_provider == "openrouter":
+        return bool(settings.openrouter_llm_api_key)
     return bool(os.environ.get("ANTHROPIC_API_KEY"))
 
 
@@ -280,6 +401,30 @@ def sdk_timeout(*, connect: float, read: float, write: float, pool: float) -> SD
     return SDKTimeout(connect=connect, read=read, write=write, pool=pool)
 
 
+def _openrouter_client_kwargs() -> dict[str, Any]:
+    """Anthropic-SDK kwargs for OpenRouter's EU Messages endpoint.
+
+    The key goes in ``auth_token`` ONLY, which sends just
+    ``Authorization: Bearer`` — the header verified live 2026-12-06. Also
+    setting ``api_key`` adds ``X-Api-Key``, and OpenRouter then answers 401
+    "User not found" (first live smoke test). Passing any explicit credential
+    stops the SDK from reading ``ANTHROPIC_API_KEY`` / ``ANTHROPIC_AUTH_TOKEN``
+    from the environment, so a real Anthropic key can't ride along (tested).
+
+    No ``user`` / ``metadata`` / session fields are ever added: OpenRouter
+    forwards those to Broadcast observability destinations, so they must not
+    carry account identifiers (tested in test_openrouter_transport.py).
+    """
+    key = _openrouter_llm_key()
+    return {
+        "base_url": openrouter_eu_base_url(
+            settings.openrouter_llm_base_url, "OPENROUTER_LLM_BASE_URL"
+        ),
+        "auth_token": key,
+        "default_headers": {"X-Title": "Clarumen"},
+    }
+
+
 def make_sync_client(*, timeout: SDKTimeout | None = None, max_retries: int = 0):
     """Sync Messages client for the active provider. The anthropic branch
     references the module-global `Anthropic`, so tests patching
@@ -287,6 +432,8 @@ def make_sync_client(*, timeout: SDKTimeout | None = None, max_retries: int = 0)
     extra = {} if timeout is None else {"timeout": timeout}
     if settings.llm_provider == "bedrock":
         return AnthropicBedrock(max_retries=max_retries, **extra, **_bedrock_client_kwargs())
+    if settings.llm_provider == "openrouter":
+        return Anthropic(max_retries=max_retries, **extra, **_openrouter_client_kwargs())
     return Anthropic(api_key=_api_key(), max_retries=max_retries, **extra)
 
 
@@ -295,6 +442,8 @@ def make_async_client(*, timeout: SDKTimeout | None = None, max_retries: int = 0
     extra = {} if timeout is None else {"timeout": timeout}
     if settings.llm_provider == "bedrock":
         return AsyncAnthropicBedrock(max_retries=max_retries, **extra, **_bedrock_client_kwargs())
+    if settings.llm_provider == "openrouter":
+        return AsyncAnthropic(max_retries=max_retries, **extra, **_openrouter_client_kwargs())
     return AsyncAnthropic(api_key=_api_key(), max_retries=max_retries, **extra)
 
 
@@ -344,11 +493,12 @@ def bypass_model(db: Session | None, kind: str, pinned: str) -> str:
     return model or pinned
 
 
-# Providers whose Messages API honours `cache_control` on system blocks. Both
-# current transports do; an OpenAI-compatible route (e.g. OpenRouter to a
-# non-Anthropic model) may reject the unknown key or bill it oddly, so blocks
-# are stripped for any provider not listed here.
-_PROMPT_CACHE_PROVIDERS = frozenset({"anthropic", "bedrock"})
+# Providers whose Messages API accepts `cache_control` on system blocks. All
+# three current transports do: OpenRouter's Messages endpoint honours it for
+# Claude (cache read billed at -90%, verified 2026-12-06) and accepts it
+# without error for Mistral / OpenAI / Gemini, which cache automatically. A
+# future provider is stripped until verified.
+_PROMPT_CACHE_PROVIDERS = frozenset({"anthropic", "bedrock", "openrouter"})
 
 
 def provider_supports_prompt_cache() -> bool:
@@ -364,6 +514,111 @@ def _system_for_provider(system_blocks: list[dict[str, Any]]) -> list[dict[str, 
         {k: v for k, v in b.items() if k != "cache_control"} if isinstance(b, dict) else b
         for b in system_blocks
     ]
+
+
+# ── Model-aware request options ─────────────────────────────────────────────
+# One request shape does not fit every model, measured on OpenRouter's EU
+# Messages endpoint 2026-12-06 (scratchpad spike_messages*.json):
+#   - `thinking: {"type": "disabled"}` → 400 on every non-Claude model tried
+#     (Mistral Large 4: no "none" level; GPT-5 mini, Gemini: "Reasoning is
+#     mandatory"), and on Claude Sonnet 5.5 (Fable 5 too, per the 2026-07-12
+#     ADR). Those models can't be switched off at all; the cheapest setting
+#     found is effort "low" with no `thinking` key.
+#   - Reasoning models spend max_tokens on thinking first: with max_tokens=5,
+#     Mistral Large 4 returned no text at all. Small budgets (the classifiers
+#     use 60-80) need a floor on those models or every reply comes back empty.
+_CLAUDE_4_RE = re.compile(r"claude-(?:opus|sonnet|haiku)-4\b")
+_REJECTS_THINKING_DISABLED_RE = re.compile(r"claude-(?:opus|sonnet|haiku)-5[.-]5|claude-fable")
+# Output-token floor for models that always reason. Sized to clear the
+# 70-330 reasoning tokens seen for a one-line reply; tune per model from the
+# Model lab rather than raising it blindly (it is billed as output).
+NON_CLAUDE_MIN_MAX_TOKENS = 2048
+
+
+def is_claude_model(resolved_model: str) -> bool:
+    """True for a Claude id on any provider (``claude-…``, ``eu.anthropic.…``,
+    ``anthropic/claude-…``)."""
+    return "claude" in resolved_model
+
+
+def request_options(
+    resolved_model: str,
+    effort: str | None,
+    max_tokens: int,
+    *,
+    explicit_off: bool = True,
+) -> dict[str, Any]:
+    """``max_tokens`` / ``thinking`` / ``output_config`` for one request.
+
+    ``effort`` set: adaptive thinking at that effort, on any model (accepted
+    by every vendor tested).
+
+    ``effort`` None ("thinking off"):
+      - Claude 4.x: ``thinking: disabled`` — today's behaviour. With
+        ``explicit_off=False`` (the bypass classifiers, which have never sent a
+        ``thinking`` key) nothing is added, so their Bedrock requests stay
+        byte-identical while production is on Bedrock.
+      - Claude 5.x / Fable that reject ``disabled``: ``between_tools``.
+      - Other Claude (Sonnet 5, Opus 5): ``disabled`` — Sonnet 5 thinks by
+        default when ``thinking`` is omitted (the 0184 empty-reply bug).
+      - Non-Claude: no ``thinking`` key, ``effort: low``; reasoning cannot be
+        turned off on those models.
+
+    Non-Claude models also get ``max_tokens`` raised to
+    ``NON_CLAUDE_MIN_MAX_TOKENS``.
+    """
+    claude = is_claude_model(resolved_model)
+    opts: dict[str, Any] = {
+        "max_tokens": max_tokens if claude else max(max_tokens, NON_CLAUDE_MIN_MAX_TOKENS)
+    }
+    if effort:
+        opts["thinking"] = {"type": "adaptive"}
+        opts["output_config"] = {"effort": effort}
+    elif not claude:
+        opts["output_config"] = {"effort": "low"}
+    elif _REJECTS_THINKING_DISABLED_RE.search(resolved_model):
+        opts["thinking"] = {"type": "between_tools"}
+    elif explicit_off or not _CLAUDE_4_RE.search(resolved_model):
+        opts["thinking"] = {"type": "disabled"}
+    return opts
+
+
+def response_text(msg: object) -> str:
+    """The reply text: every ``text`` block joined.
+
+    Never ``msg.content[0].text``: with reasoning on (always, for non-Claude
+    models) the first blocks are ``thinking`` / ``redacted_thinking`` and carry
+    no text. A block without a ``type`` but with ``text`` counts as text, so
+    simple test doubles keep working.
+    """
+    parts: list[str] = []
+    for block in getattr(msg, "content", None) or []:
+        if getattr(block, "type", "text") == "text":
+            text = getattr(block, "text", None)
+            if isinstance(text, str):
+                parts.append(text)
+    return "".join(parts)
+
+
+def usage_cost_usd(usage: object) -> float | None:
+    """The billed charge OpenRouter adds to ``usage`` (``cost``, credits =
+    USD), or None on providers that don't report it (direct API, Bedrock).
+
+    The SDK's pydantic models keep unknown fields, so it is readable as an
+    attribute or via ``model_extra``.
+    """
+    cost = getattr(usage, "cost", None)
+    if cost is None:
+        extra = getattr(usage, "model_extra", None)
+        if isinstance(extra, dict):
+            cost = extra.get("cost")
+    # NaN / inf / negative (a credit adjustment) would violate the
+    # cost_usd_micros CHECK and lose the whole usage row: treat as unreported.
+    if isinstance(cost, bool) or not isinstance(cost, (int, float)):
+        return None
+    if not math.isfinite(cost) or cost < 0:
+        return None
+    return float(cost)
 
 
 _LANGUAGE_NAMES: dict[str, str] = {
@@ -1453,14 +1708,32 @@ def _record_usage(
     request_id: str | None = None,
     cache_creation_tokens: int = 0,
     cache_read_tokens: int = 0,
+    cost_usd: float | None = None,
 ) -> None:
+    """One `llm_usage` row, plus the spend-anomaly sidecar.
+
+    ``cost_usd`` is the charge the provider reported for this call (OpenRouter
+    returns it on every response). When present it is stored exactly in
+    ``cost_usd_micros`` and ``cost_cents`` is derived from it, so budgets and
+    spend checks see real spend for any vendor; the static table in
+    ``pricing.py`` only knows Claude list prices and would price a Mistral call
+    at the Opus fallback rate. Absent (direct API, Bedrock) → the table
+    estimate, exactly as before.
+    """
     from app.agents.pricing import cost_cents
     from app.db import SessionLocal
     from app.models.usage import LLMUsage
 
-    c_cents = cost_cents(
-        model, input_tokens, output_tokens, cache_creation_tokens, cache_read_tokens
-    )
+    cost_micros: int | None = None
+    if cost_usd is not None and (not math.isfinite(cost_usd) or cost_usd < 0):
+        cost_usd = None  # never let a bad value drop the row (CHECK >= 0)
+    if cost_usd is not None:
+        cost_micros = round(cost_usd * 1_000_000)
+        c_cents = round(cost_usd * 100)
+    else:
+        c_cents = cost_cents(
+            model, input_tokens, output_tokens, cache_creation_tokens, cache_read_tokens
+        )
     session = SessionLocal()
     try:
         session.add(
@@ -1473,6 +1746,7 @@ def _record_usage(
                 input_tokens=input_tokens,
                 output_tokens=output_tokens,
                 cost_cents=c_cents,
+                cost_usd_micros=cost_micros,
                 latency_ms=latency_ms,
                 ok=ok,
                 request_id=request_id,
@@ -1505,6 +1779,31 @@ def _record_usage(
                 sidecar.close()
             except Exception:
                 pass
+
+
+def record_bypass_usage(
+    account_id: UUID | None, agent: str, logical_model: str, msg: object, started: float
+) -> None:
+    """Usage row for a successful call from an agent that bypasses ``call()``
+    (safety, topic_classifier, role_summary_restructurer). Before 2026-12-06
+    these wrote no row at all, so their spend was invisible to budgets and the
+    spend-anomaly check; with OpenRouter reporting the billed cost it can be
+    counted exactly. No-op without an account (eval tests, the 0040 backfill)
+    or without usage on the reply. Never raises: these paths fail open.
+    """
+    usage = getattr(msg, "usage", None)
+    if account_id is None or usage is None:
+        return
+    try:
+        cc, cr = _cache_tokens(usage)
+        _record_usage(
+            account_id, agent, logical_model,
+            getattr(usage, "input_tokens", 0) or 0, getattr(usage, "output_tokens", 0) or 0,
+            int((time.monotonic() - started) * 1000), True,
+            cache_creation_tokens=cc, cache_read_tokens=cr, cost_usd=usage_cost_usd(usage),
+        )
+    except Exception:
+        log.warning("record_bypass_usage failed agent=%s", agent, exc_info=True)
 
 
 # Anthropic's `messages.create` rejects unknown keys on message objects
@@ -1655,30 +1954,24 @@ def call(
         if messages is not None
         else [{"role": "user", "content": user_text}]
     )
+    # resolve_model() translates the logical name to the provider id (no-op on
+    # direct API; EU inference profile on Bedrock; slug on OpenRouter). `model`
+    # stays logical for _record_usage below.
+    resolved = resolve_model(model)
+    # Adaptive thinking at the configured effort, or thinking OFF when none is
+    # set. "Off" is model-aware (see request_options): `disabled` for Claude —
+    # never omission, because Sonnet 5 thinks by default and burned the whole
+    # budget on the 0184 tailoring / normalize_ad pins — `between_tools` for
+    # the Claude 5.5 / Fable models that reject `disabled`, and effort "low"
+    # for other vendors, which can't turn reasoning off. See 2026-07-12 ADR.
+    opts = request_options(resolved, effort, max_tokens)
+    max_tokens = opts["max_tokens"]
     kwargs: dict[str, Any] = {
-        "model": model,
-        "max_tokens": max_tokens,
+        "model": resolved,
         "system": _system_for_provider(system_blocks),
         "messages": msgs,
+        **opts,
     }
-    if effort:
-        # Adaptive thinking — the model decides depth; effort hints
-        # how much budget to allow. Opus 4.7's new shape; replaces the
-        # legacy {"type": "enabled", "budget_tokens": N} dropped in
-        # commit 26c71de.
-        kwargs["thinking"] = {"type": "adaptive"}
-        kwargs["output_config"] = {"effort": effort}
-    else:
-        # No configured thinking_effort ⇒ thinking explicitly OFF. Do NOT rely
-        # on omission: Sonnet 5 runs adaptive thinking by DEFAULT when
-        # `thinking` is unset, which silently consumes the whole max_tokens
-        # budget on reasoning — the 0184 sonnet-5 pins on tailoring /
-        # normalize_ad came back empty / truncated because of exactly this.
-        # `{"type": "disabled"}` is accepted on Sonnet 5 and Opus 4.8 (a no-op
-        # on Opus, which already doesn't think by default). NOTE: Fable 5
-        # rejects `disabled` with a 400 — if this platform ever routes Fable
-        # through call(), make this branch model-aware. See 2026-07-12 ADR.
-        kwargs["thinking"] = {"type": "disabled"}
 
     log.info("llm.call agent=%s account=%s request_id=%s", agent_name, account_id, request_id)
     t0 = time.monotonic()
@@ -1687,15 +1980,10 @@ def call(
     rl_retries = 0
     while True:
         try:
-            # resolve_model() translates the logical name to the provider id
-            # (no-op on direct API; EU inference profile on Bedrock). `model`
-            # stays logical for _record_usage / pricing below.
-            msg = client.messages.create(**{**kwargs, "model": resolve_model(model)})
+            msg = client.messages.create(**kwargs)
             latency_ms = int((time.monotonic() - t0) * 1000)
-            out_parts = [
-                block.text for block in msg.content if getattr(block, "type", None) == "text"
-            ]
-            if not out_parts:
+            text = response_text(msg)
+            if not text:
                 # No text block. On Opus 4.8, adaptive thinking can consume the
                 # whole max_tokens budget before any text is emitted, so this
                 # path is hit with stop_reason="max_tokens" — the truncation
@@ -1707,11 +1995,24 @@ def call(
                 out_toks = getattr(getattr(msg, "usage", None), "output_tokens", None)
                 log.warning(
                     "llm.call empty-response agent=%s account=%s request_id=%s "
-                    "stop_reason=%s out_tokens=%s max_tokens=%d",
-                    agent_name, account_id, request_id, stop_reason, out_toks, max_tokens,
+                    "model=%s stop_reason=%s out_tokens=%s max_tokens=%d",
+                    agent_name, account_id, request_id, resolved, stop_reason, out_toks,
+                    max_tokens,
                 )
+                # The tokens were billed even though no text came back (on
+                # reasoning models, all of them went to thinking), so they
+                # count against the budget like any other call.
+                usage = getattr(msg, "usage", None)
+                if usage is not None:
+                    e_cc, e_cr = _cache_tokens(usage)
+                    _record_usage(
+                        account_id, agent_name, model,
+                        getattr(usage, "input_tokens", 0) or 0, out_toks or 0,
+                        latency_ms, False, request_id,
+                        cache_creation_tokens=e_cc, cache_read_tokens=e_cr,
+                        cost_usd=usage_cost_usd(usage),
+                    )
                 raise LLMError(f"Empty response from model (stop_reason={stop_reason})")
-            text = "".join(out_parts)
             # Mirror the call_stream stop_reason observability hook
             # (commit 65dc47b). Synthesis goes through this sync `call`
             # path, not `call_stream`, so truncation events here were
@@ -1736,6 +2037,7 @@ def call(
                 msg.usage.input_tokens, msg.usage.output_tokens,
                 latency_ms, True, request_id,
                 cache_creation_tokens=cc_tokens, cache_read_tokens=cr_tokens,
+                cost_usd=usage_cost_usd(msg.usage),
             )
             # Bucket B B7 — output post-validation. Scan the LLM's
             # response for injection-bypass signals (envelope-tag echo,
@@ -1909,20 +2211,16 @@ async def call_stream(
             pass
 
     client = _get_async_client()
+    resolved = resolve_model(model)
+    # Same model-aware thinking rules as call() (see request_options).
+    opts = request_options(resolved, effort, max_tokens)
+    max_tokens = opts["max_tokens"]
     kwargs: dict[str, Any] = {
-        "model": model,
-        "max_tokens": max_tokens,
+        "model": resolved,
         "system": _system_for_provider(system_blocks),
         "messages": _sanitize_messages_for_api(messages),
+        **opts,
     }
-    if effort:
-        kwargs["thinking"] = {"type": "adaptive"}
-        kwargs["output_config"] = {"effort": effort}
-    else:
-        # See call(): NULL effort must send `disabled` explicitly, or Sonnet 5
-        # thinks by default and burns the budget. `disabled` is a no-op on
-        # Opus 4.8; rejected (400) on Fable 5 (unused here). See 2026-07-12 ADR.
-        kwargs["thinking"] = {"type": "disabled"}
 
     log.info(
         "llm.call_stream agent=%s account=%s request_id=%s", agent_name, account_id, request_id
@@ -1936,6 +2234,7 @@ async def call_stream(
     # real exception with a bogus one.
     cc_tokens = 0
     cr_tokens = 0
+    cost_usd: float | None = None
     ok = False
     # Bucket B B7 — accumulate the full response for post-validation
     # scan after the stream closes. Yielded chunks pass through unchanged;
@@ -1944,11 +2243,21 @@ async def call_stream(
     # fire on legitimate content).
     accumulated = ""
     try:
-        async with client.messages.stream(**{**kwargs, "model": resolve_model(model)}) as stream:
-            async for text in stream.text_stream:
-                if text:
-                    accumulated += text
-                    yield text
+        async with client.messages.stream(**kwargs) as stream:
+            # Iterate events rather than `text_stream`: OpenRouter puts the
+            # billed `cost` on the message_delta usage, and the SDK's final
+            # message snapshot copies only the token counts from it.
+            async for event in stream:
+                etype = getattr(event, "type", None)
+                if etype == "text":
+                    text = getattr(event, "text", "")
+                    if text:
+                        accumulated += text
+                        yield text
+                elif etype == "message_delta":
+                    delta_cost = usage_cost_usd(getattr(event, "usage", None))
+                    if delta_cost is not None:  # 0.0 is a real (free) charge
+                        cost_usd = delta_cost
             final_msg = await stream.get_final_message()
             in_tokens = final_msg.usage.input_tokens
             out_tokens = final_msg.usage.output_tokens
@@ -1985,7 +2294,7 @@ async def call_stream(
         latency_ms = int((time.monotonic() - t0) * 1000)
         _record_usage(
             account_id, agent_name, model, in_tokens, out_tokens, latency_ms, ok, request_id,
-            cache_creation_tokens=cc_tokens, cache_read_tokens=cr_tokens,
+            cache_creation_tokens=cc_tokens, cache_read_tokens=cr_tokens, cost_usd=cost_usd,
         )
         # Output post-validation runs in `finally` (after usage logging)
         # so a flag fires even when the stream errored mid-response —

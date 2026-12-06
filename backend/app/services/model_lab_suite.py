@@ -1,8 +1,9 @@
 """Model lab test suites: made-up cases run as a batch across up to 3 models.
 
 Admin -> Model lab -> Test suites. The fixtures live in `app/model_lab_fixtures/`
-(fake personas, job ads and cases, all invented: OpenRouter routes outside the
-EU, so nothing real may go in). This module:
+(fake personas, job ads and cases, all invented: the lab's OpenRouter
+workspace allows providers that keep prompts for abuse monitoring, so nothing
+real may go in). This module:
 
 * loads and validates the fixtures (`load_suite`),
 * builds each case into the messages the real agent would send (`build_case`):

@@ -13,6 +13,8 @@ context). Failure must never block a save — returns ``[]`` on any error.
 from __future__ import annotations
 
 import logging
+import time
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
@@ -24,7 +26,10 @@ from app.agents import (
     get_prompt,
     llm_configured,
     make_sync_client,
+    record_bypass_usage,
+    request_options,
     resolve_model,
+    response_text,
     sdk_timeout,
 )
 
@@ -123,7 +128,9 @@ def _resolve_system(db: Session | None) -> str:
         return _BOOTSTRAP_SYSTEM
 
 
-def restructure_role_summary(prose: str, db: Session | None = None) -> list[str]:
+def restructure_role_summary(
+    prose: str, db: Session | None = None, *, account_id: UUID | None = None
+) -> list[str]:
     """Return a list of 1-6 short bullets derived from ``prose`` (no floor
     since v3: thin prose gives fewer bullets rather than invented ones).
 
@@ -154,15 +161,17 @@ def restructure_role_summary(prose: str, db: Session | None = None) -> list[str]
         client = make_sync_client(
             timeout=sdk_timeout(connect=5.0, read=20.0, write=5.0, pool=5.0),
         )
+        logical = bypass_model(db, "role_summary_restructurer", RESTRUCTURER_MODEL)
+        resolved = resolve_model(logical)
+        started = time.monotonic()
         msg = client.messages.create(
-            model=resolve_model(
-                bypass_model(db, "role_summary_restructurer", RESTRUCTURER_MODEL)
-            ),
-            max_tokens=400,
+            model=resolved,
             system=system_prompt,
             messages=[{"role": "user", "content": _wrap_pasted("role_prose", text[:4000])}],
+            **request_options(resolved, None, 400, explicit_off=False),
         )
-        raw = msg.content[0].text if msg.content else "{}"
+        record_bypass_usage(account_id, "role_summary_restructurer", logical, msg, started)
+        raw = response_text(msg) or "{}"
         data = _extract_json(raw)
         bullets = data.get("bullets") or []
         if not isinstance(bullets, list):

@@ -535,11 +535,14 @@ async def send_message(
                     break
         def _topic_verdict() -> dict:
             return topic_classifier.classify(
-                body.content, prior_assistant_turn=prior_assistant_turn, prompt=topic_prompt
+                body.content, prior_assistant_turn=prior_assistant_turn, prompt=topic_prompt,
+                account_id=account.id,
             )
 
         topic_future = _CLASSIFIER_POOL.submit(_topic_verdict)
-        distressed = coach_agent._detect_distress(None, msgs, prompt=safety_prompt)
+        distressed = coach_agent._detect_distress(
+            None, msgs, prompt=safety_prompt, account_id=account.id
+        )
         if not distressed:
             # The topic verdict is read ONLY here, so a distressed message can
             # never be scope-refused whatever the classifier said. When
