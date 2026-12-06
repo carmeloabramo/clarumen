@@ -263,3 +263,79 @@ def test_summary_handles_old_rows_without_a_class() -> None:
     assert s.per_model[0].per_class == {}
     assert s.per_model[0].cost_usd == pytest.approx(0.01)
     assert s.lanes is None
+
+
+# ── rate limits (429) ────────────────────────────────────────────────────────
+
+
+class _RateLimited(Exception):
+    status_code = 429
+
+    def __init__(self, body=None, headers=None):
+        super().__init__("Rate limit exceeded")
+        self.message = "Rate limit exceeded"
+        self.body = body
+        self.response = SimpleNamespace(headers=headers or {})
+
+
+class _FlakyClient(_FakeClient):
+    def __init__(self, failures: int, reply):
+        super().__init__(reply)
+        self._failures = failures
+
+    async def create(self, **kw):
+        self.sent.append(kw)
+        if self._failures:
+            self._failures -= 1
+            raise _RateLimited(body={"error": {"metadata": {"headers": {
+                "X-RateLimit-Reset": "1000000"}}}})
+        return self._reply
+
+
+def test_rate_limit_wait_reads_openrouter_reset_and_retry_after() -> None:
+    body = {"type": "error", "error": {"message": "x"},
+            "metadata": {"headers": {"X-RateLimit-Limit": "20", "X-RateLimit-Reset": "61000"}}}
+    assert model_lab.rate_limit_wait_s(_RateLimited(body), now_ms=50_000) == pytest.approx(11.5)
+    assert model_lab.rate_limit_wait_s(_RateLimited(headers={"retry-after": "7"})) == 7.0
+    assert model_lab.rate_limit_wait_s(_RateLimited()) == 20.0  # nothing to go on
+    far = {"X-RateLimit-Reset": str(10**12)}
+    assert model_lab.rate_limit_wait_s(_RateLimited(far), now_ms=0) == 65.0  # capped
+
+
+def test_run_like_prod_waits_out_a_429_and_retries(monkeypatch) -> None:
+    waited: list[float] = []
+
+    async def no_sleep(s):
+        waited.append(s)
+
+    monkeypatch.setattr(model_lab, "_sleep", no_sleep)
+    client = _FlakyClient(2, _reply([SimpleNamespace(type="text", text="ok")]))
+    r = asyncio.run(model_lab.run_like_prod(
+        client, "openai/gpt-6-luna", ["p"], [{"role": "user", "content": "u"}],
+        max_tokens=60, effort=None,
+    ))
+    assert r["output"] == "ok" and r["error"] is None
+    assert len(client.sent) == 3 and len(waited) == 2
+    assert r["rate_limit_waits"] == 2
+
+
+def test_run_like_prod_gives_up_after_the_retry_limit(monkeypatch) -> None:
+    async def no_sleep(s):
+        return None
+
+    monkeypatch.setattr(model_lab, "_sleep", no_sleep)
+    client = _FlakyClient(99, _reply([SimpleNamespace(type="text", text="ok")]))
+    r = asyncio.run(model_lab.run_like_prod(
+        client, "x/y", ["p"], [{"role": "user", "content": "u"}], max_tokens=60, effort=None,
+    ))
+    assert len(client.sent) == model_lab.RATE_LIMIT_RETRIES + 1
+    assert r["error"].startswith("_RateLimited") and r["output"] is None
+    assert r["rate_limit_waits"] == model_lab.RATE_LIMIT_RETRIES
+
+
+def test_other_errors_are_not_retried(monkeypatch) -> None:
+    client = _FakeClient(error=RuntimeError("boom"))
+    r = asyncio.run(model_lab.run_like_prod(
+        client, "x/y", ["p"], [{"role": "user", "content": "u"}], max_tokens=60, effort=None,
+    ))
+    assert len(client.sent) == 1 and r["rate_limit_waits"] == 0

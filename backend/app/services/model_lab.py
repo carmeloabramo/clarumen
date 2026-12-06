@@ -296,6 +296,55 @@ def new_prod_client() -> Any:
     )
 
 
+#: 429 handling for lab batches. OpenRouter limits new accounts to 20
+#: requests a minute per model and a batch sends far more, so a rate-limited
+#: call waits for the reset OpenRouter reports and tries again. Wait time is
+#: never counted in `latency_ms`, so speed stays comparable across makers.
+RATE_LIMIT_RETRIES = 3
+RATE_LIMIT_MAX_WAIT_S = 65.0
+_RATE_LIMIT_FALLBACK_S = 20.0
+_sleep = asyncio.sleep  # patched in tests
+
+
+def _find_header(obj: Any, name: str) -> str | None:
+    """A header value from an OpenRouter error body, wherever it is nested
+    (`metadata.headers` sits under `error` or at the top, depending on route)."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(k, str) and k.lower() == name.lower() and isinstance(v, str | int):
+                return str(v)
+            found = _find_header(v, name)
+            if found is not None:
+                return found
+    return None
+
+
+def rate_limit_wait_s(error: Exception, now_ms: float | None = None) -> float:
+    """Seconds to wait before retrying a 429: `retry-after` if sent, else
+    OpenRouter's `X-RateLimit-Reset` (epoch ms), else a fallback. Capped."""
+    now_ms = time.time() * 1000 if now_ms is None else now_ms
+    wait: float | None = None
+    response = getattr(error, "response", None)
+    headers = getattr(response, "headers", None) or {}
+    retry_after = headers.get("retry-after") if hasattr(headers, "get") else None
+    try:
+        if retry_after is not None:
+            wait = float(retry_after)
+        else:
+            reset = _find_header(getattr(error, "body", None), "X-RateLimit-Reset")
+            if reset is not None:
+                wait = (float(reset) - now_ms) / 1000 + 0.5
+    except ValueError:
+        wait = None
+    if wait is None or wait <= 0:
+        wait = _RATE_LIMIT_FALLBACK_S
+    return min(wait, RATE_LIMIT_MAX_WAIT_S)
+
+
+def _is_rate_limited(error: Exception) -> bool:
+    return getattr(error, "status_code", None) == 429
+
+
 async def run_like_prod(
     client: Any,
     model: str,
@@ -331,9 +380,19 @@ async def run_like_prod(
         "stop_reason": None,
         "applies_as": applies_as(model),
     }
+    waits = 0
     started = time.perf_counter()
     try:
-        msg = await client.messages.create(**kwargs)
+        while True:
+            started = time.perf_counter()
+            try:
+                msg = await client.messages.create(**kwargs)
+                break
+            except Exception as e:
+                if not _is_rate_limited(e) or waits >= RATE_LIMIT_RETRIES:
+                    raise
+                waits += 1
+                await _sleep(rate_limit_wait_s(e))
         result["latency_ms"] = int((time.perf_counter() - started) * 1000)
         usage = getattr(msg, "usage", None)
         cache_read = getattr(usage, "cache_read_input_tokens", 0) or 0
@@ -351,4 +410,6 @@ async def run_like_prod(
         result["latency_ms"] = int((time.perf_counter() - started) * 1000)
         message = getattr(e, "message", None) or str(e)
         result["error"] = f"{type(e).__name__}: {message}"[:500]
+    # How often this call waited out a 429 (its time is not in latency_ms).
+    result["rate_limit_waits"] = waits
     return result
