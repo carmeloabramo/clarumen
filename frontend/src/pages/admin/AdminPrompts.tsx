@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '../../api'
+import { ModelPicker } from '@/components/admin/ModelPicker'
+import type { ModelInfo } from './modelLabShared'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
@@ -171,6 +173,7 @@ export default function AdminPrompts() {
   const [usage, setUsage] = useState<Record<string, PromptUsage>>({})
   const [drift, setDrift] = useState<Record<string, PromptDrift>>({})
   const [models, setModels] = useState<PromptModels | null>(null)
+  const [catalog, setCatalog] = useState<ModelInfo[]>([])
   const [active, setActive] = useState<string>('')
   const [draft, setDraft] = useState('')
   const [modelDraft, setModelDraft] = useState<string>(DEFAULT_SENTINEL)
@@ -181,6 +184,13 @@ export default function AdminPrompts() {
   const [reverting, setReverting] = useState(false)
   const [filter, setFilter] = useState('')
   const [usageOpen, setUsageOpen] = useState(false)
+  const acceptsSlugs = !!models?.accepts_openrouter_slugs
+
+  // Lazy: only fetch the OpenRouter catalogue when slugs are accepted.
+  useEffect(() => {
+    if (!acceptsSlugs) return
+    api.get<ModelInfo[]>('/admin/model-lab/models').then(setCatalog).catch(() => setCatalog([]))
+  }, [acceptsSlugs])
 
   useEffect(() => {
     api.get<Prompt[]>('/admin/prompts').then((rows) => {
@@ -431,12 +441,13 @@ export default function AdminPrompts() {
                 </SelectContent>
               </Select>
               {models?.accepts_openrouter_slugs && (
-                <Input
-                  aria-label="OpenRouter model id"
-                  placeholder="or an OpenRouter id, e.g. mistralai/mistral-large-4-0"
+                <ModelPicker
                   value={modelDraft.includes('/') ? modelDraft : ''}
-                  onChange={(e) => setModelDraft(e.target.value.trim() || DEFAULT_SENTINEL)}
-                  className="h-8 text-xs"
+                  onChange={(v) => setModelDraft(v.trim() || DEFAULT_SENTINEL)}
+                  catalog={catalog}
+                  placeholder="or pick an OpenRouter model"
+                  clearLabel="Clear (use default)"
+                  className="h-8"
                 />
               )}
             </div>

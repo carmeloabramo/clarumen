@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import ModelLabSuites from './ModelLabSuites'
+import { ModelPicker } from '@/components/admin/ModelPicker'
 import { errorText, seconds, usd, type ModelInfo, type Status } from './modelLabShared'
 import { formatDateTime } from '@/lib/formatDate'
 
@@ -345,19 +346,17 @@ function ModelPickers({
             <Label htmlFor={`model-${i}`} className="text-xs text-muted-foreground">
               Model {i + 1}
             </Label>
-            <Input
+            <ModelPicker
               id={`model-${i}`}
-              list="openrouter-models"
               value={models[i] ?? ''}
-              placeholder="provider/model"
-              onChange={(e) =>
+              catalog={catalog}
+              onChange={(v) =>
                 setModels((prev) => {
                   const next = [...prev]
-                  next[i] = e.target.value
+                  next[i] = v
                   return next
                 })
               }
-              className="font-mono text-xs"
             />
             <p className="text-xs text-muted-foreground min-h-4">
               {info
@@ -367,11 +366,6 @@ function ModelPickers({
           </div>
         )
       })}
-      <datalist id="openrouter-models">
-        {catalog.map((m) => (
-          <option key={m.id} value={m.id}>{m.name}</option>
-        ))}
-      </datalist>
     </div>
   )
 }
