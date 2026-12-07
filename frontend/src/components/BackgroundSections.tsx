@@ -24,6 +24,7 @@ import type {
   Volunteering,
 } from '../types'
 import { fmtMonth, isoToMonth, monthToIso } from '@/lib/dates'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -815,7 +816,7 @@ export default function BackgroundSections() {
   }
 
   return (
-    <div className="mt-10 space-y-10">
+    <div className="mt-8 space-y-6">
       {education?.length === 0 && credentials?.length === 0 && (
         <div className="flex items-center justify-between gap-3 rounded-md border border-dashed border-hairline px-3 py-2.5">
           <p className="text-xs text-muted-foreground">
@@ -835,11 +836,14 @@ export default function BackgroundSections() {
       )}
 
       {/* Education */}
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+      <section className="overflow-hidden rounded-lg border bg-card shadow-xs">
+        <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
+          <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-foreground">
             <GraduationCap className="h-4 w-4 text-muted-foreground" />
             {t('careerBase.background.educationTitle')}
+            {!!education?.length && (
+              <span className="text-sm font-normal tabular-nums text-muted-foreground">{education.length}</span>
+            )}
           </h3>
           <Button variant="outline" size="sm" onClick={() => setEduModal('new')}>
             <Plus className="h-4 w-4" />
@@ -847,15 +851,15 @@ export default function BackgroundSections() {
           </Button>
         </div>
         {education === null ? (
-          <Skeleton className="h-16 w-full" />
+          <Skeleton className="mx-4 my-3 h-12" />
         ) : education.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('careerBase.background.educationEmpty')}</p>
+          <p className="px-4 py-3 text-sm text-muted-foreground">{t('careerBase.background.educationEmpty')}</p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-hairline">
             {education.map((e) => (
               <li
                 key={e.id}
-                className="flex items-start justify-between gap-3 rounded-md border border-hairline px-3 py-2.5"
+                className="group flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/40"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-foreground">
@@ -868,12 +872,12 @@ export default function BackgroundSections() {
                     {e.grade ? ` · ${e.grade}` : ''}
                   </p>
                 </div>
-                <div className="flex shrink-0 gap-1">
-                  <Button variant="ghost" size="icon" className="h-7 w-7"
+                <div className="flex shrink-0 gap-1 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
                     onClick={() => setEduModal(e)} aria-label={t('common.edit')}>
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
                     onClick={() => setPendingDelete({ type: 'education', id: e.id })}
                     aria-label={t('common.delete')}>
                     <Trash2 className="h-3.5 w-3.5" />
@@ -886,11 +890,14 @@ export default function BackgroundSections() {
       </section>
 
       {/* Certifications & Courses */}
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+      <section className="overflow-hidden rounded-lg border bg-card shadow-xs">
+        <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
+          <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-foreground">
             <Award className="h-4 w-4 text-muted-foreground" />
             {t('careerBase.background.credentialsTitle')}
+            {!!credentials?.length && (
+              <span className="text-sm font-normal tabular-nums text-muted-foreground">{credentials.length}</span>
+            )}
           </h3>
           <Button variant="outline" size="sm" onClick={() => setCredModal('new')}>
             <Plus className="h-4 w-4" />
@@ -898,26 +905,26 @@ export default function BackgroundSections() {
           </Button>
         </div>
         {credentials === null ? (
-          <Skeleton className="h-16 w-full" />
+          <Skeleton className="mx-4 my-3 h-12" />
         ) : credentials.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="px-4 py-3 text-sm text-muted-foreground">
             {t('careerBase.background.credentialsEmpty')}
           </p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-hairline">
             {credentials.map((c) => (
               <li
                 key={c.id}
-                className="flex items-start justify-between gap-3 rounded-md border border-hairline px-3 py-2.5"
+                className="group flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/40"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-foreground">
                     {c.name}
-                    <span className="ml-2 eyebrow">
+                    <Badge variant="secondary" className="ml-2 align-middle px-1.5 py-0 text-[11px] font-normal">
                       {c.kind === 'course'
                         ? t('careerBase.background.course')
                         : t('careerBase.background.certification')}
-                    </span>
+                    </Badge>
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {[
@@ -930,12 +937,12 @@ export default function BackgroundSections() {
                       .join(' · ')}
                   </p>
                 </div>
-                <div className="flex shrink-0 gap-1">
-                  <Button variant="ghost" size="icon" className="h-7 w-7"
+                <div className="flex shrink-0 gap-1 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
                     onClick={() => setCredModal(c)} aria-label={t('common.edit')}>
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
                     onClick={() => setPendingDelete({ type: 'credentials', id: c.id })}
                     aria-label={t('common.delete')}>
                     <Trash2 className="h-3.5 w-3.5" />
@@ -948,11 +955,14 @@ export default function BackgroundSections() {
       </section>
 
       {/* Volunteering */}
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+      <section className="overflow-hidden rounded-lg border bg-card shadow-xs">
+        <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
+          <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-foreground">
             <HeartHandshake className="h-4 w-4 text-muted-foreground" />
             {t('careerBase.background.volunteeringTitle')}
+            {!!volunteering?.length && (
+              <span className="text-sm font-normal tabular-nums text-muted-foreground">{volunteering.length}</span>
+            )}
           </h3>
           <Button variant="outline" size="sm" onClick={() => setVolModal('new')}>
             <Plus className="h-4 w-4" />
@@ -960,17 +970,17 @@ export default function BackgroundSections() {
           </Button>
         </div>
         {volunteering === null ? (
-          <Skeleton className="h-16 w-full" />
+          <Skeleton className="mx-4 my-3 h-12" />
         ) : volunteering.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="px-4 py-3 text-sm text-muted-foreground">
             {t('careerBase.background.volunteeringEmpty')}
           </p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-hairline">
             {volunteering.map((v) => (
               <li
                 key={v.id}
-                className="flex items-start justify-between gap-3 rounded-md border border-hairline px-3 py-2.5"
+                className="group flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/40"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-foreground">
@@ -982,12 +992,12 @@ export default function BackgroundSections() {
                     {v.location ? ` · ${v.location}` : ''}
                   </p>
                 </div>
-                <div className="flex shrink-0 gap-1">
-                  <Button variant="ghost" size="icon" className="h-7 w-7"
+                <div className="flex shrink-0 gap-1 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
                     onClick={() => setVolModal(v)} aria-label={t('common.edit')}>
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
                     onClick={() => setPendingDelete({ type: 'volunteering', id: v.id })}
                     aria-label={t('common.delete')}>
                     <Trash2 className="h-3.5 w-3.5" />
@@ -1000,11 +1010,14 @@ export default function BackgroundSections() {
       </section>
 
       {/* Publications */}
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+      <section className="overflow-hidden rounded-lg border bg-card shadow-xs">
+        <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
+          <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-foreground">
             <BookText className="h-4 w-4 text-muted-foreground" />
             {t('careerBase.background.publicationsTitle')}
+            {!!publications?.length && (
+              <span className="text-sm font-normal tabular-nums text-muted-foreground">{publications.length}</span>
+            )}
           </h3>
           <Button variant="outline" size="sm" onClick={() => setPubModal('new')}>
             <Plus className="h-4 w-4" />
@@ -1012,28 +1025,28 @@ export default function BackgroundSections() {
           </Button>
         </div>
         {publications === null ? (
-          <Skeleton className="h-16 w-full" />
+          <Skeleton className="mx-4 my-3 h-12" />
         ) : publications.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="px-4 py-3 text-sm text-muted-foreground">
             {t('careerBase.background.publicationsEmpty')}
           </p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-hairline">
             {publications.map((p) => (
               <li key={p.id}
-                className="flex items-start justify-between gap-3 rounded-md border border-hairline px-3 py-2.5">
+                className="group flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/40">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-foreground">{p.title}</p>
                   <p className="text-xs text-muted-foreground">
                     {[p.venue, p.year].filter(Boolean).join(' · ')}
                   </p>
                 </div>
-                <div className="flex shrink-0 gap-1">
-                  <Button variant="ghost" size="icon" className="h-7 w-7"
+                <div className="flex shrink-0 gap-1 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
                     onClick={() => setPubModal(p)} aria-label={t('common.edit')}>
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
                     onClick={() => setPendingDelete({ type: 'publications', id: p.id })}
                     aria-label={t('common.delete')}>
                     <Trash2 className="h-3.5 w-3.5" />
@@ -1046,11 +1059,14 @@ export default function BackgroundSections() {
       </section>
 
       {/* Patents */}
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+      <section className="overflow-hidden rounded-lg border bg-card shadow-xs">
+        <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
+          <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-foreground">
             <Lightbulb className="h-4 w-4 text-muted-foreground" />
             {t('careerBase.background.patentsTitle')}
+            {!!patents?.length && (
+              <span className="text-sm font-normal tabular-nums text-muted-foreground">{patents.length}</span>
+            )}
           </h3>
           <Button variant="outline" size="sm" onClick={() => setPatModal('new')}>
             <Plus className="h-4 w-4" />
@@ -1058,24 +1074,24 @@ export default function BackgroundSections() {
           </Button>
         </div>
         {patents === null ? (
-          <Skeleton className="h-16 w-full" />
+          <Skeleton className="mx-4 my-3 h-12" />
         ) : patents.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="px-4 py-3 text-sm text-muted-foreground">
             {t('careerBase.background.patentsEmpty')}
           </p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-hairline">
             {patents.map((p) => (
               <li key={p.id}
-                className="flex items-start justify-between gap-3 rounded-md border border-hairline px-3 py-2.5">
+                className="group flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/40">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-foreground">
                     {p.title}
-                    <span className="ml-2 eyebrow">
+                    <Badge variant="secondary" className="ml-2 align-middle px-1.5 py-0 text-[11px] font-normal">
                       {p.status === 'granted'
                         ? t('careerBase.background.statusGranted')
                         : t('careerBase.background.statusPending')}
-                    </span>
+                    </Badge>
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {[
@@ -1090,12 +1106,12 @@ export default function BackgroundSections() {
                       .join(' · ')}
                   </p>
                 </div>
-                <div className="flex shrink-0 gap-1">
-                  <Button variant="ghost" size="icon" className="h-7 w-7"
+                <div className="flex shrink-0 gap-1 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
                     onClick={() => setPatModal(p)} aria-label={t('common.edit')}>
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
                     onClick={() => setPendingDelete({ type: 'patents', id: p.id })}
                     aria-label={t('common.delete')}>
                     <Trash2 className="h-3.5 w-3.5" />
@@ -1108,38 +1124,41 @@ export default function BackgroundSections() {
       </section>
 
       {/* Interests & activities (one row per item, sentences welcome) */}
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+      <section className="overflow-hidden rounded-lg border bg-card shadow-xs">
+        <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
+          <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-foreground">
             <Sparkles className="h-4 w-4 text-muted-foreground" />
             {t('careerBase.background.interestsTitle')}
+            {!!interests?.length && (
+              <span className="text-sm font-normal tabular-nums text-muted-foreground">{interests.length}</span>
+            )}
           </h3>
           <Button variant="outline" size="sm" onClick={() => setIntModal('new')}>
             <Plus className="h-4 w-4" />
             {t('careerBase.background.addInterest')}
           </Button>
         </div>
-        <p className="mb-3 text-xs text-muted-foreground">
+        <p className="border-b border-hairline px-4 py-2.5 text-xs text-muted-foreground">
           {t('careerBase.background.interestsHint')}
         </p>
         {interests === null ? (
-          <Skeleton className="h-16 w-full" />
+          <Skeleton className="mx-4 my-3 h-12" />
         ) : interests.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('careerBase.background.interestsEmpty')}</p>
+          <p className="px-4 py-3 text-sm text-muted-foreground">{t('careerBase.background.interestsEmpty')}</p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-hairline">
             {interests.map((i) => (
               <li
                 key={i.id}
-                className="flex items-start justify-between gap-3 rounded-md border border-hairline px-3 py-2.5"
+                className="group flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/40"
               >
                 <p className="text-sm text-foreground min-w-0 break-words">{i.text}</p>
-                <div className="flex shrink-0 gap-1">
-                  <Button variant="ghost" size="icon" className="h-7 w-7"
+                <div className="flex shrink-0 gap-1 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
                     onClick={() => setIntModal(i)} aria-label={t('common.edit')}>
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
                     onClick={() => setPendingDelete({ type: 'interests', id: i.id })}
                     aria-label={t('common.delete')}>
                     <Trash2 className="h-3.5 w-3.5" />
