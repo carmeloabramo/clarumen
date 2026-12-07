@@ -220,6 +220,9 @@ export const jobsApi = {
   /** Claim provenance: a second pass over the current tailored CV (409 without one). */
   checkProvenance: (id: string, trigger: 'tailor' | 'condense' | 'manual' = 'manual') =>
     api.post<CvProvenance>(`/jobs/${id}/cv/provenance`, { trigger }),
+  /** "Not now" on a Home next step: hides it for a while; a status change clears it. */
+  snoozeNextStep: (id: string, kind: 'interview_prep' | 'follow_up' | 'decide') =>
+    api.post<void>(`/jobs/${id}/next-step/snooze`, { kind }),
 }
 
 export const coachApi = {

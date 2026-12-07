@@ -475,7 +475,19 @@
       "save": "Salva",
       "closed": "chiusa",
       "reachedOffer": "arrivata a Offerta",
-      "allClosed": "Tutte le posizioni chiuse"
+      "allClosed": "Tutte le posizioni chiuse",
+      "nextStepEyebrow": "Prossimo passo",
+      "notNow": "Non ora",
+      "nextStep": {
+        "interview_prep": "Hai un colloquio con {{company}} e ancora nessuna preparazione.",
+        "follow_up": "Hai inviato la candidatura a {{company}} {{days}} giorni fa e non hai ancora risposta. Vale la pena mandare un breve messaggio di follow-up.",
+        "decide": "Il report di compatibilità per {{role}} presso {{company}} è pronto da {{days}} giorni. Ti candidi o passi?"
+      },
+      "nextStepAction": {
+        "interview_prep": "Preparati",
+        "follow_up": "Apri il ruolo",
+        "decide": "Decidi"
+      }
     }
   },
   "help": {

@@ -475,7 +475,19 @@
       "save": "Enregistrer",
       "closed": "fermé",
       "reachedOffer": "arrivé à Offre",
-      "allClosed": "Tous les postes fermés"
+      "allClosed": "Tous les postes fermés",
+      "nextStepEyebrow": "Prochaine étape",
+      "notNow": "Pas maintenant",
+      "nextStep": {
+        "interview_prep": "Vous avez un entretien avec {{company}} et pas encore de préparation.",
+        "follow_up": "Vous avez postulé chez {{company}} il y a {{days}} jours, sans réponse pour l'instant. Un court message de relance vaut la peine.",
+        "decide": "Votre rapport d'adéquation pour {{role}} chez {{company}} est prêt depuis {{days}} jours. Postuler ou passer ?"
+      },
+      "nextStepAction": {
+        "interview_prep": "Se préparer",
+        "follow_up": "Ouvrir le poste",
+        "decide": "Décider"
+      }
     }
   },
   "help": {

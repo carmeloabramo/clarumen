@@ -475,7 +475,19 @@
       "save": "Guardar",
       "closed": "cerrada",
       "reachedOffer": "llegó a Oferta",
-      "allClosed": "Todas las ofertas cerradas"
+      "allClosed": "Todas las ofertas cerradas",
+      "nextStepEyebrow": "Siguiente paso",
+      "notNow": "Ahora no",
+      "nextStep": {
+        "interview_prep": "Tienes una entrevista con {{company}} y aún no te has preparado.",
+        "follow_up": "Te postulaste a {{company}} hace {{days}} días y aún no hay respuesta. Vale la pena enviar un breve mensaje de seguimiento.",
+        "decide": "Tu informe de encaje para {{role}} en {{company}} está listo desde hace {{days}} días. ¿Te postulas o lo descartas?"
+      },
+      "nextStepAction": {
+        "interview_prep": "Prepárate",
+        "follow_up": "Abrir el puesto",
+        "decide": "Decidir"
+      }
     }
   },
   "help": {

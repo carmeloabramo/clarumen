@@ -57,7 +57,15 @@ from app.models.strategy import (
     PositioningDoc,
 )
 from app.models.withdrawal import WithdrawalRequest
-from app.services import billing, injection_filter, practice, profile_signals, rate_limit
+from app.services import (
+    billing,
+    injection_filter,
+    next_steps,
+    practice,
+    profile_signals,
+    rate_limit,
+)
+from app.services.quotas import is_free
 from app.services.seed import CV_SLOTS, DEFAULT_CV_TITLES
 from app.services.session import COOKIE_NAME
 from app.services.storage import get_storage
@@ -645,6 +653,8 @@ def get_home_summary(
         },
         "open_commitments": open_commitments,
         "pending_outcomes": pending_outcomes,
+        # Rule-based actions from the board, computed now (services/next_steps.py).
+        "next_steps": next_steps.compute(db, aid, paid=not is_free(a), now=now),
     }
 
 

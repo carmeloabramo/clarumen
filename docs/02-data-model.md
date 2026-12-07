@@ -2,7 +2,9 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0280`.**
+**Current migration head: `0281`.**
+
+> `0281` (2026-12-07) `jobs.next_step_snoozed_until` (timestamptz, nullable): "Not now" on a Home next step hides it until then; any status change clears it. See `services/next_steps.py`.
 
 > `0275`-`0280` (2026-12-07) Data only: the same VOICE rule as 0274 for six more prompts the user reads: `interview_prep`, `coach_synthesis`, `coach_role_fit_synthesis`, `coach_offer_decision_synthesis`, `coach_promotion_synthesis`, `coach_negotiation_synthesis`. Commentary addresses the person as "you"; text they will say or reuse stays first person or verb-first; quotes unchanged. One hash-guarded migration per kind; downgrade restores the prior body.
 

@@ -475,7 +475,19 @@
       "save": "Save",
       "closed": "closed",
       "reachedOffer": "reached Offer",
-      "allClosed": "All closed roles"
+      "allClosed": "All closed roles",
+      "nextStepEyebrow": "Next step",
+      "notNow": "Not now",
+      "nextStep": {
+        "interview_prep": "You're interviewing with {{company}} and have no prep yet.",
+        "follow_up": "You applied to {{company}} {{days}} days ago with no reply yet. A short follow-up note is worth sending.",
+        "decide": "Your fit report for {{role}} at {{company}} has been ready for {{days}} days. Apply or pass?"
+      },
+      "nextStepAction": {
+        "interview_prep": "Prepare",
+        "follow_up": "Open the role",
+        "decide": "Decide"
+      }
     }
   },
   "help": {

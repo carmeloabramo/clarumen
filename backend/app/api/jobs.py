@@ -1,5 +1,5 @@
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID
 
@@ -406,6 +406,31 @@ def get_job(
     return JobDetailOut.from_model(j, queue_position=position)
 
 
+class NextStepSnoozeIn(BaseModel):
+    kind: Literal["interview_prep", "follow_up", "decide"]
+
+
+@router.post("/{job_id}/next-step/snooze", status_code=204)
+def snooze_next_step(
+    job_id: UUID,
+    body: NextStepSnoozeIn,
+    aid: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """"Done for now" on a Home next step: hide this job's step for the rule's
+    snooze window (services/next_steps.SNOOZE_DAYS). A status change clears it."""
+    from app.services import next_steps
+    from app.services.analytics import track
+
+    j = _job_for_account(db, job_id, aid)
+    j.next_step_snoozed_until = datetime.now(UTC) + timedelta(
+        days=next_steps.SNOOZE_DAYS[body.kind]
+    )
+    db.commit()
+    track("next_step_snoozed", account_id=aid, properties={"kind": body.kind})
+    return Response(status_code=204)
+
+
 @router.patch("/{job_id}/status", response_model=JobOut)
 def update_status(
     job_id: UUID,
@@ -434,6 +459,8 @@ def update_status(
     # writes it straight away (the inline chips do this).
     if prev != body.status:
         _clear_outcome(j)
+        # A moved job is a new situation: its Home next step is re-evaluated.
+        j.next_step_snoozed_until = None
     note = (body.outcome_note or "").strip() or None
     if body.outcome_reason is not None:
         _write_outcome(j, body.outcome_reason, body.pass_driver, note, now)

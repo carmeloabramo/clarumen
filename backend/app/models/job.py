@@ -87,6 +87,11 @@ class Job(Base):
     assessment_error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # Home next steps (migration 0281): "done for now" hides this job's next
+    # step until this time. Cleared on any status change.
+    next_step_snoozed_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { coachApi } from '../../api'
+import { coachApi, jobsApi } from '../../api'
 import type { JobStatus } from '../../types'
 import OutcomeChips from '../jobs/OutcomeChips'
 import { Button } from '@/components/ui/button'
@@ -35,18 +35,32 @@ export type PendingOutcome = {
   since: string | null
 }
 
+export type NextStepKind = 'interview_prep' | 'follow_up' | 'decide'
+
+/** Rule-based actions from the board (backend services/next_steps.py). */
+export type NextStep = {
+  job_id: string
+  kind: NextStepKind
+  title: string
+  company: string
+  days: number
+}
+
 type Props = {
   commitments: OpenCommitment[]
   outcomes: PendingOutcome[]
+  nextSteps?: NextStep[]
 }
 
-export default function OpenLoops({ commitments, outcomes }: Props) {
+export default function OpenLoops({ commitments, outcomes, nextSteps = [] }: Props) {
   const { t } = useTranslation()
   const [doneCommitments, setDoneCommitments] = useState<Set<string>>(new Set())
   const [doneOutcomes, setDoneOutcomes] = useState<Set<string>>(new Set())
   const liveCommitments = commitments.filter((c) => !doneCommitments.has(c.id))
   const liveOutcomes = outcomes.filter((o) => !doneOutcomes.has(o.id))
-  if (liveCommitments.length === 0 && liveOutcomes.length === 0) return null
+  const [doneSteps, setDoneSteps] = useState<Set<string>>(new Set())
+  const liveSteps = nextSteps.filter((s) => !doneSteps.has(s.job_id))
+  if (liveCommitments.length === 0 && liveOutcomes.length === 0 && liveSteps.length === 0) return null
 
   return (
     <section aria-labelledby="open-loops-heading">
@@ -54,6 +68,9 @@ export default function OpenLoops({ commitments, outcomes }: Props) {
         <h2 id="open-loops-heading" className="t-section text-foreground">{t('home.openLoops.title')}</h2>
       </header>
       <div className="space-y-3">
+        {liveSteps.map((s) => (
+          <NextStepRow key={s.job_id} step={s} onDone={() => setDoneSteps((d) => new Set(d).add(s.job_id))} />
+        ))}
         {liveCommitments.map((c) => (
           <CommitmentRow key={c.id} commitment={c} onDone={() => setDoneCommitments((s) => new Set(s).add(c.id))} />
         ))}
@@ -137,6 +154,45 @@ function CommitmentRow({ commitment, onDone }: { commitment: OpenCommitment; onD
             </div>
           </div>
         )}
+      </CardContent>
+    </Card>
+  )
+}
+
+const STEP_TAB: Record<NextStepKind, string> = {
+  interview_prep: '?tab=prep',
+  follow_up: '',
+  decide: '',
+}
+
+function NextStepRow({ step, onDone }: { step: NextStep; onDone: () => void }) {
+  const { t } = useTranslation()
+  const [busy, setBusy] = useState(false)
+  const role = step.title || t('jobs.board.untitled')
+  const snooze = async () => {
+    setBusy(true)
+    try {
+      await jobsApi.snoozeNextStep(step.job_id, step.kind)
+      onDone()
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Card className="shadow-xs border-0">
+      <CardContent className="p-4">
+        <p className="eyebrow mb-1.5">{t('home.openLoops.nextStepEyebrow')}</p>
+        <p className="text-sm text-foreground">
+          {t(`home.openLoops.nextStep.${step.kind}`, { role, company: step.company || role, days: step.days })}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" asChild>
+            <Link to={`/jobs/${step.job_id}${STEP_TAB[step.kind]}`}>{t(`home.openLoops.nextStepAction.${step.kind}`)}</Link>
+          </Button>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={snooze}>{t('home.openLoops.notNow')}</Button>
+        </div>
       </CardContent>
     </Card>
   )
