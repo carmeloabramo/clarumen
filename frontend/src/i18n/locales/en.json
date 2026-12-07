@@ -2109,6 +2109,10 @@
           "a": "It covers your first three months up front. After that it continues month to month and you can cancel at any time. It never renews as another three-month term."
         },
         {
+          "q": "Is there a limit on how much I can use?",
+          "a": "Pro has no caps on what you do. A daily fair-use limit on AI use keeps the service fair for everyone, and most people never get near it. If you reach it, the AI features pause for at most 24 hours; your board, notes, CVs and exports keep working."
+        },
+        {
           "q": "Can I switch plans?",
           "a": "Yes, both directions. An upgrade takes effect immediately. A downgrade takes effect at the end of your current period, so you keep what you have paid for."
         },
@@ -2348,8 +2352,9 @@
             "Career base + 4 personality tests, unlimited",
             "Job tracker, yours to keep",
             "3 job adds with fit assessment",
-            "1 coach session with full synthesis",
+            "1 coach session with full synthesis (up to 20 messages)",
             "1 tailored CV + cover letter (PDF)",
+            "1 mock interview",
             "1 CV import"
           ],
           "cta": "Start free",
@@ -2359,13 +2364,13 @@
           "name": "Pro · Monthly",
           "price": "29",
           "per": "/ month",
-          "tagline": "Everything unlocked. Unlimited coach, tailoring, prep, brief.",
+          "tagline": "Everything unlocked. No caps on the coach, tailoring, prep or brief.",
           "includes": [
-            "Unlimited coach sessions, all six contexts",
-            "Unlimited tailored CVs + cover letters",
+            "Coach sessions in all six contexts, no caps",
+            "Tailored CVs + cover letters, no caps",
             "Interview prep + Career Brief PDF",
             "LinkedIn variant + master CV recompose",
-            "DOCX export + unlimited re-assessment"
+            "DOCX export + re-assessment whenever you need it"
           ],
           "cta": "Start monthly"
         },
@@ -2650,7 +2655,7 @@
   "jobsMockInterview": {
     "aiDisclosure": "The interviewer and all feedback are Clarumen's AI, not a human recruiter.",
     "title": "Mock interview",
-    "intro": "Three STAR-style questions tailored to this job, with per-answer feedback. Free plan: 1 mock interview per account. Pro: unlimited.",
+    "intro": "Three STAR-style questions tailored to this job, with per-answer feedback. Free plan: 1 mock interview per account. Pro: no caps.",
     "start": "Start mock interview",
     "questionN": "Question {{n}} / {{total}}",
     "scoreN": "Score {{n}}",
@@ -2660,7 +2665,7 @@
     "completedTitle": "Mock interview review",
     "startAnother": "Start another",
     "errorNoTurn": "Could not find the current question for this session.",
-    "upgradeRequired": "You've used your free mock interview. Upgrade to Pro for unlimited mock interviews.",
+    "upgradeRequired": "You've used your free mock interview. Upgrade to Pro for more mock interviews.",
     "starCompleteness": "STAR completeness",
     "recruiterReadback": "What the recruiter would remember",
     "gaps": "Gaps to tighten",

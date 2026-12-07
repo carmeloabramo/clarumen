@@ -2109,6 +2109,10 @@
           "a": "Il couvre vos trois premiers mois, payés d'avance. Ensuite il continue mois par mois et vous pouvez résilier à tout moment. Il ne se reconduit jamais pour une nouvelle période de trois mois."
         },
         {
+          "q": "Y a-t-il une limite d'utilisation ?",
+          "a": "Pro n'a aucun plafond sur ce que vous faites. Une limite quotidienne d'usage raisonnable de l'IA garde le service équitable pour tous, et la plupart des gens n'en approchent jamais. Si vous l'atteignez, les fonctions IA se mettent en pause 24 heures au plus ; votre tableau, vos notes, vos CV et vos exports continuent de fonctionner."
+        },
+        {
           "q": "Puis-je changer d'offre ?",
           "a": "Oui, dans les deux sens. Une montée en gamme prend effet immédiatement. Un passage à une offre inférieure prend effet à la fin de la période en cours : vous gardez ce que vous avez payé."
         },
@@ -2348,8 +2352,9 @@
             "Career base + 4 tests de personnalité, illimités",
             "Suivi des candidatures, il reste à vous",
             "3 offres avec analyse d'adéquation",
-            "1 séance de coaching avec synthèse complète",
+            "1 séance de coaching avec synthèse complète (jusqu'à 20 messages)",
             "1 CV sur mesure + lettre (PDF)",
+            "1 entretien simulé",
             "1 import de CV"
           ],
           "cta": "Commencer gratuit",
@@ -2359,13 +2364,13 @@
           "name": "Pro · Mensuel",
           "price": "29",
           "per": "/ mois",
-          "tagline": "Tout débloqué. Coach, personnalisation, préparation et brief illimités.",
+          "tagline": "Tout débloqué. Aucun plafond sur le coach, la personnalisation, la préparation ou le brief.",
           "includes": [
-            "Séances de coaching illimitées, les six contextes",
-            "CV et lettres sur mesure illimités",
+            "Séances de coaching dans les six contextes, sans plafond",
+            "CV et lettres sur mesure, sans plafond",
             "Préparation d'entretien + Career Brief PDF",
             "Variante LinkedIn + recomposition du CV maître",
-            "Export DOCX + réévaluations illimitées"
+            "Export DOCX + réévaluations quand vous en avez besoin"
           ],
           "cta": "Commencer mensuel"
         },
@@ -2650,7 +2655,7 @@
   "jobsMockInterview": {
     "aiDisclosure": "L'intervieweur et tous les retours sont l'IA de Clarumen, pas un recruteur humain.",
     "title": "Entretien simulé",
-    "intro": "Trois questions de style STAR adaptées à ce poste, avec un feedback par réponse. Plan gratuit : 1 entretien simulé par compte. Pro : illimité.",
+    "intro": "Trois questions de style STAR adaptées à ce poste, avec un feedback par réponse. Plan gratuit : 1 entretien simulé par compte. Pro : sans plafond.",
     "start": "Démarrer l'entretien simulé",
     "questionN": "Question {{n}} / {{total}}",
     "scoreN": "Score {{n}}",
@@ -2660,7 +2665,7 @@
     "completedTitle": "Revue de l'entretien simulé",
     "startAnother": "En démarrer un autre",
     "errorNoTurn": "Impossible de trouver la question actuelle pour cette session.",
-    "upgradeRequired": "Vous avez utilisé votre entretien simulé gratuit. Passez à Pro pour des entretiens simulés illimités.",
+    "upgradeRequired": "Vous avez utilisé votre entretien simulé gratuit. Passez à Pro pour en faire d'autres.",
     "starCompleteness": "Complétude STAR",
     "recruiterReadback": "Ce que le recruteur retiendrait",
     "gaps": "Lacunes à resserrer",

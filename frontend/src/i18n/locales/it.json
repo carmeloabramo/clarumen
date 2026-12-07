@@ -2109,6 +2109,10 @@
           "a": "Copre i primi tre mesi, pagati in anticipo. Dopodiché prosegue di mese in mese e puoi disdire quando vuoi. Non si rinnova mai come un altro periodo di tre mesi."
         },
         {
+          "q": "C'è un limite a quanto posso usare?",
+          "a": "Pro non ha tetti su ciò che fai. Un limite giornaliero di uso corretto dell'AI mantiene il servizio equo per tutti, e la maggior parte delle persone non ci si avvicina mai. Se lo raggiungi, le funzioni AI si fermano al massimo per 24 ore; board, note, CV ed export continuano a funzionare."
+        },
+        {
           "q": "Posso cambiare piano?",
           "a": "Sì, in entrambe le direzioni. Un upgrade ha effetto immediato. Un downgrade ha effetto alla fine del periodo in corso, così mantieni ciò che hai pagato."
         },
@@ -2348,8 +2352,9 @@
             "Career base + 4 test di personalità, illimitati",
             "Job tracker, resta tuo",
             "3 annunci con analisi di compatibilità",
-            "1 sessione di coaching con sintesi completa",
+            "1 sessione di coaching con sintesi completa (fino a 20 messaggi)",
             "1 CV su misura + lettera (PDF)",
+            "1 colloquio simulato",
             "1 importazione CV"
           ],
           "cta": "Inizia gratis",
@@ -2359,13 +2364,13 @@
           "name": "Pro · Mensile",
           "price": "29",
           "per": "/ mese",
-          "tagline": "Tutto sbloccato. Coach, personalizzazione, preparazione e brief illimitati.",
+          "tagline": "Tutto sbloccato. Nessun tetto su coach, personalizzazione, preparazione e brief.",
           "includes": [
-            "Sessioni di coaching illimitate, tutti e sei i contesti",
-            "CV e lettere su misura illimitati",
+            "Sessioni di coaching in tutti e sei i contesti, senza tetti",
+            "CV e lettere su misura, senza tetti",
             "Preparazione al colloquio + Career Brief PDF",
             "Variante LinkedIn + ricomposizione master CV",
-            "Export DOCX + rivalutazioni illimitate"
+            "Export DOCX + rivalutazioni quando servono"
           ],
           "cta": "Inizia mensile"
         },
@@ -2650,7 +2655,7 @@
   "jobsMockInterview": {
     "aiDisclosure": "L'intervistatore e tutti i feedback sono l'AI di Clarumen, non un recruiter umano.",
     "title": "Colloquio simulato",
-    "intro": "Tre domande in stile STAR personalizzate per questo lavoro, con feedback per ogni risposta. Piano gratuito: 1 colloquio simulato per account. Pro: illimitato.",
+    "intro": "Tre domande in stile STAR personalizzate per questo lavoro, con feedback per ogni risposta. Piano gratuito: 1 colloquio simulato per account. Pro: senza tetti.",
     "start": "Inizia il colloquio simulato",
     "questionN": "Domanda {{n}} / {{total}}",
     "scoreN": "Punteggio {{n}}",
@@ -2660,7 +2665,7 @@
     "completedTitle": "Revisione del colloquio simulato",
     "startAnother": "Inizia un altro",
     "errorNoTurn": "Impossibile trovare la domanda corrente per questa sessione.",
-    "upgradeRequired": "Hai usato il tuo colloquio simulato gratuito. Passa a Pro per colloqui simulati illimitati.",
+    "upgradeRequired": "Hai usato il colloquio simulato gratuito. Passa a Pro per farne altri.",
     "starCompleteness": "Completezza STAR",
     "recruiterReadback": "Cosa ricorderebbe il recruiter",
     "gaps": "Lacune da migliorare",
