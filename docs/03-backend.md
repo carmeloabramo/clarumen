@@ -105,7 +105,6 @@ backend/
 │   │   │                        #   readability, + Workday/Greenhouse/Lever/Ashby adapters
 │   │   ├── seed.py              # Default content seeded on first signup (DEFAULT_PROMPTS is bootstrap-only — see CLAUDE.md)
 │   │   ├── session.py           # Signed cookie carries an opaque session_id → auth_sessions row
-│   │   └── spend_anomaly.py     # Per-account LLM-spend anomaly detector
 │   └── templates/       # CSS/HTML for PDF rendering (email HTML lives inline in services/mailer.py)
 │       └── cv/
 ├── alembic/

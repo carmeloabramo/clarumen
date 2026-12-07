@@ -1,7 +1,7 @@
 """Stripe billing — checkout, portal, and the webhook handlers.
 
 Business logic lives here; `api/billing.py` is a thin HTTP shell. Same split as
-`services/backup.py` and `services/spend_anomaly.py`.
+`services/backup.py`.
 
 **Who writes what.** `plan_tier` becomes Stripe-owned: the webhook is the only
 thing that writes it. `subscription_status` is standing, moved by dunning, and is

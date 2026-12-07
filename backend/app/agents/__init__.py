@@ -1800,27 +1800,6 @@ def _record_usage(
     finally:
         session.close()
 
-    # Bucket B B8 — spend anomaly sidecar. Runs on its OWN fresh session:
-    # the usage-write session above may have rolled back from a connectivity
-    # or driver error, in which case reusing it could surface a broken
-    # connection back to the pool. A fresh SessionLocal() decouples the
-    # two writes' failure modes. Sampling gate skips the high-frequency
-    # Haiku classifier calls (sub-cent each, dozens per coach turn).
-    if c_cents >= 1:
-        sidecar = SessionLocal()
-        try:
-            from app.services import spend_anomaly
-            spend_anomaly.check_and_flag(
-                sidecar, account_id=account_id, request_id=request_id,
-            )
-        except Exception:
-            log.warning("spend_anomaly sidecar raised (non-critical)", exc_info=True)
-        finally:
-            try:
-                sidecar.close()
-            except Exception:
-                pass
-
 
 def record_bypass_usage(
     account_id: UUID | None, agent: str, logical_model: str, msg: object, started: float

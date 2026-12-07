@@ -48,8 +48,8 @@ type Health = {
   assessments_24h: number
   coach_sessions_24h: number
   // safety & moderation (24h)
-  spend_anomalies_24h: number
-  spend_paging_configured: boolean
+  free_at_daily_limit_24h: number
+  founder_email_configured: boolean
   last_backup_at: string | null
   last_backup_age_h: number | null
   last_backup_bytes: number | null
@@ -348,13 +348,13 @@ export default function AdminHealth() {
         </span>,
     ],
     ['Output flags (24h)', <span className={`tabular-nums font-medium ${countTone(health.output_flags_24h)}`}>{health.output_flags_24h}</span>],
-    ['Spend anomalies (24h)', <span className={`tabular-nums font-medium ${countTone(health.spend_anomalies_24h)}`}>{health.spend_anomalies_24h}</span>],
-    // Directly under the count it qualifies. The detector writes its flag
-    // whether or not anyone can be paged, so the number above is not evidence
-    // that anybody was told about it.
-    ['Spend paging', health.spend_paging_configured
+    // Free accounts at the daily AI limit: real use can't get there, so any
+    // count here points to a script. Replaced the spend-anomaly detector.
+    ['Free accounts at daily limit (24h)', <span className={`tabular-nums font-medium ${countTone(health.free_at_daily_limit_24h)}`}>{health.free_at_daily_limit_24h}</span>],
+    // The nightly digest needs a destination and a sender.
+    ['Founder email', health.founder_email_configured
       ? <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.ok}`}><CheckCircle2 className="h-4 w-4" /> Configured</span>
-      : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}><XCircle className="h-4 w-4" /> NOT SET — anomalies are recorded but nobody is emailed</span>,
+      : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}><XCircle className="h-4 w-4" /> NOT SET: the nightly digest is not delivered</span>,
     ],
     // Outcome, not configuration. The credentials live on clarumen-cron alone,
     // so this process cannot see them — but it can see what the cron recorded.

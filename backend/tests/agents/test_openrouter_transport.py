@@ -537,7 +537,6 @@ class _Session:
 def test_record_usage_stores_reported_cost(monkeypatch, cost, micros, cents) -> None:
     rows: list = []
     monkeypatch.setattr("app.db.SessionLocal", lambda: _Session(rows))
-    monkeypatch.setattr("app.services.spend_anomaly.check_and_flag", lambda *a, **k: None)
     agents._record_usage(
         uuid4(), "safety", "mistralai/mistral-small-2603", 26, 3, 400, True, cost_usd=cost,
     )

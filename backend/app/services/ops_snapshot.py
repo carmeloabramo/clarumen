@@ -300,7 +300,35 @@ def collect(db: Session, now: datetime | None = None) -> dict[str, Any]:
         )
 
     output_flags_24h = _auth_event_count("llm_output_flagged")
-    spend_anomalies_24h = _auth_event_count("spend_anomaly_flagged")
+    # Free accounts that reached their daily AI limit in the last 24h. Real
+    # free use cannot get there (the lifetime allowances run out first), so a
+    # hit points to a script. Replaced the spend-anomaly detector (2026-12-07).
+    free_cap = free_budget_cents if free_budget_cents is not None else account_budget_cents
+    free_at_daily_limit_24h = 0
+    if free_cap and free_cap > 0:
+        from app.models.usage import spent_cents
+
+        per_account = (
+            select(LLMUsage.account_id)
+            .where(LLMUsage.created_at >= since_24h)
+            .group_by(LLMUsage.account_id)
+            .having(func.sum(spent_cents()) >= free_cap)
+            .subquery()
+        )
+        free_at_daily_limit_24h = int(
+            db.execute(
+                select(func.count())
+                .select_from(Account)
+                .join(per_account, per_account.c.account_id == Account.id)
+                .where(
+                    Account.plan_tier == "free",
+                    Account.billing_exempt.is_(False),
+                    Account.is_admin.is_(False),
+                    Account.is_demo.is_(False),
+                )
+            ).scalar()
+            or 0
+        )
     agent_refusals_24h = (
         db.execute(
             select(func.count())
@@ -338,7 +366,7 @@ def collect(db: Session, now: datetime | None = None) -> dict[str, Any]:
         "active_users_7d": int(active_users_7d),
         "assessments_24h": int(assessments_24h),
         "coach_sessions_24h": int(coach_sessions_24h),
-        "spend_anomalies_24h": spend_anomalies_24h,
+        "free_at_daily_limit_24h": free_at_daily_limit_24h,
         "last_backup_at": last_backup_at.isoformat() if last_backup_at else None,
         "last_backup_age_h": backup_age_h,
         "last_backup_bytes": last_backup_bytes,

@@ -39,7 +39,7 @@ EXPECTED_KEYS = {
     "paid_allowance_cents", "paid_allowance_running_low", "paid_allowance_reached",
     "top_model_today",
     "active_users_24h", "active_users_7d", "assessments_24h", "coach_sessions_24h",
-    "spend_anomalies_24h", "spend_paging_configured",
+    "free_at_daily_limit_24h", "founder_email_configured",
     "last_backup_at", "last_backup_age_h", "last_backup_bytes", "last_backup_error",
     "output_flags_24h", "agent_refusals_24h",
     # dict {classifier: count} of process-local fail-opens — not an int.
@@ -67,13 +67,13 @@ def account(db):
     db.commit()  # cascades to jobs / usage / coach_sessions / assessment_queue
 
 
-def test_spend_paging_configured_reflects_both_halves(db, account, monkeypatch) -> None:
-    """`spend_paging_configured` must require BOTH a destination and a sender.
+def test_founder_email_configured_reflects_both_halves(db, account, monkeypatch) -> None:
+    """`founder_email_configured` must require BOTH a destination and a sender.
 
     A founder email with no mail credential sends nothing; a credential with no
     destination has nowhere to send. Reporting either alone as configured would
-    be a false green on the one field whose job is to reveal that spend
-    anomalies are being recorded but not delivered.
+    be a false green on the one field whose job is to reveal that the nightly
+    digest is not being delivered.
 
     The sender is SES since 2026-09-26: either the SES send-only key or the
     general AWS key counts. This test set `resend_api_key` until then, and has
@@ -93,7 +93,7 @@ def test_spend_paging_configured_reflects_both_halves(db, account, monkeypatch) 
         monkeypatch.setattr(_settings, "ses_access_key_id", ses_key)
         monkeypatch.setattr(_settings, "aws_access_key_id", aws_key)
         h = admin_health(_=uuid4(), db=db)
-        assert h["spend_paging_configured"] is expected, (
+        assert h["founder_email_configured"] is expected, (
             f"founder={founder!r} ses={ses_key!r} aws={aws_key!r} should report {expected}"
         )
 
@@ -205,7 +205,7 @@ def test_health_contract_and_types(db, account) -> None:
               "llm_calls_24h", "llm_ok_24h", "spend_today_cents",
               "spend_last_1h_cents", "daily_budget_cents",
               "active_users_24h", "active_users_7d", "assessments_24h",
-              "coach_sessions_24h", "spend_anomalies_24h", "output_flags_24h",
+              "coach_sessions_24h", "free_at_daily_limit_24h", "output_flags_24h",
               "agent_refusals_24h", "spend_month_to_date_cents",
               "spend_month_projected_cents", "monthly_budget_cents",
               "paid_allowance_cents", "paid_allowance_running_low", "paid_allowance_reached"):

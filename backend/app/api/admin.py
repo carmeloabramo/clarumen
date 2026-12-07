@@ -1417,16 +1417,9 @@ def admin_health(
 
     llm_ok = llm_configured()
     llm_provider = settings.llm_provider
-    # Whether spend-anomaly pages can actually be delivered. The detector
-    # writes its auth_events row regardless, so an unset FOUNDER_EMAIL does not
-    # look like a failure anywhere — `spend_anomalies_24h` below keeps counting
-    # while nobody is told. That is the exact "detection without notification"
-    # gap the paging ship closed, and it would reappear silently through
-    # configuration. Surfaced next to the count it invalidates.
-    # `resend_api_key` until 2026-09-26; the mail provider is SES now, and the
-    # credential check has to follow the provider or this row goes
-    # permanently red — the same defect described two comments down.
-    spend_paging_ok = bool(settings.founder_email) and bool(
+    # Whether the nightly digest can be delivered: it needs FOUNDER_EMAIL and
+    # SES credentials. An unset address fails silently everywhere else.
+    founder_email_ok = bool(settings.founder_email) and bool(
         settings.ses_access_key_id or settings.aws_access_key_id
     )
     # Backup figures are outcome-based; see services/ops_snapshot.py.
@@ -1470,7 +1463,7 @@ def admin_health(
         "classifier_fail_open_since_start": classifier_fail_open,
         "database_ok": database_ok,
         "database_ping_ms": database_ping_ms,
-        "spend_paging_configured": spend_paging_ok,
+        "founder_email_configured": founder_email_ok,
         # Shared figures: services/ops_snapshot.py, also read by the nightly digest.
         **snap,
     }
@@ -1750,62 +1743,6 @@ def list_llm_output_flags(
                 pattern=str(meta.get("pattern", "unknown")),
                 agent_name=str(meta.get("agent_name", "unknown")),
                 excerpt=str(meta.get("excerpt", "")),
-                request_id=ev.request_id,
-                created_at=ev.created_at,
-            )
-        )
-    return out
-
-
-class SpendAnomalyOut(BaseModel):
-    id: UUID
-    account_id: UUID | None
-    account_email: str | None
-    trip_reason: str
-    s_1h_cents: int
-    s_24h_cents: int
-    daily_cap_cents: int
-    request_id: str | None
-    created_at: datetime
-
-
-@router.get("/moderation/spend-anomalies", response_model=list[SpendAnomalyOut])
-def list_spend_anomalies(
-    _: UUID = Depends(require_admin),
-    db: Session = Depends(get_db),
-    limit: int = Query(default=200, ge=1, le=1000),
-) -> list[SpendAnomalyOut]:
-    """Read-only view onto auth_events tagged ``event_type='spend_anomaly_flagged'``
-    (Bucket B B8 per-account spend anomaly). Each row is a moment when the
-    detector observed either a ratio-burst (1h spend > 3× prior-23h avg) or
-    a slow burn (24h spend > 50% of daily cap) on a single account.
-
-    These are alerts, not moderation items — no ack action. Founder
-    investigation lever is to inspect the account + ``/auth/sessions``
-    revoke if a compromised cookie is suspected.
-    """
-    from app.models.auth_event import AuthEvent
-
-    stmt = (
-        select(AuthEvent, Account.email)
-        .outerjoin(Account, Account.id == AuthEvent.account_id)
-        .where(AuthEvent.event_type == "spend_anomaly_flagged")
-        .order_by(AuthEvent.created_at.desc())
-        .limit(limit)
-    )
-    rows = db.execute(stmt).all()
-    out: list[SpendAnomalyOut] = []
-    for ev, email in rows:
-        meta = ev.meta or {}
-        out.append(
-            SpendAnomalyOut(
-                id=ev.id,
-                account_id=ev.account_id,
-                account_email=email,
-                trip_reason=str(meta.get("trip_reason", "unknown")),
-                s_1h_cents=int(meta.get("s_1h_cents", 0) or 0),
-                s_24h_cents=int(meta.get("s_24h_cents", 0) or 0),
-                daily_cap_cents=int(meta.get("daily_cap_cents", 0) or 0),
                 request_id=ev.request_id,
                 created_at=ev.created_at,
             )

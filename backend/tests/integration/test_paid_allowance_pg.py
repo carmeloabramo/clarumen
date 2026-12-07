@@ -189,3 +189,28 @@ def test_admins_have_no_limits(db) -> None:
             db.execute(text("DELETE FROM llm_usage WHERE account_id = :id"), {"id": str(a.id)})
             db.execute(text("DELETE FROM accounts WHERE id = :id"), {"id": str(a.id)})
         db.commit()
+
+
+def test_health_counts_free_accounts_at_the_daily_limit(db) -> None:
+    """Replaced the spend-anomaly detector (2026-12-07): a free account at
+    its daily limit is counted; admins and spend under the limit are not."""
+    tag = uuid4().hex[:10]
+    hit = Account(email=f"allow-freehit-{tag}@example.test")
+    under = Account(email=f"allow-freeunder-{tag}@example.test")
+    admin = Account(email=f"allow-freeadmin-{tag}@example.test", is_admin=True)
+    db.add_all([hit, under, admin])
+    db.commit()
+    try:
+        _put(db, free_account_daily_budget_cents=100)
+        before = ops_snapshot.collect(db)["free_at_daily_limit_24h"]
+        now = datetime.now(UTC)
+        _spend(db, hit, 100, now)
+        _spend(db, under, 99, now)
+        _spend(db, admin, 500, now)
+        after = ops_snapshot.collect(db)["free_at_daily_limit_24h"]
+        assert after - before == 1
+    finally:
+        for a in (hit, under, admin):
+            db.execute(text("DELETE FROM llm_usage WHERE account_id = :id"), {"id": str(a.id)})
+            db.execute(text("DELETE FROM accounts WHERE id = :id"), {"id": str(a.id)})
+        db.commit()

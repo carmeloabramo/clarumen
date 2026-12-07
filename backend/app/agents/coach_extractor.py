@@ -247,7 +247,7 @@ def extract_proposals(
     # This agent bypasses `call()` (pinned model, see module docstring), so it
     # carries the two things `call()` would otherwise have done for it: the
     # daily budget gate and the usage row. Without them the extractor's spend
-    # was invisible to the budget breaker, spend_anomaly and /admin/usage, and
+    # was invisible to the budget breaker and /admin/usage, and
     # an account could loop POST /coach/sessions/{id}/extract with no ceiling
     # (pre-launch audit, 2026-11-13).
     try:

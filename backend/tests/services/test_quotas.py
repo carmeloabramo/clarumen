@@ -7,8 +7,7 @@ Two surfaces:
 
 2. Integration tests for the three write helpers (``_maybe_reset_monthly_quota``,
    ``_atomic_increment_counter``, ``reserve_quota``) via a stub-Session DB
-   seam. No psycopg2 dependency. Same primitive shape as
-   ``test_spend_anomaly.py`` — verifies the SQL is dispatched with the right
+   seam. No psycopg2 dependency. Verifies the SQL is dispatched with the right
    parameter binds, the row-count path is taken correctly, and concurrency
    guards no-op rather than crash.
 

@@ -3,16 +3,6 @@ import { ChevronDown, ChevronRight, ShieldAlert, ShieldCheck } from 'lucide-reac
 import { toast } from 'sonner'
 import { api, ApiError } from '../../api'
 import { Badge } from '@/components/ui/badge'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -77,20 +67,7 @@ type LLMOutputFlag = {
   created_at: string
 }
 
-type SpendAnomaly = {
-  id: string
-  account_id: string | null
-  account_email: string | null
-  trip_reason: string
-  s_1h_cents: number
-  s_24h_cents: number
-  daily_cap_cents: number
-  request_id: string | null
-  created_at: string
-}
-
 const fmtTime = (iso: string) => formatDateTime(iso)
-const fmtCost = (cents: number) => `$${(cents / 100).toFixed(2)}`
 
 // ── Labels context ──────────────────────────────────────────────────────────
 // Fetched once at the page root so every card knows whether its source already
@@ -371,111 +348,6 @@ function LLMOutputFlagsSection() {
   )
 }
 
-function SpendAnomaliesSection() {
-  const { labelFor, record, showResolved } = useLabels()
-  const [rows, setRows] = useState<SpendAnomaly[] | null>(null)
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const [bulkBusy, setBulkBusy] = useState(false)
-
-  useEffect(() => {
-    api.get<SpendAnomaly[]>('/admin/moderation/spend-anomalies').then(setRows).catch(() => setRows([]))
-  }, [])
-
-  const visible = rows?.filter((r) => showResolved || !labelFor('spend_anomaly', r.id)) ?? null
-  const unresolved = rows?.filter((r) => !labelFor('spend_anomaly', r.id)) ?? []
-
-  // Loops the existing per-item label endpoint client-side (no bulk API).
-  // Sequential on purpose: gentle on the API and a failure stops the loop
-  // with an accurate count instead of firing 79 doomed requests.
-  async function markAllSafe() {
-    setConfirmOpen(false)
-    setBulkBusy(true)
-    let done = 0
-    try {
-      for (const r of unresolved) {
-        const label = await api.post<ModerationLabel>('/admin/moderation/labels', {
-          source_type: 'spend_anomaly',
-          source_id: r.id,
-          verdict: 'safe',
-        })
-        record(label)
-        done++
-      }
-      toast.success(`Marked ${done} spend anomalies safe`)
-    } catch (e) {
-      toast.error(
-        `${e instanceof ApiError ? e.message : 'Failed to save label'} — marked ${done} of ${unresolved.length}`,
-      )
-    } finally {
-      setBulkBusy(false)
-    }
-  }
-
-  return (
-    <Section
-      title="Spend anomalies"
-      blurb="Per-account spend trips: ratio-burst (1h > 3× prior-23h avg) or slow-burn (24h > 50% of cap). Labels here tune the thresholds in spend_anomaly.py, not a classifier prompt."
-      total={rows?.length ?? null}
-      shown={visible?.length ?? 0}
-      actions={
-        unresolved.length > 1 ? (
-          <Button size="sm" variant="outline" disabled={bulkBusy} onClick={() => setConfirmOpen(true)}>
-            {bulkBusy ? 'Marking…' : `Mark all safe (${unresolved.length})`}
-          </Button>
-        ) : undefined
-      }
-    >
-      {visible === null ? (
-        <Loading />
-      ) : visible.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nothing open.</p>
-      ) : (
-        <div className="rounded-lg border border-border divide-y divide-border">
-          {visible.map((r) => (
-            <div key={r.id} className="flex items-center gap-3 px-3 py-1.5 text-sm">
-              <span className="inline-flex items-center gap-1.5 font-medium text-attention shrink-0">
-                <span className="h-2 w-2 rounded-full bg-current" />
-                {r.trip_reason}
-              </span>
-              <span className="font-mono text-xs text-muted-foreground tabular-nums shrink-0">
-                1h {fmtCost(r.s_1h_cents)} · 24h {fmtCost(r.s_24h_cents)} · cap{' '}
-                {r.daily_cap_cents > 0 ? fmtCost(r.daily_cap_cents) : '—'}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-xs text-foreground" title={r.account_email ?? undefined}>
-                {r.account_email ?? 'unknown'}
-              </span>
-              <span className="text-xs text-muted-foreground shrink-0 hidden md:inline">
-                {fmtTime(r.created_at)}
-              </span>
-              <div className="shrink-0">
-                <VerdictControls sourceType="spend_anomaly" sourceId={r.id} compact />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Mark {unresolved.length} spend anomalies safe?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This records a "safe" (false positive) label for every open spend anomaly. The labels feed
-              threshold tuning, so only do this if none of them are real.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={markAllSafe}>Mark all safe</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </Section>
-  )
-}
-
-// Reason → display label + tone. Only off_topic is a topic-classifier decision
-// that feeds the labelling loop; budget/session-cap refusals are hard limits,
-// shown for context but not labellable.
 const REFUSAL_META: Record<string, { label: string; tone: string; labelable: boolean }> = {
   off_topic: { label: 'Off-topic', tone: 'text-attention', labelable: true },
   budget_exceeded: { label: 'Budget', tone: 'text-muted-foreground', labelable: false },
@@ -580,7 +452,6 @@ export default function AdminModeration() {
         </div>
         <APIWriteFlagsSection />
         <LLMOutputFlagsSection />
-        <SpendAnomaliesSection />
         <AgentRefusalsSection />
       </div>
     </LabelsContext.Provider>

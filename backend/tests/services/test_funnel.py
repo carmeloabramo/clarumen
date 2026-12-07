@@ -3,7 +3,7 @@
 The ``aggregate`` function runs one SQL query and re-aggregates the
 result rows in Python. Tests stub the SQLAlchemy ``Session`` at the
 ``execute()`` seam — no psycopg2 dep, no fixtures. Same pattern as
-``test_spend_anomaly.py`` and ``test_quotas.py``.
+``test_quotas.py``.
 
 A "row" is a SimpleNamespace with the four attributes the helper reads:
 ``event``, ``account_id``, ``first_at``, ``accounts``. The Python

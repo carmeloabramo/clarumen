@@ -75,12 +75,13 @@ def attention_items(snap: dict[str, Any], steps: dict[str, str]) -> list[str]:
     oldest = snap["queue_oldest_pending_age_s"]
     if oldest is not None and oldest > QUEUE_BEHIND_S:
         items.append(f"Assessment queue behind: oldest pending job is {oldest // 60} min old.")
-    for key, label in (
-        ("spend_anomalies_24h", "spend anomaly flag(s)"),
-        ("output_flags_24h", "LLM output flag(s)"),
-    ):
-        if snap[key]:
-            items.append(f"{snap[key]} {label} in the last 24h.")
+    if snap["free_at_daily_limit_24h"]:
+        items.append(
+            f"{snap['free_at_daily_limit_24h']} free account(s) reached the daily AI limit "
+            "in the last 24h. Real use can't, so check them in Admin -> Accounts."
+        )
+    if snap["output_flags_24h"]:
+        items.append(f"{snap['output_flags_24h']} LLM output flag(s) in the last 24h.")
     return items
 
 
@@ -128,9 +129,11 @@ def build(
         ("Queue", f"{snap['queue_pending']} pending · {snap['queue_running']} running · "
             f"{snap['queue_stuck']} stuck"),
         ("Backup", "never" if age is None else f"{age}h ago"),
-        ("Output flags / spend anomalies / refusals (24h)",
-            f"{snap['output_flags_24h']} / {snap['spend_anomalies_24h']} / "
-            f"{snap['agent_refusals_24h']}"),
+        ("Accounts at a limit (24h)",
+            f"{snap['free_at_daily_limit_24h']} free at the daily limit · "
+            f"{snap.get('paid_allowance_reached', 0)} paid at the allowance"),
+        ("Output flags / refusals (24h)",
+            f"{snap['output_flags_24h']} / {snap['agent_refusals_24h']}"),
         ("Tonight's cron steps", ", ".join(f"{k}: {v}" for k, v in steps.items()) or "-"),
     ]
     note = ("Classifier fail-open is not in this email (api-process memory); "

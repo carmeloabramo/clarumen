@@ -429,7 +429,7 @@ watches cannot report that platform being down.*
 | **Deploy never went live** | `verify-deploy` workflow polls `/api/version` | GitHub (a red run on `main`) | ✅ yes — GitHub |
 | **Nightly backup failed** | `app/cron.py::run_backup_step` | Founder email **and** Render cron-failure notification | ⚠️ mixed — the email leaves the platform, the detection does not |
 | **Backup silently stopped** | `services/backup_monitor.py` in the **worker**, 6h checks / 48h threshold | Founder email, 1/day max | ❌ no — see note |
-| Spend anomaly | `services/spend_anomaly.py` | Founder email, debounced 1/account/hour | ❌ no |
+| Free account at daily AI limit | `services/ops_snapshot.py` (`free_at_daily_limit_24h`) | Health row + nightly digest; replaced the spend-anomaly detector 2026-12-07 | ❌ no |
 | **Nightly summary** (spend vs caps, LLM success rate, queue, backup age, flags, each cron step's result) | `services/ops_digest.py`, last step of `app/cron.py` (since 2026-12-07) | One founder email a night; subject says "all clear" or "N things to check". `OPS_DIGEST_ENABLED=false` turns it off | ❌ no — a cron that never runs sends no digest, so a missing email is itself the signal |
 | **Application errors** | Sentry (EU) — API, worker **and** cron, via `app/observability.py` | Sentry, per its alert rules ⚠️ | ✅ yes — Sentry is off-Render |
 

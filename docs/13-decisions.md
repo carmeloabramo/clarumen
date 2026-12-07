@@ -9614,3 +9614,13 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 
 **Consequences.** Nothing is enforced until the owner sets the allowance (0 = off) and then clears the paid daily limit. The Billing FAQ describes the daily limit and must be updated when the allowance goes on. Boost top-ups (step 4) stay deferred until people actually reach 100%.
 
+
+## 2026-12-07 — Remove the spend-anomaly detector; count accounts at a limit instead
+
+**Context.** The detector (Bucket B B8) flagged an hour's spend above 3x the prior 23-hour average, or 24-hour spend above half the daily cap, and emailed the founder. It predates any monthly cap. Since #223 every account's cost is bounded by a limit (free: [amount]/day plus lifetime allowances; paid/comp: a 30-day allowance; all: the platform safety net), so an alert could not save money the limits had not already saved. The ratio rule fired on ordinary bursts of job-search work, and the half-cap rule stops working once the paid daily limit is cleared. Stolen-login risk is covered by the new-device sign-in email to the account owner.
+
+**Decision.** Remove `services/spend_anomaly.py`, its per-call sidecar in `_record_usage`, the founder email, the `/admin/moderation/spend-anomalies` endpoint and the Moderation section. Health and the nightly digest gain one count, `free_at_daily_limit_24h` (free accounts, not admin/comp/demo, at the daily limit in the last 24h): real free use cannot get there, so a hit points to a script. The digest also shows paid accounts at their allowance. `spend_paging_configured` becomes `founder_email_configured`, which still guards digest delivery.
+
+**Kept.** Old `spend_anomaly_flagged` auth_events rows and any `spend_anomaly` moderation labels stay in the database; the CHECK constraint from 0171 is unchanged, so no migration.
+
+**Revisit** when signups open or at a few hundred users, when a pattern across many accounts may matter more than any one account.
