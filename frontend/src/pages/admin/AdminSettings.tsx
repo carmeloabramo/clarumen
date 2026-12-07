@@ -185,52 +185,90 @@ export default function AdminSettings() {
   return (
     <div>
       <Section
-        title="Spending limits"
-        description="How much AI spend each account, and the whole platform, may reach. At a daily limit, AI features pause until spend over the last 24 hours drops below it. Changes apply within a minute."
+        title="Free accounts"
+        description="What each free account gets in total, not per month, plus a daily cap on its AI spend. Raising an allowance also helps people who already reached it."
+      >
+        <MoneyField
+          id="free-budget"
+          label="Daily AI limit"
+          unit="per account per day"
+          value={form.free}
+          onChange={(v) => set('free', v)}
+          placeholder="Same as paid"
+          note="Blank uses the paid limit. 0 removes the limit for free accounts."
+        />
+        <div className="grid gap-x-10 gap-y-4 sm:grid-cols-2 2xl:grid-cols-3">
+          {FREE_LIMIT_FIELDS.map(({ key, label }) => {
+            const def = config.free_limit_defaults[key]
+            const changed = form.limits[key] !== undefined && Number(form.limits[key]) !== def
+            return (
+              <div key={key} className="flex items-center justify-between gap-4 border-b border-border/60 pb-3">
+                <div>
+                  <Label htmlFor={`limit-${key}`} className="text-sm text-foreground">{label}</Label>
+                  <p className={`text-xs ${changed ? 'text-attention' : 'text-muted-foreground'}`}>
+                    {changed ? `Changed from the default of ${def}` : `Default ${def}`}
+                  </p>
+                </div>
+                <Input
+                  id={`limit-${key}`}
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={form.limits[key] ?? ''}
+                  onChange={(e) => set('limits', { ...form.limits, [key]: e.target.value })}
+                  className="w-24 text-right tabular-nums"
+                />
+              </div>
+            )
+          })}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          When someone runs out during the beta, they&apos;re asked whether they&apos;d pay to keep going.
+          Their answers are in Feedback.
+        </p>
+      </Section>
+
+      <Section
+        title="Paid and comp accounts"
+        description="Pro subscribers and comp accounts have no allowances to count down, only a daily cap on AI spend. At the limit, AI features pause until spend over the last 24 hours drops below it."
+      >
+        <MoneyField
+          id="account-budget"
+          label="Daily AI limit"
+          unit="per account per day"
+          value={form.account}
+          onChange={(v) => set('account', v)}
+          placeholder="No limit"
+          note="Blank or 0 means no limit."
+        />
+      </Section>
+
+      <Section
+        title="Safety net"
+        description="Limits on everyone's spend combined, whatever each account's own limit is. They catch a bug or a flood of signups, not one heavy user."
       >
         <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
-          <div className="space-y-6">
-            <p className="text-sm font-medium text-foreground">Per account</p>
-            <MoneyField
-              id="account-budget"
-              label="Paid and comp accounts"
-              unit="per day"
-              value={form.account}
-              onChange={(v) => set('account', v)}
-              placeholder="No limit"
-            />
-            <MoneyField
-              id="free-budget"
-              label="Free accounts"
-              unit="per day"
-              value={form.free}
-              onChange={(v) => set('free', v)}
-              placeholder="Same as paid"
-              note="Blank uses the paid limit. 0 removes the limit for free accounts."
-            />
-          </div>
-          <div className="space-y-6">
-            <p className="text-sm font-medium text-foreground">Whole platform</p>
-            <MoneyField
-              id="global-budget"
-              label="All accounts together"
-              unit="per day"
-              value={form.global}
-              onChange={(v) => set('global', v)}
-              placeholder="No limit"
-            />
-            <MoneyField
-              id="monthly-budget"
-              label="Monthly spend line"
-              unit="per month"
-              step="10"
-              value={form.monthly}
-              onChange={(v) => set('monthly', v)}
-              placeholder="None"
-              note="Not enforced. Health and the nightly digest warn when the month is on track to pass it."
-            />
-          </div>
+          <MoneyField
+            id="global-budget"
+            label="All accounts together"
+            unit="per day"
+            value={form.global}
+            onChange={(v) => set('global', v)}
+            placeholder="No limit"
+            note="At this total, AI features pause for everyone until total spend over the last 24 hours drops below it."
+          />
+          <MoneyField
+            id="monthly-budget"
+            label="Monthly spend line"
+            unit="per month"
+            step="10"
+            value={form.monthly}
+            onChange={(v) => set('monthly', v)}
+            placeholder="None"
+            note="Not enforced. Health and the nightly digest warn when the month is on track to pass it."
+          />
         </div>
+        <p className="text-xs text-muted-foreground">Limit changes apply within a minute.</p>
       </Section>
 
       <Section
@@ -291,41 +329,6 @@ export default function AdminSettings() {
             onCheckedChange={(v) => set('autoSynthesis', v)}
           />
         </div>
-      </Section>
-
-      <Section
-        title="Free accounts"
-        description="What each free account gets in total, not per month. Raising a limit also helps people who already reached it. Comp accounts are never limited."
-      >
-        <div className="grid gap-x-10 gap-y-4 sm:grid-cols-2 2xl:grid-cols-3">
-          {FREE_LIMIT_FIELDS.map(({ key, label }) => {
-            const def = config.free_limit_defaults[key]
-            const changed = form.limits[key] !== undefined && Number(form.limits[key]) !== def
-            return (
-              <div key={key} className="flex items-center justify-between gap-4 border-b border-border/60 pb-3">
-                <div>
-                  <Label htmlFor={`limit-${key}`} className="text-sm text-foreground">{label}</Label>
-                  <p className={`text-xs ${changed ? 'text-attention' : 'text-muted-foreground'}`}>
-                    {changed ? `Changed from the default of ${def}` : `Default ${def}`}
-                  </p>
-                </div>
-                <Input
-                  id={`limit-${key}`}
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={form.limits[key] ?? ''}
-                  onChange={(e) => set('limits', { ...form.limits, [key]: e.target.value })}
-                  className="w-24 text-right tabular-nums"
-                />
-              </div>
-            )
-          })}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          When someone runs out during the beta, they&apos;re asked whether they&apos;d pay to keep going.
-          Their answers are in Feedback.
-        </p>
       </Section>
 
       {/* Sticky save bar: always reachable on a long page, and says when there
