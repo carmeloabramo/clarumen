@@ -14,6 +14,7 @@ import {
   Sprout,
   Handshake,
   Compass,
+  UserRound,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -41,6 +42,7 @@ type SectionKey =
   | 'coach'
   | 'board'
   | 'home'
+  | 'profile'
   | 'personality'
   | 'settings'
   | 'myCoach'
@@ -60,6 +62,7 @@ type SectionStrings = {
     | 'help.sections.personality.title'
     | 'help.sections.board.title'
     | 'help.sections.home.title'
+    | 'help.sections.profile.title'
     | 'help.sections.settings.title'
     | 'help.sections.myCoach.title'
     | 'help.sections.decideOffer.title'
@@ -73,6 +76,7 @@ type SectionStrings = {
     | 'help.sections.personality.body'
     | 'help.sections.board.body'
     | 'help.sections.home.body'
+    | 'help.sections.profile.body'
     | 'help.sections.settings.body'
     | 'help.sections.myCoach.body'
     | 'help.sections.decideOffer.body'
@@ -104,6 +108,7 @@ const ROOMS: ReadonlyArray<Entry> = [
  * findable. Assessments now point at the Career Base tab. */
 const ELSEWHERE: ReadonlyArray<Entry> = [
   { key: 'home', href: '/home', Icon: Home, i18n: strings('home') },
+  { key: 'profile', href: '/profile', Icon: UserRound, i18n: strings('profile') },
   { key: 'personality', href: '/career-base?tab=how', Icon: Brain, i18n: strings('personality') },
   { key: 'settings', href: '/settings', Icon: Settings, i18n: strings('settings') },
   { key: 'myCoach', href: '/settings#my-coach', Icon: Users, i18n: strings('myCoach') },

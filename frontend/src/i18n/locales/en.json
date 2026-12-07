@@ -514,7 +514,7 @@
       },
       "coach": {
         "title": "Career Coach",
-        "body": "A multi-turn coaching conversation with Clarumen's AI coach. Talk a focus area through; it remembers, and you can see what it remembers."
+        "body": "A multi-turn coaching conversation with Clarumen's AI coach. Talk a focus area through; it remembers, and you can see what it remembers. Memories carry a date, and ones you don't pin fade once the conversations behind them expire."
       },
       "personality": {
         "title": "How you work",
@@ -526,11 +526,15 @@
       },
       "home": {
         "title": "Today",
-        "body": "Your week at a glance — the next step, open loops waiting on you, mood check-in, and what changed since your last visit."
+        "body": "Your week at a glance: next steps from your applications (prepare for an interview, follow up on a quiet application, decide on a role you assessed), open loops waiting on you, the mood check-in and what changed since your last visit. \"Not now\" hides a step for a while."
+      },
+      "profile": {
+        "title": "What Clarumen knows about you",
+        "body": "Your preferences, which tailored CVs, letters, job fit, interview prep and the coach all follow, plus suggestions Clarumen noticed for you to confirm or dismiss, and what the coach remembers. Correct any of it."
       },
       "settings": {
         "title": "Settings, language, data export",
-        "body": "Change your email and language, manage consent and sessions, export everything as JSON, or delete your account."
+        "body": "Change your email and language, manage consent and sessions, export everything as JSON, or delete your account. \"Learn from everything you do\" lets Clarumen learn from your other tabs; turning it off deletes anything not yet learned from."
       },
       "decideOffer": {
         "title": "Deciding between offers",

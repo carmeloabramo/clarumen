@@ -514,7 +514,7 @@
       },
       "coach": {
         "title": "Career Coach",
-        "body": "Une conversation de coaching avec le coach IA de Clarumen. Travaillez un sujet ; il se souvient, et vous pouvez voir ce dont il se souvient."
+        "body": "Une conversation de coaching avec le coach IA de Clarumen. Travaillez un sujet ; il se souvient, et vous pouvez voir ce dont il se souvient. Chaque souvenir est daté, et ceux que vous n'épinglez pas s'effacent quand les conversations d'origine expirent."
       },
       "personality": {
         "title": "Comment vous travaillez",
@@ -526,11 +526,15 @@
       },
       "home": {
         "title": "Aujourd'hui",
-        "body": "Votre semaine en un coup d'œil : la prochaine étape, les boucles ouvertes, le point d'humeur et ce qui a changé depuis votre dernière visite."
+        "body": "Votre semaine en un coup d'œil : les prochaines étapes de vos candidatures (préparer un entretien, relancer une candidature sans réponse, décider pour un poste évalué), les boucles ouvertes, le point d'humeur et ce qui a changé depuis votre dernière visite. « Pas maintenant » masque une étape pour un temps."
+      },
+      "profile": {
+        "title": "Ce que Clarumen sait de vous",
+        "body": "Vos préférences, que suivent les CV adaptés, les lettres, l'évaluation d'adéquation, la préparation d'entretien et le coach ; les suggestions repérées par Clarumen, à confirmer ou écarter ; et ce dont le coach se souvient. Vous pouvez tout corriger."
       },
       "settings": {
         "title": "Paramètres, langue, export des données",
-        "body": "Changez votre e-mail et votre langue, gérez consentements et sessions, exportez tout en JSON ou supprimez votre compte."
+        "body": "Changez votre e-mail et votre langue, gérez consentements et sessions, exportez tout en JSON ou supprimez votre compte. « Apprendre de tout ce que vous faites » permet à Clarumen d'apprendre de vos autres onglets ; le désactiver supprime ce qui n'a pas encore servi."
       },
       "decideOffer": {
         "title": "Décider entre plusieurs offres",

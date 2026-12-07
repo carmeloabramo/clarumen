@@ -514,7 +514,7 @@
       },
       "coach": {
         "title": "Career Coach",
-        "body": "Una conversazione di coaching con il coach AI di Clarumen. Affronta un tema; il coach ricorda, e tu puoi vedere cosa ricorda."
+        "body": "Una conversazione di coaching con il coach AI di Clarumen. Affronta un tema; il coach ricorda, e tu puoi vedere cosa ricorda. Ogni ricordo ha una data, e quelli non fissati svaniscono quando scadono le conversazioni da cui vengono."
       },
       "personality": {
         "title": "Come lavori",
@@ -526,11 +526,15 @@
       },
       "home": {
         "title": "Oggi",
-        "body": "La tua settimana a colpo d'occhio: il prossimo passo, le questioni aperte, il check-in dell'umore e cosa è cambiato dall'ultima visita."
+        "body": "La tua settimana a colpo d'occhio: i prossimi passi dalle candidature (preparare un colloquio, sollecitare una candidatura ferma, decidere su un ruolo valutato), le questioni aperte, il check-in dell'umore e cosa è cambiato dall'ultima visita. «Non ora» nasconde un passo per un po'."
+      },
+      "profile": {
+        "title": "Cosa sa Clarumen di te",
+        "body": "Le tue preferenze, che CV su misura, lettere, valutazioni, preparazione ai colloqui e coach seguono sempre, i suggerimenti che Clarumen ha notato da confermare o scartare, e cosa ricorda il coach. Puoi correggere tutto."
       },
       "settings": {
         "title": "Impostazioni, lingua, esportazione dati",
-        "body": "Cambia email e lingua, gestisci consensi e sessioni, esporta tutto in JSON oppure elimina l'account."
+        "body": "Cambia email e lingua, gestisci consensi e sessioni, esporta tutto in JSON oppure elimina l'account. «Impara da tutto ciò che fai» permette a Clarumen di imparare dalle altre schede; se lo disattivi, viene cancellato tutto ciò che non è ancora stato usato."
       },
       "decideOffer": {
         "title": "Decidere tra più offerte",
