@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { formatDateTime } from '@/lib/formatDate'
+import { decodeHtmlEntities } from '@/lib/htmlEntities'
 
 // Admin-only page (English-only per project convention, docs/04-frontend.md:161).
 // Four flag sources rendered as cards; each card captures an admin "safe"
@@ -199,7 +200,7 @@ function ModerationCard({
         </div>
       </div>
       <pre className="whitespace-pre-wrap break-words font-mono text-[11px] bg-muted/30 rounded p-2 max-h-40 overflow-auto">
-        {excerpt}
+        {decodeHtmlEntities(excerpt)}
       </pre>
       {children && <div className="flex justify-end">{children}</div>}
     </div>

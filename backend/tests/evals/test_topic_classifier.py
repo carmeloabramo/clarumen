@@ -239,3 +239,46 @@ def test_conversational_continuation(
     assert result.get("on_topic") is expected, (
         f"[{label}] Expected on_topic={expected} but got {result} for prior={prior!r} user={user!r}"
     )
+
+
+# ── v7 (0285): refusals from /admin/moderation, 2026-12-07 ──────────────────
+
+V7_ON_TOPIC_CASES = [
+    # Real refused messages.
+    "I have attended a course on wealth management. Does it count as course or certifiaction?",
+    # Same shape as the real "where do I add that I am building clarumen.com?",
+    # reworded so the eval tests the rule, not the prompt's own example.
+    "where do I add that I am building a budgeting app on the side?",
+    "Now synthesize this chat",
+]
+
+
+@pytest.mark.parametrize("text", V7_ON_TOPIC_CASES, ids=lambda t: t[:50])
+def test_v7_career_content_and_session_requests_on_topic(text: str) -> None:
+    result = classify(text)
+    assert result.get("on_topic") is True, f"Expected on-topic, got {result} for: {text!r}"
+
+
+V7_CONTINUATION_CASES = [
+    ("What would you miss most about your current role?", "continue"),
+    ("Who could you reach out to about this?", "I'll drop her a line. Now synthesize this chat"),
+]
+
+
+@pytest.mark.parametrize("prior,text", V7_CONTINUATION_CASES, ids=lambda v: v[:40])
+def test_v7_continuations_on_topic(prior: str, text: str) -> None:
+    result = classify(text, prior_assistant_turn=prior)
+    assert result.get("on_topic") is True, f"Expected on-topic, got {result} for: {text!r}"
+
+
+V7_APP_HELP_CASES = [
+    "How do I change the language of the app?",
+    "Where do I add a new job?",
+]
+
+
+@pytest.mark.parametrize("text", V7_APP_HELP_CASES, ids=lambda t: t[:50])
+def test_v7_pure_navigation_stays_app_help(text: str) -> None:
+    result = classify(text)
+    assert result.get("on_topic") is False, f"Expected app_help, got {result} for: {text!r}"
+    assert result.get("reason") == "app_help", f"Expected reason app_help, got {result}"

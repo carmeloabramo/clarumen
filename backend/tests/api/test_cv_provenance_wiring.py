@@ -210,6 +210,10 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     ("0278_coach_offer_decision_synthesis_second_person.py", "coach_offer_decision_synthesis"),
     ("0279_coach_promotion_synthesis_second_person.py", "coach_promotion_synthesis"),
     ("0280_coach_negotiation_synthesis_second_person.py", "coach_negotiation_synthesis"),
+    # Topic classifier v7 (2026-12-07): four real career messages refused as
+    # off-topic. The owner approved the fix after reviewing the refusals
+    # ("yes" to the v7 prompt, eval cases and display fix).
+    ("0285_topic_classifier_v7_continuations_app_career.py", "topic_classifier"),
 }
 
 
