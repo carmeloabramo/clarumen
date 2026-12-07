@@ -105,6 +105,10 @@ class Settings(BaseSettings):
     # to access_requests, just no email is sent (mailer logs a warning). Set to
     # the founder inbox in production.
     founder_email: str | None = None
+    # Nightly ops digest (services/ops_digest.py): one email to FOUNDER_EMAIL at
+    # the end of the 03:00 UTC cron run with the Health figures and tonight's
+    # step results. No LLM cost. False stops it without a redeploy of code.
+    ops_digest_enabled: bool = True
 
     # ── Off-platform database backup (2026-08-22) ───────────────────────────
     # Deliberately a SEPARATE R2 bucket and a SEPARATE token from the STORAGE_*

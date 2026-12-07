@@ -107,6 +107,7 @@ credentials the magic link is logged instead of sent, which is usually what you 
 | `LLM_OPENROUTER_MODEL_MAP` | — | JSON, merged over the built-in logical-name → slug map (Haiku 5.5, Sonnet 5.5, Opus 5.5, plus the 4.x names). Non-slug values are ignored with an ERROR log. |
 | `LOG_LEVEL` / `LOG_FORMAT` | — | structlog output. |
 | `FOUNDER_EMAIL` | `owner@example.com` (in `render.yaml`) | Destination for **operational** notifications: inbound segment leads *and* spend-anomaly pages. Unset ⇒ both senders no-op with a log warning; the DB row is still written, so **the failure is silent**. `/admin/health` reports `spend_paging_configured` for exactly this reason. Was absent from `render.yaml` until 2026-08-22 while the code already depended on it. |
+| `OPS_DIGEST_ENABLED` | `true` (default) | Nightly ops digest email to `FOUNDER_EMAIL` at the end of the cron run (`services/ops_digest.py`). No LLM cost. `false` stops it. Read by `clarumen-cron` only. |
 | `WORKER_HEARTBEAT_PATH` | — | Worker liveness file. |
 | `BACKUP_BUCKET` | `clarumen-backups` | Off-platform backup target (R2, EU). Set in `render.yaml`. |
 | `BACKUP_ENDPOINT_URL` | — | R2 S3 endpoint — **same value as `STORAGE_ENDPOINT_URL`** (per account + jurisdiction, not per bucket). ⚠ Endpoint only, **no bucket path**: boto3 takes the bucket separately, and appending it doubles the path. |

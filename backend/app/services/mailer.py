@@ -445,6 +445,16 @@ def send_access_request_notification(
     _send(to, subject, body_html, "\n".join(text_lines), what="access-request")
 
 
+def send_ops_digest(*, subject: str, html: str, text: str) -> None:
+    """The nightly ops digest to the founder (services/ops_digest.py builds it;
+    every value in `html` is escaped there)."""
+    to = settings.founder_email
+    if not to:
+        log.warning("FOUNDER_EMAIL not set — ops digest suppressed")
+        return
+    _send(to, subject, html, text, what="ops-digest")
+
+
 def send_spend_anomaly_alert(
     *,
     account_id: str,

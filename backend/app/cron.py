@@ -22,7 +22,7 @@ from app.services import backup, billing, rate_limit, retention
 log = logging.getLogger(__name__)
 
 
-def run_maintenance(db) -> None:
+def run_maintenance(db) -> dict[str, str]:
     """Daily idempotent sweeps. Safe from the worker loop or a standalone cron
     invocation. ``retention.sweep`` commits its own writes; the rate-limit reap
     is committed here."""
@@ -40,11 +40,16 @@ def run_maintenance(db) -> None:
         deleted,
         stale_events,
     )
-    run_memory_fold_step(db)
-    run_profile_consolidation_step(db)
+    # Step outcomes feed the nightly ops digest (main() below). The sweeps
+    # above raise on failure, so reaching here means they succeeded.
+    return {
+        "sweeps": "ok",
+        "memory_fold": run_memory_fold_step(db),
+        "profile_consolidation": run_profile_consolidation_step(db),
+    }
 
 
-def run_memory_fold_step(db) -> None:
+def run_memory_fold_step(db) -> str:
     """Fold idle, unclosed and previously-failed coach sessions into coach
     memory (migration 0224). LLM calls, so last and fenced: a provider outage
     must never cost the sweeps above, and those have already committed."""
@@ -53,12 +58,14 @@ def run_memory_fold_step(db) -> None:
     try:
         folds = fold_pending_sessions(db)
         log.info("cron: coach memory fold sweep %s", folds)
+        return "ok"
     except Exception:
         db.rollback()
         log.error("cron: coach memory fold sweep failed", exc_info=True)
+        return "failed"
 
 
-def run_profile_consolidation_step(db) -> None:
+def run_profile_consolidation_step(db) -> str:
     """Nightly cross-tab learning pass (migration 0228): fold each account's
     pending profile signals into core memory and preference suggestions. LLM
     calls, so fenced like the fold step, and run after it so tonight's folded
@@ -68,9 +75,11 @@ def run_profile_consolidation_step(db) -> None:
     try:
         result = consolidate_pending_accounts(db)
         log.info("cron: profile consolidation %s", result)
+        return "ok"
     except Exception:
         db.rollback()
         log.error("cron: profile consolidation failed", exc_info=True)
+        return "failed"
 
 
 def _record_run(
@@ -109,7 +118,7 @@ def _record_run(
         db.close()
 
 
-def run_backup_step() -> None:
+def run_backup_step() -> str:
     """Daily off-platform database backup.
 
     Deliberately OUTSIDE `run_maintenance`, and with its own error handling.
@@ -136,10 +145,11 @@ def run_backup_step() -> None:
             # Not configured yet. Deliberately NOT recorded: a row would make
             # "no backup configured" indistinguishable from "backup attempted",
             # and /admin/health would report a recent run that produced nothing.
-            return
+            return "not configured"
         key, size = result
         log.info("cron: backup complete (%s)", key)
         _record_run(started, ok=True, object_key=key, size_bytes=size)
+        return "ok"
     except Exception as exc:
         # Broad by intent: any failure to produce an off-platform copy is worth
         # a page, and the cron must still exit 0 for the sweeps that already ran.
@@ -154,6 +164,7 @@ def run_backup_step() -> None:
             mailer.send_backup_failure_alert(error=str(exc))
         except Exception:
             log.error("cron: backup failed AND the page could not be sent", exc_info=True)
+        return "failed"
 
 
 def main() -> None:
@@ -169,22 +180,39 @@ def main() -> None:
     if init_sentry("cron"):
         log.info("Sentry initialised")
 
+    steps: dict[str, str] = {}
     db = SessionLocal()
     try:
-        run_maintenance(db)
+        steps.update(run_maintenance(db))
         log.info("cron: maintenance sweep complete")
     except Exception:
         # A sweep failure must not stop the backup below (see
         # run_backup_step). Logged at error level so Sentry still pages.
         db.rollback()
         log.error("cron: maintenance sweep failed", exc_info=True)
+        steps["sweeps"] = "failed"
     finally:
         db.close()
 
     # After the DB session is closed: the backup shells out to pg_dump with its
     # own connection and has no business holding an idle ORM session open across
     # a multi-second subprocess.
-    run_backup_step()
+    steps["backup"] = run_backup_step()
+    run_digest_step(steps)
+
+
+def run_digest_step(steps: dict[str, str]) -> None:
+    """Email the nightly ops digest. Last, so it reports every step above,
+    and fenced: a digest failure is logged and never fails the cron run."""
+    from app.services import ops_digest
+
+    db = SessionLocal()
+    try:
+        ops_digest.send(db, steps)
+    except Exception:
+        log.error("cron: ops digest failed", exc_info=True)
+    finally:
+        db.close()
 
 
 if __name__ == "__main__":
