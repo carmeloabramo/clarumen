@@ -631,3 +631,28 @@ def test_opus_55_off_is_adaptive_low(explicit_off) -> None:
 def test_opus_55_keeps_a_set_effort() -> None:
     opts = agents.request_options("anthropic/claude-opus-5.5", "medium", 8000)
     assert opts["output_config"] == {"effort": "medium"}
+
+
+# The two production models since 0272, through resolve_model + request_options
+# exactly as call() does. Sonnet 5.5 400s on `disabled`; Haiku 5.5 400s on
+# `between_tools`; after a Bedrock rollback both run as 4.x and take `disabled`.
+@pytest.mark.parametrize(
+    ("provider", "logical", "resolved", "thinking"),
+    [
+        ("openrouter", "claude-sonnet-5-5", "anthropic/claude-sonnet-5.5", "between_tools"),
+        ("openrouter", "claude-haiku-5-5", "anthropic/claude-haiku-5.5", "disabled"),
+        ("bedrock", "claude-sonnet-5-5", "eu.anthropic.claude-sonnet-4-6", "disabled"),
+        ("bedrock", "claude-haiku-5-5", "eu.anthropic.claude-haiku-4-5-20251001-v1:0", "disabled"),
+    ],
+)
+def test_production_models_get_the_thinking_off_they_accept(
+    monkeypatch, provider, logical, resolved, thinking
+) -> None:
+    monkeypatch.setattr(agents.settings, "llm_provider", provider)
+    monkeypatch.delenv("LLM_OPENROUTER_MODEL_MAP", raising=False)
+    monkeypatch.delenv("LLM_BEDROCK_MODEL_MAP", raising=False)
+    rid = agents.resolve_model(logical)
+    assert rid == resolved
+    opts = agents.request_options(rid, None, 1000)
+    assert opts["thinking"] == {"type": thinking}
+    assert "output_config" not in opts

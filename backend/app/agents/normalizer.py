@@ -17,8 +17,8 @@ def normalize_ad(db: Session, account_id: UUID, raw_text: str) -> dict:
         "normalizer", db, account_id,
         system_blocks=system,
         user_text=user,
-        # normalize_ad is row-pinned to claude-sonnet-5 (0053 -> 0184); 8000
-        # gives headroom for long ads, not for Opus verbosity.
+        # normalize_ad is row-pinned to claude-haiku-5-5 (0272); 8000 gives
+        # headroom for long ads.
         max_tokens=8000,
         prompt_kind="normalize_ad",
     )

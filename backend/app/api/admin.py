@@ -267,8 +267,8 @@ class PromptModelOption(BaseModel):
     value: str
     label: str
     # What the active provider actually sends for this logical name, e.g.
-    # Bedrock maps `claude-opus-4-8` to Opus 4.6 while 4.8 is gated. Equal to
-    # `value` on providers that need no mapping.
+    # OpenRouter sends `claude-sonnet-5-5` as `anthropic/claude-sonnet-5.5`,
+    # and a Bedrock rollback sends it as Sonnet 4.6.
     runs: str
 
 

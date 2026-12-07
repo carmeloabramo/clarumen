@@ -101,7 +101,7 @@ credentials the magic link is logged instead of sent, which is usually what you 
 | `ANTHROPIC_API_KEY` | — | Only used when `LLM_PROVIDER=anthropic` (the default). Read via `os.environ`, not `Settings`. |
 | `STORAGE_BACKEND` | `local` | |
 | `STORAGE_LOCAL_ROOT` | `/data/pdfs` | Filesystem root for `LocalStorage`. **This is the last surviving trace of the old `PDF_DIR`** — the DB columns hold storage *keys* now, not paths. |
-| `LLM_MODEL` | `claude-opus-4-8` | Overrides the default model. **Not set in production.** |
+| `LLM_MODEL` | `claude-sonnet-5-5` (since `0272`; was `claude-opus-4-8`) | Overrides the default model. **Not set in production.** |
 | `LLM_BEDROCK_MODEL_MAP` | — | JSON, merged over the built-in map. The upgrade path once Opus 4.8 / Sonnet 5 ungate on the AWS account — env-only, no code change. |
 | `OPENROUTER_LLM_BASE_URL` | `https://eu.openrouter.ai/api` | The SDK appends `/v1/messages`. Any host other than `eu.openrouter.ai` is refused (`LLMError`, ERROR log). |
 | `LLM_OPENROUTER_MODEL_MAP` | — | JSON, merged over the built-in logical-name → slug map (today: the same Claude models Bedrock serves). Non-slug values are ignored with an ERROR log. |

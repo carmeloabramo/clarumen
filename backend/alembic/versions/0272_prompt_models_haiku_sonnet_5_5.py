@@ -20,7 +20,9 @@ On a Bedrock rollback the 5.5 names map to Haiku 4.5 / Sonnet 4.6
 (agents/__init__.py::_BEDROCK_MODEL_MAP_DEFAULT).
 
 Forward-only in production. Downgrade restores the pre-0272 value, only
-where the row still holds the value this migration set.
+where the row still holds the value this migration set. That value is the
+one the migration history leaves per kind (PINS), not a per-row snapshot: a
+row that held another Claude name before 0272 comes back as the PINS value.
 """
 from collections.abc import Sequence
 

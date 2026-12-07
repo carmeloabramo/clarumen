@@ -9544,3 +9544,26 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 - Price: 1.1× the global rate (Haiku 5.5 [amount] / [amount] per 1M; Sonnet 5.5 input [amount]).
 - Retention: Google-managed Claude Opus/Sonnet/Haiku without Anthropic's Cyber Verification Program have no 30-day abuse-monitoring logging, no ZDR enrollment needed; request-response logging is off by default.
 - Rejected for now: direct Anthropic API (inference geo only `global`/`us`, workspace geo only `us`: no EU residency).
+
+## 2026-12-07 — Postmortem: OpenRouter switch live; every prompt on Haiku 5.5 or Sonnet 5.5
+
+**Context.** Steps 1 and 2 of the switch planned in the 2026-12-06 entries: transport from Bedrock to OpenRouter EU, then the Model lab's model choice.
+
+**What shipped.**
+- `84061fc` (#200): `LLM_PROVIDER=openrouter` in `render.yaml` (the Blueprint syncs `clarumen-config` from it). Same models. Smoke test (coach message, new job, tailored CV): every call 200 from `eu.openrouter.ai` on the new non-expiring key `clarumen-prod-2` ([amount]/month limit).
+- `4117bae` (#201): migration `0272` pins 14 kinds to `claude-haiku-5-5` and 17 to `claude-sonnet-5-5` (incl. the six NULL/Opus-default large kinds); production showed 14/17, nothing skipped. Default model `claude-sonnet-5-5`; `HAIKU_MODEL`, `EXTRACTOR_MODEL`, prices and Admin -> Prompts labels follow. OpenRouter map gains the 5.5 slugs; the Bedrock map sends them as Sonnet 4.6 / Haiku 4.5 so a rollback still serves every call.
+- `0f0b937` (#202): four Postgres tests expected the pre-0272 names; one unused `import os` in `admin.py`.
+- OpenRouter account (no commit): ZDR only for every model group (three were on "Allow Safety Retention"); old key `clarumen-prod` expires 2027-01-05 and is unused.
+
+**What surprised us.**
+- Review verdict: ship with notes, no code blockers. Good: 0272 skips Admin-set slugs and only downgrades rows it set; `request_options()` sends `between_tools` to Sonnet 5.5 and `disabled` to Haiku 5.5 (and to the 4.x models after a rollback); `admin_health` reads `_default_model()` instead of a copied literal.
+- **Blocker (process): #201 was merged with `backend` and `backend-pg` red and deployed to production.** The merge command did not gate on the checks, and the check read used `tail -3`, which hid the failing `backend` line. Production was not affected (migration and unit tests passed), but `main` was red until #202.
+- The reviewer's 10% budget under-count is not real: the 1.1x price is Vertex AI's `eu` region, and on OpenRouter `record_usage` stores the provider-reported cost; `pricing.py` is only the fallback.
+- Stale references to the old default remain (`normalizer.py:20`, `models/strategy.py:193`, `agents/__init__.py` docstring near 1911, `admin.py:270`, docs/05:317, docs/08:104, docs/09:2012) and CLAUDE.md's stack table still says Bedrock / Opus 4.6 (owner approval needed to edit). The 0272 downgrade restores a per-kind "before" value, not a per-row snapshot: fine under forward-only, worth one docstring line.
+- Suggested test: `resolve_model` + `request_options` for both 5.5 names under openrouter and bedrock.
+
+**Lesson.** A merge to `main` is a production deploy, so red CI is a hard stop: merge only after reading every check (never a truncated list). Before pushing, lint with CI's scope (`ruff check app tests alembic`), not only the files touched.
+
+**Follow-up decision (owner, 2026-12-07): discipline, not tooling.** Required checks were the obvious fix but are not available: branch protection and rulesets need GitHub Pro on a private repo (API 403). Render's `autoDeployTrigger: checksPass` was rejected because `verify-deploy` runs on every push to `main` and waits for the new SHA to go live, so Render would wait on a check that waits on Render (tentative: the docs do not say whether a pending check blocks; not worth testing on production). So a merge happens only after every check on the PR has passed, read in full, with the merge gated in the same command (`gh pr checks` must show no non-pass line). Revisit with GitHub Pro, or if `verify-deploy` moves to a post-deploy trigger.
+
+**Refs.** Commits `84061fc`, `4117bae`, `0f0b937`.

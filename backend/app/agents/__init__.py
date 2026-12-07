@@ -1907,10 +1907,11 @@ def call(
     there is nothing for it to inspect ``meta`` for).
 
     Routing details:
-      - model: NULL in DB → ``_default_model()`` (LLM_MODEL env var,
-        claude-opus-4-8). Set in DB → use that model verbatim.
-      - thinking_effort: NULL → ``thinking={"type": "disabled"}`` sent
-        explicitly (some models — e.g. Sonnet 5 — run adaptive thinking by
+      - model: NULL in DB → ``_default_model()`` (LLM_MODEL env var, else
+        claude-sonnet-5-5). Set in DB → use that model verbatim.
+      - thinking_effort: NULL → thinking "off" in the form the model accepts
+        (``request_options``: ``disabled``, or ``between_tools`` on Sonnet 5.5)
+        sent explicitly (some models — e.g. Sonnet 5 — run adaptive thinking by
         default when ``thinking`` is omitted, so silence is not enough).
         Set → ``thinking={"type": "adaptive"}`` plus
         ``output_config={"effort": <value>}``. ``low`` / ``medium`` /
