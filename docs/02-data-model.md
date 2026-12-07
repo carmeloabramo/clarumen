@@ -2,7 +2,9 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0281`.**
+**Current migration head: `0282`.**
+
+> `0282` (2026-12-07) `platform_config.free_account_daily_budget_cents` (int, NULL = same as `account_daily_budget_cents`, today's behaviour) and `platform_config.global_monthly_budget_cents` (int, default 0: a monthly spend line for Health and the digest, not enforced). Step 1 of `docs/31-unit-economics.md`.
 
 > `0281` (2026-12-07) `jobs.next_step_snoozed_until` (timestamptz, nullable): "Not now" on a Home next step hides it until then; any status change clears it. See `services/next_steps.py`.
 

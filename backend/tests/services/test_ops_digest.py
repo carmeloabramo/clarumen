@@ -29,6 +29,10 @@ def _healthy() -> dict[str, Any]:
         "spend_last_1h_cents": 10,
         "daily_budget_cents": 2000,
         "account_daily_budget_cents": 200,
+        "free_account_daily_budget_cents": 100,
+        "spend_month_to_date_cents": 2000,
+        "spend_month_projected_cents": 6000,
+        "monthly_budget_cents": 10000,
         "top_model_today": {"model": "claude-sonnet-5-5", "cents": 250},
         "active_users_24h": 4,
         "active_users_7d": 11,
@@ -68,6 +72,7 @@ def test_healthy_night_is_all_clear() -> None:
         ({"queue_oldest_pending_age_s": 900}, OK_STEPS, "oldest pending job is 15 min old"),
         ({"spend_anomalies_24h": 1}, OK_STEPS, "1 spend anomaly flag(s)"),
         ({"output_flags_24h": 3}, OK_STEPS, "3 LLM output flag(s)"),
+        ({"spend_month_projected_cents": 12000}, OK_STEPS, "on track for $120.00 this month"),
     ],
 )
 def test_each_rule_raises_an_item(change: dict, steps: dict, expect: str) -> None:
@@ -170,3 +175,12 @@ def test_llm_steps_report_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pc, "consolidate_pending_accounts", boom)
     assert cron.run_memory_fold_step(_DB()) == "failed"
     assert cron.run_profile_consolidation_step(_DB()) == "failed"
+
+
+def test_month_line_renders_with_and_without_a_monthly_line() -> None:
+    _, _, text = ops_digest.build(_healthy(), OK_STEPS, NOW)
+    assert "Spend this month: $20.00 so far · on track for $60.00 of $100.00" in text
+    no_line = {**_healthy(), "monthly_budget_cents": 0, "spend_month_projected_cents": 99999}
+    assert ops_digest.attention_items(no_line, OK_STEPS) == []  # no line, no alert
+    _, _, text = ops_digest.build(no_line, OK_STEPS, NOW)
+    assert "on track for $999.99\n" in text

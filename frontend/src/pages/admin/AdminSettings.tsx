@@ -12,6 +12,8 @@ import { formatDateTime } from '@/lib/formatDate'
 type Config = {
   global_daily_budget_cents: number
   account_daily_budget_cents: number
+  free_account_daily_budget_cents: number | null
+  global_monthly_budget_cents: number
   coach_max_chars_per_message: number
   coach_max_turns_per_session: number
   coach_auto_synthesis: boolean
@@ -48,6 +50,9 @@ export default function AdminSettings() {
   const [config, setConfig] = useState<Config | null>(null)
   const [globalVal, setGlobalVal] = useState('')
   const [accountVal, setAccountVal] = useState('')
+  // Blank = free accounts follow the per-account limit (null on the wire).
+  const [freeVal, setFreeVal] = useState('')
+  const [monthlyVal, setMonthlyVal] = useState('')
   const [maxChars, setMaxChars] = useState('4000')
   const [maxTurns, setMaxTurns] = useState('50')
   const [autoSynthesis, setAutoSynthesis] = useState(false)
@@ -59,6 +64,8 @@ export default function AdminSettings() {
       setConfig(c)
       setGlobalVal(centsToDisplay(c.global_daily_budget_cents))
       setAccountVal(centsToDisplay(c.account_daily_budget_cents))
+      setFreeVal(c.free_account_daily_budget_cents == null ? '' : (c.free_account_daily_budget_cents / 100).toFixed(2))
+      setMonthlyVal(centsToDisplay(c.global_monthly_budget_cents))
       setMaxChars(String(c.coach_max_chars_per_message))
       setMaxTurns(String(c.coach_max_turns_per_session))
       setAutoSynthesis(c.coach_auto_synthesis === true)
@@ -72,6 +79,8 @@ export default function AdminSettings() {
       const updated = await api.put<Config>('/admin/settings', {
         global_daily_budget_cents: displayToCents(globalVal),
         account_daily_budget_cents: displayToCents(accountVal),
+        free_account_daily_budget_cents: freeVal.trim() === '' ? null : displayToCents(freeVal),
+        global_monthly_budget_cents: displayToCents(monthlyVal),
         coach_max_chars_per_message: parseInt0(maxChars, 4000),
         coach_max_turns_per_session: parseInt0(maxTurns, 50),
         coach_auto_synthesis: autoSynthesis,
@@ -129,7 +138,7 @@ export default function AdminSettings() {
 
           <div className="space-y-1.5">
             <Label htmlFor="account-budget" className="text-xs text-muted-foreground">
-              Per-account daily limit
+              Per-account daily limit (paid and comp accounts)
             </Label>
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">$</span>
@@ -145,6 +154,52 @@ export default function AdminSettings() {
               />
               <span className="text-xs text-muted-foreground">per day</span>
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="free-budget" className="text-xs text-muted-foreground">
+              Free-account daily limit
+            </Label>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">$</span>
+              <Input
+                id="free-budget"
+                type="number"
+                min="0"
+                step="0.50"
+                placeholder="same as per-account"
+                value={freeVal}
+                onChange={(e) => setFreeVal(e.target.value)}
+                className="w-36"
+              />
+              <span className="text-xs text-muted-foreground">per day</span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Blank: free accounts use the per-account limit. 0: no limit for free accounts.
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="monthly-budget" className="text-xs text-muted-foreground">
+              Monthly spend line (alert only, not enforced)
+            </Label>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">$</span>
+              <Input
+                id="monthly-budget"
+                type="number"
+                min="0"
+                step="10"
+                placeholder="0 = none"
+                value={monthlyVal}
+                onChange={(e) => setMonthlyVal(e.target.value)}
+                className="w-36"
+              />
+              <span className="text-xs text-muted-foreground">per month</span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Health and the nightly digest warn when the month is on track to pass it.
+            </p>
           </div>
 
           <p className="text-xs text-muted-foreground">

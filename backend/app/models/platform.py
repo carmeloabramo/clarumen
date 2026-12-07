@@ -33,6 +33,16 @@ class PlatformConfig(Base):
     account_daily_budget_cents: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default="0"
     )
+    # Daily cap for free accounts (migration 0282). NULL = same as
+    # account_daily_budget_cents, which then applies to every account.
+    free_account_daily_budget_cents: Mapped[int | None] = mapped_column(
+        Integer, nullable=True
+    )
+    # Monthly spend line for Health and the digest (0282). Alert only, never
+    # enforced; 0 = none.
+    global_monthly_budget_cents: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
     coach_max_chars_per_message: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default="4000"
     )

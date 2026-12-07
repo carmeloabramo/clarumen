@@ -31,6 +31,10 @@ type Health = {
   // spend
   spend_today_cents: number
   account_daily_budget_cents: number
+  free_account_daily_budget_cents: number | null
+  spend_month_to_date_cents: number
+  spend_month_projected_cents: number
+  monthly_budget_cents: number
   spend_last_1h_cents: number
   daily_budget_cents: number
   top_model_today: TopModel | null
@@ -157,6 +161,12 @@ export default function AdminHealth() {
 
   const limit = health.daily_budget_cents
   const accountLimit = health.account_daily_budget_cents
+  const freeLimit = health.free_account_daily_budget_cents ?? null
+  const monthLine = health.monthly_budget_cents ?? 0
+  const monthTone = monthLine <= 0
+    ? undefined
+    : health.spend_month_projected_cents >= monthLine ? `font-medium ${TONE.bad}`
+    : health.spend_month_projected_cents >= monthLine * 0.8 ? `font-medium ${TONE.warn}` : TONE.ok
   const spent = health.spend_today_cents
   const pct = limit > 0 ? Math.min(100, (spent / limit) * 100) : 0
   const budgetTone = limit <= 0 ? TONE.muted : pct >= 90 ? TONE.bad : pct >= 70 ? TONE.warn : TONE.ok
@@ -259,15 +269,30 @@ export default function AdminHealth() {
     // The per-account cap is enforced independently of the global one, and is
     // far more likely to be the limit a user actually hits. Showing only the
     // global figure made the page look like there was one budget.
-    ['Daily budget (per account)', accountLimit > 0
+    ['Daily budget (paid / comp)', accountLimit > 0
       ? <span className="tabular-nums font-medium">{formatCost(accountLimit)}</span>
       : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}>
           <XCircle className="h-4 w-4" /> No limit — budget.check does not gate
         </span>,
     ],
+    // Free accounts follow the paid limit until one is set (migration 0282).
+    ['Daily budget (free)', freeLimit === null
+      ? <span className={TONE.muted}>same as paid</span>
+      : freeLimit > 0
+        ? <span className="tabular-nums font-medium">{formatCost(freeLimit)}</span>
+        : <span className={`font-medium ${TONE.warn}`}>No limit</span>,
+    ],
   ]
 
   const spend: [string, React.ReactNode][] = [
+    // Calendar month, UTC. A view: the daily caps enforce, this shows the trend.
+    ['This month',
+      <span className="tabular-nums">
+        {formatCost(health.spend_month_to_date_cents)} so far ·{' '}
+        <span className={monthTone}>on track for {formatCost(health.spend_month_projected_cents)}</span>
+        {monthLine > 0 && <span className={TONE.muted}> of {formatCost(monthLine)} line</span>}
+      </span>,
+    ],
     ['Spend last 1h', <span className="tabular-nums">{formatCost(health.spend_last_1h_cents)}</span>],
     ['Top model (24h)',
       health.top_model_today

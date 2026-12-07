@@ -1045,6 +1045,10 @@ def account_metrics(
 class PlatformConfigOut(BaseModel):
     global_daily_budget_cents: int
     account_daily_budget_cents: int
+    #: Daily cap for free accounts; None = same as account_daily_budget_cents (0282).
+    free_account_daily_budget_cents: int | None
+    #: Monthly spend alert line for Health + digest; not enforced (0282).
+    global_monthly_budget_cents: int
     coach_max_chars_per_message: int
     coach_max_turns_per_session: int
     #: Playback mode for the career coach (migration 0273).
@@ -1059,6 +1063,10 @@ class PlatformConfigOut(BaseModel):
 class PlatformConfigUpdate(BaseModel):
     global_daily_budget_cents: int = Field(ge=0)
     account_daily_budget_cents: int = Field(ge=0)
+    # Omitted = unchanged; an explicit null = follow the account cap (0282).
+    free_account_daily_budget_cents: int | None = Field(default=None, ge=0)
+    # Omitted = unchanged.
+    global_monthly_budget_cents: int | None = Field(default=None, ge=0)
     coach_max_chars_per_message: int = Field(ge=200, le=20000)
     coach_max_turns_per_session: int = Field(ge=5, le=500)
     # Omitted = unchanged (older clients don't send it).
@@ -1089,6 +1097,8 @@ def _config_out(row: PlatformConfig, db: Session) -> PlatformConfigOut:
         free_limit_defaults=dict(_FREE_LIMITS),
         global_daily_budget_cents=row.global_daily_budget_cents,
         account_daily_budget_cents=row.account_daily_budget_cents,
+        free_account_daily_budget_cents=row.free_account_daily_budget_cents,
+        global_monthly_budget_cents=row.global_monthly_budget_cents or 0,
         coach_max_chars_per_message=row.coach_max_chars_per_message,
         coach_max_turns_per_session=row.coach_max_turns_per_session,
         coach_auto_synthesis=bool(row.coach_auto_synthesis),
@@ -1125,6 +1135,10 @@ def update_settings(
         db.add(row)
     row.global_daily_budget_cents = body.global_daily_budget_cents
     row.account_daily_budget_cents = body.account_daily_budget_cents
+    if "free_account_daily_budget_cents" in body.model_fields_set:
+        row.free_account_daily_budget_cents = body.free_account_daily_budget_cents
+    if body.global_monthly_budget_cents is not None:
+        row.global_monthly_budget_cents = body.global_monthly_budget_cents
     row.coach_max_chars_per_message = body.coach_max_chars_per_message
     row.coach_max_turns_per_session = body.coach_max_turns_per_session
     if body.coach_auto_synthesis is not None:

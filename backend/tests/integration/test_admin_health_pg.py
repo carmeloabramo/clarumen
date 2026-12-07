@@ -34,7 +34,8 @@ EXPECTED_KEYS = {
     "queue_oldest_pending_age_s", "worker_last_active",
     "llm_calls_24h", "llm_ok_24h", "llm_p95_latency_ms", "last_successful_call",
     "spend_today_cents", "spend_last_1h_cents",
-    "daily_budget_cents", "account_daily_budget_cents",
+    "daily_budget_cents", "account_daily_budget_cents", "free_account_daily_budget_cents",
+    "spend_month_to_date_cents", "spend_month_projected_cents", "monthly_budget_cents",
     "top_model_today",
     "active_users_24h", "active_users_7d", "assessments_24h", "coach_sessions_24h",
     "spend_anomalies_24h", "spend_paging_configured",
@@ -204,8 +205,12 @@ def test_health_contract_and_types(db, account) -> None:
               "spend_last_1h_cents", "daily_budget_cents",
               "active_users_24h", "active_users_7d", "assessments_24h",
               "coach_sessions_24h", "spend_anomalies_24h", "output_flags_24h",
-              "agent_refusals_24h"):
+              "agent_refusals_24h", "spend_month_to_date_cents",
+              "spend_month_projected_cents", "monthly_budget_cents"):
         assert isinstance(h[k], int), f"{k} should be int, got {type(h[k])}"
+    free_cap = h["free_account_daily_budget_cents"]
+    assert free_cap is None or isinstance(free_cap, int)
+    assert h["spend_month_projected_cents"] >= h["spend_month_to_date_cents"] >= 0
     # Nullable fields: None or the right type.
     age = h["queue_oldest_pending_age_s"]
     assert age is None or isinstance(age, int)

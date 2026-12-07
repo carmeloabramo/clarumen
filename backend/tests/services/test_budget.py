@@ -113,3 +113,49 @@ class TestCheck:
         with pytest.raises(BudgetExceeded) as exc:
             budget.check(db, account_id=uuid4())
         assert exc.value.scope == "global"
+
+
+class TestFreeTierCap:
+    """Migration 0282: free accounts use free_account_daily_budget_cents when set;
+    NULL keeps today's single cap; paid and comp accounts always use the account cap."""
+
+    @staticmethod
+    def _db(*, plan: str, exempt: bool = False, free_cap: int | None, spent: int) -> MagicMock:
+        from app.models.account import Account
+        from app.models.platform import PlatformConfig
+
+        acct = MagicMock(plan_tier=plan, billing_exempt=exempt, is_demo=False)
+        row = MagicMock(free_account_daily_budget_cents=free_cap)
+        db = MagicMock()
+        db.get.side_effect = lambda model, _id: {Account: acct, PlatformConfig: row}[model]
+        db.execute.return_value = MagicMock(scalar=lambda: spent)
+        return db
+
+    def test_free_account_uses_free_cap(self, monkeypatch) -> None:
+        monkeypatch.setattr(budget, "_load_config", lambda _: (0, 500))
+        db = self._db(plan="free", free_cap=100, spent=120)
+        assert budget.daily_cap_for(db, uuid4()) == 100
+        with pytest.raises(BudgetExceeded):
+            budget.check(db, account_id=uuid4())
+
+    def test_unset_free_cap_follows_account_cap(self, monkeypatch) -> None:
+        monkeypatch.setattr(budget, "_load_config", lambda _: (0, 500))
+        db = self._db(plan="free", free_cap=None, spent=120)
+        assert budget.daily_cap_for(db, uuid4()) == 500
+        budget.check(db, account_id=uuid4())  # $1.20 < $5: no raise
+
+    def test_paid_account_ignores_free_cap(self, monkeypatch) -> None:
+        monkeypatch.setattr(budget, "_load_config", lambda _: (0, 500))
+        db = self._db(plan="pro", free_cap=100, spent=120)
+        assert budget.daily_cap_for(db, uuid4()) == 500
+
+    def test_comp_account_on_free_plan_is_not_free(self, monkeypatch) -> None:
+        monkeypatch.setattr(budget, "_load_config", lambda _: (0, 500))
+        db = self._db(plan="free", exempt=True, free_cap=100, spent=0)
+        assert budget.daily_cap_for(db, uuid4()) == 500
+
+    def test_free_cap_applies_even_when_paid_cap_is_unlimited(self, monkeypatch) -> None:
+        monkeypatch.setattr(budget, "_load_config", lambda _: (0, 0))
+        db = self._db(plan="free", free_cap=100, spent=100)
+        with pytest.raises(BudgetExceeded):
+            budget.check(db, account_id=uuid4())

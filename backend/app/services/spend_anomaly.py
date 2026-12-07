@@ -189,12 +189,11 @@ def check_and_flag(
             )
         ).scalar_one() or 0
 
-        # 3. Daily cap — same source as budget.check uses. Pull it directly
-        # rather than recompute, so a future tier-aware daily cap (Pro vs
-        # Free) is automatically reflected here. `budget._load_config` is
+        # 3. Daily cap: the same tier-aware number budget.check enforces
+        # (free vs everyone else since 0282, demo-fenced). `budget` is
         # resolved via the module dict each call (see import block above
         # for the monkeypatch-friendly shape rationale).
-        _global_cents, daily_cap_cents = budget._load_config(db)
+        daily_cap_cents = budget.daily_cap_for(db, account_id)
 
         # 4. Trip check — pure function, no IO.
         reason = _should_flag(int(s_1h_cents), int(s_24h_cents), int(daily_cap_cents))

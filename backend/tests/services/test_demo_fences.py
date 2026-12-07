@@ -119,6 +119,12 @@ def test_a_cross_boundary_invitation_cannot_be_accepted(db) -> None:
 # ── budget ───────────────────────────────────────────────────────────────────
 
 
+# Fakes are non-free accounts so the tier-aware free cap (0282) is not
+# consulted; this file tests the demo fence only (free cap: test_budget.py).
+def _budget_acct(*, demo: bool) -> NS:
+    return NS(is_demo=demo, billing_exempt=False, plan_tier="pro")
+
+
 class _BudgetDb:
     def __init__(self, account, spent):
         self._account, self._spent = account, spent
@@ -134,12 +140,12 @@ def test_demo_accounts_get_a_small_daily_cap_even_when_none_is_configured(monkey
     from app.agents import BudgetExceeded
 
     monkeypatch.setattr(budget, "_load_config", lambda db: (0, 0))
-    demo_acct = NS(is_demo=True)
+    demo_acct = _budget_acct(demo=True)
     budget.check(_BudgetDb(demo_acct, demo.DEMO_DAILY_BUDGET_CENTS - 1), uuid4())
     with pytest.raises(BudgetExceeded):
         budget.check(_BudgetDb(demo_acct, demo.DEMO_DAILY_BUDGET_CENTS), uuid4())
     # A real account with no caps configured is unaffected.
-    budget.check(_BudgetDb(NS(is_demo=False), 10_000_000), uuid4())
+    budget.check(_BudgetDb(_budget_acct(demo=False), 10_000_000), uuid4())
 
 
 def test_a_configured_cap_below_the_demo_cap_still_wins(monkeypatch) -> None:
@@ -147,7 +153,7 @@ def test_a_configured_cap_below_the_demo_cap_still_wins(monkeypatch) -> None:
 
     monkeypatch.setattr(budget, "_load_config", lambda db: (0, 50))
     with pytest.raises(BudgetExceeded):
-        budget.check(_BudgetDb(NS(is_demo=True), 50), uuid4())
+        budget.check(_BudgetDb(_budget_acct(demo=True), 50), uuid4())
 
 
 # ── analytics ────────────────────────────────────────────────────────────────
@@ -160,7 +166,7 @@ def test_analytics_records_nothing_for_a_demo_account(monkeypatch) -> None:
 
     class _S:
         def get(self, _m, _id):
-            return NS(is_demo=True)
+            return _budget_acct(demo=True)
 
         def add(self, obj):
             added.append(obj)
@@ -221,7 +227,7 @@ def test_switch_and_exit_refuse_an_ordinary_session() -> None:
 
     class _D:
         def get(self, _m, _id):
-            return NS(is_demo=False)
+            return _budget_acct(demo=False)
 
     with pytest.raises(demo.DemoError):
         demo.switch(_D(), admin_session, uuid4(), ua=None, ip=None)

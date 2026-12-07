@@ -161,6 +161,25 @@ def collect(db: Session, now: datetime | None = None) -> dict[str, Any]:
     # nowhere near its ceiling — so showing only the global figure hid the limit
     # a user is far more likely to hit.
     account_budget_cents = cfg.account_daily_budget_cents if cfg else 0
+    # Free-tier daily cap (0282): None means it follows the account cap.
+    free_budget_cents = cfg.free_account_daily_budget_cents if cfg else None
+    # ── Month to date (calendar month, UTC) ─────────────────────────────
+    # A view, not a limit: the daily caps enforce, this shows the trend.
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    spend_mtd_cents = int(
+        db.execute(
+            select(func.coalesce(sum_spent_cents(), 0)).where(
+                LLMUsage.created_at >= month_start
+            )
+        ).scalar()
+        or 0
+    )
+    next_month = (month_start + timedelta(days=32)).replace(day=1)
+    days_in_month = (next_month - month_start).days
+    # At least one day elapsed, so a quiet first morning does not project x30.
+    elapsed_days = max((now - month_start).total_seconds() / 86400, 1.0)
+    spend_projected_cents = int(spend_mtd_cents * days_in_month / elapsed_days)
+    monthly_budget_cents = (cfg.global_monthly_budget_cents or 0) if cfg else 0
     top_model = db.execute(
         select(
             LLMUsage.model,
@@ -251,6 +270,12 @@ def collect(db: Session, now: datetime | None = None) -> dict[str, Any]:
         "spend_last_1h_cents": int(spend_last_1h_cents),
         "daily_budget_cents": int(daily_budget_cents),
         "account_daily_budget_cents": int(account_budget_cents),
+        "free_account_daily_budget_cents": (
+            int(free_budget_cents) if free_budget_cents is not None else None
+        ),
+        "spend_month_to_date_cents": spend_mtd_cents,
+        "spend_month_projected_cents": spend_projected_cents,
+        "monthly_budget_cents": int(monthly_budget_cents),
         "top_model_today": top_model_today,
         "active_users_24h": int(active_users_24h),
         "active_users_7d": int(active_users_7d),

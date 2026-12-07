@@ -44,6 +44,13 @@ def attention_items(snap: dict[str, Any], steps: dict[str, str]) -> list[str]:
     if limit > 0 and spent * 100 >= limit * BUDGET_WARN_PCT:
         pct = spent * 100 // limit
         items.append(f"Spend {_usd(spent)} is {pct}% of the {_usd(limit)} daily cap.")
+    month_cap = snap.get("monthly_budget_cents") or 0
+    projected = snap.get("spend_month_projected_cents") or 0
+    if month_cap > 0 and projected >= month_cap:
+        items.append(
+            f"Spend is on track for {_usd(projected)} this month, "
+            f"over the {_usd(month_cap)} monthly line."
+        )
     calls, ok = snap["llm_calls_24h"], snap["llm_ok_24h"]
     if calls > 0 and ok * 100 / calls < LLM_OK_WARN_PCT:
         items.append(
@@ -90,10 +97,17 @@ def build(
     age = snap["last_backup_age_h"]
     spent, cap = snap["spend_today_cents"], snap["daily_budget_cents"]
     spend_line = f"{_usd(spent)} of {_usd(cap)} cap" if cap > 0 else f"{_usd(spent)} (no cap)"
+    mtd = snap.get("spend_month_to_date_cents") or 0
+    projected = snap.get("spend_month_projected_cents") or 0
+    month_cap = snap.get("monthly_budget_cents") or 0
+    month_line = f"{_usd(mtd)} so far · on track for {_usd(projected)}" + (
+        f" of {_usd(month_cap)}" if month_cap > 0 else ""
+    )
     calls_line = f"{calls} · {ok_rate}" + (f" · p95 {p95 / 1000:.1f}s" if p95 else "")
     rows: list[tuple[str, str]] = [
         ("Spend (24h)", spend_line),
         ("Spend (last 1h)", _usd(snap["spend_last_1h_cents"])),
+        ("Spend this month", month_line),
         ("Top model (24h)", f"{top['model']} · {_usd(top['cents'])}" if top else "-"),
         ("LLM calls (24h)", calls_line),
         ("Active users (Home visits)",
