@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { api } from '../../api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { formatDateTime } from '@/lib/formatDate'
@@ -25,12 +24,25 @@ type Config = {
 // Order + labels for the free-tier allowances (backend quotas.QuotaKind).
 const FREE_LIMIT_FIELDS: Array<{ key: string; label: string }> = [
   { key: 'jobs', label: 'Jobs added' },
-  { key: 'apps', label: 'Tailored applications (CV + cover letter)' },
+  { key: 'apps', label: 'Tailored applications' },
   { key: 'coach_sessions', label: 'Coach sessions with synthesis' },
-  { key: 'cv_uploads', label: 'CV imports' },
   { key: 'coach_turns', label: 'Coach messages' },
+  { key: 'cv_uploads', label: 'CV imports' },
   { key: 'mock_interviews', label: 'Mock interviews' },
 ]
+
+/** Everything the page edits, as the strings the inputs hold. */
+type Form = {
+  global: string
+  account: string
+  // Blank = free accounts follow the per-account limit (null on the wire).
+  free: string
+  monthly: string
+  maxChars: string
+  maxTurns: string
+  autoSynthesis: boolean
+  limits: Record<string, string>
+}
 
 function centsToDisplay(cents: number): string {
   return cents === 0 ? '' : (cents / 100).toFixed(2)
@@ -46,271 +58,294 @@ function parseInt0(val: string, fallback: number): number {
   return isNaN(n) || n < 0 ? fallback : n
 }
 
+function formFrom(c: Config): Form {
+  return {
+    global: centsToDisplay(c.global_daily_budget_cents),
+    account: centsToDisplay(c.account_daily_budget_cents),
+    free: c.free_account_daily_budget_cents == null ? '' : (c.free_account_daily_budget_cents / 100).toFixed(2),
+    monthly: centsToDisplay(c.global_monthly_budget_cents),
+    maxChars: String(c.coach_max_chars_per_message),
+    maxTurns: String(c.coach_max_turns_per_session),
+    autoSynthesis: c.coach_auto_synthesis === true,
+    limits: Object.fromEntries(Object.entries(c.free_limits).map(([k, v]) => [k, String(v)])),
+  }
+}
+
+/**
+ * One settings group: on desktop the name and what it controls sit in a left
+ * column and the fields fill the right; on small screens they stack.
+ */
+function Section({ title, description, children }: { title: string; description: ReactNode; children: ReactNode }) {
+  return (
+    <section className="grid gap-6 border-t border-border py-8 first:border-t-0 first:pt-0 lg:grid-cols-[minmax(14rem,20rem)_minmax(0,1fr)] lg:gap-16">
+      <div className="space-y-1.5">
+        <h2 className="text-base font-semibold text-foreground">{title}</h2>
+        <p className="text-sm text-muted-foreground max-w-[42ch]">{description}</p>
+      </div>
+      <div className="space-y-6">{children}</div>
+    </section>
+  )
+}
+
+/** A money input with its unit, label and an optional note underneath. */
+function MoneyField({
+  id, label, unit, value, onChange, placeholder, step = '0.50', note,
+}: {
+  id: string
+  label: string
+  unit: string
+  value: string
+  onChange: (v: string) => void
+  placeholder: string
+  step?: string
+  note?: ReactNode
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id} className="text-sm text-foreground">{label}</Label>
+      <div className="flex items-center gap-2">
+        <span className="text-sm text-muted-foreground" aria-hidden>$</span>
+        <Input
+          id={id}
+          type="number"
+          min="0"
+          step={step}
+          inputMode="decimal"
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-40 tabular-nums"
+        />
+        <span className="text-sm text-muted-foreground">{unit}</span>
+      </div>
+      {note && <p className="text-xs text-muted-foreground">{note}</p>}
+    </div>
+  )
+}
+
 export default function AdminSettings() {
   const [config, setConfig] = useState<Config | null>(null)
-  const [globalVal, setGlobalVal] = useState('')
-  const [accountVal, setAccountVal] = useState('')
-  // Blank = free accounts follow the per-account limit (null on the wire).
-  const [freeVal, setFreeVal] = useState('')
-  const [monthlyVal, setMonthlyVal] = useState('')
-  const [maxChars, setMaxChars] = useState('4000')
-  const [maxTurns, setMaxTurns] = useState('50')
-  const [autoSynthesis, setAutoSynthesis] = useState(false)
-  const [limits, setLimits] = useState<Record<string, string>>({})
+  const [form, setForm] = useState<Form | null>(null)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     api.get<Config>('/admin/settings').then((c) => {
       setConfig(c)
-      setGlobalVal(centsToDisplay(c.global_daily_budget_cents))
-      setAccountVal(centsToDisplay(c.account_daily_budget_cents))
-      setFreeVal(c.free_account_daily_budget_cents == null ? '' : (c.free_account_daily_budget_cents / 100).toFixed(2))
-      setMonthlyVal(centsToDisplay(c.global_monthly_budget_cents))
-      setMaxChars(String(c.coach_max_chars_per_message))
-      setMaxTurns(String(c.coach_max_turns_per_session))
-      setAutoSynthesis(c.coach_auto_synthesis === true)
-      setLimits(Object.fromEntries(Object.entries(c.free_limits).map(([k, v]) => [k, String(v)])))
-    }).catch(() => toast.error('Failed to load settings'))
+      setForm(formFrom(c))
+    }).catch(() => toast.error('Settings could not be loaded. Reload the page to try again.'))
   }, [])
 
+  const saved = useMemo(() => (config ? formFrom(config) : null), [config])
+  const dirty = !!form && !!saved && JSON.stringify(form) !== JSON.stringify(saved)
+  const set = <K extends keyof Form>(key: K, value: Form[K]) =>
+    setForm((f) => (f ? { ...f, [key]: value } : f))
+
   const save = async () => {
+    if (!form || !config) return
     setSaving(true)
     try {
       const updated = await api.put<Config>('/admin/settings', {
-        global_daily_budget_cents: displayToCents(globalVal),
-        account_daily_budget_cents: displayToCents(accountVal),
-        free_account_daily_budget_cents: freeVal.trim() === '' ? null : displayToCents(freeVal),
-        global_monthly_budget_cents: displayToCents(monthlyVal),
-        coach_max_chars_per_message: parseInt0(maxChars, 4000),
-        coach_max_turns_per_session: parseInt0(maxTurns, 50),
-        coach_auto_synthesis: autoSynthesis,
+        global_daily_budget_cents: displayToCents(form.global),
+        account_daily_budget_cents: displayToCents(form.account),
+        free_account_daily_budget_cents: form.free.trim() === '' ? null : displayToCents(form.free),
+        global_monthly_budget_cents: displayToCents(form.monthly),
+        coach_max_chars_per_message: parseInt0(form.maxChars, 4000),
+        coach_max_turns_per_session: parseInt0(form.maxTurns, 50),
+        coach_auto_synthesis: form.autoSynthesis,
         free_limits: Object.fromEntries(
           FREE_LIMIT_FIELDS.map(({ key }) => [
             key,
-            parseInt0(limits[key] ?? '', config?.free_limit_defaults[key] ?? 0),
+            parseInt0(form.limits[key] ?? '', config.free_limit_defaults[key] ?? 0),
           ]),
         ),
       })
       setConfig(updated)
-      setLimits(Object.fromEntries(Object.entries(updated.free_limits).map(([k, v]) => [k, String(v)])))
+      setForm(formFrom(updated))
       toast.success('Settings saved')
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Save failed')
+      toast.error(e instanceof Error ? e.message : 'Settings were not saved. Try again.')
     } finally {
       setSaving(false)
     }
   }
 
-  if (!config) {
+  if (!config || !form) {
     return (
-      <div className="max-w-sm space-y-4">
-        <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
+      <div className="space-y-8">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="grid gap-6 lg:grid-cols-[minmax(14rem,20rem)_minmax(0,1fr)] lg:gap-16">
+            <Skeleton className="h-12 w-48" />
+            <Skeleton className="h-32 w-full" />
+          </div>
+        ))}
       </div>
     )
   }
 
   return (
-    <div className="max-w-sm space-y-6">
-      <div>
-        <h2 className="text-sm font-semibold text-foreground mb-4">LLM Budget</h2>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="global-budget" className="text-xs text-muted-foreground">
-              Global daily limit (all users combined)
-            </Label>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">$</span>
-              <Input
-                id="global-budget"
-                type="number"
-                min="0"
-                step="0.50"
-                placeholder="0 = unlimited"
-                value={globalVal}
-                onChange={(e) => setGlobalVal(e.target.value)}
-                className="w-36"
-              />
-              <span className="text-xs text-muted-foreground">per day</span>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="account-budget" className="text-xs text-muted-foreground">
-              Per-account daily limit (paid and comp accounts)
-            </Label>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">$</span>
-              <Input
-                id="account-budget"
-                type="number"
-                min="0"
-                step="0.50"
-                placeholder="0 = unlimited"
-                value={accountVal}
-                onChange={(e) => setAccountVal(e.target.value)}
-                className="w-36"
-              />
-              <span className="text-xs text-muted-foreground">per day</span>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="free-budget" className="text-xs text-muted-foreground">
-              Free-account daily limit
-            </Label>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">$</span>
-              <Input
-                id="free-budget"
-                type="number"
-                min="0"
-                step="0.50"
-                placeholder="same as per-account"
-                value={freeVal}
-                onChange={(e) => setFreeVal(e.target.value)}
-                className="w-36"
-              />
-              <span className="text-xs text-muted-foreground">per day</span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Blank: free accounts use the per-account limit. 0: no limit for free accounts.
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="monthly-budget" className="text-xs text-muted-foreground">
-              Monthly spend line (alert only, not enforced)
-            </Label>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">$</span>
-              <Input
-                id="monthly-budget"
-                type="number"
-                min="0"
-                step="10"
-                placeholder="0 = none"
-                value={monthlyVal}
-                onChange={(e) => setMonthlyVal(e.target.value)}
-                className="w-36"
-              />
-              <span className="text-xs text-muted-foreground">per month</span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Health and the nightly digest warn when the month is on track to pass it.
-            </p>
-          </div>
-
-          <p className="text-xs text-muted-foreground">
-            0 means no limit. Changes take effect within 60 seconds.
-          </p>
-        </div>
-      </div>
-
-      <Separator />
-
-      <div>
-        <h2 className="text-sm font-semibold text-foreground mb-4">Coach guardrails</h2>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="max-chars" className="text-xs text-muted-foreground">
-              Max characters per coach message
-            </Label>
-            <Input
-              id="max-chars"
-              type="number"
-              min="200"
-              max="20000"
-              step="100"
-              value={maxChars}
-              onChange={(e) => setMaxChars(e.target.value)}
-              className="w-36"
+    <div>
+      <Section
+        title="Spending limits"
+        description="How much AI spend each account, and the whole platform, may reach. At a daily limit, AI features pause until spend over the last 24 hours drops below it. Changes apply within a minute."
+      >
+        <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+          <div className="space-y-6">
+            <p className="text-sm font-medium text-foreground">Per account</p>
+            <MoneyField
+              id="account-budget"
+              label="Paid and comp accounts"
+              unit="per day"
+              value={form.account}
+              onChange={(v) => set('account', v)}
+              placeholder="No limit"
+            />
+            <MoneyField
+              id="free-budget"
+              label="Free accounts"
+              unit="per day"
+              value={form.free}
+              onChange={(v) => set('free', v)}
+              placeholder="Same as paid"
+              note="Blank uses the paid limit. 0 removes the limit for free accounts."
             />
           </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="max-turns" className="text-xs text-muted-foreground">
-              Max turns per coach session
-            </Label>
-            <Input
-              id="max-turns"
-              type="number"
-              min="5"
-              max="500"
-              step="5"
-              value={maxTurns}
-              onChange={(e) => setMaxTurns(e.target.value)}
-              className="w-36"
+          <div className="space-y-6">
+            <p className="text-sm font-medium text-foreground">Whole platform</p>
+            <MoneyField
+              id="global-budget"
+              label="All accounts together"
+              unit="per day"
+              value={form.global}
+              onChange={(v) => set('global', v)}
+              placeholder="No limit"
             />
-          </div>
-
-          <p className="text-xs text-muted-foreground">
-            Defaults 4000 / 50. Each "turn" = one user message + assistant reply.
-          </p>
-
-          <div className="flex items-start justify-between gap-4">
-            <div className="space-y-1">
-              <Label htmlFor="auto-synthesis" className="text-xs text-foreground">
-                Career coach reflects back directions on its own
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                The coach decides when it has enough and shows the directions in the
-                chat, with no button. Off = the offer card and Synthesise button.
-                Free users get the directions on their last coach message at the latest.
-              </p>
-            </div>
-            <Switch
-              id="auto-synthesis"
-              checked={autoSynthesis}
-              onCheckedChange={setAutoSynthesis}
+            <MoneyField
+              id="monthly-budget"
+              label="Monthly spend line"
+              unit="per month"
+              step="10"
+              value={form.monthly}
+              onChange={(v) => set('monthly', v)}
+              placeholder="None"
+              note="Not enforced. Health and the nightly digest warn when the month is on track to pass it."
             />
           </div>
         </div>
-      </div>
+      </Section>
 
-      <Separator />
+      <Section
+        title="Coach"
+        description="Guardrails for every coach conversation, and whether the coach reflects back directions without a click."
+      >
+        <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="max-chars" className="text-sm text-foreground">Longest message a person can send</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="max-chars"
+                type="number"
+                min="200"
+                max="20000"
+                step="100"
+                value={form.maxChars}
+                onChange={(e) => set('maxChars', e.target.value)}
+                className="w-32 tabular-nums"
+              />
+              <span className="text-sm text-muted-foreground">characters</span>
+            </div>
+            <p className="text-xs text-muted-foreground">Default 4000.</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="max-turns" className="text-sm text-foreground">Longest conversation</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="max-turns"
+                type="number"
+                min="5"
+                max="500"
+                step="5"
+                value={form.maxTurns}
+                onChange={(e) => set('maxTurns', e.target.value)}
+                className="w-32 tabular-nums"
+              />
+              <span className="text-sm text-muted-foreground">turns</span>
+            </div>
+            <p className="text-xs text-muted-foreground">Default 50. A turn is one message and its reply.</p>
+          </div>
+        </div>
 
-      <div>
-        <h2 className="text-sm font-semibold text-foreground mb-1">Free-tier allowances</h2>
-        <p className="text-xs text-muted-foreground mb-4">
-          What each free account gets in total (not per month). Accounts marked full access aren&apos;t limited.
+        <div className="flex items-start justify-between gap-6 rounded-md border border-border p-4">
+          <div className="space-y-1">
+            <Label htmlFor="auto-synthesis" className="text-sm text-foreground">
+              Coach reflects back directions on its own
+            </Label>
+            <p className="text-sm text-muted-foreground max-w-[60ch]">
+              The coach decides when it has heard enough and shows the directions in the chat.
+              Off keeps the offer card and the Synthesise button. Free accounts get the
+              directions on their last message at the latest.
+            </p>
+          </div>
+          <Switch
+            id="auto-synthesis"
+            checked={form.autoSynthesis}
+            onCheckedChange={(v) => set('autoSynthesis', v)}
+          />
+        </div>
+      </Section>
+
+      <Section
+        title="Free accounts"
+        description="What each free account gets in total, not per month. Raising a limit also helps people who already reached it. Comp accounts are never limited."
+      >
+        <div className="grid gap-x-10 gap-y-4 sm:grid-cols-2 2xl:grid-cols-3">
+          {FREE_LIMIT_FIELDS.map(({ key, label }) => {
+            const def = config.free_limit_defaults[key]
+            const changed = form.limits[key] !== undefined && Number(form.limits[key]) !== def
+            return (
+              <div key={key} className="flex items-center justify-between gap-4 border-b border-border/60 pb-3">
+                <div>
+                  <Label htmlFor={`limit-${key}`} className="text-sm text-foreground">{label}</Label>
+                  <p className={`text-xs ${changed ? 'text-attention' : 'text-muted-foreground'}`}>
+                    {changed ? `Changed from the default of ${def}` : `Default ${def}`}
+                  </p>
+                </div>
+                <Input
+                  id={`limit-${key}`}
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={form.limits[key] ?? ''}
+                  onChange={(e) => set('limits', { ...form.limits, [key]: e.target.value })}
+                  className="w-24 text-right tabular-nums"
+                />
+              </div>
+            )
+          })}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          When someone runs out during the beta, they&apos;re asked whether they&apos;d pay to keep going.
+          Their answers are in Feedback.
         </p>
-        <div className="space-y-3">
-          {FREE_LIMIT_FIELDS.map(({ key, label }) => (
-            <div key={key} className="flex items-center justify-between gap-3">
-              <Label htmlFor={`limit-${key}`} className="text-xs text-muted-foreground">
-                {label}
-                <span className="ml-1 text-muted-foreground/70">
-                  (default {config.free_limit_defaults[key]})
-                </span>
-              </Label>
-              <Input
-                id={`limit-${key}`}
-                type="number"
-                min="0"
-                step="1"
-                value={limits[key] ?? ''}
-                onChange={(e) => setLimits((prev) => ({ ...prev, [key]: e.target.value }))}
-                className="w-24"
-              />
-            </div>
-          ))}
-          <p className="text-xs text-muted-foreground">
-            Raising a limit applies to people who already hit it. When someone runs out during the beta, they&apos;re asked whether they&apos;d pay to keep going (answers in Feedback).
-          </p>
-        </div>
-      </div>
+      </Section>
 
-      <div className="flex items-center justify-between">
-        <Button onClick={save} disabled={saving}>
-          {saving ? 'Saving…' : 'Save'}
-        </Button>
-        {config.updated_at && (
-          <span className="text-xs text-muted-foreground">
-            Last saved {formatDateTime(config.updated_at)}
-          </span>
-        )}
+      {/* Sticky save bar: always reachable on a long page, and says when there
+          is something to save instead of leaving that to memory. */}
+      <div className="sticky bottom-0 mt-2 border-t border-border bg-background/95 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm" aria-live="polite">
+            {dirty
+              ? <span className="font-medium text-foreground">Unsaved changes</span>
+              : <span className="text-muted-foreground">Last saved {formatDateTime(config.updated_at)}</span>}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="ghost" disabled={!dirty || saving} onClick={() => setForm(formFrom(config))}>
+              Discard
+            </Button>
+            <Button onClick={save} disabled={!dirty || saving}>
+              {saving ? 'Saving changes' : 'Save changes'}
+            </Button>
+          </div>
+        </div>
       </div>
     </div>
   )
