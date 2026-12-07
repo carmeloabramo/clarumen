@@ -41,13 +41,14 @@ We do not use device fingerprinting, cross-site tracking, or third-party adverti
 - **To understand and improve the service** — aggregated, pseudonymous usage analytics. Legal basis: our legitimate interests (Art. 6(1)(f)).
 - **To send service email** — magic-link sign-in and account notices. Legal basis: performance of a contract (Art. 6(1)(b)).
 
-We do **not** sell your data. We do **not** use your career content to train our own models. It is sent to Amazon Bedrock only to generate your results, and under AWS's terms for Bedrock your inputs and outputs are **not used to improve the underlying models and are not shared with the model provider**. Because of how Bedrock runs models, Anthropic has no access to your prompts or the responses.
+We do **not** sell your data. We do **not** use your career content to train our own models. It is sent to our LLM provider, OpenRouter, only to generate your results. OpenRouter does not use your inputs or outputs to train models, and we have set our account to route requests **only to model endpoints with a zero-data-retention policy**: endpoints that do not store your prompts or the responses after processing, and that do not train on them.
 
 ## Sub-processors
 
 To run the service we share data with:
 
-- **Amazon Web Services** — two services. First, LLM inference through Amazon Bedrock, running Anthropic's Claude models. This is what generates coaching, CVs, and assessments. We call Bedrock's **EU inference profiles**: our endpoint region is Frankfurt, and a request may be served from any Amazon data centre within the **EU/EEA**. AWS is the processor here; Anthropic supplies the Claude models as AWS's sub-processor and has no access to your prompts or the model's responses. Second, Amazon SES sends your sign-in links and account notices, from the **Frankfurt (EU)** region. We do not enable message archiving or click tracking, so the body of a sign-in email — which contains a working link to your account — is not stored after it is sent, and the link in it is never rewritten to pass through a tracking service.
+- **OpenRouter** (OpenRouter, Inc., United States) — LLM inference, running Anthropic's Claude models. This is what generates coaching, CVs, and assessments. We use only OpenRouter's **EU service**: your prompts and the responses are processed in **Europe** (the EU/EEA, the UK or Switzerland), and a request that cannot be served there fails instead of leaving the region. OpenRouter passes each request to a model provider's European endpoint — currently **Amazon Web Services (Amazon Bedrock)** and **Google Cloud (Vertex AI)** — which act as its sub-processors. We allow only endpoints with a zero-data-retention policy. OpenRouter does not store text prompts or responses (its optional prompt logging is off for our account), and we use the models for text only, so its temporary storage of generated images, audio and video does not apply; we have also asked OpenRouter to disable that storage for our account. OpenRouter keeps request metadata (time, model, token counts, cost) and its account, billing and security records, which may be stored in the **United States**; the metadata we send identifies our service, not you. Like other providers, OpenRouter may keep content its systems flag as potential child sexual abuse material for human review.
+- **Amazon Web Services** — Amazon SES sends your sign-in links and account notices, from the **Frankfurt (EU)** region. We do not enable message archiving or click tracking, so the body of a sign-in email — which contains a working link to your account — is not stored after it is sent, and the link in it is never rewritten to pass through a tracking service.
 - **Render** — hosting for the application and the primary database. **Frankfurt (EU)** region.
 - **Cloudflare** — DNS, TLS, and edge protection; hosting for the web app; and storage for the documents we generate for you (**EU** jurisdiction).
 - **Stripe** — payment processing and subscription management. When billing is active, Stripe receives your email address, an internal account identifier, and any billing address you enter at checkout; card details are entered on Stripe's own payment page and never reach our systems. Billing is currently switched off and no account has been charged.
@@ -71,9 +72,9 @@ You can stop sharing at any time — your coach loses access immediately. We rec
 
 ## International transfers
 
-Your career data is processed in the **European Union / EEA**. LLM inference runs on Amazon Bedrock's EU inference profiles — our endpoint region is Frankfurt, and an individual request may be served from another Amazon data centre inside the EU/EEA. The application and database run in Render's Frankfurt region, and the documents we generate are stored in Cloudflare's EU jurisdiction. Earlier in the private beta, inference ran against a US endpoint; that is no longer the case.
+Your career data is processed in the **European Union / EEA**. LLM inference runs through OpenRouter's EU service, on model endpoints in Europe (the EU/EEA, the UK or Switzerland); OpenRouter's request metadata and account records may be stored in the United States. The application and database run in Render's Frankfurt region, and the documents we generate are stored in Cloudflare's EU jurisdiction. Earlier in the private beta, inference ran against a US endpoint, and from August to 7 December 2026 on Amazon Bedrock in the EU; both have been replaced.
 
-Several of these providers are US-incorporated companies operating European regions. Where a transfer outside the EU nonetheless occurs — provider support access, for example — it relies on the European Commission's Standard Contractual Clauses and, where applicable, the EU–US Data Privacy Framework.
+Several of these providers are US-incorporated companies operating European regions. Where a transfer outside the EU nonetheless occurs — provider support access, for example — it relies on the European Commission's Standard Contractual Clauses (for OpenRouter, those in its data-processing agreement) and, where applicable, the EU–US Data Privacy Framework.
 
 ## How long we keep it
 
@@ -117,7 +118,7 @@ Questions or requests about your personal data: [our contact form](/contact).
 
 ---
 
-_Last updated: 2026-12-05. **This is a working draft, not legally-reviewed copy.** It describes Clarumen's current private-beta data practices and must be reviewed by a qualified lawyer before public launch._
+_Last updated: 2026-12-07. **This is a working draft, not legally-reviewed copy.** It describes Clarumen's current private-beta data practices and must be reviewed by a qualified lawyer before public launch._
 `.trim()
 
 

@@ -250,7 +250,7 @@
     "profile": "Votre profil"
   },
   "auth": {
-    "processingDisclosure": "Vos contenus sont traités dans l'UE (AWS Bedrock, Francfort) avec les modèles Claude d'Anthropic.",
+    "processingDisclosure": "Vos contenus sont traités en Europe (via OpenRouter) avec les modèles Claude d'Anthropic.",
     "signup": {
       "title": "Créez votre compte",
       "subtitle": "Saisissez votre e-mail pour recevoir un lien de connexion.",
@@ -354,7 +354,7 @@
     "askTitle": "Que se passe-t-il avec votre carrière en ce moment ?",
     "askSubtitle": "Une ou deux phrases suffisent. Il n'y a pas de mauvaise réponse.",
     "askPlaceholder": "par ex. Je veux passer au product management — ou : je ne sais pas encore quelle devrait être ma prochaine étape…",
-    "privacyNote": "Stocké chiffré en UE. Traité dans l'UE (AWS Bedrock) avec les modèles Claude d'Anthropic — jamais utilisé pour entraîner des modèles.",
+    "privacyNote": "Stocké chiffré en UE. Traité en Europe (via OpenRouter) avec les modèles Claude d'Anthropic — jamais utilisé pour entraîner des modèles.",
     "minLengthHint": "Quelques mots de plus aident — une courte phrase suffit.",
     "continue": "Continuer",
     "classifying": "Lecture de votre réponse…",
@@ -1258,7 +1258,7 @@
     "aiDisclosure": "Vous discutez avec le coach IA de Clarumen, pas avec un être humain. Si la conversation laisse penser que vous traversez une crise, une vérification automatique peut la mettre en pause et afficher des ressources d'aide.",
     "aiGeneratedNote": "Généré par le coach IA de Clarumen — relisez-le avant de vous y fier.",
     "helplineFooterPrefix": "Besoin de parler à un être humain ? Lignes d'écoute gratuites dans le monde sur",
-    "privacyNote": "Vos messages sont stockés chiffrés en UE. Traités dans l'UE (AWS Bedrock) avec les modèles Claude d'Anthropic — jamais utilisés pour entraîner des modèles.",
+    "privacyNote": "Vos messages sont stockés chiffrés en UE. Traités en Europe (via OpenRouter) avec les modèles Claude d'Anthropic — jamais utilisés pour entraîner des modèles.",
     "send": "Envoyer",
     "startFresh": "Recommencer",
     "genericError": "Une erreur est survenue",

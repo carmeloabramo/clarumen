@@ -388,6 +388,11 @@ list of what to cover instead of reverse-engineering it from the codebase.
 this document:**
 - ~~Third-country transfer to Anthropic (US) — SCCs already relied upon per
   Privacy.tsx~~ — **RESOLVED 2026-08-20: the transfer no longer occurs.**
+  **Update 2026-12-07:** inference now runs through OpenRouter's EU endpoint
+  (OpenRouter, Inc., US, as processor; Bedrock EU / Vertex EU as its
+  sub-processors). Inference stays in Europe; OpenRouter's account and
+  operational metadata may be stored in the US. Details and open items:
+  `docs/18-dpia-draft.md` §Sharing. The Bedrock text below is history.
   Inference runs on AWS Bedrock EU (`LLM_PROVIDER=bedrock`,
   `eu.anthropic.*` cross-region inference profiles); AWS is processor of
   record with Anthropic as its sub-processor. This is a **completed

@@ -250,7 +250,7 @@
     "profile": "Il tuo profilo"
   },
   "auth": {
-    "processingDisclosure": "I tuoi contenuti vengono elaborati nell'UE (AWS Bedrock, Francoforte) con i modelli Claude di Anthropic.",
+    "processingDisclosure": "I tuoi contenuti vengono elaborati in Europa (tramite OpenRouter) con i modelli Claude di Anthropic.",
     "signup": {
       "title": "Crea il tuo account",
       "subtitle": "Inserisci la tua email per ricevere un link di accesso.",
@@ -354,7 +354,7 @@
     "askTitle": "Cosa sta succedendo con la tua carriera in questo momento?",
     "askSubtitle": "Una o due frasi bastano. Non ci sono risposte sbagliate.",
     "askPlaceholder": "es. Voglio passare al product management — oppure: non so ancora quale dovrebbe essere il mio prossimo passo…",
-    "privacyNote": "Conservato cifrato in UE. Elaborato nell'UE (AWS Bedrock) con i modelli Claude di Anthropic — mai usato per addestrare modelli.",
+    "privacyNote": "Conservato cifrato in UE. Elaborato in Europa (tramite OpenRouter) con i modelli Claude di Anthropic — mai usato per addestrare modelli.",
     "minLengthHint": "Qualche parola in più aiuta — basta una frase breve.",
     "continue": "Continua",
     "classifying": "Sto leggendo quello che hai scritto…",
@@ -1258,7 +1258,7 @@
     "aiDisclosure": "Stai parlando con il coach AI di Clarumen, non con una persona. Se la conversazione lascia intendere che sei in crisi, un controllo automatico potrebbe metterla in pausa e mostrarti risorse di supporto.",
     "aiGeneratedNote": "Generato dal coach AI di Clarumen — rivedilo prima di farci affidamento.",
     "helplineFooterPrefix": "Hai bisogno di parlare con una persona? Linee di ascolto gratuite nel mondo su",
-    "privacyNote": "I tuoi messaggi sono conservati cifrati in UE. Elaborati nell'UE (AWS Bedrock) con i modelli Claude di Anthropic — mai usati per addestrare modelli.",
+    "privacyNote": "I tuoi messaggi sono conservati cifrati in UE. Elaborati in Europa (tramite OpenRouter) con i modelli Claude di Anthropic — mai usati per addestrare modelli.",
     "send": "Invia",
     "startFresh": "Ricomincia",
     "genericError": "Qualcosa è andato storto",
