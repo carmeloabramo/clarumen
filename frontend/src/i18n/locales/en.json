@@ -956,7 +956,14 @@
     "programs": {
       "heading": "Or pick a moment"
     },
-    "subtitleCanvas": "AI-assisted. It reflects what you have written and asks the next question. It does not assess you and it does not decide."
+    "subtitleCanvas": "AI-assisted. It reflects what you have written and asks the next question. It does not assess you and it does not decide.",
+    "playback": {
+      "label": "Directions from this conversation",
+      "audience": "Aimed at: {{audience}}",
+      "openFull": "See the full picture and save",
+      "retry": "Show the directions",
+      "backToChat": "Back to the conversation"
+    }
   },
   "careerBase": {
     "title": "Your Career",

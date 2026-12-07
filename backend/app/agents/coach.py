@@ -109,6 +109,20 @@ _STAGE_SENTINEL_RE = re.compile(
 )
 
 
+# Playback-mode readiness marker (`coach_playback_addendum`, migration 0273).
+# The coach emits `<<ready>>` on its own line just before the stage line when it
+# can reflect back 2-3 directions. Stripped everywhere, case- and
+# whitespace-tolerant. The stream holds back only the last 50 chars, so a
+# marker placed mid-reply (against the prompt) can reach the live stream; the
+# persisted message is always clean.
+_READY_MARKER_RE = re.compile(r"[ \t]*<<\s*ready\s*>>", re.IGNORECASE)
+
+
+def has_ready_marker(reply: str) -> bool:
+    """True when the raw coach reply carries the `<<ready>>` marker."""
+    return _READY_MARKER_RE.search(reply) is not None
+
+
 def parse_stage_sentinel(reply: str) -> tuple[str, str]:
     """Strip the trailing ``<<stage:LABEL>>`` line emitted by the coach
     prompt (v4, migration 0063) and return ``(clean_reply, stage)``.
@@ -120,12 +134,15 @@ def parse_stage_sentinel(reply: str) -> tuple[str, str]:
     Returning a sentinel-free reply in every case keeps the UI from
     leaking the marker to users even if the prompt is reverted.
     """
+    # Drop any ready marker first, so the end-anchored stage match works in
+    # either order (`<<ready>>` before or after the stage line).
+    reply = _READY_MARKER_RE.sub("", reply)
     m = _STAGE_SENTINEL_RE.search(reply)
     if not m:
-        return reply, "other"
+        return reply.rstrip(), "other"
     stage = m.group(1).lower()
     if stage not in _STAGE_LABELS:
-        return reply, "other"
+        return reply.rstrip(), "other"
     return reply[: m.start()].rstrip(), stage
 
 
@@ -309,7 +326,12 @@ def _build_system(
     account_id: UUID,
     context: str = "coach",
     tone: str | None = None,
+    extra_blocks: list[str] | None = None,
 ) -> list[dict]:
+    """`extra_blocks` are small per-turn notes (playback mode: the addendum,
+    shown directions, a depth hint, messages left). Appended after the context
+    addendum and before tone/language, uncached, so the cached prefix stays
+    byte-stable whether or not playback mode is on."""
     strategy = _strategy_context(db, account_id)
     blocks: list[dict] = [
         {"type": "text", "text": get_prompt(db, "coach_system")},
@@ -346,6 +368,9 @@ def _build_system(
         # Appended after the cached strategy block so the base system + strategy
         # blocks stay byte-stable across contexts and the prompt cache holds.
         blocks.append({"type": "text", "text": get_prompt(db, addendum_kind)})
+    for extra in extra_blocks or ():
+        if extra:
+            blocks.append({"type": "text", "text": extra})
     # B25 — tone directive sits AFTER the cached strategy/memory blocks
     # and AFTER the addendum so the cache prefix is unaffected by tone
     # changes. NULL tone -> no block appended -> byte-identical to
@@ -460,6 +485,7 @@ async def coach_turn_stream(
     meta: dict[str, object] | None = None,
     *,
     distress: bool | None = None,
+    extra_blocks: list[str] | None = None,
 ) -> AsyncIterator[tuple[str, str | None]]:
     """Async streaming variant of `coach_turn`. Yields tuples of
     ``(text_delta, stage_or_none)``:
@@ -503,7 +529,9 @@ async def coach_turn_stream(
         )
         return
 
-    system = _build_system(db, account_id, context=context, tone=tone)
+    system = _build_system(
+        db, account_id, context=context, tone=tone, extra_blocks=extra_blocks
+    )
 
     accumulated = ""  # everything the LLM has emitted so far (raw)
     emitted_len = 0   # chars already yielded to the consumer
@@ -539,6 +567,9 @@ async def coach_turn_stream(
     if not accumulated:
         raise LLMError("Empty coach response")
 
+    if meta is not None:
+        # Playback mode: the caller decides whether a marker is honoured.
+        meta["ready"] = has_ready_marker(accumulated)
     cleaned, stage = parse_stage_sentinel(accumulated)
     # Emit the remainder of the cleaned text (everything between
     # what's already streamed and the end of the sentinel-stripped

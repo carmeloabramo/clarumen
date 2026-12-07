@@ -13,7 +13,14 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.agents import LLM_USER_FACING_ERROR, BudgetExceeded, LLMError, safety, topic_classifier
+from app.agents import (
+    LLM_USER_FACING_ERROR,
+    BudgetExceeded,
+    LLMError,
+    get_prompt,
+    safety,
+    topic_classifier,
+)
 from app.agents import coach as coach_agent
 from app.agents.coach_extractor import extract_proposals as run_extractor
 from app.agents.coach_memory import (
@@ -35,7 +42,7 @@ from app.models.coach_commitment import CoachCommitment
 from app.models.coach_extraction import CoachExtractionProposal
 from app.models.coach_memory import CoachMemory, CoachMemoryEntry
 from app.models.coach_session import CoachSession
-from app.services import injection_filter, profile_signals, rate_limit
+from app.services import coach_playback, injection_filter, profile_signals, rate_limit
 from app.services.agent_refusals import log_refusal
 from app.services.coach_config import get_coach_config
 from app.services.coach_library import save_synthesis_to_library
@@ -45,7 +52,7 @@ from app.services.proposal_apply import (
     _apply_positioning_paragraph,
     _apply_role_bullet,
 )
-from app.services.quotas import QuotaExceeded, is_free, reserve_quota
+from app.services.quotas import QuotaExceeded, free_limits, is_free, reserve_quota
 
 log = logging.getLogger(__name__)
 
@@ -224,6 +231,21 @@ def _require_coach_consent(account: Account) -> None:
                 "message": "Coaching needs your explicit consent before it can run.",
             },
         )
+
+
+class CoachClientConfigOut(BaseModel):
+    #: Playback mode (migration 0273): the client hides the synthesis offer
+    #: card and side button, and starts the synthesis itself when a coach
+    #: turn comes back `ready`.
+    auto_synthesis: bool
+
+
+@router.get("/config", response_model=CoachClientConfigOut)
+def get_client_config(
+    _: UUID = Depends(current_account_id),
+    db: Session = Depends(get_db),
+) -> CoachClientConfigOut:
+    return CoachClientConfigOut(auto_synthesis=get_coach_config(db).auto_synthesis)
 
 
 @router.get("/sessions/current", response_model=CoachSessionOut)
@@ -467,10 +489,15 @@ async def send_message(
     # classifier, so an abandoned or off-topic turn still counts; otherwise the
     # cap is trivially bypassed by never finishing a turn.
     try:
-        reserve_quota(db, aid, "coach_turns", account=account)
+        turns_used = reserve_quota(db, aid, "coach_turns", account=account)
         db.commit()
     except QuotaExceeded as e:
         raise HTTPException(status_code=402, detail=_quota_detail(e)) from e
+    # Free coach messages left AFTER this one (None = unmetered). Playback mode
+    # uses it so a free user sees the directions before the allowance runs out.
+    turns_left: int | None = (
+        free_limits(db)["coach_turns"] - turns_used if is_free(account) else None
+    )
 
     # Bucket B B6 — per-account hour cap. Sits before the topic classifier
     # so an attacker can't burn Haiku budget on a tight loop of off-topic
@@ -576,6 +603,30 @@ async def send_message(
     session_tone = session.tone
     final_session_id = session.id
 
+    # Playback mode (services/coach_playback.py): the addendum plus per-turn
+    # notes, appended as uncached system blocks after the context addendum.
+    # A free user whose one synthesis is already spent can't get a playback:
+    # no marker, no forced last turn (it would only hit a 402). They keep the
+    # manual path, which shows the upgrade prompt.
+    can_synthesize = (
+        not is_free(account)
+        or (account.lifetime_coach_sessions or 0) < free_limits(db)["coach_sessions"]
+    )
+    playback_active = (
+        coach_playback.is_active(cfg.auto_synthesis, session_context) and can_synthesize
+    )
+    has_synthesis = session.synthesis is not None
+    extra_blocks: list[str] = []
+    if playback_active:
+        extra_blocks.append(get_prompt(db, coach_playback.PLAYBACK_PROMPT_KIND))
+        for note in (
+            coach_playback.shown_directions_note(session.synthesis),
+            coach_playback.depth_hint_note(msgs),
+            coach_playback.turns_left_note(turns_left, has_synthesis),
+        ):
+            if note:
+                extra_blocks.append(note)
+
     async def event_generator():
         # Local bindings so we don't capture the outer `db`/`session`
         # SQLAlchemy refs across the await boundary — those are bound
@@ -594,6 +645,7 @@ async def send_message(
             async for delta, stage in coach_agent.coach_turn_stream(
                 db, aid, msgs, context=session_context, tone=session_tone,
                 meta=stream_meta, distress=distressed,
+                extra_blocks=extra_blocks or None,
             ):
                 # The consumer disconnected — close the upstream
                 # Anthropic stream by returning from the generator.
@@ -648,6 +700,19 @@ async def send_message(
             # and a reload made the cut-off turn look complete.
             if stream_meta.get("truncated"):
                 assistant_msg["truncated"] = True
+            # Never on a distress handoff: that turn bypasses the model, so it
+            # has no marker, and the last-turn rule must not fire either.
+            ready_source = None if distressed else coach_playback.decide_ready(
+                active=playback_active,
+                marker=bool(stream_meta.get("ready")),
+                has_synthesis=fresh.synthesis is not None,
+                turns_left=turns_left,
+                messages=msgs,
+            )
+            if ready_source:
+                # Persisted so a resumed session still knows where the
+                # directions belong in the conversation.
+                assistant_msg["ready"] = True
             persisted.append(assistant_msg)
             fresh.messages = persisted
             fresh.updated_at = datetime.now(UTC)
@@ -659,6 +724,15 @@ async def send_message(
                 account_id=aid,
                 properties={"turn_count_after": len(persisted) // 2},
             )
+            if ready_source:
+                track(
+                    "coach_ready_marker",
+                    account_id=aid,
+                    properties={
+                        "source": ready_source,
+                        "turn_count": len(persisted) // 2,
+                    },
+                )
 
             yield _sse_event("done", {
                 "stage": final_stage,
@@ -670,6 +744,8 @@ async def send_message(
                 # the affected bubble. Defaults to false for backward-
                 # compat with the prior wire format.
                 "truncated": bool(stream_meta.get("truncated", False)),
+                # Playback mode: start the synthesis now (trigger=auto).
+                "ready": bool(ready_source),
             })
 
         except BudgetExceeded as e:
@@ -706,6 +782,30 @@ async def send_message(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+def _store_depth_hint(
+    db: Session, session_id: UUID, result: dict, fallback: str
+) -> None:
+    """Record a failed playback's hint on the latest ready assistant message.
+    Never raises: losing the hint only loses a nicer next question."""
+    try:
+        fresh = db.get(CoachSession, session_id)
+        if fresh is None:
+            return
+        hint = str(result.get("user_hint") or "").strip() or fallback
+        messages = [dict(m) if isinstance(m, dict) else m for m in (fresh.messages or [])]
+        for m in reversed(messages):
+            if isinstance(m, dict) and m.get("role") == "assistant":
+                m["depth_hint"] = hint[:400]
+                break
+        else:
+            return
+        fresh.messages = messages
+        db.commit()
+    except Exception:
+        log.warning("could not store playback depth hint", exc_info=True)
+        db.rollback()
 
 
 def _build_depth_message(result: dict, session_context: str, session_id: UUID) -> str:
@@ -768,6 +868,10 @@ def _build_depth_message(result: dict, session_context: str, session_id: UUID) -
 async def synthesize_session(
     session_id: UUID,
     request: Request,
+    # How the synthesis was started: `auto` = playback mode (the coach turn
+    # came back ready; the session stays in chat), `offer` = the inline offer
+    # card, `button` = the side button / program views (default, old clients).
+    trigger: Literal["auto", "offer", "button"] = "button",
     aid: UUID = Depends(current_account_id),
     account: Account = Depends(account_in_good_standing),
     db: Session = Depends(get_db),
@@ -799,6 +903,21 @@ async def synthesize_session(
     _require_coach_consent(account)
     session = _get_session_owned_by(db, session_id, aid)
     _require_open(session)
+
+    # Playback mode is idempotent: a retry after the directions were already
+    # produced (e.g. the connection dropped after the commit) returns them
+    # instead of reserving a second unit and re-running the Sonnet call.
+    if trigger == "auto" and session.synthesis is not None:
+        existing = CoachSessionOut.model_validate(session).model_dump(mode="json")
+
+        async def _already_done():
+            yield _sse_event("done", {"session": existing})
+
+        return StreamingResponse(
+            _already_done(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     # Same per-account hour cap as send_message — synthesize is the most
     # expensive call in the product (Opus, thinking, 16k max_tokens) and
@@ -867,9 +986,25 @@ async def synthesize_session(
             # Translate insufficient_depth into a structured SSE error
             # frame. The frontend's coachErrors.ts handles the code.
             if isinstance(result, dict) and result.get("error") == "insufficient_depth":
+                depth_message = _build_depth_message(result, session_context, final_session_id)
+                from app.services.analytics import track
+                track(
+                    "coach_synthesis_insufficient_depth",
+                    account_id=aid,
+                    properties={"context": session_context, "trigger": trigger},
+                )
+                if trigger == "auto":
+                    # Playback mode: no error banner. The hint is stored on the
+                    # ready message (the coach weaves it into its next question
+                    # and the client shows it as a coach note), and the marker
+                    # pauses for a few user turns (coach_playback.py).
+                    # Roll back FIRST so the reserved coach_sessions unit is
+                    # released, then commit only the hint.
+                    db.rollback()
+                    _store_depth_hint(db, final_session_id, result, depth_message)
                 yield _sse_event("error", {
                     "code": "insufficient_depth",
-                    "message": _build_depth_message(result, session_context, final_session_id),
+                    "message": depth_message,
                 })
                 return
 
@@ -885,7 +1020,10 @@ async def synthesize_session(
             fresh.synthesis_kind = emitted_kind or _SYNTHESIS_KIND_FALLBACK.get(
                 fresh.context, "directions"
             )
-            fresh.phase = "synthesis"
+            # Playback mode keeps the conversation going: the directions are
+            # shown in the chat and the coach checks resonance next turn.
+            if trigger != "auto":
+                fresh.phase = "synthesis"
             fresh.updated_at = datetime.now(UTC)
             db.commit()
             db.refresh(fresh)
@@ -899,6 +1037,7 @@ async def synthesize_session(
                     "context": fresh.context,
                     "kind": fresh.synthesis_kind,
                     "directions_count": len(directions) if isinstance(directions, list) else 0,
+                    "trigger": trigger,
                 },
             )
 
@@ -911,6 +1050,10 @@ async def synthesize_session(
             yield _sse_event("done", {"session": session_payload})
 
         except BudgetExceeded as e:
+            # Release the reserved coach_sessions unit FIRST: log_refusal
+            # commits on this session, which would otherwise spend the free
+            # allowance on a synthesis that never ran.
+            db.rollback()
             log_refusal(db, aid, "coach", "<synthesize>", "budget_exceeded")
             yield _sse_event("error", {
                 "code": "budget_exceeded",

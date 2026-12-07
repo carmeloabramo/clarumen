@@ -39,6 +39,12 @@ class PlatformConfig(Base):
     coach_max_turns_per_session: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default="50"
     )
+    # Playback mode (migration 0273): the career coach decides when to reflect
+    # back directions and the synthesis runs without a click, in the chat.
+    # Off = the click flow. See services/coach_playback.py.
+    coach_auto_synthesis: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False
     )

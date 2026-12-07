@@ -1048,6 +1048,8 @@ class PlatformConfigOut(BaseModel):
     account_daily_budget_cents: int
     coach_max_chars_per_message: int
     coach_max_turns_per_session: int
+    #: Playback mode for the career coach (migration 0273).
+    coach_auto_synthesis: bool
     #: Effective free-tier allowances (code defaults + overrides), and the code
     #: defaults so the page can show what "reset" means. Migration 0209.
     free_limits: dict[str, int]
@@ -1060,6 +1062,8 @@ class PlatformConfigUpdate(BaseModel):
     account_daily_budget_cents: int = Field(ge=0)
     coach_max_chars_per_message: int = Field(ge=200, le=20000)
     coach_max_turns_per_session: int = Field(ge=5, le=500)
+    # Omitted = unchanged (older clients don't send it).
+    coach_auto_synthesis: bool | None = None
     # Omitted = unchanged. Keys outside the quota kinds are rejected.
     free_limits: dict[str, int] | None = None
 
@@ -1088,6 +1092,7 @@ def _config_out(row: PlatformConfig, db: Session) -> PlatformConfigOut:
         account_daily_budget_cents=row.account_daily_budget_cents,
         coach_max_chars_per_message=row.coach_max_chars_per_message,
         coach_max_turns_per_session=row.coach_max_turns_per_session,
+        coach_auto_synthesis=bool(row.coach_auto_synthesis),
         updated_at=row.updated_at,
     )
 
@@ -1123,6 +1128,8 @@ def update_settings(
     row.account_daily_budget_cents = body.account_daily_budget_cents
     row.coach_max_chars_per_message = body.coach_max_chars_per_message
     row.coach_max_turns_per_session = body.coach_max_turns_per_session
+    if body.coach_auto_synthesis is not None:
+        row.coach_auto_synthesis = body.coach_auto_synthesis
     if body.free_limits is not None:
         from app.services.quotas import _FREE_LIMITS
 

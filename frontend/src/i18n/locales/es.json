@@ -956,7 +956,14 @@
     "programs": {
       "heading": "O elige un momento"
     },
-    "subtitleCanvas": "Asistido por IA. Refleja lo que has escrito y hace la siguiente pregunta. No te evalúa ni decide por ti."
+    "subtitleCanvas": "Asistido por IA. Refleja lo que has escrito y hace la siguiente pregunta. No te evalúa ni decide por ti.",
+    "playback": {
+      "label": "Direcciones de esta conversación",
+      "audience": "Dirigida a: {{audience}}",
+      "openFull": "Ver el panorama completo y guardar",
+      "retry": "Mostrar las direcciones",
+      "backToChat": "Volver a la conversación"
+    }
   },
   "careerBase": {
     "title": "Tu carrera",

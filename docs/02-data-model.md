@@ -2,7 +2,9 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0272`.**
+**Current migration head: `0273`.**
+
+> `0273` (2026-12-07) Playback mode: `platform_config.coach_auto_synthesis` (bool, default false, Admin -> Settings) and a new prompt kind `coach_playback_addendum` (v1, model NULL: it rides on `coach_system`). No existing prompt edited. Downgrade drops the column and the prompt rows. Coach messages may now carry `ready: true` (the turn that triggered a playback) and `depth_hint` (a playback that could not be formed) in the `coach_sessions.messages` JSONB; both are stripped before the LLM call like `stage`.
 
 > `0272` (2026-12-07) Data only: pins every prompt kind's `prompt_templates.model` to `claude-haiku-5-5` (14 small kinds) or `claude-sonnet-5-5` (17), including the six large kinds that were NULL (Opus default). Rows holding an Admin-set OpenRouter slug are left alone and printed. Downgrade restores the pre-0272 values where the row still holds the 0272 value.
 

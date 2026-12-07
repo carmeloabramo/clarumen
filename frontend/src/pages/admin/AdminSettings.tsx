@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
 import { formatDateTime } from '@/lib/formatDate'
 
 type Config = {
@@ -13,6 +14,7 @@ type Config = {
   account_daily_budget_cents: number
   coach_max_chars_per_message: number
   coach_max_turns_per_session: number
+  coach_auto_synthesis: boolean
   free_limits: Record<string, number>
   free_limit_defaults: Record<string, number>
   updated_at: string
@@ -48,6 +50,7 @@ export default function AdminSettings() {
   const [accountVal, setAccountVal] = useState('')
   const [maxChars, setMaxChars] = useState('4000')
   const [maxTurns, setMaxTurns] = useState('50')
+  const [autoSynthesis, setAutoSynthesis] = useState(false)
   const [limits, setLimits] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
 
@@ -58,6 +61,7 @@ export default function AdminSettings() {
       setAccountVal(centsToDisplay(c.account_daily_budget_cents))
       setMaxChars(String(c.coach_max_chars_per_message))
       setMaxTurns(String(c.coach_max_turns_per_session))
+      setAutoSynthesis(c.coach_auto_synthesis === true)
       setLimits(Object.fromEntries(Object.entries(c.free_limits).map(([k, v]) => [k, String(v)])))
     }).catch(() => toast.error('Failed to load settings'))
   }, [])
@@ -70,6 +74,7 @@ export default function AdminSettings() {
         account_daily_budget_cents: displayToCents(accountVal),
         coach_max_chars_per_message: parseInt0(maxChars, 4000),
         coach_max_turns_per_session: parseInt0(maxTurns, 50),
+        coach_auto_synthesis: autoSynthesis,
         free_limits: Object.fromEntries(
           FREE_LIMIT_FIELDS.map(({ key }) => [
             key,
@@ -188,6 +193,24 @@ export default function AdminSettings() {
           <p className="text-xs text-muted-foreground">
             Defaults 4000 / 50. Each "turn" = one user message + assistant reply.
           </p>
+
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-1">
+              <Label htmlFor="auto-synthesis" className="text-xs text-foreground">
+                Career coach reflects back directions on its own
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                The coach decides when it has enough and shows the directions in the
+                chat, with no button. Off = the offer card and Synthesise button.
+                Free users get the directions on their last coach message at the latest.
+              </p>
+            </div>
+            <Switch
+              id="auto-synthesis"
+              checked={autoSynthesis}
+              onCheckedChange={setAutoSynthesis}
+            />
+          </div>
         </div>
       </div>
 

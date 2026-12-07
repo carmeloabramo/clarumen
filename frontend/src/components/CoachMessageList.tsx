@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Info } from 'lucide-react'
 import { type CoachStage } from '../types'
@@ -23,6 +24,12 @@ export type CoachChatMessage = {
    * since the CV-in-chat journey fix (2026-06-12), so the notice +
    * Continue affordance survive a session resume. */
   truncated?: boolean
+  /** Playback mode: this coach turn reflected back directions; the
+   * directions are rendered right after it (see `renderAfter`). */
+  ready?: boolean
+  /** Playback mode: the directions could not be formed yet. A one-line,
+   * user-facing hint of what to talk about next, shown as a coach note. */
+  depth_hint?: string
 }
 
 type Props = {
@@ -46,6 +53,9 @@ type Props = {
    * proposals review UI (P1: /coach does), the bookmark toast's Review
    * action opens it in place instead of navigating to /career-base. */
   onInsightSaved?: () => void
+  /** Optional content rendered right after a message (playback mode puts
+   * the directions under the coach turn that reflected them back). */
+  renderAfter?: (m: CoachChatMessage, index: number) => ReactNode
 }
 
 export default function CoachMessageList({
@@ -55,6 +65,7 @@ export default function CoachMessageList({
   compact = false,
   onContinue,
   onInsightSaved,
+  renderAfter,
 }: Props) {
   const { t } = useTranslation()
   return (
@@ -67,9 +78,10 @@ export default function CoachMessageList({
         if (m.role === 'assistant' && !m.content && i === messages.length - 1 && loading) {
           return null
         }
+        const after = renderAfter?.(m, i)
         return (
+          <Fragment key={i}>
           <div
-            key={i}
             className={cn(
               'flex items-end',
               compact ? 'gap-1' : 'gap-1.5',
@@ -119,6 +131,8 @@ export default function CoachMessageList({
               )}
             </div>
           </div>
+          {after}
+          </Fragment>
         )
       })}
       {loading && (

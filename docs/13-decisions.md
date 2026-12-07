@@ -9567,3 +9567,13 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Follow-up decision (owner, 2026-12-07): discipline, not tooling.** Required checks were the obvious fix but are not available: branch protection and rulesets need GitHub Pro on a private repo (API 403). Render's `autoDeployTrigger: checksPass` was rejected because `verify-deploy` runs on every push to `main` and waits for the new SHA to go live, so Render would wait on a check that waits on Render (tentative: the docs do not say whether a pending check blocks; not worth testing on production). So a merge happens only after every check on the PR has passed, read in full, with the merge gated in the same command (`gh pr checks` must show no non-pass line). Revisit with GitHub Pro, or if `verify-deploy` moves to a post-deploy trigger.
 
 **Refs.** Commits `84061fc`, `4117bae`, `0f0b937`.
+
+## 2026-12-07 — Coach playback mode: the coach decides when to reflect back directions
+
+**Context.** The direction synthesis (2-3 directions with the person's own quotes, an achievement library, a positioning doc) needed a click on an offer card or side button. Owner: any action adds friction; the coach should behave like a human coach, keep the conversation going, and reflect back directions when it has enough.
+
+**Decision.** Behind an Admin switch (off by default, migration 0273), the career coach gets a prompt block (`coach_playback_addendum`) that frames the playback in its first reply and ends the ready turn with a hidden `<<ready>>` marker. The server decides whether to honour it (once per session, not on distress, a 3-turn pause after a failed attempt). The synthesis then runs with `trigger=auto`, shows in the chat, and the conversation continues with a resonance check. Free users keep one playback in total. A free user's last coach message forces the playback, so the 20-message allowance can't run out first (raised by a side review during the build).
+
+**Alternatives.** Trigger at session close, like LLM memory compaction: rejected, a chat has no clear end and the result would land after the person left. Keep the client heuristic (`will` stage or 6 turns) with a 5-second notice: rejected by the owner for the human-coach model. A separate readiness classifier call: unneeded, the marker rides on the turn already being generated.
+
+**Consequences.** One more prompt kind (no existing prompt edited, so switching off restores today's prompt byte for byte). Career coach only; the four program views can follow with their own markers. Measure after a week on: share of ready sessions ending with directions, saves, replies after the playback, `insufficient_depth` rate.

@@ -196,6 +196,15 @@ PROMPT_USAGE: dict[str, PromptUsageMeta] = {
         description="Offer-decision addendum to the coach prompt",
         user_facing=True,
     ),
+    "coach_playback_addendum": PromptUsageMeta(
+        agent="coach",
+        route="POST /api/coach/sessions/{id}/message",
+        backend="app/agents/coach.py",
+        trigger="Coach turn in the career coach while playback mode is on (Admin -> Settings)",
+        frontend="pages/CareerCoach.tsx",
+        description="Playback mode: the coach decides when to reflect back directions",
+        user_facing=True,
+    ),
     "coach_promotion_addendum": PromptUsageMeta(
         agent="coach",
         route="POST /api/coach/sessions/{id}/messages",

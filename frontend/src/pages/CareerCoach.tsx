@@ -16,6 +16,7 @@ import CoachProposalsReview from '../components/CoachProposalsReview'
 import CoachSessionHistory from '../components/CoachSessionHistory'
 import CoachStageStrip from '../components/CoachStageStrip'
 import CoachSynthesisOffer from '../components/CoachSynthesisOffer'
+import CoachDirectionsMessage from '../components/CoachDirectionsMessage'
 import { ProgramCardsSection } from '../components/ProgramCards'
 import { useCoachProposals } from '../hooks/useCoachProposals'
 import { useSurfaceView } from '../hooks/useSurfaceView'
@@ -182,6 +183,13 @@ export default function CareerCoach() {
   // resumed session re-offers, which is fine). Sticky once dismissed; the side
   // Synthesise button remains as the backstop.
   const [offerDismissed, setOfferDismissed] = useState(false)
+  // Playback mode (Admin -> Settings, migration 0273): the coach decides when
+  // to reflect back directions; the synthesis then starts without a click and
+  // shows in the chat, which stays open. Off = the offer card + side button.
+  // null = not loaded yet: render neither the old controls nor playback ones.
+  const [playbackMode, setPlaybackMode] = useState<boolean | null>(null)
+  // Set when an automatic playback failed for a reason a retry can fix.
+  const [playbackRetryable, setPlaybackRetryable] = useState(false)
   // Current library content, fetched when the synthesis review screen appears,
   // so we can warn the user about (and let them view) what Save will overwrite.
   // save-to-library replaces each targeted slot + the singleton achievements /
@@ -208,6 +216,10 @@ export default function CareerCoach() {
 
   useEffect(() => {
     api.get<CareerBase>('/career-base').then(setCareerBase).catch(() => null)
+    api
+      .get<{ auto_synthesis: boolean }>('/coach/config')
+      .then((c) => setPlaybackMode(c.auto_synthesis === true))
+      .catch(() => setPlaybackMode(false))
 
     api.get<CoachSession>('/coach/sessions/current')
       .then((session) => {
@@ -222,6 +234,9 @@ export default function CareerCoach() {
           hydrateSynthesis(session.synthesis)
           setPhase('synthesis')
         } else {
+          // Playback mode keeps the session in chat after the directions
+          // were shown; hydrate them so they render under the ready turn.
+          if (session.synthesis) hydrateSynthesis(session.synthesis)
           setPhase('chat')
         }
       })
@@ -310,6 +325,7 @@ export default function CareerCoach() {
     streamAbortRef.current = controller
 
     const snapshot = messages
+    let startPlayback = false
     // Optimistic: append user turn + an empty assistant placeholder
     // that the streaming deltas fill in. The placeholder is hidden
     // by the message-loop guard until the first delta arrives, so
@@ -346,10 +362,17 @@ export default function CareerCoach() {
               // `truncated` added in the 2026-06-06 consolidation — the
               // /coach page previously dropped it, so the max_tokens
               // notice only ever showed in the embedded CoachChat.
-              next[next.length - 1] = { ...last, stage: ev.stage, truncated: ev.truncated }
+              next[next.length - 1] = {
+                ...last,
+                stage: ev.stage,
+                truncated: ev.truncated,
+                ...(ev.ready ? { ready: true } : {}),
+              }
             }
             return next
           })
+          // The server only sends ready when playback mode is on.
+          if (ev.ready) startPlayback = true
         } else if (ev.kind === 'error') {
           // Server didn't persist anything (atomic-on-success). Roll
           // back the optimistic pair, show the banner, and break —
@@ -376,6 +399,11 @@ export default function CareerCoach() {
         streamAbortRef.current = null
       }
     }
+    // Playback mode: the coach's turn ended with its reflecting lead-in;
+    // bring the directions in right after it, no click.
+    if (startPlayback && !controller.signal.aborted) {
+      void synthesize('auto', sid)
+    }
   }
 
   const startSession = async () => {
@@ -399,9 +427,14 @@ export default function CareerCoach() {
     }
   }
 
-  const synthesize = async () => {
-    if (!sessionId) return
+  const synthesize = async (
+    trigger: 'auto' | 'offer' | 'button' = 'button',
+    sid: string | null = sessionId,
+  ) => {
+    if (!sid) return
+    const auto = trigger === 'auto'
     setError(null)
+    setPlaybackRetryable(false)
     setLoading(true)
     setSynthesizing(true)
     setSynthesisPhase('analysing')
@@ -425,8 +458,9 @@ export default function CareerCoach() {
     streamAbortRef.current = controller
     try {
       for await (const ev of streamCoachSynthesis<CoachSession>(
-        sessionId,
+        sid,
         controller.signal,
+        trigger,
       )) {
         if (ev.kind === 'delta') {
           // Content still discarded — synthesis output is JSON, not prose. But
@@ -434,13 +468,14 @@ export default function CareerCoach() {
           // writing. React bails on an identical value, so this re-renders once.
           setSynthesisPhase('drafting')
         } else if (ev.kind === 'done') {
-          // synthesize transitions the session to status='closed'
-          // server-side; keep local state in sync so the open-only
-          // controls (tone selector) hide immediately even before
-          // navigation away from the chat phase.
+          // Keep the session status in sync from the server payload (the
+          // session stays open; only /close closes it).
           setSessionStatus(ev.session.status)
           if (ev.session.synthesis) {
             hydrateSynthesis(ev.session.synthesis)
+            // Playback mode: the directions appear in the chat and the
+            // conversation continues; the full screen is one click away.
+            if (auto) break
             setPhase('synthesis')
           }
           // P1: mine the closed conversation for incremental proposals,
@@ -455,11 +490,32 @@ export default function CareerCoach() {
               .catch(() => null)
           }
         } else if (ev.kind === 'error') {
+          if (auto && ev.code === 'insufficient_depth') {
+            // Not an error to the person: show the hint as a coach note under
+            // the ready turn (the server stored it too, for the next turn).
+            setMessages((prev) => {
+              const next = [...prev]
+              for (let i = next.length - 1; i >= 0; i--) {
+                if (next[i].role === 'assistant') {
+                  next[i] = { ...next[i], depth_hint: ev.message.slice(0, 400) }
+                  break
+                }
+              }
+              return next
+            })
+            break
+          }
+          if (auto) {
+            setPlaybackRetryable(
+              ['network', 'llm_error', 'synthesis_truncated', 'internal'].includes(ev.code),
+            )
+          }
           setError(coachErrorFromStream(ev))
           break
         }
       }
     } catch (e: unknown) {
+      if (auto) setPlaybackRetryable(true)
       setError(parseCoachError(e))
     } finally {
       setLoading(false)
@@ -770,9 +826,53 @@ export default function CareerCoach() {
     // client proxy, so the button no longer appears turns before it can
     // possibly succeed.
     const FALLBACK_TURNS = 6
-    const synthesisEarned =
+    const heuristicEarned =
       messages.length >= 4 && (currentStage === 'will' || turnCount >= FALLBACK_TURNS)
-    const synthesisOfferReady = !loading && synthesisEarned
+    // Playback mode replaces the offer card. The side button stays as a quiet
+    // escape hatch (if the coach never signals ready) until directions exist,
+    // and then runs in playback style. Neither shows until the mode is known.
+    const synthesisEarned =
+      playbackMode === false
+        ? heuristicEarned
+        : playbackMode === true && heuristicEarned && !synthesis
+    const synthesisOfferReady = !loading && playbackMode === false && heuristicEarned
+    // Playback mode: what goes under the coach turn that reflected back.
+    let lastReadyIdx = -1
+    messages.forEach((m, i) => {
+      if (m.role === 'assistant' && m.ready) lastReadyIdx = i
+    })
+    const renderPlayback = (m: Message, i: number) => {
+      if (m.role !== 'assistant') return null
+      if (m.depth_hint) {
+        return (
+          <div className="flex justify-start">
+            <p className="max-w-[75%] rounded-lg border border-hairline bg-card px-4 py-3 text-sm text-card-foreground">
+              {m.depth_hint}
+            </p>
+          </div>
+        )
+      }
+      if (i !== lastReadyIdx || synthesizing) return null
+      if (synthesis) {
+        return (
+          <CoachDirectionsMessage
+            directions={synthesis.directions}
+            onOpenFull={() => setPhase('synthesis')}
+          />
+        )
+      }
+      // The automatic run failed for a retryable reason (network, model
+      // error): one quiet retry, instead of a dead end after "let me reflect
+      // back". Quota, budget and consent errors show only their banner.
+      if (loading || !playbackRetryable) return null
+      return (
+        <div className="flex justify-start">
+          <Button variant="outline" size="sm" className="text-xs" onClick={() => synthesize('auto')}>
+            {t('careerCoach.playback.retry')}
+          </Button>
+        </div>
+      )
+    }
     // --topbar-h is Layout's one layout contract: 57px below md (slim
     // top bar), 0 at md+ (sidebar shell, no top bar).
     return (
@@ -914,6 +1014,7 @@ export default function CareerCoach() {
               refreshProposals()
               setReviewOpen(true)
             }}
+            renderAfter={playbackMode === true ? renderPlayback : undefined}
           />
           {/* Honest wait state for the 90-250s synthesis stream — previously
               this rendered the same three typing dots as a 2s chat turn, with
@@ -923,7 +1024,7 @@ export default function CareerCoach() {
           )}
           {synthesisOfferReady && !offerDismissed && (
             <CoachSynthesisOffer
-              onSynthesise={synthesize}
+              onSynthesise={() => synthesize('offer')}
               onDismiss={() => setOfferDismissed(true)}
               loading={loading}
             />
@@ -979,7 +1080,7 @@ export default function CareerCoach() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={synthesize}
+                  onClick={() => synthesize(playbackMode ? 'auto' : 'button')}
                   disabled={loading}
                   title={t('careerCoach.synthesiseTitle')}
                   className="text-xs"
@@ -1062,6 +1163,12 @@ export default function CareerCoach() {
           <p className="text-sm text-muted-foreground">{t('careerCoach.synthesis.subtitle')}</p>
         </div>
         <div className="flex gap-2 shrink-0">
+          {/* Playback mode: the session is still open; go back and keep talking. */}
+          {playbackMode && sessionStatus === 'open' && (
+            <Button variant="outline" onClick={() => setPhase('chat')}>
+              {t('careerCoach.playback.backToChat')}
+            </Button>
+          )}
           <Button variant="outline" onClick={startFresh}>
             {t('careerCoach.startFresh')}
           </Button>

@@ -18,6 +18,10 @@ export type CoachStreamEvent =
        * shorter answer. Defaults to false when absent (older backend
        * builds that pre-date the truncation wire). */
       truncated: boolean
+      /** Playback mode (Admin -> Settings): the coach has enough to reflect
+       * back directions; the client starts the synthesis with trigger=auto.
+       * False when absent (older backend or switch off). */
+      ready: boolean
     }
   | { kind: 'error'; code: string; message: string }
 
@@ -153,6 +157,7 @@ export async function* streamCoachMessage(
             message_index?: unknown
             title?: unknown
             truncated?: unknown
+            ready?: unknown
           }
           yield {
             kind: 'done',
@@ -162,6 +167,7 @@ export async function* streamCoachMessage(
             // Defaults to false so a missing field (older backend) is
             // treated as "not truncated" rather than crashing the consumer.
             truncated: p.truncated === true,
+            ready: p.ready === true,
           }
         } else if (eventName === 'error' && parsed && typeof parsed === 'object') {
           const p = parsed as { code?: unknown; message?: unknown }
@@ -222,10 +228,13 @@ export type CoachSynthesisStreamEvent<TSession> =
 export async function* streamCoachSynthesis<TSession>(
   sessionId: string,
   signal: AbortSignal,
+  /** How it was started: `auto` keeps the session in chat (playback mode),
+   * `offer` = inline offer card, `button` = side button (server default). */
+  trigger: 'auto' | 'offer' | 'button' = 'button',
 ): AsyncGenerator<CoachSynthesisStreamEvent<TSession>> {
   let response: Response
   try {
-    response = await fetch(`${BASE}/coach/sessions/${sessionId}/synthesize`, {
+    response = await fetch(`${BASE}/coach/sessions/${sessionId}/synthesize?trigger=${trigger}`, {
       method: 'POST',
       credentials: 'include',
       headers: {

@@ -956,7 +956,14 @@
     "programs": {
       "heading": "Oppure scegli un momento"
     },
-    "subtitleCanvas": "Assistito dall'AI. Riflette quello che hai scritto e pone la domanda successiva. Non ti valuta e non decide."
+    "subtitleCanvas": "Assistito dall'AI. Riflette quello che hai scritto e pone la domanda successiva. Non ti valuta e non decide.",
+    "playback": {
+      "label": "Direzioni emerse da questa conversazione",
+      "audience": "Pensata per: {{audience}}",
+      "openFull": "Vedi il quadro completo e salva",
+      "retry": "Mostra le direzioni",
+      "backToChat": "Torna alla conversazione"
+    }
   },
   "careerBase": {
     "title": "La tua carriera",
