@@ -3,6 +3,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     ForeignKey,
     Index,
     Integer,
@@ -27,7 +28,6 @@ class CoachSession(Base):
         PG_UUID(as_uuid=True),
         ForeignKey("accounts.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     messages: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     phase: Mapped[str] = mapped_column(Text, nullable=False, default="chat")
@@ -73,13 +73,21 @@ class CoachSession(Base):
 
     # Composite index added by migration 0102 (Bucket B B9). Covers the
     # "current open coach session for this context" query at
-    # `api/coach.py:130-131`. The single-column `ix_coach_sessions_account_id`
-    # already exists via the `index=True` on account_id above; this
-    # composite is the material upgrade for the 3-column WHERE path.
+    # `api/coach.py:130-131`. Its leading account_id also serves bare
+    # `WHERE account_id = ?` lookups (there is no single-column index).
     __table_args__ = (
         Index(
             "ix_coach_sessions_account_status_context",
             "account_id", "status", "context",
+        ),
+        CheckConstraint(
+            "context IN ('coach', 'career_base', 'offer_decision', 'promotion', "
+            "'negotiation', 'role_fit')",
+            name="ck_coach_sessions_context",
+        ),
+        CheckConstraint(
+            "tone IS NULL OR tone IN ('facilitative', 'balanced', 'directive')",
+            name="ck_coach_sessions_tone_enum",
         ),
     )
 

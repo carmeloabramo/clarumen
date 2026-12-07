@@ -2,7 +2,9 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0283`.**
+**Current migration head: `0284`.**
+
+> `0284` (2026-12-07) UNIQUE `account_id` on `achievement_docs`, `career_base_docs`, `linkedin_docs`, `positioning_docs` (the models always said one row per account; no migration created it), and `ix_llm_usage_account_created (account_id, created_at)` for the per-call budget check. Stops with an error, deleting nothing, if duplicate doc rows exist. Same PR: the ORM models now mirror the migrated schema exactly (TIMESTAMPTZ everywhere via `Base.type_annotation_map`, migration-only indexes and CHECKs declared in `__table_args__`); `tests/integration/test_schema_drift_pg.py` fails CI on any new drift, so `alembic revision --autogenerate` is usable again.
 
 > `0283` (2026-12-07) `platform_config.paid_monthly_allowance_cents` (int, default 0 = off): AI spend per paid/comp account per 30-day period, counted from `accounts.subscription_started_at` (`created_at` when none), enforced in `budget.check`. Data: an unset (NULL) `free_account_daily_budget_cents` becomes 100 ([amount]). Step 2 of `docs/31-unit-economics.md`.
 

@@ -11,6 +11,7 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -137,11 +138,25 @@ class Job(Base):
             "'energy','timing','other')",
             name="jobs_pass_driver_check",
         ),
+        CheckConstraint(
+            "assessment_status IN ('idle','pending','running','succeeded','failed')",
+            name="jobs_assessment_status_check",
+        ),
+        Index(
+            "ix_jobs_assessment_inflight",
+            "account_id",
+            "assessment_status",
+            postgresql_where=text("assessment_status IN ('pending', 'running')"),
+        ),
     )
 
 
 class JobEvent(Base):
     __tablename__ = "job_events"
+    __table_args__ = (
+        Index("ix_job_events_job_id", "job_id"),
+        Index("ix_job_events_job_type_created", "job_id", "event_type", "created_at"),
+    )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     job_id: Mapped[UUID] = mapped_column(

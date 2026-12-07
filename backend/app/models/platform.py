@@ -1,6 +1,11 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, Integer, func
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Integer,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -11,6 +16,9 @@ class PlatformConfig(Base):
     """Single-row platform settings. Always upsert on id=1."""
 
     __tablename__ = "platform_config"
+    __table_args__ = (
+        CheckConstraint("signup_cap >= 0", name="ck_platform_config_signup_cap"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
     # Friends-and-family signup gate (migration 0174). When TRUE, creating a

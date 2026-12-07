@@ -1,4 +1,9 @@
-from sqlalchemy import BigInteger, Integer, Text
+from sqlalchemy import (
+    BigInteger,
+    Index,
+    Integer,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -19,6 +24,9 @@ class RateLimitCounter(Base):
     """
 
     __tablename__ = "rate_limit_counters"
+    __table_args__ = (
+        Index("ix_rate_limit_counters_window_start", "window_start"),
+    )
 
     # (scope, key) namespaces a bucket — e.g. ("llm_calls", "<account_id>") or
     # ("auth_ip", "1.2.3.4"). window_start is the epoch-second start of the

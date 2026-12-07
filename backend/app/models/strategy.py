@@ -1,7 +1,17 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -11,7 +21,15 @@ from app.db import Base
 
 class MasterCV(Base):
     __tablename__ = "master_cvs"
-    __table_args__ = (UniqueConstraint("account_id", "variant", name="uq_master_cv_variant"),)
+    __table_args__ = (
+        UniqueConstraint("account_id", "variant", name="uq_master_cv_variant"),
+        Index(
+            "uq_master_cv_linkedin_primary_per_account",
+            "account_id",
+            unique=True,
+            postgresql_where=text("is_linkedin_primary = true"),
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     account_id: Mapped[UUID] = mapped_column(
@@ -76,12 +94,12 @@ class CareerBrief(Base):
     written by the same compose endpoint that writes `content_md`."""
 
     __tablename__ = "career_briefs"
+    __table_args__ = (Index("ix_career_briefs_account_id", "account_id", unique=True),)
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     account_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("accounts.id", ondelete="CASCADE"),
-        unique=True,
         nullable=False,
     )
     content_md: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
@@ -204,7 +222,14 @@ class PromptTemplate(Base):
 
 class PromptTemplateVersion(Base):
     __tablename__ = "prompt_template_versions"
-    __table_args__ = (UniqueConstraint("template_id", "version", name="uq_prompt_version"),)
+    __table_args__ = (
+        UniqueConstraint("template_id", "version", name="uq_prompt_version"),
+        Index(
+            "ix_prompt_template_versions_template_created",
+            "template_id",
+            text("created_at DESC"),
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     template_id: Mapped[UUID] = mapped_column(

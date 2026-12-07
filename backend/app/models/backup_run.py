@@ -11,7 +11,15 @@ and a success-only table cannot tell them apart.
 """
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Text, func
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    Index,
+    Text,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -19,6 +27,9 @@ from app.db import Base
 
 class BackupRun(Base):
     __tablename__ = "backup_runs"
+    __table_args__ = (
+        Index("ix_backup_runs_ok_started", "started_at", postgresql_where=text("ok")),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     started_at: Mapped[datetime] = mapped_column(

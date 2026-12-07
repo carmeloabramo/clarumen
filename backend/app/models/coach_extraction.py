@@ -1,7 +1,17 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, String, Text, func
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -31,6 +41,19 @@ class CoachExtractionProposal(Base):
             "source IN ('extractor', 'user_saved')",
             name="coach_extraction_proposals_source_check",
         ),
+        Index("ix_coach_extraction_proposals_account_status", "account_id", "status"),
+        Index("ix_coach_extraction_proposals_session", "coach_session_id"),
+        Index(
+            "uq_coach_extraction_user_saved_pending",
+            "coach_session_id",
+            "source_message_index",
+            "target_table",
+            unique=True,
+            postgresql_where=text(
+                "status = 'pending' AND source = 'user_saved' "
+                "AND source_message_index IS NOT NULL"
+            ),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -38,13 +61,11 @@ class CoachExtractionProposal(Base):
         PG_UUID(as_uuid=True),
         ForeignKey("accounts.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     coach_session_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("coach_sessions.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     target_table: Mapped[str] = mapped_column(String(40), nullable=False)
     target_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)

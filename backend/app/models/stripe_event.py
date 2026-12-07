@@ -31,7 +31,12 @@ Stripe stops retrying long before that, so an older row can never be needed.
 """
 from datetime import datetime
 
-from sqlalchemy import DateTime, String, func
+from sqlalchemy import (
+    DateTime,
+    Index,
+    String,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -39,6 +44,9 @@ from app.db import Base
 
 class StripeEvent(Base):
     __tablename__ = "stripe_events"
+    __table_args__ = (
+        Index("ix_stripe_events_received_at", "received_at"),
+    )
 
     #: Stripe's own event id (`evt_...`) as the primary key, because the dedup
     #: IS the identity. A surrogate key plus a unique index would express the

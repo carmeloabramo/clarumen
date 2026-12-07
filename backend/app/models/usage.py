@@ -1,7 +1,17 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, ForeignKey, Integer, String, cast, func
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    cast,
+    func,
+)
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -11,6 +21,11 @@ from app.db import Base
 class LLMUsage(Base):
     __tablename__ = "llm_usage"
     __table_args__ = (
+        # Per-account budget check on every LLM call and the spend-anomaly
+        # sweep filter on (account_id, created_at) — migration 0284.
+        Index("ix_llm_usage_account_created", "account_id", "created_at"),
+        Index("ix_llm_usage_agent", "agent", "created_at"),
+        Index("ix_llm_usage_created", "created_at"),
         CheckConstraint(
             "cost_usd_micros IS NULL OR cost_usd_micros >= 0",
             name="ck_llm_usage_cost_usd_micros_nonneg",
@@ -20,7 +35,7 @@ class LLMUsage(Base):
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     account_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("accounts.id", ondelete="CASCADE"),
-        nullable=False, index=True
+        nullable=False
     )
     agent: Mapped[str] = mapped_column(String(40), nullable=False)
     model: Mapped[str] = mapped_column(String(100), nullable=False)

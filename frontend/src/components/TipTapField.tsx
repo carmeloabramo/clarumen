@@ -90,7 +90,9 @@ export default function TipTapField(props: Props) {
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      // TipTap v3's StarterKit bundles Link; turn that copy off so the
+      // configured one below (openOnClick: false) is the only one.
+      StarterKit.configure({ link: false }),
       Placeholder.configure({ placeholder: placeholder ?? '' }),
       Link.configure({ openOnClick: false, autolink: true }),
       Markdown.configure({

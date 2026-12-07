@@ -30,6 +30,7 @@ from sqlalchemy import (
     Index,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import INET
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -72,6 +73,6 @@ class AuthSession(Base):
             "revoked_at IS NULL OR revoked_at >= created_at",
             name="ck_auth_sessions_revoked_after_created",
         ),
-        Index("ix_auth_sessions_account_created", "account_id", "created_at"),
+        Index("ix_auth_sessions_account_created", "account_id", text("created_at DESC")),
         Index("ix_auth_sessions_last_seen", "last_seen_at"),
     )

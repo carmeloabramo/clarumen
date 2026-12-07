@@ -17,7 +17,6 @@ class AgentRefusal(Base):
         PG_UUID(as_uuid=True),
         ForeignKey("accounts.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     agent: Mapped[str] = mapped_column(Text, nullable=False)
     # NOTE: rows written from 2026-05-16 onward (commit 963f5f0) are HTML-

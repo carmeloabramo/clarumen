@@ -1,6 +1,7 @@
 from collections.abc import Iterator
+from datetime import datetime
 
-from sqlalchemy import create_engine
+from sqlalchemy import DateTime, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
@@ -66,7 +67,10 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, futu
 
 
 class Base(DeclarativeBase):
-    pass
+    # Every timestamp column in the schema is TIMESTAMPTZ (migrations have
+    # always created them that way); a bare `Mapped[datetime]` would
+    # otherwise map to naive DateTime() and drift from the database.
+    type_annotation_map = {datetime: DateTime(timezone=True)}
 
 
 def get_db() -> Iterator[Session]:

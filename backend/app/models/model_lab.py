@@ -3,7 +3,15 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, Float, ForeignKey, String, Text, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -17,6 +25,11 @@ class ModelLabBatch(Base):
     case's size class."""
 
     __tablename__ = "model_lab_batches"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('running', 'done', 'interrupted')", name="ck_model_lab_batches_status"
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     created_by: Mapped[UUID | None] = mapped_column(

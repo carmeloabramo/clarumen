@@ -18,6 +18,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -66,7 +67,7 @@ class MockInterviewSession(Base):
         Index(
             "ix_mock_interview_sessions_account_created",
             "account_id",
-            "created_at",
+            text("created_at DESC"),
         ),
     )
 

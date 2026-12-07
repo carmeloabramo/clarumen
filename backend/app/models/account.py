@@ -3,7 +3,19 @@ import secrets
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, false, func
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    false,
+    func,
+)
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -12,6 +24,18 @@ from app.db import Base
 
 class Account(Base):
     __tablename__ = "accounts"
+    __table_args__ = (
+        Index("ix_accounts_stripe_customer_id", "stripe_customer_id", unique=True),
+        Index("ix_accounts_stripe_subscription_id", "stripe_subscription_id", unique=True),
+        CheckConstraint(
+            "plan_tier IN ('free', 'pro_monthly', 'pro_quarterly', 'pro_annual')",
+            name="ck_accounts_plan_tier",
+        ),
+        CheckConstraint(
+            "suspension_reason IS NULL OR suspension_reason IN ('payment', 'admin')",
+            name="ck_accounts_suspension_reason",
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
@@ -187,6 +211,10 @@ class Account(Base):
 
 class MagicToken(Base):
     __tablename__ = "magic_tokens"
+    __table_args__ = (
+        UniqueConstraint("token_hash", name="magic_tokens_token_hash_key"),
+        Index("ix_magic_tokens_token_hash", "token_hash"),
+    )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     account_id: Mapped[UUID] = mapped_column(
@@ -194,7 +222,7 @@ class MagicToken(Base):
         ForeignKey("accounts.id", ondelete="CASCADE"),
         nullable=False,
     )
-    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(nullable=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)

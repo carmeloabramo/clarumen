@@ -1,7 +1,15 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Text, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Text,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -23,6 +31,15 @@ class APIWriteFlag(Base):
     """
 
     __tablename__ = "api_write_flags"
+    __table_args__ = (
+        Index("ix_api_write_flags_account_id", "account_id"),
+        Index("ix_api_write_flags_created_at", text("created_at DESC")),
+        Index("ix_api_write_flags_status", "status"),
+        CheckConstraint(
+            "status IS NULL OR status IN ('reviewed', 'dismissed', 'escalated')",
+            name="api_write_flags_status_check",
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     # ON DELETE SET NULL (was RESTRICT until 0158): RESTRICT made GDPR
