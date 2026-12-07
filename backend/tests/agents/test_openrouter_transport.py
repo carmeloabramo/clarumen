@@ -138,7 +138,7 @@ def test_any_vendor_slug_passes_through(openrouter_mode, slug) -> None:
 
 
 def test_unknown_logical_name_falls_back(openrouter_mode) -> None:
-    assert agents.resolve_model("claude-unknown-9") == "anthropic/claude-opus-4.6"
+    assert agents.resolve_model("claude-unknown-9") == "anthropic/claude-sonnet-5.5"
 
 
 def test_env_override_and_bad_entries(openrouter_mode, monkeypatch, caplog) -> None:
@@ -159,7 +159,7 @@ def test_slug_on_bedrock_falls_back_to_default(monkeypatch, caplog) -> None:
     monkeypatch.delenv("LLM_BEDROCK_MODEL_MAP", raising=False)
     with caplog.at_level(logging.ERROR):
         assert agents.resolve_model("mistralai/mistral-large-4-0") == (
-            "eu.anthropic.claude-opus-4-6-v1"
+            "eu.anthropic.claude-sonnet-4-6"
         )
     assert "OpenRouter slug" in caplog.text
 
@@ -306,11 +306,12 @@ def test_call_sends_no_identifiers_and_records_real_cost(call_patches) -> None:
     assert out == "hi"
     kw = client.messages.create.call_args.kwargs
     assert not (_FORBIDDEN & kw.keys())
-    assert kw["model"] == "anthropic/claude-opus-4.6"
-    assert kw["thinking"] == {"type": "disabled"}
+    assert kw["model"] == "anthropic/claude-sonnet-5.5"
+    # Sonnet 5.5 (the default since 0272) 400s on `disabled`.
+    assert kw["thinking"] == {"type": "between_tools"}
     assert record_usage.call_args.kwargs["cost_usd"] == 0.0004
     # usage keeps the logical name
-    assert record_usage.call_args.args[2] == "claude-opus-4-8"
+    assert record_usage.call_args.args[2] == "claude-sonnet-5-5"
 
 
 def test_call_records_usage_for_an_empty_reasoning_only_reply(call_patches) -> None:
@@ -423,12 +424,12 @@ def test_call_stream_on_bedrock_is_unchanged(monkeypatch) -> None:
     final = _msg([SimpleNamespace(type="text", text="Hello")], cost=None)
     out, seen, recorded = _stream_harness(monkeypatch, events, final)
     assert "".join(out) == "Hello"
-    assert seen[0]["model"] == "eu.anthropic.claude-opus-4-6-v1"
+    assert seen[0]["model"] == "eu.anthropic.claude-sonnet-4-6"
     assert seen[0]["thinking"] == {"type": "disabled"}
     assert "output_config" not in seen[0]
     assert not (_FORBIDDEN & seen[0].keys())
     assert recorded[0][1]["cost_usd"] is None
-    assert recorded[0][0][2] == "claude-opus-4-8"
+    assert recorded[0][0][2] == "claude-sonnet-5-5"
 
 
 # ── bypass agents record usage ───────────────────────────────────────────────
@@ -602,7 +603,9 @@ def test_applies_as_any_vendor_on_openrouter(openrouter_mode) -> None:
 
     assert applies_as("mistralai/mistral-large-4-0") == "mistralai/mistral-large-4-0"
     assert applies_as("anthropic/claude-sonnet-4.6") == "claude-sonnet-4-6"
-    assert applies_as("anthropic/claude-sonnet-5.5") == "anthropic/claude-sonnet-5.5"
+    # Listed in Admin -> Prompts since 0272: applies as the logical name.
+    assert applies_as("anthropic/claude-sonnet-5.5") == "claude-sonnet-5-5"
+    assert applies_as("anthropic/claude-opus-5.5") == "anthropic/claude-opus-5.5"
 
 
 def test_applies_as_claude_only_on_bedrock(monkeypatch) -> None:
@@ -611,7 +614,8 @@ def test_applies_as_claude_only_on_bedrock(monkeypatch) -> None:
     monkeypatch.setattr(agents.settings, "llm_provider", "bedrock")
     assert applies_as("mistralai/mistral-large-4-0") is None
     assert applies_as("anthropic/claude-sonnet-4.6") == "claude-sonnet-4-6"
-    assert applies_as("anthropic/claude-sonnet-5.5") is None
+    assert applies_as("anthropic/claude-sonnet-5.5") == "claude-sonnet-5-5"
+    assert applies_as("anthropic/claude-opus-5.5") is None
 
 
 @pytest.mark.parametrize("explicit_off", [True, False])

@@ -179,11 +179,16 @@ def openrouter_eu_base_url(url: str, setting: str) -> str:
 # 4.5 is superseded, bumping this constant + the migration that seeds the
 # new prompt-template row's `model` is the two-line change that catches
 # every call site without grepping for the literal.
-HAIKU_MODEL = "claude-haiku-4-5-20251001"
+# Haiku 5.5 since 0272 (2026-12-07); maps to Haiku 4.5 on a Bedrock rollback.
+HAIKU_MODEL = "claude-haiku-5-5"
+
+
+DEFAULT_MODEL = "claude-sonnet-5-5"
 
 
 def _default_model() -> str:
-    return os.environ.get("LLM_MODEL", "claude-opus-4-8")
+    # Sonnet 5.5 since 0272: no prompt runs on Opus (owner decision 2026-12-06).
+    return os.environ.get("LLM_MODEL", DEFAULT_MODEL)
 
 
 # ── Provider abstraction (A2, cloud migration) ──────────────────────────────
@@ -206,6 +211,11 @@ _BEDROCK_MODEL_MAP_DEFAULT: dict[str, str] = {
     "claude-sonnet-4-6": "eu.anthropic.claude-sonnet-4-6",
     "claude-haiku-4-5-20251001": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
     "claude-haiku-4-5": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+    # Rollback only: the 5.5 names production uses since 0272 are not enabled
+    # on the AWS account, so a switch back to Bedrock serves the previous
+    # generation instead of failing every call.
+    "claude-sonnet-5-5": "eu.anthropic.claude-sonnet-4-6",
+    "claude-haiku-5-5": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
 }
 
 
@@ -269,6 +279,9 @@ _OPENROUTER_MODEL_MAP_DEFAULT: dict[str, str] = {
     "claude-sonnet-4-6": "anthropic/claude-sonnet-4.6",
     "claude-haiku-4-5-20251001": "anthropic/claude-haiku-4.5",
     "claude-haiku-4-5": "anthropic/claude-haiku-4.5",
+    # Production since 0272 (2026-12-07), chosen in the Model lab.
+    "claude-sonnet-5-5": "anthropic/claude-sonnet-5.5",
+    "claude-haiku-5-5": "anthropic/claude-haiku-5.5",
 }
 
 
@@ -338,7 +351,7 @@ def resolve_model(name: str) -> str:
         )
         default = _default_model()
         # LLM_MODEL itself may be a slug left over from OpenRouter; never recurse on it.
-        return resolve_model("claude-opus-4-8" if is_openrouter_slug(default) else default)
+        return resolve_model(DEFAULT_MODEL if is_openrouter_slug(default) else default)
     if provider != "bedrock":
         return name
     if name.startswith(("eu.anthropic.", "anthropic.")):

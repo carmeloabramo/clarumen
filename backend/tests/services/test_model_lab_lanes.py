@@ -62,7 +62,7 @@ def test_presets_are_complete_and_valid() -> None:
     for p in MAKER_PRESETS:
         for size in SIZE_CLASSES:
             assert is_openrouter_slug(p[size]), (p["label"], size)
-    assert MAKER_PRESETS[0]["label"] == "Production today"
+    assert MAKER_PRESETS[0]["label"] == "Before 0272"
 
 
 # ── columns ──────────────────────────────────────────────────────────────────

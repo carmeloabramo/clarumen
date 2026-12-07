@@ -68,6 +68,8 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 # those rows rendered an empty selector and every save of them failed the
 # whitelist below with a 422.
 PROMPT_MODEL_LABELS: dict[str, str] = {
+    "claude-sonnet-5-5": "Sonnet 5.5",
+    "claude-haiku-5-5": "Haiku 5.5",
     "claude-opus-4-8": "Opus 4.8",
     "claude-sonnet-5": "Sonnet 5",
     "claude-sonnet-4-6": "Sonnet 4.6",
@@ -273,7 +275,7 @@ class PromptModelOption(BaseModel):
 
 class PromptModelsOut(BaseModel):
     provider: str
-    # Used when a row's `model` is NULL (LLM_MODEL env, else claude-opus-4-8).
+    # Used when a row's `model` is NULL (LLM_MODEL env, else claude-sonnet-5-5).
     default: PromptModelOption
     options: list[PromptModelOption]
     # True on LLM_PROVIDER=openrouter: any `vendor/model` slug from the EU
@@ -1391,7 +1393,7 @@ def admin_health(
     # `agents.llm_configured()` already encodes the provider-aware answer and
     # was sitting unused here. Reported alongside the provider so the label can
     # say which credential actually matters.
-    from app.agents import llm_configured, resolve_model
+    from app.agents import _default_model, llm_configured, resolve_model
 
     llm_ok = llm_configured()
     llm_provider = settings.llm_provider
@@ -1448,14 +1450,12 @@ def admin_health(
     last_backup_error = (
         (last_attempt[1] or "")[:300] if last_attempt and not last_attempt[0] else None
     )
-    # The logical name, and what it actually resolves to. These differ in
-    # production: LLM_MODEL is unset so the default is `claude-opus-4-8`, but
-    # the Bedrock map sends `eu.anthropic.claude-opus-4-6-v1` because 4.8 is
-    # still gated on the AWS account. The page reported only the logical name,
-    # so it said the platform runs Opus 4.8 when it runs 4.6. Usage logging and
+    # The logical name, and what it actually resolves to. These can differ:
+    # on a Bedrock rollback `claude-sonnet-5-5` is sent as Sonnet 4.6, and the
+    # page once reported Opus 4.8 while Bedrock served 4.6. Usage logging and
     # pricing keep the logical name by design (see resolve_model's docstring),
     # which is why the difference is invisible everywhere else.
-    model = os.environ.get("LLM_MODEL", "claude-opus-4-8")
+    model = _default_model()
     model_resolved = resolve_model(model)
     prompt_count = db.execute(select(func.count()).select_from(PromptTemplate)).scalar()
 

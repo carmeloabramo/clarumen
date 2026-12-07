@@ -50,7 +50,7 @@ from app.services import budget
 
 log = logging.getLogger(__name__)
 
-EXTRACTOR_MODEL = "claude-sonnet-5"
+EXTRACTOR_MODEL = "claude-sonnet-5-5"
 
 # Cooldown after a manual edit during which Refine and Remove proposals
 # are demoted to soft suggestions ("FYI" rather than "recommended"). The

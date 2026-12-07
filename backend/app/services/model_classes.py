@@ -60,11 +60,12 @@ PROMPT_CLASS: dict[str, SizeClass] = {
 }
 
 # Editable starting points in the UI. OpenRouter ids from the EU catalogue
-# (checked 2026-12-06). "Production today" is the baseline: what Bedrock
-# serves now (opus-4-8 / sonnet-5 run as 4.6 there).
+# (checked 2026-12-06). "Before 0272" is what production ran on Bedrock until
+# 2026-12-07; production now runs the "Anthropic" lane's small and medium
+# models (Sonnet 5.5 also for large; see 0272 for per-kind exceptions).
 MAKER_PRESETS: list[dict[str, str]] = [
     {
-        "label": "Production today",
+        "label": "Before 0272",
         "small": "anthropic/claude-haiku-4.5",
         "medium": "anthropic/claude-sonnet-4.6",
         "large": "anthropic/claude-opus-4.6",

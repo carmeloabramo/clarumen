@@ -102,7 +102,7 @@ class TestDefaultModel:
 
     def test_default_when_unset(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("LLM_MODEL", raising=False)
-        assert _default_model() == "claude-opus-4-8"
+        assert _default_model() == "claude-sonnet-5-5"
 
 
 class TestGenderNeutralClause:

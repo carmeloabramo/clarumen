@@ -2,7 +2,9 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0271`.**
+**Current migration head: `0272`.**
+
+> `0272` (2026-12-07) Data only: pins every prompt kind's `prompt_templates.model` to `claude-haiku-5-5` (14 small kinds) or `claude-sonnet-5-5` (17), including the six large kinds that were NULL (Opus default). Rows holding an Admin-set OpenRouter slug are left alone and printed. Downgrade restores the pre-0272 values where the row still holds the 0272 value.
 
 > `0271` (2026-12-06) `model_lab_batches.lanes` and `class_overrides` (JSONB, nullable): Model lab "compare makers" batches. `lanes` is `[{label, small, medium, large}]` (OpenRouter ids); each case runs on the lane's model for its size class (`services/model_classes.py`). For these batches `models` holds the lane labels, which result rows use as their `model` key. NULL on "compare models" batches and every older row.
 

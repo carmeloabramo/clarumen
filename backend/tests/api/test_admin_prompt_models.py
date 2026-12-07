@@ -20,13 +20,16 @@ def test_models_endpoint_reports_what_bedrock_runs(monkeypatch) -> None:
     monkeypatch.delenv("LLM_BEDROCK_MODEL_MAP", raising=False)
     out = admin.prompt_models(None)
     assert out.provider == "bedrock"
-    assert out.default.value == "claude-opus-4-8"
-    assert out.default.runs == "claude-opus-4-6"
+    assert out.default.value == "claude-sonnet-5-5"
+    assert out.default.runs == "claude-sonnet-4-6"
     by_value = {o.value: o for o in out.options}
     assert by_value["claude-sonnet-4-6"].runs == "claude-sonnet-4-6"
     assert by_value["claude-sonnet-5"].runs == "claude-sonnet-4-6"
     assert by_value["claude-haiku-4-5-20251001"].runs == "claude-haiku-4-5-20251001"
     assert set(by_value) == admin.ALLOWED_PROMPT_MODELS
+    # Rollback: the 5.5 names production uses since 0272 run as 4.x on Bedrock.
+    assert by_value["claude-sonnet-5-5"].runs == "claude-sonnet-4-6"
+    assert by_value["claude-haiku-5-5"].runs == "claude-haiku-4-5-20251001"
 
 
 def test_models_endpoint_passes_through_without_mapping(monkeypatch) -> None:

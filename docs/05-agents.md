@@ -99,9 +99,9 @@ Different tasks get different Claude thinking budgets, trading cost for reasonin
 
 Model selection has **three layers**, resolved in this order. Don't hardcode model strings in individual agent files.
 
-**1. Per-agent pin (`prompt_templates.model`)** — the normal case, editable at `/admin/prompts` and set by migration. Most kinds pin **Sonnet 4.6**; cheap classification (safety, topic guard, intent) pins **Haiku 4.5**. A row with `model` NULL falls through to layer 2.
+**1. Per-agent pin (`prompt_templates.model`)** — the normal case, editable at `/admin/prompts` and set by migration. Since `0272` (2026-12-07) every kind is pinned: **`claude-haiku-5-5`** for 14 small-class kinds (classify / extract) and **`claude-sonnet-5-5`** for the other 17 (writing, assessment, coach, syntheses, plus `enrich_clean` and `coach_extractor`, which failed on Haiku 5.5 in the Model lab). No prompt runs on Opus. The class table is `services/model_classes.py::PROMPT_CLASS`; the evidence is in `docs/13-decisions.md` (2026-12-06). A row with `model` NULL falls through to layer 2.
 
-**2. The default** — `agents/__init__.py::_default_model()` returns **`claude-opus-4-8`** (overridable via `LLM_MODEL`, which is **not set on Render**, so production takes the default).
+**2. The default** — `agents/__init__.py::_default_model()` returns **`DEFAULT_MODEL` = `claude-sonnet-5-5`** since `0272` (was `claude-opus-4-8`; overridable via `LLM_MODEL`, which is **not set on Render**). `HAIKU_MODEL` (bypass fallback) is `claude-haiku-5-5`, `coach_extractor.EXTRACTOR_MODEL` is `claude-sonnet-5-5`.
 
 **3. Bedrock remap** — when `LLM_PROVIDER=bedrock`, the logical name is translated at the `messages.create(model=)` boundary only, via `_BEDROCK_MODEL_MAP_DEFAULT` (override wholesale with `LLM_BEDROCK_MODEL_MAP` JSON):
 
@@ -110,10 +110,12 @@ Model selection has **three layers**, resolved in this order. Don't hardcode mod
 | `claude-opus-4-8` / `-4-7` / `-4-6` | `eu.anthropic.claude-opus-4-6-v1` |
 | `claude-sonnet-5` / `claude-sonnet-4-6` | `eu.anthropic.claude-sonnet-4-6` |
 | `claude-haiku-4-5[-20251001]` | `eu.anthropic.claude-haiku-4-5-20251001-v1:0` |
+| `claude-sonnet-5-5` (rollback only) | `eu.anthropic.claude-sonnet-4-6` |
+| `claude-haiku-5-5` (rollback only) | `eu.anthropic.claude-haiku-4-5-20251001-v1:0` |
 
-**4. OpenRouter (`LLM_PROVIDER=openrouter`, built 2026-12-06, not live yet)** — same Anthropic SDK and Messages API, base URL `https://eu.openrouter.ai/api` (enforced by `openrouter_eu_base_url`; any other host raises `LLMError` and logs at ERROR). `_OPENROUTER_MODEL_MAP_DEFAULT` maps the logical Claude names to **the same models Bedrock serves today** (`anthropic/claude-opus-4.6`, `anthropic/claude-sonnet-4.6`, `anthropic/claude-haiku-4.5`; override with `LLM_OPENROUTER_MODEL_MAP`). Any `vendor/model` slug (`mistralai/mistral-large-4-0`, `openai/gpt-5-mini`, `anthropic/claude-sonnet-5.5`) passes through, so a prompt moves to another vendor by setting its model in Admin → Prompts — accepted there only on OpenRouter and only if listed in the public EU catalogue. A slug left on a row after a rollback to Bedrock falls back to the default model with an ERROR log.
+**4. OpenRouter (`LLM_PROVIDER=openrouter`, live since 2026-12-07, #200)** — same Anthropic SDK and Messages API, base URL `https://eu.openrouter.ai/api` (enforced by `openrouter_eu_base_url`; any other host raises `LLMError` and logs at ERROR). `_OPENROUTER_MODEL_MAP_DEFAULT` maps `claude-haiku-5-5` / `claude-sonnet-5-5` to `anthropic/claude-haiku-5.5` / `anthropic/claude-sonnet-5.5`, and the older logical names to the models Bedrock served (`anthropic/claude-opus-4.6`, `-sonnet-4.6`, `-haiku-4.5`); override with `LLM_OPENROUTER_MODEL_MAP`. Any `vendor/model` slug (`mistralai/mistral-large-4-0`, `openai/gpt-5-mini`, `anthropic/claude-sonnet-5.5`) passes through, so a prompt moves to another vendor by setting its model in Admin → Prompts — accepted there only on OpenRouter and only if listed in the public EU catalogue. A slug left on a row after a rollback to Bedrock falls back to the default model with an ERROR log.
 
-**So production actually runs Opus 4.6 wherever the default applies** — Opus 4.8 and Sonnet 5 are still gated on the AWS account, and the map downgrades one generation deliberately. Flip the map once ungated; no code change needed.
+**Rollback to Bedrock serves the previous generation**: the 5.5 names are not enabled on the AWS account, so the Bedrock map sends them as Sonnet 4.6 / Haiku 4.5 instead of failing (large prompts then run on Sonnet 4.6, not the Opus 4.6 they had before `0272`).
 
 **The remap is applied at the call boundary only**, so `llm_usage` and `pricing.py` keep logical names — cost rows stay comparable across the provider switch. (`pricing.py` also strips a leading `anthropic.` prefix so rates resolve identically either side of it.)
 

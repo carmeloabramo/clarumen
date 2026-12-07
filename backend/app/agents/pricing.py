@@ -7,6 +7,10 @@
 # Bedrock serves the same per-token rates (IDs gain an "anthropic." prefix —
 # stripped in cost_cents below).
 _PRICES: dict[str, tuple[int, int]] = {
+    # Claude API reference (bundled claude-api skill), 2026-12-07:
+    # Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50 per 1M (prompts <= 100K tokens).
+    "claude-sonnet-5-5": (200, 1000),
+    "claude-haiku-5-5": (10, 50),
     "claude-opus-4-8": (500, 2500),
     "claude-opus-4-7": (500, 2500),  # was (1500, 7500) — 3x too high
     "claude-opus-4-6": (500, 2500),
