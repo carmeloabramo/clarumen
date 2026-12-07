@@ -2155,7 +2155,7 @@
       "primaryCta": "Join the waitlist",
       "secondaryCta": "See how it works",
       "microcopyStrong": "€29 / month.",
-      "microcopyRest": "Cancel anytime. No trial gates, no annual lock-in.",
+      "microcopyRest": "Cancel anytime. No trial traps, no annual lock-in.",
       "eyebrow": "AI career coach · career strategy · tailored CVs"
     },
     "flow": {
@@ -2413,11 +2413,15 @@
         },
         {
           "q": "What data does the AI career coach use?",
-          "a": "Only what you tell it. Your career base, reflections, and uploaded materials. We don't train shared models on your data; nothing leaves your account. Full export and full deletion are first-class controls."
+          "a": "Only what you tell it: your career base, reflections and uploaded materials. We don't train models on your data, and the AI providers we use don't either. We never sell it. Full export and full deletion are first-class controls."
         },
         {
           "q": "AI career coach vs a human career coach: what is the difference?",
           "a": "It isn't a replacement — a great human coach is more powerful and roughly twenty times the price. Clarumen is what you use between sessions, or in place of one when you can't afford the cadence. The model holds your context so the work doesn't reset every time."
+        },
+        {
+          "q": "Is there a limit on how much I can use?",
+          "a": "Pro has no caps on what you do. A generous monthly AI allowance keeps the service fair for everyone, and most people never get near it. If you come close, you'll see a notice with the date it renews; if you use it all, the AI features pause until then. Your applications, notes, CVs and exports keep working."
         }
       ]
     },
@@ -2564,7 +2568,7 @@
   "landingTrust": {
     "eyebrow": "Trust",
     "title": "EU-hosted career data. No training on your data.",
-    "body1": "Hosted in the EU today and on cloud cutover. Your career model never leaves the platform you signed up to.",
+    "body1": "Hosted in the EU: servers in Frankfurt, files in EU storage, AI requests through an EU endpoint.",
     "body2": "The AI models behind the coach run through providers that do not train on the messages we send them. We never sell your data. If you work with a human career coach, you choose exactly what they can see — and your conversations with the AI coach are never shared.",
     "body3": "Full export and full deletion are first-class controls. Always.",
     "dataLink": "How we handle your data →"

@@ -2413,11 +2413,15 @@
         },
         {
           "q": "Quali dati usa il coach di carriera AI?",
-          "a": "Solo ciò che gli racconti tu. Career base, riflessioni e materiali caricati. Non addestriamo modelli condivisi sui tuoi dati; nulla esce dal tuo account. Esportazione completa e cancellazione completa sono controlli di prima classe."
+          "a": "Solo ciò che gli racconti tu: career base, riflessioni e materiali caricati. Non addestriamo modelli sui tuoi dati, e nemmeno i fornitori AI che usiamo. Non li vendiamo mai. Esportazione completa e cancellazione completa sono controlli di prima classe."
         },
         {
           "q": "Coach di carriera AI o coach umano: qual è la differenza?",
           "a": "Non è un sostituto — un grande coach umano è più potente e costa all'incirca venti volte di più. Clarumen è ciò che usi tra una sessione e l'altra, o al posto di una quando non puoi permetterti la cadenza. Il modello tiene il contesto, così il lavoro non riparte da zero ogni volta."
+        },
+        {
+          "q": "C'è un limite a quanto posso usare?",
+          "a": "Pro non ha tetti su ciò che fai. Un'ampia disponibilità AI mensile mantiene il servizio equo per tutti, e la maggior parte delle persone non ci si avvicina mai. Se ti ci avvicini, vedi un avviso con la data del rinnovo; se la esaurisci, le funzioni AI si fermano fino ad allora. Candidature, note, CV ed export continuano a funzionare."
         }
       ]
     },
@@ -2564,7 +2568,7 @@
   "landingTrust": {
     "eyebrow": "Fiducia",
     "title": "Dati di carriera ospitati in Europa. Nessun addestramento sui tuoi dati.",
-    "body1": "Ospitato nell'UE oggi e al passaggio al cloud. Il tuo modello di carriera non lascia mai la piattaforma su cui ti sei registrato.",
+    "body1": "Ospitato nell'UE: server a Francoforte, file su storage UE, richieste AI tramite un endpoint UE.",
     "body2": "I modelli AI alla base del coach passano da fornitori che non si addestrano sui messaggi che inviamo. Non vendiamo mai i tuoi dati. Se lavori con un career coach, scegli tu esattamente cosa può vedere — e le tue conversazioni con il coach AI non vengono mai condivise.",
     "body3": "Esportazione completa e cancellazione completa sono controlli di prima classe. Sempre.",
     "dataLink": "Come trattiamo i tuoi dati →"

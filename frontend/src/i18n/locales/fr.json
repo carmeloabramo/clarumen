@@ -2413,11 +2413,15 @@
         },
         {
           "q": "Quelles données le coach de carrière IA utilise-t-il ?",
-          "a": "Seulement ce que vous lui dites. Career base, réflexions et documents téléversés. Nous n'entraînons pas de modèles partagés sur vos données ; rien ne sort de votre compte. Export complet et suppression complète sont des contrôles de première classe."
+          "a": "Seulement ce que vous lui dites : career base, réflexions et documents téléversés. Nous n'entraînons pas de modèles sur vos données, et les fournisseurs d'IA que nous utilisons non plus. Nous ne les vendons jamais. Export complet et suppression complète sont des contrôles de première classe."
         },
         {
           "q": "Coach de carrière IA ou coach humain : quelle est la différence ?",
           "a": "Ce n'est pas un remplacement — un grand coach humain est plus puissant et coûte environ vingt fois plus cher. Clarumen est ce que vous utilisez entre les sessions, ou à la place d'une session quand vous ne pouvez pas vous offrir la cadence. Le modèle garde votre contexte, donc le travail ne repart pas de zéro à chaque fois."
+        },
+        {
+          "q": "Y a-t-il une limite d'utilisation ?",
+          "a": "Pro n'a aucun plafond sur ce que vous faites. Une allocation IA mensuelle généreuse garde le service équitable pour tous, et la plupart des gens n'en approchent jamais. Si vous vous en approchez, un avis indique la date de renouvellement ; si vous l'utilisez entièrement, les fonctions IA se mettent en pause jusque-là. Vos candidatures, notes, CV et exports continuent de fonctionner."
         }
       ]
     },
@@ -2564,7 +2568,7 @@
   "landingTrust": {
     "eyebrow": "Confiance",
     "title": "Données de carrière hébergées dans l'UE. Aucun entraînement sur vos données.",
-    "body1": "Hébergé dans l'UE aujourd'hui et lors du passage au cloud. Votre modèle de carrière ne quitte jamais la plateforme à laquelle vous vous êtes inscrit.",
+    "body1": "Hébergé dans l'UE : serveurs à Francfort, fichiers stockés dans l'UE, requêtes IA via un point d'accès européen.",
     "body2": "Les modèles d'IA derrière le coach passent par des fournisseurs qui ne s'entraînent pas sur les messages que nous leur envoyons. Nous ne vendons jamais vos données. Si vous travaillez avec un coach de carrière, vous choisissez exactement ce qu'il peut voir — et vos conversations avec le coach IA ne sont jamais partagées.",
     "body3": "L'export complet et la suppression complète sont des contrôles de premier ordre. Toujours.",
     "dataLink": "Comment nous traitons vos données →"

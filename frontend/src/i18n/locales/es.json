@@ -2413,11 +2413,15 @@
         },
         {
           "q": "¿Qué datos usa el coach de carrera con IA?",
-          "a": "Solo lo que tú le cuentas. Career base, reflexiones y materiales subidos. No entrenamos modelos compartidos con tus datos; nada sale de tu cuenta. Exportación completa y eliminación completa son controles de primera clase."
+          "a": "Solo lo que tú le cuentas: career base, reflexiones y materiales subidos. No entrenamos modelos con tus datos, y los proveedores de IA que usamos tampoco. Nunca los vendemos. Exportación completa y eliminación completa son controles de primera clase."
         },
         {
           "q": "Coach de carrera con IA frente a coach humano: ¿cuál es la diferencia?",
           "a": "No es un reemplazo — un gran coach humano es más potente y cuesta aproximadamente veinte veces más. Clarumen es lo que usas entre sesiones, o en lugar de una cuando no puedes permitirte la frecuencia. El modelo guarda tu contexto, así el trabajo no reinicia cada vez."
+        },
+        {
+          "q": "¿Hay un límite de uso?",
+          "a": "Pro no tiene topes en lo que haces. Una asignación mensual de IA generosa mantiene el servicio justo para todos, y la mayoría nunca se acerca. Si te acercas, verás un aviso con la fecha de renovación; si la usas entera, las funciones de IA se pausan hasta entonces. Tus candidaturas, notas, CV y exportaciones siguen funcionando."
         }
       ]
     },
@@ -2564,7 +2568,7 @@
   "landingTrust": {
     "eyebrow": "Confianza",
     "title": "Datos de carrera alojados en la UE. Sin entrenamiento con tus datos.",
-    "body1": "Alojado en la UE hoy y en la migración a la nube. Tu modelo de carrera nunca sale de la plataforma en la que te registraste.",
+    "body1": "Alojado en la UE: servidores en Fráncfort, archivos en almacenamiento de la UE y peticiones de IA a través de un endpoint de la UE.",
     "body2": "Los modelos de IA que hay detrás del coach funcionan a través de proveedores que no entrenan con los mensajes que les enviamos. Nunca vendemos tus datos. Si trabajas con un coach de carrera, tú eliges exactamente qué puede ver — y tus conversaciones con el coach de IA nunca se comparten.",
     "body3": "La exportación completa y la eliminación completa son controles de primera clase. Siempre.",
     "dataLink": "Cómo tratamos tus datos →"
