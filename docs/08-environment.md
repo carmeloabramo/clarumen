@@ -22,8 +22,8 @@ drift silently.
 
 | Variable | Value | Why |
 |---|---|---|
-| `LLM_PROVIDER` | `bedrock` | Selects the AWS Bedrock transport. Default is `anthropic` (direct SDK) — that's the local/dev path. `openrouter` selects OpenRouter's EU endpoint (needs `OPENROUTER_LLM_API_KEY`); built 2026-12-06, switched on only by the cutover commit. |
-| `AWS_REGION` | `eu-central-1` | Bedrock region. See `07-deployment.md` §LLM residency for why "eu-central-1" is shorthand for an EU **cross-region inference profile**. |
+| `LLM_PROVIDER` | `openrouter` | OpenRouter's EU endpoint (needs `OPENROUTER_LLM_API_KEY`); live since 2026-12-07 (#200). `bedrock` is the rollback (AWS Bedrock EU). Default is `anthropic` (direct SDK) — that's the local/dev path. |
+| `AWS_REGION` | `eu-central-1` | Bedrock region (rollback only since 2026-12-07). See `07-deployment.md` §LLM residency for why "eu-central-1" is shorthand for an EU **cross-region inference profile**. |
 | `STORAGE_BACKEND` | `s3` | Selects `S3Storage`. Default `local` writes to the filesystem — correct for dev, wrong for Render's ephemeral disk. |
 | `STORAGE_REGION` | `auto` | R2 requires `auto`; plain AWS S3 would use a real region. |
 | `STORAGE_BUCKET` | `clarumen-artifacts` | Cloudflare R2, EU jurisdiction. |
@@ -47,7 +47,7 @@ Render deploy failed.
 | `DATA_ENCRYPTION_KEY` | `openssl rand -hex 32`. **Boot fails without it** — though `services/crypto.py` still has zero callers, so nothing is encrypted with it yet. |
 | `STORAGE_ENDPOINT_URL` | R2 S3 endpoint, `https://<account>.eu.r2.cloudflarestorage.com`. |
 | `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | R2 API token scoped to the bucket. |
-| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | IAM user `clarumen-bedrock` (invoke + discovery). Bedrock also resolves via the boto3 default chain. |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | IAM user `clarumen-bedrock` (invoke + discovery). Rollback only since 2026-12-07; remove with the Bedrock decommission. Bedrock also resolves via the boto3 default chain. |
 | `SES_ACCESS_KEY_ID` / `SES_SECRET_ACCESS_KEY` | IAM user `clarumen-ses-send`: `ses:SendEmail` only, conditioned on `ses:FromAddress = noreply@clarumen.com`. Deliberately **not** the Bedrock `AWS_*` pair — a leaked mail key cannot spend the LLM budget, and a leaked Bedrock key cannot send mail. |
 | `SENTRY_DSN` | EU project (`ingest.de.sentry.io`), **set 2026-08-22**. Lives in `clarumen-config`, so all three services read it — API, worker and cron each call `init_sentry()` from `app/observability.py`. |
 | `OPENROUTER_API_KEY` | Admin → Model lab only (`services/model_lab.py`). Scoped to `clarumen-api`. Key from the OpenRouter `clarumen-lab` workspace (EU only, Safety Retention allowed), so invented test data only, never user data. The lab calls `OPENROUTER_BASE_URL` (default and only accepted host: `https://eu.openrouter.ai/api/v1`). Unset = the lab is off. |
@@ -102,9 +102,9 @@ credentials the magic link is logged instead of sent, which is usually what you 
 | `STORAGE_BACKEND` | `local` | |
 | `STORAGE_LOCAL_ROOT` | `/data/pdfs` | Filesystem root for `LocalStorage`. **This is the last surviving trace of the old `PDF_DIR`** — the DB columns hold storage *keys* now, not paths. |
 | `LLM_MODEL` | `claude-sonnet-5-5` (since `0272`; was `claude-opus-4-8`) | Overrides the default model. **Not set in production.** |
-| `LLM_BEDROCK_MODEL_MAP` | — | JSON, merged over the built-in map. The upgrade path once Opus 4.8 / Sonnet 5 ungate on the AWS account — env-only, no code change. |
+| `LLM_BEDROCK_MODEL_MAP` | — | JSON, merged over the built-in Bedrock map. Only matters on rollback. |
 | `OPENROUTER_LLM_BASE_URL` | `https://eu.openrouter.ai/api` | The SDK appends `/v1/messages`. Any host other than `eu.openrouter.ai` is refused (`LLMError`, ERROR log). |
-| `LLM_OPENROUTER_MODEL_MAP` | — | JSON, merged over the built-in logical-name → slug map (today: the same Claude models Bedrock serves). Non-slug values are ignored with an ERROR log. |
+| `LLM_OPENROUTER_MODEL_MAP` | — | JSON, merged over the built-in logical-name → slug map (Haiku 5.5, Sonnet 5.5, Opus 5.5, plus the 4.x names). Non-slug values are ignored with an ERROR log. |
 | `LOG_LEVEL` / `LOG_FORMAT` | — | structlog output. |
 | `FOUNDER_EMAIL` | `owner@example.com` (in `render.yaml`) | Destination for **operational** notifications: inbound segment leads *and* spend-anomaly pages. Unset ⇒ both senders no-op with a log warning; the DB row is still written, so **the failure is silent**. `/admin/health` reports `spend_paging_configured` for exactly this reason. Was absent from `render.yaml` until 2026-08-22 while the code already depended on it. |
 | `WORKER_HEARTBEAT_PATH` | — | Worker liveness file. |

@@ -17,7 +17,7 @@
 | **Cron** | Render cron `clarumen-cron` (`python -m app.cron`, 03:00 UTC) | Push to **`main`** |
 | **Database** | Render Postgres `clarumen-db` (Frankfurt, PG16) | `preDeployCommand: alembic upgrade head` on every API deploy |
 | **Artefacts** (CV/cover-letter PDF+DOCX) | Cloudflare **R2** bucket `clarumen-artifacts` (EU) | Written at runtime, key `{account_id}/{filename}` |
-| **LLM** | AWS **Bedrock** `eu-central-1` (`eu.anthropic.*`) | Runtime; `LLM_PROVIDER=bedrock` |
+| **LLM** | **OpenRouter** EU endpoint `eu.openrouter.ai` (Claude Haiku 5.5 / Sonnet 5.5, ZDR only); rollback: AWS Bedrock `eu-central-1` | Runtime; `LLM_PROVIDER=openrouter` (since 2026-12-07) |
 | **Email** | **Amazon SES** (`eu-central-1`), sender `noreply@clarumen.com`, MAIL FROM `mail.clarumen.com` | Runtime |
 | **DNS** | Cloudflare zone `clarumen.com` (business account) | Manual |
 
@@ -113,7 +113,17 @@ Verified pre-migration dump: `clarumen-backup-2026-08-19.dump` (NAS + owner's la
 sha256-matched). To go back: restore that dump into the NAS Postgres, `docker compose up`
 the stack, and re-point DNS. See `docs/cloud-migration-status.md` for the full runbook.
 
-## LLM residency — why Bedrock EU, and the precise claim to make
+## LLM residency — current: OpenRouter EU (since 2026-12-07)
+
+**What runs.** `LLM_PROVIDER=openrouter`, base URL `https://eu.openrouter.ai/api` (any other host is refused in code), key `OPENROUTER_LLM_API_KEY` (`clarumen-prod-2`, [amount]/month limit). The account routes only to zero-data-retention endpoints; endpoints that train on data are off. Observed routing: Sonnet 5.5 → Amazon Bedrock EU, Haiku 5.5 → Google Vertex EU; both are on OpenRouter's ZDR endpoint list.
+
+**The precise claim.** Prompts, completions and inference stay in Europe (EU/EEA, UK, Switzerland); a request with no eligible European endpoint fails rather than leaving the region. OpenRouter's account, billing, security-log and request metadata (time, model, tokens, cost) may be stored in the US. We send no user, session or account identifiers. OpenRouter, Inc. (New York) is the processor; Bedrock and Vertex are its sub-processors. Sources, DPA terms and open items: `docs/18-dpia-draft.md` §Sharing.
+
+**Why the August verdict below changed.** It rejected OpenRouter because its DPA looked enterprise-gated and it seemed to act as a controller with its own analytics. By December 2026: the DPA is incorporated into the Terms for commercial use (SCCs, Irish law), the EU endpoint keeps inference in-region, prompt logging is opt-in and skipped on the EU domain, and ZDR is enforceable account-wide. Choice and model-lab evidence: `docs/13-decisions.md` (2026-12-06/07).
+
+**Rollback.** Set `LLM_PROVIDER` back to `bedrock` in `render.yaml` and merge. The Bedrock map serves the 5.5 names as Sonnet 4.6 / Haiku 4.5. The AWS keys stay until Bedrock is decommissioned (`docs/cloud-migration-status.md`).
+
+## LLM residency — history: why Bedrock EU (2026-08-20 → 2026-12-07)
 
 Rescued verbatim from `docs/11-cloud-architecture.md` when that document was marked
 historical (2026-08-21). The surrounding stack in `docs/11` was abandoned, but this

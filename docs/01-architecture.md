@@ -37,18 +37,82 @@ Deployment specifics (what deploys what, DNS, rollback): [`07-deployment.md`](./
 ┌────────────────────────────────────┴─────────────────────────┐
 │  Render · clarumen-worker   (python -m app.worker)           │
 │  · Claims assessment_queue rows (FOR UPDATE SKIP LOCKED)     │
-│  · Runs assessments via Bedrock; lease reaper; SIGTERM drain │
+│  · Runs assessments via the LLM; lease reaper; SIGTERM drain │
 ├──────────────────────────────────────────────────────────────┤
 │  Render · clarumen-cron     (python -m app.cron, 03:00 UTC)  │
 │  · Retention sweep + rate-limit reaper                       │
 └──────────────────────────────────────────────────────────────┘
 
-        external:  AWS Bedrock eu-central-1  ·  Resend (EU)
+        external:  OpenRouter EU (LLM)  ·  Amazon SES (email)  ·  Sentry (EU)
 ```
 
 All three Render services run the **same image** (`backend/Dockerfile`), differing only by
 command. There is no `web` container and no one-shot `migrate` container — the SPA is
 served by Pages, and migrations run as the API's `preDeployCommand`.
+
+## System architecture and data residency
+
+Updated 2026-12-07. Solid arrows carry user data; dashed arrows carry metadata or optional traffic.
+Everything inside the "Europe" box stores or processes personal data in the EU/EEA (OpenRouter's
+in-region guarantee also covers the UK and Switzerland). The "United States" box holds no career content.
+
+```mermaid
+flowchart LR
+    user([Browser])
+
+    subgraph EU["Europe"]
+        direction LR
+        subgraph CF["Cloudflare"]
+            pages["Pages<br/>React SPA<br/>clarumen.com"]
+            r2[("R2 · EU jurisdiction<br/>CV / letter PDF + DOCX")]
+        end
+        subgraph RENDER["Render · Frankfurt"]
+            api["clarumen-api<br/>FastAPI · WeasyPrint<br/>preDeploy: alembic upgrade head"]
+            worker["clarumen-worker<br/>assessment queue"]
+            cron["clarumen-cron<br/>retention 03:00 UTC"]
+            db[("Postgres 16 · clarumen-db<br/>data · job queue · rate limits<br/>sessions · analytics events")]
+        end
+        subgraph LLM["LLM path · ZDR endpoints only"]
+            orEU["OpenRouter EU endpoint<br/>eu.openrouter.ai"]
+            bedrock["Amazon Bedrock EU<br/>Sonnet 5.5"]
+            vertex["Google Vertex EU<br/>Haiku 5.5"]
+        end
+        ses["Amazon SES<br/>eu-central-1<br/>magic links"]
+        sentry["Sentry · EU<br/>errors, PII-scrubbed"]
+    end
+
+    subgraph US["United States"]
+        orMeta["OpenRouter, Inc.<br/>account · billing · request metadata"]
+        stripe["Stripe<br/>billing · currently off"]
+    end
+
+    rollback["Bedrock EU direct<br/>rollback: LLM_PROVIDER=bedrock"]
+
+    user -->|HTTPS| pages
+    user -->|"HTTPS · ja_session cookie"| api
+    api --> db
+    worker --> db
+    cron --> db
+    api --> r2
+    api -->|"coach, tailoring, normaliser…"| orEU
+    worker -->|assessments| orEU
+    orEU --> bedrock
+    orEU --> vertex
+    orEU -.->|"tokens, cost, timing<br/>no user ids"| orMeta
+    api --> ses
+    api -.-> sentry
+    worker -.-> sentry
+    cron -.-> sentry
+    api -.->|"checkout, when billing is on"| stripe
+    api -.->|"not in use"| rollback
+```
+
+What the diagram encodes:
+
+- **One image, three Render services.** Same `backend/Dockerfile`; only the start command differs.
+- **Postgres does four jobs.** Data, the assessment queue (`FOR UPDATE SKIP LOCKED`), the shared rate limiter and server-side sessions. Product analytics are in-house events in the same database; there is no third-party analytics SDK.
+- **LLM calls go through one function.** `agents/__init__.py::call()` (plus four documented bypass agents) builds a Messages API request; `LLM_PROVIDER` picks the transport. Each prompt kind is pinned to Haiku 5.5 or Sonnet 5.5 in `prompt_templates` (migration `0272`); OpenRouter picks the European endpoint.
+- **The US boundary is metadata only.** OpenRouter stores per-request metadata and account records in the US; we send no user, session or account identifiers. Stripe receives billing data only once billing is switched on.
 
 ## Key design decisions
 
@@ -112,7 +176,7 @@ Browser → POST /api/jobs  (or /api/jobs/{id}/assess to re-run)
        (account 2 / global 4), priority desc → FIFO; take a lease
     2. Load career base (3 master CVs + achievements + positioning
        + personality)
-    3. Build the request (Bedrock EU in prod; same shape either provider):
+    3. Build the request (OpenRouter EU in prod; same shape for every provider):
          - system block (career base) → cached across calls for same profile
          - user block (job text + assessment prompt template)
     4. Call the model, validate JSON against Pydantic schema
@@ -166,9 +230,9 @@ See [`06-auth.md`](./06-auth.md).
 
 | Service | Used for | Required | Notes |
 |---|---|---|---|
-| **AWS Bedrock** `eu-central-1` | All LLM tasks | Yes | `LLM_PROVIDER=bedrock`. EU inference profiles; AWS is processor of record, Anthropic its sub-processor. Falls back to the direct Anthropic SDK when `LLM_PROVIDER=anthropic` (local dev only). |
+| **OpenRouter** (EU endpoint `eu.openrouter.ai`) | All LLM tasks | Yes | `LLM_PROVIDER=openrouter` since 2026-12-07. Anthropic SDK, Messages API; the EU base URL is enforced in code. Account set to zero-retention endpoints only. OpenRouter routes to **Amazon Bedrock EU** or **Google Vertex EU** (its sub-processors). Inference stays in Europe; OpenRouter's account and request metadata may be stored in the US. Rollback: `LLM_PROVIDER=bedrock` (direct Bedrock EU, 4.x models). Local dev: `LLM_PROVIDER=anthropic`. |
 | **Cloudflare R2** (EU) | Rendered CV / cover-letter PDF + DOCX | Yes in cloud | `STORAGE_BACKEND=s3`. Load-bearing — Render's disk is ephemeral, so local storage would lose artefacts on every deploy. |
 | **Render Postgres** | Everything persistent, incl. the job queue and rate-limit counters | Yes | |
-| **Amazon SES** (`eu-central-1`) | Magic-link + notification email | Yes | Without it there is no way to log in. Replaced Resend 2026-09-23 — Resend stored full message content in the US, and a magic-link body is a live bearer credential. SES stores no message content at rest (no archiving configuration set), and no click tracking, so links are never rewritten. Same AWS account as Bedrock, separate send-only IAM key. |
+| **Amazon SES** (`eu-central-1`) | Magic-link + notification email | Yes | Without it there is no way to log in. Replaced Resend 2026-09-23 — Resend stored full message content in the US, and a magic-link body is a live bearer credential. SES stores no message content at rest (no archiving configuration set), and no click tracking, so links are never rewritten. Same AWS account as the Bedrock rollback, separate send-only IAM key. |
 | **Cloudflare Pages + DNS** | Serving the SPA, the zone | Yes | No longer optional — it *is* the frontend. |
 | **Sentry** (EU) | Error reporting, all three services | No | Live 2026-08-22. PII-scrubbed, tokens redacted, tagged by `component`. The app boots without it, so still not *required*. |

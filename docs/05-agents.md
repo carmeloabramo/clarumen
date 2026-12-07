@@ -1,6 +1,6 @@
 # Agents
 
-All LLM tasks live in `backend/app/agents/`. Each agent is a Python module with one primary function that takes structured inputs, calls Claude, and returns validated output. **In production the transport is AWS Bedrock `eu-central-1`, not the direct Anthropic API** — `LLM_PROVIDER` selects it (`agents/__init__.py`); the request shape (system blocks, thinking, effort, streaming) is byte-identical either way, only the client and the model id differ.
+All LLM tasks live in `backend/app/agents/`. Each agent is a Python module with one primary function that takes structured inputs, calls Claude, and returns validated output. **In production the transport is OpenRouter's EU endpoint (since 2026-12-07), not the direct Anthropic API** — `LLM_PROVIDER` selects it (`agents/__init__.py`; `bedrock` remains as rollback); the request shape (system blocks, thinking, effort, streaming) is the same for every provider, only the client, base URL and model id differ.
 
 ## Agent inventory
 
@@ -354,10 +354,10 @@ The `safety.py` and `topic_classifier.py` modules are the two exceptions: they'r
 
 | Agent | Model | Why it bypasses `call()` |
 |---|---|---|
-| `safety.py` | Haiku 4.5 | Pre-flight gate; *is* the budget enforcer — can't be subject to it |
-| `topic_classifier.py` | Haiku 4.5 | Pre-flight gate; same reason as `safety.py` |
-| `role_summary_restructurer.py` | Haiku 4.5 | Runs from migration backfill where there's no logged-in account context for budget gating |
-| `coach_extractor.py` | Sonnet 4.6 | Background trigger on drawer close; the default Opus model + per-account budget gate are the wrong primitives for fire-and-forget extraction |
+| `safety.py` | Haiku 5.5 | Pre-flight gate; *is* the budget enforcer — can't be subject to it |
+| `topic_classifier.py` | Haiku 5.5 | Pre-flight gate; same reason as `safety.py` |
+| `role_summary_restructurer.py` | Haiku 5.5 | Runs from migration backfill where there's no logged-in account context for budget gating |
+| `coach_extractor.py` | Sonnet 5.5 | Background trigger on drawer close; the per-account budget gate is the wrong primitive for fire-and-forget extraction |
 
 If a fifth agent wants to bypass, the question to ask is: does its execution context genuinely make the wrapper's primitives wrong (no account, no budget gate, fire-and-forget background work), or is bypassing just convenient? Only the former is acceptable.
 

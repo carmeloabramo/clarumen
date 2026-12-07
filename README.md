@@ -68,7 +68,7 @@ api.clarumen.com      → Render · clarumen-api (FastAPI, Frankfurt)
 Render · clarumen-worker  — drains the assessment queue, reaps expired leases
 Render · clarumen-cron    — daily retention + rate-limit sweep, 03:00 UTC
 
-external:  AWS Bedrock eu-central-1  ·  Resend (EU)
+external:  OpenRouter EU (Claude)  ·  Amazon SES eu-central-1  ·  Sentry (EU)
 ```
 
 All three Render services run the **same image** (`backend/Dockerfile`), differing only by
@@ -101,7 +101,7 @@ docker compose logs api | grep "magic link would be"
 ```
 
 Five containers: `db`, a one-shot `migrate`, `api`, `worker`, and `web`. Locally the LLM
-calls go to the Anthropic API directly (`LLM_PROVIDER=anthropic`); production uses Bedrock.
+calls go to the Anthropic API directly (`LLM_PROVIDER=anthropic`); production uses OpenRouter's EU endpoint.
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) for branch and commit conventions.
 
@@ -135,8 +135,8 @@ rationale behind a design choice.
 - **Backend** — Python 3.13, FastAPI, SQLAlchemy 2.0, Alembic
 - **Frontend** — React 18, TypeScript 5.7 (strict), Vite 6, Tailwind CSS, shadcn/ui
 - **Database** — Postgres 16, which also backs the job queue, rate limiter and sessions
-- **LLM** — Claude via AWS Bedrock (`eu-central-1`), Opus by default with per-agent pins to
-  Sonnet and Haiku. Models and prompts are stored per agent in the database and editable at
+- **LLM** — Claude Haiku 5.5 and Sonnet 5.5 via OpenRouter's EU endpoint (zero-retention
+  endpoints only; Bedrock EU kept as rollback). Every prompt is pinned to one of the two. Models and prompts are stored per agent in the database and editable at
   runtime; prompt caching covers the career-base context. See [`docs/05-agents.md`](docs/05-agents.md).
 - **Documents** — WeasyPrint for PDF with three templates (`executive_bold`, `plex_ledger`,
   `slate_accent`); DOCX via pandoc
