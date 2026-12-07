@@ -120,11 +120,11 @@ def test_llm_configured_is_provider_aware(db, account, monkeypatch) -> None:
 
 def test_default_model_reports_what_actually_runs(db, account, monkeypatch) -> None:
     """`default_model` is the logical name; `default_model_resolved` is the id
-    sent to the provider. In production these differ — LLM_MODEL is unset so the
-    default is claude-opus-4-8, but the Bedrock map sends
-    eu.anthropic.claude-opus-4-6-v1 because 4.8 is gated on the AWS account. The
-    page reported only the logical name and so claimed the platform runs a model
-    it does not.
+    sent to the provider. Under Bedrock these differ: the default
+    claude-sonnet-5-5 (since 0272) is sent as eu.anthropic.claude-sonnet-4-6,
+    because the 5.5 models are not enabled on the AWS account. The page once
+    reported only the logical name and so claimed the platform runs a model it
+    does not.
     """
     from app.config import settings as _settings
 
@@ -132,7 +132,8 @@ def test_default_model_reports_what_actually_runs(db, account, monkeypatch) -> N
     monkeypatch.delenv("LLM_MODEL", raising=False)
     h = admin_health(_=uuid4(), db=db)
 
-    assert h["default_model"] == "claude-opus-4-8"
+    assert h["default_model"] == "claude-sonnet-5-5"
+    assert h["default_model_resolved"] == "eu.anthropic.claude-sonnet-4-6"
     assert h["default_model_resolved"].startswith("eu.anthropic."), (
         "under bedrock the resolved id must be an EU inference profile"
     )

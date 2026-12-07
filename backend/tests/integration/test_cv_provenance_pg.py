@@ -48,7 +48,8 @@ def test_prompt_seeded_with_haiku_pinned(db):
     row = db.execute(
         text("SELECT model, version FROM prompt_templates WHERE kind = 'cv_provenance'")
     ).one()
-    assert row[0] == "claude-haiku-4-5-20251001", "the 0065→0066 lesson: pin in the INSERT"
+    # Seeded on Haiku 4.5 (pinned in the INSERT: the 0065→0066 lesson); 0272 moved it.
+    assert row[0] == "claude-haiku-5-5", "the 0065→0066 lesson: pin in the INSERT"
     assert row[1] == 1
 
 

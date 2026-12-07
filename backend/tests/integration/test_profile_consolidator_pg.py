@@ -267,7 +267,8 @@ def test_prompt_seeded_with_haiku_pin(db):
     row = db.execute(
         text("SELECT model, version FROM prompt_templates WHERE kind = 'profile_consolidate'")
     ).one()
-    assert row.model == "claude-haiku-4-5-20251001" and row.version == 1
+    # Seeded on Haiku 4.5; 0272 moved it.
+    assert row.model == "claude-haiku-5-5" and row.version == 1
 
 
 def test_old_pending_signals_are_ordered_first(db, accounts, llm):

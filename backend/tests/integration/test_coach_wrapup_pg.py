@@ -266,5 +266,5 @@ def test_wrapup_prompt_is_seeded_on_haiku(db):
     row = db.execute(
         text("SELECT model, version FROM prompt_templates WHERE kind = 'coach_session_wrapup'")
     ).one()
-    assert row.model == "claude-haiku-4-5-20251001"
+    assert row.model == "claude-haiku-5-5"  # seeded on Haiku 4.5; 0272 moved it
     assert row.version == 1
