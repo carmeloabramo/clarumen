@@ -202,6 +202,14 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # Fit report voice (2026-12-07): assessment v6 writes to the person ("you").
     # The owner asked for this edit directly ("do the fit report v6").
     ("0274_assessment_v6_second_person.py", "assessment"),
+    # Same voice fix for six more user-read prompts (2026-12-07). The owner
+    # asked for these edits directly ("fix the other six prompts").
+    ("0275_interview_prep_second_person.py", "interview_prep"),
+    ("0276_coach_synthesis_second_person.py", "coach_synthesis"),
+    ("0277_coach_role_fit_synthesis_second_person.py", "coach_role_fit_synthesis"),
+    ("0278_coach_offer_decision_synthesis_second_person.py", "coach_offer_decision_synthesis"),
+    ("0279_coach_promotion_synthesis_second_person.py", "coach_promotion_synthesis"),
+    ("0280_coach_negotiation_synthesis_second_person.py", "coach_negotiation_synthesis"),
 }
 
 
