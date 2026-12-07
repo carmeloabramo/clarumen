@@ -62,8 +62,10 @@ envVarGroups:
   - name: clarumen-config
     envVars:
       # ── Provider switches (the cloud "on" flags the app reads) ──
+      # openrouter since 2026-12-07 (EU host, ZDR only). Rollback: bedrock —
+      # the AWS keys below stay until Bedrock is decommissioned.
       - key: LLM_PROVIDER
-        value: bedrock
+        value: openrouter
       - key: AWS_REGION
         value: eu-central-1
       - key: STORAGE_BACKEND
