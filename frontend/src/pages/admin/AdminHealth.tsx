@@ -48,6 +48,8 @@ type Health = {
   last_backup_error: string | null
   output_flags_24h: number
   agent_refusals_24h: number
+  // process-local, reset when the api restarts
+  classifier_fail_open_since_start: Record<string, number>
 }
 
 // Semantic tones, mapped to the project's design tokens (never raw colors).
@@ -246,7 +248,7 @@ export default function AdminHealth() {
         <span className={`tabular-nums font-medium ${budgetTone}`}>
           {formatCost(spent)}{limit > 0 ? ` / ${formatCost(limit)}` : ''}
         </span>
-        <span className="text-muted-foreground text-xs">{limit > 0 ? 'used' : 'spent · no limit'}</span>
+        <span className="text-muted-foreground text-xs">{limit > 0 ? 'used · last 24h' : 'spent last 24h · no limit'}</span>
         {limit > 0 && (
           <div className="h-2 w-40 bg-muted rounded overflow-hidden">
             <div className={`h-full ${budgetFill}`} style={{ width: `${pct}%` }} />
@@ -267,7 +269,7 @@ export default function AdminHealth() {
 
   const spend: [string, React.ReactNode][] = [
     ['Spend last 1h', <span className="tabular-nums">{formatCost(health.spend_last_1h_cents)}</span>],
-    ['Top model today',
+    ['Top model (24h)',
       health.top_model_today
         ? <span className="font-mono text-sm">{health.top_model_today.model} · {formatCost(health.top_model_today.cents)}</span>
         : <span className={TONE.muted}>—</span>,
@@ -275,12 +277,30 @@ export default function AdminHealth() {
   ]
 
   const usage: [string, React.ReactNode][] = [
-    ['Active users', <span className="tabular-nums">{health.active_users_24h} (24h) · {health.active_users_7d} (7d)</span>],
+    // Counted from Home page visits only (accounts.last_home_at, debounced), so
+    // someone who deep-links to the coach or a job without opening Home is missed.
+    ['Active users (Home visits)', <span className="tabular-nums">{health.active_users_24h} (24h) · {health.active_users_7d} (7d)</span>],
     ['Assessments (24h)', <span className="tabular-nums">{health.assessments_24h}</span>],
-    ['Coach sessions (24h)', <span className="tabular-nums">{health.coach_sessions_24h}</span>],
+    // Every session created, including ones abandoned before a first message.
+    ['Coach sessions started (24h)', <span className="tabular-nums">{health.coach_sessions_24h}</span>],
   ]
 
+  // A non-zero count means a safety layer let messages through unchecked
+  // because the classifier call itself failed. The backend returned these
+  // counters all along; the page never showed them.
+  const failOpen = health.classifier_fail_open_since_start ?? {}
+  const failOpenTotal = Object.values(failOpen).reduce((a, b) => a + b, 0)
+  const classifierLabel: Record<string, string> = { safety_distress: 'distress', topic_classifier: 'off-topic' }
+
   const safety: [string, React.ReactNode][] = [
+    ['Classifier fail-open (since restart)', failOpenTotal === 0
+      ? <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.ok}`}><CheckCircle2 className="h-4 w-4" /> none</span>
+      : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}>
+          <XCircle className="h-4 w-4" />
+          {Object.entries(failOpen).filter(([, n]) => n > 0).map(([k, n]) => `${classifierLabel[k] ?? k} ${n}`).join(' · ')}
+          {' '}— messages passed unchecked
+        </span>,
+    ],
     ['Output flags (24h)', <span className={`tabular-nums font-medium ${countTone(health.output_flags_24h)}`}>{health.output_flags_24h}</span>],
     ['Spend anomalies (24h)', <span className={`tabular-nums font-medium ${countTone(health.spend_anomalies_24h)}`}>{health.spend_anomalies_24h}</span>],
     // Directly under the count it qualifies. The detector writes its flag
