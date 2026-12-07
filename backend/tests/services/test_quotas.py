@@ -204,6 +204,8 @@ def test_increment_uses_column_for_kind() -> None:
         "apps": "lifetime_apps_used",
         "coach_sessions": "lifetime_coach_sessions",
         "cv_uploads": "lifetime_cv_uploads",
+        "coach_turns": "lifetime_coach_turns",
+        "mock_interviews": "lifetime_mock_interviews",
     }
     for kind, expected_column in cases.items():
         db = _make_db_stub([(1,)])
@@ -278,3 +280,25 @@ def test_reserve_quota_still_accepts_now_for_callers_that_pass_it() -> None:
     frozen = datetime(2026, 5, 27, 13, 0, 0, tzinfo=UTC)
     db = _make_db_stub([(1,)])
     assert reserve_quota(db, uuid4(), "jobs", account=_acct("free"), now=frozen) == 1
+
+
+# ── admin overrides reach the guard ───────────────────────────────────
+
+
+@pytest.mark.parametrize("kind", sorted(_FREE_LIMITS))
+def test_reserve_quota_uses_the_admin_override(kind: str) -> None:
+    """An Admin -> Settings override (platform_config.free_limits) is the limit
+    the UPDATE guard binds, for every kind, including mock_interviews, which
+    was a hard-coded constant before it became a quota kind."""
+    db = _make_db_stub([(1,)])
+    db.get.return_value = SimpleNamespace(free_limits={kind: 7})
+    reserve_quota(db, uuid4(), kind, account=_acct("free"))  # type: ignore[arg-type]
+    assert db.execute.call_args.args[1]["limit"] == 7
+
+
+def test_reserve_quota_mock_interviews_default_is_one() -> None:
+    """Without an override the mock-interview allowance stays at its old value."""
+    db = _make_db_stub([(1,)])
+    db.get.return_value = SimpleNamespace(free_limits=None)
+    reserve_quota(db, uuid4(), "mock_interviews", account=_acct("free"))
+    assert db.execute.call_args.args[1]["limit"] == 1 == _FREE_LIMITS["mock_interviews"]

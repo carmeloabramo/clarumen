@@ -9,14 +9,15 @@ Three endpoints:
   (or complete the session if this was the third).
 - ``GET /mock-interview/{session_id}`` — full session for the review pane.
 
-Quota gating: free tier gets 1 per account lifetime as a wow-trigger
-(mirrors the free coach-session decision). Pro tiers are unlimited.
+Quota gating: a lifetime free-tier allowance (default 1, the
+``mock_interviews`` entry in ``quotas._FREE_LIMITS``; admins change it in
+Admin -> Settings). Pro tiers are unlimited.
 Free-tier check + increment happen in the start endpoint so a half-
 finished session still counts (otherwise free users could abandon at
 turn 1 and burn the LLM quota repeatedly).
 
-Quota counter: ``accounts.lifetime_mock_interviews`` (migration 0097).
-For free accounts the increment is one conditional UPDATE (A4), so
+Quota counter: ``accounts.lifetime_mock_interviews`` (migration 0097),
+claimed through ``quotas.reserve_quota``: one conditional UPDATE (A4), so
 concurrent starts can't both pass the cap.
 """
 from __future__ import annotations
@@ -25,9 +26,9 @@ import logging
 from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents import LLM_USER_FACING_ERROR, LLMError
@@ -36,21 +37,18 @@ from app.agents.interview_mock import (
     generate_feedback,
     generate_questions,
 )
-from app.api.deps import account_in_good_standing, current_account
+from app.api.deps import _quota_detail, account_in_good_standing, current_account
 from app.db import get_db
 from app.models.account import Account
 from app.models.job import Job
 from app.models.mock_interview import MockInterviewSession, MockInterviewTurn
 from app.models.strategy import MasterCV
 from app.services import profile_signals, rate_limit
-from app.services.quotas import is_free
+from app.services.quotas import QuotaExceeded, reserve_quota
 
 log = logging.getLogger(__name__)
 
 router = APIRouter(tags=["mock-interview"])
-
-_FREE_LIFETIME_LIMIT = 1
-
 
 def _resolve_candidate_summary(db: Session, account_id: UUID) -> str:
     """Return a one-paragraph candidate context to feed the question
@@ -130,17 +128,10 @@ def start_mock_interview(
     the next two are persisted in `mock_interview_turns` and revealed via
     the answer endpoint.
 
-    Quota: free tier 1/lifetime. Pro tiers unlimited. Counter increments
+    Quota: free-tier lifetime allowance (admin-editable). Pro tiers unlimited. Counter increments
     BEFORE the LLM call so abandoned sessions still count (otherwise free
     users could spam the questions endpoint).
     """
-    # Quota gate — first, before any LLM cost. The cheap read gives a fast
-    # 402; the atomic UPDATE below is what actually enforces the cap.
-    if is_free(account) and account.lifetime_mock_interviews >= _FREE_LIFETIME_LIMIT:
-        raise HTTPException(
-            status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail="Upgrade required",
-        )
     rate_limit.check(account.id)
     rate_limit.check_keyed("heavy_llm", str(account.id), max_calls=30, window_seconds=3600)
 
@@ -170,21 +161,14 @@ def start_mock_interview(
     # except branch would need to re-do the work the transaction was
     # going to do for free.
     #
-    # A4: for a free account the increment is a single conditional UPDATE, so
-    # two requests sent at once can't both read "0 used" and both start a
-    # session — the second matches no row and gets the 402.
-    cap = update(Account).where(Account.id == account.id)
-    if is_free(account):
-        cap = cap.where(Account.lifetime_mock_interviews < _FREE_LIFETIME_LIMIT)
-    claimed = db.execute(
-        cap.values(lifetime_mock_interviews=Account.lifetime_mock_interviews + 1)
-        .returning(Account.id)
-    ).scalar_one_or_none()
-    if claimed is None:
-        raise HTTPException(
-            status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail="Upgrade required",
-        )
+    # A4: `reserve_quota` is a single conditional UPDATE for a free account,
+    # so two requests sent at once can't both read "0 used" and both start a
+    # session — the second matches no row and gets the 402. The limit comes
+    # from `free_limits(db)`, so an admin override applies.
+    try:
+        reserve_quota(db, account.id, "mock_interviews", account=account)
+    except QuotaExceeded as e:
+        raise HTTPException(status_code=402, detail=_quota_detail(e)) from e
 
     try:
         questions = generate_questions(db, account.id, jd_text, candidate_summary)

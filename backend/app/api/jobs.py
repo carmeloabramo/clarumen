@@ -295,7 +295,8 @@ def create_job(
     db: Session = Depends(get_db),
 ) -> JobDetailOut:
     rate_limit.check(aid)
-    # Free-tier quota (10 job adds / calendar month). Claimed BEFORE the LLM
+    # Free-tier quota (lifetime allowance; default in quotas._FREE_LIMITS,
+    # admin-editable). Claimed BEFORE the LLM
     # call; the increment rides the same transaction, so a failure below
     # rolls it back and the user is not charged for an add that never landed.
     try:
@@ -718,7 +719,7 @@ def tailor(
 ) -> TailorResp:
     rate_limit.check(aid)
     j = _job_for_account(db, job_id, aid)
-    # Free-tier quota (1 tailored application / calendar month). After the
+    # Free-tier quota (lifetime allowance, admin-editable). After the
     # ownership check so a wrong job_id 404s rather than burning quota.
     try:
         reserve_quota(db, aid, "apps", account=account)

@@ -12,18 +12,19 @@ endpoint quietly losing its ``reserve_quota`` call, or claiming the wrong
 ``QuotaKind``, would leave every unit test green while the paywall silently
 stops existing. That is exactly what happened once already.
 
-Each quota kind maps to the billable action named in ``docs/14-pricing.md``
-§Free-tier quotas:
+Each quota kind maps to a billable action. The allowances are lifetime since
+migration 0197; defaults live in ``quotas._FREE_LIMITS`` and admins override
+them in Admin -> Settings:
 
-* ``jobs``           → ``POST /jobs``                          (10 / month)
-* ``apps``           → ``POST /jobs/{id}/tailor``              (1 / month)
-* ``coach_sessions`` → ``POST /coach/sessions/{id}/synthesize`` (1 / month)
-* ``cv_uploads``     → ``POST /career-base/import/{file,text}`` (1 / month)
+* ``jobs``            → ``POST /jobs``
+* ``apps``            → ``POST /jobs/{id}/tailor``
+* ``coach_sessions``  → ``POST /coach/sessions/{id}/synthesize``
+* ``cv_uploads``      → ``POST /career-base/import/{file,text}``
+* ``coach_turns``     → ``POST /coach/sessions/{id}/message``
+* ``mock_interviews`` → ``POST /jobs/{id}/mock-interview/start``
 
-Note ``coach_sessions`` meters **synthesis**, not session creation — the
-pricing doc is explicit that the cap is "one synthesis per free account per
-calendar month, NOT per session", otherwise a free user opens N sessions and
-extracts N syntheses.
+Note ``coach_sessions`` meters **synthesis**, not session creation, otherwise
+a free user opens N sessions and extracts N syntheses.
 
 AST-only, so it runs with no DB, no app boot and no Anthropic SDK — matching
 ``test_coach_role_fit_wiring.py``.
@@ -47,6 +48,9 @@ _EXPECTED: list[tuple[str, str, str]] = [
     # Free coach conversation, metered for the first time in 0197 — the
     # quota previously sat on synthesis, not on messages.
     ("coach.py", "send_message", "coach_turns"),
+    # Was a hard-coded constant in mock_interview.py; a quota kind since the
+    # limit became admin-editable.
+    ("mock_interview.py", "start_mock_interview", "mock_interviews"),
 ]
 
 _TREES: dict[str, ast.Module] = {

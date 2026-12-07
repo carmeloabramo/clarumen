@@ -307,7 +307,7 @@ def import_from_file(
     db: Session = Depends(get_db),
 ) -> ImportResult:
     rate_limit.check(aid)
-    # Free-tier quota (1 CV upload parse / calendar month). Both import routes
+    # Free-tier quota (lifetime allowance, admin-editable). Both import routes
     # share the counter — they are the same billable action, differing only in
     # how the text arrives.
     try:
@@ -349,7 +349,7 @@ def import_from_text(
     db: Session = Depends(get_db),
 ) -> ImportResult:
     rate_limit.check(aid)
-    # Free-tier quota (1 CV upload parse / calendar month). Both import routes
+    # Free-tier quota (lifetime allowance, admin-editable). Both import routes
     # share the counter — they are the same billable action, differing only in
     # how the text arrives.
     try:

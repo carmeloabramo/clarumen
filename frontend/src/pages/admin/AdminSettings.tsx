@@ -25,6 +25,7 @@ const FREE_LIMIT_FIELDS: Array<{ key: string; label: string }> = [
   { key: 'coach_sessions', label: 'Coach sessions with synthesis' },
   { key: 'cv_uploads', label: 'CV imports' },
   { key: 'coach_turns', label: 'Coach messages' },
+  { key: 'mock_interviews', label: 'Mock interviews' },
 ]
 
 function centsToDisplay(cents: number): string {

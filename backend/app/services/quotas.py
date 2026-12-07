@@ -26,6 +26,8 @@ before the LLM dispatch:
 - ``POST /coach/sessions/{id}/synthesize`` → ``coach_sessions`` (api/coach.py)
 - ``POST /career-base/import/file``        → ``cv_uploads``     (api/career_base.py)
 - ``POST /career-base/import/text``        → ``cv_uploads``     (api/career_base.py)
+- ``POST /coach/sessions/{id}/message``   → ``coach_turns``    (api/coach.py)
+- ``POST /jobs/{id}/mock-interview/start`` → ``mock_interviews`` (api/mock_interview.py)
 
 The coach gate is on **synthesis**, not on each message: a free user converses
 freely and spends the unit when they ask for the synthesis. Reserving before
@@ -40,15 +42,13 @@ was correct and green in unit tests for the whole period nothing called them.
 
 Canonical reference: docs/14-pricing.md.
 
-Free-tier limits per calendar month (post-Bucket-A A21):
-- 10 job adds
-- 1 tailored application (CV + cover letter)
-- 1 coach session with synthesis
-- 1 CV upload parse
-
-All four are calendar-month counters. The legacy `cv_uploads_lifetime` column
-(added in 0092) stays on the model as a historical record but no longer drives
-gating — see migration `0093_quota_cv_uploads_monthly`.
+Free-tier limits are **lifetime** allowances since migration 0197 (they were
+calendar-month counters before). The code defaults are `_FREE_LIMITS` below;
+admins override them in Admin -> Settings (`platform_config.free_limits`,
+migration 0209), read through `free_limits(db)`. The `monthly_*` names and the
+`monthly_quota_reset_at` column are kept from the monthly era; nothing resets
+the counters today. The legacy `cv_uploads_lifetime` column (0092) is a
+historical record only.
 """
 
 from __future__ import annotations
@@ -63,10 +63,12 @@ from sqlalchemy.orm import Session
 
 from app.models.account import Account
 
-QuotaKind = Literal["jobs", "apps", "coach_sessions", "cv_uploads", "coach_turns"]
+QuotaKind = Literal[
+    "jobs", "apps", "coach_sessions", "cv_uploads", "coach_turns", "mock_interviews"
+]
 
-# Free-tier monthly limits. Paid tiers return math.inf so call sites can
-# branch uniformly on the (used, limit) tuple.
+# Paid tiers return math.inf so call sites can branch uniformly on the
+# (used, limit) tuple.
 #: Free-tier allowances. **LIFETIME, not monthly, since migration 0197** — a
 #: non-converting free user otherwise costs $2.93-4.47 every month indefinitely,
 #: which is cost of goods on a non-customer rather than acquisition cost. Granted
@@ -85,6 +87,9 @@ _FREE_LIMITS: dict[QuotaKind, int] = {
     "coach_sessions": 1,
     "cv_uploads": 1,
     "coach_turns": 20,
+    # Counter since 0097; lifetime from the start. Gated through
+    # `reserve_quota` (not a hard-coded constant) so admins can change it.
+    "mock_interviews": 1,
 }
 
 
@@ -113,6 +118,7 @@ _USED_ATTR: dict[QuotaKind, str] = {
     "coach_sessions": "lifetime_coach_sessions",
     "cv_uploads": "lifetime_cv_uploads",
     "coach_turns": "lifetime_coach_turns",
+    "mock_interviews": "lifetime_mock_interviews",
 }
 
 # Maps QuotaKind to the DB column name. Identical to _USED_ATTR today but
@@ -126,6 +132,7 @@ _COLUMN_BY_KIND: dict[QuotaKind, str] = {
     "coach_sessions": "lifetime_coach_sessions",
     "cv_uploads": "lifetime_cv_uploads",
     "coach_turns": "lifetime_coach_turns",
+    "mock_interviews": "lifetime_mock_interviews",
 }
 
 
@@ -352,7 +359,7 @@ def reserve_quota(
     account: Account,
     now: datetime | None = None,
 ) -> int:
-    """Reset the monthly window if stale, then atomically claim one unit.
+    """Atomically claim one unit of a lifetime free-tier allowance.
 
     Returns the new counter value on success. Raises ``QuotaExceeded`` if the
     free-tier limit is already reached; paid tiers skip the limit guard.

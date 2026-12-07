@@ -75,8 +75,9 @@ def test_model_errors_are_not_echoed() -> None:
 def test_mock_interview_start_caps_atomically_and_is_rate_limited() -> None:
     fn = _fn(_API / "mock_interview.py", "start_mock_interview")
     src = ast.unparse(fn)
-    assert "update(Account)" in src
-    assert "Account.lifetime_mock_interviews < _FREE_LIFETIME_LIMIT" in src
+    # The conditional UPDATE lives in quotas.reserve_quota (one statement,
+    # guarded by `< :limit`); the endpoint must claim through it.
+    assert "reserve_quota(db, account.id, 'mock_interviews'" in src
     assert "account.lifetime_mock_interviews = " not in src, "no read-modify-write"
     assert "rate_limit.check(" in src
     assert "rate_limit.check(" in ast.unparse(_fn(_API / "mock_interview.py", "submit_answer"))

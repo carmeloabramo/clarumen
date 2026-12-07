@@ -37,6 +37,7 @@ const TRIGGER_LABEL: Record<string, string> = {
   coach_sessions: 'Coach',
   cv_uploads: 'CV import',
   coach_turns: 'Coach messages',
+  mock_interviews: 'Mock interview',
 }
 
 /** "Would you pay?" answers from the beta (migration 0209), on top of Feedback. */

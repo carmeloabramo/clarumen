@@ -806,7 +806,7 @@ async def synthesize_session(
     # independently. After the session existence check so 404 fires first.
     rate_limit.check_keyed("heavy_llm", str(aid), max_calls=30, window_seconds=3600)
 
-    # Free-tier quota: ONE synthesis per calendar month, not one per session —
+    # Free-tier quota: counted per synthesis (a lifetime allowance), not per session —
     # otherwise a free user opens N sessions and extracts N syntheses
     # (docs/14-pricing.md, "Coach gating"). Claimed here in the pre-stream
     # guard section so the 402 is a plain JSON response; once the stream is
@@ -817,7 +817,7 @@ async def synthesize_session(
     # failure route below (insufficient_depth, BudgetExceeded,
     # SynthesisTruncated, LLMError, unexpected) yields an SSE error WITHOUT
     # committing, so db.close() discards the claim. A free user who never
-    # receives a synthesis keeps their one monthly allowance.
+    # receives a synthesis keeps their allowance.
     try:
         reserve_quota(db, aid, "coach_sessions", account=account)
     except QuotaExceeded as e:
