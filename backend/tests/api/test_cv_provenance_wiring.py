@@ -199,6 +199,9 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     ("0266_linkedin_no_dev_notes.py", "linkedin"),
     ("0267_role_summary_restructurer_no_dev_notes.py", "role_summary_restructurer"),
     ("0268_topic_classifier_no_dev_notes.py", "topic_classifier"),
+    # Fit report voice (2026-12-07): assessment v6 writes to the person ("you").
+    # The owner asked for this edit directly ("do the fit report v6").
+    ("0274_assessment_v6_second_person.py", "assessment"),
 }
 
 

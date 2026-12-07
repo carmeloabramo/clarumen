@@ -2,7 +2,9 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0273`.**
+**Current migration head: `0274`.**
+
+> `0274` (2026-12-07) Data only: `assessment` v6 adds a VOICE rule, so the fit report (headline, rationale, gap text, mitigation, hidden signals) addresses the person as "you" instead of "the candidate" / he / she. Hash-guarded like 0222; downgrade restores v5.
 
 > `0273` (2026-12-07) Playback mode: `platform_config.coach_auto_synthesis` (bool, default false, Admin -> Settings) and a new prompt kind `coach_playback_addendum` (v1, model NULL: it rides on `coach_system`). No existing prompt edited. Downgrade drops the column and the prompt rows. Coach messages may now carry `ready: true` (the turn that triggered a playback) and `depth_hint` (a playback that could not be formed) in the `coach_sessions.messages` JSONB; both are stripped before the LLM call like `stage`.
 
