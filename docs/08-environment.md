@@ -120,7 +120,7 @@ credentials the magic link is logged instead of sent, which is usually what you 
 > no-ops with a warning and `/admin/health` reports the last successful run as "Never".
 > Design: `docs/20-backup-and-restore.md`.
 | `VITE_API_BASE` | `/api` | **Frontend, build-time.** Production Pages builds set `https://api.clarumen.com/api`. Baked into the bundle — changing it needs a *rebuild*, not a redeploy. |
-| `VITE_SITE_PASSWORD` | — | Legacy `PasswordGate`, unwired 2026-06-18. Kept for re-enable. |
+| `VITE_SITE_PASSWORD` | — | Legacy `PasswordGate`, unwired 2026-06-18. Not set anywhere since 2026-12-07: the only build that passed it (`build-images.yml`, NAS images) was removed; delete the GitHub secret too. Re-enabling would mean setting it in the Cloudflare Pages build env — and it is visible in the bundle, so it is never an access control. |
 
 Tuning knobs with sane defaults (`config.py`): `DB_TRANSACTION_POOLER`, `DB_POOL_SIZE`,
 `DB_MAX_OVERFLOW`, `ASSESSMENT_*` (concurrency, lease, poll), `URL_EXTRACT_*` (enabled,

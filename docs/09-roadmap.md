@@ -3303,4 +3303,4 @@ Bedrock could not serve the 5.5 generation (not enabled on the AWS account), so 
 
 Measured in production (OpenRouter logs, one run each, same user flow): the full flow cost **[amount] on 5.5 vs [amount] on 4.x**; the job assessment took **~15 s vs ~56 s**; Sonnet 5.5 generated 150–190 tok/s vs 74–114 for Sonnet 4.6.
 
-Open: Bedrock decommission (keys, IAM user, `LLM_BEDROCK_MODEL_MAP`), delete the `clarumen-local-test` key (expires 2026-12-13), the 80% spend alert on `clarumen-prod-2` (save failed twice), `cv_composer` effort/limit retest on Sonnet 5.5, revisit budget caps after a week of 5.5 traffic.
+Done later the same day: OpenRouter keys `clarumen-local-test` and old `clarumen-prod` deleted; NAS image workflow `build-images.yml` removed. Open: Bedrock decommission (keys, IAM user, `LLM_BEDROCK_MODEL_MAP`), the 80% spend alert on `clarumen-prod-2` (save failed twice), `cv_composer` effort/limit retest on Sonnet 5.5, revisit budget caps after a week of 5.5 traffic.

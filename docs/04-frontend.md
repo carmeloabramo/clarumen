@@ -115,7 +115,7 @@ frontend/
 ├── vite.config.ts         # @ alias → ./src
 ├── tailwind.config.js     # darkMode: 'class', brand sage palette (50→950) + shadcn HSL tokens
 ├── tsconfig.json          # paths: @/* → src/*
-└── Dockerfile          # LEGACY — same; still built by build-images.yml, unused in prod
+└── Dockerfile          # LEGACY — NAS-era image; no longer built (build-images.yml removed 2026-12-07)
 ```
 
 ## Route tree
