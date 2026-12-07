@@ -1,6 +1,7 @@
 import i18n from '../i18n'
 import { ApiError } from '../api'
 import { parseQuotaError } from './quotaErrors'
+import { budgetMessageFromDetail } from './budgetErrors'
 
 export type CoachErrorKind =
   | 'off_topic'
@@ -45,10 +46,7 @@ export function parseCoachError(e: unknown): CoachError {
       }
     }
     if (e.status === 429 && detail?.code === 'budget_exceeded') {
-      return {
-        kind: 'budget_exceeded',
-        message: detail.message ?? i18n.t('careerCoach.errors.budgetExceededDefault'),
-      }
+      return { kind: 'budget_exceeded', message: budgetMessageFromDetail(detail) ?? i18n.t('budget.daily') }
     }
     // Free-tier synthesis quota. Distinct from the suspension 402 that
     // `require_good_standing` returns — branch on the code, never the status.
@@ -82,12 +80,13 @@ export function parseCoachError(e: unknown): CoachError {
  * shape `parseCoachError` produces for sync exceptions. Lets both
  * code paths feed the same `setError` state + render the same
  * `<CoachErrorBanner>` without dual rendering branches. */
-export function coachErrorFromStream(ev: { code: string; message: string }): CoachError {
+export function coachErrorFromStream(ev: { code: string; message: string; scope?: string; renews_at?: string }): CoachError {
   if (ev.code === 'session_cap') {
     return { kind: 'session_cap', message: ev.message || i18n.t('careerCoach.errors.sessionCapDefault') }
   }
   if (ev.code === 'budget_exceeded') {
-    return { kind: 'budget_exceeded', message: ev.message || i18n.t('careerCoach.errors.budgetExceededDefault') }
+    // scope + renews_at ride along on the SSE payload (BudgetExceeded.payload).
+    return { kind: 'budget_exceeded', message: budgetMessageFromDetail(ev) ?? i18n.t('budget.daily') }
   }
   if (ev.code === 'off_topic') {
     return offTopicError((ev as { reason?: string }).reason)

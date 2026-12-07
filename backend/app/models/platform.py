@@ -43,6 +43,11 @@ class PlatformConfig(Base):
     global_monthly_budget_cents: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default="0"
     )
+    # AI spend allowed per paid/comp account per 30-day period (0283), counted
+    # from subscription_started_at (created_at when none). 0 = off.
+    paid_monthly_allowance_cents: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
     coach_max_chars_per_message: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default="4000"
     )

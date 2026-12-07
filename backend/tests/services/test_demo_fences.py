@@ -136,6 +136,13 @@ class _BudgetDb:
         return NS(scalar=lambda: self._spent)
 
 
+@pytest.fixture
+def _allowance_off(monkeypatch):
+    """The paid allowance (0283) is off: these fakes predate it."""
+    monkeypatch.setattr(budget, "_load_allowance", lambda db: 0)
+
+
+@pytest.mark.usefixtures("_allowance_off")
 def test_demo_accounts_get_a_small_daily_cap_even_when_none_is_configured(monkeypatch) -> None:
     from app.agents import BudgetExceeded
 
@@ -148,6 +155,7 @@ def test_demo_accounts_get_a_small_daily_cap_even_when_none_is_configured(monkey
     budget.check(_BudgetDb(_budget_acct(demo=False), 10_000_000), uuid4())
 
 
+@pytest.mark.usefixtures("_allowance_off")
 def test_a_configured_cap_below_the_demo_cap_still_wins(monkeypatch) -> None:
     from app.agents import BudgetExceeded
 

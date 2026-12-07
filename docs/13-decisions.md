@@ -9599,3 +9599,18 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Follow-up (same day).** The projection is now `ops_snapshot.project_month`: spend so far plus the trailing 7-day daily rate (across the month boundary) over the time left, so it is sensible on the 1st and an early spike is diluted by 7. That made a separate early-month guard unnecessary. Tests: month bounds (December rollover, February, leap day), day 1, month end, spike dilution; plus a demo account on the free plan (the lower of the free cap and the demo ceiling wins).
 
 **Refs.** Commits `f92145a`.
+
+## 2026-12-07 — One limit per tier: allowances for free, a monthly allowance for paid
+
+**Context.** Step 1 (`0282`) gave free and paid separate daily limits, but a daily limit alone let a paid account spend about 30 times its cap in a month (up to [amount] against about [amount] of revenue). The owner also asked why a paid user shouldn't be able to use a whole month's allowance in one day.
+
+**Decision.**
+- **Paid and comp accounts:** a monthly AI allowance (`platform_config.paid_monthly_allowance_cents`, `0283`), in 30-day periods from `subscription_started_at` (comp: `created_at`). It is the limit that protects margin. The paid daily limit becomes optional and is cleared once the allowance is on: it would block a legitimate heavy day, and the allowance already caps one account's cost.
+- **Free accounts:** keep a [amount] daily limit. The lifetime allowances bound normal cost, but a few small AI calls are not counted (the role-summary reshape on every Career Base role save, the onboarding intent classifier), so a script could otherwise only be stopped by the platform-wide limit, which pauses everyone. `0283` sets an unset free cap to [amount]
+- **Safety net:** the platform-wide daily limit stays as the last resort; the monthly line stays alert-only.
+- **What people see:** a 429 carries `{code, scope, renews_at}`; the frontend shows translated text with no amounts. A notice on Today from 80% of the allowance; nothing below that (no meter).
+
+**Alternatives.** Rolling 30 days (no single renewal date to tell people); calendar months (someone subscribing on the 28th gets a fresh allowance three days later); keeping a [amount] paid daily limit as a burst guard (punishes the most engaged users for a risk the allowance already caps).
+
+**Consequences.** Nothing is enforced until the owner sets the allowance (0 = off) and then clears the paid daily limit. The Billing FAQ describes the daily limit and must be updated when the allowance goes on. Boost top-ups (step 4) stay deferred until people actually reach 100%.
+

@@ -3097,5 +3097,12 @@
     "remove": "Remove",
     "memoryTitle": "What the coach remembers",
     "memoryHint": "Facts from your coaching conversations and from the rest of the app. Only the coach reads these."
+  },
+  "budget": {
+    "daily": "You've reached today's AI limit. It frees up within 24 hours. Everything else keeps working.",
+    "allowance": "You've used this month's AI allowance. It renews on {{date}}. Your applications, notes, CVs and exports keep working.",
+    "allowanceNoDate": "You've used this month's AI allowance. Your applications, notes, CVs and exports keep working.",
+    "platform": "AI features are paused for a short while. Please try again later.",
+    "runningLow": "You've used most of this month's AI allowance. It renews on {{date}}."
   }
 }

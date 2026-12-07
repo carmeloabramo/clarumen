@@ -1,3 +1,5 @@
+import { budgetMessageFromDetail } from './lib/budgetErrors'
+
 /** API base prefix. Exported so consumers that bypass the `api.*` helpers
  * (raw `fetch` for SSE streaming, anchor-tag downloads for the artefact
  * endpoints) prepend the same prefix and stay consistent.
@@ -51,6 +53,9 @@ async function request<T>(path: string, init?: RequestInit, jsonBody = true): Pr
         }
       }
     } catch { /* ignore */ }
+    // Budget refusals carry a code; show translated text, not the backend's
+    // English fallback (0283).
+    if (res.status === 429) message = budgetMessageFromDetail(detail) ?? message
     throw new ApiError(res.status, message, detail)
   }
   if (res.status === 204) return undefined as T

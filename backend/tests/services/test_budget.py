@@ -42,9 +42,12 @@ def _spend_db(cents: int) -> MagicMock:
 
 
 @pytest.fixture(autouse=True)
-def _bust_cache():
-    """Each test starts and ends with a clean config cache."""
+def _bust_cache(monkeypatch):
+    """Each test starts and ends with a clean config cache. The paid allowance
+    (0283) is off unless a test turns it on: the fake config rows here predate
+    it."""
     budget.bust_cache()
+    monkeypatch.setattr(budget, "_load_allowance", lambda db: 0)
     yield
     budget.bust_cache()
 
@@ -194,3 +197,58 @@ class TestDemoOnFreePlan:
 
         monkeypatch.setattr(budget, "_load_config", lambda _: (0, 1000))
         assert budget.daily_cap_for(self._db(0), uuid4()) == DEMO_DAILY_BUDGET_CENTS
+
+
+class TestAllowancePeriod:
+    """30-day periods from the subscription start (0283)."""
+
+    @staticmethod
+    def _acct(**kw):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(**{"subscription_started_at": None, "created_at": None, **kw})
+
+    def test_counts_from_subscription_start(self) -> None:
+        from datetime import UTC, datetime, timedelta
+
+        start = datetime(2026, 10, 1, 12, tzinfo=UTC)
+        now = start + timedelta(days=45)
+        s, e = budget.allowance_period(self._acct(subscription_started_at=start), now)
+        assert (s, e) == (start + timedelta(days=30), start + timedelta(days=60))
+
+    def test_boundary_belongs_to_the_new_period(self) -> None:
+        from datetime import UTC, datetime, timedelta
+
+        start = datetime(2026, 10, 1, tzinfo=UTC)
+        s, _ = budget.allowance_period(
+            self._acct(subscription_started_at=start), start + timedelta(days=30)
+        )
+        assert s == start + timedelta(days=30)
+
+    def test_falls_back_to_created_at_and_handles_naive_dates(self) -> None:
+        from datetime import UTC, datetime, timedelta
+
+        created = datetime(2026, 11, 1)  # naive, as some rows load
+        now = datetime(2026, 11, 10, tzinfo=UTC)
+        s, e = budget.allowance_period(self._acct(created_at=created), now)
+        assert s == created.replace(tzinfo=UTC) and e == s + timedelta(days=30)
+
+    def test_future_anchor_starts_at_the_anchor(self) -> None:
+        from datetime import UTC, datetime, timedelta
+
+        now = datetime(2026, 11, 10, tzinfo=UTC)
+        future = now + timedelta(hours=1)
+        s, _ = budget.allowance_period(self._acct(subscription_started_at=future), now)
+        assert s == future
+
+
+def test_budget_exceeded_payload_has_no_amounts() -> None:
+    e = BudgetExceeded(
+        "allowance", "You've used this month's AI allowance.",
+        renews_at="2027-01-01T00:00:00+00:00",
+    )
+    assert e.payload() == {
+        "code": "budget_exceeded", "scope": "allowance",
+        "renews_at": "2027-01-01T00:00:00+00:00",
+        "message": "You've used this month's AI allowance.",
+    }

@@ -13,6 +13,7 @@ type Config = {
   account_daily_budget_cents: number
   free_account_daily_budget_cents: number | null
   global_monthly_budget_cents: number
+  paid_monthly_allowance_cents: number
   coach_max_chars_per_message: number
   coach_max_turns_per_session: number
   coach_auto_synthesis: boolean
@@ -35,9 +36,9 @@ const FREE_LIMIT_FIELDS: Array<{ key: string; label: string }> = [
 type Form = {
   global: string
   account: string
-  // Blank = free accounts follow the per-account limit (null on the wire).
   free: string
   monthly: string
+  allowance: string
   maxChars: string
   maxTurns: string
   autoSynthesis: boolean
@@ -62,8 +63,11 @@ function formFrom(c: Config): Form {
   return {
     global: centsToDisplay(c.global_daily_budget_cents),
     account: centsToDisplay(c.account_daily_budget_cents),
-    free: c.free_account_daily_budget_cents == null ? '' : (c.free_account_daily_budget_cents / 100).toFixed(2),
+    // A NULL free cap (pre-0283 "follow the paid limit") shows as blank; saving
+    // sends a number, so it no longer follows a cleared paid limit to "none".
+    free: centsToDisplay(c.free_account_daily_budget_cents ?? 0),
     monthly: centsToDisplay(c.global_monthly_budget_cents),
+    allowance: centsToDisplay(c.paid_monthly_allowance_cents ?? 0),
     maxChars: String(c.coach_max_chars_per_message),
     maxTurns: String(c.coach_max_turns_per_session),
     autoSynthesis: c.coach_auto_synthesis === true,
@@ -147,8 +151,9 @@ export default function AdminSettings() {
       const updated = await api.put<Config>('/admin/settings', {
         global_daily_budget_cents: displayToCents(form.global),
         account_daily_budget_cents: displayToCents(form.account),
-        free_account_daily_budget_cents: form.free.trim() === '' ? null : displayToCents(form.free),
+        free_account_daily_budget_cents: displayToCents(form.free),
         global_monthly_budget_cents: displayToCents(form.monthly),
+        paid_monthly_allowance_cents: displayToCents(form.allowance),
         coach_max_chars_per_message: parseInt0(form.maxChars, 4000),
         coach_max_turns_per_session: parseInt0(form.maxTurns, 50),
         coach_auto_synthesis: form.autoSynthesis,
@@ -194,8 +199,8 @@ export default function AdminSettings() {
           unit="per account per day"
           value={form.free}
           onChange={(v) => set('free', v)}
-          placeholder="Same as paid"
-          note="Blank uses the paid limit. 0 removes the limit for free accounts."
+          placeholder="No limit"
+          note="An abuse guard: the allowances above already bound what a free account costs, but a few small AI calls are not counted by them. Suggested $1. Blank or 0 means no limit."
         />
         <div className="grid gap-x-10 gap-y-4 sm:grid-cols-2 2xl:grid-cols-3">
           {FREE_LIMIT_FIELDS.map(({ key, label }) => {
@@ -230,17 +235,29 @@ export default function AdminSettings() {
 
       <Section
         title="Paid and comp accounts"
-        description="Pro subscribers and comp accounts have no allowances to count down, only a daily cap on AI spend. At the limit, AI features pause until spend over the last 24 hours drops below it."
+        description="Pro subscribers and comp accounts have no actions to count down. What bounds their cost is a monthly AI allowance, counted in 30-day periods from when the subscription started (comp accounts: from account creation)."
       >
-        <MoneyField
-          id="account-budget"
-          label="Daily AI limit"
-          unit="per account per day"
-          value={form.account}
-          onChange={(v) => set('account', v)}
-          placeholder="No limit"
-          note="Blank or 0 means no limit."
-        />
+        <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+          <MoneyField
+            id="paid-allowance"
+            label="Monthly AI allowance"
+            unit="per account per 30 days"
+            step="1"
+            value={form.allowance}
+            onChange={(v) => set('allowance', v)}
+            placeholder="Off"
+            note="Suggested $15. From 80% the person sees a notice on Today with the renewal date; at 100% AI features pause until it renews. Blank or 0 turns it off."
+          />
+          <MoneyField
+            id="account-budget"
+            label="Daily AI limit (optional)"
+            unit="per account per day"
+            value={form.account}
+            onChange={(v) => set('account', v)}
+            placeholder="None"
+            note="Not needed once the allowance is on: it would stop someone using a big part of their month in one day. Blank or 0 means none."
+          />
+        </div>
       </Section>
 
       <Section

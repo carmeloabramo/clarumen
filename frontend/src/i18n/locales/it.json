@@ -3097,5 +3097,12 @@
     "remove": "Rimuovi",
     "memoryTitle": "Cosa ricorda il coach",
     "memoryHint": "Fatti dalle tue conversazioni di coaching e dal resto dell'app. Solo il coach li legge."
+  },
+  "budget": {
+    "daily": "Hai raggiunto il limite AI di oggi. Si libera entro 24 ore. Tutto il resto continua a funzionare.",
+    "allowance": "Hai esaurito la disponibilità AI di questo mese. Si rinnova il {{date}}. Candidature, note, CV ed export continuano a funzionare.",
+    "allowanceNoDate": "Hai esaurito la disponibilità AI di questo mese. Candidature, note, CV ed export continuano a funzionare.",
+    "platform": "Le funzioni AI sono in pausa per poco. Riprova più tardi.",
+    "runningLow": "Hai usato gran parte della disponibilità AI di questo mese. Si rinnova il {{date}}."
   }
 }

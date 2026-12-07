@@ -250,7 +250,7 @@ def generate_linkedin_profile(
             db, aid, include_looking_for=body.include_looking_for if body else None
         )
     except BudgetExceeded as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.payload()) from e
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
@@ -314,7 +314,7 @@ def extract_linkedin_from_markdown(
     try:
         raw = enrich_agent.extract_linkedin_from_md(db, aid, source_md)
     except BudgetExceeded as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.payload()) from e
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
@@ -468,7 +468,7 @@ def compose_master_cv(
             positioning_override=row.positioning_override,
         )
     except BudgetExceeded as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.payload()) from e
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
@@ -862,7 +862,7 @@ def extract_achievements_from_markdown(
     try:
         raw_items = enrich_agent.extract_achievements_from_md(db, aid, source_md)
     except BudgetExceeded as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.payload()) from e
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
@@ -1017,7 +1017,7 @@ def compose_career_brief(
     except BudgetExceeded as e:
         raise HTTPException(
             status_code=429,
-            detail={"code": "budget_exceeded", "scope": e.scope, "message": str(e)},
+            detail=e.payload(),
         ) from e
     except LLMError as e:
         log.warning("career_brief LLM call failed: %s", e, exc_info=True)

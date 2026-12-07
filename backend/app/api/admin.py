@@ -1049,6 +1049,8 @@ class PlatformConfigOut(BaseModel):
     free_account_daily_budget_cents: int | None
     #: Monthly spend alert line for Health + digest; not enforced (0282).
     global_monthly_budget_cents: int
+    #: AI spend per paid/comp account per 30-day period; 0 = off (0283).
+    paid_monthly_allowance_cents: int
     coach_max_chars_per_message: int
     coach_max_turns_per_session: int
     #: Playback mode for the career coach (migration 0273).
@@ -1067,6 +1069,8 @@ class PlatformConfigUpdate(BaseModel):
     free_account_daily_budget_cents: int | None = Field(default=None, ge=0)
     # Omitted = unchanged.
     global_monthly_budget_cents: int | None = Field(default=None, ge=0)
+    # Omitted = unchanged (0283).
+    paid_monthly_allowance_cents: int | None = Field(default=None, ge=0)
     coach_max_chars_per_message: int = Field(ge=200, le=20000)
     coach_max_turns_per_session: int = Field(ge=5, le=500)
     # Omitted = unchanged (older clients don't send it).
@@ -1099,6 +1103,7 @@ def _config_out(row: PlatformConfig, db: Session) -> PlatformConfigOut:
         account_daily_budget_cents=row.account_daily_budget_cents,
         free_account_daily_budget_cents=row.free_account_daily_budget_cents,
         global_monthly_budget_cents=row.global_monthly_budget_cents or 0,
+        paid_monthly_allowance_cents=row.paid_monthly_allowance_cents or 0,
         coach_max_chars_per_message=row.coach_max_chars_per_message,
         coach_max_turns_per_session=row.coach_max_turns_per_session,
         coach_auto_synthesis=bool(row.coach_auto_synthesis),
@@ -1139,6 +1144,8 @@ def update_settings(
         row.free_account_daily_budget_cents = body.free_account_daily_budget_cents
     if body.global_monthly_budget_cents is not None:
         row.global_monthly_budget_cents = body.global_monthly_budget_cents
+    if body.paid_monthly_allowance_cents is not None:
+        row.paid_monthly_allowance_cents = body.paid_monthly_allowance_cents
     row.coach_max_chars_per_message = body.coach_max_chars_per_message
     row.coach_max_turns_per_session = body.coach_max_turns_per_session
     if body.coach_auto_synthesis is not None:

@@ -172,6 +172,10 @@ def is_free(account: Account) -> bool:
     """
     if account.billing_exempt:
         return False
+    # Admins have no limits (owner decision, 2026-12-07): full entitlements,
+    # like a comp account, without needing the flag set on them.
+    if getattr(account, "is_admin", False) is True:
+        return False
     return account.plan_tier == "free"
 
 

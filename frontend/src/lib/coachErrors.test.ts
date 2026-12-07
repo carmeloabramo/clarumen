@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import i18n from '../i18n'
 import { ApiError } from '../api'
 import { coachErrorFromStream, offTopicError, parseCoachError } from './coachErrors'
 
@@ -25,5 +26,18 @@ describe('parseCoachError off_topic', () => {
 
   it('handles the stream shape too', () => {
     expect(coachErrorFromStream({ code: 'off_topic', message: '' }).kind).toBe('off_topic')
+  })
+})
+
+describe('coachErrorFromStream budget refusals (0283)', () => {
+  it('names the allowance and its renewal date, not the daily limit', async () => {
+    await i18n.changeLanguage('en')
+    const e = coachErrorFromStream({
+      code: 'budget_exceeded', message: 'English fallback',
+      scope: 'allowance', renews_at: '2027-01-14T10:00:00+00:00',
+    })
+    expect(e.kind).toBe('budget_exceeded')
+    expect(e.message).toContain('14 January')
+    expect(e.message).not.toContain('English fallback')
   })
 })

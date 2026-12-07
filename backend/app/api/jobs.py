@@ -306,7 +306,7 @@ def create_job(
     try:
         normalized = normalizer.normalize_ad(db, aid, body.raw_text)
     except BudgetExceeded as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.payload()) from e
     except LLMError as e:
         log.warning("LLM normalize failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
@@ -774,7 +774,7 @@ def tailor(
             role_placements=j.role_placements,
         )
     except BudgetExceeded as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.payload()) from e
     except LLMError as e:
         log.warning("Tailor failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
@@ -1023,7 +1023,7 @@ def condense_tailored_cv(
             role_placements=j.role_placements,
         )
     except BudgetExceeded as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.payload()) from e
     except LLMError as e:
         log.warning("Condense failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
@@ -1085,7 +1085,7 @@ def check_provenance(
     try:
         result = cv_provenance.check_cv_provenance(db, aid, j.tailored_cv_md)
     except BudgetExceeded as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.payload()) from e
     except LLMError as e:
         log.warning("Provenance check failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
@@ -1284,7 +1284,7 @@ def gen_interview_prep(
     try:
         md = interview.interview_prep(db, aid, j.raw_text, j.assessment_md or "")
     except BudgetExceeded as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.payload()) from e
     except LLMError as e:
         log.warning("Interview prep failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
@@ -1311,7 +1311,7 @@ def gen_cover_letter(
             db, aid, j.raw_text, body.variant, target_language=body.target_language
         )
     except BudgetExceeded as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.payload()) from e
     except LLMError as e:
         log.warning("Cover letter failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e

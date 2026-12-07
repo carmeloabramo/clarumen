@@ -23,7 +23,8 @@ export type CoachStreamEvent =
        * False when absent (older backend or switch off). */
       ready: boolean
     }
-  | { kind: 'error'; code: string; message: string }
+  // scope + renews_at: set on budget refusals (BudgetExceeded.payload, 0283).
+  | { kind: 'error'; code: string; message: string; scope?: string; renews_at?: string }
 
 /** Streams a coach turn from the backend. Yields events as Anthropic
  * deltas arrive; the final yield is either `done` (success, with the
@@ -91,7 +92,7 @@ export async function* streamCoachMessage(
       detailObj && typeof detailObj === 'object' && 'message' in detailObj
         ? String((detailObj as { message: unknown }).message)
         : `Request failed (${response.status})`
-    yield { kind: 'error', code, message }
+    yield { kind: 'error', code, message, ...budgetFields(detailObj) }
     return
   }
 
@@ -170,11 +171,12 @@ export async function* streamCoachMessage(
             ready: p.ready === true,
           }
         } else if (eventName === 'error' && parsed && typeof parsed === 'object') {
-          const p = parsed as { code?: unknown; message?: unknown }
+          const p = parsed as { code?: unknown; message?: unknown; scope?: unknown; renews_at?: unknown }
           yield {
             kind: 'error',
             code: typeof p.code === 'string' ? p.code : 'unknown',
             message: typeof p.message === 'string' ? p.message : 'Unknown error',
+            ...budgetFields(p),
           }
         }
       }
@@ -202,7 +204,8 @@ export async function* streamCoachMessage(
 export type CoachSynthesisStreamEvent<TSession> =
   | { kind: 'delta'; text: string }
   | { kind: 'done'; session: TSession }
-  | { kind: 'error'; code: string; message: string }
+  // scope + renews_at: set on budget refusals (BudgetExceeded.payload, 0283).
+  | { kind: 'error'; code: string; message: string; scope?: string; renews_at?: string }
 
 /** Streams a coach synthesis from the backend. Replaces the prior
  * `api.post('/coach/sessions/{id}/synthesize', {})` sync call —
@@ -274,7 +277,7 @@ export async function* streamCoachSynthesis<TSession>(
       detailObj && typeof detailObj === 'object' && 'message' in detailObj
         ? String((detailObj as { message: unknown }).message)
         : `Request failed (${response.status})`
-    yield { kind: 'error', code, message }
+    yield { kind: 'error', code, message, ...budgetFields(detailObj) }
     return
   }
 
@@ -331,16 +334,28 @@ export async function* streamCoachSynthesis<TSession>(
             session: (parsed as { session: TSession }).session,
           }
         } else if (eventName === 'error' && parsed && typeof parsed === 'object') {
-          const p = parsed as { code?: unknown; message?: unknown }
+          const p = parsed as { code?: unknown; message?: unknown; scope?: unknown; renews_at?: unknown }
           yield {
             kind: 'error',
             code: typeof p.code === 'string' ? p.code : 'unknown',
             message: typeof p.message === 'string' ? p.message : 'Unknown error',
+            ...budgetFields(p),
           }
         }
       }
     }
   } finally {
     await reader.cancel().catch(() => null)
+  }
+}
+
+/** The budget-refusal fields of an error payload, when present (0283), so
+ * the banner can name which limit was reached and when it renews. */
+function budgetFields(p: unknown): { scope?: string; renews_at?: string } {
+  if (!p || typeof p !== 'object') return {}
+  const o = p as { scope?: unknown; renews_at?: unknown }
+  return {
+    ...(typeof o.scope === 'string' ? { scope: o.scope } : {}),
+    ...(typeof o.renews_at === 'string' ? { renews_at: o.renews_at } : {}),
   }
 }

@@ -751,9 +751,7 @@ async def send_message(
         except BudgetExceeded as e:
             log_refusal(db, aid, "coach", user_content, "budget_exceeded")
             yield _sse_event("error", {
-                "code": "budget_exceeded",
-                "scope": e.scope,
-                "message": str(e),
+                **e.payload(),
             })
         except LLMError as e:
             # Don't leak Anthropic error detail to clients; log for ops.
@@ -1056,9 +1054,7 @@ async def synthesize_session(
             db.rollback()
             log_refusal(db, aid, "coach", "<synthesize>", "budget_exceeded")
             yield _sse_event("error", {
-                "code": "budget_exceeded",
-                "scope": e.scope,
-                "message": str(e),
+                **e.payload(),
             })
         # Must precede the LLMError handler — SynthesisTruncated subclasses
         # it. Empty message: the frontend maps this code to a localized

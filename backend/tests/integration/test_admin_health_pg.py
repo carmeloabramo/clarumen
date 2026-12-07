@@ -36,6 +36,7 @@ EXPECTED_KEYS = {
     "spend_today_cents", "spend_last_1h_cents",
     "daily_budget_cents", "account_daily_budget_cents", "free_account_daily_budget_cents",
     "spend_month_to_date_cents", "spend_month_projected_cents", "monthly_budget_cents",
+    "paid_allowance_cents", "paid_allowance_running_low", "paid_allowance_reached",
     "top_model_today",
     "active_users_24h", "active_users_7d", "assessments_24h", "coach_sessions_24h",
     "spend_anomalies_24h", "spend_paging_configured",
@@ -206,7 +207,8 @@ def test_health_contract_and_types(db, account) -> None:
               "active_users_24h", "active_users_7d", "assessments_24h",
               "coach_sessions_24h", "spend_anomalies_24h", "output_flags_24h",
               "agent_refusals_24h", "spend_month_to_date_cents",
-              "spend_month_projected_cents", "monthly_budget_cents"):
+              "spend_month_projected_cents", "monthly_budget_cents",
+              "paid_allowance_cents", "paid_allowance_running_low", "paid_allowance_reached"):
         assert isinstance(h[k], int), f"{k} should be int, got {type(h[k])}"
     free_cap = h["free_account_daily_budget_cents"]
     assert free_cap is None or isinstance(free_cap, int)

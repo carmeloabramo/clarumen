@@ -124,11 +124,28 @@ class LLMError(Exception):
 
 
 class BudgetExceeded(LLMError):
-    """LLM spend cap reached. Mapped to HTTP 429 by API handlers."""
+    """LLM spend cap reached. Mapped to HTTP 429 by API handlers.
 
-    def __init__(self, scope: str, message: str):
+    `scope` says which limit: 'account' (the daily per-account limit),
+    'allowance' (a paid account's 30-day allowance, 0283) or 'global' (the
+    platform-wide daily limit). `renews_at` is set for 'allowance'. The
+    message is an English fallback; the frontend shows translated text keyed
+    on `scope`, so callers should send `payload()`, not `str(e)`.
+    """
+
+    def __init__(self, scope: str, message: str, renews_at: str | None = None):
         super().__init__(message)
-        self.scope = scope  # 'account' | 'global'
+        self.scope = scope
+        self.renews_at = renews_at
+
+    def payload(self) -> dict[str, str | None]:
+        """The 429 `detail`: a code the frontend maps to translated text."""
+        return {
+            "code": "budget_exceeded",
+            "scope": self.scope,
+            "renews_at": self.renews_at,
+            "message": str(self),
+        }
 
 
 def _api_key() -> str:

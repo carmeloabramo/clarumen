@@ -655,7 +655,19 @@ def get_home_summary(
         "pending_outcomes": pending_outcomes,
         # Rule-based actions from the board, computed now (services/next_steps.py).
         "next_steps": next_steps.compute(db, aid, paid=not is_free(a), now=now),
+        # Paid/comp 30-day allowance (0283): sent only once it is running low,
+        # so Home never shows a usage meter (docs/31: allowance, not credits).
+        "ai_allowance": _allowance_notice(db, a, now),
     }
+
+
+def _allowance_notice(db: Session, acct: Account, now: datetime) -> dict | None:
+    from app.services import budget
+
+    st = budget.allowance_status(db, acct, now)
+    if not st or not st["running_low"]:
+        return None
+    return {"reached": st["reached"], "renews_at": st["renews_at"].isoformat()}
 
 
 class MoodLogIn(BaseModel):

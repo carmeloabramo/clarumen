@@ -19,6 +19,7 @@ import OnboardingChecklist, { shouldShowChecklist } from '../components/home/Onb
 import JourneyStrip from '../components/home/JourneyStrip'
 import CoachActions from '../components/home/CoachActions'
 import OpenLoops, { type NextStep, type OpenCommitment, type PendingOutcome } from '../components/home/OpenLoops'
+import AllowanceNotice, { type AiAllowance } from '../components/home/AllowanceNotice'
 import { useSurfaceView } from '../hooks/useSurfaceView'
 import { pendingInvites } from '@/lib/practice'
 import { PageContainer } from '@/components/app/PageContainer'
@@ -65,6 +66,8 @@ type HomeSummary = {
   open_commitments: OpenCommitment[]
   pending_outcomes: PendingOutcome[]
   next_steps?: NextStep[]
+  // Paid/comp 30-day allowance, only once it is running low (0283).
+  ai_allowance?: AiAllowance | null
 }
 
 function greetingKey(): 'home.greetingMorning' | 'home.greetingAfternoon' | 'home.greetingEvening' {
@@ -503,6 +506,8 @@ export default function Home() {
 
       {/* 2b. Open loops (plan Step 1): the coach's check-in and the roles
           waiting for an outcome, one tap each. Renders nothing when empty. */}
+      <AllowanceNotice allowance={summary.ai_allowance} />
+
       <OpenLoops commitments={summary.open_commitments ?? []} outcomes={summary.pending_outcomes ?? []} nextSteps={summary.next_steps ?? []} />
 
       {/* 2c. Next steps set by the user's human coach — separate from the AI

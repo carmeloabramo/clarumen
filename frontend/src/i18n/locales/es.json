@@ -3097,5 +3097,12 @@
     "remove": "Quitar",
     "memoryTitle": "Lo que recuerda el coach",
     "memoryHint": "Datos de tus conversaciones de coaching y del resto de la aplicación. Solo el coach los lee."
+  },
+  "budget": {
+    "daily": "Has alcanzado el límite de IA de hoy. Se libera en menos de 24 horas. Todo lo demás sigue funcionando.",
+    "allowance": "Has usado la asignación de IA de este mes. Se renueva el {{date}}. Tus candidaturas, notas, CV y exportaciones siguen funcionando.",
+    "allowanceNoDate": "Has usado la asignación de IA de este mes. Tus candidaturas, notas, CV y exportaciones siguen funcionando.",
+    "platform": "Las funciones de IA están en pausa un momento. Inténtalo de nuevo más tarde.",
+    "runningLow": "Has usado la mayor parte de la asignación de IA de este mes. Se renueva el {{date}}."
   }
 }

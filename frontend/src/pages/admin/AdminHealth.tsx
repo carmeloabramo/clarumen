@@ -35,6 +35,10 @@ type Health = {
   spend_month_to_date_cents: number
   spend_month_projected_cents: number
   monthly_budget_cents: number
+  // Paid/comp 30-day allowance (0283); 0 = off.
+  paid_allowance_cents: number
+  paid_allowance_running_low: number
+  paid_allowance_reached: number
   spend_last_1h_cents: number
   daily_budget_cents: number
   top_model_today: TopModel | null
@@ -163,6 +167,7 @@ export default function AdminHealth() {
   const accountLimit = health.account_daily_budget_cents
   const freeLimit = health.free_account_daily_budget_cents ?? null
   const monthLine = health.monthly_budget_cents ?? 0
+  const paidAllowance = health.paid_allowance_cents ?? 0
   const monthTone = monthLine <= 0
     ? undefined
     : health.spend_month_projected_cents >= monthLine ? `font-medium ${TONE.bad}`
@@ -269,13 +274,29 @@ export default function AdminHealth() {
     // The per-account cap is enforced independently of the global one, and is
     // far more likely to be the limit a user actually hits. Showing only the
     // global figure made the page look like there was one budget.
+    // Paid/comp: the 30-day allowance bounds cost (0283); the daily limit is
+    // optional once it is on, and only a problem when both are off.
+    ['Monthly allowance (paid / comp)', paidAllowance > 0
+      ? <span className="tabular-nums">
+          <span className="font-medium">{formatCost(paidAllowance)}</span> per 30 days ·{' '}
+          <span className={health.paid_allowance_running_low > 0 ? TONE.warn : TONE.muted}>
+            {health.paid_allowance_running_low} at 80%+
+          </span>{' · '}
+          <span className={health.paid_allowance_reached > 0 ? TONE.bad : TONE.muted}>
+            {health.paid_allowance_reached} reached
+          </span>
+        </span>
+      : <span className={TONE.muted}>off</span>,
+    ],
     ['Daily budget (paid / comp)', accountLimit > 0
       ? <span className="tabular-nums font-medium">{formatCost(accountLimit)}</span>
-      : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}>
-          <XCircle className="h-4 w-4" /> No limit — budget.check does not gate
-        </span>,
+      : paidAllowance > 0
+        ? <span className={TONE.muted}>none (the monthly allowance bounds cost)</span>
+        : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}>
+            <XCircle className="h-4 w-4" /> No limit and no allowance
+          </span>,
     ],
-    // Free accounts follow the paid limit until one is set (migration 0282).
+    // NULL only before 0283 set it: followed the paid limit.
     ['Daily budget (free)', freeLimit === null
       ? <span className={TONE.muted}>same as paid</span>
       : freeLimit > 0

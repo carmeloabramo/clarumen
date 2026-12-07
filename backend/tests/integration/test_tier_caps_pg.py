@@ -58,9 +58,11 @@ def _put(db, **kw):
     return update_settings(PlatformConfigUpdate(**{**base, **kw}), _=None, db=db)
 
 
-def test_new_columns_default_to_todays_behaviour(db) -> None:
+def test_free_cap_is_set_after_0283(db) -> None:
+    # 0282 left the free cap NULL ("follow the account cap"); 0283 sets an
+    # unset cap to $1 so it no longer follows a cleared paid cap to "no limit".
     out = _put(db)
-    assert out.free_account_daily_budget_cents is None
+    assert out.free_account_daily_budget_cents is not None
     assert out.global_monthly_budget_cents >= 0
 
 

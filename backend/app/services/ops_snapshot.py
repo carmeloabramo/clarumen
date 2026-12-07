@@ -188,6 +188,29 @@ def collect(db: Session, now: datetime | None = None) -> dict[str, Any]:
     account_budget_cents = cfg.account_daily_budget_cents if cfg else 0
     # Free-tier daily cap (0282): None means it follows the account cap.
     free_budget_cents = cfg.free_account_daily_budget_cents if cfg else None
+    # ── Paid 30-day allowance (0283) ────────────────────────────────────
+    # How many paid/comp accounts are near or at their allowance. Few such
+    # accounts exist, so one status read each is fine.
+    paid_allowance_cents = (cfg.paid_monthly_allowance_cents or 0) if cfg else 0
+    allowance_running_low = 0
+    allowance_reached = 0
+    if paid_allowance_cents > 0:
+        from app.services import budget
+        from app.services.quotas import is_free
+
+        paid_accounts = db.execute(
+            select(Account).where(
+                (Account.plan_tier != "free") | (Account.billing_exempt.is_(True))
+            )
+        ).scalars().all()
+        for acct in paid_accounts:
+            if is_free(acct):
+                continue
+            st = budget.allowance_status(db, acct, now)
+            if st and st["reached"]:
+                allowance_reached += 1
+            elif st and st["running_low"]:
+                allowance_running_low += 1
     # ── Month to date (calendar month, UTC) ─────────────────────────────
     # A view, not a limit: the daily caps enforce, this shows the trend.
     month_start, _next = month_bounds(now)
@@ -307,6 +330,9 @@ def collect(db: Session, now: datetime | None = None) -> dict[str, Any]:
         "spend_month_to_date_cents": spend_mtd_cents,
         "spend_month_projected_cents": spend_projected_cents,
         "monthly_budget_cents": int(monthly_budget_cents),
+        "paid_allowance_cents": int(paid_allowance_cents),
+        "paid_allowance_running_low": allowance_running_low,
+        "paid_allowance_reached": allowance_reached,
         "top_model_today": top_model_today,
         "active_users_24h": int(active_users_24h),
         "active_users_7d": int(active_users_7d),

@@ -332,7 +332,7 @@ def import_from_file(
     try:
         content_md = enrich_agent.clean_career_base(db, aid, raw_text)
     except BudgetExceeded as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.payload()) from e
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
@@ -359,7 +359,7 @@ def import_from_text(
     try:
         content_md = enrich_agent.clean_career_base(db, aid, body.raw_text)
     except BudgetExceeded as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.payload()) from e
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.
@@ -664,7 +664,7 @@ def _extract_roles_into_db(db: Session, aid: UUID, source_md: str) -> ExtractRes
     try:
         payload = enrich_agent.extract_career_base_from_md(db, aid, source_md)
     except BudgetExceeded as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.payload()) from e
     except LLMError as e:
         # P0 #13: don't leak Anthropic error detail to clients; log for
         # ops + return a fixed user-facing string.

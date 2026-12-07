@@ -2,7 +2,9 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0282`.**
+**Current migration head: `0283`.**
+
+> `0283` (2026-12-07) `platform_config.paid_monthly_allowance_cents` (int, default 0 = off): AI spend per paid/comp account per 30-day period, counted from `accounts.subscription_started_at` (`created_at` when none), enforced in `budget.check`. Data: an unset (NULL) `free_account_daily_budget_cents` becomes 100 ([amount]). Step 2 of `docs/31-unit-economics.md`.
 
 > `0282` (2026-12-07) `platform_config.free_account_daily_budget_cents` (int, NULL = same as `account_daily_budget_cents`, today's behaviour) and `platform_config.global_monthly_budget_cents` (int, default 0: a monthly spend line for Health and the digest, not enforced). Step 1 of `docs/31-unit-economics.md`.
 
