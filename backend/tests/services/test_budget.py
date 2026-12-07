@@ -159,3 +159,38 @@ class TestFreeTierCap:
         db = self._db(plan="free", free_cap=100, spent=100)
         with pytest.raises(BudgetExceeded):
             budget.check(db, account_id=uuid4())
+
+
+class TestDemoOnFreePlan:
+    """A demo account is on the free plan: the free cap applies first, then the
+    demo fence takes the lower of the two (#217 review)."""
+
+    @staticmethod
+    def _db(free_cap: int | None) -> MagicMock:
+        from app.models.account import Account
+        from app.models.platform import PlatformConfig
+
+        acct = MagicMock(plan_tier="free", billing_exempt=False, is_demo=True)
+        row = MagicMock(free_account_daily_budget_cents=free_cap)
+        db = MagicMock()
+        db.get.side_effect = lambda model, _id: {Account: acct, PlatformConfig: row}[model]
+        return db
+
+    def test_free_cap_below_demo_ceiling_wins(self, monkeypatch) -> None:
+        from app.services.demo import DEMO_DAILY_BUDGET_CENTS
+
+        monkeypatch.setattr(budget, "_load_config", lambda _: (0, 1000))
+        assert budget.daily_cap_for(self._db(100), uuid4()) == min(100, DEMO_DAILY_BUDGET_CENTS)
+
+    def test_demo_ceiling_below_free_cap_wins(self, monkeypatch) -> None:
+        from app.services.demo import DEMO_DAILY_BUDGET_CENTS
+
+        monkeypatch.setattr(budget, "_load_config", lambda _: (0, 1000))
+        big = DEMO_DAILY_BUDGET_CENTS * 10
+        assert budget.daily_cap_for(self._db(big), uuid4()) == DEMO_DAILY_BUDGET_CENTS
+
+    def test_unlimited_free_cap_still_fenced_for_demo(self, monkeypatch) -> None:
+        from app.services.demo import DEMO_DAILY_BUDGET_CENTS
+
+        monkeypatch.setattr(budget, "_load_config", lambda _: (0, 1000))
+        assert budget.daily_cap_for(self._db(0), uuid4()) == DEMO_DAILY_BUDGET_CENTS

@@ -9577,3 +9577,25 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Alternatives.** Trigger at session close, like LLM memory compaction: rejected, a chat has no clear end and the result would land after the person left. Keep the client heuristic (`will` stage or 6 turns) with a 5-second notice: rejected by the owner for the human-coach model. A separate readiness classifier call: unneeded, the marker rides on the turn already being generated.
 
 **Consequences.** One more prompt kind (no existing prompt edited, so switching off restores today's prompt byte for byte). Career coach only; the four program views can follow with their own markers. Measure after a week on: share of ready sessions ending with directions, saves, replies after the playback, `insufficient_depth` rate.
+
+## 2026-12-07 — feat(budget): free-tier daily cap and a monthly spend view (#217)
+
+**Context.** Step 1 of the unit-economics plan (`docs/31-unit-economics.md`, draft PR #216): one daily LLM cap applied to every tier, and no monthly view of spend.
+
+**What shipped.**
+- Migration `0282`: `platform_config.free_account_daily_budget_cents` (NULL = follow `account_daily_budget_cents`, so nothing changed on deploy) and `global_monthly_budget_cents` (alert line, never enforced).
+- `budget.daily_cap_for()`: one tier-aware, demo-fenced cap. `budget.check` and `spend_anomaly` both use it, so the anomaly detector now also sees the demo fence it lacked.
+- `ops_snapshot`: month-to-date spend and a month-end projection (calendar month, UTC). Health shows a "This month" row; the digest adds a row and flags a projection over the line.
+- Admin → Settings: free daily limit (blank = same as paid, 0 = none) and the monthly line. `PUT /admin/settings` uses `model_fields_set`, so an omitted field is unchanged and an explicit null clears the free cap.
+
+**What surprised us.** Review verdict: ship with notes, no blockers. Good: one function for the cap, a nullable "follow" column instead of a copied default, PUT semantics that leave older clients harmless. Notes:
+- **Projection math is the weak spot.** `max(elapsed_days, 1.0)` avoids a ×30 spike on day 1 but understates then, and early-month spikes extrapolate noisily. The math has no test of its own: digest tests feed a precomputed snapshot. Follow-up: suppress the alert before about day 3 (or use a trailing 7-day rate), and test day 1, month end and February.
+- Free cap 0 means "no limit for free" even while paid is capped. The UI text and a warn-toned Health row explain it, but it is easy to misread.
+- No test for a demo account on the free plan with a free cap (the demo fence should take the minimum).
+- Checked after review: `llm_usage.created_at` is `timestamptz` and indexed (`ix_llm_usage_created`, 0011), so the month boundary and the month-to-date sum are sound. The reviewer's note about the commit trailer was wrong: the repo's attribution is "Claude Opus 5.5", as used.
+
+**Lesson.** Put a tier-aware limit in one function that every enforcer and detector calls, and prefer a nullable "follow the default" column to a copied default. Alerts based on a projection need boundary tests and an early-month guard, or they fire falsely or stay silent when it matters.
+
+**Follow-up (same day).** The projection is now `ops_snapshot.project_month`: spend so far plus the trailing 7-day daily rate (across the month boundary) over the time left, so it is sensible on the 1st and an early spike is diluted by 7. That made a separate early-month guard unnecessary. Tests: month bounds (December rollover, February, leap day), day 1, month end, spike dilution; plus a demo account on the free plan (the lower of the free cap and the demo ceiling wins).
+
+**Refs.** Commits `f92145a`.

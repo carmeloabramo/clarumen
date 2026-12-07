@@ -26,6 +26,31 @@ from app.models.platform import PlatformConfig
 from app.models.refusal import AgentRefusal
 from app.models.usage import LLMUsage, sum_spent_cents
 
+# Days of trailing spend the month-end projection uses as its run rate.
+RATE_WINDOW_DAYS = 7
+
+
+def month_bounds(now: datetime) -> tuple[datetime, datetime]:
+    """Start of `now`'s calendar month and of the next one, in `now`'s timezone
+    (UTC for every caller here)."""
+    start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    nxt = (start + timedelta(days=32)).replace(day=1)
+    return start, nxt
+
+
+def project_month(mtd_cents: int, trailing_cents: int, now: datetime) -> int:
+    """Month-end spend: what is already spent plus the trailing-7-day daily rate
+    over the time left in the month.
+
+    Replaces mtd x days_in_month / elapsed (#217 review): that read low on the
+    1st, when the nightly digest sees about an hour of the month, and blew a
+    single early spike up across the whole month. Never below `mtd_cents`.
+    """
+    _start, nxt = month_bounds(now)
+    remaining_days = max((nxt - now).total_seconds() / 86400, 0.0)
+    daily_rate = trailing_cents / RATE_WINDOW_DAYS
+    return int(round(mtd_cents + daily_rate * remaining_days))
+
 
 def collect(db: Session, now: datetime | None = None) -> dict[str, Any]:
     """Return the shared health figures as a JSON-ready dict."""
@@ -165,7 +190,7 @@ def collect(db: Session, now: datetime | None = None) -> dict[str, Any]:
     free_budget_cents = cfg.free_account_daily_budget_cents if cfg else None
     # ── Month to date (calendar month, UTC) ─────────────────────────────
     # A view, not a limit: the daily caps enforce, this shows the trend.
-    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    month_start, _next = month_bounds(now)
     spend_mtd_cents = int(
         db.execute(
             select(func.coalesce(sum_spent_cents(), 0)).where(
@@ -174,11 +199,17 @@ def collect(db: Session, now: datetime | None = None) -> dict[str, Any]:
         ).scalar()
         or 0
     )
-    next_month = (month_start + timedelta(days=32)).replace(day=1)
-    days_in_month = (next_month - month_start).days
-    # At least one day elapsed, so a quiet first morning does not project x30.
-    elapsed_days = max((now - month_start).total_seconds() / 86400, 1.0)
-    spend_projected_cents = int(spend_mtd_cents * days_in_month / elapsed_days)
+    # The run rate comes from the trailing 7 days, across the month boundary,
+    # so the projection is sensible on the 1st and one spike is diluted.
+    spend_7d_cents = int(
+        db.execute(
+            select(func.coalesce(sum_spent_cents(), 0)).where(
+                LLMUsage.created_at >= now - timedelta(days=RATE_WINDOW_DAYS)
+            )
+        ).scalar()
+        or 0
+    )
+    spend_projected_cents = project_month(spend_mtd_cents, spend_7d_cents, now)
     monthly_budget_cents = (cfg.global_monthly_budget_cents or 0) if cfg else 0
     top_model = db.execute(
         select(
