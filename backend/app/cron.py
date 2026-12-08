@@ -52,13 +52,15 @@ def run_maintenance(db) -> dict[str, str]:
 
 def run_close_idle_sessions_step(db) -> str:
     """Close coach sessions idle for a week, so every coach surface opens a
-    fresh thread instead of a stale one. No LLM call; the memory fold step
-    below still folds them. Fenced so a failure never costs the other steps."""
-    from app.services.coach_idle import close_idle_sessions
+    fresh thread instead of a stale one, and save each recent one's closing
+    commitment (one small LLM call each, capped). The memory fold step below
+    still folds them. Fenced so a failure never costs the other steps."""
+    from app.services.coach_idle import capture_idle_commitments, close_idle_sessions
 
     try:
-        n = close_idle_sessions(db)
-        log.info("cron: closed %d idle coach session(s)", n)
+        closed = close_idle_sessions(db)
+        counts = capture_idle_commitments(db, closed)
+        log.info("cron: closed %d idle coach session(s); commitments %s", len(closed), counts)
         return "ok"
     except Exception:
         db.rollback()
