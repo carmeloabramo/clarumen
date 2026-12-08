@@ -9624,3 +9624,9 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Kept.** Old `spend_anomaly_flagged` auth_events rows and any `spend_anomaly` moderation labels stay in the database; the CHECK constraint from 0171 is unchanged, so no migration.
 
 **Revisit** when signups open or at a few hundred users, when a pattern across many accounts may matter more than any one account.
+
+## 2026-12-07 — Coach sessions close after 7 days idle
+
+**Context.** Every coach surface resumes the newest open session for its context, and a session only closed on "Start fresh" or an explicit close. Closing a drawer never closed it, so the Your Career side panel reopened a months-old thread.
+
+**Decision.** A nightly cron step (`services/coach_idle.py`, step `close_idle_sessions`) closes open sessions in the six coach contexts whose `updated_at` is more than 7 days old. It is a status change only: no LLM call, and `updated_at` is kept so the session list sorts by real activity. Memory is unaffected: the existing fold sweep already folds sessions idle for 24 hours, and closed ones with unfolded turns. The closing wrap-up (`wrap_up_session`) is not run for idle sessions; that is the same as the fold sweep's treatment of an abandoned session.

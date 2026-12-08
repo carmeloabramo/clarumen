@@ -44,9 +44,26 @@ def run_maintenance(db) -> dict[str, str]:
     # above raise on failure, so reaching here means they succeeded.
     return {
         "sweeps": "ok",
+        "close_idle_sessions": run_close_idle_sessions_step(db),
         "memory_fold": run_memory_fold_step(db),
         "profile_consolidation": run_profile_consolidation_step(db),
     }
+
+
+def run_close_idle_sessions_step(db) -> str:
+    """Close coach sessions idle for a week, so every coach surface opens a
+    fresh thread instead of a stale one. No LLM call; the memory fold step
+    below still folds them. Fenced so a failure never costs the other steps."""
+    from app.services.coach_idle import close_idle_sessions
+
+    try:
+        n = close_idle_sessions(db)
+        log.info("cron: closed %d idle coach session(s)", n)
+        return "ok"
+    except Exception:
+        db.rollback()
+        log.error("cron: closing idle coach sessions failed", exc_info=True)
+        return "failed"
 
 
 def run_memory_fold_step(db) -> str:
