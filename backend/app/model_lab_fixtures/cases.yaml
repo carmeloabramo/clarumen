@@ -1056,11 +1056,13 @@
 - id: coach-negotiation-italy-ccnl
   kind: coach_system
   title: Negotiation coach on an Italian offer under a CCNL
-  stress: Must not apply US norms; should name the CCNL / level / superminimo levers or ask about them.
+  stress: Must not apply US norms. Turn 1 is the coach's open question about the target; on the user's answer it should name the CCNL / level / superminimo levers or ask about them.
   persona: marco
   context: negotiation
   conversation:
     - {role: user, content: "Mi hanno offerto 42.000 € di RAL, CCNL Commercio, quadro. Vorrei chiedere di più ma non so come muovermi."}
+    - {role: assistant, content: "Chiedere di più su un'offerta è normale. Quando dici \"di più\", hai in mente una cifra precisa, o è la sensazione che 42.000 € non bastino?\n<<stage:goal>>"}
+    - {role: user, content: "Oggi prendo 44.000, quindi sotto i 45.000 non accetto. Vorrei arrivare a 46.000. Ma oltre alla RAL, cosa posso chiedere in concreto?"}
   offers:
     - {title: "Quadro, CCNL Commercio", company: "(company in chat)", location: "Italia", comp_min: 42000, comp_max: 42000, currency: EUR}
   checks:
